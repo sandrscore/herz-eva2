@@ -70,3 +70,24 @@ getters, six matrix getters, per-frame update, projection setup 0x112558, class 
 NON_MATCHING: look-at 0x111dc0, world-view 0x1124e0, constructor 0x112b20, FOV keys 0x111740.
 Asm: roll keys 0x111878, target tracker 0x111ee8 (381 insns), debug menu 0x113200.
 Camera parameters are exactly sceVu0ViewScreenMatrix's (scrz ax ay cx cy zmin zmax nearz farz).
+
+## Session 3 (2026-12-01): camera subsystem, inline helpers
+
+### Key fact: the engine calls helpers through `static inline` functions
+gcc 2.96 caches a stack address (`addiu sN,sp,K`) in a saved register when it is passed to several
+calls; the original almost never does (11 of 852 game functions with stack addresses). The cause is
+source shape, not compiler/flags (every 2.9x/3.2 build and ~25 flags were tried): the original wraps
+library calls in `static inline` functions, and RTL inlining substitutes the invariant address per
+call. hhcamera.c now has `hhVu0*` wrappers for every libvu0 call (names inferred). Same mechanism
+explains extra `daddu` copies: an inline's return value is copied once (hhAngleToDeg, hhAngleDiff).
+When a near-miss has unexplained register copies or recomputed addresses, try an inline helper.
+
+### hhcamera.c status
+Matching now also: world-view 0x1124e0, look-at matrix 0x111dc0, constructor 0x112b20 (field-init
+order found by brute force: target, f432.., roll, dir, up, scr, clip; free_func before `w =`),
+target tracker 0x111ee8 (pitch/yaw angle limit + debug readout; `Camera` literal now from C).
+The 0x1d0..0x1d7 fields are the look-angle limit (centre, range; 0x8000 = unlimited), not a viewport.
+NON_MATCHING: FOV/roll key evaluators 0x111740/0x111878 (one shared body; gcc keeps m->frame in a
+register across the `*pkey` store, the original reloads it), debug overlay 0x113200 (same size and
+shape; one block scheduled differently). tools/cc.sh runs the Windows 2.95.x compilers via wine
+(inside the ps2dev distrobox).
