@@ -196,12 +196,22 @@ def main():
     o = addr - 0x100000
     tag = struct.unpack_from("<I", rom, o)[0]
     qwc = tag & 0xFFFF
-    vif = [struct.unpack_from("<I", rom, o + 8 + 4 * i)[0] for i in range(2)]
-    mpg = next(v for v in vif if (v >> 24) & 0x7F == 0x4A)
-    num, vuaddr = (mpg >> 16) & 0xFF or 256, mpg & 0xFFFF
-    print(f"; DMA tag {tag:#010x} (qwc {qwc}), MPG {num} pairs at VU {vuaddr:#x}, code at {addr + 16:#x}")
-    print(disasm(rom[o + 16:o + 16 + num * 8], vuaddr))
-
+    end = o + 16 + qwc * 16
+    image = bytearray(16384)
+    loaded, p, chunks = set(), o + 8, []
+    while p + 4 <= end:                      # VIF codes after the DMA tag: NOPs and MPGs
+        v = struct.unpack_from("<I", rom, p)[0]
+        if (v >> 24) & 0x7F == 0x4A:
+            num, vuaddr = ((v >> 16) & 0xFF) or 256, v & 0xFFFF
+            image[vuaddr * 8:(vuaddr + num) * 8] = rom[p + 4:p + 4 + num * 8]
+            loaded.update(range(vuaddr, vuaddr + num))
+            chunks.append(f"MPG {num} pairs at VU {vuaddr:#x}")
+            p += 4 + num * 8
+        else:
+            p += 4
+    print(f"; DMA tag {tag:#010x} (qwc {qwc}): " + ", ".join(chunks))
+    hi = max(loaded) + 1
+    print(disasm(bytes(image[:hi * 8]), 0))
 
 if __name__ == "__main__":
     main()
