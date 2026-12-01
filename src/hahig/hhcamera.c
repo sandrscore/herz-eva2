@@ -112,40 +112,44 @@ void func_001116E0(HHCamera *self, void *work)
 }
 
 /* Class callbacks and engine-wide camera API (0x111740..). */
-#ifdef NON_MATCHING /* logic equivalent; loop/register shape differs */
-/* FOV track evaluator: bracket the current time with keys, interpolate, set the FOV. */
+/* Track evaluators for motion tracks 41 (FOV) and 54 (roll): the two functions are identical apart
+ * from the setter. Move the key cursor to bracket the current frame, interpolate linearly, apply. */
+#define HH_KEY_TRACK_EVAL(self, pkey, setter)                                                        \
+    {                                                                                                \
+        HHMotion *m = (self)->motion;                                                                \
+        HHKey *k;                                                                                    \
+        float t;                                                                                     \
+                                                                                                     \
+        if (m->frame < (*pkey)->frame) {                                                             \
+            do {                                                                                     \
+                (*pkey)--;                                                                           \
+            } while (m->frame < (*pkey)->frame);                                                     \
+        }                                                                                            \
+        while (m->frame >= (*pkey)[1].frame && (*pkey)[1].frame != m->track->end)                    \
+            (*pkey)++;                                                                               \
+        k = *pkey;                                                                                   \
+        if (k[0].frame == k[1].frame)                                                                \
+            t = k[0].frame;                                                                          \
+        else                                                                                         \
+            t = (*(int *)&m->frac * (1.0f / 65536.0f) - k[0].frame) / (k[1].frame - k[0].frame);    \
+        setter(self, t * (k[1].value - k[0].value) + k[0].value);                                    \
+    }
 void func_00112CB8(HHCamera *self, int angle);
-void func_00111740(HHCamera *self, int arg, HHKey **pkey)
-{
-    HHKey *k = *pkey;
-    HHMotion *m = self->motion;
-    float t;
+void hhCameraRollSet(HHCamera *self, int roll);
 
-    if (m->frame < k->frame) {
-        do {
-            k--;
-        } while (m->frame < k->frame);
-        *pkey = k;
-    }
-    if (m->frame >= k[1].frame) {
-        while (k[1].frame != m->track->end) {
-            k++;
-            *pkey = k;
-            if (m->frame < k[1].frame)
-                break;
-        }
-    }
-    if (k[0].frame == k[1].frame)
-        t = k[0].frame;
-    else
-        t = (*(int *)&m->frac * (1.0f / 65536.0f) - k[0].frame) / (k[1].frame - k[0].frame);
-    func_00112CB8(self, k[0].value + t * (k[1].value - k[0].value));
-}
+#ifdef NON_MATCHING /* logic equivalent; gcc keeps m->frame/k[0].frame in registers the original reloads */
+void func_00111740(HHCamera *self, int arg, HHKey **pkey)
+HH_KEY_TRACK_EVAL(self, pkey, func_00112CB8)
 #else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111740);
 #endif
 
+#ifdef NON_MATCHING /* same body as func_00111740 */
+void func_00111878(HHCamera *self, int arg, HHKey **pkey)
+HH_KEY_TRACK_EVAL(self, pkey, hhCameraRollSet)
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111878);
+#endif
 
 extern void *func_001214A8(HHCamera *self, int handle);   /* object lookup by handle */
 extern HHScene *func_00139138(void);                        /* current scene */
@@ -595,11 +599,82 @@ unsigned short hhCameraRollGet(HHCamera *self)
     return self->work->roll;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00113200);
-
-extern void (*D_002A8FD4)(void);
+/* Debug overlay (debug flag 0x1000): pad L/R-style triggers step through a list of entries and toggle
+ * its display, and a highlight sprite is fitted to the text rectangle (cells of 8x16). Names inferred. */
+typedef struct HHDbgEntry { char pad[80]; } HHDbgEntry;
+typedef struct HHSprite {
+    char  pad0[0x80];
+    float pos[4];               /* +0x80 */
+    char  pad1[0xA0 - 0x90];
+    float scale[4];             /* +0xA0 */
+    char  pad2[0x104 - 0xB0];
+    unsigned int flags;         /* +0x104: 0x440000 position dirty, 0x200000 scaled */
+} HHSprite;
+static inline void hhSpritePosX(HHSprite *o, float x) { o->pos[0] = x; o->flags |= 0x440000; }
+static inline void hhSpritePosY(HHSprite *o, float y) { o->pos[1] = y; o->flags |= 0x440000; }
+static inline void hhSpriteScale(HHSprite *o, float x, float y, float z)
+{
+    o->scale[0] = x; o->scale[1] = y; o->scale[2] = z;
+    o->flags = (o->flags & ~0x200000) | ((x == 1.0f && y == 1.0f && z == 1.0f) ? 0 : 0x200000);
+}
+extern int D_001D3910;                  /* debug flags */
+extern int D_002A8FA8;                  /* entry count */
+extern int D_002A8FB0;                  /* selected entry */
+extern int D_002A8FB4;                  /* entry display on */
+extern int D_002A8FB8, D_002A8FBC, D_002A8FC0, D_002A8FC4; /* text rectangle x0, y0, x1, y1 */
+extern HHDbgEntry D_002A8968[];
+extern HHSprite *D_002A8FD0;
 extern void *D_002A8FCC;
 extern void hhTextCls(void *text);              /* 0x132798 */
+extern void func_001137C8(int a, int b, HHDbgEntry *entry);
+extern int  func_0012A358(int port);            /* pad trigger bits */
+extern void func_001213D8(HHSprite *obj, int show);
+
+#ifdef NON_MATCHING /* same size and shape; rectangle block scheduled differently */
+void func_00113200(void)
+{
+    int pad;
+
+    if (!(D_001D3910 & 0x1000))
+        return;
+    if (D_002A8FB4 && D_002A8FB0 != -1)
+        func_001137C8(1, 1, &D_002A8968[D_002A8FB0]);
+    pad = func_0012A358(1);
+    if (pad & 0x100) {
+        hhTextCls(D_002A8FCC);
+        D_002A8FB4 = !D_002A8FB4;
+    }
+    if (pad & 0x8) {
+        hhTextCls(D_002A8FCC);
+        D_002A8FB0++;
+        D_002A8FB4 = 1;
+    }
+    if (pad & 0x4) {
+        hhTextCls(D_002A8FCC);
+        D_002A8FB0--;
+        D_002A8FB4 = 1;
+    }
+    if (D_002A8FB0 < 0)
+        D_002A8FB0 = D_002A8FA8 - 1;
+    else if (D_002A8FB0 >= D_002A8FA8)
+        D_002A8FB0 = 0;
+    if (D_002A8FC0 > D_002A8FB8) {
+        hhSpritePosX(D_002A8FD0, D_002A8FB8 * 8 - 4);
+        hhSpritePosY(D_002A8FD0, D_002A8FBC * 16 - 8);
+        hhSpriteScale(D_002A8FD0, (D_002A8FC0 - D_002A8FB8) * 8 + 8, (D_002A8FC4 - D_002A8FBC) * 16 + 32, 0);
+        func_001213D8(D_002A8FD0, 1);
+    } else
+        func_001213D8(D_002A8FD0, 0);
+    D_002A8FB8 = 80;
+    D_002A8FBC = 40;
+    D_002A8FC0 = 0;
+    D_002A8FC4 = 0;
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00113200);
+#endif
+
+extern void (*D_002A8FD4)(void);
 
 void func_00113448(void)
 {
