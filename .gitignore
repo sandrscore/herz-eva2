@@ -10,3 +10,8 @@ tools/bin/wibo
 .venv/
 build/
 __pycache__/
+asm/
+assets/
+build.ninja
+.ninja_log
+.ninja_deps
