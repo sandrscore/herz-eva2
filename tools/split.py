@@ -23,26 +23,63 @@ for l in open(f"{ROOT}/notes/tu_rodata.tsv"):
     s, e, name, names = l.rstrip("\n").split("\t")
     spans.append([int(s, 16), int(e, 16), name, [n for n in names.split(",") if n]])
 
-# --- function list and .rodata references from the current split ----------------------------
-funcs, refs, cur = [], collections.defaultdict(set), None
-paths = sorted(p for p in glob.glob(f"{ROOT}/asm/**/*.s", recursive=True)
-               if "/data/" not in p and "/nonmatchings/" not in p)
-for path in paths:
-    for line in open(path, encoding="utf-8"):
-        if line.startswith("glabel "):
-            cur = None
-            continue
-        m = re.match(r"\s*/\* [0-9A-F]+ ([0-9A-F]{8}) ", line)
-        if not m:
-            continue
-        a = int(m.group(1), 16)
-        if cur is None:
-            cur = a
-            funcs.append(a)
-        for s in re.findall(r"%(?:hi|lo)\((?:jtbl|D)_([0-9A-F]{8})", line):
-            v = int(s, 16)
-            if 0x1F6300 <= v < 0x215780:
-                refs[cur].add(v)
+# --- function list and .rodata references --------------------------------------------------
+# Scanned once from an all-assembly split (C files have no asm) and cached in notes/func_refs.tsv.
+# Regenerate with: tools/split.py --rescan   (temporarily splits everything as asm)
+CACHE = f"{ROOT}/notes/func_refs.tsv"
+
+def scan_asm():
+    funcs, refs, cur = [], collections.defaultdict(set), None
+    paths = sorted(p for p in glob.glob(f"{ROOT}/asm/**/*.s", recursive=True)
+                   if "/data/" not in p and "/nonmatchings/" not in p)
+    for path in paths:
+        for line in open(path, encoding="utf-8"):
+            if line.startswith("glabel "):
+                cur = None
+                continue
+            m = re.match(r"\s*/\* [0-9A-F]+ ([0-9A-F]{8}) ", line)
+            if not m:
+                continue
+            a = int(m.group(1), 16)
+            if cur is None:
+                cur = a
+                funcs.append(a)
+            for s in re.findall(r"%(?:hi|lo)\((?:jtbl|D)_([0-9A-F]{8})", line):
+                v = int(s, 16)
+                if 0x1F6300 <= v < 0x215780:
+                    refs[cur].add(v)
+    with open(CACHE, "w") as o:
+        for f in sorted(funcs):
+            o.write(f"{f:08x}\t{' '.join('%08x' % v for v in sorted(refs[f]))}\n")
+
+if "--rescan" in sys.argv:
+    import shutil
+    y = open(f"{ROOT}/eva2.yaml").read()
+    # one all-asm .text and one .rodata subsegment, as in the original baseline split
+    tmp = re.sub(r"      # BEGIN TU text.*?# END TU text\n",
+                 "      - [0x000000, asm, scan_text]\n", y, flags=re.S)
+    tmp = re.sub(r"      # BEGIN TU rodata.*?# END TU rodata\n",
+                 "      - [0x0F6300, rodata, scan_rodata]\n", tmp, flags=re.S)
+    for a, b in (("asm_path: asm", "asm_path: build/scan_asm"), ("base_path: .", "base_path: .."),
+                 ("ld_script_path: build/eva2.ld", "ld_script_path: build/scan.ld"),
+                 ("build/undefined_funcs_auto.txt", "build/scan_undef_funcs.txt"),
+                 ("build/undefined_syms_auto.txt", "build/scan_undef_syms.txt"),
+                 ("src_path: src", "src_path: build/scan_src")):
+        tmp = tmp.replace(a, b)
+    open(f"{ROOT}/build/scan.yaml", "w").write(tmp)
+    shutil.rmtree(f"{ROOT}/build/scan_asm", ignore_errors=True)
+    subprocess.run([sys.executable, "-m", "splat", "split", f"{ROOT}/build/scan.yaml"], check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=ROOT)
+    real_glob = glob.glob
+    glob.glob = lambda pat, recursive=False: real_glob(pat.replace(f"{ROOT}/asm", f"{ROOT}/build/scan_asm"), recursive=recursive)
+    scan_asm()
+    glob.glob = real_glob
+
+funcs, refs = [], collections.defaultdict(set)
+for l in open(CACHE):
+    a, rs = l.rstrip("\n").split("\t")
+    funcs.append(int(a, 16))
+    refs[int(a, 16)] = {int(x, 16) for x in rs.split()}
 funcs.sort()
 
 # --- sub-split multi-name spans at each later file's first referenced string -----------------
@@ -124,13 +161,18 @@ for k in range(len(ro)):
         name = f"{name}_{used[name]}"
     rows.append((k, name, tu_text.get(k), ro[k][0]))
 
-c_files = {l.strip() for l in open(f"{ROOT}/config/c_files.txt") if l.strip() and not l.startswith("#")}
+c_files, c_text_only = set(), set()
+for l in open(f"{ROOT}/config/c_files.txt"):
+    parts = l.split("#")[0].split()
+    if parts:
+        (c_text_only if parts[1:] == ["text"] else c_files).add(parts[0])
 text_lines, ro_lines = [], []
 for k, name, t, r in rows:
     is_c = name in c_files
     if t is not None:
-        text_lines.append(f"      - [0x{t - 0x100000:06X}, {'c' if is_c else 'asm'}, {name}]")
-    ro_lines.append(f"      - [0x{r - 0x100000:06X}, {'.rodata' if is_c else 'rodata'}, {name}]")
+        text_c = is_c or name in c_text_only
+        text_lines.append(f"      - [0x{t - 0x100000:06X}, {'c' if text_c else 'asm'}, {name}]")
+    ro_lines.append(f"      - [0x{r - 0x100000:06X}, {'.rodata' if (is_c or name in c_text_only) else 'rodata'}, {name}]")
 if rows[0][2] != 0x100000:   # code before the first TU with rodata refs
     text_lines.insert(0, "      - [0x000000, asm, crt0]")
 

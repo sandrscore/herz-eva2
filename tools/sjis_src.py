@@ -26,7 +26,7 @@ def main():
     for root in roots:
         for d, _, files in os.walk(root):
             for f in files:
-                if not f.endswith((".c", ".h", ".inc")):
+                if not f.endswith((".c", ".h", ".inc", ".s")):
                     continue
                 src = os.path.join(d, f)
                 dst = os.path.join(out_root, src)

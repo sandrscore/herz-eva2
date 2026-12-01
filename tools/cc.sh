@@ -7,7 +7,9 @@ set -e
 cc=$1; flags=$2; in=$3; out=$4
 R=$PWD
 D=$R/tools/compilers/$cc
-.venv/bin/python tools/sjis_src.py include src -o build/esc
+nm="asm/nonmatchings/${in#src/}"; nm="${nm%.c}"
+roots="include src"; [ -d "$nm" ] && roots="$roots $nm"
+.venv/bin/python tools/sjis_src.py $roots -o build/esc
 ln -sfn src/hahig "$R/build/esc/hahig"
 rel=${in#src/}
 case "$rel" in
@@ -17,4 +19,4 @@ esac
 export COMPILER_PATH=$D/ee/bin
 mkdir -p "$(dirname "$out")"
 cd "$R/build/esc/src"
-"$D/bin/ee-gcc" -c $flags -I"$R/build/esc/include" -I"$R/build/esc/src" "$name" -o "$R/$out"
+"$D/bin/ee-gcc" -c $flags -I"$R/build/esc/include" -I"$R/build/esc/src" -Wa,-I"$R/build/esc" "$name" -o "$R/$out"

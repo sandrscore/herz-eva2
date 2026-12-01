@@ -1,2 +1,3 @@
 # Translation units built from C (src/<name>.c). One per line.
 cpmoney
+hahig/hhscene text   # mixed: C text, rodata migrated per function

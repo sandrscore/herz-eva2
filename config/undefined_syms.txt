@@ -1,0 +1,5 @@
+/* Symbols whose definitions moved into C (string literals now emitted by the compiler) but are
+ * still referenced by INCLUDE_ASM functions. Valid only because the build matches byte-for-byte. */
+D_00202B48 = 0x00202B48; /* "FALSE"               hhscene.c */
+D_00202B60 = 0x00202B60; /* "../hahig/hhscene.c"  hhscene.c */
+D_00202B78 = 0x00202B78; /* "未実装"              hhscene.c */

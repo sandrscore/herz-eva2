@@ -82,7 +82,7 @@ def main():
                description="AS $in")
         n.rule("cc", "tools/cc.sh $cc \"$cflags\" $in $out", description="CC $in")
         n.rule("ld", f"{LD} -EL -T build/eva2.ld -T build/undefined_syms_auto.txt "
-                     f"-T build/undefined_funcs_auto.txt -T config/linker_extra.ld "
+                     f"-T build/undefined_funcs_auto.txt -T config/linker_extra.ld -T config/undefined_syms.txt "
                      f"-Map build/eva2.map --no-check-sections -o $out @$out.rsp",
                description="LD $out", rspfile="$out.rsp", rspfile_content="$in")
         n.rule("bin", f"{OBJCOPY} -O binary --gap-fill=0x00 $in $out", description="OBJCOPY $out")
@@ -98,11 +98,13 @@ def main():
             objs.append(obj)
             if src.endswith(".c"):
                 cc = FILE_CC.get(src, DEFAULT_CC)
-                n.build(obj, "cc", src, variables={"cc": cc, "cflags": CFLAGS}, implicit=headers)
+                nm = "asm/nonmatchings/" + src[len("src/"):-2]
+                n.build(obj, "cc", src, variables={"cc": cc, "cflags": CFLAGS},
+                        implicit=headers + sorted(glob.glob(nm + "/*.s")))
             else:
                 n.build(obj, "as", src)
         n.build("build/eva2.elf", "ld", objs,
-                implicit=["build/eva2.ld", "config/linker_extra.ld"])
+                implicit=["build/eva2.ld", "config/linker_extra.ld", "config/undefined_syms.txt"])
         n.build("build/eva2.z", "bin", "build/eva2.elf")
         n.build("build/eva2.ok", "check", "build/eva2.z")
         n.build("build.ninja", "configure", implicit=["configure.py", "eva2.yaml", "build/eva2.ld"])
