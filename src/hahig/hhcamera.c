@@ -273,19 +273,19 @@ void func_001124E0(HHCamera *self)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_001124E0);
 #endif
 
-#ifdef NON_MATCHING /* equivalent; scrw/scrh load order differs (2 insns) */
 /* Recompute the camera's projection matrices from its parameters. Same arithmetic as Sony's
  * sample sceVu0ViewScreenMatrix / sceVu0ViewClipMatrix, written out on the work fields. */
 void func_00112558(HHCamera *self)
 {
     HHCameraWork *w = self->work;
     sceVu0FMATRIX mt;
-    float cz, az, sw, sh;
+    float cz, az, scrw, sw, sh;
 
+    scrw = w->scrw;     /* read first (found with decomp-permuter) */
     cz = (-CAM_ZMAX(w) * CAM_NEARZ(w) + CAM_ZMIN(w) * CAM_FARZ(w)) / (-CAM_NEARZ(w) + CAM_FARZ(w));
     az = CAM_FARZ(w) * CAM_NEARZ(w) * (-CAM_ZMIN(w) + CAM_ZMAX(w)) / (-CAM_NEARZ(w) + CAM_FARZ(w));
-    sh = CAM_NEARZ(w) * w->scrh / w->dist;   /* 2 insns off (load order); permuter candidate */
-    sw = CAM_NEARZ(w) * w->scrw / w->dist;
+    sh = CAM_NEARZ(w) * w->scrh / w->dist;
+    sw = CAM_NEARZ(w) * scrw / w->dist;
 
     func_00198BF0(w->view_screen);
     w->view_screen[0][0] = w->dist;
@@ -306,7 +306,7 @@ void func_00112558(HHCamera *self)
     func_00198BF0(w->view_clip);
     w->view_clip[0][0] = CAM_NEARZ(w) * 2 / (sw * 2);
     w->view_clip[2][3] = 1.0f;
-    w->view_clip[1][1] = CAM_NEARZ(w) * 2 / (sh * 2);
+    w->view_clip[1][1] = 2 * CAM_NEARZ(w) / (sh * 2);
     w->view_clip[2][2] = (CAM_FARZ(w) + CAM_NEARZ(w)) / (CAM_FARZ(w) - CAM_NEARZ(w));
     w->view_clip[3][2] = CAM_FARZ(w) * CAM_NEARZ(w) * -2.0f / (CAM_FARZ(w) - CAM_NEARZ(w));
     w->view_clip[3][3] = 0.0f;
@@ -320,9 +320,6 @@ void func_00112558(HHCamera *self)
     w->clip_screen[2][2] = (CAM_ZMIN(w) - CAM_ZMAX(w)) * 0.5f;
     w->clip_screen[3][2] = (CAM_ZMAX(w) + CAM_ZMIN(w)) * 0.5f;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112558);
-#endif
 
 float (*hh_camera_world_screen_matrix_get(HHCamera *self))[4]
 {
