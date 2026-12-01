@@ -89,6 +89,18 @@ extern void  func_00133068(sceVu0FMATRIX m, sceVu0FVECTOR q);                 /*
 extern void  func_001988C8(sceVu0FVECTOR v0, sceVu0FMATRIX m, sceVu0FVECTOR v1); /* sceVu0ApplyMatrix */
 extern float (*func_00111B68(HHCamera *self))[4];   /* tail-calls hh_camera_world_view_matrix_get */
 extern void func_00198B88(sceVu0FMATRIX m0, sceVu0FMATRIX m1);              /* sceVu0CopyMatrix */
+
+/* The engine calls libvu0 through static inline wrappers (header-defined in the original, names
+ * inferred). Codegen proves it: inlined parameters make gcc recompute stack addresses for each call
+ * instead of keeping them in saved registers (func_001124E0 matches only this way). */
+static inline void hhVu0UnitMatrix(sceVu0FMATRIX m) { func_00198BF0(m); }
+static inline void hhVu0OuterProduct(sceVu0FVECTOR v0, sceVu0FVECTOR v1, sceVu0FVECTOR v2) { func_00198940(v0, v1, v2); }
+static inline void hhVu0Normalize(sceVu0FVECTOR v0, sceVu0FVECTOR v1) { func_00198988(v0, v1); }
+static inline void hhVu0TransMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FVECTOR tv) { func_00198B48(m0, m1, tv); }
+static inline void hhVu0InversMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { func_00198A10(m0, m1); }
+static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { func_001988F8(m0, m1, m2); }
+static inline void hhVu0ApplyMatrix(sceVu0FVECTOR v0, sceVu0FMATRIX m, sceVu0FVECTOR v1) { func_001988C8(v0, m, v1); }
+static inline void hhVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { func_00198B88(m0, m1); }
 void func_00111EE8(HHCamera *self, void *target, sceVu0FVECTOR up);
 void func_001124E0(HHCamera *self);
 float (*func_00112958(HHCamera *self))[4];
@@ -275,7 +287,6 @@ void func_00111D38(HHCamera *self, float a, float b, float c, float d)
     w->v480[3] = d;
 }
 
-#ifdef NON_MATCHING /* roll sign-extension codegen differs; 2 extra insns */
 /* Look-at matrix with roll (16-bit angle units). */
 void func_00111DC0(sceVu0FMATRIX out, sceVu0FVECTOR pos, sceVu0FVECTOR dir, sceVu0FVECTOR up, int roll)
 {
@@ -284,24 +295,21 @@ void func_00111DC0(sceVu0FMATRIX out, sceVu0FVECTOR pos, sceVu0FVECTOR dir, sceV
     sceVu0FMATRIX r;
     float a, s;
 
-    func_00198BF0(m);
-    func_00198940(v, up, dir);
-    func_00198988(m[0], v);
-    func_00198988(m[2], dir);
-    func_00198940(m[1], m[2], m[0]);
-    func_00198B48(m, m, pos);
-    func_00198A10(out, m);
-    func_00198BF0(r);
+    hhVu0UnitMatrix(m);
+    hhVu0OuterProduct(v, up, dir);
+    hhVu0Normalize(m[0], v);
+    hhVu0Normalize(m[2], dir);
+    hhVu0OuterProduct(m[1], m[2], m[0]);
+    hhVu0TransMatrix(m, m, pos);
+    hhVu0InversMatrix(out, m);
+    hhVu0UnitMatrix(r);
     a = HH_ANGLE_TO_RAD(roll);
-    r[0][0] = r[1][1] = func_001B5010(a);
+    r[1][1] = r[0][0] = func_001B5010(a);
     s = func_001B51E8(a);
     r[0][1] = s;
     r[1][0] = -s;
-    func_001988F8(out, r, out);
+    hhVu0MulMatrix(out, r, out);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111DC0);
-#endif
 
 /* Aim the camera at `target`. Without an angle limit, build the view from the direction and `up`;
  * with one, convert the direction to pitch/yaw, clamp both into centre +- range (printing the
@@ -335,15 +343,15 @@ void func_00111EE8(HHCamera *self, void *target, sceVu0FVECTOR up)
     dir[0] = tm[3][0] - sm[3][0];
     dir[1] = tm[3][1] - sm[3][1];
     dir[2] = tm[3][2] - sm[3][2];
-    func_00198988(dir, dir);
+    hhVu0Normalize(dir, dir);
     if ((*(unsigned long *)&w->lim_cx & 0xffffffff00000000) == 0x8000800000000000) {
-        func_00198940(side, dir, up);
-        func_00198940(up2, dir, side);
-        func_00198940(v3, side, up2);
+        hhVu0OuterProduct(side, dir, up);
+        hhVu0OuterProduct(up2, dir, side);
+        hhVu0OuterProduct(v3, side, up2);
         func_00111DC0(func_00111B68(self), self->pos, dir, up2, w->roll);
     } else {
         hhDbgPrintBegin("Camera");
-        func_00198988(dir, dir);
+        hhVu0Normalize(dir, dir);
         ang[0] = func_001B5360(-dir[1]);
         ang[1] = func_001B5378(dir[0], dir[2]);
         ang[2] = 0;
@@ -375,11 +383,11 @@ void func_00111EE8(HHCamera *self, void *target, sceVu0FVECTOR up)
             ay = w->lim_cy + w->lim_ry;
         func_001137C8(1, 8, "CAMERA LIMIT ANGLE %4d %4d", HH_DEG(ax), HH_DEG(ay));
         func_00113620();
-        func_00198BF0(m);
+        hhVu0UnitMatrix(m);
         func_00198D38(m, m, HH_ANGLE_TO_RAD(ax));
         func_00198DE0(m, m, HH_ANGLE_TO_RAD(ay));
-        func_001988C8(rdir, m, w->dir);
-        func_001988C8(rup, m, w->up);
+        hhVu0ApplyMatrix(rdir, m, w->dir);
+        hhVu0ApplyMatrix(rup, m, w->up);
         func_00111DC0(func_00111B68(self), self->pos, rdir, rup, w->roll);
         hhObjectEulerSet(self, ax, ay, 0);
     }
@@ -391,7 +399,6 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhcamera", D_001FEA98);
 INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111EE8);
 #endif
 
-#ifdef NON_MATCHING /* equivalent; original recomputes stack addresses instead of keeping them in s-regs */
 /* Rebuild the world->view matrix from the object's position/rotation and the camera vectors. */
 void func_001124E0(HHCamera *self)
 {
@@ -400,13 +407,10 @@ void func_001124E0(HHCamera *self)
     sceVu0FVECTOR dir, up;
 
     func_00133068(m, self->quat);
-    func_001988C8(dir, m, w->dir);
-    func_001988C8(up, m, w->up);
+    hhVu0ApplyMatrix(dir, m, w->dir);
+    hhVu0ApplyMatrix(up, m, w->up);
     func_00111DC0(func_00111B68(self), self->pos, dir, up, w->roll);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_001124E0);
-#endif
 
 /* Recompute the camera's projection matrices from its parameters. Same arithmetic as Sony's
  * sample sceVu0ViewScreenMatrix / sceVu0ViewClipMatrix, written out on the work fields. */
@@ -422,23 +426,23 @@ void func_00112558(HHCamera *self)
     sh = CAM_NEARZ(w) * w->scrh / w->dist;
     sw = CAM_NEARZ(w) * scrw / w->dist;
 
-    func_00198BF0(w->view_screen);
+    hhVu0UnitMatrix(w->view_screen);
     w->view_screen[0][0] = w->dist;
     w->view_screen[3][2] = 1.0f;
     w->view_screen[1][1] = w->dist;
     w->view_screen[2][3] = 1.0f;
     w->view_screen[2][2] = 0.0f;
     w->view_screen[3][3] = 0.0f;
-    func_00198BF0(mt);
+    hhVu0UnitMatrix(mt);
     mt[0][0] = CAM_AX(w);
     mt[1][1] = CAM_AY(w);
     mt[2][2] = az;
     mt[3][0] = CAM_CX(w);
     mt[3][1] = CAM_CY(w);
     mt[3][2] = cz;
-    func_001988F8(w->view_screen, mt, w->view_screen);
+    hhVu0MulMatrix(w->view_screen, mt, w->view_screen);
 
-    func_00198BF0(w->view_clip);
+    hhVu0UnitMatrix(w->view_clip);
     w->view_clip[0][0] = CAM_NEARZ(w) * 2 / (sw * 2);
     w->view_clip[2][3] = 1.0f;
     w->view_clip[1][1] = 2 * CAM_NEARZ(w) / (sh * 2);
@@ -446,7 +450,7 @@ void func_00112558(HHCamera *self)
     w->view_clip[3][2] = CAM_FARZ(w) * CAM_NEARZ(w) * -2.0f / (CAM_FARZ(w) - CAM_NEARZ(w));
     w->view_clip[3][3] = 0.0f;
 
-    func_00198BF0(w->clip_screen);
+    hhVu0UnitMatrix(w->clip_screen);
     w->clip_screen[0][0] = w->dist * CAM_AX(w) * sw / CAM_NEARZ(w);
     w->clip_screen[3][3] = 1.0f;
     w->clip_screen[1][1] = w->dist * CAM_AY(w) * sh / CAM_NEARZ(w);
@@ -526,11 +530,11 @@ void func_00112A28(HHCamera *self)
         up[3] = 0.0f;
         func_00111EE8(self, target, up);
     }
-    func_00198B88(view, hh_camera_world_view_matrix_get(self));
-    func_00198B88(view_clip, func_001129C0(self));
-    func_001988F8(hh_camera_world_screen_matrix_get(self), func_00112958(self),
+    hhVu0CopyMatrix(view, hh_camera_world_view_matrix_get(self));
+    hhVu0CopyMatrix(view_clip, func_001129C0(self));
+    hhVu0MulMatrix(hh_camera_world_screen_matrix_get(self), func_00112958(self),
                   hh_camera_world_view_matrix_get(self));
-    func_001988F8(hh_camera_world_clip_matrix_get(self), func_001129C0(self),
+    hhVu0MulMatrix(hh_camera_world_clip_matrix_get(self), func_001129C0(self),
                   hh_camera_world_view_matrix_get(self));
 }
 
@@ -539,7 +543,6 @@ extern void     *hhMemPoolAlloc(void *pool);
 extern void      func_00122A40(void *obj, int flags);
 void func_00111B08(HHCamera *self);
 
-#ifdef NON_MATCHING /* same instructions; store schedule differs (permuter candidate) */
 /* Constructor (message 0x10001): new camera object with default projection. */
 HHCamera *func_00112B20(void)
 {
@@ -549,27 +552,24 @@ HHCamera *func_00112B20(void)
     self->work = hhMemPoolAlloc(D_002A88C0);
     self->objtype = HHCA_OBJTYPE;
     func_00122A40(self, 0);
-    w = self->work;
     self->free_func = func_001116E0;
+    w = self->work;
+    w->target = 0;
+    w->f432 = 0.0f; w->f436 = 0.0f; w->f440 = 0.0f;
+    w->f448 = 0.0f; w->f452 = 0.0f; w->f456 = 0.0f;
+    w->roll = 0;
     w->dir[0] = 0.0f; w->dir[1] = 0.0f; w->dir[2] = 1.0f; w->dir[3] = 1.0f;
     w->up[0] = 0.0f;  w->up[1] = -1.0f; w->up[2] = 0.0f;  w->up[3] = 1.0f;
     w->scrw = 1000.0f;
     w->scrh = 1000.0f;
     w->clip_near = 0.001f;
     w->clip_far = 65535.0f;
-    w->target = 0;
-    w->f432 = 0.0f; w->f436 = 0.0f; w->f440 = 0.0f;
-    w->f448 = 0.0f; w->f452 = 0.0f; w->f456 = 0.0f;
-    w->roll = 0;
     func_00111C28(self, 512.0f, 1.0f, 1.175f, 2048.0f, 2048.0f, 5.0f, 16777000.0f, 0.1f, 65536.0f);
     func_00111D38(self, 1512.0f, 1448.0f, 0.001f, 65535.0f);
     func_00111B08(self);
     func_00112EA0(self, 0, 0x8000, 0, 0x8000);
     return self;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112B20);
-#endif
 
 float func_00112CA8(HHCamera *self)
 {
