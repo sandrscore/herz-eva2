@@ -315,18 +315,31 @@ void func_00111DC0(sceVu0FMATRIX out, sceVu0FVECTOR pos, sceVu0FVECTOR dir, sceV
  * with one, convert the direction to pitch/yaw, clamp both into centre +- range (printing the
  * values on the debug screen), rotate the camera's own dir/up vectors by the result and store it as
  * the object's Euler angles. */
-#define HH_DEG(a) ((a) * 360 / 0x10000)
+static inline int hhAngleToDeg(int a) { return a * 360 / 0x10000; }
+/* signed difference of two 16-bit angles, wrapped into -0x8000..0x8000 */
+static inline int hhAngleDiff(int a, int b)
+{
+    int d = a - b;
+
+    if (d < -0x8000)
+        d += 0x10000;
+    if (d > 0x8000)
+        d -= 0x10000;
+    return d;
+}
+#define HH_DEG(a) hhAngleToDeg(a)
 extern float (*func_00121C00(void *obj))[4];                 /* object world matrix */
 extern float func_001B5360(float x);                         /* asinf */
 extern float func_001B5378(float y, float x);                /* atan2f */
 extern void  func_00198D38(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float rx); /* sceVu0RotMatrixX */
 extern void  func_00198DE0(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float ry); /* sceVu0RotMatrixY */
+static inline void hhVu0RotMatrixX(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float rx) { func_00198D38(m0, m1, rx); }
+static inline void hhVu0RotMatrixY(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float ry) { func_00198DE0(m0, m1, ry); }
 extern void  hhDbgPrintBegin(const char *name);
 extern void  func_001137C8(int a, int line, const char *fmt, ...); /* debug print at line */
 extern void  func_00113620(void);                            /* debug print end */
 extern void  hhObjectEulerSet(void *obj, int x, int y, int z);
 
-#ifdef NON_MATCHING
 void func_00111EE8(HHCamera *self, void *target, sceVu0FVECTOR up)
 {
     HHCameraWork *w = self->work;
@@ -359,24 +372,16 @@ void func_00111EE8(HHCamera *self, void *target, sceVu0FVECTOR up)
         func_001137C8(1, 3, "CAMERA ORIG ANGLE  %4d %4d", (int)(ang[0] * 180.0f / HH_PI), (int)(ang[1] * 180.0f / HH_PI));
         func_001137C8(1, 4, "CAMERA CENTER      %4d %4d", HH_DEG(w->lim_cx), HH_DEG(w->lim_cy));
         func_001137C8(1, 5, "CAMERA RANGE       %4d %4d", HH_DEG(w->lim_rx), HH_DEG(w->lim_ry));
-        ax = ang[0] * 32768.0f / HH_PI;
-        ay = ang[1] * 32768.0f / HH_PI;
+        ax = (int)(ang[0] * 32768.0f / HH_PI);
+        ay = (int)(ang[1] * 32768.0f / HH_PI);
         func_001137C8(1, 6, "CAMERA MIN         %4d %4d", HH_DEG(w->lim_cx - w->lim_rx), HH_DEG(w->lim_cy - w->lim_ry));
         func_001137C8(1, 7, "CAMERA MAX         %4d %4d", HH_DEG(w->lim_cx + w->lim_rx), HH_DEG(w->lim_cy + w->lim_ry));
-        d = ax - w->lim_cx;
-        if (d < -0x8000)
-            d += 0x10000;
-        if (d > 0x8000)
-            d -= 0x10000;
+        d = hhAngleDiff(ax, w->lim_cx);
         if (d < -w->lim_rx)
             ax = w->lim_cx - w->lim_rx;
         if (d > w->lim_rx)
             ax = w->lim_cx + w->lim_rx;
-        d = ay - w->lim_cy;
-        if (d < -0x8000)
-            d += 0x10000;
-        if (d > 0x8000)
-            d -= 0x10000;
+        d = hhAngleDiff(ay, w->lim_cy);
         if (d < -w->lim_ry)
             ay = w->lim_cy - w->lim_ry;
         if (d > w->lim_ry)
@@ -384,8 +389,8 @@ void func_00111EE8(HHCamera *self, void *target, sceVu0FVECTOR up)
         func_001137C8(1, 8, "CAMERA LIMIT ANGLE %4d %4d", HH_DEG(ax), HH_DEG(ay));
         func_00113620();
         hhVu0UnitMatrix(m);
-        func_00198D38(m, m, HH_ANGLE_TO_RAD(ax));
-        func_00198DE0(m, m, HH_ANGLE_TO_RAD(ay));
+        hhVu0RotMatrixX(m, m, HH_ANGLE_TO_RAD(ax));
+        hhVu0RotMatrixY(m, m, HH_ANGLE_TO_RAD(ay));
         hhVu0ApplyMatrix(rdir, m, w->dir);
         hhVu0ApplyMatrix(rup, m, w->up);
         func_00111DC0(func_00111B68(self), self->pos, rdir, rup, w->roll);
@@ -393,11 +398,6 @@ void func_00111EE8(HHCamera *self, void *target, sceVu0FVECTOR up)
     }
     self->flags |= 0x440000;
 }
-#else
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhcamera", D_001FEA98);
-
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111EE8);
-#endif
 
 /* Rebuild the world->view matrix from the object's position/rotation and the camera vectors. */
 void func_001124E0(HHCamera *self)
@@ -616,14 +616,12 @@ extern void *func_00119868(int a, int size);                        /* create wo
 extern void  func_00119C70(void *pool, const char *name);
 extern void  func_00119CB8(void *pool);
 extern void *D_002A88C0;        /* camera work pool */
-/* TODO: becomes the literal "Camera" once func_00111EE8 (which emits it first) is C. */
-extern char  D_001FEA98[];
 
 void func_00112E30(void)
 {
     func_00120FF8(HHCA_OBJTYPE, func_001119B0, func_00111AD0);
     D_002A88C0 = func_00119868(0, sizeof(HHCameraWork));
-    func_00119C70(D_002A88C0, D_001FEA98);
+    func_00119C70(D_002A88C0, "Camera");
 }
 
 void func_00112E80(void)
