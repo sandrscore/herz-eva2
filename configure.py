@@ -19,9 +19,11 @@ CC_DIR = "tools/compilers"
 DEFAULT_CC = "ee-gcc2.96"
 CFLAGS = "-O2 -G0"
 # Per-file compiler overrides (source path relative to src/).
-FILE_CC = {
-    "src/chara.c": "ee-gcc2.9-991111-01",
-}
+FILE_CC = {}
+for _l in open(os.path.join(ROOT, "config", "manual_tus.txt")):
+    _p = _l.split("#")[0].split()
+    if len(_p) >= 4:
+        FILE_CC[f"src/{_p[0]}.c"] = _p[3]
 SHA1 = "c3c5b28ed6d178ec0826fb84fbae9a3b0de38d50"
 
 
@@ -65,6 +67,25 @@ def patch_ld(path):
     open(path, "w").write("/* eva2-patched */\n" + s)
 
 
+HEADER_MARKER = "[警告] イベント処理コールバックを上書きします。"
+
+
+def drop_header_block_includes():
+    """splat skeletons INCLUDE_RODATA the common-header string block, but include/common.h
+    already emits it (as the original header did). Remove exactly that line when present."""
+    import glob
+    for c in glob.glob("src/**/*.c", recursive=True):
+        text = open(c, encoding="utf-8").read()
+        m = re.search(r'INCLUDE_RODATA\("(asm/nonmatchings/[^"]+)", (D_[0-9A-F]{8})\);\n\n?', text)
+        if not m:
+            continue
+        rod = os.path.join(m.group(1), m.group(2) + ".s")
+        if os.path.exists(rod) and HEADER_MARKER in open(rod, encoding="utf-8").read() \
+                and "hhModelUseTexWaitSet" in open(rod, encoding="utf-8").read():
+            open(c, "w", encoding="utf-8").write(text[:m.start()] + text[m.end():])
+            print(f"  {c}: header string block now comes from include/common.h")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", action="store_true")
@@ -73,6 +94,7 @@ def main():
     if a.split or not os.path.exists("build/eva2.ld"):
         subprocess.run([OBJCOPY, "-O", "binary", "--gap-fill=0x00", "eva2.elf", "build/eva2.rom"], check=True)
         subprocess.run([sys.executable, "-m", "splat", "split", "eva2.yaml"], check=True)
+        drop_header_block_includes()
     patch_ld("build/eva2.ld")
 
     with open("build.ninja", "w") as f:

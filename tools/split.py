@@ -101,7 +101,15 @@ for s, e, name, names in spans:
         lo = min((min(refs[f]) for f in users), default=fa)
         if lo and lo > ro[-1][0]:
             ro.append((lo & ~7, n))
+manual = {}
+for l in open(f"{ROOT}/config/manual_tus.txt"):
+    parts = l.split("#")[0].split()
+    if parts:
+        name, rs, ts = parts[0], int(parts[1], 16), int(parts[2], 16)
+        ro.append((rs, name + ".c"))
+        manual[name + ".c"] = ts
 ro.append((SDK_RO, "sdk"))
+ro.sort()
 ro_starts = [a for a, _ in ro]
 
 def tu_of_ref(v):
@@ -133,6 +141,9 @@ print(f"functions with .rodata refs: {len(cands)}, consistent with link order: {
 tu_text = {}            # tu index -> first function
 for f, k in keep:
     tu_text.setdefault(k, f)
+for k, (a, n) in enumerate(ro):
+    if n in manual:
+        tu_text[k] = manual[n]
 # a TU's text starts right after the previous TU's last kept function
 last_of = {}
 for f, k in keep:

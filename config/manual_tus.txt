@@ -1,0 +1,3 @@
+# Manual translation-unit splits the automatic rules cannot see.
+# name        rodata_start  text_start  compiler            evidence
+lib/hig       002123c8      00189998    ee-gcc2.9-991111-01 # Sony HiG library: "HiG : ..." errors, 16-byte save slots, helpers only called by HiG
