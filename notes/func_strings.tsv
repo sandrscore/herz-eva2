@@ -1,0 +1,1056 @@
+1001d0	戦闘デバッグＯＮ\n
+1002c8	MainTask | TaskFunc
+100410	\n%p:%016lx |  %016lx
+1004d0	count:(%d)\n
+1005a8	サンプル１ | movie/opening.pss
+100660	Hello world.\n
+1006c8	Seek1:(%s)\n | Seek2:(%s)\n | Seek3:(%s)\n
+1007d0	サンプル１ | サンプル２ | サンプル３ | サンプル４ | サンプル５
+100910	サンプル１
+100990	サンプル１
+100a10	現在、未実装です。
+100ad0	IM-%04d\nNo:%d/%d/%d\nXA:%d\n表情：%s
+100c58	IM-%04d:(%d/%d/%d)\n%s\n
+100ca8	file:(%d)\n
+100dc8	cid:(%d)\n | ---------------------------\n
+100f48	fatal\n | BISLPM-12345-%02d/BISLPM-12345-%02d | PORT:%d FILE:BISLPM-12345-%02d] ...  | success\n
+1014c8	chara/palette.har | map/camera.har
+1015fc	%31s:%8d\n
+1016d8	%d 年 %d 月 %d 日 %d 時 %d 分\n
+101720	game/s001.dat
+101748	button01 | button02 | button03 | button04
+1017e0	This is a tiny test.
+1018c8	[%2d] <%9.6f, %9.6f, %9.6f> <%9.6f, %9.6f, %9.6f>\n
+101b28	event_test_dummy_init | game/s001.dat
+101c98	× | ○
+101dd0	起動済みイベント | 対人防衛能力 | フラグ調整 | 登場と退場 | ＡＴ値調整 | 謎レベル調整 | 戦闘技能調整
+1020a0	× | ○ | \n\n
+102338	%8s：%s
+102468	現在値：ＡＴ＝%3d 除数＝%5d | 初期値：ＡＴ＝%3d 除数＝%5d
+1026c8	実行方法：%s | dummyEventTest | 実行 | イベント：%s | プレーヤ：%s | 謎レベル調整：%3d | 戦闘技能調整：%3d | 環境設定 | エンディング行き\n
+102b80	劇場版勝利エンディング | プレーヤ：%s | キャラ登場 | 実行方法：%s | 使徒のリリス接触 | 劇場版敗北エンディング | 父と子の和解エンディング
+102e48	× | ○ | 開始
+102ff0	dummyAppearTest | 実行 | %s | イベント：%s | 登場位置：%s−%s | キャラ登場設定 | 実行方法：%s
+103460	dummyNonagTest | 実行 | %s | イベント：%s | 参加機体：%s | 戦闘結果：%s | 実行方法：%s
+103888	dummyBattleSyncTest | 実行 | イベント：%s | 参加機体：%s | 実行方法：%s | result->action = %d\n | エンディング行き\n
+103ce8	実行方法：%s | イベント：%s | 実行 | dummyStartTest
+104050	%3d:%s
+104178	TestKanoh | btl/bevent.har
+104388	%s\n
+1049a0	x = %d, y = %d\n
+104b30	kanoh.c | hface>=0
+104e18	prog/battle.bin
+104eb8	_at = %d, %d\n
+104f80	game/s001.dat
+105010	[%d] argv:(%s) name:(%s)\n | debug.c | strlen(argv[2])+1<sizeof(cdimg) | ../../cdimg
+1051d0	assertion: %s\n%s:(%d)\n
+1052c8	p[4]:%04x,p[8]:%04x\n | wk:%p wk->p7:%p\n | ==========DmaDump===========\n
+1053b0	%s%p:%08x %08x %08x %08x(%s)\n | debug.c
+1055a0	%s----Transfer----\n | %s%p:%08x %08x %08x %08x\n
+105678	%p: %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X\n
+105758	???
+105790	Cannot Open Pad[%d]
+105ca0	pad_dummy1 == 0x1234 | PaddataRead | pad.c | メモリ破壊チェック | pad_dummy2 == 0x2345 | pad_dummy3 == 0x3456 | pad_dummy4 == 0x4567
+106440	padno < PAD_MAX | PadActSet | pad.c | 無効なPAD番号%dを指定しました。 | actno < 2 | 無効なアクチェータ番号%dを指定しました。 | (actno != 0 || data < 2) | アクチェータ%dに無効なデータ%dを指定しました。 | (actno != 1 || data < 256)
+1068c0	Game | Main Loop | GameTask | UpdateAll
+106e28	sceCdInit.\n
+107070	iop/%s
+1070c8	tickresolution=240
+1070f0	../../cdimg | icon=host0:%s/dev/sys_net.ico | iconsys=host0:%s/dev/icon.sys | icon=cdrom0:\DEV\SYS_NET.ICO;1
+107188	-no_auto
+1071b0	EBINDMISS | EVERSIONMISS | ECALLMISS
+107300	[%2d] Load Module: (%s) len:(%d)\n | Can not load module: %s (%s)\n
+1073f8	IOP_IMAGE_file:%s\n
+107488	===IOP Heap Memory===\n | TotalFreeMemSize:%08x\n | MemSize         :%08x\n | MaxFreeMemSize  :%08x\n
+1074f0	cdfile.c | ret==SCECdComplete
+107680	cdfileRead. name:(%s) size:(%d)\n
+107920	cdfile.c | buff!=NULL | cdfileReadStart( %s,buff:%p,seek:%x,size:%x)\n
+107ca0	>>>>>>>>>>>>>>>>>>> _sce_cd_read_wait is called.\n
+107d88	CD_MakeFileTable()\n | IOP | cddir.c | dir_max<DIR_TABLE_MAX
+107fa0	cddir.c | p<buf+SECTOR_SIZE*DISKINFO_SIZE | p+dir_size <=buf+DISKINFO_SIZE*SECTOR_SIZE | n < 2048 | file_max<FILE_TABLE_MAX
+108448	cdrom0: | sceCdSearchFile. name:(%s)\n | _sceCdSearchFile() cannot find %s\n
+1085d0	CD_Test()\n | dir(%s),lsn:$%x,files:%d,filetbl:%d\n | file(%s),lsn:$%x,size:%d\n | dir_max:%d , file_max:%d\n
+108704	dir(%s),lsn:$%x,files:%d,filetbl:%d\n | file(%s),lsn:$%x,size:%d\n | dir_max:%d , file_max:%d\n
+108840	pcfile.c | size>=0
+1088d0	pcfileLoad(%s,%p)\n
+108a70	pcfile.c | fd>=0 | ret>=0
+108b28	pcfile.c | buff!=NULL
+108e58	hig.c
+109568	higdma.c
+10a070	dbbuf.c | (size&15)==0 | dbbuf<=dbend
+10a0f8	dbbuf.c | (size&15)==0 | dbbuf<=dbend
+10a190	dbbuf.c | p<=dbend
+10a288	texture.c | mFree_idx<mFREE_SIZE | Texture TransCount2%6d | Texture Size       %6x | Texture Count      %6d
+10a628	pP | texture.c | strncmp(pp,"PP",2)==0 | info->mPix!=NULL | (info->cpsm)==SCE_GS_PSMCT32 || (info->cpsm)==SCE_GS_PSMCT16 | info->mClut!=NULL | PPD | strncmp(dh->id,PDHDR_ID,sizeof(dh->id))==0 | dh->psm==info->cpsm | dh->wid==info->cw | dh->hei==info->ch
+10ac90	texture.c | info->mPix!=NULL | info->mClut!=NULL
+10aec8	texture.c | info->mPix!=NULL | info->gPix!=NULL
+10b040	texture.c | info->stat&TEXSTAT_CLUT | info->mClut!=NULL | info->gClut!=NULL
+10b150	texture.c
+10b508	した | texture.c
+10b6a0	texture.c | i==blk
+10b910	Texinfo(%p)stat:%x | \n	gPix(addr:%x,size:%x,stat:%x) | \n	gClut(addr:%x,size:%x,stat:%x)
+10b990	---TextureHipEnd()----\n | texture.c | gPix!=NULL | amount:%5x\n
+10ba90	texture.c | lod>=0 && lod<=6
+10bc68	texture.c | i==blk
+10be70	texture.c | qsize<NLOOP_MAX
+10c208	texture.c | info->gClut!=NULL
+10c3c8	GsMemory Exsaust.(alloc %d bytes)\n | gsmem.c | GsMemAlloc(%x,%x) Error!!(ret->addr:%x,size:%x)\n
+10c688	tbl->next!=NULL | gsmem.c
+10c720	addr=0x%x, size=0x%x, stat=0x%x\n
+10c780	GsMemOver:%x(%x) %x(%x)\n
+10c8c8	gsbuf.c | size<=TEXSIZE
+10cdd0	misc.c | x!=0
+10d118	sound.c | ret==CLEAR_SIZE
+10d268	SoundStereoSet(f:%d)\n | sound.c | ret==0 | ret==mode
+10d2f0	sound.c | strlen(name)<sizeof(fname)-8 | sound/%s
+10d438	sound.c | info->hdbd_id>=0 | info->track_id>=0 | ret>=0
+10d668	sound.c | ret==0
+10d928	sound.c | data!=NULL | UnzipToSpu():リザーブサイスが小さい\n | (int)spu_buf>=0 | iop_buf!=NULL
+10db48	sound.c | tfr->data!=NULL | ret_size:%d,tfr->size:%d\n | UnzipToIop():リザーブサイズが小さい\n | tfr->addr!=NULL
+10dca8	sound.c | sema_sdcom_read>=0 | sema_sdcom_write>=0 | thid_sound>=0
+10ddd0	sound.c | ret==thid_sound | ret==sema_sdcom_read | ret==sema_sdcom_write
+10dec0	sound.c
+10efd8	-----DumpSdinfo(%p)\n | bd_addr:%08x,bd_size:%08x\n | hd_addr:%08x,hd_size:%08x\n | sq_addr:%08x,sq_size:%08x\n | track_id:%d\n | hdbd_id:%d\n | sq_id:%d\n
+10f070	SCESK_ENOT_ALLOCATE | SCESK_ECOMMAND_NOT_FOUND | SCESK_ECSL_INIT | SCESK_ECSL_LOAD | SCESK_EERROR_IN_CSL | SCESK_ENOT_START | SCESK_ENOT_FREE | SCESK_ENOT_STOP | SCESK_ENOT_BOUND | SCESK_EINVALID_STATUS | SCESK_EERROR_IN_RESOURCE | SCESK_EALREADY_BOUND | SCESK_EINVALID_ARGUMENT | SCESK_EERROR_IN_STATUS | SCESK_EINDEX_EXCEEDED | SCESK_EERROR_IN_ARGUMENT | UNKOWN | %s:%d Sound Error(%d:%s)\n
+10f20c	SONG | MIDI | SESQ
+10f240	SESQ | MSIN
+10f278	----------spu2mem dump\n | %c[%08x-%08x:%08x]\n | use:%08x(%d%%),free:%08x(%d%%),maxfree:%08x\n
+10f448	sound.c
+10f778	SE[%d]が解放されていません\n
+10f818	soundse.c | blk>=1 && blk<(int)(sizeof(seblock)/sizeof(seblock[0])) | SeLoad(%d):そのブロックは既にロードされている\n
+10fb30	%s.bin
+10fbb0	soundse.c
+10fce8	soundse.c | _SePlaySESQ(info:%p,se:$%x)\n
+10fdd8	SE record over!!\n
+10fee0	soundse.c | se1_avail!=eSE_NO_BLOCK | se2_avail!=eSE_NO_BLOCK | se3_avail!=eSE_NO_BLOCK
+110068	soundse.c
+1100e8	soundse.c
+110120	soundse.c | id>=0 && id<SEREC_SIZE | rec->use!=0
+110320	soundse.c
+110410	vol(%d)が小さすぎます\n | vol(%d)が大きすぎます\n
+110600	BgmLoad:既に bgm_%02d.bin は読み込まれています\n
+110780	BgmPlay:Status is INVALID\n | bgm_stat:%d\n | soundbgm.c
+110848	BgmStop:Status is INVALID\n | soundbgm.c
+1108e8	bgm wait for stop\n | bgm wait for play\n | soundbgm.c
+1109b0	BgmPlay:Status is INVALID\n
+110c38	BGM番号(%d)が異常です\n | このBGM(%d)曲はストリーム曲です\n
+110d08	SoundStrInit()\n
+110d48	SoundStrExit()\n
+110d7c	ストリーム曲番号が異常です\n
+110f20	bind stream %d\n | bind track %d\n
+110f98	unbind track %d\n | unbind stream %d\n | soundstr.c | spu2_addr>=0 && "No Enough memory in SPU2" | iop_addr!=NULL && "No enough memory in IOP"
+111b7c	../hahig/hhcamera.c | self != NULL | self->objtype == HHCA_OBJTYPE
+111c28	../hahig/hhcamera.c | self->objtype == HHCA_OBJTYPE
+111d38	../hahig/hhcamera.c | self->objtype == HHCA_OBJTYPE
+111ee8	                      X    Y | CAMERA ORIG ANGLE  %4d %4d | CAMERA CENTER      %4d %4d | CAMERA RANGE       %4d %4d | CAMERA MIN         %4d %4d | CAMERA MAX         %4d %4d | CAMERA LIMIT ANGLE %4d %4d
+1127b8	../hahig/hhcamera.c | self != 0 && "hh_camera_world_screen_matrix_get:ヌルオブジェクトが渡されました" | self->objtype == HHCA_OBJTYPE
+112820	../hahig/hhcamera.c | self != 0 && "hh_camera_world_clip_matrix_get:ヌルオブジェクトが渡されました" | self->objtype == HHCA_OBJTYPE
+112888	../hahig/hhcamera.c | self != 0 && "hh_camera_clip_screen_matrix_get:ヌルオブジェクトが渡されました" | self->objtype == HHCA_OBJTYPE
+1128f0	../hahig/hhcamera.c | self != 0 && "hh_camera_world_view_matrix_get:ヌルオブジェクトが渡されました" | self->objtype == HHCA_OBJTYPE
+112958	../hahig/hhcamera.c | self != NULL | self->objtype == HHCA_OBJTYPE
+1129c0	../hahig/hhcamera.c | self != NULL | self->objtype == HHCA_OBJTYPE
+112cb8	../hahig/hhcamera.c | self != NULL | self->objtype == HHCA_OBJTYPE
+112da0	../hahig/hhcamera.c | self != NULL | self->objtype == HHCA_OBJTYPE
+112e30	Camera
+112ea0	../hahig/hhcamera.c | self != NULL | self->objtype == HHCA_OBJTYPE
+112f48	../hahig/hhcamera.c | self != NULL | self->objtype == HHCA_OBJTYPE
+112ff8	../hahig/hhcamera.c | self != NULL | self->objtype == HHCA_OBJTYPE
+113060	self != NULL | hhCameraRollSet | ../hahig/hhcamera.c | ヌルオブジェクトが渡されました。 | self->objtype == HHCA_OBJTYPE | カメラ以外のオブジェクトが渡されました。
+113138	self != NULL | hhCameraRollGet | ../hahig/hhcamera.c | ヌルオブジェクトが渡されました。 | self->objtype == HHCA_OBJTYPE | カメラ以外のオブジェクトが渡されました。
+113490	sys/dbgfont.har | dbgfont
+113680	CurrentEditDPage == -1 | hhDbgPrintBegin | ../hahig/hhdprint.c
+113bd8	../hahig/hhfile.c | pinfo->size != -1 && "hhFileClose:無効なファイルハンドルが渡されました"
+113c30	../hahig/hhfile.c | pinfo->buf!=NULL
+1141a8	pinfo->size != OPEN_FILE_INFO_UNUSED | hhFileSizeGet | ../hahig/hhfile.c | 無効なファイルハンドル%dが渡されました
+114240	hhFileReadByName | ../hahig/hhfile.c | 指定したファイル(%s)が見つかりません | fi != NULL
+114334	fi != NULL | ../hahig/hhfile.c | hhFileReadByID | 指定したファイルID=%xが見つかりません
+1144c8	hhFileOpenFile | buf != NULL | ../hahig/hhfile.c | メモリが確保できません
+1147b0	filehandle >= 0 | ../hahig/hhfile.c | hhFileLoadByName | 指定したファイル%sが見つかりません
+114858	fh != -1 | ../hahig/hhfile.c | hhFileLoadByID | 指定したファイルID=%xが見つかりません
+114980	pinfo->size != OPEN_FILE_INFO_UNUSED | hhFileClose | ../hahig/hhfile.c | 無効なファイルハンドル%dが渡されました
+114a30	NOT found the file<%s>\n
+114b30	pinfo->size != OPEN_FILE_INFO_UNUSED | hhFileSeek | ../hahig/hhfile.c | 無効なファイルハンドル%dが渡されました
+114c70	ReadArchive=%s\n | size != -1 | hhFileArchiveLoad | ../hahig/hhfile.c | %s is not exist.\n | buf != NULL | メモリが確保できません | 0 && "hhFileArchiveLoad:アーカイブの読み込み上限数を越えました" | Archive '%s' is loaded as ID %d\n
+114ec8	FALSE | hhFileArchiveSet | ../hahig/hhfile.c | アーカイブの読み込み上限数を越えました
+114f88	archive unload ID:%d\n
+115448	../hahig/hhfile.c | Not found in chain %08x\n | pcur != NULL | hhFileSearchFILEMEM
+115530	../hahig/hhfile.c | Not found in chain %08x\n | pcur != NULL | hhFileMemUnlinkChain
+115620	pfile != NULL | hhFileMemCreate | ../hahig/hhfile.c | メモリが確保できません
+1156d8	pfilemem->pmem != NULL | hhFileMemLoadMallocByID | ../hahig/hhfile.c | メモリが確保できません
+115778	pfilemem->pmem != NULL | hhFileMemLoadMallocByName | ../hahig/hhfile.c | メモリが確保できません
+115860	開始しますか？ | しますか？ | hhFileMeMOpenByID | ../hahig/hhfile.c | file<%d> not found
+115940	hhFileMeMOpenByName | ../hahig/hhfile.c | file<%s> not found
+115a74	../hahig/hhfile.c | hhFileMeMOpenByID | file<%d> not found
+115b70	../hahig/hhfile.c | hhFileArchiveIDGetByName | file<%s> not found
+115bf8	OpenFileInfo(%p)-------\n | index   :%d\n | ofs     :$%x\n | size    :$%x\n | zipflg  :%d\n | buf     :%p\n | filename:%s\n
+115d78	Font Header
+115e20	Font Header | Font Char Buffer
+116458	FontLinkTex | ltid < FONTLINKTEXMAX | hhFontLinkTexSet | ../hahig/hhfont.c | 埋め込みテクスチャ登録上限数(%d個)をオーバーしました。
+1167c0	fh != -1 | ../hahig/hhfont.c | hhFontLoadByID | 指定したフォントID=%xが見つかりません。
+116878	f != -1 | ../hahig/hhfont.c | hhFontLoadByName | 指定したフォント%sが見つかりません。
+116990	../hahig/hhfont.c | self->fchar[i].refcount >= 0 | hhFontCharMake | FontBuf[%3d/%3d] Code %2s Refcnt %3d\n | freeidx != -1 | フォントバッファに空きが無くなりました。
+116c50	self->fchar[idx].refcount >= 0 | hhFontCharFree | ../hahig/hhfont.c | リファレンスカウントが異常です。 Ref=%d
+1178d8	self != NULL | hh_light_destroy_func | ../hahig/hhlight.c | ヌルオブジェクトが渡されました。 | self->objtype == HHLI_OBJTYPE | ライトオブジェクトではありません。
+1179f0	self != NULL | hhLightColorSet | ../hahig/hhlight.c | ヌルオブジェクトが渡されました。 | self->objtype == HHLI_OBJTYPE | ライトオブジェクトではありません。
+117b28	self != NULL | hhLightColorRGBSet | ../hahig/hhlight.c | ヌルオブジェクトが渡されました。 | self->objtype == HHLI_OBJTYPE | ライトオブジェクトではありません。
+117c20	self->objtype == HHLI_OBJTYPE | hhLightDirectionSet | ../hahig/hhlight.c | ライトオブジェクトではありません。
+117dc0	Light
+118060	HahiG Heap | Memory Pool |   Total :   Ave : # : Name\n | --------------------------------------------\n | %4.1fk | %4d | %7s %7s %4s  %s | Max%4.1fk - Use%4.1fk = Free%4.1fk FreeBlk %d | HahiG MemPool |   Total :  Size : # : Name\n | %6db | %3d | %7s %7s %3s   %s
+118758	AreaName                    :    Count   Amount  MinSize  MaxSize\n | %-28s: %8d %8d %8d %8d\n
+1187d0	**************** [ Summary ] **************** \n | TotalUse:  %d\n | TotalSize: %d\n | HeapSize:  %d\n | **************** [ UseBlockStatus ] **************** \n | **************** [ FreeBlockStatus ] **************** \n | **************** [ PoolBlockStatus ] **************** \n
+118958	size != 0 | hh_mem_alloc | ../hahig/hhmem.c | サイズ0のメモリ確保をしようとしました。 | size > 0 | 負のサイズのメモリ確保をしようとしました。 | adi == NULL || *adi == 0 | メモリアドレス格納先がＮＵＬＬに初期化されていません。 | minad != NULL | フリーブロックが見つかりませんでした。確保サイズ=%d
+119240	fmb->hed == HHMM_BLOCK_HEADER | hhMemFree | ../hahig/hhmem.c | メモリヘッダーが壊れているか、不正な領域を開放しようとしました。adr=%x | 解放しようとしたメモリが、リンクから見つかりませんでした。adr=%x | mb!=NULL
+1193a0	fmb->hed == HHMM_BLOCK_HEADER | hhMemFreePtr | ../hahig/hhmem.c | メモリヘッダーが壊れているか、不正な領域を開放しようとしました。adr=%x | 解放しようとしたメモリが、リンクから見つかりませんでした。adr=%x | mb!=NULL
+119520	(*adi != (int)NULL) | hhMemReduce | ../hahig/hhmem.c | メモリアドレス格納先がＮＵＬＬになっています。 | mb->size >= hsize | サイズ拡大が指示されました。hhMemReduceでは縮小しかできません。
+1196b0	mb->hed == HHMM_BLOCK_HEADER | hhMemCommentSet | ../hahig/hhmem.c | メモリヘッダーが壊れているか、不正な領域にコメントを設定しようとしました。adr=%x
+119740	Memory Pool Block
+119908	blk != NULL | hhMemPoolAlloc | ../hahig/hhmem.c | メモリを確保する空きがありません  | *obj == NULL | メモリプールブロックが破壊されました 
+119a98	pool != NULL | hhMemPoolFree | ../hahig/hhmem.c | ヌルポインタが渡されました | メモリプールのリンクが破壊されました  | blk->next != NULL
+119e48	Memory Pool
+11ac60	(uint32)dp-PACKET_BUFFER <= PACKET_BUFFER_SIZE | hh_model_mesh_block_packet_create | ../hahig/hhmodel.c | パケットバッファを使い切りました。確保%dバイト、使用%dバイト
+11ba08	hh_model_mesh_packet_create | ../hahig/hhmodel.c | メモリが確保できません。 | md->pktbuf[0] != NULL
+11c098	ModelMaterial
+11c2f8	../hahig/hhmodel.c | self != NULL | self->objtype == HHMO_OBJTYPE
+11c440	MatrixInv
+11ca70	../hahig/hhmodel.c | md != NULL | self->objtype == HHMO_OBJTYPE | HahiGModelDraw
+11dda0	Model Data
+11df58	../hahig/hhmodel.c | fh != -1
+11dfc0	../hahig/hhmodel.c | fh != -1
+11e038	Model
+11e1c0	md->mesh != NULL | hhModelBoxCreate | ../hahig/hhmodel.c | メモリが確保できません。 | ModelMaterial
+11e508	self != NULL | hhModelAlphaSet | ../hahig/hhmodel.c | ヌルオブジェクトが渡されました | hhObjectTypeGet( self ) == HHMO_OBJTYPE | モデルオブジェクト以外が渡されました
+11e840	self != NULL | hhModelMaterialTextureChange | ../hahig/hhmodel.c | ヌルオブジェクトが渡されました | hhObjectTypeGet( self ) == HHMO_OBJTYPE | モデルオブジェクト以外が渡されました
+11e948	self != NULL | hhModelAlphaDoubleDisable | ../hahig/hhmodel.c | ヌルオブジェクトが渡されました | hhObjectTypeGet( self ) == HHMO_OBJTYPE | モデルオブジェクト以外が渡されました
+11ea20	hhObjectTypeGet( self ) == HHMO_OBJTYPE | hhModelVerDataGet | ../hahig/hhmodel.c | モデルオブジェクト以外が渡されました
+11eaa0	hhObjectTypeGet( self ) == HHMO_OBJTYPE | hhModelNorDataGet | ../hahig/hhmodel.c | モデルオブジェクト以外が渡されました
+11eb20	hhObjectTypeGet( self ) == HHMO_OBJTYPE | hhModelUVDataGet | ../hahig/hhmodel.c | モデルオブジェクト以外が渡されました
+11eba0	hhObjectTypeGet( self ) == HHMO_OBJTYPE | hhModelColDataGet | ../hahig/hhmodel.c | モデルオブジェクト以外が渡されました
+11ec20	hhObjectTypeGet( self ) == HHMO_OBJTYPE | hhModelVerCountGet | ../hahig/hhmodel.c | モデルオブジェクト以外が渡されました
+11eca0	hhObjectTypeGet( self ) == HHMO_OBJTYPE | hhModelVerOffsetGet | ../hahig/hhmodel.c | モデルオブジェクト以外が渡されました
+11ed30	hhObjectTypeGet( self ) == HHMO_OBJTYPE | hhModelVerScaleGet | ../hahig/hhmodel.c | モデルオブジェクト以外が渡されました
+11edb0	hhObjectTypeGet( self ) == HHMO_OBJTYPE | hhModelUVOffsetSet | ../hahig/hhmodel.c | モデルオブジェクト以外が渡されました
+11eef8	hhObjectTypeGet( self ) == HHMO_OBJTYPE | hhModelTextureCountGet | ../hahig/hhmodel.c | モデルオブジェクト以外が渡されました
+11ef78	hhObjectTypeGet( self ) == HHMO_OBJTYPE | hhModelTextureGet | ../hahig/hhmodel.c | モデルオブジェクト以外が渡されました
+11f018	hhObjectTypeGet( self ) == HHMO_OBJTYPE | hhModelTextureListGet | ../hahig/hhmodel.c | モデルオブジェクト以外が渡されました
+11f348	hhObjectTypeGet( self ) == HHMO_OBJTYPE | hhModelZWriteEnableSet | ../hahig/hhmodel.c | モデルオブジェクト以外が渡されました
+11f3e8	hhObjectTypeGet( self ) == HHMO_OBJTYPE | hhModelZTestEnableSet | ../hahig/hhmodel.c | モデルオブジェクト以外が渡されました
+11f488	hhObjectTypeGet( self ) == HHMO_OBJTYPE | hhModelLightAssign | ../hahig/hhmodel.c | selfにモデルオブジェクト以外が渡されました | hhObjectTypeGet( source ) == HHMO_OBJTYPE | sourceにモデルオブジェクト以外が渡されました
+11f5a0	hhObjectTypeGet( self ) == HHMO_OBJTYPE | hhModelMaterialAssign | ../hahig/hhmodel.c | selfにモデルオブジェクト以外が渡されました | hhObjectTypeGet( source ) == HHMO_OBJTYPE | sourceにモデルオブジェクト以外が渡されました | mhself->materialcount == mhsource->materialcount | マテリアルの数が一致しません | mhself->texturecount == mhsource->texturecount | テクスチャの数が一致しません
+11fae8	Object Load Temp | buf != NULL | hh_object_get_by_handle | ../hahig/hhobject.c | オブジェクト読み込みテンポラリのメモリ確保に失敗しました。 | mhed->objcount<=MAXLOADOBJ
+1204c8	self != NULL | hh_object_update_chain_add | ../hahig/hhobject.c | ヌルオブジェクトが渡されました | 1 <= prio && prio < HHOB_DRAW_OT_SIZE-1 | プライオリティの数値(%d)が異常です。1<=n<%dが有効です。
+120668	self != NULL | hh_object_update_chain_del | ../hahig/hhobject.c | ヌルオブジェクトが渡されました | 1 <= prio && prio < HHOB_DRAW_OT_SIZE-1 | プライオリティの数値(%d)が異常です。1<=n<%dが有効です。
+120828	self != NULL | hh_object_draw_chain_add | ../hahig/hhobject.c | ヌルオブジェクトが渡されました | 1 <= prio && prio < HHOB_DRAW_OT_SIZE-1 | プライオリティの数値(%d)が異常です。1<=n<%dが有効です。
+1209c0	self != NULL | hh_object_draw_chain_del | ../hahig/hhobject.c | ヌルオブジェクトが渡されました | 1 <= prio && prio < HHOB_DRAW_OT_SIZE-1 | プライオリティの数値(%d)が異常です。1<=n<%dが有効です。
+120b78	self != NULL | hh_object_free | ../hahig/hhobject.c | ヌルオブジェクトが渡されました | self->objtype != HHOB_INVALIDOBJTYPE | 無効なオブジェクトが渡されました | blk->next != NULL | オブジェクトプールのリンクが破壊されました 
+120dd0	Object Block
+120e50	../hahig/hhobject.c | オブジェクトのリンクが壊れています | ob != NULL | hhObjectParentSet
+121040	blk != NULL | hhObjectCreate | ../hahig/hhobject.c | オブジェクトを確保する空きがありません  | blk->freecount <= ALLOCCOUNT | オブジェクトプールブロックが破壊されました  | obj->next == NULL | オブジェクトプールブロックが破壊されました
+1212d0	self != NULL | hhObjectDestroy | ../hahig/hhobject.c | ヌルオブジェクトが渡されました | !hhObjectIsDestroy( self ) | ２重解放を行いました
+1214e0	self != NULL | hhObjectParentSet | ../hahig/hhobject.c | ヌルオブジェクトが渡されました | self->objtype != HHOB_INVALIDOBJTYPE | 無効なオブジェクトが渡されました | オブジェクトのリンクが壊れています | obj != NULL
+1216c8	self != NULL | hhObjectQuatGet | ../hahig/hhobject.c | ヌルオブジェクトが渡されました
+121750	self != NULL | hhObjectQuatSet | ../hahig/hhobject.c | ヌルオブジェクトが渡されました | quat->x != 0.0f || quat->y != 0.0f || quat->z != 0.0f || quat->w != 0.0f | 無効なクォータニオンが設定されました
+121958	self != NULL | hhObjectRotVecSet | ../hahig/hhobject.c | ヌルオブジェクトが渡されました | rvec != NULL | 角度指定ベクトルに NULL が渡されました
+121b48	self != NULL | hhObjectEulerSet | ../hahig/hhobject.c | ヌルオブジェクトが渡されました
+122000	HahiGMotion
+122088	hhobject %d \n
+1222d0	hhObjectGetByID | fh != -1 | ../hahig/hhobject.c | 指定したオブジェクトID=%xが見つかりません。
+122380	fh != -1 | ../hahig/hhobject.c | hhObjectGetByName | 指定したオブジェクト%sが見つかりません。
+122420	strlen( nodename ) == 4 | hhObjectNodeFindByName | ../hahig/hhobject.c | ノード名が４文字になっていません。
+1224d0	self != NULL | hhObjectGroupMasterSet | ../hahig/hhobject.c | ヌルオブジェクトが渡されました
+1225f8	HahiGDrawAll | HahiGHierarchyAll | AlphaSort
+122778	self != NULL | hhObjectDrawPrioSet | ../hahig/hhobject.c | ヌルオブジェクトが渡されました
+122e88	FALSE | hhObjectUserParamFuncSet | ../hahig/hhobject.c
+123110	../hahig/hhobject.c | master3 != NULL
+123368	strlen( nodename ) == 4 | hhObjectAttachByName | ../hahig/hhobject.c | ノード名が４文字になっていません。
+123428	obj != NULL | ../hahig/hhobject.c | hhObjectAttach | Attachの親となるノードが見つかりません。ノードID:%x
+1234e8	fh != -1 | hhObjectLoadByID | ../hahig/hhobject.c | 指定したオブジェクトID=%xが見つかりません。
+1235d8	fh != -1 | hhObjectLoadByName | ../hahig/hhobject.c | 指定したオブジェクト%sが見つかりません。
+123708	idx<=64 | hh_object_matrix_calc | ../hahig/hhobject.c | 階層計算バッファが足りません。
+123ba8	self != NULL | hhObjectNoteCurrentCountGet | ../hahig/hhobject.c | ヌルオブジェクトが渡されました
+123d08	self != NULL | hhObjectNoteCurrentDataGet | ../hahig/hhobject.c | ヌルオブジェクトが渡されました
+123e10	%4d %8x %2x %s\n
+123ea0	self != NULL | hhObjectUpdatePrioSet | ../hahig/hhobject.c | ヌルオブジェクトが渡されました | 0 <= prio && prio < 255 | プライオリティの数値(%d)が異常です。0<=n<=255が有効です。
+123ff0	hh_object_test_draw | DebugDrawCount == *((int *)data ) | ../hahig/hhobject.c
+124088	self != NULL | hhObjectDrawChainRefresh | ../hahig/hhobject.c | ヌルオブジェクトが渡されました
+1264e8	Motion Data
+127490	mr | hhObjectMotionLoadByID | ../hahig/hhobjmot.c | モーションデータに異常があります。ID=%x\n
+127560	mr | hhObjectMotionLoadByID | ../hahig/hhobjmot.c | モーションデータに異常があります。Name=%s\n
+127920	Motion Header | Motion Data
+1282b0	mr | hhObjectMotionLoadByNameWithIP | ../hahig/hhobjmot.c | モーションデータに異常があります。Name=%s\n
+128378	mr | hhObjectMotionLoadByIDWithIP | ../hahig/hhobjmot.c | モーションデータに異常があります。ID=%x\n
+1284a8	self != NULL | hhObjectMotionMarkerIndexGet | ../hahig/hhobjmot.c | ヌルオブジェクトが渡されました
+1285e8	self != NULL | hhObjectMotionMarkerIDGet | ../hahig/hhobjmot.c | ヌルオブジェクトが渡されました
+128790	self != NULL | hhObjectMotionMarkerFrameGet | ../hahig/hhobjmot.c | ヌルオブジェクトが渡されました
+128890	self != NULL | hhObjectMotionMarkerCurrentIndexGet | ../hahig/hhobjmot.c | ヌルオブジェクトが渡されました
+128eb0	self != NULL | hhObjectMotionControlDataGet | ../hahig/hhobjmot.c | ヌルオブジェクトが渡されました
+128fb0	このままゲームを開始しますか？ | しますか？
+129078	このままゲームを開始しますか？ | しますか？
+129248	このままゲームを開始しますか？
+12a718	prim fline\n | prim grect\n
+12b598	((uint32)spd->prim >= (uint32)PRIM_START_ADR ) && (uint32)spd->prim < (uint32)PRIM_END_ADR | hhPrimAddPrim | hhprim.c | Beginを実行せずにプリミティブ追加を行いました。
+12b748	FALSE | hhPrimAddPoint | hhprim.c | まだ実装されてません。
+12b8a0	hhPrimCreate | pd != NULL | hhprim.c | メモリが確保できませんでした。 | Primitive
+12ba10	((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR | hhPrimAddGRect | ../hahig/ps2/hlprim.h | Beginを実行せずにプリミティブ追加を行いました。 | pd->size*sizeof( uint32 ) < MAXPRIMBUF | hlPrimAddGRect | プリミティブバッファの空きが無くなりました。 | pd->colcount < MAXPOSCOUNT | 座標バッファの空きが無くなりました。
+12bd98	((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR | hhPrimAddFRect | ../hahig/ps2/hlprim.h | Beginを実行せずにプリミティブ追加を行いました。 | pd->size*sizeof( uint32 ) < MAXPRIMBUF | hlPrimAddFRect | プリミティブバッファの空きが無くなりました。 | pd->colcount < MAXPOSCOUNT | 座標バッファの空きが無くなりました。
+12c020	((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR | hhPrimAddFTri | ../hahig/ps2/hlprim.h | Beginを実行せずにプリミティブ追加を行いました。 | pd->size*sizeof( uint32 ) < MAXPRIMBUF | hlPrimAddFTri | プリミティブバッファの空きが無くなりました。 | pd->colcount < MAXPOSCOUNT | 座標バッファの空きが無くなりました。
+12c318	../hahig/ps2/hlftrif.h | n>=3 && "頂点数が足りない" | ((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR | hhPrimAddFTrifan | Beginを実行せずにプリミティブ追加を行いました。
+12c528	../hahig/ps2/hlprim.h | n>=3 && "頂点数が足りない" | ((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR | hhPrimAddFTrifan | Beginを実行せずにプリミティブ追加を行いました。 | pd->size*sizeof( uint32 ) < MAXPRIMBUF | hlPrimAddGTristrip | プリミティブバッファの空きが無くなりました。 | pd->colcount < MAXPOSCOUNT | 座標バッファの空きが無くなりました。
+12c7e8	../hahig/ps2/hlftris.h | n>=3 && "頂点数が足りない" | ((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR | hhPrimAddFTrifan | Beginを実行せずにプリミティブ追加を行いました。
+12c9f8	../hahig/ps2/hlglines.h | n>=2 && "頂点数が足りない" | ((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR | hhPrimAddFTrifan | Beginを実行せずにプリミティブ追加を行いました。
+12cc30	../hahig/ps2/hlflines.h | n>=2 && "" | ((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR | hhPrimAddFLines | Beginを実行せずにプリミティブ追加を行いました。
+12ce40	((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR | hhPrimAddFLine | ../hahig/ps2/hlprim.h | Beginを実行せずにプリミティブ追加を行いました。 | pd->size*sizeof( uint32 ) < MAXPRIMBUF | hlPrimAddFLine | プリミティブバッファの空きが無くなりました。 | pd->colcount < MAXPOSCOUNT | 座標バッファの空きが無くなりました。
+12d0e8	((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR | hhPrimAddTRect | ../hahig/ps2/hlprim.h | Beginを実行せずにプリミティブ追加を行いました。 | pd->size*sizeof( uint32 ) < MAXPRIMBUF | hlPrimAddTRect | プリミティブバッファの空きが無くなりました。 | pd->colcount < MAXPOSCOUNT | 座標バッファの空きが無くなりました。
+12d3f0	((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR | hhPrimAddGTRect | ../hahig/ps2/hlprim.h | Beginを実行せずにプリミティブ追加を行いました。 | pd->size*sizeof( uint32 ) < MAXPRIMBUF | hlPrimAddGTRect | プリミティブバッファの空きが無くなりました。 | pd->colcount < MAXPOSCOUNT | 座標バッファの空きが無くなりました。
+12d7c8	Prim Temp | Primitive
+12d878	((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR | hhPrimAddDivTRect | ../hahig/ps2/hlprim.h | Beginを実行せずにプリミティブ追加を行いました。 | pd->size*sizeof( uint32 ) < MAXPRIMBUF | hlPrimAddDivTRect | プリミティブバッファの空きが無くなりました。 | pd->colcount < MAXPOSCOUNT | 座標バッファの空きが無くなりました。
+12dc08	((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR | hhPrimAddDivTRect | hhprim.c | Beginを実行せずにプリミティブ追加を行いました。
+12dcc0	((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR | hhPrimAddDivTRect | hhprim.c | Beginを実行せずにプリミティブ追加を行いました。
+12dd78	../hahig/ps2/hlgtrif.h | n>=3 && "頂点数が足りない" | ((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR | hhPrimAddGTrifan | Beginを実行せずにプリミティブ追加を行いました。
+12dfd0	dmac_hid:%d\n
+12e098	DMA Total | CPU Total
+12e410	../hahig/hhprofil.c | g_samples[i].iOpenProfiles == 1 | Exceeded Max Available Profile Samples | !"Exceeded Max Available Profile Samples"
+12e820	Profile |   Ave :   Min :   Max :   # : Profile Name\n | --------------------------------------------\n | ProfileEnd() called without a ProfileBegin() | ../hahig/hhprofil.c | !"ProfileEnd() called without a ProfileBegin()" | ProfileBegin() called without a ProfileEnd() | !"ProfileBegin() called without a ProfileEnd()" | %3.1f | %3d |    %s | %5s : %5s : %5s : %3s : %s\n
+12eb78	Ez %8d Hh %8d
+12f198	Exceeded Max Available Profile Samples! | ../hahig/hhprofil.c | !"Exceeded Max Available Profile Samples!"
+12f998	SPRITE
+12fc78	Sprite
+12ff90	../hahig/hhtex.c | fh != -1 | sz != 0 | headersize > 0 | Texture Header | hbuf != NULL | memsize > 0 | Texture Buffer | tbuf != NULL | Texture Bounds Buffer
+130740	.hpt | fh != -1 | ../hahig/hhtex.c | hhTextureLoadFromFile | 指定したテクスチャ%sが見つかりません。
+1308d0	Texture
+130a98	[Texture Load] Cannot allocate file handle with ID=%08x\n | fh != -1 | hhObjectGetByID | ../hahig/hhtex.c | 指定したテクスチャID=%xが見つかりません。
+130d48	Texture Bounds Buffer
+131178	../hahig/hhtext.c
+13190c	text end \n | td != NULL | ../hahig/hhtext.c | TEXT
+131be8	td->fput_idx < td->fput_max | hhTextLinkTexAdd | ../hahig/hhtext.c | hhTextの登録文字数をオーバーしました
+131de0	td->fput_idx < td->fput_max | hhTextPutc | ../hahig/hhtext.c | hhTextの登録文字数をオーバーしました
+132050	self->objtype == HHTX_OBJTYPE | hhTextPuts | ../hahig/hhtext.c | テキストオブジェクト以外が渡されました
+1321c0	self->objtype == HHTX_OBJTYPE | hhTextPrintf | ../hahig/hhtext.c | テキストオブジェクト以外が渡されました
+132330	ret<BUFF_SIZE | ../hahig/hhtext.c
+132708	self->objtype == HHTX_OBJTYPE | hhTextAddCR | ../hahig/hhtext.c | テキストオブジェクト以外が渡されました
+132798	self->objtype == HHTX_OBJTYPE | hhTextCls | ../hahig/hhtext.c | テキストオブジェクト以外が渡されました
+132968	td != NULL | ../hahig/hhtext.c | TEXT
+133cd0	Material
+134288	モデルオブジェクト以外が渡されました | hhObjectTypeGet( self ) == HHMO_OBJTYPE | hhModelUseTexWaitSet | ../hahig/hhmodel.h
+134728	dld->drawfunc[ dld->objcount ] != NULL | hhDrawLinkAdd | ../hahig/hhdrawlk.c | 非表示オブジェクトが登録されました。 | dld->objcount < MAXOBJ | DrawLinkオブジェクトの登録数制限をオーバーしました。
+134838	DrawLink
+134b58	assertion: %s\n%s:(%d) %s:%s\n
+134c14	%s\n
+134c90	BoneOrigMatrix | BoneNodeList
+1350d8	%f %f %f %f \n
+135a90	MotionLink
+136fd0	(size&0xf)==0 | hh_task_set_stack | ../hahig/hhtask.c
+137090	tasknow->stktop == NULL || *(uint32 *)(tasknow->stktop) == STACK_CHK_DATA | hhTaskTrans | ../hahig/hhtask.c | スタックが破壊されました。
+1372d0	prio>=HHTASK_PRIO_HI | hhTaskMake | ../hahig/hhtask.c | prio<=HHTASK_PRIO_LOW | t!=NULL | hh_task_free_get | フリーワークがありません。
+1374d0	hhTaskKill | ../hahig/hhtask.c
+1376e0	##+---Name----------------- | %2d %s | %2d Other | --------------------------- | Total:%d
+137e30	hh_fade_draw_func | ../hahig/hhfade.c
+138108	fwk!=NULL | hh_fade_work_gen | ../hahig/hhfade.c | メモリ不足
+138248	FADECONTROLLER
+138410	lev>=HHEFFLV_NONE | hhFadeStart | ../hahig/hhfade.c | フェードレベルが範囲を超えています。lev=%d | lev<=HHEFFLV_MAX
+1385d0	Fade | FadeController
+138698	WARNING:Fadeが残っています\n
+138ba4	FALSE | hhSceneAssign | ../hahig/hhscene.c | 未実装
+138c70	FALSE | hhSceneDispArea | ../hahig/hhscene.c | 未実装
+138cc8	FALSE | hhSceneEnable | ../hahig/hhscene.c | 未実装
+138d20	FALSE | hhSceneModelAdd | ../hahig/hhscene.c | 未実装
+138d78	FALSE | hhSceneModelRemove | ../hahig/hhscene.c | 未実装
+138dd0	FALSE | hhSceneDefaultFlgSet | ../hahig/hhscene.c | 未実装
+138e28	Scene
+139180	SCENECONTROLLER
+139280	i1==1 || dp==pd->pktbuf[1] | hh_particle_mesh_packet_create | ../hahig/hhpartic.c | 確保されたパケットバッファのサイズが違います
+1396a0	hh_particle_line_packet_create | ../hahig/hhpartic.c | 確保されたパケットバッファのサイズが違います | i1==1 || dp==pd->pktbuf[1]
+13b1d8	../hahig/hhpartic.c | pd != NULL | self->objtype == HHPA_OBJTYPE | HahiGParticleDraw
+13b450	../hahig/hhpartic.c | pd != NULL | self->objtype == HHPA_OBJTYPE | HahiGParticleDraw
+13b740	self->data != NULL | hh_particle_init | ../hahig/hhpartic.c | メモリが確保できません。
+13c260	meshtbl_num==0 | hhMeshExit | ../hahig/hhmesh.c | メッシュが全て開放されていません
+13c2d8	hhMeshOpenByID | fh!=-1 | ../hahig/hhmesh.c | 指定されたメッシュ ID=%xが存在しません。
+13c398	../hahig/hhmesh.c | fh!=-1
+13c480	../hahig/hhmesh.c | tbl!=NULL
+13c5a8	../hahig/hhmesh.c | idx<meshtbl_num | meshtbl_num>0
+13c6c8	meshtbl_num<MESHTBL_SIZE | meshtbl_load_by_handle | ../hahig/hhmesh.c | メッシュ管理テーブルが足りません
+13c8d8	../hahig/hhprim3d.c | hh_particle_mesh_packet_create | 確保されたパケットバッファのサイズが違います | i1==1 || dp==pd->pktbuf[1]
+13ceec	../hahig/hhprim3d.c | pd != NULL | self->objtype == HHP3_OBJTYPE | HahiG3DPrimDraw
+13d14c	HahiG3DPrimDraw
+13d260	Prim3d
+13d59c	x1 
+13d688	%s\n
+13d798	○ボタンで終了
+13d958	chara/penpen.har
+13dad8	○で次
+13ddc0	まずは３Ｄモデルを表示する。 | chara/penpen00.har | ﾊｧﾊｧ(´Д｀)
+13e1a8	game/game0.hmt | 開放する
+13e2a0	○で次のパーツを表示 | Try to draw %s\n | game/game0.hmt | P7 
+13e3a0	game/game0.hmt | time
+13e780	game/game0.hmt | この後にテクスチャを開放してましたが… | スプライトにテクスチャを設定した後なら… | 開放可能だったりします。
+13e8d0	time | game/game0.hmt
+13eb78	P9 
+13ec70	%08d
+13ed08	X: 
+13ed40	game/game0.hmt | imc_01 | 絶対、大丈夫だよ。
+13ef70	gsprim.c | reg<0x0e
+13f120	gsprim2.c | pr->nloop<0x7fff
+13f228	gsenv.c
+140048	host:%s/../temp/pic/%d%d%d%d-%d%d%d%d%d%d.bmp | ../../cdimg | SaveScreen:[%s]\n
+1401f0	SnapShot
+1402d0	[EEUSB] RPC bind error.\n
+140350	[EEUSB] device open successes.\n
+140410	[EEUSB] USBSendExec begin.\n | [EEUSB] USBSendError\n | [EEUSB] USBSendExec send length(%d) info.\n
+1404f8	[EEUSB] USBRecvExec begin.\n | [EEUSB] USBRecvExec recvlen %d, memsize %d\n | index %8d, remain %8d, amount %8d, %p<-%p/%d\n
+1407e0	[EEUSB] RecvProc: wait ready.(%d)\n
+140b70	memcard.c | ret==0
+140be0	memcard.c | cmd==my.func
+140cf0	memcard.c | ret==0
+140d80	memcard.c | my.file>=0 | ret==0
+140e20	memcard.c | ret==0
+140ea8	memcard.c | my.file>=0 | ret==0
+140f48	memcard.c | ret==0
+140fd0	memcard.c | ret==0
+141068	memcard.c | ret==0
+1410f0	memcard.c | ret==0 | MemoryCardGetInfo: retry(%d->%d)\n
+141218	memcard.c | ret==0
+1412a0	memcard.c | ret==0
+141330	memcard.c | my.file>=0 | ret==0
+1413e8	memcard.c | ret==0
+141478	memcard.c | my.file>=0 | ret==0
+141530	memcard.c | ret==0
+1415c0	memcard.c | ret==0
+141648	memcard.c | my.file>=0 | ret==0
+141700	adpcm.c | TaskIsRun()
+141768	adpcm.c | TaskIsRun()
+1417d8	TaskIsRun() | adpcm.c
+141860	adpcm.c
+141988	\VOICE\VOICE.BIN;1 | cdrom0:\VOICE\VOICE.BIN;1 | AdpcmLoad. total:(%d)\n
+141ad0	Adpcm. index:(%d) sector:[%08X]\n
+142038	adpcm.c | !(command & eaST)
+142a18	Frame1Clear()\n
+142ce0	mc0:/BWNETCNF/BWNETCNF | Combination4
+142de8	192.168.1.84
+1433a8	%s
+1438c8	%s() sceInsockErrno:(%d)\n
+143aa0	InsockAccept
+143b10	InsockBind
+143b90	InsockConnect
+143c20	InsockListen
+143c70	InsockRecv
+143cc8	InsockSend
+143d20	InsockShutdown
+143d80	InsockSocket
+143de8	InsockTerminate
+143e60	InsockAbort
+143ea8	/BWNETCNF/BWNETCNF | mc0:/BWNETCNF/BWNETCNF | 192.168.1.%d | Combination%03d | dev/NET.DB
+143ff0	size>=0 | inrecv.c
+144220	net.db | icon.sys | sys_net.ico | net003.cnf | ifc003.cnf | dev003.cnf
+1443c0	%3d.%3d.%3d.%3d | "%d.%d.%d.%d" | %-17s
+1446a8	net.db | icon.sys | /BWNETCNF/icon.sys | /BWNETCNF/ifc003.cnf | sys_net.ico | net003.cnf | ifc003.cnf | dev003.cnf
+144840	スロット１のメモリーカードに上記ＩＰのネットワーク設定ファイルを作成します。 | ネットワーク設定ファイルを作成中 | 失敗しました。(-1) | 失敗しました。(-2) | 失敗しました。(-3)
+1449a0	%d.%d.%d.%d
+144eb0	%02d / %02d
+1455c8	sys/system.har
+1468f0	bind.c | my.slot[sno]
+146a10	bind.c | strlen(filename)<EXTENDSIZE
+146b30	bind.c | my.slot[sno]->name!=NULL
+146cc0	cdrom0:
+146dd0	\%s
+146e20	host:%s/%s
+146e78	cdrom0: | cdrom0:\%s;1
+1474a8	text.c | word!=NULL | i<MAXWORD
+1480a8	code.c | filesize>0
+148418	code.c | code->func<my.size
+1487d4	fn_null
+148814	fn_exit
+148854	fn_goto | %d
+1488a8	fn_call | %d
+148900	fn_return
+14893c	fn_ifcall | %d,%d,%d,%d
+148a68	fn_ifgoto | %d,%d,%d,%d
+148b80	%s( | )\n
+149258	終了します。
+1492c0	No.%02d %s\n | (U  | 返り値： No.%02d （%s） | キャンセルされました。
+1493b8	No.%02d %s\n | (U  | 「%s」を選択しました。 | 項目の選択により終了。 | キャンセルにより終了。
+1494d4	項目番号 No.%2d です。（%s）
+149530	(U  | No.%02d %s\n
+149618	(U 
+149770	文字列を出力します。 | ウィンドウのテストを開始します。 | ウィンドウを作成します。 | はろーわーるど。 | 文字列を消去します。 | あいうえお\n | 文字列を追加します。 | かきくけこ\n | ウィンドウを破棄します。 | ウィンドウのテストを終了します。
+149a70	スプライトのテストを始めます。 | スプライトを作成、表示します。 | dev/sample1.hmt | dev/sample2.hmt | スプライトの表示、非表示を行ないます。 | スプライトの移動を行ないます。 | スプライトのアルファ値を操作します。 | スプライトを水平方向に反転させます。 | スプライトを垂直方向に反転させます。 | 元に戻します。 | スプライトの拡縮を行ないます。 | スプライトの優先順位を変更します。 | スプライトを破棄します。 | スプライトのテストを終了します。
+14a0f8	dev/ezbind.bin | number:0 filesize:%d\n%s
+14a1a4	dev/ezbind.bin | number:1 filesize:%d\n%s
+14a2b0	malloc.c | my.heapadrs
+14a420	[!] malloc: Cannot Allocate Momory.\n
+14a530	[!] free: Request Null Pointer.\n | [!] free: Not Found Header.\n
+14a790	malloc.c | line<=MEMORY_ALIGN
+14a7f8	[%c][%08X][%08X][%08X][%8d](%8d)\n
+14a910	--------------------------------------------------\n | used size : %8d / %8d ( %2d%% )\n | free size : %8d / %8d ( %2d%% )\n | max space : %8d / %8d ( %2d%% )\n | use count : %4d\n | min size  : %4d ( %2d%% ) %8d ( %2d%% )\n | max size  : %4d ( %2d%% ) %8d ( %2d%% )\n
+14ab9c	[%08X][%08X][%8d](%8d) %s\n
+14be90	EzSpriteChildRectGet. bounds:[%p] rect:[%3d,%3d,%3d,%3d]\n
+14d7f8	choose.c | slot->tail+strlen(src)<&slot->buff[MAXBUFF] | ino<MAXITEM
+14d980	%s\n
+14dd50	choose.c | strlen(buff)<sizeof(buff)
+14e6f0	choose.c | num<MAXITEM
+14e770	choose.c | num<MAXITEM
+14e7f0	choose.c | num<MAXITEM
+14eae8	my.slot[sno]->max>0 | choose.c
+14eb78	my.slot[sno]->max>0 | choose.c
+14f758	%08d
+1501b0	assertion: %s\n%s:(%d)\n
+150b50	window01
+151380	PID %2d: %4d <%3d %4d> %6d [%08x %08x] %3d\n
+1515a8	gmmemory.c | %2d:%4d [%4d/%4d][%4d/%4d][%4d/%4d][%4d] %d %d %d : %d %d\n | index >= 0
+152740	０１２３４５６７８９
+152de0	cpget.c | rank>0
+152ed8	cpparams.c | cid >= PID_BEGIN && cid < PID_MAX
+153010	cpparams.c | cid >= PID_BEGIN && cid < PID_MAX
+153c40	cpparams.c | cid >= PID_BEGIN && cid < PID_MAX
+153d80	cprel.c | cid >= PID_BEGIN && cid < PID_MAX
+155a78	cprel.c | cid >= PID_BEGIN && cid < PID_MAX
+1571d8	desire > 0 && desire < GM_PERSON_DESIRE_MAX | cpdesire.c
+1576e8	cpdesire.c | param->desire > 0 && param->desire < GM_PERSON_DESIRE_MAX
+1581c0	[ERROR] 感情番号 %d は無茶な値です。「普通」に差し替えます\n
+1583a0	cpconst.c | cid >= PID_BEGIN && cid < PID_MAX
+1583f8	cpconst.c | cid >= PID_BEGIN && cid < PID_MAX
+158450	cpconst.c | cid >= PID_BEGIN && cid < PID_MAX
+1585a8	cpconst.c | cid >= PID_BEGIN && cid < PID_MAX
+158600	cpconst.c | cid >= PID_BEGIN && cid < PID_MAX
+158658	cpconst.c | cid >= PID_BEGIN && cid < PID_MAX
+159268	offset <= GM_MEMORY_AREA_MAX | gmchara.c | offset[%d] = %d\n | Tail: %d\n
+15935c	-------------------------\n
+1596f8	gmchara.c | cid >= PID_BEGIN && cid < PID_MAX | _memory_offset_table[ 0 ] == 0xa1fa
+1597e0	%d	%d	%d	%d\n
+159da8	gmsave.c | chank->header.type < Arraysize(datainitalfunclist)
+15b328	gmdebug.c | user < Arraysize(_gmprintfconf) | <%s:%3d>: 
+15b4f8	%s\n
+15b628	%s\n
+15b740	gmdebug.c | ret<Arraysize(message)-1
+15b9cc	None
+15b9dc	Shinji
+15b9ec	Asuka
+15b9fc	Rei
+15ba0c	Misato
+15ba1c	Gendou
+15ba2c	Fuyutsuki
+15ba3c	Ritsuko
+15ba4c	Maya
+15ba5c	hyuga
+15ba6c	Aoba
+15ba7c	Kaji
+15ba8c	Hikari
+15ba9c	Touji
+15baac	Kensuke
+15babc	Kaworu
+15bacc	Penpen
+15badc	Nerv
+15baec	Eva00
+15bafc	Eva01
+15bb0c	Eva02
+15bb1c	Eva03
+15bb2c	Eva04
+15bb3c	Sachiel
+15bb4c	Shamshel
+15bb5c	Ramiel
+15bb6c	Gagiel
+15bb7c	Israfel
+15bb8c	Sandalphon
+15bb9c	Matriel
+15bbac	Sahaquiel
+15bbbc	Yroul
+15bbcc	Bardiel
+15bbdc	Zeruel
+15bbec	Arael
+15bbfc	Armisael
+15bc0c	Tabris
+15bc1c	Eva05
+15bc2c	J.A.
+15bc3c	Angel-02
+15bc4c	Angel-03
+15bc5c	Angel-04
+15bc6c	Angel-05
+15bc7c	Angel-06
+15bc8c	Angel-07
+15bc9c	Angel-08
+15bcac	Angel-09
+15bcbc	Angel-10
+15bccc	Angel-11
+15bcdc	Angel-12
+15bcec	Angel-13
+15bcfc	Angel-14
+15bd0c	Angel-15
+15bd1c	Angel-16
+15bd2c	Angel-17
+15bd3c	Angel-18
+15bd4c	Angel-19
+15bd5c	Angel-20
+15bd6c	UnknownPid
+15bda4	None
+15bdb4	Eva0
+15bdc4	Eva1
+15bdd4	Eva2
+15bde4	Eva3
+15bdf4	Eva4
+15be04	Sachiel
+15be14	Shamshel
+15be24	Ramiel
+15be34	Gagiel
+15be44	Israfel
+15be54	Sandalphon
+15be64	Matriel
+15be74	Sahaquiel
+15be84	Yroul
+15be94	Leliel
+15bea4	Bardiel
+15beb4	Zeruel
+15bec4	Arael
+15bed4	Armisael
+15bee4	Tabris
+15bef4	Eva6
+15bf04	J.A.
+15bf14	U.N. Force
+15bf24	Nerv
+15bf34	Attack Build.
+15bf44	Shield Build.
+15bf54	Power Build.
+15bf64	Weapon Build
+15bf74	New Tokyo
+15bf84	IsrafelW
+15bf94	UnknownUid
+15bfcc	None
+15bfdc	SmashHawk
+15bfec	SonicGrave
+15bffc	Eva06Sword
+15c00c	Palette
+15c01c	HandGun
+15c02c	Bazooka
+15c03c	Rifle
+15c04c	PositronRifle
+15c05c	SniperPositron
+15c06c	Shield
+15c088	Not BIM
+15c0a4	UnknownBIM
+15c0d4	UnknownIMP
+15c140	(p 
+15c2b8	＋ | −
+15c328	[関数名がまちがっています。]\n
+15c348	＜モードで確保したメモリ＞\n | overlay '%s' loading...\n | No overlay module.\n
+15c5d0	コントローラの接続チェックにかかった時間 (%dv)\n
+15c718	gmmain.c | step >= 0 && step < Arraysize(heapstat)
+15c780	gmmain.c | step >= 0 && step < Arraysize(hhmemstat)
+15ccf8	gmbattle.c
+15cd38	gmBattleEvaOfPilot(cid:%s)\n | gmbattle.c
+15cdc8	gmbattle.c | uid>=uid_零号機 && uid<uid_零号機+Arraysize(unitdata)
+15ceb0	gmbattle.c | idx>=eEVAWORK0 && idx<=eEVAWORK4
+15cf00	gmbattle.c
+15d058	gmbattle.c | ud->stamina!=0
+15d218	gmbattle.c
+15d338	gmbattle.c
+15d400	dmg      :%d\n | str      :%d\n | rotate   :%d\n | speed    :%d\n | arf_range:%d\n | atf      :%d\n | synchro  :%g\n | --------unitdata[%d]\n | stamina  :%d\n | hayflick :%g\n
+15d568	gmbattle.c | per>=0 | per<=100
+15d7f8	？？？
+15d960	game/screen.har
+15da08	%1i%2i%3i%4i%5i%6i%7i%8i%9i%10i%11i
+15db88	game/mw%03d.dat | filesize %d\n
+15dcb8	memstr.c | condition >= 0 && condition < Arraysize(memorysearchlist)
+15dda0	………
+15dde8	game/mw%03d.dat
+15e160	gm_memstr_lightly %d\n
+15e260	%d %d\n
+15e888	--------------word(%p)\n | %10s:%s\n | impress
+15ea18	memfind.c | memlist!=NULL
+15ea90	memfind.c | memlist->count<=GM_MEMORY_SIZE_MAX
+15ee10	gmMemfindYesterday\n
+15eee8	gmMemfindInMonthLow\n
+15efc0	gmMemfindInMonthHigh\n
+15f048	gmMemfindOtherPerson\n
+15f118	gmMemfindBoast\n
+15f1e8	gmMemfindFunny\n
+15f2b8	gmMemfindWorry\n
+15f338	gmMemfindAboutOther\n
+15f450	gmMemfindAboutPast\n
+15f9c0	/%s/icon.sys
+15fa48	/* | /%s/*
+15fc98	%s\n%s
+15fd48	%-32s  %4dKB
+15fe28	%-32s %7d
+15ffd0	%-28sFree: %4dKB
+160180	ＰＳ用のメモリーカードが差さっています。 | 未フォーマットのメモリーカードです。 | メモリーカードが差さっていません。 | メモリーカードをチェックしています…
+160468	フォーマットします。\nよろしいですか？ | メモリーカードをチェック中… | メモリーカードを検出できません。 | フォーマットしました。
+160588	アンフォーマットします。\nよろしいですか？ | メモリーカードをチェック中… | メモリーカードを検出できません。 | アンフォーマットしました。
+1606a8	ゴミファイルを作成します。\nよろしいですか？ | メモリーカードをチェック中… | /BISLPM_99999/BISLPM_99999 | ゴミファイル作成中… | /BISLPM_99999
+1607e0	メモリーカード差込口１ | メモリーカード差込口２ | メモリーカード閲覧 | フォーマット | アンフォーマット | ゴミファイルの作成
+160b40	3			
+161348	  
+161788	fs_%02d_01
+1629f8	f%02d_%02d_2.zpt
+163098	f%02d_%02d_1 | face/f%02d_%02d_1.har | ☆ 顔グラが見つかりません。(%s)\n
+1631f0	my.slot[sno]!=NULL | face.c
+163ce0	faceplt.c | self->animeindex<table_count
+1643d8	lpparam->cid:%d lpparam->kao:%d\n | faceplt.c | lpparam->kao>=eFACE_EXP_BEGIN | lpparam->kao<eFACE_EXP_END | btface/p%2.2d_%2.2d.har | hhFileSizeGetByName(archivename)>0 && "アーカイブが存在しません" | p%2.2d_%2.2d_%1.1d.zpt
+164d58	fn_getemotionrate | %d,%d,%d | value:(%d)\n
+164dd8	fn_getlove | %d,%d,%d
+164e48	%s( | )\n
+165780	cpmoney.c | person
+1658c0	cpskill.c | person
+165928	cpskill.c | sno<eCharaSkillMax
+165988	sno<eCharaSkillMax | cpskill.c | lev>=MINLEVEL | lev<=MAXLEVEL
+165b60	cpitem.c | person
+165c88	cpitem.c | sno<item->size
+165ce8	cpitem.c | sno<item->size
+165d48	cpitem.c | sno<item->size
+165da8	cpitem.c | sno<item->size
+165e08	item->size<ITEMSIZE | cpitem.c | cid:(%d) ino:(%d) size:(%d)\n | [!] gmCharaItemGain(%d,%d): 無効なアイテムＩＤです。\n
+165ec8	sno<item->size | cpitem.c | cid:(%d) sno:(%d)\n
+1665f0	item slot%d/%d = %d\n
+1669d0	cpitem.c | sno>=0
+166b30	cpstate.c | person
+1670f0	cpmyster.c | person
+167300	cpmess.c | person
+167400	cpflag.c | person
+167890	cpreport.c | person
+167998	cpreport.c | report->size<REPORT_MAX
+167a08	cpreport.c | report->size>0
+167c0c	(%8d)\n | [%2d]:(%8d)-> | gmSalaryUpdate: date:[%04d/%02d/%02d]\n
+167d60	(%8d)\n
+168410	bumpu.c | my.maxslot<MAXSLOT
+1685b8	$a | $c
+168620	game/imcode.bin | game/imtext.bin
+1686d0	gmImCodeLoad(%p) number:(%d) code->number:(%d)\n | act(%d) pas(%d)\n | im.c | code->buffer==NULL | code->handle==-1
+1687a8	gmImCodeFree(%p) num:(%d) act:(%d) pas:(%d)\n
+168818	text->number:(%d)\n | im.c | text->buffer==NULL | text->handle==-1
+1689a8	im%04d.\n | 0ﾈ 
+168b18	☆ メッセージが見つかりません。 number:(%08X)\n | ……。 | （メッセージがありません。）
+168c10	[%d]:(%d)\n
+1695d8	シンジくん | 碇 | 葛城三佐 | 赤木博士 | トウジくん
+1697dc	被害は中規模 | 被害は軽微 | 被害は甚大
+169814	被害は甚大 | 被害は？？
+169884	？？？
+169894	登場待ち
+1698a4	登場
+1698b4	出場停止(%s)
+1698d0	退場(%s)
+1698e8	死亡(%s) | 入院 | 無効 | 疎開 | 辞職 | 戦死
+169be0	gmFadeIn By %s (%d, %d)\n
+16a000	tile01
+16b308	window.c | sno!=-1
+16bf40	window01
+16ccb0	%d\n
+16ccf8	このままゲームを開始しますか？
+16d068	Ｆ：本日の修復：[%04d/%02d/%02d %02d:%02d]\n
+16d0ec	now<=max | restore.c | [%d]:(%d/%d)\n | エヴァの被害状況：%s億円\n | エヴァの修復予算：%s億円\n
+16d224	budget: (%d)\n
+16d258	budget: (%d)\n
+16d2c8	東京市の被害状況：%s億円\n | 東京市の修復予算：%s億円\n | budget: (%d)\n
+16d3f8	now<=max | restore.c
+16d5e8	restore.c | now<=max
+16d7c8	Ａ：本日の修復：[%04d/%02d/%02d %02d:%02d]\n
+16d84c	＝＝＝処理前＝＝＝\n | [%d](%d/%d)\n | 修理予算：%d 億円\n | 復興予算：%d 億円\n | ＝＝＝処理後＝＝＝\n | ＝＝＝＝＝＝＝＝＝\n
+16f318	Ａ | %s−%s | %2.2d
+16fa48	evseq.c | FALSE && "フリーイベント以外からの呼び出し" | 暗殺対象がおらん\n | FALSE && "未確認のイベントからの呼び出し"
+16fde8	gmEventSequenceExecresult = %d\n
+170390	%s%3.3d | bs | ba | bb | bk | %s%s.har | event/ | %s.evs | .EVS | Create
+170680	Destroy
+1708d0	evseq.c | FALSE && "Operation ID is invalid, or operation is failed..."
+170958	開始場所の指定（０−%D）
+170a28	%4i前\n%3i再\n%1i次\n%2i終了\n
+1716b0	gmVoicePlay(nid:%d)\n
+172430	変なＩＤ %d\n
+172560	OnExtractImportantPilot 現在未実装\n
+175660	OnEffect
+175df8	%s%s | event/ | mybg.zpt
+175eb8	%s%s | event/ | mypic.zpt
+175f78	%s%s | event/ | mytelop1.zpt | mytelop2.zpt
+176428	AlertFree(%p,%p)time:%d\n | hsprite[0]:%d,hsprite[1]:%d\n
+1764d0	ev099_01.zpt | ev099_02.zpt | OnAlert()alertparm:%p,hsprite[0]:%d,hsprite[1]:%d\n
+176cf0	game/subtitle.har
+176df8	ままゲームを開始しますか？ | 開始しますか？
+176e28	ままゲームを開始しますか？
+176e48	ままゲームを開始しますか？
+176e68	ままゲームを開始しますか？
+176e88	ままゲームを開始しますか？
+176ea8	ままゲームを開始しますか？
+176ec8	ままゲームを開始しますか？
+176ee8	ままゲームを開始しますか？
+176f08	ままゲームを開始しますか？
+176f28	ムを開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？
+176f50	ままゲームを開始しますか？
+176f70	ままゲームを開始しますか？
+176f90	ままゲームを開始しますか？
+176fb0	ままゲームを開始しますか？
+176fd0	ままゲームを開始しますか？
+176ff0	ゲームを開始しますか？ | ままゲームを開始しますか？
+177014	ままゲームを開始しますか？
+177038	ままゲームを開始しますか？
+177058	ままゲームを開始しますか？
+177078	ままゲームを開始しますか？
+177098	ムを開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？
+1770c0	ムを開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？
+1770e8	ムを開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？
+177110	ムを開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？
+177138	ゲームを開始しますか？ | ままゲームを開始しますか？
+17715c	ゲームを開始しますか？ | ままゲームを開始しますか？
+177184	ゲームを開始しますか？ | ままゲームを開始しますか？
+1771ac	ゲームを開始しますか？ | ままゲームを開始しますか？
+1771d4	ゲームを開始しますか？ | ままゲームを開始しますか？
+1771fc	ゲームを開始しますか？ | ままゲームを開始しますか？
+177224	ゲームを開始しますか？ | ままゲームを開始しますか？
+17724c	開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？ | ムを開始しますか？
+17727c	開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？ | ムを開始しますか？
+1772ac	ゲームを開始しますか？ | ままゲームを開始しますか？
+1772d4	ゲームを開始しますか？ | ままゲームを開始しますか？
+1772fc	ゲームを開始しますか？ | ままゲームを開始しますか？
+177324	ムを開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？
+177350	開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？ | ムを開始しますか？
+17737c	開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？ | ムを開始しますか？
+1773ac	ムを開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？
+1773d8	開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？ | ムを開始しますか？
+177404	開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？ | ムを開始しますか？
+177434	ムを開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？
+177460	開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？ | ムを開始しますか？
+17748c	ムを開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？
+1774b8	ムを開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？
+1774e0	ゲームを開始しますか？ | ままゲームを開始しますか？
+177504	ゲームを開始しますか？ | ままゲームを開始しますか？
+17752c	ゲームを開始しますか？ | ままゲームを開始しますか？
+177554	ゲームを開始しますか？ | ままゲームを開始しますか？
+17757c	ムを開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？
+1775a8	ムを開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？
+1775d0	ムを開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？
+1775f8	ムを開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？
+177620	ムを開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？
+177648	開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？ | ムを開始しますか？
+177674	ムを開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？
+1776a0	ゲームを開始しますか？ | ままゲームを開始しますか？
+1776c4	ゲームを開始しますか？ | ままゲームを開始しますか？
+1776ec	ゲームを開始しますか？ | ままゲームを開始しますか？
+177714	ゲームを開始しますか？ | ままゲームを開始しますか？
+17773c	ゲームを開始しますか？ | ままゲームを開始しますか？
+177764	ゲームを開始しますか？ | ままゲームを開始しますか？
+17778c	ゲームを開始しますか？ | ままゲームを開始しますか？
+1777b4	ゲームを開始しますか？ | ままゲームを開始しますか？
+1777dc	ゲームを開始しますか？ | ままゲームを開始しますか？
+177804	ゲームを開始しますか？ | ままゲームを開始しますか？
+17782c	ゲームを開始しますか？ | ままゲームを開始しますか？
+177854	ゲームを開始しますか？ | ままゲームを開始しますか？
+17787c	ゲームを開始しますか？ | ままゲームを開始しますか？
+1778a4	ゲームを開始しますか？ | ままゲームを開始しますか？
+1778cc	ゲームを開始しますか？ | ままゲームを開始しますか？
+1778f4	ゲームを開始しますか？ | ままゲームを開始しますか？
+17791c	ゲームを開始しますか？ | ままゲームを開始しますか？
+177944	ゲームを開始しますか？ | ままゲームを開始しますか？
+17796c	ゲームを開始しますか？ | ままゲームを開始しますか？
+177994	ゲームを開始しますか？ | ままゲームを開始しますか？
+1779bc	ゲームを開始しますか？ | ままゲームを開始しますか？
+1779e4	ゲームを開始しますか？ | ままゲームを開始しますか？
+177a0c	ゲームを開始しますか？ | ままゲームを開始しますか？
+177a34	ゲームを開始しますか？ | ままゲームを開始しますか？
+177a5c	ゲームを開始しますか？ | ままゲームを開始しますか？
+177a84	ゲームを開始しますか？ | ままゲームを開始しますか？
+177aac	ゲームを開始しますか？ | ままゲームを開始しますか？
+177ad4	ムを開始しますか？ | ままゲームを開始しますか？ | ゲームを開始しますか？
+177b00	ままゲームを開始しますか？
+178588	_SidToSeFree1(%d)インデックスエラー\n
+178620	_SidToSeFree2(%d)インデックスエラー\n
+1786b8	_SidToSeFree3(%d)インデックスエラー\n
+178750	_SidToSeFree4(%d)インデックスエラー\n
+1787e8	_SidToSeFree5(%d)インデックスエラー\n
+178880	_SidToSeFree6(%d)インデックスエラー\n
+178918	_SidToSeFree7(%d)インデックスエラー\n
+1789b0	_SidToSeFree8(%d)インデックスエラー\n
+178a48	_SidToSeFree9(%d)インデックスエラー\n
+178ae0	_SidToSeFree10(%d)インデックスエラー\n
+178b78	_SidToSeBattle01(%d)インデックスエラー\n
+178c10	_SidToSeBattle03(%d)インデックスエラー\n
+178ca8	_SidToSeBattle04(%d)インデックスエラー\n
+178d40	_SidToSeBattle06(%d)インデックスエラー\n
+178dd8	_SidToSeBattle16(%d)インデックスエラー\n
+178e70	_SidToSeBattle17(%d)インデックスエラー\n
+178f08	_SidToSeBattle18(%d)インデックスエラー\n
+178fa0	_SidToSeBattle20(%d)インデックスエラー\n
+179038	_SidToSeBattle39(%d)インデックスエラー\n
+1790d0	_SidToSeBattle57(%d)インデックスエラー\n
+179168	_SidToSeBattle87(%d)インデックスエラー\n
+179200	_SidToSeBattle91(%d)インデックスエラー\n
+179298	_SidToSeBattle94(%d)インデックスエラー\n
+179330	_SidToSeBattle95(%d)インデックスエラー\n
+1793c8	_SidToSeAngel(%d)インデックスエラー\n
+179460	_SidToSeStart01(%d)インデックスエラー\n
+1794f8	_SidToSeStart02(%d)インデックスエラー\n
+179590	_SidToSeStart03(%d)インデックスエラー\n
+179628	_SidToSeStart04(%d)インデックスエラー\n
+1796c0	_SidToSeStart05(%d)インデックスエラー\n
+179758	_SidToSeStart06(%d)インデックスエラー\n
+1797f0	_SidToSeStart09(%d)インデックスエラー\n
+179888	_SidToSeStart10(%d)インデックスエラー\n
+179920	_SidToSeStart11(%d)インデックスエラー\n
+1799b8	_SidToSeEnd1(%d)インデックスエラー\n
+179a50	_SidToSeEnd2(%d)インデックスエラー\n
+179ae8	_SidToSeEnd3(%d)インデックスエラー\n
+179b80	_SidToSeEnd4(%d)インデックスエラー\n
+17a300	sid = %d, se = %x, handle = %d, SE_IDGET = %x\n | イベント ＳＥ再生失敗(id = %d)\n
+17ab9c	nowload2 | nowload1 | >>>>>>>>>>>>> NOW LOADING START >>>>>>>>>>>>>\n
+17ac88	<<<<<<<<<<<<< NOW LOADING END   <<<<<<<<<<<<<\n
+17b058	☆使徒出現時間を設定！ [%02d日後 %02d:%02d  残り %d 分]\n
+17b4c8	option.c | ret!=NULL | opframe
+17bbc8	現在の設定：%s\n | オプション設定を、現在の設定状態に変更し、\nタイトルメニューに戻ります。\n | オプション設定を、現在の設定状態に変更し、\nゲームプレイに戻ります。\n
+17be80	線 
+17c1a8	sash21 | option
+17c2b8	game/option.har
+17c438	option.c | type<eOptionMax
+17c4c0	option.c
+17c548	option.c | type<eOptionMax
+17c5a8	option.c | type<eOptionMax
+17c610	第%D話 | \n\n\n%8s %-2D日目 %2D：%02D
+17c838	save01
+17c928	データをセーブせずにゲームを進めます。\nよろしいですか？
+17c9b8	ここでデータをセーブすることによって、\nタイトル画面に新たなシナリオが追加されます。
+17caf8	メモリーカード（ＰＳ２）が差されていません。 | メモリーカード（ＰＳ２）がフォーマットされていません。 | 新世紀エヴァンゲリオン２のデータがありません。 | メモリーカード（ＰＳ２）が抜かれました。 | メモリーカード（ＰＳ２）の読み込みに失敗しました。 | ロードに失敗しました。 | セーブに失敗しました。 | メモリーカード（ＰＳ２）が抜かれました。\nデータが壊れている可能性があります。 | データが壊れています。 | フォーマットしました。 | ロードが完了しました。 | セーブが完了しました。
+17d388	/BISLPS-25299* | /%s/* | /%s/%s | port:(%d) files:(%d) count:(%d) free:(%d)\n | [%2d] index:(%2d) press:(%d) exist:(%d)\n
+17d9c0	free:(%d)\n | /* | |\n+---[%6d] (%16s)\n | /%s/* | | +-[%6d] (%16s)\n
+17dbb0	メモリーカード差込口１ | メモリーカード差込口２ | メモリーカード（ＰＳ２）をチェックしています。\nメモリーカード（ＰＳ２）を抜かないでください。
+17dd70	facesv%02d
+17e508	window01
+17e950	/%s/%s | データをロードしています。\nメモリーカード（ＰＳ２）を抜かないでください。
+17ea40	BISLPS-25299 | /%s-%02d/%s-%02d | PS2D | ＦＩＬＥ%02D | /%s-%02d/icon.sys
+17ebd8	BISLPS-25299 | /%s-%02d/%s-%02d | /%s-%02d/icon1.ico | /%s-%02d/icon2.ico | /%s-%02d/icon3.ico | /%s-%02d/icon.sys | /%s-%02d
+17ed10	BISLPS-25299 | /%s-%02d | icon1.ico | saveload.c | filesize==ICON1_ICO | /%s-%02d/%s | icon2.ico | filesize==ICON2_ICO | icon3.ico | filesize==ICON3_ICO
+17ef98	データをセーブしています。\nメモリーカード（ＰＳ２）を抜かないでください。
+17f0c0	save01 | save02 | tile01
+17f420	%D
+17f5c0	game/save.har
+17f62c	game/save.har
+17f840	gmbtlmap.c | num>=0
+17f890	gmBuildBroken:%d , gmBuildRepair:%d
+17f900	live:%d,all:%d\n
+17f970	gmbtlmap.c | per>=0 | per<=100
+17fa00	gmbtlmap.c | id>=0 | id<Arraysize(btlmap0) | order!=NULL
+17fda0	gmEndingSet_lose  \n
+17fe38	gmEndingSet_theater  \n
+17ff00	gmEndingSet_theater_lose  \n
+17ff50	gmEndingSet_Fishing  \n
+17ffa0	gmEndingSet_FLY_ME_TO_THE_MOON  \n
+17ffe8	gmEndingSet_TV  \n
+180038	gmEndingCheck  \n
+180150	cprecord.c | person
+180290	cpsatis.c | person
+1806a8	%3d
+180e6c	atbar_ft
+1810f8	%d    
+1816f0	atbar_ft | atbar_bt
+181978	tutorial
+181d38	btl/eyecat.har | eye1.hpt | eye2.hpt | eye3.hpt
+182bb0	gmaround.c | __CharaIsLeaveHome(cid)
+182c60	__CHaraHospitalOut(%s)入院日数が%d残っています\n
+182cd8	gmaround.c | cid==chr_レイ
+182d48	gmaround.c | day>0
+1830a0	window01
+183298	game/subtitle.har | DaysDisplayOpt
+183378	daysdisp.c | ret!=NULL | day12 | day11 | day0%1d | day10
+183948	-------- audio information --------------------\n | [%c%c%c%c]\ndata size:                              %d\n
+184400	Cannot allocate %d bytes of EE memory for %s\n
+184498	Cannot allocate %d bytes of IOP memory for %s\n
+184528	mpeg work area | rgb32 buffer | audio buffer | path 3 tags | demux buffer | zero buffer
+184710	sceMpegGetPicture failed\n
+184e18	End of stream presumed\n
+185000	MPEG decoding error: '%s'\n
+185188	cdrom0 | ;1 | %s%s | host0 | %s:%s | file: %s\n | Cannot open '%s'(sceCdSearchFile)\n | Cannot open '%s'(sceOpen)\n | sceLseek() fails (%s): %d\n | sceLseek() fails (%s)\n
+185b20	ﾌﾌﾌ>ﾌﾌﾌ>ﾌﾌﾌ>
+185e90	chara/%s.har
+185ee8	chara.c | ret>0 | -------------->>> %p %p\n
+186168	%08x\n
+186260	>> %08x\n
+186318	>> %08x\n
+186480	ノートトラック %08x が呼ばれました。\n
+186508	SHDW
+186768	chara/kage.har | Spline | Liner
+187160	○
+187180	%s平行光源１ | %s平行光源２ | %s平行光源３ | %sアンビエント | ON/OFF | 色設定
+1874f8	青：%4d | 緑：%4d | 赤：%4d
+187714	ループしない\n | ループさせる\n
+187818	モーション %2d：%5d
+1879b8	` !
+187a90	青:%3d | 緑:%3d | 赤:%3d
+187d34	赤:%3d\n緑:%3d\n青:%3d
+187db8	%s\n
+187ec8	x:%+7.5f\ny:%+7.5f\nz:%+7.5f
+1884a8	スロット：%2d\n | Inter :%5d | Frame :%5d | Frame :%5d\nMotion:%2d/%2d
+188600	eva00 | Frame: %5d\nMtn  : %5d\n
+1892a0	[警告] イベント処理コールバックを上書きします。\n
+189310	●実行 | ●削除 | ●追加 | ●クリア | %3dv→%2d×%2d
+189610	%l補間時間 v:%3d\nモーション:%3d\nくりかえし:%3d
+1897f8	%3dv→%2d×%2d
+18b758		<D1_CHCR=%08x: | D1_TADR=%08x: | D1_MADR=%08x: | 	<D2_CHCR=%08x: | D2_TADR=%08x: | D2_MADR=%08x: | 	<VIF1_STAT=%08x:
+18df20	align=0x%x, addr=0x%x, size=0x%x\n
+18f0a0	h2!
+192f78	mode must be 0 in this version.\n
+193128	mode must be 0 in this version.\n
+193248	mode must be 0 in this version.\n | %s: send buffer addr is not 64 byte align. %08x=n | sceSifMCallRpc | %s: receive buffer addr is not 64 byte align. %08x=n
+1934b0	sceSdRemoteInit() RPC bind error!\n
+1938b0	Can't start thread for streaming.\n
+193a90	libpad: sceSifSetDma faild\n
+193ba8	libpad: Module version mismatch  | [libpad.a = %d.%d, padman.irx = %d.%d]\n
+193e08	libpad: buffer addr is not 64 byte align. %08x\n | libpad: pad port is already open [%d][%d]\n
+194338	ﾘ4!
+1950a8	sceCdCbfunc= %d sceCdCbfunc_num= %d\n
+1955a8	Libcdvd bind err CdSearchFile\n | ee call cmd search %s\n | search name %s\n | search size %d\n | search loc lbn %d\n
+1958e0	Ncmd fail sema cur_cmd:%d keep_cmd:%d\n | Libcdvd bind err N CMD\n
+195ae8	N cmd wait\n
+195b88	S cmd wait\n
+195bf8	Scmd fail sema cur_cmd:%d keep_cmd:%d\n | Libcdvd bind err S cmd\n
+195e18	Libcdvd bind err %d CD_Init %d\n | Libcdvd Exit\n
+1960f8	OLD DiskReady Call\n | Libcdvd bind err CdDiskReady\n | DiskReady ended\n
+1962f0	NEW DiskReady Call\n | Libcdvd bind err CdDiskReady\n | DiskReady ended\n
+1964f8	call cdread cmd\n | cdread end\n
+1969a8	Libcdvd call Clock read 1\n | Libcdvd call Clock read 2\n
+196ba0	sceCdStRead call read size= %d mode= %d\n | sceCdStRead BLK Read cur_size= %d read_size= %d req_size= %d err 0x%x\n | sceCdStRead BLK Read Ended\n
+196d28	sceCdStPause call\n
+196d78	sceCdStResume call\n
+196dd0	sceCdStStat call\n
+196e18	call cdreadstm call\n | call cdreadstm cmd\n | cdread end\n
+197188	rom0:ROMVER
+197aa8		<D1_CHCR=%08x: | D1_TADR=%08x: | D1_MADR=%08x: | 	<D2_CHCR=%08x: | D2_TADR=%08x: | D2_MADR=%08x: | 	<VIF1_STAT=%08x:
+197f00	sceGsExecStoreImage: Enough data does not reach VIF1\n
+199610	libdma: sync timeout\n
+199680	libdma: sync timeout\n
+19a9a0	牆9
+19b048	TTY: packet size larger than expect\n | TTY: receive error | TTY: send err %d\n | TTY: err ti->wlen=%08x\n
+19b670	囮劔劔ｹ?囮劔劔ｹ? | 囮劔劔ｹ? | 0.%d | e+%d | e%d
+19de38	2710 | ｸ>!
+1a1308	2710 | ﾀ>!
+1a1d6c	all
+1a2108	rom0:UDNL  | too long parameter '%s'\n
+1a2530	# TLB spad=0 kernel=1:%d default=%d:%d extended=%d:%d\n | # TLB over flow (1) | # TLB over flow (2) | # TLB over flow (3)
+1a32c8	## internel error in libkernl.a!\n
+1a4060	pack_header_field_flag needs to be '0' in PS\n
+1a46c0	The size of work area is too small
+1a4c90	ゲームを開始しますか？ | work area size is too small
+1a4d18	image buffer needs to be aligned to 64byte boundary(0x%08x)
+1a51c0	the second field is missing
+1a5368	[MPEG ERROR]%s\n
+1a5528	vertical size > 2800
+1a5ab8	_chroma_format needs to be 1: 420 | Unsupported profile/level
+1a5c74	_sequenceScalableExtension() is not implemented
+1a5c84	Unknown Extension
+1a5c94	_pictureSpatialScalableExtension is not supported
+1a5ca4	_pictureTemporalScalableExtension is not supported
+1a5d10	Invalid modion type -- ignored(%d)
+1a6a88	intra && skip MB
+1a7a80	Error code detected(BDEC)
+1a7ec8	Invalid macroblock_address_increment code(0x%08x)
+1a7fd8	= Skip to the next picture =
+1a80f8	slice_start_code(0x%08x) out of range | _sliceA0(): error happens
+1a8228	Too many macroblocks in picture
+1a8420	skiped macroblock in I picure is not allowed
+1a84e0	Invalid macroblock_type code: 0
+1a9a80	load_chroma_intra_quantizer_matrix == 1 | load_chroma_non_intra_quantizer_matrix == 1
+1a9cd0	odd number of field pictures | unknown picture sutructure
+1aa0e8	Too small buffer size for %dx%d picture\n
+1aac8c	CSC handler error\n
+1ad518	ったの？
+1ad9b0	bind error libmc \n | libmc: too old release of mcserv.irx\n | libmc: too old release of mcman.irx\n
+1ae688	sceMcUdCheckNewCard RPC faild\n
+1b2410	CallRpc() in Libnet send:%d, recv:%d, max:%d\n
+1b32f0	sceLibnetInitialize() buffersize\n
+1b3930	host0:/usr/local/sce/iop/modules/netcnfif.irx
+1b4bc0	[netcnfif] c_sema\n
+1b53a8	孛 | >UUUUUﾅ?
+1b7d98	孛
+1bb470	eh
+1bf618	Inf | NaN | 0123456789abcdef | (null) | 0123456789ABCDEF | bug in vfprintf: bad base |                 0000000000000000Inf | 0000000000000000Inf
+1c13b8	Infinity | NaN
+1c3348	0V!

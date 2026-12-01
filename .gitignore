@@ -1,0 +1,12 @@
+# Game data and third-party toolchains stay out of git.
+eva2.elf
+*.elf
+tools/dl/
+tools/compilers/
+tools/wineprefix/
+tools/bin/mips-ps2-decompals-*
+tools/bin/objdiff-cli
+tools/bin/wibo
+.venv/
+build/
+__pycache__/

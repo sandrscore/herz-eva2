@@ -1,0 +1,7 @@
+#!/bin/bash
+# Run ee-gcc 3.2-030210-beta2 (cygwin build) through wine inside the ps2dev distrobox.
+# usage: ee32beta <gcc args>   (paths must be under /home/deck)
+D=/home/deck/eva2-decomp/tools/compilers/ee-gcc3.2-030210-beta2
+export WINEPREFIX=/home/deck/eva2-decomp/tools/wineprefix WINEDEBUG=-all WINEDLLOVERRIDES="mscoree=;mshtml=;winemenubuilder.exe=" DISPLAY= WAYLAND_DISPLAY=
+export WINEPATH="Z:$(echo $D/dll | tr / '\\');Z:$(echo $D/ee/bin | tr / '\\')"
+exec distrobox enter ps2dev -- env WINEPREFIX="$WINEPREFIX" WINEDEBUG="$WINEDEBUG" WINEDLLOVERRIDES="$WINEDLLOVERRIDES" WINEPATH="$WINEPATH" DISPLAY= WAYLAND_DISPLAY= wine "$D/bin/ee-gcc.exe" "$@"
