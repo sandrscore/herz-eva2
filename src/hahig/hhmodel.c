@@ -13,7 +13,8 @@ void func_0011A0D0(int v)
 }
 
 /* Model draw state used by the VU1 program selector (fields from use). */
-typedef struct HHMaterial { char pad0[308]; int tex; char pad312[332 - 312]; float w332, w336; } HHMaterial;
+typedef struct HHTexInfo { char pad0[16]; unsigned long tex0, pad24, tex0a, pad40, tex1, pad56, tex1a; char pad72[122 - 72]; short mip; } HHTexInfo;
+typedef struct HHMaterial { char pad0[308]; int tex; char pad312[332 - 312]; float u, v; } HHMaterial;
 typedef struct HHMesh {
     char pad0[4];
     unsigned char materialcount; /* +4 (name from an assert string) */
@@ -45,7 +46,9 @@ typedef struct HHModelWork {
     unsigned int *pktbuf[4];     /* +324 VU1 packets: [0],[1] double buffer, [2],[3] copies */
     unsigned short *blkofs;      /* +340 per-block packet end (words) */
     unsigned short *texofs;      /* +344 per-block texture-tag offset in chainA */
-    char pad348[372 - 348];
+    char pad348[356 - 348];
+    float morphscale;            /* +356 base vertex scale for morphing (mesh flag 0x40) */
+    float morphw[3];             /* +360 morph target weights */
     void *ext;                   /* +372 mesh data after the material records */
     int lightx[4];               /* +376 per-slot parameter */
     int i392;                    /* +392 alpha double disable */
@@ -65,7 +68,7 @@ typedef struct HHModelWork {
 typedef struct HHScene { void *camera; void *light[4]; } HHScene;
 extern HHScene *func_00139138(void);                          /* current scene */
 /* Material record in the mesh file. */
-typedef struct HHMeshMat { int id; unsigned char tex, b5, b6; char pad; } HHMeshMat;
+typedef struct HHMeshMat { int id; unsigned char tex, b5, b6, flags; } HHMeshMat;
 typedef struct HHModel {
     char pad0[196];
     struct HHModel *next;        /* +196 ring of grouped objects */
@@ -127,7 +130,7 @@ char *func_0011A0E0(HHModel *self)
             return D_001CF4E0;
         if (w->i412 != 0) {
             l = *w->mat;
-            if (l->w332 != 0.0f || l->w336 != 0.0f)
+            if (l->u != 0.0f || l->v != 0.0f)
                 return D_001D1520;
             if (!(m->flags & 4))
                 return D_001CE6E0;
@@ -136,12 +139,12 @@ char *func_0011A0E0(HHModel *self)
         if (!(m->flags & 4)) {
             if ((ext[7] & 2) || (!w->light[0] && !w->light[1] && !w->light[2])) {
                 l = *w->mat;
-                if (l->w332 != 0.0f || l->w336 != 0.0f)
+                if (l->u != 0.0f || l->v != 0.0f)
                     return (m->flags & 0x80) ? D_001D1BD0 : D_001C6FB0;
                 return (m->flags & 0x80) ? D_001C76A0 : D_001C5BC0;
             }
             l = *w->mat;
-            if (l->w332 != 0.0f || l->w336 != 0.0f)
+            if (l->u != 0.0f || l->v != 0.0f)
                 return (m->flags & 0x80) ? D_001D1BD0 : D_001D0940;
             return (m->flags & 0x80) ? D_001C7DB0 : D_001C68D0;
         }
@@ -760,7 +763,380 @@ void func_0011C990(void)
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_002001B0);
 
+#ifdef NON_MATCHING /* draft */
+typedef struct HHVec8 { float f[4]; } __attribute__((aligned(8))) HHVec8;
+#define HH_ABS(x) ((x) < 0.0f ? -(x) : (x))
+#define HH_MAX(a, b) ((a) < (b) ? (b) : (a))
+/* Engine/library calls used by the draw (names inferred from use). */
+extern unsigned int func_00134040(HHMaterial *mat);            /* material RGBA (alpha in bits 24..31) */
+extern float (*func_00111B38(void *camera))[4];                /* camera world->clip matrix */
+extern float func_00112FF8(void *camera);                      /* camera projection scale */
+extern void func_0012E410(const char *name);                   /* profile begin */
+extern void func_0012E5E0(const char *name);                   /* profile end */
+extern void func_00117E30(void *light, float *dir);            /* directional light: direction */
+extern void func_00118060(void *light, float *dir, HHModel *obj); /* point light: direction to obj */
+extern void func_00117EF8(void *light, float *col, HHModel *obj, float w); /* point light: colour */
+extern void func_00198988(float *v0, float *v1);               /* sceVu0Normalize */
+extern void func_00198AE8(float *v0, float *v1, float *v2);
+extern void func_00198B30(float *v0, float *v1, float t);      /* sceVu0ScaleVector */
+extern void func_00198A10(sceVu0FMATRIX m0, sceVu0FMATRIX m1); /* sceVu0InversMatrix */
+extern void func_001989C8(sceVu0FMATRIX m0, sceVu0FMATRIX m1); /* sceVu0TransposeMatrix */
+extern void func_00198BF0(sceVu0FMATRIX m);                    /* sceVu0UnitMatrix */
+static inline void hhVu0Normalize(float *v0, float *v1) { func_00198988(v0, v1); }
+static inline void hhVu0UnitMatrix(sceVu0FMATRIX m) { func_00198BF0(m); }
+static inline void hhVu0InversMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { func_00198A10(m0, m1); }
+static inline void hhVu0TransposeMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { func_001989C8(m0, m1); }
+static inline void hhVu0ScaleVector(float *v0, float *v1, float t) { func_00198B30(v0, v1, t); }
+static inline void hhVu0_198AE8(float *v0, float *v1, float *v2) { func_00198AE8(v0, v1, v2); }
+extern void func_00135180(HHModel *self, float *lightdir);     /* bone matrices */
+extern void func_0011C590(sceVu0FMATRIX m0, sceVu0FMATRIX m1); /* inverse */
+extern float func_0013C880(void);                              /* fog far */
+extern float func_0013C870(void);                              /* fog near */
+extern void func_0010A518(void);
+extern void func_0010A528(void);
+extern int func_0010A5A8(void *tex, void *a, void *last, unsigned char *hdr, int b);
+extern void func_00142BA0(unsigned int *tag);
+extern void func_001099D8(void);
+extern void func_001097F0(int addr, void *q, int n);
+extern void func_00109490(unsigned int *chain);                /* DMA kick */
+extern void func_0013FE00(void *gs, int on);
+extern void func_0013FC20(void *gs, int a, int b, int on);
+extern int func_001BDCE0(void);                                /* rand */
+extern int D_00215828;                                         /* frame parity */
+extern float D_002A9280[4][4];
+extern float D_001D8040[4];
+extern char D_001D7FF0[];
+extern char D_00333980[];
+
+/* Draw callback: cull by bounding sphere, fill this frame's packet header (VU mem[0..31]: matrices,
+ * lights, fog, microprogram reference), set block textures, then kick the DMA chains (plus extra
+ * passes for md->i400). */
+void HahiGModelDraw(HHModel *self, HHModelWork *md)
+{
+    HHMesh *mh;
+    HHMeshMat *mats;
+    unsigned int *pkt, *chain;
+    float (*ws)[4];
+    float (*lightdir)[4];
+    float *m40;
+    sceVu0FMATRIX inv, mt;
+    sceVu0FVECTOR c, o;
+    float v[3];
+    float uv[2];
+    void *last;
+    unsigned char *hdr;
+    int i, blk, k, f;
+
+#line 2850
+    HH_CHECK(md != NULL);
+#line 2852
+    HH_CHECK(self->objtype == HHMO_OBJTYPE);
+    if (md->mesh == NULL || (func_00134040(md->mat[0]) >> 24) == 0)
+        return;
+    mh = md->mesh;
+    if ((self->flags >> 1) & 1) {
+        float w, r, sc, rad;
+        HHVec8 sv;
+
+        ws = func_00111B20(func_00139138()->camera);
+        hhVu0UnitMatrix(mt);
+        if (!mh->local)
+            hhVu0MulMatrix(mt, ws, func_00121C00(self));
+        else {
+            hhVu0MulMatrix(D_002A9280, func_00121C00(*md->bones), md->local);
+            hhVu0MulMatrix(mt, ws, D_002A9280);
+        }
+        hhVu0CopyVector(o, mh->ofs);
+        o[3] = 1.0f;
+        hhVu0ApplyMatrix(c, mt, o);
+        w = 1.0f / c[3];
+        sv = *(HHVec8 *)((char *)self + 0xA0);
+        r = HH_ABS(sv.f[0]);
+        c[0] = c[0] * w - 2048.0f + 256.0f;
+        c[1] = c[1] * w - 2048.0f + 224.0f;
+        r = HH_MAX(r, HH_ABS(sv.f[1]));
+        r = HH_MAX(r, HH_ABS(sv.f[2]));
+        w = HH_ABS(w);
+        sc = mh->scale;
+        rad = sc * 32768.0f * r * w * func_00112FF8(func_00139138()->camera) * 1.06f;
+        if (c[0] < -rad || rad + 512.0f < c[0] || c[1] < -rad * 512.0f / 448.0f ||
+            rad * 512.0f / 448.0f + 448.0f < c[1] || c[3] < -sc * 32768.0f * r)
+            return;
+    }
+    func_0012E410("HahiGModelDraw");
+    mats = (HHMeshMat *)(mh->tbl + mh->n6 + mh->texturecount);
+    pkt = md->i416 ? md->pktbuf[D_00215828] : md->pktbuf[2 + D_00215828];
+    if (mh->flags & 0x40) {
+        short *src = (short *)md->ext;
+        short *dst = (short *)md->ver;
+
+        for (i = 0; i < mh->nver; i++) {
+            v[0] = src[i * 3 + 1] * md->morphscale;
+            v[1] = src[i * 3 + 2] * md->morphscale;
+            v[2] = src[i * 3 + 3] * md->morphscale;
+            for (k = 1; k < src[0]; k++) {
+                short *t = src + (mh->nver * k + i) * 3;
+                v[0] += t[1] * md->morphw[k - 1];
+                v[1] += t[2] * md->morphw[k - 1];
+                v[2] += t[3] * md->morphw[k - 1];
+            }
+            dst[i * 4 + 0] = v[0] + 0.5f;
+            dst[i * 4 + 1] = v[1] + 0.5f;
+            dst[i * 4 + 2] = v[2] + 0.5f;
+        }
+    }
+    hhVu0CopyMatrix((float (*)[4])(pkt + 4), func_00121C00(self));
+    lightdir = (float (*)[4])(pkt + 20);
+    if (md->lightx[0] && !(mats->flags & 2)) {
+        func_00118060(md->light[0], lightdir[0], self);
+        func_00117EF8(md->light[0], (float *)(pkt + 68), self, md->lightw[0]);
+    } else if (md->light[0] == NULL || (mats->flags & 2)) {
+        ((float *)pkt)[68] = 0;
+        ((float *)pkt)[69] = 0;
+        ((float *)pkt)[70] = 0;
+    } else {
+        func_00117E30(md->light[0], lightdir[0]);
+        *(HHQword *)(pkt + 68) = *(HHQword *)((char *)md->light[0] + 16);
+    }
+    if (md->lightx[1] && !(mats->flags & 2)) {
+        func_00118060(md->light[1], lightdir[1], self);
+        func_00117EF8(md->light[1], (float *)(pkt + 72), self, md->lightw[1]);
+    } else if (md->light[1] == NULL || (mats->flags & 2)) {
+        ((float *)pkt)[72] = 0;
+        ((float *)pkt)[73] = 0;
+        ((float *)pkt)[74] = 0;
+    } else {
+        func_00117E30(md->light[1], lightdir[1]);
+        *(HHQword *)(pkt + 72) = *(HHQword *)((char *)md->light[1] + 16);
+    }
+    if (md->lightx[2] && !(mats->flags & 2)) {
+        func_00118060(md->light[2], lightdir[2], self);
+        func_00117EF8(md->light[2], (float *)(pkt + 76), self, md->lightw[2]);
+    } else if (md->light[2] == NULL || (mats->flags & 2)) {
+        ((float *)pkt)[76] = 0;
+        ((float *)pkt)[77] = 0;
+        ((float *)pkt)[78] = 0;
+    } else {
+        func_00117E30(md->light[2], lightdir[2]);
+        *(HHQword *)(pkt + 76) = *(HHQword *)((char *)md->light[2] + 16);
+    }
+    m40 = (float *)((char *)self + 0x40);
+    if (mh->flags & 4) {
+        float *rim = (float *)(pkt + 108);
+        float (*cm)[4] = func_00121C00(func_00139138()->camera);
+        float (*om)[4] = func_00121C00(self);
+
+        rim[0] = cm[3][0] - om[3][0];
+        rim[1] = cm[3][1] - om[3][1];
+        rim[3] = 1.0f;
+        rim[2] = cm[3][2] - om[3][2];
+        hhVu0Normalize(rim, rim);
+        hhVu0_198AE8(rim, lightdir[0], rim);
+        hhVu0ScaleVector(rim, rim, 0.5f);
+        hhVu0Normalize(rim, rim);
+        hhVu0InversMatrix(inv, (float (*)[4])m40);
+        hhVu0ApplyMatrix(rim, inv, rim);
+    }
+    lightdir[3][0] = 0.0f;
+    lightdir[3][3] = 1.0f;
+    lightdir[3][2] = 0.0f;
+    lightdir[3][1] = 0.0f;
+    hhVu0TransposeMatrix(lightdir, lightdir);
+    {
+        float *amb = (float *)(pkt + 80);
+        HHMaterial *mat0;
+        unsigned int a;
+
+        if (md->light[3] == NULL || md->i400 != 0 || (mats->flags & 2)) {
+            mat0 = md->mat[0];
+            amb[2] = amb[0] = amb[1] = mat0->tex ? 1.0f : 1.9921875f;
+        } else {
+            *(HHQword *)amb = *(HHQword *)((char *)md->light[3] + 16);
+            mat0 = md->mat[0];
+        }
+        a = func_00134040(mat0) >> 24;
+        amb[3] = a * (1.0f / 128.0f);
+    }
+    if (mh->local)
+        func_00135180(self, (float *)lightdir);
+    hhVu0CopyMatrix((float (*)[4])(pkt + 36), func_00111B20(func_00139138()->camera));
+    if (!mh->local)
+        hhVu0CopyMatrix((float (*)[4])(pkt + 52), func_00111B38(func_00139138()->camera));
+    else {
+        func_0011C590(D_002A9280, func_00111B20(func_00139138()->camera));
+        hhVu0MulMatrix((float (*)[4])(pkt + 52), func_00111B38(func_00139138()->camera), D_002A9280);
+    }
+    hhVu0CopyMatrix((float (*)[4])(pkt + 84), (float (*)[4])m40);
+    hhVu0CopyVector((float *)(pkt + 104), D_001D8040);
+    {
+        float far = func_0013C880();
+        ((float *)pkt)[124] = 1.0f / (far - func_0013C870());
+    }
+    last = NULL;
+    ((float *)pkt)[125] = 1677700.0f - func_0013C880();
+    {
+        unsigned int *prog = (unsigned int *)func_0011A0E0(self);
+        pkt += 136;
+        *pkt++ = *(unsigned short *)prog | 0x30000000;
+        *pkt++ = (uint32)(prog + 4);
+        *pkt = 0;
+        pkt[1] = prog[3];
+    }
+    func_0010A518();
+    chain = md->i416 ? md->chainA[D_00215828] : md->chainB[D_00215828];
+    for (i = 0; i < mh->n6; i++) {
+        HHTexInfo **tex;
+        unsigned int *q;
+
+        blk = D_001D7FE8 ? mh->n6 - i - 1 : i;
+        hdr = (unsigned char *)md->mesh + mh->blk[blk];
+        tex = (HHTexInfo **)md->mat[*hdr]->tex;
+        if (tex == NULL) {
+            if (md->i416)
+                q = md->pktbuf[D_00215828] + md->blkofs[blk];
+            else
+                q = md->pktbuf[2 + D_00215828] + md->blkofs[blk];
+            ((float *)q)[10] = (float)(mats[*hdr].b6 >> 7);
+            ((float *)q)[54] = (float)(mats[*hdr].b6 >> 7);
+        } else {
+            HHTexInfo *t;
+
+            if (md->i416) {
+                if (last != tex && func_0010A5A8(*tex, md->mat, last, hdr, md->i416)) {
+                    last = tex;
+                    func_00142BA0(chain + md->texofs[i]);
+                } else
+                    chain[md->texofs[i]] = 0x10000000;
+            }
+            if (md->i416)
+                q = md->pktbuf[D_00215828] + md->blkofs[blk];
+            else
+                q = md->pktbuf[2 + D_00215828] + md->blkofs[blk];
+            t = *tex;
+            ((unsigned long *)q)[0] = t->tex0;
+            ((unsigned long *)q)[1] = t->tex0a;
+            ((unsigned long *)q)[22] = t->tex0;
+            ((unsigned long *)q)[23] = t->tex0a;
+            if (md->uvflags & 1) {
+                HHMaterial *m0 = md->mat[0];
+                uv[0] = m0->u;
+                uv[1] = m0->v;
+                ((float *)q)[8] = uv[0];
+                ((float *)q)[53] = uv[1];
+                ((float *)q)[52] = uv[0];
+                ((float *)q)[9] = uv[1];
+            }
+            if (t->mip > 0) {
+                ((unsigned long *)q)[6] = t->tex1;
+                ((unsigned long *)q)[7] = t->tex1a;
+                ((unsigned long *)q)[28] = t->tex1;
+                ((unsigned long *)q)[29] = t->tex1a;
+            }
+        }
+    }
+    func_0010A528();
+    func_001099D8();
+    if (md->i400 > 0) {
+        unsigned int *q = func_0010A070(16);
+        q[0] = 0;
+        ((float *)q)[3] = 1.0f;
+        func_001097F0(0x20, q, 1);
+    }
+    if (!(md->zflags & 2))
+        func_0013FAD8(D_00333870, 1, 6, 0, 0, 0, 0, 1, 1);
+    else {
+        if (!((func_00134040(md->mat[0]) >> 24) == 0x80 || (mats->flags & 1) || (md->i392 & 3))) {
+            func_0013FAD8(D_00333870, 1, 0, 0, 2, 0, 0, 1, 3);
+            func_00109130();
+            if (md->i416)
+                func_001BCF94(md->pktbuf[2 + D_00215828], md->pktbuf[D_00215828], (char *)md->pktbuf[1] - (char *)md->pktbuf[0]);
+            func_001099D8();
+            func_00109490(md->chainB[D_00215828]);
+            func_001099D8();
+            func_0013FAD8(D_00333870, 1, 6, 0, 0, 0, 0, 1, 2);
+            func_00109130();
+        } else {
+            if (md->i392 == 0) {
+                if ((md->i396 & 1) || (mh->flags & 2))
+                    func_0013FAD8(D_00333870, 1, 6, 0x7E, 1, 0, 0, 1, 3);
+                else
+                    func_0013FAD8(D_00333870, 1, 5, 0x80, 1, 0, 0, 1, 3);
+                func_00109130();
+            }
+        }
+    }
+    f = 0;
+    if (!(md->zflags & 1) || (mh->flags & 0x20)) {
+        f = 1;
+        func_0013FC20(D_00333870, 0xA8, 0x30, 1);
+    }
+    if (mats->flags & 1) {
+        func_0013FC20(D_00333870, 0xA8, 0x30, 1);
+        f = 1;
+        func_0013F9C8(D_00333870, 0, 2, 0, 1, 0);
+    }
+    func_001099D8();
+    if (mh->flags & 2) {
+        f = 1;
+        func_0013FE00(D_00333980, 0);
+    }
+    if (f)
+        func_00109130();
+    func_001097F0(0x1F, D_001D7FF0, 1);
+    if (md->i416)
+        func_00109490(md->chainA[D_00215828]);
+    else
+        func_00109490(md->chainB[D_00215828]);
+    f = 0;
+    func_001099D8();
+    if (md->i400 > 0) {
+        func_0013F9C8(D_00333870, 0, 2, 0, 1, 0);
+        func_0013FAD8(D_00333870, 1, 5, 0x80, 1, 0, 0, 1, 3);
+        func_00109130();
+        for (k = 0; k < md->i400;) {
+            unsigned int *q;
+            int r;
+
+            k++;
+            q = func_0010A070(16);
+            ((float *)q)[0] = k * (md->f404 / md->i400);
+            {
+                unsigned int a = func_00134040(md->mat[0]) >> 24;
+                r = func_001BDCE0();
+                ((float *)q)[3] = ((float)md->i408 / md->i400) * a * (1.0f / 128.0f) * (1.0f / 128.0f) *
+                                  ((r % 256) * (1.0f / 256.0f) + 0.5f);
+            }
+            func_001099D8();
+            func_001097F0(0x20, q, 1);
+            if (md->i416)
+                func_001BCF94(md->pktbuf[2 + D_00215828], md->pktbuf[D_00215828], (char *)md->pktbuf[1] - (char *)md->pktbuf[0]);
+            func_00109490(md->chainB[D_00215828]);
+        }
+        f = 1;
+        func_001099D8();
+        func_0013F9C8(D_00333870, 0, 1, 0, 1, 0);
+    }
+    if (mh->flags & 2) {
+        f = 1;
+        func_0013FE00(D_00333980, 1);
+    }
+    if (mats->flags & 1) {
+        func_0013FC20(D_00333870, 0xA8, 0x30, 0);
+        f = 1;
+        func_0013F9C8(D_00333870, 0, 1, 0, 1, 0);
+    }
+    if (!(md->zflags & 1) || (mh->flags & 0x20)) {
+        f = 1;
+        func_0013FC20(D_00333870, 0xA8, 0x30, 0);
+    }
+    if (f)
+        func_00109130();
+    func_001099D8();
+    func_0012E5E0("HahiGModelDraw");
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", HahiGModelDraw);
+#endif
 
 extern HHModel *hhObjectCreate(void);
 extern void func_00122820(void *obj, void *draw);              /* draw callback set */
