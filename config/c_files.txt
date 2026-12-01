@@ -3,3 +3,10 @@ cpmoney
 hahig/hhscene text   # mixed: C text, rodata migrated per function
 chara text   # mixed (ee-gcc 2.96)
 lib/hig text   # mixed (ee-gcc 2.9-991111-01)
+option text
+cpget text
+choose text
+hahig/hhfont text
+unk_211d50 text
+unk_20e0a0 text
+restore text

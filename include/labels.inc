@@ -20,7 +20,7 @@
     .\visibility \label
     .type \label, @function
     \label:
-        .aent \label
+    # .aent omitted: the EE gcc 2.9x assembler does not support it (debug info only)
 .endm
 
 # A label referenced by an error handler table.

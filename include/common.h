@@ -21,6 +21,10 @@ static inline void eva2_event_callback_warn(void *old_cb)
         printf("[警告] イベント処理コールバックを上書きします。\n");
 }
 
+/* Most game files also include hhmodel.h; engine files such as hhfont.c do not
+ * (their header block is the warning string alone). */
+#ifndef EVA2_NO_HHMODEL
 #include "hahig/hhmodel.h"
+#endif
 #endif /* EVA2_NO_HEADER_STRINGS */
 #endif

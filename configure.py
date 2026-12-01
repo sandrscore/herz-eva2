@@ -72,25 +72,44 @@ HEADER_MARKER = "[警告] イベント処理コールバックを上書きしま
 
 def drop_header_block_includes():
     """splat skeletons INCLUDE_RODATA the common-header string block, but include/common.h
-    already emits it (as the original header did). Remove exactly that line when present."""
+    already emits it (as the original headers did). Remove exactly that line when the included
+    rodata is the block: warning + hhmodel.h strings (default), or the warning alone (then the
+    file does not include hhmodel.h: mark it with EVA2_NO_HHMODEL)."""
     import glob
     for c in glob.glob("src/**/*.c", recursive=True):
         text = open(c, encoding="utf-8").read()
         m = re.search(r'INCLUDE_RODATA\("(asm/nonmatchings/[^"]+)", (D_[0-9A-F]{8})\);\n\n?', text)
-        if not m:
+        if not m or '#include "common.h"' not in text:
             continue
         rod = os.path.join(m.group(1), m.group(2) + ".s")
-        if os.path.exists(rod) and HEADER_MARKER in open(rod, encoding="utf-8").read() \
-                and "hhModelUseTexWaitSet" in open(rod, encoding="utf-8").read():
-            open(c, "w", encoding="utf-8").write(text[:m.start()] + text[m.end():])
-            print(f"  {c}: header string block now comes from include/common.h")
+        if not os.path.exists(rod):
+            continue
+        strings = [x for x in re.findall(r'\.asciz "(.*)"', open(rod, encoding="utf-8").read()) if x]
+        if not strings or not strings[0].startswith(HEADER_MARKER):
+            continue
+        hhmodel = ["hhObjectTypeGet( self ) == HHMO_OBJTYPE", "hhModelUseTexWaitSet",
+                   "../hahig/hhmodel.h", "モデルオブジェクト以外が渡されました"]
+        if strings[1:] == hhmodel:
+            new = text[:m.start()] + text[m.end():]
+        elif strings[1:] == []:
+            new = (text[:m.start()] + text[m.end():]).replace(
+                '#include "common.h"', '#define EVA2_NO_HHMODEL /* header block is the warning only */\n#include "common.h"', 1)
+        else:
+            print(f"  {c}: first rodata symbol mixes the header block with other strings; left as is")
+            continue
+        open(c, "w", encoding="utf-8").write(new)
+        print(f"  {c}: header string block now comes from include/common.h")
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", action="store_true")
+    ap.add_argument("--fix-skeletons", action="store_true", help="only rerun the header-block cleanup")
     a = ap.parse_args()
     os.chdir(ROOT)
+    if a.fix_skeletons:
+        drop_header_block_includes()
+        return
     if a.split or not os.path.exists("build/eva2.ld"):
         subprocess.run([OBJCOPY, "-O", "binary", "--gap-fill=0x00", "eva2.elf", "build/eva2.rom"], check=True)
         subprocess.run([sys.executable, "-m", "splat", "split", "eva2.yaml"], check=True)
