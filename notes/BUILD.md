@@ -39,3 +39,34 @@ below 0x190000 (this count includes the Sony HiG library), 0/1116 above.
 - 0x206cd0 span holds a table of many file names (debug data) — treated as one TU, unverified.
 - SDK region (≥ 0x190078 text, ≥ 0x2132a0 rodata) is one blob; libraries not yet identified.
 - Disc overlays not handled yet.
+
+## Session 2 (2026-11-30): permuter + camera subsystem
+
+### Workflow additions
+- **decomp-permuter**: `tools/permute_setup.py SRC.c FUNC [--name-in-src N]` then
+  `tools/permute.sh FUNC --stop-on-zero -j2`. Wins so far: soundse 0x10fb30, hhtext 0x132c20,
+  hhcamera 0x112558. Read the winning diff for the *real* cause before copying it (soundse's
+  `if (1)` was really memset's `void *` return type).
+- **NON_MATCHING**: near-miss C stays in the file as `#ifdef NON_MATCHING … #else INCLUDE_ASM … #endif`;
+  default build stays byte-identical, `tools/match.py` and the permuter compile the C side.
+- **Section fix**: `include/eva2_asm.h` marks INCLUDE_* blocks; `tools/fix_sections.py` restores
+  gcc's believed section after each (literals landed in .text otherwise).
+- Splat only writes per-function asm for names an existing C file INCLUDE_ASMs: when a TU's text
+  range grows, add the INCLUDE_ASM lines first, then re-split.
+
+### Compiler/source facts learned
+- Library prototypes matter: `memset` must return `void *`.
+- Float constants: gcc 2.96 truncates decimal→float (0.1f = 0x3dcccccc, 0.001f = 0x3a83126e);
+  π was written precisely (3.14159265f → 0x40490fda).
+- Angles: the engine writes `((a + 0x8000) & 0xffff) - 0x8000` explicitly (a cast gives sll/sra).
+- Raw Shift-JIS must reach the compiler (stringified asserts copy bytes verbatim); only chars with
+  a 0x5C trail byte are octal-escaped.
+- Switch case order in source = block order in the binary.
+
+### hhcamera.c (0x1116e0..0x113490)
+Matching in C: destroy cb, message handler, callback lookup, public wrappers, set/projection
+(0x111c28 = what PS2Recomp's widescreen hook patches), viewport/FOV/dist/target/roll setters and
+getters, six matrix getters, per-frame update, projection setup 0x112558, class init/exit.
+NON_MATCHING: look-at 0x111dc0, world-view 0x1124e0, constructor 0x112b20, FOV keys 0x111740.
+Asm: roll keys 0x111878, target tracker 0x111ee8 (381 insns), debug menu 0x113200.
+Camera parameters are exactly sceVu0ViewScreenMatrix's (scrz ax ay cx cy zmin zmax nearz farz).
