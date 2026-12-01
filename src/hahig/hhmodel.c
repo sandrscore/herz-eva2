@@ -13,9 +13,10 @@ void func_0011A0D0(int v)
 }
 
 /* Model draw state used by the VU1 program selector (fields from use). */
-typedef struct HHLightSet { char pad0[332]; float w332, w336; } HHLightSet;
+typedef struct HHMaterial { char pad0[332]; float w332, w336; } HHMaterial;
 typedef struct HHMesh {
-    char pad0[5];
+    char pad0[4];
+    unsigned char n4;            /* +4 material count */
     unsigned char n5, n6;        /* +5 texture count, +6: entry counts of two 4-byte tables at +40 */
     unsigned char local;         /* +7 */
     unsigned short nver;         /* +8 vertex count */
@@ -34,16 +35,18 @@ typedef struct HHModelWork {
     int pad276;
     void *light[4];              /* +280 per-slot light objects (the selector checks three) */
     float lightw[20];            /* +296 per-slot weights */
-    int lightx[5];               /* +376 per-slot parameter */
+    int lightx[4];               /* +376 per-slot parameter */
+    int i392;                    /* +392 alpha double disable */
     int i396;                    /* +396 bit 0: fixed draw priority */
     int i400;                    /* +400 */
     float f404;                  /* +404 */
     int i408;                    /* +408 */
     int i412;                    /* +412 */
     int pad416;
-    HHLightSet **lights;         /* +420 */
+    HHMaterial **mat;            /* +420 material per mesh material slot */
     float f424;                  /* +424 */
     unsigned short zflags;       /* +428 bit 0 z-write, bits 0-1 z-test */
+    unsigned short uvflags;      /* +430 bit 0: UV offset in use */
 } HHModelWork;
 typedef struct HHModel {
     char pad0[196];
@@ -63,10 +66,15 @@ typedef struct HHModel {
  * by hh_model_mesh_block_packet_create (still asm), so C refers to them by address until it is C. */
 #include "hh_assert.h"
 extern const char D_001FFFD8[], D_00200030[], D_002000B0[];
-#define HHMO_ASSERT_TYPE(self)                                                                    \
-    ((self)->objtype == HHMO_OBJTYPE ? 0                                                         \
-     : (D_00215848 = D_001FFFD8, D_00215844 = __FUNCTION__, D_0021583C = D_002000B0,             \
-        D_00215840 = __LINE__, func_00134B58(D_00200030)))
+#define HH_ASSERT_S(cond, expr, msg)                                                              \
+    ((cond) ? 0                                                                                  \
+     : (D_00215848 = (expr), D_00215844 = __FUNCTION__, D_0021583C = D_002000B0,                 \
+        D_00215840 = __LINE__, func_00134B58(msg)))
+#define HHMO_ASSERT_TYPE(self) HH_ASSERT_S((self)->objtype == HHMO_OBJTYPE, D_001FFFD8, D_00200030)
+/* "self != NULL", "ヌルオブジェクトが渡されました" (first used by still-asm functions) */
+extern const char D_00200170[], D_00200248[];
+#define HHMO_ASSERT_SELF(self) HH_ASSERT_S((self) != NULL, D_00200170, D_00200248)
+#define NULL ((void *)0)
 
 /* VU1 microprogram DMA chains in .vutext. D_001C5BC0 is the default static-model program,
  * the hottest VU1 code in heavy scenes. */
@@ -82,7 +90,7 @@ char *func_0011A0E0(HHModel *self)
     HHMesh *m = w->mesh;
     int *t = m->tbl + m->n6;
     unsigned char *ext = (unsigned char *)(t + m->n5);
-    HHLightSet *l;
+    HHMaterial *l;
 
     if (m->local == 0) {
         if (w->f424 != 0.0f || w->i400 > 0)
@@ -90,7 +98,7 @@ char *func_0011A0E0(HHModel *self)
         if (m->flags & 2)
             return D_001CF4E0;
         if (w->i412 != 0) {
-            l = *w->lights;
+            l = *w->mat;
             if (l->w332 != 0.0f || l->w336 != 0.0f)
                 return D_001D1520;
             if (!(m->flags & 4))
@@ -99,12 +107,12 @@ char *func_0011A0E0(HHModel *self)
         }
         if (!(m->flags & 4)) {
             if ((ext[7] & 2) || (!w->light[0] && !w->light[1] && !w->light[2])) {
-                l = *w->lights;
+                l = *w->mat;
                 if (l->w332 != 0.0f || l->w336 != 0.0f)
                     return (m->flags & 0x80) ? D_001D1BD0 : D_001C6FB0;
                 return (m->flags & 0x80) ? D_001C76A0 : D_001C5BC0;
             }
-            l = *w->lights;
+            l = *w->mat;
             if (l->w332 != 0.0f || l->w336 != 0.0f)
                 return (m->flags & 0x80) ? D_001D1BD0 : D_001D0940;
             return (m->flags & 0x80) ? D_001C7DB0 : D_001C68D0;
@@ -206,15 +214,59 @@ HHModel *func_0011DF08(void)
 void func_0011DF50(void) {
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011DF58);
+/* "fh != -1" check (reporter 0x1051d0; file string still emitted by asm) */
+extern void func_001051D0(const char *file, int line, const char *expr);
+#define HH_FH_CHECK(e) ((e) ? (void)0 : func_001051D0(D_002000B0, __LINE__, #e))
+extern int func_0013C398(int id);
+extern int hhMeshOpenByID(int id);
+extern void func_0013C430(int fh);
+void func_0011C098(HHModel *self, int fh);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011DFC0);
+void func_0011DF58(HHModel *self, int id)
+{
+    int fh = func_0013C398(id);
 
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_002001F0);
+#line 3697
+    HH_FH_CHECK(fh != -1);
+    func_0011C098(self, fh);
+    func_0013C430(fh);
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011E038);
+void func_0011DFC0(HHModel *self, int id)
+{
+    int fh = hhMeshOpenByID((id & 0xFFFFFF) | 0x15000000);
 
+#line 3713
+    HH_FH_CHECK(fh != -1);
+    func_0011C098(self, fh);
+    func_0013C430(fh);
+}
+
+void func_0011AA90(); void *func_0011ABF8(int msg);
 extern void *D_002A92C0, *D_002A92C4, *D_002A92C8;
+extern void func_00120FF8(int type, void *msg, void *lookup);
+extern void *func_00119868(int a, int size);
+extern void func_00119C70(void *pool, const char *name);
+extern void *func_00117E70(void);                 /* light create */
+extern void hhLightColorRGBSet(void *light, float r, float g, float b);
+extern int D_002A92D0[2];
+extern void func_0013C250(void);
+
+/* Class init: object type, work pool, default lights. */
+void func_0011E038(void)
+{
+    func_00120FF8(HHMO_OBJTYPE, func_0011AA90, func_0011ABF8);
+    D_002A92C0 = func_00119868(0, 0x1C0);
+    func_00119C70(D_002A92C0, "Model");
+    D_002A92C4 = func_00117E70();
+    hhLightColorRGBSet(D_002A92C4, 0, 0, 0);
+    D_002A92C8 = func_00117E70();
+    hhLightColorRGBSet(D_002A92C4, 1.0f, 1.0f, 1.0f); /* sic: colours the first light again */
+    D_002A92D0[0] = 0;
+    D_002A92D0[1] = 0;
+    return func_0013C250();
+}
+
 extern void hhMeshExit(void);
 extern void hhObjectDestroy(void *obj);
 extern void func_00119CB8(void *pool);
@@ -300,9 +352,32 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011E7C0);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_00200248);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelMaterialTextureChange);
+extern void func_00133F08(HHMaterial *mat, int tex); /* material texture set */
+void hhModelMaterialTextureChange(HHModel *self, int i, int t)
+{
+    HHModelWork *w;
+    HHMesh *m;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelAlphaDoubleDisable);
+#line 4057
+    HHMO_ASSERT_SELF(self);
+#line 4060
+    HHMO_ASSERT_TYPE(self);
+    w = self->work;
+    m = w->mesh;
+    {
+        int *tl = m->tbl + m->n6;
+        func_00133F08(w->mat[i], tl[t]);
+    }
+}
+
+void hhModelAlphaDoubleDisable(HHModel *self, int v)
+{
+#line 4087
+    HHMO_ASSERT_SELF(self);
+#line 4090
+    HHMO_ASSERT_TYPE(self);
+    self->work->i392 = v;
+}
 
 void * hhModelVerDataGet(HHModel *self)
 {
@@ -354,7 +429,25 @@ float hhModelVerScaleGet(HHModel *self)
     return self->work->mesh->scale;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelUVOffsetSet);
+extern void func_00134140(HHMaterial *mat, float u, float v); /* material UV offset */
+void hhModelUVOffsetSet(HHModel *self, int i, float u, float v)
+{
+    HHModelWork *w;
+    HHMesh *m;
+    int k;
+
+#line 4247
+    HHMO_ASSERT_TYPE(self);
+    w = self->work;
+    m = w->mesh;
+    if (i == -1) {
+        for (k = 0; k < m->n4; k++)
+            func_00134140(w->mat[k], u, v);
+    } else
+        func_00134140(w->mat[i], u, v);
+    if (u != 0.0f || v != 0.0f)
+        w->uvflags |= 1;
+}
 
 unsigned char hhModelTextureCountGet(HHModel *self)
 {
@@ -499,6 +592,26 @@ void hhModelZTestEnableSet(HHModel *self, int on)
         self->work->zflags &= ~3;
 }
 
+#ifdef NON_MATCHING /* equivalent; copy loop based on lightx instead of lightw */
+/* Copy the light slots of `source` (first user of these three strings, so literals). */
+void hhModelLightAssign(HHModel *self, HHModel *source)
+{
+    HHModelWork *d, *sw;
+    int i;
+
+#line 4707
+    HH_ASSERT_S(self->objtype == HHMO_OBJTYPE, D_001FFFD8, "selfにモデルオブジェクト以外が渡されました");
+#line 4709
+    HH_ASSERT_S(source->objtype == HHMO_OBJTYPE, "hhObjectTypeGet( source ) == HHMO_OBJTYPE", "sourceにモデルオブジェクト以外が渡されました");
+    d = self->work;
+    sw = source->work;
+    for (i = 0; i < 4; i++) {
+        d->light[i] = sw->light[i];
+        d->lightw[i] = sw->lightw[i];
+        d->lightx[i] = sw->lightx[i];
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelLightAssign);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_002003F8);
@@ -506,6 +619,7 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_002003F8);
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_00200428);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_00200458);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelMaterialAssign);
 
