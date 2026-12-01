@@ -93,8 +93,8 @@ shape; one block scheduled differently). tools/cc.sh runs the Windows 2.95.x com
 (inside the ps2dev distrobox).
 
 ### Rodata rules for converting functions (learned on hhmodel)
-- gcc emits a function's `__FUNCTION__` string first, then each string literal at its first use in the
-  TU, in use order; literals are merged TU-wide.
+- gcc emits each string (including `__FUNCTION__`) at its first use in the TU, in evaluation order
+  (an assert's expression string comes before `__FUNCTION__`); literals are merged TU-wide.
 - A string shared by several functions belongs to its first user (file order). Until that user is C,
   later C users refer to it by symbol (`extern const char D_xxx[]`). When the first user becomes C,
   drop its INCLUDE_RODATA, switch the later users to the literal, and add the symbol to
@@ -117,3 +117,10 @@ evaluators; same unexplained m->frame reload), matrix inverse 0x11c440 / 0x11c59
 hhModelBoxCreate, hh_model_mesh_packet_create (420 insns), hh_model_mesh_block_packet_create (873),
 HahiGModelDraw (1228). The shared assert strings (D_001FFFD8/D_00200030/D_002000B0) are first emitted by
 hh_model_mesh_block_packet_create, so C refers to them by symbol until it is converted.
+
+### Assembler bug (2.10-ee as bundled with ee-gcc 2.96)
+In a large TU, after unaligned 16-byte struct copies (ldl/ldr/sdl/sdr), the assembler can later
+mis-encode a `sw reg,sym(reg)` macro (the lui slot gets the sw opcode). Symptom: a function that
+matches in tools/match.py fails in the full build. Fix: `__asm__(".align 3");` before the affected
+function (a frag break; no layout change when the function is already 8-aligned). See hhmodel.c
+func_0011F820. Other bundled assemblers (2.12-ee, 991111) lay out code differently; do not swap.

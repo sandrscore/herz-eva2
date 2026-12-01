@@ -26,8 +26,8 @@ typedef struct HHMesh {
     char pad13[16 - 13];
     float ofs[3];                /* +16 vertex offset (copied as a vector with scale) */
     float scale;                 /* +28 vertex scale */
-    char pad32[40 - 32];
-    int tbl[1];                  /* +40: n6 entries, then n5 textures, then an extension record */
+    int blk[2];                  /* +32 n6 block offsets, then the data offset and one more word */
+    int tbl[1];                  /* +40 = &blk[2]: tbl[n6..] is the texture list, then material records */
 } HHMesh;
 typedef float sceVu0FVECTOR[4] __attribute__((aligned(16)));
 typedef float sceVu0FMATRIX[4][4] __attribute__((aligned(16)));
@@ -42,8 +42,10 @@ typedef struct HHModelWork {
     void *buf312;                /* +312 allocated */
     sceVu0FMATRIX *bonemtx;      /* +316 one matrix per bone (after the material list) */
     void **bones;                /* +320 allocated object list; bones[0] carries local meshes */
-    void *attach;                /* +324 released through 0x14a530 */
-    char pad328[372 - 328];
+    unsigned int *pktbuf[4];     /* +324 VU1 packets: [0],[1] double buffer, [2],[3] copies */
+    unsigned short *blkofs;      /* +340 per-block packet end (words) */
+    unsigned short *texofs;      /* +344 per-block texture-tag offset in chainA */
+    char pad348[372 - 348];
     void *ext;                   /* +372 mesh data after the material records */
     int lightx[4];               /* +376 per-slot parameter */
     int i392;                    /* +392 alpha double disable */
@@ -57,6 +59,8 @@ typedef struct HHModelWork {
     float f424;                  /* +424 */
     unsigned short zflags;       /* +428 bit 0 z-write, bits 0-1 z-test */
     unsigned short uvflags;      /* +430 bit 0: UV offset in use */
+    unsigned int *chainA[2];     /* +432 DMA call chains into pktbuf[0..1] (with texture tags) */
+    unsigned int *chainB[2];     /* +440 DMA call chains into pktbuf[2..3] */
 } HHModelWork;
 typedef struct HHScene { void *camera; void *light[4]; } HHScene;
 extern HHScene *func_00139138(void);                          /* current scene */
@@ -258,9 +262,145 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_002000B0);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_002000C8);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hh_model_mesh_packet_create);
+/* 16-byte copy unit (4-byte aligned: gcc copies it with ldl/ldr/sdl/sdr). */
+typedef struct HHQword { unsigned int w[4]; } HHQword;
+extern unsigned int D_002A92D8[];                              /* packet assembly buffer */
+extern HHQword D_001D8080;                                     /* GIF tag template (VU mem[24]) */
+extern int D_001D7FE8;                                         /* build mesh blocks in reverse order */
+extern void *func_0014A420(int size);                          /* packet buffer alloc */
+extern void func_0014A530(void *pkt);                          /* packet buffer free */
+extern void *func_001BCF94(void *d, const void *s, int n);     /* memcpy */
+unsigned int *hh_model_mesh_block_packet_create(HHModel *self, unsigned int *p, int blk, int pass,
+                                                unsigned short *size, int textured, int *ofs);
 
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_00200140);
+/* Build the model's VU1 packets: a data header (VU mem[0..31]) and one packet per mesh block, twice
+ * (double buffer), plus the DMA call chains that the draw function kicks. */
+unsigned int *hh_model_mesh_packet_create(HHModel *self)
+{
+    HHModelWork *md = self->work;
+    HHMesh *mh = md->mesh;
+    unsigned short size[64];
+    unsigned short end[64];
+    unsigned short texofs[64];
+    int ofs[7];
+    unsigned int *p, *a, *b;
+    unsigned char *hdr;
+    int pass, i, blk, bytes, prev;
+
+    if (mh->flags & 2) {
+        ofs[6] = 24; ofs[0] = 8; ofs[1] = 42; ofs[2] = 76; ofs[3] = 110; ofs[5] = 144; ofs[4] = 208;
+    } else {
+        ofs[6] = 40; ofs[0] = 8; ofs[1] = 58; ofs[2] = 108; ofs[3] = 158; ofs[5] = 208; ofs[4] = 272;
+    }
+    for (pass = 0; pass < 2; pass++) {
+        p = D_002A92D8;
+        *p++ = 0x10000020;
+        *p++ = 0;
+        *p++ = 0x03000022;
+        *p++ = 0x6C200000;
+        p += 96;
+        *(HHQword *)p = D_001D8080;
+        p += 12;
+        *(HHQword *)p = *(HHQword *)mh->ofs;
+        p += 4;
+        *p++ = ofs[0];
+        *p++ = ofs[1];
+        *p++ = ofs[2];
+        *p++ = ofs[3];
+        *p++ = ofs[4];
+        *p++ = ofs[5];
+        *p++ = 0;
+        *p++ = 0;
+        p += 4;
+        *p++ = 76;
+        *p++ = 0;
+        *p++ = 27;
+        *p++ = 0;
+        *p++ = 0x10000000;
+        *p++ = 0;
+        *p++ = 0;
+        *p++ = 0;
+        *p++ = 0;
+        *p++ = 0;
+        *p++ = 0;
+        *p++ = 0;
+        *p++ = 0x10000000;
+        *p++ = 0;
+        *p++ = 0x020001EF;
+        *p++ = 0x14000000;
+        for (i = 0; i < mh->n6; i++) {
+            blk = D_001D7FE8 ? mh->n6 - i - 1 : i;
+            hdr = (unsigned char *)md->mesh + mh->blk[blk];
+            if (md->mat[*hdr]->tex == 0)
+                p = hh_model_mesh_block_packet_create(self, p, blk, pass, &size[blk], 0, ofs);
+            else
+                p = hh_model_mesh_block_packet_create(self, p, blk, pass, &size[blk], 1, ofs);
+            p[-4] = 0x60000000;
+            end[i] = ((unsigned int)p - (unsigned int)D_002A92D8) >> 2;
+        }
+        bytes = (char *)p - (char *)D_002A92D8;
+        if (pass == 0) {
+            if (md->pktbuf[0])
+                func_0014A530(md->pktbuf[0]);
+            {
+                int sz = (mh->n6 * 24 + bytes) * 4;
+                sz += mh->n6 * 2;
+                sz += mh->n6 * 2;
+                md->pktbuf[0] = func_0014A420(sz + 64);
+            }
+#line 1364
+            HH_ASSERT_S(md->pktbuf[0] != NULL, "md->pktbuf[0] != NULL", "メモリが確保できません。");
+            md->pktbuf[1] = md->pktbuf[0] + (bytes >> 2);
+            md->pktbuf[2] = md->pktbuf[1] + (bytes >> 2);
+            md->pktbuf[3] = md->pktbuf[2] + (bytes >> 2);
+            md->chainA[0] = md->pktbuf[3] + (bytes >> 2);
+            md->chainA[1] = md->chainA[0] + mh->n6 * 8 + 4;
+            md->chainB[0] = md->chainA[1] + mh->n6 * 8 + 4;
+            md->chainB[1] = md->chainB[0] + mh->n6 * 4 + 4;
+            md->blkofs = (unsigned short *)(md->chainB[1] + mh->n6 * 4 + 4);
+            md->texofs = md->blkofs + mh->n6;
+        }
+        func_001BCF94(md->pktbuf[pass], D_002A92D8, bytes);
+    }
+    func_001BCF94(md->blkofs, size, mh->n6 * 2);
+    for (pass = 0; pass < 2; pass++) {
+        a = md->chainA[pass];
+        b = md->chainB[pass];
+        prev = 0;
+        for (i = 0; i < mh->n6; i++) {
+            blk = D_001D7FE8 ? mh->n6 - i - 1 : i;
+            hdr = (unsigned char *)md->mesh + mh->blk[blk];
+            if (md->mat[*hdr]->tex) {
+                *a = 0x10000000;
+                texofs[i] = ((unsigned int)a - (unsigned int)md->chainA[pass]) >> 2;
+                a++;
+                *a++ = 0;
+                *a++ = 0;
+                *a++ = 0;
+            }
+            *a++ = 0x50000000;
+            *b++ = 0x50000000;
+            *a++ = (unsigned int)(md->pktbuf[pass] + prev);
+            *b++ = (unsigned int)(md->pktbuf[2 + pass] + prev);
+            *a++ = 0;
+            *b++ = 0;
+            *a++ = 0;
+            *b++ = 0;
+            prev = end[i];
+        }
+        *a++ = 0x60000000;
+        *b++ = 0x60000000;
+        *a++ = 0;
+        *b++ = 0;
+        *a++ = 0;
+        *b++ = 0;
+        *a++ = 0;
+        *b++ = 0;
+    }
+    func_001BCF94(md->texofs, texofs, mh->n6 * 2);
+    func_001BCF94(md->pktbuf[2], md->pktbuf[0], (char *)md->pktbuf[2] - (char *)md->pktbuf[0]);
+    return p;
+}
 
 /* Material record in the mesh file. */
 typedef struct HHMeshMat { int id; unsigned char tex; char pad[3]; } HHMeshMat;
@@ -274,7 +414,7 @@ extern void hhMemCommentSet(void *p, const char *comment);
 extern void func_00133F08(HHMaterial *mat, int tex);           /* material texture set */
 void func_0011F0A8(HHMesh *m);
 void func_0011F128(HHMesh *m);
-void hh_model_mesh_packet_create(HHModel *self);
+unsigned int *hh_model_mesh_packet_create(HHModel *self);
 
 #ifdef NON_MATCHING /* equivalent; original does not tail-call the packet builder, register assignment differs */
 /* Load a mesh into the model: data pointers, materials, packets. */
@@ -303,7 +443,7 @@ void func_0011C098(HHModel *self, int fh)
     }
     nv = m->nver;
     {
-        int off = m->tbl[m->n6 - 2];
+        int off = m->blk[m->n6];
         w->ver = (char *)w->mesh + off;
         off += ((nv + 1) >> 1) * 16;
         w->nor = (char *)w->mesh + off;
@@ -342,7 +482,6 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_00200160);
 extern void func_001051D0(const char *file, int line, const char *expr);
 #define HH_CHECK(e) ((e) ? (void)0 : func_001051D0(D_002000B0, __LINE__, #e))
 extern void func_00133C78(HHMaterial *mat);                   /* material release */
-extern void func_0014A530(void *attach);
 extern void hhMemFreePtr(void *pp);                            /* free *pp, clear it */
 
 /* Free callback: release materials and mesh, free the work allocations. */
@@ -363,8 +502,8 @@ void func_0011C2F8(HHModel *self, HHModelWork *work)
         func_0013C480(w->mesh, func_0011F128);
         w->mesh = 0;
     }
-    if (w->attach)
-        func_0014A530(w->attach);
+    if (w->pktbuf[0])
+        func_0014A530(w->pktbuf[0]);
     if (w->mat)
         hhMemFreePtr(&w->mat);
     if (w->buf312)
@@ -442,7 +581,7 @@ HHModel *func_0011DDA0(void)
     hhMemCommentSet(self->work, "Model Data");
     self->objtype = HHMO_OBJTYPE;
     self->work->mesh = 0;
-    self->work->attach = 0;
+    self->work->pktbuf[0] = 0;
     self->work->light[0] = func_00139138()->light[0];
     self->work->light[1] = func_00139138()->light[1];
     self->work->light[2] = func_00139138()->light[2];
@@ -954,17 +1093,23 @@ void hhModelMaterialAssign(HHModel *self, HHModel *source)
     }
 }
 
+/* hhobject's .rodata starts 16-byte aligned in the original link (8 zero bytes after this file's last
+ * string, emitted by hhModelMaterialAssign above); its splat-generated data object is only 8-aligned, so
+ * pad here. (Not at the end of the file: the old assembler corrupts a macro in the last function's
+ * delay slot when the section switches right after it.) */
+__asm__(".section .rodata\n.balign 16\n.previous");
+
 void func_0011F818(void) {
 }
 
 extern void *D_002BFBC0[64];
 extern int D_002BFCC0;
+/* Toolchain workaround: our copy of the 2.10-ee assembler mis-encodes this function's `sw a0,sym(a1)`
+ * macro (writes the sw opcode over the lui) once hh_model_mesh_packet_create's unaligned 16-byte copies
+ * precede it. Starting a new frag here avoids it; the function is 8-aligned already. */
+__asm__(".align 3");
 void func_0011F820(void *p)
 {
     if (D_002BFCC0 < 64)
         D_002BFBC0[D_002BFCC0++] = p;
 }
-
-/* hhobject's .rodata starts 16-byte aligned in the original link (8 zero bytes after this file's last
- * string); its splat-generated data object is only 8-aligned, so pad here. */
-__asm__(".section .rodata\n.balign 16\n.previous");

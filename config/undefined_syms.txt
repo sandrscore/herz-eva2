@@ -10,3 +10,4 @@ D_001FECD0 = 0x001FECD0; /* "ヌルオブジェクトが渡されました。"  
 D_001FECF8 = 0x001FECF8; /* "カメラ以外のオブジェクトが渡されました。"   hhcamera.c */
 D_00200170 = 0x00200170; /* "self != NULL"                  hhmodel.c */
 D_00200180 = 0x00200180; /* "self->objtype == HHMO_OBJTYPE" hhmodel.c */
+D_00200140 = 0x00200140; /* "メモリが確保できません。"      hhmodel.c */
