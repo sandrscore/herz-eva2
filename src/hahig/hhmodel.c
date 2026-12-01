@@ -38,9 +38,10 @@ typedef struct HHModelWork {
     int pad276;
     void *light[4];              /* +280 per-slot light objects (defaults from the scene) */
     float lightw[4];             /* +296 per-slot weights */
-    int i312, i316;              /* +312 */
-    void **parent;               /* +320 object whose matrix carries local meshes */
-    int i324;                    /* +324 */
+    void *buf312;                /* +312 allocated */
+    int i316;                    /* +316 */
+    void **bones;                /* +320 allocated object list; bones[0] carries local meshes */
+    void *attach;                /* +324 released through 0x14a530 */
     char pad328[376 - 328];
     int lightx[4];               /* +376 per-slot parameter */
     int i392;                    /* +392 alpha double disable */
@@ -92,9 +93,9 @@ extern const char D_001FFFD8[], D_00200030[], D_002000B0[];
      : (D_00215848 = (expr), D_00215844 = __FUNCTION__, D_0021583C = D_002000B0,                 \
         D_00215840 = __LINE__, func_00134B58(msg)))
 #define HHMO_ASSERT_TYPE(self) HH_ASSERT_S((self)->objtype == HHMO_OBJTYPE, D_001FFFD8, D_00200030)
-/* "self != NULL", "ヌルオブジェクトが渡されました" (first used by still-asm functions) */
-extern const char D_00200170[], D_00200248[];
-#define HHMO_ASSERT_SELF(self) HH_ASSERT_S((self) != NULL, D_00200170, D_00200248)
+/* "ヌルオブジェクトが渡されました" is first used by still-asm hhModelAlphaSet */
+extern const char D_00200248[];
+#define HHMO_ASSERT_SELF(self) HH_ASSERT_S((self) != NULL, "self != NULL", D_00200248)
 #define NULL ((void *)0)
 
 /* VU1 microprogram DMA chains in .vutext. D_001C5BC0 is the default static-model program,
@@ -170,7 +171,7 @@ float func_0011A390(HHModel *self)
     if (self->objtype != HHMO_OBJTYPE || !m->local)
         hhVu0MulMatrix(mt, ws, func_00121C00(self));
     else {
-        hhVu0MulMatrix(ml, func_00121C00(*w->parent), w->local);
+        hhVu0MulMatrix(ml, func_00121C00(*w->bones), w->local);
         hhVu0MulMatrix(mt, ws, ml);
     }
     hhVu0CopyVector(p, m->ofs);
@@ -261,23 +262,91 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hh_model_mesh_packet_create);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011C098);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011C2F8);
-
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_00200140);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_00200160);
 
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_00200170);
+/* Checks reported through 0x1051d0 (file string still emitted by asm). */
+extern void func_001051D0(const char *file, int line, const char *expr);
+#define HH_CHECK(e) ((e) ? (void)0 : func_001051D0(D_002000B0, __LINE__, #e))
+extern void func_00133C78(HHMaterial *mat);                   /* material release */
+extern void func_0013C480(HHMesh *mesh, void *cb);             /* mesh close */
+extern void func_0014A530(void *attach);
+extern void hhMemFreePtr(void *pp);                            /* free *pp, clear it */
+void func_0011F128(HHMesh *m);
 
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_00200180);
+/* Free callback: release materials and mesh, free the work allocations. */
+void func_0011C2F8(HHModel *self, HHModelWork *work)
+{
+    HHModelWork *w;
+    HHMesh *m;
+    int i;
+
+#line 1584
+    HH_CHECK(self != NULL);
+    HH_CHECK(self->objtype == HHMO_OBJTYPE);
+    w = work;
+    m = w->mesh;
+    if (m) {
+        for (i = 0; i < m->n4; i++)
+            func_00133C78(w->mat[i]);
+        func_0013C480(w->mesh, func_0011F128);
+        w->mesh = 0;
+    }
+    if (w->attach)
+        func_0014A530(w->attach);
+    if (w->mat)
+        hhMemFreePtr(&w->mat);
+    if (w->buf312)
+        hhMemFreePtr(&w->buf312);
+    if (w->bones)
+        hhMemFreePtr(&w->bones);
+    hhMemFreePtr(&w);
+    self->work = 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011C440);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011C590);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011C918);
+/* GS sprite packet: GIF tag, PRIM, RGBAQ, two XYZ2 corners (offset 0x700 / 0xe40). */
+extern const unsigned long D_002001B0[2];                     /* GIF tag (still emitted by asm) */
+void func_0011C918(unsigned long *p, short *r, unsigned int color)
+{
+    short x = r[0], y = r[1];
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011C990);
+    p[0] = D_002001B0[0];
+    p[1] = D_002001B0[1];
+    p[2] = 0x46;
+    p[3] = color;
+    p[4] = ((unsigned long)(x + 0x700) << 4) | ((unsigned long)(y + 0xE40) << 19);
+    p[5] = ((unsigned long)(x + r[2] + 0x700) << 4) | ((unsigned long)(y + r[3] + 0xE40) << 19);
+}
+
+extern char D_00333870[];
+extern short D_001D8090[4];
+extern void func_00109148(void);
+extern void func_00109130(void);
+extern void func_0013FAD8(void *gs, int a, int b, int c, int d, int e, int f, int g, int h);
+extern void func_0013F9C8(void *gs, int a, int b, int c, int d, int e);
+extern unsigned long *func_0010A070(int size);
+extern void func_001095A8(unsigned long *p, int n);
+
+void func_0011C990(void)
+{
+    unsigned long *p;
+
+    func_00109148();
+    func_0013FAD8(D_00333870, 1, 0, 0, 2, 0, 0, 1, 1);
+    func_00109130();
+    p = func_0010A070(0x30);
+    func_0011C918(p, D_001D8090, -1);
+    func_001095A8(p, 3);
+    func_00109148();
+    func_0013FAD8(D_00333870, 1, 6, 0, 0, 0, 0, 1, 2);
+    func_0013F9C8(D_00333870, 0, 2, 0, 1, 0);
+    func_00109130();
+}
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_002001B0);
 
@@ -305,7 +374,7 @@ HHModel *func_0011DDA0(void)
     hhMemCommentSet(self->work, "Model Data");
     self->objtype = HHMO_OBJTYPE;
     self->work->mesh = 0;
-    self->work->i324 = 0;
+    self->work->attach = 0;
     self->work->light[0] = func_00139138()->light[0];
     self->work->light[1] = func_00139138()->light[1];
     self->work->light[2] = func_00139138()->light[2];
@@ -319,8 +388,8 @@ HHModel *func_0011DDA0(void)
     w->zflags = 3;
     w->i392 = 0;
     w->i396 = 0;
-    w->i312 = 0;
-    w->parent = 0;
+    w->buf312 = 0;
+    w->bones = 0;
     w->i316 = 0;
     w->i400 = 0;
     w->i412 = 0;
@@ -351,8 +420,7 @@ void func_0011DF50(void) {
 }
 
 /* "fh != -1" check (reporter 0x1051d0; file string still emitted by asm) */
-extern void func_001051D0(const char *file, int line, const char *expr);
-#define HH_FH_CHECK(e) ((e) ? (void)0 : func_001051D0(D_002000B0, __LINE__, #e))
+#define HH_FH_CHECK(e) HH_CHECK(e)
 extern int func_0013C398(int id);
 extern int hhMeshOpenByID(int id);
 extern void func_0013C430(int fh);
