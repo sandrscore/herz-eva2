@@ -17,11 +17,16 @@ case "$rel" in
     *)       name="$rel" ;;
 esac
 export COMPILER_PATH=$D/ee/bin
+if [ -x "$D/bin/ee-gcc" ]; then
+    gcc=("$D/bin/ee-gcc")
+else    # Windows builds (2.95.x): run under wine (inside the ps2dev distrobox)
+    gcc=(env WINEDEBUG=-all "WINEDLLOVERRIDES=mscoree=;mshtml=" DISPLAY= wine "$D/bin/ee-gcc.exe")
+fi
 mkdir -p "$(dirname "$out")"
 cd "$R/build/esc/src"
 # compile to assembly, restore gcc's believed section after inline-asm blocks, then assemble
 s1="$R/$out.raw.s"; s2="$R/$out.fix.s"
-"$D/bin/ee-gcc" -S $flags -I"$R/build/esc/include" -I"$R/build/esc/src" "$name" -o "$s1"
+"${gcc[@]}" -S $flags -I"$R/build/esc/include" -I"$R/build/esc/src" "$name" -o "$s1"
 "$R/.venv/bin/python" "$R/tools/fix_sections.py" "$s1" "$s2"
-"$D/bin/ee-gcc" -c $flags -Wa,-I"$R/build/esc" -x assembler "$s2" -o "$R/$out"
+"${gcc[@]}" -c $flags -Wa,-I"$R/build/esc" -x assembler "$s2" -o "$R/$out"
 rm -f "$s1" "$s2"

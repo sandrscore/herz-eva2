@@ -25,7 +25,8 @@ typedef struct HHCameraWork {
     sceVu0FMATRIX clip_screen;  /* +368 */
     float f432, f436, f440, f444; /* +432 */
     float f448, f452, f456, f460; /* +448 */
-    short vp_x, vp_y, vp_w, vp_h; /* +464 viewport */
+    unsigned short lim_cx, lim_cy; /* +464 look-angle limit centre (pitch, yaw; 16-bit angles) */
+    unsigned short lim_rx, lim_ry; /* +468 limit range; 0x8000/0x8000 = unlimited */
     unsigned short roll;        /* +472  16-bit angle units */
     short pad3b;
     float fov;                  /* +476 */
@@ -54,6 +55,8 @@ typedef struct HHCamera {
     char          pad1[240 - 232];
     struct HHMotion *motion;    /* +240 */
     unsigned short objtype;     /* +244 */
+    char          pad2[260 - 246];
+    unsigned int  flags;        /* +260: 0x440000 transform dirty */
 } HHCamera;
 
 typedef struct HHScene { HHCamera *camera; } HHScene;
@@ -300,9 +303,93 @@ void func_00111DC0(sceVu0FMATRIX out, sceVu0FVECTOR pos, sceVu0FVECTOR dir, sceV
 INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111DC0);
 #endif
 
+/* Aim the camera at `target`. Without an angle limit, build the view from the direction and `up`;
+ * with one, convert the direction to pitch/yaw, clamp both into centre +- range (printing the
+ * values on the debug screen), rotate the camera's own dir/up vectors by the result and store it as
+ * the object's Euler angles. */
+#define HH_DEG(a) ((a) * 360 / 0x10000)
+extern float (*func_00121C00(void *obj))[4];                 /* object world matrix */
+extern float func_001B5360(float x);                         /* asinf */
+extern float func_001B5378(float y, float x);                /* atan2f */
+extern void  func_00198D38(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float rx); /* sceVu0RotMatrixX */
+extern void  func_00198DE0(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float ry); /* sceVu0RotMatrixY */
+extern void  hhDbgPrintBegin(const char *name);
+extern void  func_001137C8(int a, int line, const char *fmt, ...); /* debug print at line */
+extern void  func_00113620(void);                            /* debug print end */
+extern void  hhObjectEulerSet(void *obj, int x, int y, int z);
+
+#ifdef NON_MATCHING
+void func_00111EE8(HHCamera *self, void *target, sceVu0FVECTOR up)
+{
+    HHCameraWork *w = self->work;
+    sceVu0FVECTOR dir, side, up2, v3;
+    sceVu0FMATRIX m;
+    sceVu0FVECTOR rdir, rup;
+    float ang[3];
+    float (*tm)[4], (*sm)[4];
+    unsigned short ax, ay;
+    int d;
+
+    tm = func_00121C00(target);
+    sm = func_00121C00(self);
+    dir[0] = tm[3][0] - sm[3][0];
+    dir[1] = tm[3][1] - sm[3][1];
+    dir[2] = tm[3][2] - sm[3][2];
+    func_00198988(dir, dir);
+    if ((*(unsigned long *)&w->lim_cx & 0xffffffff00000000) == 0x8000800000000000) {
+        func_00198940(side, dir, up);
+        func_00198940(up2, dir, side);
+        func_00198940(v3, side, up2);
+        func_00111DC0(func_00111B68(self), self->pos, dir, up2, w->roll);
+    } else {
+        hhDbgPrintBegin("Camera");
+        func_00198988(dir, dir);
+        ang[0] = func_001B5360(-dir[1]);
+        ang[1] = func_001B5378(dir[0], dir[2]);
+        ang[2] = 0;
+        func_001137C8(1, 2, "                      X    Y");
+        func_001137C8(1, 3, "CAMERA ORIG ANGLE  %4d %4d", (int)(ang[0] * 180.0f / HH_PI), (int)(ang[1] * 180.0f / HH_PI));
+        func_001137C8(1, 4, "CAMERA CENTER      %4d %4d", HH_DEG(w->lim_cx), HH_DEG(w->lim_cy));
+        func_001137C8(1, 5, "CAMERA RANGE       %4d %4d", HH_DEG(w->lim_rx), HH_DEG(w->lim_ry));
+        ax = ang[0] * 32768.0f / HH_PI;
+        ay = ang[1] * 32768.0f / HH_PI;
+        func_001137C8(1, 6, "CAMERA MIN         %4d %4d", HH_DEG(w->lim_cx - w->lim_rx), HH_DEG(w->lim_cy - w->lim_ry));
+        func_001137C8(1, 7, "CAMERA MAX         %4d %4d", HH_DEG(w->lim_cx + w->lim_rx), HH_DEG(w->lim_cy + w->lim_ry));
+        d = ax - w->lim_cx;
+        if (d < -0x8000)
+            d += 0x10000;
+        if (d > 0x8000)
+            d -= 0x10000;
+        if (d < -w->lim_rx)
+            ax = w->lim_cx - w->lim_rx;
+        if (d > w->lim_rx)
+            ax = w->lim_cx + w->lim_rx;
+        d = ay - w->lim_cy;
+        if (d < -0x8000)
+            d += 0x10000;
+        if (d > 0x8000)
+            d -= 0x10000;
+        if (d < -w->lim_ry)
+            ay = w->lim_cy - w->lim_ry;
+        if (d > w->lim_ry)
+            ay = w->lim_cy + w->lim_ry;
+        func_001137C8(1, 8, "CAMERA LIMIT ANGLE %4d %4d", HH_DEG(ax), HH_DEG(ay));
+        func_00113620();
+        func_00198BF0(m);
+        func_00198D38(m, m, HH_ANGLE_TO_RAD(ax));
+        func_00198DE0(m, m, HH_ANGLE_TO_RAD(ay));
+        func_001988C8(rdir, m, w->dir);
+        func_001988C8(rup, m, w->up);
+        func_00111DC0(func_00111B68(self), self->pos, rdir, rup, w->roll);
+        hhObjectEulerSet(self, ax, ay, 0);
+    }
+    self->flags |= 0x440000;
+}
+#else
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhcamera", D_001FEA98);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111EE8);
+#endif
 
 #ifdef NON_MATCHING /* equivalent; original recomputes stack addresses instead of keeping them in s-regs */
 /* Rebuild the world->view matrix from the object's position/rotation and the camera vectors. */
@@ -552,10 +639,10 @@ void func_00112EA0(HHCamera *self, int x, int w, int y, int h)
 #line 943
     ASSERT(self->objtype == HHCA_OBJTYPE);
     wk = self->work;
-    wk->vp_x = x;
-    wk->vp_y = y;
-    wk->vp_w = w;
-    wk->vp_h = h;
+    wk->lim_cx = x;
+    wk->lim_cy = y;
+    wk->lim_rx = w;
+    wk->lim_ry = h;
 }
 
 /* Set the screen distance; derives the field of view from it. */
@@ -601,7 +688,7 @@ unsigned short hhCameraRollGet(HHCamera *self)
 
 /* Debug overlay (debug flag 0x1000): pad L/R-style triggers step through a list of entries and toggle
  * its display, and a highlight sprite is fitted to the text rectangle (cells of 8x16). Names inferred. */
-typedef struct HHDbgEntry { char pad[80]; } HHDbgEntry;
+typedef struct HHDbgEntry { char text[80]; } HHDbgEntry; /* debug text lines */
 typedef struct HHSprite {
     char  pad0[0x80];
     float pos[4];               /* +0x80 */
@@ -626,7 +713,6 @@ extern HHDbgEntry D_002A8968[];
 extern HHSprite *D_002A8FD0;
 extern void *D_002A8FCC;
 extern void hhTextCls(void *text);              /* 0x132798 */
-extern void func_001137C8(int a, int b, HHDbgEntry *entry);
 extern int  func_0012A358(int port);            /* pad trigger bits */
 extern void func_001213D8(HHSprite *obj, int show);
 
@@ -638,7 +724,7 @@ void func_00113200(void)
     if (!(D_001D3910 & 0x1000))
         return;
     if (D_002A8FB4 && D_002A8FB0 != -1)
-        func_001137C8(1, 1, &D_002A8968[D_002A8FB0]);
+        func_001137C8(1, 1, D_002A8968[D_002A8FB0].text);
     pad = func_0012A358(1);
     if (pad & 0x100) {
         hhTextCls(D_002A8FCC);
