@@ -28,13 +28,20 @@ typedef struct HHMesh {
     char pad32[40 - 32];
     int tbl[1];                  /* +40: n6 entries, then n5 textures, then an extension record */
 } HHMesh;
+typedef float sceVu0FVECTOR[4] __attribute__((aligned(16)));
+typedef float sceVu0FMATRIX[4][4] __attribute__((aligned(16)));
 typedef struct HHModelWork {
-    char pad0[256];
+    char pad0[192];
+    sceVu0FMATRIX local;         /* +192 mesh-local matrix (meshes with `local` set) */
     HHMesh *mesh;                /* +256 */
     void *ver, *nor, *uv, *col;  /* +260..+272 vertex/normal/UV/colour data */
     int pad276;
-    void *light[4];              /* +280 per-slot light objects (the selector checks three) */
-    float lightw[20];            /* +296 per-slot weights */
+    void *light[4];              /* +280 per-slot light objects (defaults from the scene) */
+    float lightw[4];             /* +296 per-slot weights */
+    int i312, i316;              /* +312 */
+    void **parent;               /* +320 object whose matrix carries local meshes */
+    int i324;                    /* +324 */
+    char pad328[376 - 328];
     int lightx[4];               /* +376 per-slot parameter */
     int i392;                    /* +392 alpha double disable */
     int i396;                    /* +396 bit 0: fixed draw priority */
@@ -42,16 +49,20 @@ typedef struct HHModelWork {
     float f404;                  /* +404 */
     int i408;                    /* +408 */
     int i412;                    /* +412 */
-    int pad416;
+    int i416;                    /* +416 */
     HHMaterial **mat;            /* +420 material per mesh material slot */
     float f424;                  /* +424 */
     unsigned short zflags;       /* +428 bit 0 z-write, bits 0-1 z-test */
     unsigned short uvflags;      /* +430 bit 0: UV offset in use */
 } HHModelWork;
+typedef struct HHScene { void *camera; void *light[4]; } HHScene;
+extern HHScene *func_00139138(void);                          /* current scene */
 typedef struct HHModel {
     char pad0[196];
     struct HHModel *next;        /* +196 ring of grouped objects */
-    char pad1[228 - 200];
+    char pad1[212 - 200];
+    void (*free_func)();         /* +212 */
+    char pad1b[228 - 216];
     HHModelWork *work;           /* +228 */
     char pad2[244 - 232];
     unsigned short objtype;      /* +244 'MO' */
@@ -60,7 +71,17 @@ typedef struct HHModel {
     int flags;                   /* +260 0x800: grouped (setters apply to the whole ring) */
 } HHModel;
 #define HHMO_OBJTYPE 0x4F4D /* 'MO' */
+
+extern void func_001988F8(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2); /* sceVu0MulMatrix */
+extern void func_001988C8(sceVu0FVECTOR v0, sceVu0FMATRIX m, sceVu0FVECTOR v1); /* sceVu0ApplyMatrix */
+extern void func_00198B78(float *v0, float *v1);                              /* sceVu0CopyVector */
+extern void func_00198B88(sceVu0FMATRIX m0, sceVu0FMATRIX m1);                /* sceVu0CopyMatrix */
+static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { func_001988F8(m0, m1, m2); }
+static inline void hhVu0ApplyMatrix(sceVu0FVECTOR v0, sceVu0FMATRIX m, sceVu0FVECTOR v1) { func_001988C8(v0, m, v1); }
+static inline void hhVu0CopyVector(float *v0, float *v1) { func_00198B78(v0, v1); }
+static inline void hhVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { func_00198B88(m0, m1); }
 #define HHMO_GROUPED(o) (((o)->flags >> 11) & 1)
+extern void hhObjectDrawPrioSet(void *obj, int prio);
 
 /* hhObjectTypeGet( self ) == HHMO_OBJTYPE. The expression, message and file strings are first emitted
  * by hh_model_mesh_block_packet_create (still asm), so C refers to them by address until it is C. */
@@ -131,7 +152,32 @@ char *func_0011A0E0(HHModel *self)
     return m->kind < 5 ? D_001CAEB0 : D_001CBE00;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011A390);
+extern float (*func_00111B20(void *camera))[4];               /* camera world->screen matrix */
+extern float (*func_00121C00(void *obj))[4];                   /* object world matrix */
+
+/* Screen-space depth of the mesh origin (z / w). */
+float func_0011A390(HHModel *self)
+{
+    HHModelWork *w = self->work;
+    HHMesh *m = w->mesh;
+    sceVu0FMATRIX mt, ml;
+    sceVu0FVECTOR v, p;
+    float (*ws)[4];
+
+    if (!m)
+        return 0.0f;
+    ws = func_00111B20(func_00139138()->camera);
+    if (self->objtype != HHMO_OBJTYPE || !m->local)
+        hhVu0MulMatrix(mt, ws, func_00121C00(self));
+    else {
+        hhVu0MulMatrix(ml, func_00121C00(*w->parent), w->local);
+        hhVu0MulMatrix(mt, ws, ml);
+    }
+    hhVu0CopyVector(p, m->ofs);
+    p[3] = 1.0f;
+    hhVu0ApplyMatrix(v, mt, p);
+    return v[2] / (1.0f / v[3]);
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011A4A8);
 
@@ -141,7 +187,47 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011A800);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011A968);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011AA90);
+void func_0011E130(HHModel *self, int i, void *light);
+void func_0011F1A0(HHModel *self, int v);
+void func_0011F2A0(HHModel *self, int v);
+void func_0011F308(HHModel *self, float f);
+void func_0011F318(HHModel *self, int v);
+void func_0011DFC0(HHModel *self, int id);
+HHModel *func_0011DDA0();
+extern void *func_001214A8(void *self, int handle);           /* object lookup by handle */
+
+/* Object message handler. */
+int func_0011AA90(HHModel *self, int msg, unsigned short *arg)
+{
+    int ret = 0;
+    void *light;
+
+    switch (msg) {
+    case 0x10001:
+        ret = (int)func_0011DDA0();
+        break;
+    case 0x28:
+        func_0011DFC0(self, arg[0] | (arg[1] << 16));
+        break;
+    case 0x39:
+        if (arg[1] || arg[2]) {
+            light = func_001214A8(self, arg[1] | (arg[2] << 16));
+            if (light)
+                func_0011E130(self, arg[0], light);
+        } else
+            func_0011E130(self, arg[0], 0);
+        break;
+    case 0x3F:
+        func_0011F2A0(self, (short)arg[0]);
+        func_0011F308(self, (short)arg[1] / 100.0f);
+        func_0011F318(self, (short)arg[2]);
+        break;
+    case 0x40:
+        func_0011F1A0(self, (short)arg[0]);
+        break;
+    }
+    return ret;
+}
 
 void func_0011A968(); void func_0011A660(); void func_0011A800(); void func_0011A4A8();
 
@@ -197,10 +283,60 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_002001B0);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", HahiGModelDraw);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011DDA0);
+extern HHModel *hhObjectCreate(void);
+extern void func_00122820(void *obj, void *draw);              /* draw callback set */
+extern void *func_001191C0(int a, int size);                   /* alloc */
+extern void hhMemCommentSet(void *p, const char *comment);
+extern void func_001213D8(void *obj, int show);
+extern void func_00122A40(void *obj, int flags);
+extern void func_001229B8(void *obj, int a, int b);
+void HahiGModelDraw(); void func_0011C2F8();
+
+/* Constructor. */
+HHModel *func_0011DDA0(void)
+{
+    HHModel *self = hhObjectCreate();
+    HHModelWork *w;
+    int i;
+
+    hhObjectDrawPrioSet(self, 0x80);
+    func_00122820(self, HahiGModelDraw);
+    self->work = func_001191C0(0, 0x1C0);
+    hhMemCommentSet(self->work, "Model Data");
+    self->objtype = HHMO_OBJTYPE;
+    self->work->mesh = 0;
+    self->work->i324 = 0;
+    self->work->light[0] = func_00139138()->light[0];
+    self->work->light[1] = func_00139138()->light[1];
+    self->work->light[2] = func_00139138()->light[2];
+    self->work->light[3] = func_00139138()->light[3];
+    w = self->work;
+    w->lightw[0] = 1.0f;
+    w->lightw[1] = 1.0f;
+    w->lightw[2] = 1.0f;
+    w->lightw[3] = 1.0f;
+    w->i416 = 1;
+    w->zflags = 3;
+    w->i392 = 0;
+    w->i396 = 0;
+    w->i312 = 0;
+    w->parent = 0;
+    w->i316 = 0;
+    w->i400 = 0;
+    w->i412 = 0;
+    w->mat = 0;
+    w->f424 = 0;
+    w->uvflags = 0;
+    for (i = 0; i < 3; i++)
+        w->lightx[i] = 0;
+    self->free_func = func_0011C2F8;
+    func_001213D8(self, 0);
+    func_00122A40(self, 0);
+    func_001229B8(self, 2, 2);
+    return self;
+}
 
 HHModel *func_0011DDA0();
-extern void hhObjectDrawPrioSet(void *obj, int prio);
 
 HHModel *func_0011DF08(void)
 {
@@ -242,7 +378,7 @@ void func_0011DFC0(HHModel *self, int id)
     func_0013C430(fh);
 }
 
-void func_0011AA90(); void *func_0011ABF8(int msg);
+void *func_0011ABF8(int msg);
 extern void *D_002A92C0, *D_002A92C4, *D_002A92C8;
 extern void func_00120FF8(int type, void *msg, void *lookup);
 extern void *func_00119868(int a, int size);
@@ -414,12 +550,11 @@ unsigned short hhModelVerCountGet(HHModel *self)
     return self->work->mesh->nver;
 }
 
-extern void func_00198B78(float *v0, float *v1); /* sceVu0CopyVector */
 void hhModelVerOffsetGet(HHModel *self, float *v)
 {
 #line 4201
     HHMO_ASSERT_TYPE(self);
-    func_00198B78(v, self->work->mesh->ofs);
+    hhVu0CopyVector(v, self->work->mesh->ofs);
 }
 
 float hhModelVerScaleGet(HHModel *self)
