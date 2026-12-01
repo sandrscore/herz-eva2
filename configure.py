@@ -79,23 +79,43 @@ def patch_ld(path):
 HEADER_MARKER = "[警告] イベント処理コールバックを上書きします。"
 
 
+def tu_rodata_starts():
+    """TU name -> .rodata start address, from the generated split in eva2.yaml."""
+    out = {}
+    for off, name in re.findall(r"- \[0x([0-9A-F]+), \.?rodata, ([^\]]+)\]", open("eva2.yaml").read()):
+        out[name] = int(off, 16)          # ROM offset == vram - 0x100000
+    return out
+
+
 def drop_header_block_includes():
-    """splat skeletons INCLUDE_RODATA the common-header string block, but include/common.h
-    already emits it (as the original headers did). Remove exactly that line when the included
-    rodata is the block: warning + hhmodel.h strings (default), or the warning alone (then the
-    file does not include hhmodel.h: mark it with EVA2_NO_HHMODEL)."""
+    """Make each C skeleton agree with its TU's real header string block (read from the ROM):
+    - block = warning + hhmodel.h strings: drop splat's INCLUDE_RODATA of it (common.h emits it)
+    - block = warning only: same, and mark the file EVA2_NO_HHMODEL
+    - no block at the TU's rodata start: mark the file EVA2_NO_HEADER_STRINGS
+    Files already marked or already without the INCLUDE_RODATA are left alone."""
     import glob
+    rom = open("build/eva2.rom", "rb").read()
+    marker = HEADER_MARKER.encode("shift_jis")
+    starts = tu_rodata_starts()
     for c in glob.glob("src/**/*.c", recursive=True):
+        name = os.path.relpath(c, "src")[:-2]
+        if name not in starts:
+            continue
         text = open(c, encoding="utf-8").read()
+        if '#include "common.h"' not in text or "EVA2_NO_HEADER_STRINGS" in text:
+            continue
+        has_block = rom[starts[name]:starts[name] + len(marker)] == marker
+        if not has_block:
+            open(c, "w", encoding="utf-8").write(text.replace(
+                '#include "common.h"',
+                '#define EVA2_NO_HEADER_STRINGS /* this TU has no header block */\n#include "common.h"', 1))
+            print(f"  {c}: no header block in this TU; EVA2_NO_HEADER_STRINGS")
+            continue
         m = re.search(r'INCLUDE_RODATA\("(asm/nonmatchings/[^"]+)", (D_[0-9A-F]{8})\);\n\n?', text)
-        if not m or '#include "common.h"' not in text:
-            continue
+        if not m or int(m.group(2)[2:], 16) - 0x100000 != starts[name]:
+            continue                      # block include already removed
         rod = os.path.join(m.group(1), m.group(2) + ".s")
-        if not os.path.exists(rod):
-            continue
         strings = [x for x in re.findall(r'\.asciz "(.*)"', open(rod, encoding="utf-8").read()) if x]
-        if not strings or not strings[0].startswith(HEADER_MARKER):
-            continue
         hhmodel = ["hhObjectTypeGet( self ) == HHMO_OBJTYPE", "hhModelUseTexWaitSet",
                    "../hahig/hhmodel.h", "モデルオブジェクト以外が渡されました"]
         if strings[1:] == hhmodel:
@@ -108,6 +128,34 @@ def drop_header_block_includes():
             continue
         open(c, "w", encoding="utf-8").write(new)
         print(f"  {c}: header string block now comes from include/common.h")
+
+
+def patch_labels_inc(path):
+    """splat regenerates labels.inc on every split; the EE gcc 2.9x assembler has no .aent
+    (alternate-entry debug info only), so drop it from the alabel macro."""
+    s = open(path).read()
+    s2 = re.sub(r"\n\s*\.aent \\label\n", "\n    # .aent omitted for the EE gcc 2.9x assembler (debug info only)\n", s)
+    if s2 != s:
+        open(path, "w").write(s2)
+
+
+def patch_ld(path):
+    """Match the original ELF layout: no padding after .lit4, .sbss at 0x215800, .bss at 0x215880."""
+    s = open(path).read()
+    if "/* eva2-patched */" in s:
+        return
+    s = s.replace("""        cod_LIT4_START = .;""", """        cod_LIT4_START = .;""", 1)
+    lit4_end = s.index("cod_LIT4_END = .;")
+    align = s.rindex(". = ALIGN(., 16);", 0, lit4_end)
+    s = s[:align] + "/* no trailing pad */" + s[align + len(". = ALIGN(., 16);"):]
+    s = s.replace(".cod_bss (NOLOAD) :", ".cod_bss 0x00215800 (NOLOAD) :", 1)
+    sbss_end = s.index("cod_SBSS_END = .;")
+    align = s.rindex(". = ALIGN(., 16);", 0, sbss_end)
+    s = s[:align] + ". = 0x80; /* .bss at 0x215880 */" + s[align + len(". = ALIGN(., 16);"):]
+    bss_end = s.index("cod_BSS_END = .;")
+    align = s.rindex(". = ALIGN(., 16);", 0, bss_end)
+    s = s[:align] + ". = MAX(., 0x1855E0); /* original .bss ends at 0x39ade0 */" + s[align + len(". = ALIGN(., 16);"):]
+    open(path, "w").write("/* eva2-patched */\n" + s)
 
 
 def main():

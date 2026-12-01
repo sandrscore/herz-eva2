@@ -135,9 +135,20 @@ def match(src, func, cc, flags, verbose):
             mask = [0xFFFFFFFF] * len(mine)
             notes = {}
 
-            def resolve(s):
+            text_syms = {x["st_value"]: x.name for x in symtab.iter_symbols()
+                         if x.name and x["st_info"]["type"] == "STT_FUNC"
+                         and x["st_shndx"] != "SHN_UNDEF" and elf.get_section(x["st_shndx"]).name == ".text"}
+
+            def resolve(s, word=None):
                 if s.name == "" and s["st_info"]["type"] == "STT_SECTION":
                     secname = elf.get_section(s["st_shndx"]).name
+                    if secname == ".text" and word is not None:
+                        # section-relative call: map the target offset to its function's real address
+                        tgt = (word & 0x3FFFFFF) << 2
+                        name = text_syms.get(tgt)
+                        known = sym_addr(name, table) if name else None
+                        if known is not None:
+                            return known - tgt, name
                     return (text_base, ".text") if secname == ".text" else (None, secname)
                 if s["st_shndx"] != "SHN_UNDEF" and elf.get_section(s["st_shndx"]).name == ".text":
                     known = sym_addr(s.name, table)   # prefer the real address over object layout
@@ -149,7 +160,7 @@ def match(src, func, cc, flags, verbose):
                     continue
                 k = (ro - off) // 4
                 w = mine[k]
-                S, label = resolve(s)
+                S, label = resolve(s, w if rt == R_MIPS_26 else None)
                 if rt == R_MIPS_26:
                     if S is None:
                         mask[k] = 0xFC000000; notes[k] = f"fuzzy {label}"; continue

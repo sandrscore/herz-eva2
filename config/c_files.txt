@@ -11,3 +11,5 @@ unk_211d50 text
 unk_20e0a0 text
 restore text
 hahig/hhcamera text
+soundse text
+hahig/hhtext text

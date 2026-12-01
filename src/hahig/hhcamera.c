@@ -290,7 +290,6 @@ float (*func_001129C0(HHCamera *self))[4]
     return self->work->view_clip;
 }
 
-#ifdef NON_MATCHING /* 2 insns differ */
 /* Per-frame update: view matrix (free or target-tracking), then world->screen / world->clip. */
 void func_00112A28(HHCamera *self)
 {
@@ -314,9 +313,6 @@ void func_00112A28(HHCamera *self)
     func_001988F8(hh_camera_world_clip_matrix_get(self), func_001129C0(self),
                   hh_camera_world_view_matrix_get(self));
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112A28);
-#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112B20);
 
