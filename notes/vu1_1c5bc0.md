@@ -52,3 +52,12 @@ Then `XGKICK vi02`.
 - Visual-identity risks: CLIP decisions (triangles appear/vanish) and ftoi4 truncation of XYZ; validate
   with `ps2x_vu1_fast_replay` on `out/vu-capture-deck-sat-02` plus GS image comparison.
 - Keep the exact JIT path selectable (fidelity rule).
+
+## EE side (hh_model_mesh_packet_create, 0x11ba08)
+The packet builder writes the stream-offset words the program reads at mem 28/29:
+(8, 58, 108, 158) and (208, 272) for this variant = positions, normals (unused here), UVs (4.12),
+colours, a fifth stream (unused here), output buffer; i.e. up to 50 vertices per batch. A second table
+(24, 8, 42, 76, 110, 144, 208) serves another variant. It emits VIF UNPACK (0x6c..) and MSCNT codes, so
+VU1 inputs are built at runtime, not prebuilt in model files. Capture check (out/vu-capture-deck-sat-02):
+header qword 0 = TEX0 (xy) / TEX1 (zw) values, qword 1 = vertex GIF tag (NLOOP = count, EOP),
+qword 3 = MIPTBP1/MIPTBP2, qword 6.w = alpha scale; mem 24 = GIF tag (A+D x4).
