@@ -13,3 +13,4 @@ restore text
 hahig/hhcamera text
 soundse text
 hahig/hhtext text
+hahig/hhmodel text

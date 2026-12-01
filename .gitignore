@@ -16,3 +16,4 @@ build.ninja
 .ninja_log
 .ninja_deps
 tools/decomp-permuter/
+tools/m2c/

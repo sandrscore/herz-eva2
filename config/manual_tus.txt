@@ -2,3 +2,4 @@
 # name        rodata_start  text_start  compiler            evidence
 lib/hig       002123c8      00189998    ee-gcc2.9-991111-01 # Sony HiG library: "HiG : ..." errors, 16-byte save slots, helpers only called by HiG
 hahig/hhcamera 001fe998     001116e0    ee-gcc2.96          # 0x1116e0 destroy cb (pointer set in 0x112b20); 0x111740.. class callbacks registered by 0x112e30
+hahig/hhmodel  001fffa0     0011a0c0    ee-gcc2.96          # VU1 program selector 0x11a0e0 is static, called only by HahiGModelDraw; 0x11a0c0 getter provisional
