@@ -140,4 +140,16 @@ func_0011F820. Other bundled assemblers (2.12-ee, 991111) lay out code different
   PACKET_BUFFER_SIZE 0x16000, md->pktbuf[], mhself/mhsource, materialcount/texturecount.
 - hhmodel.c should include hahig/hhmodel.h (its unused static inline emits D_001FFFD8/D_00200000/
   D_00200030); still done with INCLUDE_RODATA for now.
-- HahiGModelDraw (1228 insns) not started.
+- HahiGModelDraw (0x11ca70): NON_MATCHING draft, 1222 of 1228 insns, all 106 calls in the original
+  order. Flow: asserts; skip if no mesh or material alpha 0; optional bounding-sphere cull (object flag
+  bit 1; radius = mesh scale x max |object scale| x 1.06, 512x448 screen); profile begin; morphing for
+  mesh flag 0x40 (md->ext targets, md->morphscale/morphw[]) into md->ver; packet header (VU mem):
+  world matrix mem[0..3], three lights (point: 0x118060/0x117ef8, directional: 0x117e30 + colour),
+  rim vector mem[26] (mesh flag 4), transposed light matrix, ambient + alpha/128 mem[19], bones
+  (0x135180), world->screen mem[8..11], world->clip mem[12..15] (inverse path for local meshes), camera
+  matrix mem[20..23], mem[25], fog mem[30]; microprogram DMA ref (selector) after the header; per-block
+  texture upload/TEX0/TEX1/UV offset; GS state, chain kick (chainA/chainB by md->i416), extra passes for
+  md->i400 (offset k*f404/i400, alpha from i408 with random jitter). Remaining differences are register
+  allocation that decides whether gcc merges branches (scale abs/max in the cull, morph loop, lights).
+- Tools: scratchpad calldelta.sh idea = compare per-call addresses (orig vs mine) to find which region is
+  long/short; align call sequences with difflib first (structure), then fine-tune.
