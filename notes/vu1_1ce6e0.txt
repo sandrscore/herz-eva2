@@ -1,0 +1,219 @@
+; DMA tag 0x6000006d (qwc 109), MPG 218 pairs at VU 0x0, code at 0x1ce6f0
+      000 [     ] NOP                                    | IADDIU vi01, vi00, 0x8
+      001 [     ] NOP                                    | IADDIU vi02, vi00, 0x14
+      002 [     ] NOP                                    | IADDIU vi03, vi00, 0x10
+      003 [     ] NOP                                    | IADDIU vi04, vi00, 0x4
+      004 [     ] NOP                                    | IADDIU vi05, vi00, 0x0
+      005 [     ] NOP                                    | BAL vi15, L0a2
+      006 [     ] NOP                                    | nop
+      007 [E    ] NOP                                    | nop
+      008 [     ] NOP                                    | nop
+L009: 009 [     ] NOP                                    | XTOP vi01
+      00a [     ] NOP                                    | ILWR.x vi12, (vi01)
+      00b [     ] NOP                                    | IADDIU vi11, vi00, 0x7fff
+      00c [     ] NOP                                    | IADDI vi13, vi11, 1
+      00d [     ] NOP                                    | IADDI vi11, vi00, 3
+      00e [     ] NOP                                    | IAND vi12, vi12, vi11
+      00f [     ] MULx.xyzw vf30, vf30, vf00x            | nop
+      010 [     ] MULx.xyzw vf31, vf31, vf00x            | nop
+      011 [     ] NOP                                    | nop
+      012 [     ] NOP                                    | nop
+      013 [     ] SUBw.z vf30, vf30, vf00w               | nop
+      014 [     ] ADDw.z vf31, vf31, vf00w               | nop
+      015 [     ] ADDw.x vf31, vf31, vf00w               | nop
+      016 [     ] ADDw.y vf31, vf31, vf00w               | nop
+      017 [     ] ADDw.w vf31, vf31, vf00w               | nop
+      018 [     ] NOP                                    | nop
+      019 [     ] NOP                                    | nop
+      01a [     ] NOP                                    | nop
+      01b [     ] NOP                                    | IBNE vi11, vi12, L020
+      01c [     ] NOP                                    | nop
+      01d [     ] ADDw.z vf30, vf30, vf00w               | nop
+      01e [     ] NOP                                    | nop
+      01f [     ] NOP                                    | nop
+L020: 020 [     ] NOP                                    | nop
+      021 [     ] NOP                                    | nop
+      022 [     ] NOP                                    | IADDIU vi11, vi00, 0x7fff
+      023 [     ] NOP                                    | LQ.xy vf26, 0(vi01)
+      024 [     ] NOP                                    | LQ.zw vf27, 0(vi01)
+      025 [     ] NOP                                    | MR32.xyzw vf27, vf27
+      026 [     ] NOP                                    | MR32.xyzw vf27, vf27
+      027 [     ] NOP                                    | IADDIU vi01, vi01, 0x1
+      028 [     ] NOP                                    | ILWR.x vi10, (vi01)
+      029 [     ] NOP                                    | IAND vi10, vi10, vi11
+      02a [     ] NOP                                    | LQ.xyzw vf19, 0(vi01)
+      02b [     ] NOP                                    | ISUBIU vi01, vi01, 0x1
+      02c [     ] NOP                                    | ILW.x vi03, 28(vi00)
+      02d [     ] NOP                                    | IADD vi03, vi01, vi03
+      02e [     ] NOP                                    | ILW.y vi04, 28(vi00)
+      02f [     ] NOP                                    | IADD vi04, vi01, vi04
+      030 [     ] NOP                                    | ILW.z vi06, 28(vi00)
+      031 [     ] NOP                                    | IADD vi06, vi01, vi06
+      032 [     ] NOP                                    | ILW.w vi05, 28(vi00)
+      033 [     ] NOP                                    | IADD vi05, vi01, vi05
+      034 [     ] NOP                                    | ILW.y vi08, 29(vi00)
+      035 [     ] NOP                                    | IADD vi08, vi01, vi08
+      036 [     ] NOP                                    | ILW.x vi02, 29(vi00)
+      037 [     ] NOP                                    | IADD vi02, vi01, vi02
+      038 [     ] NOP                                    | IADD vi07, vi00, vi02
+      039 [     ] NOP                                    | LQ.xyzw vf25, 24(vi00)
+      03a [     ] NOP                                    | SQI.xyzw vf25, (vi07++)
+      03b [     ] NOP                                    | SQI.xyzw vf26, (vi07++)
+      03c [     ] NOP                                    | IADDIU vi14, vi00, 0x6
+      03d [     ] NOP                                    | ISW.z vi14, -1(vi07)
+      03e [     ] NOP                                    | SQI.xyzw vf27, (vi07++)
+      03f [     ] NOP                                    | IADDIU vi14, vi00, 0x14
+      040 [     ] NOP                                    | ISW.z vi14, -1(vi07)
+      041 [     ] NOP                                    | LQ.xy vf26, 3(vi01)
+      042 [     ] NOP                                    | LQ.zw vf27, 3(vi01)
+      043 [     ] NOP                                    | MR32.xyzw vf27, vf27
+      044 [     ] NOP                                    | MR32.xyzw vf27, vf27
+      045 [     ] NOP                                    | SQI.xyzw vf26, (vi07++)
+      046 [     ] NOP                                    | IADDIU vi14, vi00, 0x34
+      047 [     ] NOP                                    | ISW.z vi14, -1(vi07)
+      048 [     ] NOP                                    | SQI.xyzw vf27, (vi07++)
+      049 [     ] NOP                                    | IADDIU vi14, vi00, 0x36
+      04a [     ] NOP                                    | ISW.z vi14, -1(vi07)
+      04b [     ] NOP                                    | SQI.xyzw vf19, (vi07++)
+      04c [     ] NOP                                    | LQ.xyzw vf24, 27(vi00)
+      04d [     ] NOP                                    | LQ.w vf18, 6(vi01)
+      04e [     ] NOP                                    | IADD vi12, vi00, vi01
+      04f [     ] NOP                                    | LQ.z vf18, 2(vi12)
+      050 [     ] NOP                                    | LQ.xyzw vf22, 30(vi00)
+      051 [     ] NOP                                    | LQI.xyzw vf20, (vi03++)
+      052 [     ] NOP                                    | LQI.xyzw vf23, (vi04++)
+      053 [     ] NOP                                    | nop
+      054 [     ] NOP                                    | LQI.xyzw vf17, (vi06++)
+      055 [     ] ITOF0.xyzw vf20, vf20                  | MOVE.w vf08, vf18
+      056 [     ] ITOF15.xyzw vf23, vf23                 | nop
+      057 [     ] NOP                                    | nop
+      058 [     ] ITOF12.xyzw vf17, vf17                 | nop
+      059 [I    ] MULw.xyz vf20, vf20, vf24w             | LOI 258  (0x43810000)
+      05a [     ] MULi.xyz vf23, vf23, I                 | nop
+      05b [I    ] NOP                                    | LOI 1  (0x3f800000)
+      05c [     ] ADDi.z vf17, vf00, I                   | nop
+      05d [     ] ADD.xyz vf20, vf20, vf24               | nop
+      05e [     ] MULAx.xyzw ACC, vf05, vf23x            | nop
+      05f [     ] MADDAy.xyzw ACC, vf06, vf23y           | nop
+      060 [     ] MADDAz.xyzw ACC, vf07, vf23z           | nop
+      061 [     ] MADDw.xyzw vf29, vf00, vf00w           | nop
+      062 [     ] MULAx.xyzw ACC, vf01, vf20x            | nop
+      063 [     ] MADDAy.xyzw ACC, vf02, vf20y           | nop
+      064 [     ] MADDAz.xyzw ACC, vf03, vf20z           | nop
+      065 [     ] MADDw.xyzw vf25, vf04, vf00w           | nop
+      066 [     ] MULAx.xyzw ACC, vf13, vf20x            | nop
+      067 [     ] MADDAy.xyzw ACC, vf14, vf20y           | nop
+      068 [     ] MADDAz.xyzw ACC, vf15, vf20z           | LQI.xyzw vf21, (vi05++)
+      069 [     ] SUBy.z vf30, vf25, vf22y               | DIV Q, vf00w, vf25w
+L06a: 06a [     ] MADDw.xyzw vf26, vf16, vf00w           | LQI.xyzw vf20, (vi03++)
+      06b [     ] MAXx.xyzw vf29, vf29, vf00x            | nop
+      06c [     ] ITOF0.xyzw vf21, vf21                  | nop
+      06d [     ] MULx.z vf30, vf30, vf22x               | nop
+      06e [     ] MULAx.xyzw ACC, vf09, vf29x            | nop
+      06f [     ] MADDAy.xyzw ACC, vf10, vf29y           | nop
+      070 [     ] MULq.xyz vf28, vf25, Q                 | nop
+      071 [     ] MAXx.z vf30, vf30, vf00x               | nop
+      072 [     ] MADDAz.xyzw ACC, vf11, vf29z           | nop
+      073 [     ] MADDw.xyzw vf08, vf12, vf29w           | LQI.xyzw vf23, (vi04++)
+      074 [     ] MULq.xyz vf19, vf17, Q                 | LQI.xyzw vf17, (vi06++)
+      075 [I    ] MINIz.w vf30, vf00, vf30z              | LOI 255  (0x437f0000)
+      076 [     ] CLIPw.xyz vf26, vf26w                  | nop
+      077 [     ] ADD.w vf08, vf00, vf12                 | nop
+      078 [     ] ITOF0.xyzw vf20, vf20                  | nop
+      079 [     ] ITOF15.xyzw vf23, vf23                 | nop
+      07a [     ] ITOF12.xyzw vf17, vf17                 | nop
+      07b [     ] SUB.w vf08, vf08, vf00                 | nop
+      07c [I    ] MULw.xyz vf20, vf20, vf24w             | LOI 258  (0x43810000)
+      07d [     ] MULi.xyz vf23, vf23, I                 | nop
+      07e [     ] ADDw.z vf17, vf00, vf00w               | nop
+      07f [     ] MUL.w vf08, vf08, vf18                 | nop
+      080 [     ] ADD.xyz vf20, vf20, vf24               | nop
+      081 [     ] MULAx.xyzw ACC, vf05, vf23x            | nop
+      082 [I    ] MADDAy.xyzw ACC, vf06, vf23y           | LOI 255  (0x437f0000)
+      083 [     ] MUL.xyzw vf27, vf21, vf08              | IADDIU vi07, vi07, 0x3
+      084 [     ] MADDAz.xyzw ACC, vf07, vf23z           | MOVE.w vf08, vf18
+      085 [     ] MULi.w vf28, vf30, I                   | SQ.xyzw vf19, -3(vi07)
+      086 [     ] MADDw.xyzw vf29, vf00, vf00w           | FCAND vi01, 0x03ffff
+      087 [     ] MINIi.xyz vf27, vf27, I                | LQI.xyzw vf21, (vi05++)
+      088 [     ] MULAx.xyzw ACC, vf01, vf20x            | nop
+      089 [     ] FTOI4.xyzw vf28, vf28                  | nop
+      08a [     ] MADDAy.xyzw ACC, vf02, vf20y           | IADDI vi10, vi10, -1
+      08b [     ] FTOI0.xyzw vf27, vf27                  | nop
+      08c [     ] MADDAz.xyzw ACC, vf03, vf20z           | IBNE vi01, vi00, L097
+      08d [     ] MADDw.xyzw vf25, vf04, vf00w           | MTIR vi12, vf28w
+      08e [     ] MULAx.xyzw ACC, vf13, vf20x            | SQ.xyzw vf28, -1(vi07)
+      08f [     ] MADDAy.xyzw ACC, vf14, vf20y           | SQ.xyzw vf27, -2(vi07)
+      090 [     ] MADDAz.xyzw ACC, vf15, vf20z           | IBNE vi10, vi00, L06a
+      091 [     ] SUBy.z vf30, vf25, vf22y               | DIV Q, vf00w, vf25w
+      092 [     ] NOP                                    | XGKICK vi02
+      093 [E    ] NOP                                    | nop
+      094 [     ] NOP                                    | nop
+      095 [     ] NOP                                    | B L009
+      096 [     ] NOP                                    | nop
+L097: 097 [     ] MULAx.xyzw ACC, vf13, vf20x            | SQ.xyzw vf28, -1(vi07)
+      098 [     ] MADDAy.xyzw ACC, vf14, vf20y           | IADD vi12, vi12, vi13
+      099 [     ] MADDAz.xyzw ACC, vf15, vf20z           | SQ.xyzw vf27, -2(vi07)
+      09a [     ] NOP                                    | ISW.w vi12, -1(vi07)
+      09b [     ] NOP                                    | IBNE vi10, vi00, L06a
+      09c [     ] SUBy.z vf30, vf25, vf22y               | DIV Q, vf00w, vf25w
+      09d [     ] NOP                                    | XGKICK vi02
+      09e [E    ] NOP                                    | nop
+      09f [     ] NOP                                    | nop
+      0a0 [     ] NOP                                    | B L009
+      0a1 [     ] NOP                                    | nop
+L0a2: 0a2 [     ] NOP                                    | LQI.xyzw vf17, (vi05++)
+      0a3 [     ] NOP                                    | LQI.xyzw vf09, (vi01++)
+      0a4 [     ] NOP                                    | LQI.xyzw vf10, (vi01++)
+      0a5 [     ] NOP                                    | LQI.xyzw vf11, (vi01++)
+      0a6 [     ] NOP                                    | LQI.xyzw vf12, (vi01++)
+      0a7 [     ] MULAx.xyzw ACC, vf09, vf17x            | LQI.xyzw vf18, (vi05++)
+      0a8 [     ] MADDAy.xyzw ACC, vf10, vf17y           | LQI.xyzw vf19, (vi05++)
+      0a9 [     ] MADDAz.xyzw ACC, vf11, vf17z           | LQI.xyzw vf20, (vi05++)
+      0aa [     ] MADDw.xyzw vf01, vf12, vf17w           | LQI.xyzw vf21, (vi04++)
+      0ab [     ] MULAx.xyzw ACC, vf09, vf18x            | LQI.xyzw vf22, (vi04++)
+      0ac [     ] MADDAy.xyzw ACC, vf10, vf18y           | LQI.xyzw vf23, (vi04++)
+      0ad [     ] MADDAz.xyzw ACC, vf11, vf18z           | LQI.xyzw vf24, (vi04++)
+      0ae [     ] MADDw.xyzw vf02, vf12, vf18w           | LQI.xyzw vf25, (vi01++)
+      0af [     ] MULAx.xyzw ACC, vf09, vf19x            | LQI.xyzw vf26, (vi01++)
+      0b0 [     ] MADDAy.xyzw ACC, vf10, vf19y           | LQI.xyzw vf27, (vi01++)
+      0b1 [     ] MADDAz.xyzw ACC, vf11, vf19z           | LQI.xyzw vf28, (vi01++)
+      0b2 [     ] MADDw.xyzw vf03, vf12, vf19w           | nop
+      0b3 [     ] MULAx.xyzw ACC, vf09, vf20x            | nop
+      0b4 [     ] MADDAy.xyzw ACC, vf10, vf20y           | nop
+      0b5 [     ] MADDAz.xyzw ACC, vf11, vf20z           | nop
+      0b6 [     ] MADDw.xyzw vf04, vf12, vf20w           | nop
+      0b7 [     ] MULAx.xyzw ACC, vf25, vf17x            | nop
+      0b8 [     ] MADDAy.xyzw ACC, vf26, vf17y           | nop
+      0b9 [     ] MADDAz.xyzw ACC, vf27, vf17z           | nop
+      0ba [     ] MADDw.xyzw vf13, vf28, vf17w           | nop
+      0bb [     ] MULAx.xyzw ACC, vf25, vf18x            | LQI.xyzw vf09, (vi01++)
+      0bc [     ] MADDAy.xyzw ACC, vf26, vf18y           | LQI.xyzw vf10, (vi01++)
+      0bd [     ] MADDAz.xyzw ACC, vf27, vf18z           | LQI.xyzw vf11, (vi01++)
+      0be [     ] MADDw.xyzw vf14, vf28, vf18w           | LQI.xyzw vf12, (vi01++)
+      0bf [     ] MULAx.xyzw ACC, vf25, vf19x            | nop
+      0c0 [     ] MADDAy.xyzw ACC, vf26, vf19y           | nop
+      0c1 [     ] MADDAz.xyzw ACC, vf27, vf19z           | nop
+      0c2 [     ] MADDw.xyzw vf15, vf28, vf19w           | nop
+      0c3 [     ] MULAx.xyzw ACC, vf25, vf20x            | nop
+      0c4 [     ] MADDAy.xyzw ACC, vf26, vf20y           | nop
+      0c5 [     ] MADDAz.xyzw ACC, vf27, vf20z           | nop
+      0c6 [     ] MADDw.xyzw vf16, vf28, vf20w           | nop
+      0c7 [     ] NOP                                    | LQI.xyzw vf17, (vi02++)
+      0c8 [     ] NOP                                    | LQI.xyzw vf18, (vi02++)
+      0c9 [     ] NOP                                    | LQI.xyzw vf19, (vi02++)
+      0ca [     ] NOP                                    | LQI.xyzw vf20, (vi02++)
+      0cb [     ] MULAx.xyzw ACC, vf21, vf17x            | nop
+      0cc [     ] MADDAy.xyzw ACC, vf22, vf17y           | nop
+      0cd [     ] MADDAz.xyzw ACC, vf23, vf17z           | nop
+      0ce [     ] MADDw.xyzw vf05, vf24, vf17w           | nop
+      0cf [     ] MULAx.xyzw ACC, vf21, vf18x            | nop
+      0d0 [     ] MADDAy.xyzw ACC, vf22, vf18y           | nop
+      0d1 [     ] MADDAz.xyzw ACC, vf23, vf18z           | nop
+      0d2 [     ] MADDw.xyzw vf06, vf24, vf18w           | nop
+      0d3 [     ] MULAx.xyzw ACC, vf21, vf19x            | nop
+      0d4 [     ] MADDAy.xyzw ACC, vf22, vf19y           | nop
+      0d5 [     ] MADDAz.xyzw ACC, vf23, vf19z           | nop
+      0d6 [     ] MADDw.xyzw vf07, vf24, vf19w           | MOVE.xyzw vf08, vf24
+      0d7 [     ] NOP                                    | nop
+      0d8 [     ] NOP                                    | JR vi15
+      0d9 [     ] NOP                                    | nop
