@@ -39,13 +39,13 @@ extern char D_001C5BC0[], D_001C61F0[], D_001C68D0[], D_001C6FB0[], D_001C76A0[]
             D_001CD710[], D_001CDEF0[], D_001CE6E0[], D_001CEDC0[], D_001CF4E0[], D_001CFBE0[],
             D_001D0240[], D_001D0940[], D_001D1520[], D_001D1BD0[];
 
-#ifdef NON_MATCHING /* logic exact; only the ext pointer arithmetic order differs (2 insns) */
 /* Choose the VU1 microprogram for a model mesh from its material/draw flags. */
 char *func_0011A0E0(HHModel *self)
 {
     HHModelWork *w = self->work;
     HHMesh *m = w->mesh;
-    unsigned char *ext = (unsigned char *)(m->tbl + m->n6) + m->n5 * 4;
+    int *t = m->tbl + m->n6;
+    unsigned char *ext = (unsigned char *)(t + m->n5);
     HHLightSet *l;
 
     if (m->local == 0) {
@@ -86,9 +86,6 @@ char *func_0011A0E0(HHModel *self)
         return D_001C61F0;
     return m->kind < 5 ? D_001CAEB0 : D_001CBE00;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011A0E0);
-#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011A390);
 
