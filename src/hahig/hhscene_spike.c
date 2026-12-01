@@ -1,2 +1,6 @@
 #include "hh_assert.h"
-void hhSceneAssign_00138ba8(void) { HH_ASSERT(FALSE, ("未実装")); }
+int hhSceneAssign_00138ba8(void)
+{
+#line 247
+    return HH_ASSERTMSG(FALSE, ("未実装"));
+}

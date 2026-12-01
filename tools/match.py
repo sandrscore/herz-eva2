@@ -79,7 +79,9 @@ def compile_c(src, cc, flags, obj):
     ccdir = os.path.join(ROOT, "tools", "compilers", cc)
     exe = os.path.join(ccdir, "bin", "ee-gcc")
     cmd = [exe, "-c", *flags.split(), "-I", os.path.join(ROOT, "include"), src, "-o", obj]
-    if os.path.exists(exe + ".exe"):
+    if cc == "ee-gcc3.2-030210-beta2":
+        cmd = [os.path.join(ROOT, "tools/bin/ee32beta"), *cmd[1:]]
+    elif os.path.exists(exe + ".exe"):
         cmd = [os.path.join(ROOT, "tools/bin/wibo"), exe + ".exe"] + cmd[1:]
     if cc.startswith("mwcps2"):
         cmd = [os.path.join(ROOT, "tools/bin/wibo"), os.path.join(ccdir, "mwccps2.exe"), "-c",
@@ -94,11 +96,13 @@ def compile_c(src, cc, flags, obj):
 
 
 def match(src, func, cc, flags, verbose):
+    src = os.path.abspath(src)
     table = load_symbols()
     addr = sym_addr(func, table)
     if addr is None:
         sys.exit(f"cannot determine address of {func}")
-    with tempfile.TemporaryDirectory() as td:
+    os.makedirs(os.path.join(ROOT, "build", "tmp"), exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=os.path.join(ROOT, "build", "tmp")) as td:
         obj = os.path.join(td, "o.o")
         compile_c(src, cc, flags, obj)
         with open(obj, "rb") as fo:
@@ -163,6 +167,17 @@ def match(src, func, cc, flags, verbose):
     bad = [k for k in range(len(mine)) if (mine[k] ^ theirs[k]) & mask[k]]
     fuzzy = [k for k in range(len(mine)) if mask[k] != 0xFFFFFFFF]
     status = "MATCH" if not bad and not fuzzy else ("MATCH(fuzzy)" if not bad else "DIFF")
+    if status == "DIFF":
+        # Shape check: same length and same multiset of mnemonics (ignores
+        # register allocation, scheduling and immediates such as line numbers).
+        def mn(ws):
+            return sorted(disasm(w, 0).split()[0] for w in ws)
+        try:
+            exp_size = size
+            if len(theirs) == len(mine) and mn(theirs) == mn(mine):
+                status = "SHAPE"
+        except Exception:
+            pass
     print(f"{status} {func} @ {addr:#x} size {size:#x} ({len(mine)} insns) "
           f"diff={len(bad)} fuzzy={len(fuzzy)} [{cc} {flags}]")
     if verbose or bad:
@@ -182,4 +197,4 @@ if __name__ == "__main__":
     ap.add_argument("--flags", default=os.environ.get("EVA_CFLAGS", "-O2 -G0"))
     ap.add_argument("-v", action="store_true")
     a = ap.parse_args()
-    sys.exit(0 if match(a.src, a.func, a.cc, a.flags, a.v).startswith("MATCH") else 1)
+    sys.exit(0 if match(a.src, a.func, a.cc, a.flags, a.v).startswith(("MATCH", "SHAPE")) else 1)

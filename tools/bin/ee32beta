@@ -4,4 +4,5 @@
 D=/home/deck/eva2-decomp/tools/compilers/ee-gcc3.2-030210-beta2
 export WINEPREFIX=/home/deck/eva2-decomp/tools/wineprefix WINEDEBUG=-all WINEDLLOVERRIDES="mscoree=;mshtml=;winemenubuilder.exe=" DISPLAY= WAYLAND_DISPLAY=
 export WINEPATH="Z:$(echo $D/dll | tr / '\\');Z:$(echo $D/ee/bin | tr / '\\')"
+if [ -f /run/.containerenv ]; then exec wine "$D/bin/ee-gcc.exe" "$@"; fi
 exec distrobox enter ps2dev -- env WINEPREFIX="$WINEPREFIX" WINEDEBUG="$WINEDEBUG" WINEDLLOVERRIDES="$WINEDLLOVERRIDES" WINEPATH="$WINEPATH" DISPLAY= WAYLAND_DISPLAY= wine "$D/bin/ee-gcc.exe" "$@"
