@@ -20,7 +20,7 @@ DEFAULT_CC = "ee-gcc2.96"
 CFLAGS = "-O2 -G0"
 # Per-file compiler overrides (source path relative to src/).
 FILE_CC = {
-    "cod/chara.c": "ee-gcc2.9-991111-01",
+    "src/chara.c": "ee-gcc2.9-991111-01",
 }
 SHA1 = "c3c5b28ed6d178ec0826fb84fbae9a3b0de38d50"
 
@@ -80,8 +80,7 @@ def main():
         n.variable("ninja_required_version", "1.3")
         n.rule("as", "tools/as.sh $in $out",
                description="AS $in")
-        n.rule("cc", "tools/cc.sh $cc \"$cflags\" $in $out", description="CC $in", depfile="$out.d",
-               deps="gcc")
+        n.rule("cc", "tools/cc.sh $cc \"$cflags\" $in $out", description="CC $in")
         n.rule("ld", f"{LD} -EL -T build/eva2.ld -T build/undefined_syms_auto.txt "
                      f"-T build/undefined_funcs_auto.txt -T config/linker_extra.ld "
                      f"-Map build/eva2.map --no-check-sections -o $out @$out.rsp",
@@ -91,14 +90,15 @@ def main():
                description="SHA1 $in")
         n.rule("configure", f"{sys.executable} configure.py", generator=True)
 
+        import glob
+        headers = sorted(glob.glob("include/**/*.h", recursive=True)) + ["tools/cc.sh", "tools/sjis_src.py"]
         objs = []
         for obj in ld_inputs("build/eva2.ld"):
             src = source_for(obj)
             objs.append(obj)
             if src.endswith(".c"):
-                rel = src[len("src/"):]
-                cc = FILE_CC.get(rel, DEFAULT_CC)
-                n.build(obj, "cc", src, variables={"cc": cc, "cflags": CFLAGS})
+                cc = FILE_CC.get(src, DEFAULT_CC)
+                n.build(obj, "cc", src, variables={"cc": cc, "cflags": CFLAGS}, implicit=headers)
             else:
                 n.build(obj, "as", src)
         n.build("build/eva2.elf", "ld", objs,

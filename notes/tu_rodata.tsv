@@ -1,0 +1,152 @@
+001f6300	001f6410	-	
+001f6410	001f6ac0	-	
+001f6ac0	001f6ea0	-	
+001f6ea0	001f88f0	-	
+001f88f0	001fc330	kanoh.c	kanoh.c
+001fc330	001fc7a8	debug.c	debug.c,pad.c
+001fc7a8	001fd018	cdfile.c	cdfile.c,cddir.c,pcfile.c
+001fd018	001fd0d0	-	
+001fd0d0	001fd220	hig.c	hig.c,higdma.c
+001fd220	001fd310	dbbuf.c	dbbuf.c
+001fd310	001fd990	texture.c	texture.c,gsmem.c,gsbuf.c,misc.c
+001fd990	001fe798	sound.c	sound.c,soundse.c,soundbgm.c
+001fe798	001fe998	soundstr.c	soundstr.c
+001fe998	001fed38	hahig/hhcamera.c	hahig/hhcamera.c
+001fed38	001fedd8	hahig/hhdprint.c	hahig/hhdprint.c
+001fedd8	001ff340	hahig/hhfile.c	hahig/hhfile.c
+001ff340	001ff5b0	hahig/hhfont.c	hahig/hhfont.c
+001ff5b0	001ff5e8	-	
+001ff5e8	001fffa0	hahig/hhlight.c	hahig/hhlight.c,hahig/hhmem.c
+001fffa0	00200550	hahig/hhmodel.c	hahig/hhmodel.c
+00200550	00201170	hahig/hhobject.c	hahig/hhobject.c
+00201170	002013f8	hahig/hhobjmot.c	hahig/hhobjmot.c
+002013f8	002014b0	-	
+002014b0	00201b50	hhprim.c	hhprim.c
+00201b50	00201e90	hahig/hhprofil.c	hahig/hhprofil.c
+00201e90	00201fd0	hahig/hhsprite.c	hahig/hhsprite.c
+00201fd0	00202190	hahig/hhtex.c	hahig/hhtex.c
+00202190	00202380	hahig/hhtext.c	hahig/hhtext.c
+00202380	002023c8	-	
+002023c8	00202580	hahig/hhdrawlk.c	hahig/hhdrawlk.c
+00202580	00202668	-	
+00202668	00202928	hahig/hhtask.c	hahig/hhtask.c
+00202928	00202a90	hahig/hhfade.c	hahig/hhfade.c
+00202a90	00202bf8	hahig/hhscene.c	hahig/hhscene.c
+00202bf8	00202f38	hahig/hhpartic.c	hahig/hhpartic.c,hahig/hhmesh.c
+00202f38	002030c0	hahig/hhprim3d.c	hahig/hhprim3d.c
+002030c0	00203250	-	
+00203250	00203360	-	
+00203360	00203548	-	
+00203548	00203898	-	
+00203898	002039a0	-	
+002039a0	00203c60	gsprim.c	gsprim.c,gsprim2.c,gsenv.c
+00203c60	00203ec0	-	
+00203ec0	002040b0	memcard.c	memcard.c,adpcm.c
+002040b0	002041c0	-	
+002041c0	002043c0	inrecv.c	inrecv.c
+002043c0	00204670	-	
+00204670	002047c8	-	
+002047c8	00204880	-	
+00204880	00204950	-	
+00204950	00204a50	-	
+00204a50	00204b60	bind.c	bind.c
+00204b60	00204c48	-	
+00204c48	00204d28	text.c	text.c
+00204d28	00204e00	-	
+00204e00	00204f00	code.c	code.c
+00204f00	002050c8	-	
+002050c8	00205180	-	
+00205180	00205238	-	
+00205238	002052f0	-	
+002052f0	002053a8	-	
+002053a8	00205ba0	malloc.c	malloc.c
+00205ba0	00205c98	-	
+00205c98	00205d60	-	
+00205d60	00205e18	-	
+00205e18	00205f70	choose.c	choose.c
+00205f70	00206028	-	
+00206028	002060e8	-	
+002060e8	002061a0	-	
+002061a0	00206268	-	
+00206268	00206338	-	
+00206338	002063f0	-	
+002063f0	002064a8	-	
+002064a8	00206560	-	
+00206560	00206628	-	
+00206628	00206778	gmmemory.c	gmmemory.c
+00206778	00206830	-	
+00206830	00206ae8	cpget.c	cpget.c,cpparams.c,@cprel.c,cpdesire.c,cpconst.c,gmchara.c
+00206ae8	00206c10	gmsave.c	gmsave.c
+00206c10	00206cd0	-	
+00206cd0	00208010	fcimfunc.c	fcimfunc.c,fm3dauto.c,fmgimic.c,fcangel.c,freedb.c,freedbg.c,freedbgp.c,freeinit.c,anno.c,evpriv.c,evseq.c,fccron.c,fclocate.c,fcseq.c,gmbattle.c,ez/malloc.c,gmdebug.c
+00208010	00208340	gmmain.c	gmmain.c
+00208340	00208400	-	
+00208400	00208980	gmbattle.c	gmbattle.c
+00208980	00208a38	-	
+00208a38	00208bd8	-	
+00208bd8	00208c90	-	
+00208c90	00208d48	-	
+00208d48	00208f30	memstr.c	memstr.c
+00208f30	00209188	memfind.c	memfind.c
+00209188	00209240	-	
+00209240	00209698	-	
+00209698	00209790	-	
+00209790	00209860	-	
+00209860	002099d0	face.c	face.c
+002099d0	00209dd0	faceplt.c	faceplt.c
+00209dd0	00209e88	-	
+00209e88	00209fa0	-	
+00209fa0	0020b928	-	
+0020b928	0020b9e0	-	
+0020b9e0	0020ba98	-	
+0020ba98	0020bb68	cpmoney.c	cpmoney.c
+0020bb68	0020bc70	cpskill.c	cpskill.c
+0020bc70	0020bdf8	cpitem.c	cpitem.c
+0020bdf8	0020bec8	cpstate.c	cpstate.c
+0020bec8	0020bf98	cpmyster.c	cpmyster.c
+0020bf98	0020c068	cpmess.c	cpmess.c
+0020c068	0020c138	cpflag.c	cpflag.c
+0020c138	0020c230	cpreport.c	cpreport.c
+0020c230	0020c2e8	-	
+0020c2e8	0020c3e0	-	
+0020c3e0	0020c498	-	
+0020c498	0020c550	-	
+0020c550	0020c628	bumpu.c	bumpu.c
+0020c628	0020c8b0	im.c	im.c
+0020c8b0	0020c970	-	
+0020c970	0020d3c8	-	
+0020d3c8	0020d4a0	-	
+0020d4a0	0020d560	-	
+0020d560	0020d618	-	
+0020d618	0020d6f8	window.c	window.c
+0020d6f8	0020d7b0	-	
+0020d7b0	0020d870	-	
+0020d870	0020daf0	restore.c	restore.c
+0020daf0	0020dbb0	-	
+0020dbb0	0020dfe0	evseq.c	evseq.c
+0020dfe0	0020e0a0	-	
+0020e0a0	0020e900	-	
+0020e900	0020f7f8	-	
+0020f7f8	0020f8d8	-	
+0020f8d8	0020fa10	-	
+0020fa10	0020fb08	-	
+0020fb08	0020fd00	option.c	option.c
+0020fd00	00210a78	saveload.c	saveload.c
+00210a78	00210bd0	gmbtlmap.c	gmbtlmap.c
+00210bd0	00210d60	ending.c	ending.c
+00210d60	00210e30	cprecord.c	cprecord.c
+00210e30	00210f00	cpsatis.c	cpsatis.c
+00210f00	00210fe8	-	
+00210fe8	002110a0	-	
+002110a0	00211168	-	
+00211168	00211220	-	
+00211220	00211358	-	
+00211358	00211480	gmaround.c	gmaround.c
+00211480	00211548	-	
+00211548	00211668	daysdisp.c	daysdisp.c
+00211668	00211b08	-	
+00211b08	00211bc0	-	
+00211bc0	00211d50	chara.c	chara.c
+00211d50	002121a8	-	
+002121a8	00212260	-	
+00212260	002132a0	-	
