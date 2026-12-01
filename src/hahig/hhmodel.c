@@ -64,6 +64,8 @@ typedef struct HHModelWork {
 } HHModelWork;
 typedef struct HHScene { void *camera; void *light[4]; } HHScene;
 extern HHScene *func_00139138(void);                          /* current scene */
+/* Material record in the mesh file. */
+typedef struct HHMeshMat { int id; unsigned char tex, b5, b6; char pad; } HHMeshMat;
 typedef struct HHModel {
     char pad0[196];
     struct HHModel *next;        /* +196 ring of grouped objects */
@@ -256,15 +258,216 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_00200000);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_00200030);
 
+/* GS GIF tag (Sony libgraph layout). */
+typedef struct sceGifTag {
+    unsigned long NLOOP:15;
+    unsigned long EOP:1;
+    unsigned long pad16:16;
+    unsigned long id:14;
+    unsigned long PRE:1;
+    unsigned long PRIM:11;
+    unsigned long FLG:2;
+    unsigned long NREG:4;
+    unsigned long REGS0:4, REGS1:4, REGS2:4, REGS3:4, REGS4:4, REGS5:4, REGS6:4, REGS7:4;
+    unsigned long REGS8:4, REGS9:4, REGS10:4, REGS11:4, REGS12:4, REGS13:4, REGS14:4, REGS15:4;
+} sceGifTag;
+typedef unsigned int uint32;
+typedef struct HHQword { unsigned int w[4]; } HHQword;
+extern unsigned int D_002A92D8[];                              /* packet assembly buffer */
+#define PACKET_BUFFER ((uint32)D_002A92D8)
+#define PACKET_BUFFER_SIZE 0x16000
+extern sceGifTag D_001D8050;                                   /* vertex GIF tag in use */
+extern sceGifTag D_001D8060;                                   /* untextured */
+extern sceGifTag D_001D8070;                                   /* textured */
+#define HH_FBITS(x) ({ float _f = (x); *(uint32 *)&_f; })
+
+/* DMA references to this block's bone matrices (both buffers), into VU mem[ofs[5]..]. */
+static inline unsigned int *hhModelBonePacket(unsigned int *dp, HHModelWork *md, HHMesh *mh, unsigned char *hdr,
+                                              int pass, int *ofs)
+{
+    int j;
+
+    for (j = 0; j < 8; j++) {
+        if (hdr[8 + j] == 255)
+            continue;
+        *dp++ = 0x30000004;
+        *dp++ = (uint32)md->bonemtx[mh->local * pass + hdr[8 + j]];
+        *dp++ = 0;
+        *dp++ = (ofs[5] + j * 4) | 0x8000 | 0x6C040000;
+        *dp++ = 0x30000004;
+        *dp++ = (uint32)md->bonemtx[mh->local * (pass + 2) + hdr[8 + j]];
+        *dp++ = 0;
+        *dp++ = (ofs[5] + j * 4 + 32) | 0x8000 | 0x6C040000;
+    }
+    return dp;
+}
+/* Material parameters of the block into VU mem[top+6]. */
+static inline unsigned int *hhModelMatPacket(unsigned int *dp, HHMeshMat *mats, unsigned char *hdr)
+{
+    *dp++ = 0x10000001;
+    *dp++ = 0;
+    *dp++ = 0;
+    *dp++ = 0x6C018006;
+    dp[0] = HH_FBITS(mats[hdr[0]].b6);
+    dp[3] = HH_FBITS(1.0f - mats[hdr[0]].b5 * (1.0f / 128.0f));
+    dp += 4;
+    return dp;
+}
+
+#ifdef NON_MATCHING /* draft, logic transcribed from the asm, not verified; 808 vs 873 insns (stream count expressions CSE differently) */
+/* VIF/DMA for one mesh block: per batch of ofs[6] vertices (strips overlap by 2), the GIF tag and
+ * per-block parameters (VU mem[top+0..6]), bone matrices for skinned meshes, then one UNPACK per
+ * vertex stream by DMA reference into the mesh data, and MSCNT. */
+unsigned int *hh_model_mesh_block_packet_create(HHModel *self, unsigned int *dp, int blk, int pass,
+                                                unsigned short *size, int textured, int *ofs)
+{
+    HHModelWork *md = self->work;
+    HHMesh *mh = md->mesh;
+    unsigned char *hdr = (unsigned char *)mh + mh->blk[blk];
+    HHMeshMat *mats;
+    unsigned short start;
+    int b, n;
+
+    if (mh->flags & 2) {
+        D_001D8060.REGS0 = 14;
+        D_001D8070.REGS0 = 14;
+        D_001D8060.REGS1 = 2;
+        D_001D8070.REGS1 = 2;
+        D_001D8060.REGS2 = 1;
+        D_001D8070.REGS2 = 1;
+        D_001D8060.REGS3 = 4;
+        D_001D8070.REGS3 = 4;
+        D_001D8060.PRIM = 0xCC;
+        D_001D8070.PRIM = 0xDC;
+        D_001D8060.NREG = 4;
+        D_001D8070.NREG = 4;
+    } else {
+        D_001D8060.REGS0 = 2;
+        D_001D8070.REGS0 = 2;
+        D_001D8060.REGS1 = 1;
+        D_001D8070.REGS1 = 1;
+        D_001D8060.REGS2 = 4;
+        D_001D8070.REGS2 = 4;
+        D_001D8060.NREG = 3;
+        D_001D8070.NREG = 3;
+        if ((!(mh->flags & 4) && md->i412 == 0) || (mh->flags & 8)) {
+            D_001D8060.PRIM = 0x4C;
+            D_001D8070.PRIM = 0x5C;
+        } else {
+            D_001D8060.PRIM = 0x6C;
+            D_001D8070.PRIM = 0x7C;
+        }
+    }
+    mats = (HHMeshMat *)(mh->tbl + mh->n6 + mh->texturecount);
+    D_001D8050 = textured ? D_001D8070 : D_001D8060;
+    for (b = 0; b < (*(unsigned short *)(hdr + 4) + ofs[6] - 3) / ofs[6]; b++) {
+        if (b < 2) {
+            if (b == 0) {
+                if (mh->local)
+                    dp = hhModelBonePacket(dp, md, mh, hdr, pass, ofs);
+                dp = hhModelMatPacket(dp, mats, hdr);
+            }
+            *dp++ = 0x10000005;
+            *dp++ = 0;
+            *dp++ = 0;
+            *dp++ = 0x6C058000;
+            if (b == 0)
+                *size = dp - D_002A92D8;
+            dp += 4;
+            if ((b + 1) * ofs[6] + 1 < *(unsigned short *)(hdr + 4))
+                n = ofs[6] + 2;
+            else
+                n = *(unsigned short *)(hdr + 4) - b * ofs[6];
+            D_001D8050.NLOOP = n;
+            *(HHQword *)dp = *(HHQword *)&D_001D8050;
+            dp += 4;
+            *dp++ = 0;
+            *dp++ = 0;
+            *(float *)dp++ = mats[hdr[0]].b6 * (1.0f / 128.0f);
+            *dp = 0;
+            dp += 5;
+            *dp++ = textured ? 92 : 76;
+            *dp++ = 0;
+            *dp++ = 27;
+            *dp++ = 0;
+            if (b == 1) {
+                if (mh->local)
+                    dp = hhModelBonePacket(dp, md, mh, hdr, pass, ofs);
+                dp = hhModelMatPacket(dp, mats, hdr);
+            }
+        } else {
+            *dp++ = 0x10000001;
+            *dp++ = 0;
+            *dp++ = 0;
+            *dp++ = 0x6C018001;
+            if ((b + 1) * ofs[6] + 1 < *(unsigned short *)(hdr + 4))
+                n = ofs[6] + 2;
+            else
+                n = *(unsigned short *)(hdr + 4) - b * ofs[6];
+            D_001D8050.NLOOP = n;
+            *(HHQword *)dp = *(HHQword *)&D_001D8050;
+            dp += 4;
+        }
+        start = *(unsigned short *)(hdr + 2);
+        if (ofs[3]) {
+            if (!(mh->flags & 0x10)) {
+                *dp++ = ((n + (start & 7) + 7) / 8) | 0x30000000;
+                *dp++ = (uint32)md->col + ((b * ofs[6] + start) / 8) * 16;
+                *dp++ = 0;
+                *dp++ = (ofs[3] - (start & 7)) | 0x8000 | (((n + (start & 7) + 7) / 8) << 19) | 0x6F000000;
+            } else {
+                *dp++ = ((n + (start & 3) + 3) / 4) | 0x30000000;
+                *dp++ = (uint32)md->col + ((b * ofs[6] + start) / 4) * 16;
+                *dp++ = 0;
+                *dp++ = (ofs[3] - (start & 3)) | 0x8000 | (((n + (start & 3) + 3) / 4) << 18) | 0x6E004000;
+            }
+        }
+        if (ofs[2]) {
+            *dp++ = ((n + (start & 1) + 1) / 2) | 0x30000000;
+            *dp++ = (uint32)md->uv + ((b * ofs[6] + start) / 2) * 16;
+            *dp++ = 0;
+            *dp++ = (ofs[2] - (start & 1)) | 0x8000 | (((n + (start & 1) + 1) / 2) << 17) | 0x6D000000;
+        }
+        if (ofs[1]) {
+            *dp++ = ((n + (start & 3) + 3) / 4) | 0x30000000;
+            *dp++ = (uint32)md->nor + ((b * ofs[6] + start) / 4) * 16;
+            *dp++ = 0;
+            *dp++ = (ofs[1] - (start & 3)) | 0x8000 | (((n + (start & 3) + 3) / 4) << 18) | 0x6E000000;
+        }
+        *dp++ = ((n + (start & 1) + 1) / 2) | 0x30000000;
+        *dp++ = (uint32)md->ver + ((b * ofs[6] + start) / 2) * 16;
+        *dp++ = 0;
+        *dp++ = (ofs[0] - (start & 1)) | 0x8000 | (((n + (start & 1) + 1) / 2) << 17) | 0x6D000000;
+        *dp++ = 0x10000000;
+        *dp++ = 0;
+        *dp++ = 0;
+        *dp++ = 0x17000000;
+    }
+    if ((*(unsigned short *)(hdr + 4) + ofs[6] - 3) / ofs[6] == 1) {
+        *dp++ = 0x10000004;
+        *dp++ = 0;
+        *dp++ = 0;
+        *dp = 0x6C048000;
+        dp += 17;
+        if (mh->local)
+            dp = hhModelBonePacket(dp, md, mh, hdr, pass, ofs);
+        *dp++ = 0x10000000;
+        *dp++ = 0;
+        *dp++ = 0;
+        *dp++ = 0;
+    }
+#line 1114
+    HH_ASSERTMSG((uint32)dp-PACKET_BUFFER <= PACKET_BUFFER_SIZE, ("パケットバッファを使い切りました。確保%dバイト、使用%dバイト", PACKET_BUFFER_SIZE, (uint32)dp-PACKET_BUFFER));
+    return dp;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hh_model_mesh_block_packet_create);
+#endif
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_002000B0);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_002000C8);
 
-/* 16-byte copy unit (4-byte aligned: gcc copies it with ldl/ldr/sdl/sdr). */
-typedef struct HHQword { unsigned int w[4]; } HHQword;
-extern unsigned int D_002A92D8[];                              /* packet assembly buffer */
 extern HHQword D_001D8080;                                     /* GIF tag template (VU mem[24]) */
 extern int D_001D7FE8;                                         /* build mesh blocks in reverse order */
 extern void *func_0014A420(int size);                          /* packet buffer alloc */
@@ -402,8 +605,6 @@ unsigned int *hh_model_mesh_packet_create(HHModel *self)
     return p;
 }
 
-/* Material record in the mesh file. */
-typedef struct HHMeshMat { int id; unsigned char tex; char pad[3]; } HHMeshMat;
 extern HHMesh *func_0013C438(int fh, void *cb);               /* mesh load (cb loads the textures) */
 extern void func_0013C480(HHMesh *mesh, void *cb);             /* mesh close */
 extern HHMaterial *func_00133C10(void);                        /* material create */

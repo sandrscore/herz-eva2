@@ -124,3 +124,20 @@ mis-encode a `sw reg,sym(reg)` macro (the lui slot gets the sw opcode). Symptom:
 matches in tools/match.py fails in the full build. Fix: `__asm__(".align 3");` before the affected
 function (a frag break; no layout change when the function is already 8-aligned). See hhmodel.c
 func_0011F820. Other bundled assemblers (2.12-ee, 991111) lay out code differently; do not swap.
+
+### Draw path status (2026-12-01)
+- hh_model_mesh_packet_create (0x11ba08) matches: VU1 data header in PACKET_BUFFER (DMA/VIF tag, GIF
+  tag at VU mem[24], mesh offset at mem[27], stream offsets mem[28..29], OFFSET/MSCAL setup), block
+  packets twice (double buffer) via the block builder, buffer layout pktbuf[4] + chainA/chainB DMA call
+  chains + blkofs/texofs. Key matching facts: size computed over separate statements; textured flag
+  passed from an if/else of two calls; ofs[] assigned in order 6,0,1,2,3,5,4.
+- hh_model_mesh_block_packet_create (0x11ac60): NON_MATCHING draft (808 vs 873 insns). Structure and
+  constants transcribed from the asm (GIF tag bitfields, batches of ofs[6] vertices overlapping by 2,
+  bone-matrix DMA refs, per-stream UNPACK by reference: colour V4-5 or V4-8, UV V4-16, normal V4-8,
+  position V4-16, MSCNT). The original evaluates each stream's qword count twice (raw vs u16-masked
+  start) and keeps three separate bone-upload copies; not reproduced yet. Not verified.
+- Original names from asserts: md (work), mh (mesh header), dp, PACKET_BUFFER (D_002A92D8),
+  PACKET_BUFFER_SIZE 0x16000, md->pktbuf[], mhself/mhsource, materialcount/texturecount.
+- hhmodel.c should include hahig/hhmodel.h (its unused static inline emits D_001FFFD8/D_00200000/
+  D_00200030); still done with INCLUDE_RODATA for now.
+- HahiGModelDraw (1228 insns) not started.

@@ -5,7 +5,7 @@ extern const char *D_0021583C; /* file */
 extern int         D_00215840; /* line */
 extern const char *D_00215844; /* function */
 extern const char *D_00215848; /* expression */
-extern int func_00134B58(const char *fmt);
+extern int func_00134B58(const char *fmt, ...);
 
 #define FALSE 0
 #define TRUE 1
