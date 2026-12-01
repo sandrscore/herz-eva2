@@ -10,3 +10,4 @@ hahig/hhfont text
 unk_211d50 text
 unk_20e0a0 text
 restore text
+hahig/hhcamera text

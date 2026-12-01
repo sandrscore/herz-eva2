@@ -48,6 +48,15 @@ def source_for(obj):
     return rel + ".s"
 
 
+def patch_labels_inc(path):
+    """splat regenerates labels.inc on every split; the EE gcc 2.9x assembler has no .aent
+    (alternate-entry debug info only), so drop it from the alabel macro."""
+    s = open(path).read()
+    s2 = re.sub(r"\n\s*\.aent \\label\n", "\n    # .aent omitted for the EE gcc 2.9x assembler (debug info only)\n", s)
+    if s2 != s:
+        open(path, "w").write(s2)
+
+
 def patch_ld(path):
     """Match the original ELF layout: no padding after .lit4, .sbss at 0x215800, .bss at 0x215880."""
     s = open(path).read()
@@ -114,6 +123,7 @@ def main():
         subprocess.run([OBJCOPY, "-O", "binary", "--gap-fill=0x00", "eva2.elf", "build/eva2.rom"], check=True)
         subprocess.run([sys.executable, "-m", "splat", "split", "eva2.yaml"], check=True)
         drop_header_block_includes()
+    patch_labels_inc("include/labels.inc")
     patch_ld("build/eva2.ld")
 
     with open("build.ninja", "w") as f:

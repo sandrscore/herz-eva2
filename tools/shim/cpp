@@ -1,0 +1,5 @@
+#!/bin/bash
+# Host has no cpp; decomp-permuter needs one. Use the original EE compiler's preprocessor.
+R="$(cd "$(dirname "$0")/../.." && pwd)"
+export COMPILER_PATH=$R/tools/compilers/ee-gcc2.96/ee/bin
+exec "$R/tools/compilers/ee-gcc2.96/bin/ee-gcc" -E -x c "$@"

@@ -1,0 +1,290 @@
+/* hhcamera.c — hahig camera object (objtype 'CA'). In progress: C + INCLUDE_ASM. */
+#include "common.h"
+#include "game_assert.h"
+
+#define NULL ((void *)0)
+#define HHCA_OBJTYPE 0x4143 /* 'CA' */
+
+typedef float sceVu0FVECTOR[4] __attribute__((aligned(16)));
+typedef float sceVu0FMATRIX[4][4] __attribute__((aligned(16)));
+
+typedef struct HHCameraWork {
+    char  pad0[32];
+    float scrw, scrh;           /* +32, +36 */
+    char  pad0b[48 - 40];
+    sceVu0FMATRIX world_view;   /* +48 */
+    sceVu0FMATRIX view_screen;  /* +112 */
+    sceVu0FMATRIX view_clip;    /* +176 */
+    sceVu0FMATRIX world_screen; /* +240 */
+    sceVu0FMATRIX world_clip;   /* +304 */
+    sceVu0FMATRIX clip_screen;  /* +368 */
+    float f432, f436;           /* +432 */
+#if 0
+#endif
+    char  pad2[448 - 440];
+    float f448, f452;           /* +448 */
+    char  pad3[476 - 456];
+    float fov;                  /* +476 */
+    float v480[4];              /* +480 */
+    float dist;                 /* +496  scrz */
+    float p[8];                 /* +500..+528: ax ay cx cy zmin zmax nearz farz */
+} HHCameraWork;
+#define CAM_AX(w)    ((w)->p[0])
+#define CAM_AY(w)    ((w)->p[1])
+#define CAM_CX(w)    ((w)->p[2])
+#define CAM_CY(w)    ((w)->p[3])
+#define CAM_ZMIN(w)  ((w)->p[4])
+#define CAM_ZMAX(w)  ((w)->p[5])
+#define CAM_NEARZ(w) ((w)->p[6])
+#define CAM_FARZ(w)  ((w)->p[7])
+
+typedef struct HHCamera {
+    char          pad0[228];
+    HHCameraWork *work;         /* +228 */
+    char          pad1[244 - 232];
+    unsigned short objtype;     /* +244 */
+} HHCamera;
+
+/* Sony libvu0 / libm (names inferred from use) */
+extern void  func_00198BF0(sceVu0FMATRIX m);                                  /* sceVu0UnitMatrix */
+extern void  func_00198940(sceVu0FVECTOR v0, sceVu0FVECTOR v1, sceVu0FVECTOR v2); /* sceVu0OuterProduct */
+extern void  func_00198988(sceVu0FVECTOR v0, sceVu0FVECTOR v1);             /* sceVu0Normalize */
+extern void  func_00198B48(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FVECTOR tv); /* sceVu0TransMatrix */
+extern void  func_00198A10(sceVu0FMATRIX m0, sceVu0FMATRIX m1);             /* sceVu0InversMatrix */
+extern void  func_001988F8(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2); /* sceVu0MulMatrix */
+extern float func_001B5010(float x);                                         /* cosf */
+extern float func_001B51E8(float x);                                         /* sinf */
+extern float func_001B4D80(float x);                                         /* atanf */
+extern void  func_00112558(HHCamera *self);
+
+void func_00111B80(HHCamera *self, float a, float b, float c, float d)
+{
+    HHCameraWork *w;
+#line 223
+    ASSERT(self != NULL);
+#line 225
+    ASSERT(self->objtype == HHCA_OBJTYPE);
+    w = self->work;
+    w->f432 = a;
+    w->f448 = b;
+    w->f436 = c;
+    w->f452 = d;
+}
+
+/* Camera projection setup; the widescreen hook in PS2Recomp patches this function. */
+void func_00111C28(HHCamera *self, float dist, float p0, float p1, float p2,
+                   float p3, float p4, float p5, float p6, float p7)
+{
+    HHCameraWork *w;
+#line 260
+    ASSERT(self->objtype == HHCA_OBJTYPE);
+    w = self->work;
+    w->dist = dist;
+    w->fov = func_001B4D80(512.0f / dist * 0.5f) * 2.0f;
+    w->p[0] = p0; w->p[1] = p1; w->p[2] = p2; w->p[3] = p3;
+    w->p[4] = p4; w->p[5] = p5; w->p[6] = p6; w->p[7] = p7;
+    func_00112558(self);
+}
+
+void func_00111D38(HHCamera *self, float a, float b, float c, float d)
+{
+    HHCameraWork *w;
+#line 288
+    ASSERT(self->objtype == HHCA_OBJTYPE);
+    w = self->work;
+    w->v480[0] = a;
+    w->v480[1] = b;
+    w->v480[2] = c;
+    w->v480[3] = d;
+}
+
+#ifdef NON_MATCHING /* roll sign-extension codegen differs; 2 extra insns */
+/* Look-at matrix with roll (16-bit angle units). */
+void func_00111DC0(sceVu0FMATRIX out, sceVu0FVECTOR pos, sceVu0FVECTOR dir, sceVu0FVECTOR up, short roll)
+{
+    sceVu0FMATRIX m;
+    sceVu0FVECTOR v;
+    sceVu0FMATRIX r;
+    float a, s;
+
+    func_00198BF0(m);
+    func_00198940(v, up, dir);
+    func_00198988(m[0], v);
+    func_00198988(m[2], dir);
+    func_00198940(m[1], m[2], m[0]);
+    func_00198B48(m, m, pos);
+    func_00198A10(out, m);
+    func_00198BF0(r);
+    a = roll * 3.1415925f / 32768.0f;
+    r[0][0] = r[1][1] = func_001B5010(a);
+    s = func_001B51E8(a);
+    r[0][1] = s;
+    r[1][0] = -s;
+    func_001988F8(out, r, out);
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111DC0);
+#endif
+
+INCLUDE_RODATA("asm/nonmatchings/hahig/hhcamera", D_001FEA98);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111EE8);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_001124E0);
+
+#ifdef NON_MATCHING /* equivalent; scrw/scrh load order differs (2 insns) */
+/* Recompute the camera's projection matrices from its parameters. Same arithmetic as Sony's
+ * sample sceVu0ViewScreenMatrix / sceVu0ViewClipMatrix, written out on the work fields. */
+void func_00112558(HHCamera *self)
+{
+    HHCameraWork *w = self->work;
+    sceVu0FMATRIX mt;
+    float cz, az, sw, sh;
+
+    cz = (-CAM_ZMAX(w) * CAM_NEARZ(w) + CAM_ZMIN(w) * CAM_FARZ(w)) / (-CAM_NEARZ(w) + CAM_FARZ(w));
+    az = CAM_FARZ(w) * CAM_NEARZ(w) * (-CAM_ZMIN(w) + CAM_ZMAX(w)) / (-CAM_NEARZ(w) + CAM_FARZ(w));
+    sh = CAM_NEARZ(w) * w->scrh / w->dist;   /* 2 insns off (load order); permuter candidate */
+    sw = CAM_NEARZ(w) * w->scrw / w->dist;
+
+    func_00198BF0(w->view_screen);
+    w->view_screen[0][0] = w->dist;
+    w->view_screen[3][2] = 1.0f;
+    w->view_screen[1][1] = w->dist;
+    w->view_screen[2][3] = 1.0f;
+    w->view_screen[2][2] = 0.0f;
+    w->view_screen[3][3] = 0.0f;
+    func_00198BF0(mt);
+    mt[0][0] = CAM_AX(w);
+    mt[1][1] = CAM_AY(w);
+    mt[2][2] = az;
+    mt[3][0] = CAM_CX(w);
+    mt[3][1] = CAM_CY(w);
+    mt[3][2] = cz;
+    func_001988F8(w->view_screen, mt, w->view_screen);
+
+    func_00198BF0(w->view_clip);
+    w->view_clip[0][0] = CAM_NEARZ(w) * 2 / (sw * 2);
+    w->view_clip[2][3] = 1.0f;
+    w->view_clip[1][1] = CAM_NEARZ(w) * 2 / (sh * 2);
+    w->view_clip[2][2] = (CAM_FARZ(w) + CAM_NEARZ(w)) / (CAM_FARZ(w) - CAM_NEARZ(w));
+    w->view_clip[3][2] = CAM_FARZ(w) * CAM_NEARZ(w) * -2.0f / (CAM_FARZ(w) - CAM_NEARZ(w));
+    w->view_clip[3][3] = 0.0f;
+
+    func_00198BF0(w->clip_screen);
+    w->clip_screen[0][0] = w->dist * CAM_AX(w) * sw / CAM_NEARZ(w);
+    w->clip_screen[3][3] = 1.0f;
+    w->clip_screen[1][1] = w->dist * CAM_AY(w) * sh / CAM_NEARZ(w);
+    w->clip_screen[3][0] = CAM_CX(w);
+    w->clip_screen[3][1] = CAM_CY(w);
+    w->clip_screen[2][2] = (CAM_ZMIN(w) - CAM_ZMAX(w)) * 0.5f;
+    w->clip_screen[3][2] = (CAM_ZMAX(w) + CAM_ZMIN(w)) * 0.5f;
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112558);
+#endif
+
+float (*hh_camera_world_screen_matrix_get(HHCamera *self))[4]
+{
+#line 587
+    ASSERT(self != 0 && "hh_camera_world_screen_matrix_get:ヌルオブジェクトが渡されました");
+#line 589
+    ASSERT(self->objtype == HHCA_OBJTYPE);
+    return self->work->world_screen;
+}
+
+float (*hh_camera_world_clip_matrix_get(HHCamera *self))[4]
+{
+#line 602
+    ASSERT(self != 0 && "hh_camera_world_clip_matrix_get:ヌルオブジェクトが渡されました");
+#line 604
+    ASSERT(self->objtype == HHCA_OBJTYPE);
+    return self->work->world_clip;
+}
+
+float (*hh_camera_clip_screen_matrix_get(HHCamera *self))[4]
+{
+#line 617
+    ASSERT(self != 0 && "hh_camera_clip_screen_matrix_get:ヌルオブジェクトが渡されました");
+#line 619
+    ASSERT(self->objtype == HHCA_OBJTYPE);
+    return self->work->clip_screen;
+}
+
+float (*hh_camera_world_view_matrix_get(HHCamera *self))[4]
+{
+#line 633
+    ASSERT(self != 0 && "hh_camera_world_view_matrix_get:ヌルオブジェクトが渡されました");
+#line 635
+    ASSERT(self->objtype == HHCA_OBJTYPE);
+    return self->work->world_view;
+}
+
+float (*func_00112958(HHCamera *self))[4]
+{
+#line 649
+    ASSERT(self != NULL);
+#line 651
+    ASSERT(self->objtype == HHCA_OBJTYPE);
+    return self->work->view_screen;
+}
+
+float (*func_001129C0(HHCamera *self))[4]
+{
+#line 665
+    ASSERT(self != NULL);
+#line 667
+    ASSERT(self->objtype == HHCA_OBJTYPE);
+    return self->work->view_clip;
+}
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112A28);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112B20);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112CA8);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112CB8);
+
+void func_00112D98(void) {
+}
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112DA0);
+
+void func_00112E18(void) {
+}
+
+void func_00112E20(void) {
+}
+
+void func_00112E28(void) {
+}
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112E30);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112E80);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112EA0);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112F48);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112FF8);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", hhCameraRollSet);
+
+INCLUDE_RODATA("asm/nonmatchings/hahig/hhcamera", D_001FECD0);
+
+INCLUDE_RODATA("asm/nonmatchings/hahig/hhcamera", D_001FECF8);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", hhCameraRollGet);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00113200);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00113448);
+
+void func_00113478(void) {
+}
+
+void func_00113480(void) {
+}
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00113488);

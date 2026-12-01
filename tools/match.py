@@ -76,6 +76,15 @@ def disasm(word, addr):
 
 
 def compile_c(src, cc, flags, obj):
+    if os.path.abspath(src).startswith(os.path.join(ROOT, "src") + os.sep):
+        # same pipeline as the real build (Shift-JIS escapes, __FILE__ paths, INCLUDE_ASM)
+        rel = os.path.relpath(os.path.abspath(src), ROOT)
+        r = subprocess.run([os.path.join(ROOT, "tools/cc.sh"), cc, flags, rel,
+                            os.path.relpath(obj, ROOT)], cwd=ROOT, capture_output=True, text=True)
+        if r.returncode != 0:
+            sys.stderr.write(r.stdout + r.stderr)
+            sys.exit(2)
+        return
     ccdir = os.path.join(ROOT, "tools", "compilers", cc)
     exe = os.path.join(ccdir, "bin", "ee-gcc")
     cmd = [exe, "-c", *flags.split(), "-I", os.path.join(ROOT, "include"), src, "-o", obj]

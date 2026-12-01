@@ -164,3 +164,7 @@ opframe = 0x0017B4C8  # option.c
 person_00180150 = 0x00180150  # cprecord.c
 person_00180290 = 0x00180290  # cpsatis.c
 day12 = 0x00183378  # daysdisp.c
+hh_camera_world_screen_matrix_get = 0x001127B8
+hh_camera_world_clip_matrix_get = 0x00112820
+hh_camera_clip_screen_matrix_get = 0x00112888
+hh_camera_world_view_matrix_get = 0x001128F0

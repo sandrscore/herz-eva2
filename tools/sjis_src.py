@@ -8,16 +8,21 @@ usage: sjis_src.py SRC_ROOT... -o OUT_ROOT   (copies .c/.h, only rewriting chang
 import os, sys
 
 def escape(text):
-    out = []
+    """Raw Shift-JIS bytes, as in the original sources (stringification with #e copies them
+    verbatim). Characters whose trail byte is 0x5C ('\\') would be misread as escapes by the
+    old compiler, so only those become octal escapes."""
+    out = bytearray()
     for ch in text:
         if ord(ch) < 0x80:
-            out.append(ch)
-        else:
-            try:
-                out.extend("\\%03o" % b for b in ch.encode("shift_jis"))
-            except UnicodeEncodeError:
-                out.append("?")   # not representable; only expected in comments
-    return "".join(out)
+            out += ch.encode()
+            continue
+        try:
+            b = ch.encode("shift_jis")
+        except UnicodeEncodeError:
+            out += b"?"   # not representable; only expected in comments
+            continue
+        out += "".join("\\%03o" % x for x in b).encode() if b"\\" in b else b
+    return bytes(out)
 
 def main():
     args = sys.argv[1:]
@@ -31,9 +36,9 @@ def main():
                 src = os.path.join(d, f)
                 dst = os.path.join(out_root, src)
                 data = escape(open(src, encoding="utf-8").read())
-                if os.path.exists(dst) and open(dst).read() == data:
+                if os.path.exists(dst) and open(dst, "rb").read() == data:
                     continue
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
-                open(dst, "w").write(data)
+                open(dst, "wb").write(data)
 
 main()
