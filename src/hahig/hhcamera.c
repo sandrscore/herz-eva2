@@ -82,24 +82,93 @@ float (*hh_camera_world_screen_matrix_get(HHCamera *self))[4];
 float (*hh_camera_world_clip_matrix_get(HHCamera *self))[4];
 void func_00111DC0(sceVu0FMATRIX out, sceVu0FVECTOR pos, sceVu0FVECTOR dir, sceVu0FVECTOR up, int roll);
 
-/* Class callbacks and engine-wide camera API (0x111740..), still assembly. */
+float (*hh_camera_world_screen_matrix_get(HHCamera *self))[4];
+float (*hh_camera_world_clip_matrix_get(HHCamera *self))[4];
+float (*hh_camera_world_view_matrix_get(HHCamera *self))[4];
+/* Class callbacks and engine-wide camera API (0x111740..). */
 INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111740);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111878);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_001119B0);
+extern void *func_001214A8(HHCamera *self, int handle);   /* object lookup by handle */
+extern void *func_00139138(void);
+extern void  func_00139158(void *scene, int ret);
+extern int   D_001D7DA8;
+int  func_00112B20(HHCamera *self);
+void func_00112CB8(HHCamera *self, int angle);
+void func_00112EA0(HHCamera *self, int x, int w, int y, int h);
+void func_00112DA0(HHCamera *self, void *target);
+void hhCameraRollSet(HHCamera *self, int roll);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111AD0);
+/* Object message handler (registered by func_00112E30). */
+int func_001119B0(HHCamera *self, int msg, short *arg)
+{
+    int ret = 0;
+    void *target;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111B08);
+    switch (msg) {
+    case 0x10001:
+        ret = func_00112B20(self);
+        if (D_001D7DA8)
+            func_00139158(func_00139138(), ret);
+        break;
+    case 41:
+        func_00112CB8(self, arg[0]);
+        break;
+    case 42:
+        func_00112EA0(self, arg[0], arg[1], arg[2], arg[3]);
+        break;
+    case 43:
+        target = func_001214A8(self, arg[0] | (arg[1] << 16));
+        if (target)
+            func_00112DA0(self, target);
+        break;
+    case 54:
+        hhCameraRollSet(self, arg[0]);
+        break;
+    }
+    return ret;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111B20);
+void func_00111740();
+void func_00111878();
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111B38);
+void *func_00111AD0(int msg)
+{
+    if (msg == 41)
+        return func_00111740;
+    if (msg == 54)
+        return func_00111878;
+    return 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111B50);
+/* Public wrappers (called from other files). */
+void func_00112A28(HHCamera *self);
+void func_00111B08(HHCamera *self)
+{
+    func_00112A28(self);
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111B68);
+float (*func_00111B20(HHCamera *self))[4]
+{
+    return hh_camera_world_screen_matrix_get(self);
+}
+
+float (*func_00111B38(HHCamera *self))[4]
+{
+    return hh_camera_world_clip_matrix_get(self);
+}
+
+float (*hh_camera_clip_screen_matrix_get(HHCamera *self))[4];
+float (*func_00111B50(HHCamera *self))[4]
+{
+    return hh_camera_clip_screen_matrix_get(self);
+}
+
+float (*func_00111B68(HHCamera *self))[4]
+{
+    return hh_camera_world_view_matrix_get(self);
+}
 
 void func_00111B80(HHCamera *self, float a, float b, float c, float d)
 {
@@ -366,8 +435,6 @@ extern void  func_00120FF8(int type, void *create, void *destroy);  /* register 
 extern void *func_00119868(int a, int size);                        /* create work pool */
 extern void  func_00119C70(void *pool, const char *name);
 extern void  func_00119CB8(void *pool);
-extern void  func_001119B0();   /* class callbacks, still assembly */
-extern void  func_00111AD0();
 extern void *D_002A88C0;        /* camera work pool */
 /* TODO: becomes the literal "Camera" once func_00111EE8 (which emits it first) is C. */
 extern char  D_001FEA98[];
@@ -457,4 +524,7 @@ void func_00113478(void) {
 void func_00113480(void) {
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00113488);
+int func_00113488(void)
+{
+    return 0;
+}
