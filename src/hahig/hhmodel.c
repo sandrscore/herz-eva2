@@ -40,10 +40,11 @@ typedef struct HHModelWork {
     void *light[4];              /* +280 per-slot light objects (defaults from the scene) */
     float lightw[4];             /* +296 per-slot weights */
     void *buf312;                /* +312 allocated */
-    int i316;                    /* +316 */
+    sceVu0FMATRIX *bonemtx;      /* +316 one matrix per bone (after the material list) */
     void **bones;                /* +320 allocated object list; bones[0] carries local meshes */
     void *attach;                /* +324 released through 0x14a530 */
-    char pad328[376 - 328];
+    char pad328[372 - 328];
+    void *ext;                   /* +372 mesh data after the material records */
     int lightx[4];               /* +376 per-slot parameter */
     int i392;                    /* +392 alpha double disable */
     int i396;                    /* +396 bit 0: fixed draw priority */
@@ -259,20 +260,90 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_002000C8);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hh_model_mesh_packet_create);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011C098);
-
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_00200140);
 
+/* Material record in the mesh file. */
+typedef struct HHMeshMat { int id; unsigned char tex; char pad[3]; } HHMeshMat;
+extern HHMesh *func_0013C438(int fh, void *cb);               /* mesh load (cb loads the textures) */
+extern void func_0013C480(HHMesh *mesh, void *cb);             /* mesh close */
+extern HHMaterial *func_00133C10(void);                        /* material create */
+extern void func_00134038(HHMaterial *mat, int id);
+extern void func_00134C90(HHModel *self);                      /* bone setup */
+extern void *func_001191C0(int a, int size);                   /* alloc */
+extern void hhMemCommentSet(void *p, const char *comment);
+extern void func_00133F08(HHMaterial *mat, int tex);           /* material texture set */
+void func_0011F0A8(HHMesh *m);
+void func_0011F128(HHMesh *m);
+void hh_model_mesh_packet_create(HHModel *self);
+
+#ifdef NON_MATCHING /* equivalent; original does not tail-call the packet builder, register assignment differs */
+/* Load a mesh into the model: data pointers, materials, packets. */
+void func_0011C098(HHModel *self, int fh)
+{
+    HHModelWork *w = self->work;
+    HHMesh *m;
+    int *tex;
+    HHMeshMat *mm;
+    unsigned short nv;
+    int i;
+
+    if (w->mesh)
+        func_0013C480(w->mesh, func_0011F128);
+    m = func_0013C438(fh, func_0011F0A8);
+    w->mesh = m;
+    tex = m->tbl + m->n6;
+    mm = (HHMeshMat *)(tex + m->texturecount);
+    w->ext = mm + m->materialcount;
+    if (m->flags & 1) {
+        w->i396 = 1;
+        if (m->flags & 2)
+            hhObjectDrawPrioSet(self, 0x7F);
+        else
+            hhObjectDrawPrioSet(self, 0x7E);
+    }
+    nv = m->nver;
+    {
+        int off = m->tbl[m->n6 - 2];
+        w->ver = (char *)w->mesh + off;
+        off += ((nv + 1) >> 1) * 16;
+        w->nor = (char *)w->mesh + off;
+        off += ((nv + 3) >> 2) * 16;
+        w->uv = (char *)w->mesh + off;
+        off += ((nv + 1) >> 1) * 16;
+        w->col = (char *)w->mesh + off;
+    }
+    if (m->local) {
+        w->mat = func_001191C0(0, (m->local * 16 + ((m->materialcount + 3) >> 2)) * 16);
+        w->bonemtx = (sceVu0FMATRIX *)((char *)w->mat + ((m->materialcount + 3) >> 2) * 16);
+        hhMemCommentSet(w->mat, "ModelMaterial");
+        func_00134C90(self);
+    } else {
+        w->mat = func_001191C0(0, m->materialcount * 4);
+        hhMemCommentSet(w->mat, "ModelMaterial");
+        w->bonemtx = 0;
+    }
+    for (i = 0; i < m->materialcount; i++) {
+        HHMaterial *mat = func_00133C10();
+        w->mat[i] = mat;
+        func_00134038(mat, mm->id);
+        if (mm->tex != 0xFF)
+            func_00133F08(w->mat[i], tex[mm->tex]);
+        mm++;
+    }
+    hh_model_mesh_packet_create(self);
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011C098);
+
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_00200160);
+#endif
 
 /* Checks reported through 0x1051d0 (file string still emitted by asm). */
 extern void func_001051D0(const char *file, int line, const char *expr);
 #define HH_CHECK(e) ((e) ? (void)0 : func_001051D0(D_002000B0, __LINE__, #e))
 extern void func_00133C78(HHMaterial *mat);                   /* material release */
-extern void func_0013C480(HHMesh *mesh, void *cb);             /* mesh close */
 extern void func_0014A530(void *attach);
 extern void hhMemFreePtr(void *pp);                            /* free *pp, clear it */
-void func_0011F128(HHMesh *m);
 
 /* Free callback: release materials and mesh, free the work allocations. */
 void func_0011C2F8(HHModel *self, HHModelWork *work)
@@ -353,8 +424,6 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", HahiGModelDraw);
 
 extern HHModel *hhObjectCreate(void);
 extern void func_00122820(void *obj, void *draw);              /* draw callback set */
-extern void *func_001191C0(int a, int size);                   /* alloc */
-extern void hhMemCommentSet(void *p, const char *comment);
 extern void func_001213D8(void *obj, int show);
 extern void func_00122A40(void *obj, int flags);
 extern void func_001229B8(void *obj, int a, int b);
@@ -389,7 +458,7 @@ HHModel *func_0011DDA0(void)
     w->i396 = 0;
     w->buf312 = 0;
     w->bones = 0;
-    w->i316 = 0;
+    w->bonemtx = 0;
     w->i400 = 0;
     w->i412 = 0;
     w->mat = 0;
@@ -726,7 +795,6 @@ void func_0011F128(HHMesh *m)
         func_00130728(t[i]);
 }
 
-void hh_model_mesh_packet_create(HHModel *self);
 void func_0011F1A0(HHModel *self, int v)
 {
     HHModel *o;
