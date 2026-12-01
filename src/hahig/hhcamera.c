@@ -9,7 +9,8 @@ typedef float sceVu0FVECTOR[4] __attribute__((aligned(16)));
 typedef float sceVu0FMATRIX[4][4] __attribute__((aligned(16)));
 
 typedef struct HHCameraWork {
-    char  pad0[32];
+    sceVu0FVECTOR dir;          /* +0  look direction (object space) */
+    sceVu0FVECTOR up;           /* +16 */
     float scrw, scrh;           /* +32, +36 */
     char  pad0b[48 - 40];
     sceVu0FMATRIX world_view;   /* +48 */
@@ -23,11 +24,14 @@ typedef struct HHCameraWork {
 #endif
     char  pad2[448 - 440];
     float f448, f452;           /* +448 */
-    char  pad3[476 - 456];
+    char  pad3[472 - 456];
+    unsigned short roll;        /* +472  16-bit angle units */
+    short pad3b;
     float fov;                  /* +476 */
     float v480[4];              /* +480 */
     float dist;                 /* +496  scrz */
     float p[8];                 /* +500..+528: ax ay cx cy zmin zmax nearz farz */
+    void *target;               /* +532  look-at target object, or NULL */
 } HHCameraWork;
 #define CAM_AX(w)    ((w)->p[0])
 #define CAM_AY(w)    ((w)->p[1])
@@ -39,7 +43,10 @@ typedef struct HHCameraWork {
 #define CAM_FARZ(w)  ((w)->p[7])
 
 typedef struct HHCamera {
-    char          pad0[228];
+    char          pad0[128];
+    sceVu0FVECTOR pos;          /* +128 */
+    sceVu0FVECTOR quat;         /* +144 */
+    char          pad0b[228 - 160];
     HHCameraWork *work;         /* +228 */
     char          pad1[244 - 232];
     unsigned short objtype;     /* +244 */
@@ -56,6 +63,37 @@ extern float func_001B5010(float x);                                         /* 
 extern float func_001B51E8(float x);                                         /* sinf */
 extern float func_001B4D80(float x);                                         /* atanf */
 extern void  func_00112558(HHCamera *self);
+extern void  func_00133068(sceVu0FMATRIX m, sceVu0FVECTOR q);                 /* quaternion -> matrix */
+extern void  func_001988C8(sceVu0FVECTOR v0, sceVu0FMATRIX m, sceVu0FVECTOR v1); /* sceVu0ApplyMatrix */
+extern float (*func_00111B68(HHCamera *self))[4];   /* tail-calls hh_camera_world_view_matrix_get */
+extern void func_00198B88(sceVu0FMATRIX m0, sceVu0FMATRIX m1);              /* sceVu0CopyMatrix */
+void func_00111EE8(HHCamera *self, void *target, sceVu0FVECTOR up);
+void func_001124E0(HHCamera *self);
+float (*func_00112958(HHCamera *self))[4];
+float (*func_001129C0(HHCamera *self))[4];
+float (*hh_camera_world_view_matrix_get(HHCamera *self))[4];
+float (*hh_camera_world_screen_matrix_get(HHCamera *self))[4];
+float (*hh_camera_world_clip_matrix_get(HHCamera *self))[4];
+void func_00111DC0(sceVu0FMATRIX out, sceVu0FVECTOR pos, sceVu0FVECTOR dir, sceVu0FVECTOR up, int roll);
+
+/* Class callbacks and engine-wide camera API (0x111740..), still assembly. */
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111740);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111878);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_001119B0);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111AD0);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111B08);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111B20);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111B38);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111B50);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111B68);
 
 void func_00111B80(HHCamera *self, float a, float b, float c, float d)
 {
@@ -100,7 +138,7 @@ void func_00111D38(HHCamera *self, float a, float b, float c, float d)
 
 #ifdef NON_MATCHING /* roll sign-extension codegen differs; 2 extra insns */
 /* Look-at matrix with roll (16-bit angle units). */
-void func_00111DC0(sceVu0FMATRIX out, sceVu0FVECTOR pos, sceVu0FVECTOR dir, sceVu0FVECTOR up, short roll)
+void func_00111DC0(sceVu0FMATRIX out, sceVu0FVECTOR pos, sceVu0FVECTOR dir, sceVu0FVECTOR up, int roll)
 {
     sceVu0FMATRIX m;
     sceVu0FVECTOR v;
@@ -115,7 +153,7 @@ void func_00111DC0(sceVu0FMATRIX out, sceVu0FVECTOR pos, sceVu0FVECTOR dir, sceV
     func_00198B48(m, m, pos);
     func_00198A10(out, m);
     func_00198BF0(r);
-    a = roll * 3.1415925f / 32768.0f;
+    a = (short)roll * 3.1415925f / 32768.0f;
     r[0][0] = r[1][1] = func_001B5010(a);
     s = func_001B51E8(a);
     r[0][1] = s;
@@ -130,7 +168,22 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhcamera", D_001FEA98);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111EE8);
 
+#ifdef NON_MATCHING /* equivalent; original recomputes stack addresses instead of keeping them in s-regs */
+/* Rebuild the world->view matrix from the object's position/rotation and the camera vectors. */
+void func_001124E0(HHCamera *self)
+{
+    HHCameraWork *w = self->work;
+    sceVu0FMATRIX m;
+    sceVu0FVECTOR dir, up;
+
+    func_00133068(m, self->quat);
+    func_001988C8(dir, m, w->dir);
+    func_001988C8(up, m, w->up);
+    func_00111DC0(func_00111B68(self), self->pos, dir, up, w->roll);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_001124E0);
+#endif
 
 #ifdef NON_MATCHING /* equivalent; scrw/scrh load order differs (2 insns) */
 /* Recompute the camera's projection matrices from its parameters. Same arithmetic as Sony's
@@ -237,11 +290,40 @@ float (*func_001129C0(HHCamera *self))[4]
     return self->work->view_clip;
 }
 
+#ifdef NON_MATCHING /* 2 insns differ */
+/* Per-frame update: view matrix (free or target-tracking), then world->screen / world->clip. */
+void func_00112A28(HHCamera *self)
+{
+    sceVu0FVECTOR up;
+    sceVu0FMATRIX view, view_clip;
+    void *target = self->work->target;
+
+    if (target == 0) {
+        func_001124E0(self);
+    } else {
+        up[0] = 0.0f;
+        up[1] = 1.0f;
+        up[2] = 0.0f;
+        up[3] = 0.0f;
+        func_00111EE8(self, target, up);
+    }
+    func_00198B88(view, hh_camera_world_view_matrix_get(self));
+    func_00198B88(view_clip, func_001129C0(self));
+    func_001988F8(hh_camera_world_screen_matrix_get(self), func_00112958(self),
+                  hh_camera_world_view_matrix_get(self));
+    func_001988F8(hh_camera_world_clip_matrix_get(self), func_001129C0(self),
+                  hh_camera_world_view_matrix_get(self));
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112A28);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112B20);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112CA8);
+float func_00112CA8(HHCamera *self)
+{
+    return self->work->fov;
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112CB8);
 

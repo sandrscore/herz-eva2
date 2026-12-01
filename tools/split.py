@@ -106,7 +106,11 @@ for l in open(f"{ROOT}/config/manual_tus.txt"):
     parts = l.split("#")[0].split()
     if parts:
         name, rs, ts = parts[0], int(parts[1], 16), int(parts[2], 16)
-        ro.append((rs, name + ".c"))
+        existing = [i for i, (a, n) in enumerate(ro) if a == rs]
+        if existing:                       # known TU: only override its text start
+            ro[existing[0]] = (rs, name + ".c")
+        else:
+            ro.append((rs, name + ".c"))
         manual[name + ".c"] = ts
 ro.append((SDK_RO, "sdk"))
 ro.sort()

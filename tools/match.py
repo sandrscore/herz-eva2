@@ -79,7 +79,7 @@ def compile_c(src, cc, flags, obj):
     if os.path.abspath(src).startswith(os.path.join(ROOT, "src") + os.sep):
         # same pipeline as the real build (Shift-JIS escapes, __FILE__ paths, INCLUDE_ASM)
         rel = os.path.relpath(os.path.abspath(src), ROOT)
-        r = subprocess.run([os.path.join(ROOT, "tools/cc.sh"), cc, flags, rel,
+        r = subprocess.run([os.path.join(ROOT, "tools/cc.sh"), cc, flags + " -DNON_MATCHING", rel,
                             os.path.relpath(obj, ROOT)], cwd=ROOT, capture_output=True, text=True)
         if r.returncode != 0:
             sys.stderr.write(r.stdout + r.stderr)
@@ -140,7 +140,8 @@ def match(src, func, cc, flags, verbose):
                     secname = elf.get_section(s["st_shndx"]).name
                     return (text_base, ".text") if secname == ".text" else (None, secname)
                 if s["st_shndx"] != "SHN_UNDEF" and elf.get_section(s["st_shndx"]).name == ".text":
-                    return text_base + s["st_value"], s.name
+                    known = sym_addr(s.name, table)   # prefer the real address over object layout
+                    return (known if known is not None else text_base + s["st_value"]), s.name
                 return sym_addr(s.name, table), s.name
 
             for i, (ro, rt, s) in enumerate(relocs):

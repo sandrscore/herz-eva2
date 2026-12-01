@@ -6,7 +6,7 @@
  * still emits their string literals at the point of definition, so every TU's .rodata
  * starts with this block (152 copies in the ELF). The bodies below are placeholders that
  * reproduce those literals in order; the real helpers are not reconstructed yet. */
-#include "include_asm.h"
+#include "eva2_asm.h"
 #include "hh_assert.h"
 
 extern int printf(const char *fmt, ...);

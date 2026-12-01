@@ -19,4 +19,9 @@ esac
 export COMPILER_PATH=$D/ee/bin
 mkdir -p "$(dirname "$out")"
 cd "$R/build/esc/src"
-"$D/bin/ee-gcc" -c $flags -I"$R/build/esc/include" -I"$R/build/esc/src" -Wa,-I"$R/build/esc" "$name" -o "$R/$out"
+# compile to assembly, restore gcc's believed section after inline-asm blocks, then assemble
+s1="$R/$out.raw.s"; s2="$R/$out.fix.s"
+"$D/bin/ee-gcc" -S $flags -I"$R/build/esc/include" -I"$R/build/esc/src" "$name" -o "$s1"
+"$R/.venv/bin/python" "$R/tools/fix_sections.py" "$s1" "$s2"
+"$D/bin/ee-gcc" -c $flags -Wa,-I"$R/build/esc" -x assembler "$s2" -o "$R/$out"
+rm -f "$s1" "$s2"

@@ -1,5 +1,5 @@
 /* Sony HiG library (built with ee-gcc 2.9-991111-01); does not use the game common header. */
-#include "include_asm.h"
+#include "eva2_asm.h"
 
 typedef unsigned int u32;
 
