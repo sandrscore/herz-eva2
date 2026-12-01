@@ -8,12 +8,12 @@ Setup run (0x000..0x00c): BAL L0e5 builds per-bone matrices from the stream, loa
 vf13..16, E-bit at 0x00c. Per-batch entries 0x00e / 0x0d9 / 0x0e3 (the latter two are `B L00e`).
 
 Batch head L00e..0x04e = the default head shifted by 5-6 pairs, scratch register vf01 instead of vf31,
-and vf01 = (1,1,1,1) (MAXw). Then vf24 = mem[27] position scale/bias, vf31 = mem[26] rim axis,
+and vf01 = (1,1,1,1) (MAXw). Then vf24 = mem[27] position scale/bias, vf31 = mem[26] (rim axis, inferred),
 vf18 = (fog scale, fog start, mem[top+2].z rim scale, mem[top+6].w alpha scale), vi08 = bone base.
 
 Per vertex (streams: vi03 positions, w = bone A index; vi04 normals ITOF15×258, w = bone B index;
 vi06 ST + weights ITOF12, w flag = two bones; vi05 colours):
-- bone A at vi08+idx: normal by rows 32..34, position by rows 0..3 (bones carry the full screen
+- bone A at vi08+idx: normal by rows 32..34, position by rows 0..3 (inferred: bones carry the full screen
   transform), both scaled by weight vf17.z; if the flag is set, bone B likewise ×vf17.w and summed.
 - rim = (max(0, dot(vf31, n)))^16 × vf18.z; light colour = K · max(L·n + (0,0,0,1), 0) like 0x1ce6e0;
   fog f = clamp((z − start) × scale, 0, 1); F = (1 − min(1, min(1, rim)·f + (1 − f))) × 255.
