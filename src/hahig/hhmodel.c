@@ -1,36 +1,72 @@
 #define EVA2_NO_HHMODEL /* header block is the warning only */
 #include "common.h"
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011A0C0);
+extern int D_001D7FD4;
+int func_0011A0C0(void)
+{
+    return D_001D7FD4;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011A0D0);
+void func_0011A0D0(int v)
+{
+    D_001D7FD4 = v;
+}
 
 /* Model draw state used by the VU1 program selector (fields from use). */
 typedef struct HHLightSet { char pad0[332]; float w332, w336; } HHLightSet;
 typedef struct HHMesh {
     char pad0[5];
-    unsigned char n5, n6;        /* +5, +6: entry counts of two 4-byte tables at +40 */
+    unsigned char n5, n6;        /* +5 texture count, +6: entry counts of two 4-byte tables at +40 */
     unsigned char local;         /* +7 */
-    char pad8[2];
+    unsigned short nver;         /* +8 vertex count */
     unsigned short flags;        /* +10: 0x2, 0x4, 0x80 select program variants */
     signed char kind;            /* +12: < 5 selects another variant */
-    char pad13[40 - 13];
-    int tbl[1];                  /* +40: n6 + n5 4-byte entries, then an extension record */
+    char pad13[16 - 13];
+    float ofs[3];                /* +16 vertex offset (copied as a vector with scale) */
+    float scale;                 /* +28 vertex scale */
+    char pad32[40 - 32];
+    int tbl[1];                  /* +40: n6 entries, then n5 textures, then an extension record */
 } HHMesh;
 typedef struct HHModelWork {
     char pad0[256];
     HHMesh *mesh;                /* +256 */
-    char pad1[280 - 260];
-    int i280, i284, i288;        /* +280 */
-    char pad2[400 - 292];
+    void *ver, *nor, *uv, *col;  /* +260..+272 vertex/normal/UV/colour data */
+    int pad276;
+    void *light[4];              /* +280 per-slot light objects (the selector checks three) */
+    float lightw[20];            /* +296 per-slot weights */
+    int lightx[5];               /* +376 per-slot parameter */
+    int i396;                    /* +396 bit 0: fixed draw priority */
     int i400;                    /* +400 */
-    char pad3[412 - 404];
+    float f404;                  /* +404 */
+    int i408;                    /* +408 */
     int i412;                    /* +412 */
     int pad416;
     HHLightSet **lights;         /* +420 */
     float f424;                  /* +424 */
+    unsigned short zflags;       /* +428 bit 0 z-write, bits 0-1 z-test */
 } HHModelWork;
-typedef struct HHModel { char pad0[228]; HHModelWork *work; } HHModel;
+typedef struct HHModel {
+    char pad0[196];
+    struct HHModel *next;        /* +196 ring of grouped objects */
+    char pad1[228 - 200];
+    HHModelWork *work;           /* +228 */
+    char pad2[244 - 232];
+    unsigned short objtype;      /* +244 'MO' */
+    unsigned char drawprio;      /* +246 */
+    char pad3[260 - 247];
+    int flags;                   /* +260 0x800: grouped (setters apply to the whole ring) */
+} HHModel;
+#define HHMO_OBJTYPE 0x4F4D /* 'MO' */
+#define HHMO_GROUPED(o) (((o)->flags >> 11) & 1)
+
+/* hhObjectTypeGet( self ) == HHMO_OBJTYPE. The expression, message and file strings are first emitted
+ * by hh_model_mesh_block_packet_create (still asm), so C refers to them by address until it is C. */
+#include "hh_assert.h"
+extern const char D_001FFFD8[], D_00200030[], D_002000B0[];
+#define HHMO_ASSERT_TYPE(self)                                                                    \
+    ((self)->objtype == HHMO_OBJTYPE ? 0                                                         \
+     : (D_00215848 = D_001FFFD8, D_00215844 = __FUNCTION__, D_0021583C = D_002000B0,             \
+        D_00215840 = __LINE__, func_00134B58(D_00200030)))
 
 /* VU1 microprogram DMA chains in .vutext. D_001C5BC0 is the default static-model program,
  * the hottest VU1 code in heavy scenes. */
@@ -62,7 +98,7 @@ char *func_0011A0E0(HHModel *self)
             return m->kind < 5 ? D_001CC640 : D_001CD710;
         }
         if (!(m->flags & 4)) {
-            if ((ext[7] & 2) || (!w->i280 && !w->i284 && !w->i288)) {
+            if ((ext[7] & 2) || (!w->light[0] && !w->light[1] && !w->light[2])) {
                 l = *w->lights;
                 if (l->w332 != 0.0f || l->w336 != 0.0f)
                     return (m->flags & 0x80) ? D_001D1BD0 : D_001C6FB0;
@@ -99,7 +135,21 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011A968);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011AA90);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011ABF8);
+void func_0011A968(); void func_0011A660(); void func_0011A800(); void func_0011A4A8();
+
+/* Callback lookup for model messages. */
+void *func_0011ABF8(int msg)
+{
+    if (msg == 0x30)
+        return func_0011A968;
+    if (msg == 0x3F)
+        return func_0011A660;
+    if (msg == 0x47)
+        return func_0011A800;
+    if (msg == 0x4A)
+        return func_0011A4A8;
+    return 0;
+}
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_001FFFD8);
 
@@ -141,7 +191,17 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", HahiGModelDraw);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011DDA0);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011DF08);
+HHModel *func_0011DDA0();
+extern void hhObjectDrawPrioSet(void *obj, int prio);
+
+HHModel *func_0011DF08(void)
+{
+    HHModel *m = func_0011DDA0();
+
+    hhObjectDrawPrioSet(m, 0x7E);
+    m->work->i396 |= 1;
+    return m;
+}
 
 void func_0011DF50(void) {
 }
@@ -154,17 +214,89 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_002001F0);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011E038);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011E0F0);
+extern void *D_002A92C0, *D_002A92C4, *D_002A92C8;
+extern void hhMeshExit(void);
+extern void hhObjectDestroy(void *obj);
+extern void func_00119CB8(void *pool);
 
+void func_0011E0F0(void)
+{
+    hhMeshExit();
+    hhObjectDestroy(D_002A92C8);
+    hhObjectDestroy(D_002A92C4);
+    func_00119CB8(D_002A92C0);
+}
+
+#ifdef NON_MATCHING /* equivalent; register choice and store order differ in the slot write */
+/* Assign a light to slot i (whole ring for grouped models). */
+void func_0011E130(HHModel *self, int i, void *light)
+{
+    HHModel *o;
+
+    if (HHMO_GROUPED(self)) {
+        o = self;
+        do {
+            if (o->objtype == HHMO_OBJTYPE) {
+                o->work->light[i] = light;
+                o->work->lightx[i] = 0;
+            }
+            o = o->next;
+        } while (o != self);
+    } else if (self->objtype == HHMO_OBJTYPE) {
+        self->work->light[i] = light;
+        self->work->lightx[i] = 0;
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011E130);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelBoxCreate);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelAlphaSet);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011E710);
+#ifdef NON_MATCHING /* equivalent; register choice and store order differ in the slot write */
+void func_0011E710(HHModel *self, int i, void *light, int x)
+{
+    HHModel *o;
 
+    if (HHMO_GROUPED(self)) {
+        o = self;
+        do {
+            if (o->objtype == HHMO_OBJTYPE) {
+                o->work->light[i] = light ? light : D_002A92C4;
+                o->work->lightx[i] = x;
+            }
+            o = o->next;
+        } while (o != self);
+    } else if (self->objtype == HHMO_OBJTYPE) {
+        self->work->light[i] = light ? light : D_002A92C4;
+        self->work->lightx[i] = x;
+    }
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011E710);
+#endif
+
+#ifdef NON_MATCHING /* equivalent; register choice and store order differ in the slot write */
+void func_0011E7C0(HHModel *self, int i, float wgt)
+{
+    HHModel *o;
+
+    if (HHMO_GROUPED(self)) {
+        o = self;
+        do {
+            if (o->objtype == HHMO_OBJTYPE)
+                o->work->lightw[i] = wgt;
+            o = o->next;
+        } while (o != self);
+    } else if (self->objtype == HHMO_OBJTYPE) {
+        self->work->lightw[i] = wgt;
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011E7C0);
+#endif
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_00200248);
 
@@ -172,57 +304,200 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelMaterialTextureChange);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelAlphaDoubleDisable);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelVerDataGet);
+void * hhModelVerDataGet(HHModel *self)
+{
+#line 4109
+    HHMO_ASSERT_TYPE(self);
+    return self->work->ver;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelNorDataGet);
+void * hhModelNorDataGet(HHModel *self)
+{
+#line 4128
+    HHMO_ASSERT_TYPE(self);
+    return self->work->nor;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelUVDataGet);
+void * hhModelUVDataGet(HHModel *self)
+{
+#line 4146
+    HHMO_ASSERT_TYPE(self);
+    return self->work->uv;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelColDataGet);
+void * hhModelColDataGet(HHModel *self)
+{
+#line 4164
+    HHMO_ASSERT_TYPE(self);
+    return self->work->col;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelVerCountGet);
+unsigned short hhModelVerCountGet(HHModel *self)
+{
+#line 4181
+    HHMO_ASSERT_TYPE(self);
+    return self->work->mesh->nver;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelVerOffsetGet);
+extern void func_00198B78(float *v0, float *v1); /* sceVu0CopyVector */
+void hhModelVerOffsetGet(HHModel *self, float *v)
+{
+#line 4201
+    HHMO_ASSERT_TYPE(self);
+    func_00198B78(v, self->work->mesh->ofs);
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelVerScaleGet);
+float hhModelVerScaleGet(HHModel *self)
+{
+#line 4221
+    HHMO_ASSERT_TYPE(self);
+    return self->work->mesh->scale;
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelUVOffsetSet);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelTextureCountGet);
+unsigned char hhModelTextureCountGet(HHModel *self)
+{
+#line 4277
+    HHMO_ASSERT_TYPE(self);
+    return self->work->mesh->n5;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelTextureGet);
+int hhModelTextureGet(HHModel *self, int i)
+{
+    HHMesh *m;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelTextureListGet);
+#line 4299
+    HHMO_ASSERT_TYPE(self);
+    m = self->work->mesh;
+    {
+        int *t = m->tbl + m->n6;
+        return t[i];
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011F0A8);
+int *hhModelTextureListGet(HHModel *self)
+{
+    HHMesh *m;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011F128);
+#line 4315
+    HHMO_ASSERT_TYPE(self);
+    m = self->work->mesh;
+    return m->tbl + m->n6;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011F1A0);
+extern int D_001D7FE0;
+extern int func_00130A98(int tex, int arg);
+void func_0011F0A8(HHMesh *m)
+{
+    int i;
+    int *t = m->tbl + m->n6;
+
+    for (i = 0; i < m->n5; i++)
+        t[i] = func_00130A98(t[i], D_001D7FE0);
+}
+
+extern void func_00130728(int tex);
+void func_0011F128(HHMesh *m)
+{
+    int i;
+    int *t = m->tbl + m->n6;
+
+    for (i = 0; i < m->n5; i++)
+        func_00130728(t[i]);
+}
+
+void hh_model_mesh_packet_create(HHModel *self);
+void func_0011F1A0(HHModel *self, int v)
+{
+    HHModel *o;
+
+    if (self->objtype == HHMO_OBJTYPE) {
+        HHModelWork *w = self->work;
+        if (w->i412 != v) {
+            w->i412 = v;
+            if (w->mesh)
+                hh_model_mesh_packet_create(self);
+        }
+    }
+    if (HHMO_GROUPED(self)) {
+        for (o = self->next; o != self; o = o->next)
+            if (o->objtype == HHMO_OBJTYPE)
+                func_0011F1A0(o, v);
+    }
+}
 
 void func_0011F258(void) {
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011F260);
+float func_0011F260(void)
+{
+    return 1.0f;
+}
 
 void func_0011F270(void) {
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011F278);
+void *func_0011F278(HHModel *self, int i)
+{
+    return self->work->light[i];
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011F290);
+void func_0011F290(HHModel *self, float f)
+{
+    self->work->f424 = f;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011F2A0);
+void func_0011F2A0(HHModel *self, int v)
+{
+    HHModelWork *w = self->work;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011F308);
+    w->i400 = v;
+    if (v) {
+        if (self->drawprio != 0x7E)
+            return hhObjectDrawPrioSet(self, 0x7E);
+    } else if (w->i396 == 0 && self->drawprio != 0x80)
+        return hhObjectDrawPrioSet(self, 0x80);
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011F318);
+void func_0011F308(HHModel *self, float f)
+{
+    self->work->f404 = f;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011F328);
+void func_0011F318(HHModel *self, int v)
+{
+    self->work->i408 = v;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelZWriteEnableSet);
+unsigned short func_0011F328(HHModel *self)
+{
+    HHMesh *m = self->work->mesh;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelZTestEnableSet);
+    if (m)
+        return m->flags;
+    return 0;
+}
+
+void hhModelZWriteEnableSet(HHModel *self, int on)
+{
+#line 4669
+    HHMO_ASSERT_TYPE(self);
+    if (on)
+        self->work->zflags |= 1;
+    else
+        self->work->zflags &= ~1;
+}
+
+void hhModelZTestEnableSet(HHModel *self, int on)
+{
+#line 4685
+    HHMO_ASSERT_TYPE(self);
+    if (on)
+        self->work->zflags |= 3;
+    else
+        self->work->zflags &= ~3;
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelLightAssign);
 
@@ -237,4 +512,10 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelMaterialAssign);
 void func_0011F818(void) {
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011F820);
+extern void *D_002BFBC0[64];
+extern int D_002BFCC0;
+void func_0011F820(void *p)
+{
+    if (D_002BFCC0 < 64)
+        D_002BFBC0[D_002BFCC0++] = p;
+}
