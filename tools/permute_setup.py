@@ -51,9 +51,11 @@ def main():
     cc = f"{ROOT}/tools/compilers/{a.cc}"
     env = dict(os.environ, COMPILER_PATH=f"{cc}/ee/bin")
     name = f"../{src_rel}" if src_rel.startswith("hahig/") else src_rel
-    pre = subprocess.run([f"{cc}/bin/ee-gcc", "-E", "-P", "-DPERMUTER", f"-I{ROOT}/build/esc/include",
-                          f"-I{ROOT}/build/esc/src", name], check=True, capture_output=True, text=True,
+    pre = subprocess.run([f"{cc}/bin/ee-gcc", "-E", "-P", "-DPERMUTER", "-DNON_MATCHING", f"-I{ROOT}/build/esc/include",
+                          f"-I{ROOT}/build/esc/src", name], check=True, capture_output=True,
                          cwd=f"{ROOT}/build/esc/src", env=env).stdout
+    # raw Shift-JIS bytes -> octal escapes (the permuter only compares code, and parses UTF-8)
+    pre = "".join(ch if ord(ch) < 0x80 else "\\%03o" % ord(ch) for ch in pre.decode("latin-1"))
     pre = re.sub(r"\bFUN_([0-9a-fA-F]{8})\b", lambda m: "func_" + m.group(1).upper(), pre)
     if a.name_in_src:
         pre = re.sub(rf"\b{re.escape(a.name_in_src)}\b", a.func, pre)

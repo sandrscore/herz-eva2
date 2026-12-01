@@ -143,8 +143,8 @@ def match(src, func, cc, flags, verbose):
                 if s.name == "" and s["st_info"]["type"] == "STT_SECTION":
                     secname = elf.get_section(s["st_shndx"]).name
                     if secname == ".text" and word is not None:
-                        # section-relative call: map the target offset to its function's real address
-                        tgt = (word & 0x3FFFFFF) << 2
+                        # section-relative reference: map the target offset to its function's real address
+                        tgt = (word & 0x3FFFFFF) << 2 if word >= 0 else -word
                         name = text_syms.get(tgt)
                         known = sym_addr(name, table) if name else None
                         if known is not None:
@@ -172,11 +172,15 @@ def match(src, func, cc, flags, verbose):
                     if lo is not None:
                         lo_imm = struct.unpack_from("<I", data, lo[0])[0] & 0xFFFF
                         lo_imm = lo_imm - 0x10000 if lo_imm & 0x8000 else lo_imm
+                    if label == ".text":   # pointer to a function in this object
+                        S, label = resolve(s, -(((w & 0xFFFF) << 16) + lo_imm))
                     if S is None:
                         mask[k] = 0xFFFF0000; notes[k] = f"fuzzy %hi({label})"; continue
                     v = S + ((w & 0xFFFF) << 16) + lo_imm
                     mine[k] = (w & 0xFFFF0000) | (((v + 0x8000) >> 16) & 0xFFFF)
                 elif rt == R_MIPS_LO16:
+                    if label == ".text":
+                        S, label = resolve(s, -((w & 0xFFFF) - 0x10000 if w & 0x8000 else (w & 0xFFFF)))
                     if S is None:
                         mask[k] = 0xFFFF0000; notes[k] = f"fuzzy %lo({label})"; continue
                     v = S + ((w & 0xFFFF) - 0x10000 if w & 0x8000 else (w & 0xFFFF))

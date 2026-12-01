@@ -6,3 +6,5 @@ D_00202B78 = 0x00202B78; /* "未実装"              hhscene.c */
 D_001FEA50 = 0x001FEA50; /* "../hahig/hhcamera.c"            hhcamera.c */
 D_001FEA68 = 0x001FEA68; /* "self != NULL"                   hhcamera.c */
 D_001FEA78 = 0x001FEA78; /* "self->objtype == HHCA_OBJTYPE"  hhcamera.c */
+D_001FECD0 = 0x001FECD0; /* "ヌルオブジェクトが渡されました。"           hhcamera.c */
+D_001FECF8 = 0x001FECF8; /* "カメラ以外のオブジェクトが渡されました。"   hhcamera.c */

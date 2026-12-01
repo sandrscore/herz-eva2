@@ -4,6 +4,10 @@
 
 #define NULL ((void *)0)
 #define HHCA_OBJTYPE 0x4143 /* 'CA' */
+#define HH_PI 3.14159265f
+/* 16-bit engine angle -> signed range; written out like this in the original (codegen proves it) */
+#define HH_ANGLE_NORM(a) ((((a) + 0x8000) & 0xffff) - 0x8000)
+#define HH_ANGLE_TO_RAD(a) (HH_ANGLE_NORM(a) * HH_PI / 32768.0f)
 
 typedef float sceVu0FVECTOR[4] __attribute__((aligned(16)));
 typedef float sceVu0FMATRIX[4][4] __attribute__((aligned(16)));
@@ -24,7 +28,8 @@ typedef struct HHCameraWork {
 #endif
     char  pad2[448 - 440];
     float f448, f452;           /* +448 */
-    char  pad3[472 - 456];
+    char  pad3[464 - 456];
+    short vp_x, vp_y, vp_w, vp_h; /* +464 viewport */
     unsigned short roll;        /* +472  16-bit angle units */
     short pad3b;
     float fov;                  /* +476 */
@@ -62,6 +67,7 @@ extern void  func_001988F8(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2)
 extern float func_001B5010(float x);                                         /* cosf */
 extern float func_001B51E8(float x);                                         /* sinf */
 extern float func_001B4D80(float x);                                         /* atanf */
+extern float func_001B52D0(float x);                                         /* tanf */
 extern void  func_00112558(HHCamera *self);
 extern void  func_00133068(sceVu0FMATRIX m, sceVu0FVECTOR q);                 /* quaternion -> matrix */
 extern void  func_001988C8(sceVu0FVECTOR v0, sceVu0FMATRIX m, sceVu0FVECTOR v1); /* sceVu0ApplyMatrix */
@@ -153,7 +159,7 @@ void func_00111DC0(sceVu0FMATRIX out, sceVu0FVECTOR pos, sceVu0FVECTOR dir, sceV
     func_00198B48(m, m, pos);
     func_00198A10(out, m);
     func_00198BF0(r);
-    a = (short)roll * 3.1415925f / 32768.0f;
+    a = HH_ANGLE_TO_RAD(roll);
     r[0][0] = r[1][1] = func_001B5010(a);
     s = func_001B51E8(a);
     r[0][1] = s;
@@ -321,12 +327,31 @@ float func_00112CA8(HHCamera *self)
     return self->work->fov;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112CB8);
+/* Set the field of view (16-bit angle units); derives the screen distance from it. */
+void func_00112CB8(HHCamera *self, int angle)
+{
+    HHCameraWork *w;
+#line 833
+    ASSERT(self != NULL);
+#line 835
+    ASSERT(self->objtype == HHCA_OBJTYPE);
+    w = self->work;
+    w->fov = HH_ANGLE_TO_RAD(angle);
+    w->dist = 512.0f / func_001B52D0(w->fov * 0.5f) * 0.5f;
+    func_00112558(self);
+}
 
 void func_00112D98(void) {
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112DA0);
+void func_00112DA0(HHCamera *self, void *target)
+{
+#line 863
+    ASSERT(self != NULL);
+#line 865
+    ASSERT(self->objtype == HHCA_OBJTYPE);
+    self->work->target = target;
+}
 
 void func_00112E18(void) {
 }
@@ -337,27 +362,94 @@ void func_00112E20(void) {
 void func_00112E28(void) {
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112E30);
+extern void  func_00120FF8(int type, void *create, void *destroy);  /* register object class */
+extern void *func_00119868(int a, int size);                        /* create work pool */
+extern void  func_00119C70(void *pool, const char *name);
+extern void  func_00119CB8(void *pool);
+extern void  func_001119B0();   /* class callbacks, still assembly */
+extern void  func_00111AD0();
+extern void *D_002A88C0;        /* camera work pool */
+/* TODO: becomes the literal "Camera" once func_00111EE8 (which emits it first) is C. */
+extern char  D_001FEA98[];
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112E80);
+void func_00112E30(void)
+{
+    func_00120FF8(HHCA_OBJTYPE, func_001119B0, func_00111AD0);
+    D_002A88C0 = func_00119868(0, sizeof(HHCameraWork));
+    func_00119C70(D_002A88C0, D_001FEA98);
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112EA0);
+void func_00112E80(void)
+{
+    func_00119CB8(D_002A88C0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112F48);
+void func_00112EA0(HHCamera *self, int x, int w, int y, int h)
+{
+    HHCameraWork *wk;
+#line 941
+    ASSERT(self != NULL);
+#line 943
+    ASSERT(self->objtype == HHCA_OBJTYPE);
+    wk = self->work;
+    wk->vp_x = x;
+    wk->vp_y = y;
+    wk->vp_w = w;
+    wk->vp_h = h;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112FF8);
+/* Set the screen distance; derives the field of view from it. */
+void func_00112F48(HHCamera *self, float dist)
+{
+    HHCameraWork *w;
+#line 962
+    ASSERT(self != NULL);
+#line 964
+    ASSERT(self->objtype == HHCA_OBJTYPE);
+    w = self->work;
+    w->dist = dist;
+    w->fov = func_001B4D80(512.0f / dist * 0.5f) * 2.0f;
+    func_00112558(self);
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", hhCameraRollSet);
+float func_00112FF8(HHCamera *self)
+{
+#line 982
+    ASSERT(self != NULL);
+#line 984
+    ASSERT(self->objtype == HHCA_OBJTYPE);
+    return self->work->dist;
+}
 
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhcamera", D_001FECD0);
+void hhCameraRollSet(HHCamera *self, int roll)
+{
+#line 1000
+    HH_ASSERTMSG(self != NULL, ("ヌルオブジェクトが渡されました。"));
+#line 1002
+    HH_ASSERTMSG(self->objtype == HHCA_OBJTYPE, ("カメラ以外のオブジェクトが渡されました。"));
+    self->work->roll = roll;
+}
 
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhcamera", D_001FECF8);
-
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", hhCameraRollGet);
+unsigned short hhCameraRollGet(HHCamera *self)
+{
+#line 1018
+    HH_ASSERTMSG(self != NULL, ("ヌルオブジェクトが渡されました。"));
+#line 1020
+    HH_ASSERTMSG(self->objtype == HHCA_OBJTYPE, ("カメラ以外のオブジェクトが渡されました。"));
+    return self->work->roll;
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00113200);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00113448);
+extern void (*D_002A8FD4)(void);
+extern void *D_002A8FCC;
+extern void hhTextCls(void *text);              /* 0x132798 */
+
+void func_00113448(void)
+{
+    D_002A8FD4();
+    hhTextCls(D_002A8FCC);
+}
 
 void func_00113478(void) {
 }
