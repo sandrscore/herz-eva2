@@ -15,20 +15,16 @@ typedef float sceVu0FMATRIX[4][4] __attribute__((aligned(16)));
 typedef struct HHCameraWork {
     sceVu0FVECTOR dir;          /* +0  look direction (object space) */
     sceVu0FVECTOR up;           /* +16 */
-    float scrw, scrh;           /* +32, +36 */
-    char  pad0b[48 - 40];
+    float scrw, scrh;           /* +32, +36 (default 1000) */
+    float clip_near, clip_far;  /* +40, +44 (default 0.001, 65535) */
     sceVu0FMATRIX world_view;   /* +48 */
     sceVu0FMATRIX view_screen;  /* +112 */
     sceVu0FMATRIX view_clip;    /* +176 */
     sceVu0FMATRIX world_screen; /* +240 */
     sceVu0FMATRIX world_clip;   /* +304 */
     sceVu0FMATRIX clip_screen;  /* +368 */
-    float f432, f436;           /* +432 */
-#if 0
-#endif
-    char  pad2[448 - 440];
-    float f448, f452;           /* +448 */
-    char  pad3[464 - 456];
+    float f432, f436, f440, f444; /* +432 */
+    float f448, f452, f456, f460; /* +448 */
     short vp_x, vp_y, vp_w, vp_h; /* +464 viewport */
     unsigned short roll;        /* +472  16-bit angle units */
     short pad3b;
@@ -51,11 +47,15 @@ typedef struct HHCamera {
     char          pad0[128];
     sceVu0FVECTOR pos;          /* +128 */
     sceVu0FVECTOR quat;         /* +144 */
-    char          pad0b[228 - 160];
+    char          pad0b[212 - 160];
+    void        (*free_func)(); /* +212 */
+    char          pad0c[228 - 216];
     HHCameraWork *work;         /* +228 */
     char          pad1[244 - 232];
     unsigned short objtype;     /* +244 */
 } HHCamera;
+
+typedef struct HHScene { HHCamera *camera; } HHScene;
 
 /* Sony libvu0 / libm (names inferred from use) */
 extern void  func_00198BF0(sceVu0FMATRIX m);                                  /* sceVu0UnitMatrix */
@@ -85,16 +85,29 @@ void func_00111DC0(sceVu0FMATRIX out, sceVu0FVECTOR pos, sceVu0FVECTOR dir, sceV
 float (*hh_camera_world_screen_matrix_get(HHCamera *self))[4];
 float (*hh_camera_world_clip_matrix_get(HHCamera *self))[4];
 float (*hh_camera_world_view_matrix_get(HHCamera *self))[4];
+extern void *D_002A88C0;        /* camera work pool */
+extern void  hhMemPoolFree(void *pool, void *work);
+extern HHScene *func_00139138(void);
+extern void  func_00139158(HHScene *scene, int camera);
+
+/* Destroy callback: detach from the scene if current, then free the work struct. */
+void func_001116E0(HHCamera *self, void *work)
+{
+    if (func_00139138()->camera == self)
+        func_00139158(func_00139138(), 0);
+    hhMemPoolFree(D_002A88C0, work);
+}
+
 /* Class callbacks and engine-wide camera API (0x111740..). */
 INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111740);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111878);
 
 extern void *func_001214A8(HHCamera *self, int handle);   /* object lookup by handle */
-extern void *func_00139138(void);
-extern void  func_00139158(void *scene, int ret);
+extern HHScene *func_00139138(void);                        /* current scene */
+extern void  func_00139158(HHScene *scene, int camera);
 extern int   D_001D7DA8;
-int  func_00112B20(HHCamera *self);
+HHCamera *func_00112B20(void);
 void func_00112CB8(HHCamera *self, int angle);
 void func_00112EA0(HHCamera *self, int x, int w, int y, int h);
 void func_00112DA0(HHCamera *self, void *target);
@@ -108,7 +121,7 @@ int func_001119B0(HHCamera *self, int msg, short *arg)
 
     switch (msg) {
     case 0x10001:
-        ret = func_00112B20(self);
+        ret = (int)func_00112B20();
         if (D_001D7DA8)
             func_00139158(func_00139138(), ret);
         break;
@@ -389,7 +402,42 @@ void func_00112A28(HHCamera *self)
                   hh_camera_world_view_matrix_get(self));
 }
 
+extern HHCamera *hhObjectCreate(void);
+extern void     *hhMemPoolAlloc(void *pool);
+extern void      func_00122A40(void *obj, int flags);
+void func_00111B08(HHCamera *self);
+
+#ifdef NON_MATCHING /* same instructions; store schedule differs (permuter candidate) */
+/* Constructor (message 0x10001): new camera object with default projection. */
+HHCamera *func_00112B20(void)
+{
+    HHCamera *self = hhObjectCreate();
+    HHCameraWork *w;
+
+    self->work = hhMemPoolAlloc(D_002A88C0);
+    self->objtype = HHCA_OBJTYPE;
+    func_00122A40(self, 0);
+    w = self->work;
+    self->free_func = func_001116E0;
+    w->dir[0] = 0.0f; w->dir[1] = 0.0f; w->dir[2] = 1.0f; w->dir[3] = 1.0f;
+    w->up[0] = 0.0f;  w->up[1] = -1.0f; w->up[2] = 0.0f;  w->up[3] = 1.0f;
+    w->scrw = 1000.0f;
+    w->scrh = 1000.0f;
+    w->clip_near = 0.001f;
+    w->clip_far = 65535.0f;
+    w->target = 0;
+    w->f432 = 0.0f; w->f436 = 0.0f; w->f440 = 0.0f;
+    w->f448 = 0.0f; w->f452 = 0.0f; w->f456 = 0.0f;
+    w->roll = 0;
+    func_00111C28(self, 512.0f, 1.0f, 1.175f, 2048.0f, 2048.0f, 5.0f, 16777000.0f, 0.1f, 65536.0f);
+    func_00111D38(self, 1512.0f, 1448.0f, 0.001f, 65535.0f);
+    func_00111B08(self);
+    func_00112EA0(self, 0, 0x8000, 0, 0x8000);
+    return self;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00112B20);
+#endif
 
 float func_00112CA8(HHCamera *self)
 {

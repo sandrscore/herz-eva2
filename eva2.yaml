@@ -67,7 +67,7 @@ segments:
       - [0x00F818, c, soundse]
       - [0x010780, asm, soundbgm]
       - [0x010D08, asm, soundstr]
-      - [0x011740, c, hahig/hhcamera]
+      - [0x0116E0, c, hahig/hhcamera]
       - [0x013490, asm, hahig/hhdprint]
       - [0x013BD8, asm, hahig/hhfile]
       - [0x015D78, c, hahig/hhfont]

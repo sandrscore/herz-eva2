@@ -168,3 +168,4 @@ hh_camera_world_screen_matrix_get = 0x001127B8
 hh_camera_world_clip_matrix_get = 0x00112820
 hh_camera_clip_screen_matrix_get = 0x00112888
 hh_camera_world_view_matrix_get = 0x001128F0
+func_001116E0 = 0x001116E0
