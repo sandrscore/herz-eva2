@@ -91,3 +91,17 @@ NON_MATCHING: FOV/roll key evaluators 0x111740/0x111878 (one shared body; gcc ke
 register across the `*pkey` store, the original reloads it), debug overlay 0x113200 (same size and
 shape; one block scheduled differently). tools/cc.sh runs the Windows 2.95.x compilers via wine
 (inside the ps2dev distrobox).
+
+### Rodata rules for converting functions (learned on hhmodel)
+- gcc emits a function's `__FUNCTION__` string first, then each string literal at its first use in the
+  TU, in use order; literals are merged TU-wide.
+- A string shared by several functions belongs to its first user (file order). Until that user is C,
+  later C users refer to it by symbol (`extern const char D_xxx[]`). When the first user becomes C,
+  drop its INCLUDE_RODATA, switch the later users to the literal, and add the symbol to
+  config/undefined_syms.txt if a still-asm function references it.
+- Splat may place a shared string's INCLUDE_RODATA after a function that does not emit it; move the
+  INCLUDE_RODATA lines so file order equals .rodata order before converting the next user.
+- Splat shows end-of-TU alignment padding as `.asciz ""` inside the last function's data. Once that
+  function is C, pad explicitly (hhmodel.c ends with `.balign 16` because hhobject's rodata starts
+  16-aligned in the original).
+- An assert macro call spanning two source lines reports the *last* line as __LINE__ (keep it on one).

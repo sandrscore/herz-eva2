@@ -13,11 +13,12 @@ void func_0011A0D0(int v)
 }
 
 /* Model draw state used by the VU1 program selector (fields from use). */
-typedef struct HHMaterial { char pad0[332]; float w332, w336; } HHMaterial;
+typedef struct HHMaterial { char pad0[308]; int tex; char pad312[332 - 312]; float w332, w336; } HHMaterial;
 typedef struct HHMesh {
     char pad0[4];
-    unsigned char n4;            /* +4 material count */
-    unsigned char n5, n6;        /* +5 texture count, +6: entry counts of two 4-byte tables at +40 */
+    unsigned char materialcount; /* +4 (name from an assert string) */
+    unsigned char texturecount;  /* +5 */
+    unsigned char n6;            /* +6 entries before the texture list at +40 */
     unsigned char local;         /* +7 */
     unsigned short nver;         /* +8 vertex count */
     unsigned short flags;        /* +10: 0x2, 0x4, 0x80 select program variants */
@@ -93,9 +94,7 @@ extern const char D_001FFFD8[], D_00200030[], D_002000B0[];
      : (D_00215848 = (expr), D_00215844 = __FUNCTION__, D_0021583C = D_002000B0,                 \
         D_00215840 = __LINE__, func_00134B58(msg)))
 #define HHMO_ASSERT_TYPE(self) HH_ASSERT_S((self)->objtype == HHMO_OBJTYPE, D_001FFFD8, D_00200030)
-/* "ヌルオブジェクトが渡されました" is first used by still-asm hhModelAlphaSet */
-extern const char D_00200248[];
-#define HHMO_ASSERT_SELF(self) HH_ASSERT_S((self) != NULL, "self != NULL", D_00200248)
+#define HHMO_ASSERT_SELF(self) HH_ASSERT_S((self) != NULL, "self != NULL", "ヌルオブジェクトが渡されました")
 #define NULL ((void *)0)
 
 /* VU1 microprogram DMA chains in .vutext. D_001C5BC0 is the default static-model program,
@@ -111,7 +110,7 @@ char *func_0011A0E0(HHModel *self)
     HHModelWork *w = self->work;
     HHMesh *m = w->mesh;
     int *t = m->tbl + m->n6;
-    unsigned char *ext = (unsigned char *)(t + m->n5);
+    unsigned char *ext = (unsigned char *)(t + m->texturecount);
     HHMaterial *l;
 
     if (m->local == 0) {
@@ -288,7 +287,7 @@ void func_0011C2F8(HHModel *self, HHModelWork *work)
     w = work;
     m = w->mesh;
     if (m) {
-        for (i = 0; i < m->n4; i++)
+        for (i = 0; i < m->materialcount; i++)
             func_00133C78(w->mat[i]);
         func_0013C480(w->mesh, func_0011F128);
         w->mesh = 0;
@@ -509,7 +508,33 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011E130);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelBoxCreate);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelAlphaSet);
+extern void func_00134100(HHMaterial *mat, int alpha);       /* material alpha */
+void hhModelAlphaSet(HHModel *self, int i, int alpha)
+{
+    HHModelWork *w;
+    HHMesh *m;
+    int k;
+
+#line 3941
+    HHMO_ASSERT_SELF(self);
+#line 3944
+    HHMO_ASSERT_TYPE(self);
+    w = self->work;
+    m = w->mesh;
+    if (i == -1) {
+        for (k = 0; k < m->materialcount; k++)
+            func_00134100(w->mat[k], alpha);
+    } else
+        func_00134100(w->mat[i], alpha);
+    if (alpha != 0x80) {
+        if (m->flags & 2) {
+            if (self->drawprio == 0x80)
+                hhObjectDrawPrioSet(self, 0x7F);
+        } else if (self->drawprio == 0x80)
+            hhObjectDrawPrioSet(self, 0x7E);
+    } else if (w->i396 == 0 && self->drawprio == 0x7E)
+        hhObjectDrawPrioSet(self, 0x80);
+}
 
 #ifdef NON_MATCHING /* equivalent; register choice and store order differ in the slot write */
 void func_0011E710(HHModel *self, int i, void *light, int x)
@@ -553,8 +578,6 @@ void func_0011E7C0(HHModel *self, int i, float wgt)
 #else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011E7C0);
 #endif
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_00200248);
 
 extern void func_00133F08(HHMaterial *mat, int tex); /* material texture set */
 void hhModelMaterialTextureChange(HHModel *self, int i, int t)
@@ -644,7 +667,7 @@ void hhModelUVOffsetSet(HHModel *self, int i, float u, float v)
     w = self->work;
     m = w->mesh;
     if (i == -1) {
-        for (k = 0; k < m->n4; k++)
+        for (k = 0; k < m->materialcount; k++)
             func_00134140(w->mat[k], u, v);
     } else
         func_00134140(w->mat[i], u, v);
@@ -656,7 +679,7 @@ unsigned char hhModelTextureCountGet(HHModel *self)
 {
 #line 4277
     HHMO_ASSERT_TYPE(self);
-    return self->work->mesh->n5;
+    return self->work->mesh->texturecount;
 }
 
 int hhModelTextureGet(HHModel *self, int i)
@@ -689,7 +712,7 @@ void func_0011F0A8(HHMesh *m)
     int i;
     int *t = m->tbl + m->n6;
 
-    for (i = 0; i < m->n5; i++)
+    for (i = 0; i < m->texturecount; i++)
         t[i] = func_00130A98(t[i], D_001D7FE0);
 }
 
@@ -699,7 +722,7 @@ void func_0011F128(HHMesh *m)
     int i;
     int *t = m->tbl + m->n6;
 
-    for (i = 0; i < m->n5; i++)
+    for (i = 0; i < m->texturecount; i++)
         func_00130728(t[i]);
 }
 
@@ -824,7 +847,44 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_00200428);
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_00200458);
 #endif
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelMaterialAssign);
+/* Give self's materials the textures that source's materials use (matched by texture handle). */
+extern const char D_002003F8[], D_00200428[], D_00200458[];   /* emitted by hhModelLightAssign */
+void hhModelMaterialAssign(HHModel *self, HHModel *source)
+{
+    HHModelWork *ws, *wsrc;
+    HHMesh *mhself, *mhsource;
+    int *tself, *tsrc;
+    int i, j;
+
+#line 4735
+    HH_ASSERT_S(self->objtype == HHMO_OBJTYPE, D_001FFFD8, D_002003F8);
+#line 4737
+    HH_ASSERT_S(source->objtype == HHMO_OBJTYPE, D_00200428, D_00200458);
+    ws = self->work;
+    wsrc = source->work;
+    mhself = ws->mesh;
+    mhsource = wsrc->mesh;
+    if (mhself && mhsource) {
+#line 4750
+        HH_ASSERT_S(mhself->materialcount == mhsource->materialcount, "mhself->materialcount == mhsource->materialcount", "マテリアルの数が一致しません");
+#line 4752
+        HH_ASSERT_S(mhself->texturecount == mhsource->texturecount, "mhself->texturecount == mhsource->texturecount", "テクスチャの数が一致しません");
+        tself = mhself->tbl + mhself->n6;
+        tsrc = mhsource->tbl + mhsource->n6;
+        for (i = 0; i < mhself->materialcount; i++) {
+            if (wsrc->mat[i]->tex == 0)
+                func_00133F08(ws->mat[i], 0);
+            else {
+                for (j = 0; j < mhself->texturecount; j++) {
+                    if (wsrc->mat[i]->tex == tsrc[j]) {
+                        func_00133F08(ws->mat[i], tself[j]);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}
 
 void func_0011F818(void) {
 }
@@ -836,3 +896,7 @@ void func_0011F820(void *p)
     if (D_002BFCC0 < 64)
         D_002BFBC0[D_002BFCC0++] = p;
 }
+
+/* hhobject's .rodata starts 16-byte aligned in the original link (8 zero bytes after this file's last
+ * string); its splat-generated data object is only 8-aligned, so pad here. */
+__asm__(".section .rodata\n.balign 16\n.previous");
