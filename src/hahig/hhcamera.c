@@ -51,11 +51,24 @@ typedef struct HHCamera {
     void        (*free_func)(); /* +212 */
     char          pad0c[228 - 216];
     HHCameraWork *work;         /* +228 */
-    char          pad1[244 - 232];
+    char          pad1[240 - 232];
+    struct HHMotion *motion;    /* +240 */
     unsigned short objtype;     /* +244 */
 } HHCamera;
 
 typedef struct HHScene { HHCamera *camera; } HHScene;
+
+/* Motion playback state (fields from use). Time is 16.16 fixed point; the integer frame is
+ * read through the high half. */
+typedef struct HHKey { short frame; short value; } HHKey;
+typedef struct HHTrack { char pad0[20]; unsigned short end; } HHTrack;
+typedef struct HHMotion {
+    char pad0[136];
+    unsigned short frac;         /* +136  16.16 time: frac + frame */
+    short frame;                 /* +138 */
+    char pad1[144 - 140];
+    HHTrack *track;              /* +144 */
+} HHMotion;
 
 /* Sony libvu0 / libm (names inferred from use) */
 extern void  func_00198BF0(sceVu0FMATRIX m);                                  /* sceVu0UnitMatrix */
@@ -99,7 +112,38 @@ void func_001116E0(HHCamera *self, void *work)
 }
 
 /* Class callbacks and engine-wide camera API (0x111740..). */
+#ifdef NON_MATCHING /* logic equivalent; loop/register shape differs */
+/* FOV track evaluator: bracket the current time with keys, interpolate, set the FOV. */
+void func_00112CB8(HHCamera *self, int angle);
+void func_00111740(HHCamera *self, int arg, HHKey **pkey)
+{
+    HHKey *k = *pkey;
+    HHMotion *m = self->motion;
+    float t;
+
+    if (m->frame < k->frame) {
+        do {
+            k--;
+        } while (m->frame < k->frame);
+        *pkey = k;
+    }
+    if (m->frame >= k[1].frame) {
+        while (k[1].frame != m->track->end) {
+            k++;
+            *pkey = k;
+            if (m->frame < k[1].frame)
+                break;
+        }
+    }
+    if (k[0].frame == k[1].frame)
+        t = k[0].frame;
+    else
+        t = (*(int *)&m->frac * (1.0f / 65536.0f) - k[0].frame) / (k[1].frame - k[0].frame);
+    func_00112CB8(self, k[0].value + t * (k[1].value - k[0].value));
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111740);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111878);
 
