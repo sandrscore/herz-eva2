@@ -105,3 +105,15 @@ shape; one block scheduled differently). tools/cc.sh runs the Windows 2.95.x com
   function is C, pad explicitly (hhmodel.c ends with `.balign 16` because hhobject's rodata starts
   16-aligned in the original).
 - An assert macro call spanning two source lines reports the *last* line as __LINE__ (keep it on one).
+
+### hhmodel.c status (2026-12-01)
+Matching: 45 functions incl. the VU1 program selector, message handler, constructor, class init,
+free callback, depth helper, accessors/setters (getters through hhModel*Get), alpha/material/UV/texture
+setters, GS sprite packet. Mesh header names come from assert strings (materialcount, texturecount).
+NON_MATCHING: light-slot ring setters 0x11e130/0x11e710/0x11e7c0, hhModelLightAssign (loop base),
+mesh load 0x11c098 (original does not tail-call the packet builder; cause unknown).
+Asm: track callbacks 0x11a4a8/0x11a660/0x11a800/0x11a968 (same key-seek shape as hhcamera's FOV/roll
+evaluators; same unexplained m->frame reload), matrix inverse 0x11c440 / 0x11c590 (unrolled),
+hhModelBoxCreate, hh_model_mesh_packet_create (420 insns), hh_model_mesh_block_packet_create (873),
+HahiGModelDraw (1228). The shared assert strings (D_001FFFD8/D_00200030/D_002000B0) are first emitted by
+hh_model_mesh_block_packet_create, so C refers to them by symbol until it is converted.
