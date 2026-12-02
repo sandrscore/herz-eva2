@@ -97,10 +97,29 @@ extern int func_001433A8(const char *fmt, ...);                /* printf */
 extern void func_001214E0(HHObject *self, HHObject *parent);   /* parent set */
 extern void func_00123110(HHObject *self, float *euler);
 extern void func_00123030();
-extern void hhObjectQuatSet(HHObject *self, float *quat);
 extern void hh_object_matrix_calc(HHObject *self);
 void hh_object_update_chain_add(HHObject *self, int prio);
 void hh_object_update_chain_del(HHObject *self);
+typedef struct HHQuat { float x, y, z, w; } HHQuat;
+extern const char D_00200D78[];                                /* "" */
+void hhObjectQuatSet(HHObject *self, HHQuat *quat);
+#define HHOB_ASSERT_E(e, msg)                                                                     \
+    ((e) ? 0 : (D_00215848 = #e, D_00215844 = __FUNCTION__, D_0021583C = D_00200650,              \
+                D_00215840 = __LINE__, func_00134B58 msg))
+/* Ring member whose group link points at `self`, starting the walk at `o`. */
+static inline HHObject *hh_object_group_prev(HHObject *o, HHObject *self)
+{
+    while (o->group != self)
+        o = o->group;
+    return o;
+}
+#define hhObjectIsDestroy(o) (((o)->flags >> 15) & 1)
+#define HHOB_OBJTYPE_LM 0x4C4D /* 'ML' */
+extern void func_00120E50(HHObject *self);
+extern void func_00135B78(HHObject *self, int on);
+extern void func_00135BB0(HHObject *self, int on);
+extern void hhObjectEulerSet(HHObject *self, int x, int y, int z);
+extern void hhObjectAttach(HHObject *self, HHObject *parent, int nodeid);
 HHObject *hh_object_get_by_handle(int fh);
 void hh_object_draw_chain_add(HHObject *self, int prio);
 void hh_object_draw_chain_del(HHObject *self);
@@ -184,9 +203,36 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200918);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectCreate);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectDestroy);
+void hhObjectDestroy(HHObject *self)
+{
+    HHObject *o;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001213D8);
+#line 996
+    HHOB_ASSERT_SELF();
+#line 998
+    HHOB_ASSERT_E(!hhObjectIsDestroy( self ), ("２重解放を行いました"));
+    func_00120E50(self);
+    if ((self->flags >> 11) & 1)
+        for (o = self->group; o != self; o = o->group)
+            func_00120E50(o);
+}
+
+void func_001213D8(HHObject *self, int on)
+{
+    HHObject *o;
+    int b = on != 0;
+
+    self->flags = (self->flags & ~0x10) | (b << 4);
+    if (self->objtype == HHOB_OBJTYPE_LM)
+        func_00135B78(self, b);
+    if ((self->flags >> 11) & 1) {
+        for (o = self->group; o != self; o = o->group) {
+            o->flags = (o->flags & ~0x10) | (b << 4);
+            if (o->objtype == HHOB_OBJTYPE_LM)
+                func_00135B78(o, b);
+        }
+    }
+}
 
 /* Find the object with `id` in self's group ring. */
 HHObject *func_001214A8(HHObject *self, int id)
@@ -212,7 +258,15 @@ void hhObjectQuatGet(HHObject *self, float *quat)
     *(HHVec8 *)quat = *(HHVec8 *)self->quat;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectQuatSet);
+void hhObjectQuatSet(HHObject *self, HHQuat *quat)
+{
+#line 1172
+    HHOB_ASSERT_SELF();
+#line 1175
+    HHOB_ASSERT_E(quat->x != 0.0f || quat->y != 0.0f || quat->z != 0.0f || quat->w != 0.0f, ("無効なクォータニオンが設定されました"));
+    *(HHQuat *)self->quat = *quat;
+    self->flags |= 0x440000;
+}
 
 #ifdef NON_MATCHING /* the original never tail-calls func_00133318; cause unknown (also hhmodel's mesh load) */
 int func_00121888(HHObject *self, float *quat)
@@ -234,7 +288,17 @@ void func_001218B0(HHObject *self, int *ang)
     ang[2] = (unsigned short)(int)(q[2] * 32768.0f / 3.1415927f);
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectRotVecSet);
+void hhObjectRotVecSet(HHObject *self, float *rvec)
+{
+#line 1231
+    HHOB_ASSERT_SELF();
+#line 1233
+    HHOB_ASSERT_E(rvec != NULL, ("角度指定ベクトルに NULL が渡されました"));
+    hhObjectEulerSet(self, (unsigned short)(int)(rvec[0] * 32768.0f / 3.1415927f),
+                     (unsigned short)(int)(rvec[1] * 32768.0f / 3.1415927f),
+                     (unsigned short)(int)(rvec[2] * 32768.0f / 3.1415927f));
+    self->flags |= 0x440000;
+}
 
 /* World position. */
 void func_00121AA8(HHObject *self, float *pos)
@@ -340,7 +404,37 @@ HHObject *hhObjectNodeFindByName(HHObject *self, const unsigned char *nodename)
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200CC0);
 
+#ifdef NON_MATCHING /* ring walk: first link loaded through o, not first (also func_00122FA0) */
+void hhObjectGroupMasterSet(HHObject *self, HHObject *master)
+{
+    HHObject *o, *first;
+
+#line 1740
+    HHOB_ASSERT_SELF();
+    if (((self->flags >> 11) & 1) && master != NULL && master->group == master) {
+        master->flags |= 0x800;
+        master->group = self->group;
+        self->group = master;
+        self->flags &= ~0x800;
+        return;
+    }
+    first = self->group;
+    o = first;
+    if (o != self) {
+        while (o->group != self)
+            o = o->group;
+        o->group = first;
+        self->group = self;
+    }
+    if (master != NULL) {
+        master->flags |= 0x800;
+        self->group = master->group;
+        master->group = self;
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectGroupMasterSet);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001225F8);
 
@@ -532,7 +626,21 @@ void func_00122E30(HHObject *self, void (*fn)(HHObject *, void *), void *arg)
         fn(c, arg);
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectUserParamFuncSet);
+void hhObjectUserParamFuncSet(void *func, int a, int b)
+{
+    int i;
+
+    for (i = 0; i < 16; i++) {
+        if (D_002BFB70[i] == -1) {
+            D_002BFAF0[i] = (int)func;
+            D_002BFB30[i] = a + 0x80;
+            D_002BFB70[i] = b + 0x80;
+            return;
+        }
+    }
+#line 2315
+    HHOB_ASSERT_E(FALSE, (D_00200D78));
+}
 
 #ifdef NON_MATCHING /* store order vs address hoisting order */
 void func_00122F50(void)
@@ -590,16 +698,41 @@ void func_001230D8(HHObject *self, HHObject *src)
     float q[4];
 
     func_00123030(self, q, src);
-    hhObjectQuatSet(self, q);
+    hhObjectQuatSet(self, (HHQuat *)q);
 }
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200D78);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00123110);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00123280);
+void func_00123280(HHObject *self, int on)
+{
+    HHObject *o;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectAttachByName);
+    if (on)
+        self->flags &= ~0x20;
+    else
+        self->flags |= 0x20;
+    if (self->objtype == HHOB_OBJTYPE_LM)
+        func_00135BB0(self, on);
+    if ((self->flags >> 11) & 1) {
+        for (o = self->group; o != self; o = o->group) {
+            if (on)
+                o->flags &= ~0x20;
+            else
+                o->flags |= 0x20;
+            if (o->objtype == HHOB_OBJTYPE_LM)
+                func_00135BB0(o, on);
+        }
+    }
+}
+
+void hhObjectAttachByName(HHObject *self, HHObject *parent, const unsigned char *nodename)
+{
+#line 2544
+    HHOB_ASSERT(func_001BE7EC(nodename) == 4, D_00200C90, (D_00200CC0));
+    hhObjectAttach(self, parent, (nodename[3] << 24) | (nodename[0] | ((nodename[1] << 8) | (nodename[2] << 16))));
+}
 
 void hhObjectAttach(HHObject *self, HHObject *parent, int nodeid)
 {
