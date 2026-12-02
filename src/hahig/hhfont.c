@@ -260,7 +260,30 @@ void hhFontCharFree(HHFontSet *self, int idx)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00116D00);
+extern int D_00215828;                                          /* frame parity (0/1) */
+extern void *func_00130ED8(void *tex);                          /* texture image data */
+extern void func_00130A80(void *tex);                           /* texture upload */
+
+typedef struct HHFontImage {
+    char data[0x10000];
+} HHFontImage;
+
+/* Current font texture. Double-buffered fonts (info[5] == 1) first refresh a dirty buffer
+ * from the other one and upload it. */
+void *func_00116D00(HHFontSet *self)
+{
+    if (self->info[5] == 1) {
+        if (self->aC[D_00215828]) {
+            HHFontImage *dst = func_00130ED8(self->tex[D_00215828]);
+
+            *dst = *(HHFontImage *)func_00130ED8(self->tex[1 - D_00215828]);
+            self->aC[D_00215828] = 0;
+            func_00130A80(self->tex[D_00215828]);
+        }
+        return self->tex[D_00215828];
+    }
+    return self->tex[0];
+}
 
 extern void  func_00115D78(HHFont *self, int a, int b, int c, int d);
 extern void *func_00130BF8(int a, int b);
