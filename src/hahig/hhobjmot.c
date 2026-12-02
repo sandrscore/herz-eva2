@@ -35,8 +35,242 @@ static inline void hhVu0ScaleVector(float *v0, float *v1, float s) { func_00198B
 extern void func_00198B78(float *v0, float *v1);                       /* sceVu0CopyVector */
 static inline void hhVu0CopyVector(float *v0, float *v1) { func_00198B78(v0, v1); }
 
+/* Track handler: (object, track type, &key pointer). */
+typedef void (*HHMotTrackFunc)(HHObject *self, int type, void *key);
 
+
+#ifdef NON_MATCHING /* draft: the original spills most locals to the stack; register use differs throughout */
+extern int hhFileSizeGet(int fh);
+extern int func_001143F0(int fh, void *dst, int size);         /* read an open file */
+extern int hhFileSeek(int fh, int offset, int whence);
+extern void *func_001191C0(void **adi, int size);               /* hhMemAlloc (default heap) */
+extern void hhMemFree(void *p);
+void hhMemCommentSet(void *p, const char *comment);
+extern void *func_001BD148(void *d, int c, int n);              /* memset */
+extern void *func_001BCF94(void *d, const void *s, int n);      /* memcpy */
+extern HHObject *func_001214A8(HHObject *self, int id);         /* find a hierarchy member by ID */
+extern void func_00122960(HHObject *self, int f);
+extern void func_001229B8(void *obj, int a, int b);
+extern void func_001245C8(HHObject *self, void *key);           /* prepare a type-4 track key */
+extern void func_00124120(void);                                /* no-op track handler */
+void hh_object_update_chain_add(HHObject *self, int prio);
+void hh_object_update_chain_del(HHObject *self);
+
+
+/* User track-handler registry entry (see hhobject.c HHObjReg). */
+typedef struct HHMotReg {
+    unsigned short type;                /* object type the entry belongs to */
+    void *message;
+    HHMotTrackFunc (*lookup)(int track_type);
+} HHMotReg;
+
+extern HHMotTrackFunc D_001D8150[0x20];                         /* built-in track handlers */
+extern HHMotReg D_00330BA0[];
+extern int D_00215830;                                          /* registry entry count */
+extern HHMotTrackFunc (*D_0021582C)(int track_type);            /* global track-handler hook */
+extern int D_001D8140;
+extern const char D_00201228[];
+
+#define HHMOT_MAGIC 0x4E4D4748 /* "HGMN" */
+
+/* Load an "HGMN" motion file from an open file: one chunk per animated hierarchy member.
+ * Each chunk becomes that member's motion clip in one shared allocation (reference counted);
+ * tracks get their handlers, and the extra "initial value" tracks run once immediately.
+ * Returns 1 on success, 0 on a bad file. */
+int func_001264E8(HHObject *self, int fh)
+{
+    sceVu0FVECTOR save_pos, save_quat;
+    unsigned short offs[0x200];
+    short kb[0x80];
+    short *keyp;
+    int magic;
+    unsigned char count, flags;
+    unsigned short extra;
+    int size, base, i, maxend, step, len, j, n, k, id;
+    int *mem;
+    char *wp;
+    unsigned char *data;
+    HHMotionClip *clip;
+    HHMotionData *m;
+    HHObject *o;
+    unsigned char *key;
+    int type;
+    HHMotTrackFunc h;
+
+    maxend = 0;
+    size = hhFileSizeGet(fh);
+    step = 0x1000;
+    if (size & 3)
+        size = size / 4 * 4 + 4;
+    func_001143F0(fh, &magic, 4);
+    func_001143F0(fh, &count, 1);
+    if (magic != HHMOT_MAGIC)
+        return 0;
+    if (count == 0)
+        return 0;
+    func_001143F0(fh, &flags, 1);
+    if (flags & 1)
+        func_00122910(self, 8);
+    else
+        func_00122960(self, 8);
+    func_001143F0(fh, &extra, 2);
+    base = 0;
+    i = 0;
+    func_001143F0(fh, offs, count * 2);
+    mem = func_001191C0(0, size + count * 0xB0 - offs[0] + count * 16 + (extra - count) * 8 + 4);
+    wp = (char *)(mem + 1);
+    hhMemCommentSet(mem, D_00201228);
+    *mem = 0;
+
+    for (; i < count; i++) {
+        if (!(flags & 0x80)) {
+            if (i < count - 1)
+                len = offs[i + 1] - offs[i];
+            else
+                len = size - offs[i];
+        } else {
+            /* relative offsets: each entry is the distance from the previous chunk */
+            if (i < count - 1)
+                len = offs[i + 1];
+            else
+                len = size - (base + offs[i]);
+        }
+        clip = (HHMotionClip *)wp;
+        wp += len + 0x10;
+        ((int *)clip)[0] = 0;
+        ((int *)clip)[1] = 0;
+        ((int *)clip)[2] = 0;
+        ((float *)clip)[3] = 0.0001f;
+        if (!(flags & 0x80)) {
+            hhFileSeek(fh, offs[i], 0);
+        } else {
+            hhFileSeek(fh, offs[i] + base, 0);
+            base += offs[i];
+        }
+        data = (unsigned char *)clip + 0x10;
+        func_001143F0(fh, data, len);
+        id = *(int *)data;
+        o = func_001214A8(self, id);
+        if (o == 0 || ((o->flags >> 15) & 1))
+            continue;
+        if (id == 0x4150454D)
+            func_00122910(o, 8);
+        if (o->motion != 0) {
+            if (o->update_func == 0)
+                hh_object_update_chain_del(o);
+            hhVu0CopyVector(save_pos, o->motion->from_pos);
+            hhVu0CopyVector(save_quat, o->motion->from_quat);
+            if (--*o->motion->refcount == 0)
+                hhMemFree(o->motion->refcount);
+        }
+        if ((int)wp & 0xF)
+            wp += 0x10 - ((int)wp & 0xF);
+        o->motion = (HHMotionData *)wp;
+        if (o->update_func == 0)
+            hh_object_update_chain_add(o, o->updateprio);
+        m = o->motion;
+        m->blend = 0;
+        m->blend_step = 0;
+        m->frame.fixed = 0;
+        wp += clip->track_count * 8 + 0x98;
+        m->clip = clip;
+        m->refcount = mem;
+        (*mem)++;
+        m->step = clip->base_step;
+        m->i86 = 0;
+        hhVu0CopyVector(m->from_pos, save_pos);
+        hhVu0CopyVector(o->motion->from_quat, save_quat);
+        if (maxend < clip->end) {
+            maxend = clip->end;
+            step = clip->base_step;
+        }
+
+        /* animated tracks: pick each track's handler */
+        data = (unsigned char *)o->motion->clip + 0x10;
+        for (j = 0; j < clip->track_count; j++) {
+            m = o->motion;
+            key = data + m->clip->track_offset[j];
+            m->tracks[j].key = key + 2;
+            type = key[0];
+            if (type < 0x20) {
+                m->tracks[j].i0 = (int)D_001D8150[type];
+                if (type == 4)
+                    func_001245C8(o, &m->tracks[j].key);
+                if (type == HHMOT_TRACK_MARKER)
+                    o->motion->i86 = 1;
+            } else if (type < 0x80) {
+                for (n = 0; n < D_00215830; n++) {
+                    if (D_00330BA0[n].type == o->objtype) {
+                        h = D_00330BA0[n].lookup(type);
+                        o->motion->tracks[j].i0 = (int)(h ? h : (HHMotTrackFunc)func_00124120);
+                    }
+                }
+            } else if (D_0021582C != 0) {
+                h = D_0021582C(type);
+                o->motion->tracks[j].i0 = (int)(h ? h : (HHMotTrackFunc)func_00124120);
+            }
+        }
+
+        /* initial-value tracks: build a one-shot key in kb and run the handler now */
+        for (j = clip->track_count; j < clip->track_count + clip->i19; j++) {
+            key = data + o->motion->clip->track_offset[j];
+            n = key[1];
+            type = key[0];
+            for (k = 0; k <= n >> 1; k++)
+                kb[k] = -1;
+            k = n >> 1;
+            kb[k + 1] = 0;
+            func_001BCF94(&kb[k + 2], data + o->motion->clip->track_offset[j] + 2, n);
+            kb[2 * k + 2] = clip->end;
+            func_001BCF94((char *)kb + 0x26 + k * 4, data + o->motion->clip->track_offset[j] + 2, n);
+            keyp = &kb[k + 1];
+            if (type < 0x20) {
+                if (type == 4)
+                    func_001245C8(o, &keyp);
+                D_001D8150[type](o, type, &keyp);
+            } else if (type < 0x80) {
+                for (n = 0; n < D_00215830; n++) {
+                    if (D_00330BA0[n].type == o->objtype) {
+                        h = D_00330BA0[n].lookup(type);
+                        if (h)
+                            h(o, type, &keyp);
+                    }
+                }
+            } else if (D_0021582C != 0) {
+                h = D_0021582C(type);
+                if (h)
+                    h(o, type, &keyp);
+            }
+        }
+    }
+
+    m = self->motion;
+    if (m == 0) {
+        /* no member was animated: give the root an empty motion */
+        mem = func_001191C0(0, 0xD0);
+        func_001BD148(mem, 0, 0xD0);
+        hhMemCommentSet(mem, D_00201228);
+        self->motion = (HHMotionData *)(mem + 4);
+        self->motion->clip = (HHMotionClip *)(mem + 0x2C);
+        self->motion->clip->track_count = 0;
+        *mem = 1;
+        m = self->motion;
+        m->refcount = mem;
+        if (self->update_func == 0) {
+            hh_object_update_chain_add(self, self->updateprio);
+            m = self->motion;
+        }
+    }
+    m->clip->end = maxend;
+    m->clip->base_step = step;
+    m->step = step;
+    self->notepend = 0;
+    func_001229B8(self, 4, D_001D8140 ? 4 : 0);
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_001264E8);
+#endif
 
 typedef struct HHMotVec4 {
     float v[4];
@@ -90,7 +324,6 @@ int func_00126E28(HHObject *self, int fh, int frames)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00126E28);
 #endif
 
-typedef void (*HHMotTrackFunc)(HHObject *self, int type, void *key);
 int func_00127708(HHObject *self);
 void func_00127710(HHObject *self);
 int func_00128748(HHObject *self, int index);
