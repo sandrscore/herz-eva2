@@ -844,11 +844,127 @@ void func_00129380(HHObject *self)
     hhVu0TransMatrix(self->world, self->world, eye);
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129598);
+/* Default matrix callback: rotation (with scale and sign when flag 0x200000 is set), then
+ * translation, under the draw root. */
+void func_00129598(HHObject *self)
+{
+    HHDrawScratch *sc = D_00215834;
+    sceVu0FMATRIX m, rs;
+    HHMotScale s;
+    sceVu0FMATRIX scalem, sign;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129738);
+    if (!(self->flags & 0x200000)) {
+        hhQuatToMatrix(m, self->quat);
+        hhVu0MulMatrix(self->local, sc->root->local, m);
+    } else {
+        s = *(HHMotScale *)self->scale;
+        hhVu0UnitMatrix(scalem);
+        scalem[0][0] = s.x;
+        scalem[1][1] = s.y;
+        scalem[2][2] = s.z;
+        hhVu0UnitMatrix(sign);
+        if (s.x < 0.0f)
+            sign[0][0] = -1.0f;
+        else
+            sign[0][0] = 1.0f;
+        if (s.y < 0.0f)
+            sign[1][1] = -1.0f;
+        else
+            sign[1][1] = 1.0f;
+        if (s.z < 0.0f)
+            sign[2][2] = -1.0f;
+        else
+            sign[2][2] = 1.0f;
+        hhQuatToMatrix(m, self->quat);
+        hhVu0MulMatrix(rs, m, sign);
+        hhVu0MulMatrix(self->local, sc->root->local, rs);
+        hhVu0MulMatrix(m, m, scalem);
+    }
+    hhVu0TransMatrix(m, m, self->pos);
+    hhVu0MulMatrix(self->world, func_00121C00(sc->root), m);
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_001298D0);
+extern void func_001239C0(HHObject *self, sceVu0FMATRIX m);            /* object world matrix (copy) */
+extern void func_00133690(sceVu0FMATRIX dst, float *eye, float *target, float *up); /* look-at matrix */
+extern float D_001D81D0[4];                                              /* up vector */
+
+static inline void hhVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { func_00198B88(m0, m1); }
+
+/* Billboard matrix callback: face the camera, then scale and translate under the draw root. */
+void func_00129738(HHObject *self)
+{
+    HHDrawScratch *sc = D_00215834;
+    sceVu0FMATRIX m, rs;
+    HHMotScale s;
+    sceVu0FMATRIX scalem, sign, world, cam;
+
+    s = *(HHMotScale *)self->scale;
+    hhVu0UnitMatrix(scalem);
+    scalem[0][0] = s.x;
+    scalem[1][1] = s.y;
+    scalem[2][2] = s.z;
+    hhVu0UnitMatrix(sign);
+    if (s.x < 0.0f)
+        sign[0][0] = -1.0f;
+    else
+        sign[0][0] = 1.0f;
+    if (s.y < 0.0f)
+        sign[1][1] = -1.0f;
+    else
+        sign[1][1] = 1.0f;
+    if (s.z < 0.0f)
+        sign[2][2] = -1.0f;
+    else
+        sign[2][2] = 1.0f;
+    func_001239C0(self, world);
+    func_001239C0(func_00139138()->camera, cam);
+    func_00133690(m, world[3], cam[3], D_001D81D0);
+    hhVu0MulMatrix(rs, m, sign);
+    hhVu0CopyMatrix(self->local, m);
+    hhVu0MulMatrix(self->world, m, scalem);
+    hhVu0TransMatrix(self->world, self->world, self->pos);
+    hhVu0TransMatrix(self->world, self->world, func_00121C00(sc->root)[3]);
+    self->flags |= 0x440000;
+}
+
+extern float D_001D81E0[4]; /* up vector */
+
+/* As func_001298D0 with the second up vector (layer flag 0x100). */
+void func_001298D0(HHObject *self)
+{
+    HHDrawScratch *sc = D_00215834;
+    sceVu0FMATRIX m, rs;
+    HHMotScale s;
+    sceVu0FMATRIX scalem, sign, world, cam;
+
+    s = *(HHMotScale *)self->scale;
+    hhVu0UnitMatrix(scalem);
+    scalem[0][0] = s.x;
+    scalem[1][1] = s.y;
+    scalem[2][2] = s.z;
+    hhVu0UnitMatrix(sign);
+    if (s.x < 0.0f)
+        sign[0][0] = -1.0f;
+    else
+        sign[0][0] = 1.0f;
+    if (s.y < 0.0f)
+        sign[1][1] = -1.0f;
+    else
+        sign[1][1] = 1.0f;
+    if (s.z < 0.0f)
+        sign[2][2] = -1.0f;
+    else
+        sign[2][2] = 1.0f;
+    func_001239C0(self, world);
+    func_001239C0(func_00139138()->camera, cam);
+    func_00133690(m, world[3], cam[3], D_001D81E0);
+    hhVu0MulMatrix(rs, m, sign);
+    hhVu0CopyMatrix(self->local, m);
+    hhVu0MulMatrix(self->world, m, scalem);
+    hhVu0TransMatrix(self->world, self->world, self->pos);
+    hhVu0TransMatrix(self->world, self->world, func_00121C00(sc->root)[3]);
+    self->flags |= 0x440000;
+}
 
 void func_00128FB0(HHObject *self);
 void func_00129078(HHObject *self);
@@ -936,7 +1052,6 @@ extern void func_00198B30(float *v0, float *v1, float s);               /* sceVu
 extern void func_00198B88(sceVu0FMATRIX m0, sceVu0FMATRIX m1);          /* sceVu0CopyMatrix */
 
 static inline void hhVu0ScaleVector(float *v0, float *v1, float s) { func_00198B30(v0, v1, s); }
-static inline void hhVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { func_00198B88(m0, m1); }
 
 /* Rebuild self->local from the rotations of its ancestors, root first. Negative scale axes flip
  * the matching rotation row; the scale matrix itself is built but not used. */
