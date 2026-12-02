@@ -6,50 +6,41 @@ typedef struct HHFontSet HHFontSet;
 
 /* A placed character (16 bytes). */
 typedef struct HHTextChar {
-    short cell;                 /* +0x00 font cell (hhFontCharMake) */
-    char pad2;
-    signed char tex;            /* +0x03 nonzero: a linked texture, not a font cell */
-    int col;                    /* +0x04 colour (RGBA bytes) */
-    char pad8[8];
+    short x, y;                 /* +0x00 */
+    short cell;                 /* +0x04 font cell (hhFontCharMake) or linked texture */
+    char pad6;
+    signed char tex;            /* +0x07 nonzero: a linked texture, not a font cell */
+    unsigned char r, g, b, a;   /* +0x08 colour */
+    int padC;
 } HHTextChar;
 
-/* Text window work block (HHObject.work of a text object). */
+/* Text window work block ("td", HHObject.work of a text object). */
 typedef struct HHTextWork {
-    char pad0[6];
-    short nslot;                /* +0x06 entries in slot[] */
+    char pad0[4];
+    short cols;                 /* +0x04 */
+    short rows;                 /* +0x06 entries in slot[] */
     short cur_x;                /* +0x08 cursor */
     short cur_y;                /* +0x0A */
-    char padC[4];
+    signed char iC;
+    char padD[3];
+    int i10;                    /* +0x10 */
     union {
-        int i;
-        struct {
-            short cell;
-            char pad;
-            signed char tex;
-        } c;
-    } attr;                     /* +0x10 current attributes, laid out as a character record */
-    union {
-        int i14;                /* +0x14 */
-        unsigned char rgb[4];   /* +0x14 colour, +0x17 alpha */
-    } col;
-    char pad18[2];
-    short nline;                /* +0x1A lines (or characters) placed */
+        int i14;
+        unsigned char rgb[4];   /* alpha at [3] */
+    } col;                      /* +0x14 current colour */
+    short fput_max;             /* +0x18 character records */
+    short fput_idx;             /* +0x1A characters placed */
     short ndrawn;               /* +0x1C of those, already in the primitive */
     short size;                 /* +0x1E character size */
     struct HHTextFont *font;    /* +0x20 */
     HHObject *prim;             /* +0x24 sprite primitive object */
-    int i28;
+    HHObject *owner;            /* +0x28 */
     void (*prim_draw)(HHObject *obj, void *work);  /* +0x2C */
     HHObject *back;             /* +0x30 optional background object */
     void (*back_draw)(HHObject *obj, void *work);  /* +0x34 */
-    unsigned short *slot;       /* +0x38 */
-    int i3C;
-    struct HHTextChar line[1];  /* +0x40 placed characters */
+    unsigned short *slot;       /* +0x38 per row */
+    HHTextChar chr[1];          /* +0x3C placed characters (fput_max), then slot[rows] */
 } HHTextWork;
-
-/* The original reaches character i's fields through a work-block view based one record
- * earlier, whose +0x10..+0x17 attributes line up with the record (base +0x30 in loops). */
-#define HHTX_CHAR(w, i) ((HHTextWork *)&(w)->line[(i) - 1])
 
 #define HHTX_OBJTYPE 0x5854
 extern const char D_002021D8[];                                 /* "../hahig/hhtext.c" */
@@ -96,14 +87,14 @@ void func_00131768(HHObject *self)
     HHTextWork *w = self->work;
     int i;
 
-    if (w->ndrawn < w->nline) {
+    if (w->ndrawn < w->fput_idx) {
         func_00133F08(*(void **)w->prim->work, func_00116D00(w->font));
         hhObjectDrawPrioSet(w->prim, self->drawprio);
         func_0012B7A0(w->prim);
-        for (i = w->ndrawn; i < w->nline; i++)
+        for (i = w->ndrawn; i < w->fput_idx; i++)
             func_00131450(self, i);
         func_0012B4A8(w->prim);
-        w->ndrawn = w->nline;
+        w->ndrawn = w->fput_idx;
     }
 }
 
@@ -132,7 +123,7 @@ int func_00131AF0(void)
 /* Draw callback. */
 void func_00131AF8(HHObject *self, HHTextWork *w)
 {
-    if (w->nline != 0) {
+    if (w->fput_idx != 0) {
         func_00131768(self);
         func_00133F08(*(void **)w->prim->work, func_00116D00(w->font));
         w->prim_draw(w->prim, w->prim->work);
@@ -304,15 +295,15 @@ void hhTextCls(HHObject *self)
 #line 863
     HHTX_ASSERT_OBJ(self);
     w = self->work;
-    for (i = 0; i < w->nline; i++) {
-        if (HHTX_CHAR(w, i)->attr.c.tex == 0)
-            hhFontCharFree(w->font, HHTX_CHAR(w, i)->attr.c.cell);
+    for (i = 0; i < w->fput_idx; i++) {
+        if (w->chr[i].tex == 0)
+            hhFontCharFree(w->font, w->chr[i].cell);
     }
     w->cur_x = 0;
     w->cur_y = 0;
-    w->nline = 0;
+    w->fput_idx = 0;
     w->ndrawn = 0;
-    for (i = 0; i < w->nslot; i++)
+    for (i = 0; i < w->rows; i++)
         w->slot[i] = 0;
     func_0012B458(w->prim);
     if (w->back != 0) {
@@ -353,7 +344,7 @@ void func_00132B38(void)
 
 void func_00132B60(HHObject *self, int v)
 {
-    ((HHTextWork *)self->work)->attr.i = v;
+    ((HHTextWork *)self->work)->i10 = v;
 }
 
 /* Grey level for the text colour. */
@@ -405,8 +396,8 @@ void func_00132C20(HHObject *self, int color)
     HHTextWork *w;   /* unused, but its presence matters for register allocation (permuter) */
     int i;
 
-    for (i = 0; i < ((HHTextWork *)self->work)->nline; i++)
-        (*(((HHTextWork *)self->work)->line + i)).col = color;
+    for (i = 0; i < ((HHTextWork *)self->work)->fput_idx; i++)
+        *(int *)&((HHTextWork *)self->work)->chr[i].r = color;
     ((HHTextWork *)self->work)->col.i14 = color;
     func_00131818(self);
 }
@@ -417,10 +408,10 @@ void func_00132C70(HHObject *self, int v)
     HHTextWork *w = self->work;
     int i;
 
-    for (i = 0; i < ((HHTextWork *)self->work)->nline; i++) {
-        HHTX_CHAR(w, i)->col.rgb[2] = v;
-        HHTX_CHAR(w, i)->col.rgb[1] = v;
-        HHTX_CHAR(w, i)->col.rgb[0] = v;
+    for (i = 0; i < ((HHTextWork *)self->work)->fput_idx; i++) {
+        w->chr[i].b = v;
+        w->chr[i].g = v;
+        w->chr[i].r = v;
     }
     w->col.rgb[2] = v;
     w->col.rgb[1] = v;
@@ -430,7 +421,6 @@ void func_00132C70(HHObject *self, int v)
 
 extern void func_00134020(void *prim, int alpha);              /* primitive alpha */
 
-#ifdef NON_MATCHING /* first loop: the original strength-reduces the character offset (0x30 + 16i) into its own register */
 /* Text opacity (0 opaque .. 256 clear) for every placed character and the background's
  * primitives ('RP' objects grouped with the sprite primitive). */
 void func_00132CD0(HHObject *self, int v)
@@ -439,8 +429,8 @@ void func_00132CD0(HHObject *self, int v)
     HHObject *o;
     int i;
 
-    for (i = 0; i < ((HHTextWork *)self->work)->nline; i++)
-        HHTX_CHAR((HHTextWork *)self->work, i)->col.rgb[3] = (0x100 - v) >> 1;
+    for (i = 0; i < ((HHTextWork *)self->work)->fput_idx; i++)
+        ((HHTextWork *)self->work)->chr[i].a = (0x100 - v) >> 1;
     ((HHTextWork *)self->work)->col.rgb[3] = (0x100 - v) >> 1;
     func_00131818(self);
     w = self->work;
@@ -451,9 +441,6 @@ void func_00132CD0(HHObject *self, int v)
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00132CD0);
-#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00132DC8);
 
