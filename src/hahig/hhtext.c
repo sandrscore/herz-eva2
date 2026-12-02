@@ -4,13 +4,30 @@
 
 typedef struct HHFontSet HHFontSet;
 
+/* A placed character (16 bytes). */
+typedef struct HHTextChar {
+    short cell;                 /* +0x00 font cell (hhFontCharMake) */
+    char pad2;
+    signed char tex;            /* +0x03 nonzero: a linked texture, not a font cell */
+    int col;                    /* +0x04 colour (RGBA bytes) */
+    char pad8[8];
+} HHTextChar;
+
 /* Text window work block (HHObject.work of a text object). */
 typedef struct HHTextWork {
-    char pad0[8];
+    char pad0[6];
+    short nslot;                /* +0x06 entries in slot[] */
     short cur_x;                /* +0x08 cursor */
     short cur_y;                /* +0x0A */
     char padC[4];
-    int i10;                    /* +0x10 */
+    union {
+        int i;
+        struct {
+            short cell;
+            char pad;
+            signed char tex;
+        } c;
+    } attr;                     /* +0x10 current attributes, laid out as a character record */
     union {
         int i14;                /* +0x14 */
         unsigned char rgb[4];   /* +0x14 colour, +0x17 alpha */
@@ -25,13 +42,14 @@ typedef struct HHTextWork {
     void (*prim_draw)(HHObject *obj, void *work);  /* +0x2C */
     HHObject *back;             /* +0x30 optional background object */
     void (*back_draw)(HHObject *obj, void *work);  /* +0x34 */
-    char pad38[8];
-    struct {
-        char pad0[4];
-        int col;                /* +0x04 colour (RGBA bytes) */
-        char pad8[8];
-    } line[1];                  /* +0x40 */
+    unsigned short *slot;       /* +0x38 */
+    int i3C;
+    struct HHTextChar line[1];  /* +0x40 placed characters */
 } HHTextWork;
+
+/* The original reaches character i's fields through a work-block view based one record
+ * earlier, whose +0x10..+0x17 attributes line up with the record (base +0x30 in loops). */
+#define HHTX_CHAR(w, i) ((HHTextWork *)&(w)->line[(i) - 1])
 
 #define HHTX_OBJTYPE 0x5854
 extern const char D_002021D8[];                                 /* "../hahig/hhtext.c" */
@@ -214,7 +232,46 @@ void hhTextAddCR(HHObject *self)
     w->cur_x = 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", hhTextCls);
+extern void hhFontCharFree(struct HHTextFont *font, int idx);
+extern HHObject *func_00122A38(HHObject *self);                  /* next in group ring */
+extern void hhObjectGroupMasterSet(HHObject *self, HHObject *master);
+extern void func_001348A8(HHObject *back);                      /* background clear */
+
+/* Clear the text: release the font cells, reset the cursor, destroy the objects grouped
+ * with the primitive (unless kept, flag 0x8000) and clear the background. */
+void hhTextCls(HHObject *self)
+{
+    HHTextWork *w;
+    HHObject *o, *next;
+    int i;
+
+#line 863
+    HHTX_ASSERT_OBJ(self);
+    w = self->work;
+    for (i = 0; i < w->nline; i++) {
+        if (HHTX_CHAR(w, i)->attr.c.tex == 0)
+            hhFontCharFree(w->font, HHTX_CHAR(w, i)->attr.c.cell);
+    }
+    w->cur_x = 0;
+    w->cur_y = 0;
+    w->nline = 0;
+    w->ndrawn = 0;
+    for (i = 0; i < w->nslot; i++)
+        w->slot[i] = 0;
+    func_0012B458(w->prim);
+    if (w->back != 0) {
+        o = func_00122A38(w->prim);
+        while (o != w->prim) {
+            next = func_00122A38(o);
+            if (!((o->flags >> 15) & 1)) {
+                hhObjectGroupMasterSet(o, 0);
+                hhObjectDestroy(o);
+            }
+            o = next;
+        }
+        func_001348A8(w->back);
+    }
+}
 
 extern void func_00132968(HHObject *self, int a, int b, int c);
 
@@ -240,7 +297,7 @@ void func_00132B38(void)
 
 void func_00132B60(HHObject *self, int v)
 {
-    ((HHTextWork *)self->work)->i10 = v;
+    ((HHTextWork *)self->work)->attr.i = v;
 }
 
 /* Grey level for the text colour. */
@@ -304,12 +361,10 @@ void func_00132C70(HHObject *self, int v)
     HHTextWork *w = self->work;
     int i;
 
-    /* The original addresses each character's colour as the header colour of a work block
-     * starting one record earlier (base +0x30, offset +0x14). */
     for (i = 0; i < ((HHTextWork *)self->work)->nline; i++) {
-        ((HHTextWork *)&w->line[i - 1])->col.rgb[2] = v;
-        ((HHTextWork *)&w->line[i - 1])->col.rgb[1] = v;
-        ((HHTextWork *)&w->line[i - 1])->col.rgb[0] = v;
+        HHTX_CHAR(w, i)->col.rgb[2] = v;
+        HHTX_CHAR(w, i)->col.rgb[1] = v;
+        HHTX_CHAR(w, i)->col.rgb[0] = v;
     }
     w->col.rgb[2] = v;
     w->col.rgb[1] = v;
