@@ -127,11 +127,15 @@ extern HHObject *D_002BF2F0[HHOB_DRAW_OT_SIZE];               /* draw chain: fir
 typedef struct HHObjWork {
     int freecount;              /* +0 free objects over all blocks */
     HHObjBlock *block;          /* +4 block list */
+    HHObject *root;             /* +8 (D_002BF2E8) */
 } HHObjWork;
+#define ALLOCCOUNT 64
 extern HHObjWork D_002BF2E0;
 #define HHOB_INVALIDOBJTYPE 0xFFFF
 typedef struct HHMotionData { char pad[0x8C]; int *refcount; } HHMotionData;
 extern void hhMemFree(void *p);
+extern void func_00198BF0(sceVu0FMATRIX m);                    /* sceVu0UnitMatrix */
+HHObjBlock *func_00120DD0(void);
 void hhObjectGroupMasterSet(HHObject *self, HHObject *master);
 HHObject *hh_object_get_by_handle(int fh);
 HHObject *func_001234C8(HHObject *self);
@@ -362,7 +366,58 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200900);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200918);
 
+#ifdef NON_MATCHING /* 4 insns: Work base and freecount registers swapped at entry */
+HHObject *hhObjectCreate(void)
+{
+    HHObjBlock *blk = D_002BF2E0.block;
+    HHObject *obj;
+
+    if (D_002BF2E0.freecount == 0) {
+        while (blk->next != NULL)
+            blk = blk->next;
+        blk->next = func_00120DD0();
+        blk->next->prev = blk;
+        D_002BF2E0.freecount += ALLOCCOUNT;
+        blk = blk->next;
+    } else {
+        while (blk != NULL && blk->freecount == 0)
+            blk = blk->next;
+    }
+#line 943
+    HHOB_ASSERT_E(blk != NULL, ("オブジェクトを確保する空きがありません "));
+#line 945
+    HHOB_ASSERT_E(blk->freecount <= ALLOCCOUNT, ("オブジェクトプールブロックが破壊されました "));
+    obj = blk->free;
+    D_002BF2E0.freecount--;
+    if (--blk->freecount != 0)
+        blk->free = obj->next;
+    else {
+#line 958
+        HHOB_ASSERT_E(obj->next == NULL, ("オブジェクトプールブロックが破壊されました"));
+    }
+    func_001BD148(obj, 0, sizeof(HHObject));
+    func_00198BF0(obj->world);
+    func_00198BF0(obj->local);
+    obj->scale[0] = 1.0f;
+    obj->scale[1] = 1.0f;
+    obj->scale[2] = 1.0f;
+    obj->quat[3] = 1.0f;
+    obj->drawprio = 0x80;
+    obj->flags |= 0x440000;
+    obj->updateprio = 0x40;
+    obj->group = obj;
+    obj->ringCC = obj;
+    func_00129A68(obj);
+    func_001214E0(obj, D_002BF2E0.root);
+    obj->next = D_002BF2E0.root->next;
+    D_002BF2E0.root->next->prev = obj;
+    D_002BF2E0.root->next = obj;
+    obj->prev = D_002BF2E0.root;
+    return obj;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectCreate);
+#endif
 
 void hhObjectDestroy(HHObject *self)
 {
