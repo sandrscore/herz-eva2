@@ -123,6 +123,16 @@ extern void hhObjectAttach(HHObject *self, HHObject *parent, int nodeid);
 #define HHOB_DRAW_OT_SIZE 256
 extern HHObject *D_002BF6F0[HHOB_DRAW_OT_SIZE];               /* update chain: first object of each priority */
 extern HHObject *D_002BF2F0[HHOB_DRAW_OT_SIZE];               /* draw chain: first object of each priority */
+/* Object system state ("Work" in the self-test asserts). */
+typedef struct HHObjWork {
+    int freecount;              /* +0 free objects over all blocks */
+    HHObjBlock *block;          /* +4 block list */
+} HHObjWork;
+extern HHObjWork D_002BF2E0;
+#define HHOB_INVALIDOBJTYPE 0xFFFF
+typedef struct HHMotionData { char pad[0x8C]; int *refcount; } HHMotionData;
+extern void hhMemFree(void *p);
+void hhObjectGroupMasterSet(HHObject *self, HHObject *master);
 HHObject *hh_object_get_by_handle(int fh);
 HHObject *func_001234C8(HHObject *self);
 HHObject *func_00122A38(HHObject *self);
@@ -267,6 +277,49 @@ void hh_object_draw_chain_del(HHObject *self)
     }
 }
 
+#ifdef NON_MATCHING /* only the block-search assert: the original computes and stores the line first (hoisted) */
+/* Return an object to its pool block; an all-free block goes back to the heap. */
+void hh_object_free(HHObject *self)
+{
+    HHObjBlock *blk;
+
+#line 723
+    HHOB_ASSERT_E(self != NULL, ("ヌルオブジェクトが渡されました"));
+#line 725
+    HHOB_ASSERT_E(self->objtype != HHOB_INVALIDOBJTYPE, ("無効なオブジェクトが渡されました"));
+    if (self->free_func != NULL)
+        self->free_func(self, self->work);
+    hhObjectGroupMasterSet(self, NULL);
+    if (self->motion != NULL) {
+        int *rc = ((HHMotionData *)self->motion)->refcount;
+        if (--*rc == 0)
+            hhMemFree(rc);
+    }
+    blk = D_002BF2E0.block;
+    self->prev->next = self->next;
+    self->objtype = HHOB_INVALIDOBJTYPE;
+    self->next->prev = self->prev;
+    while (self < blk->obj || self >= &blk->obj[64]) {
+#line 763
+        HHOB_ASSERT_E(blk->next != NULL, ("オブジェクトプールのリンクが破壊されました "));
+        blk = blk->next;
+    }
+    if (blk->freecount == 0)
+        self->next = NULL;
+    else
+        self->next = blk->free;
+    blk->freecount++;
+    blk->free = self;
+    D_002BF2E0.freecount++;
+    if (blk->freecount == 64) {
+        blk->prev->next = blk->next;
+        if (blk->next != NULL)
+            blk->next->prev = blk->prev;
+        hhMemFree(blk);
+        D_002BF2E0.freecount -= 64;
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hh_object_free);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200848);
@@ -276,6 +329,7 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200870);
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200898);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_002008B0);
+#endif
 
 /* New pool block with its 64 objects threaded into a free list. */
 HHObjBlock *func_00120DD0(void)
