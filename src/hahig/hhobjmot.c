@@ -589,7 +589,6 @@ float func_001277E8(HHObject *self)
     return speed;
 }
 
-#ifdef NON_MATCHING /* the original copies the reference motion into a second register for the group loop */
 void func_00127828(HHObject *self, float speed)
 {
     HHMotionData *motion = self->motion;
@@ -599,17 +598,18 @@ void func_00127828(HHObject *self, float speed)
     if (motion != 0)
         motion->step = motion->clip->base_step * speed;
     if ((self->flags >> 11) & 1) {
-        ref = motion;
-        for (o = self->group; o != self; o = o->group) {
-            motion = o->motion;
-            if (motion != 0)
-                motion->step = ref->clip->base_step * speed;
+        o = self->group;
+        if (o != self) {
+            ref = motion;
+            do {
+                motion = o->motion;
+                if (motion != 0)
+                    motion->step = ref->clip->base_step * speed;
+                o = o->group;
+            } while (o != self);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127828);
-#endif
 
 extern void hhMemFree(void *p);
 
