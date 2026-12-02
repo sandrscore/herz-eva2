@@ -238,9 +238,69 @@ void func_00116F28(HHFont *self, int id, int a, int b, int c)
     self->tex[0] = func_00130A98(id, 1);
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00116FB8);
+/* Texture header: sub-image count at +0x28. */
+typedef struct HHTexture {
+    char pad[0x28];
+    int count;
+} HHTexture;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001170D0);
+extern int func_00130DE8(void *tex, int i);
+extern int func_00130E10(void *tex, int i);
+extern void func_00130FC0(void *tex, short *info, int i);
+extern void *func_00130BF8(int a, int b);
+extern void *func_00130A98(int id, int a);
+
+/* Load the font texture by name; the parameter block records whether the sub-images differ. */
+void func_00116FB8(HHFont *self, int name)
+{
+    short info[8];
+    int i, varied, a, b;
+
+    if (self->tex[0])
+        func_00130728(self->tex[0]);
+    i = 1;
+    varied = 0;
+    self->tex[0] = func_00130BF8(name, 1);
+    a = func_00130DE8(self->tex[0], 0);
+    b = func_00130E10(self->tex[0], 0);
+    for (; i < ((HHTexture *)self->tex[0])->count; i++) {
+        if (a != func_00130DE8(self->tex[0], i) || b != func_00130E10(self->tex[0], i)) {
+            varied = 1;
+            break;
+        }
+    }
+    func_00130FC0(self->tex[0], info, 0);
+    if (varied)
+        func_00115D78(self, info[2], info[3], 3, 2);
+    else
+        func_00115D78(self, info[2], info[3], 3, 0);
+}
+
+/* As func_00116FB8, by ID. */
+void func_001170D0(HHFont *self, int id)
+{
+    short info[8];
+    int i, varied, a, b;
+
+    if (self->tex[0])
+        func_00130728(self->tex[0]);
+    i = 1;
+    varied = 0;
+    self->tex[0] = func_00130A98(id, 1);
+    a = func_00130DE8(self->tex[0], 0);
+    b = func_00130E10(self->tex[0], 0);
+    for (; i < ((HHTexture *)self->tex[0])->count; i++) {
+        if (a != func_00130DE8(self->tex[0], i) || b != func_00130E10(self->tex[0], i)) {
+            varied = 1;
+            break;
+        }
+    }
+    func_00130FC0(self->tex[0], info, 0);
+    if (varied)
+        func_00115D78(self, info[2], info[3], 3, 2);
+    else
+        func_00115D78(self, info[2], info[3], 3, 0);
+}
 
 void func_001171E8(void) {
 }
