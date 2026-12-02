@@ -22,17 +22,19 @@ typedef struct HHObject {
     struct HHObject *ringCC;    /* +0x0CC ring (self when alone) */
     int draw;                   /* +0x0D0 in the draw chain */
     void (*free_func)(struct HHObject *self, void *work); /* +0x0D4 */
-    void (*note_func)();        /* +0x0D8 */
-    int iDC, iE0;               /* +0x0DC */
+    void (*note_func)(struct HHObject *self, void *param, int mask, int arg); /* +0x0D8 */
+    int update;                 /* +0x0DC in the update chain */
+    int iE0;                    /* +0x0E0 */
     void *work;                 /* +0x0E4 */
     void *userparam;            /* +0x0E8 */
     int id;                     /* +0x0EC */
     void *motion;               /* +0x0F0 */
     unsigned short objtype;     /* +0x0F4 */
     unsigned char drawprio;     /* +0x0F6 */
-    signed char updateprio;     /* +0x0F7 */
+    unsigned char updateprio;   /* +0x0F7 */
     struct HHObject *mnext;     /* +0x0F8 motion update list */
-    int notemask;               /* +0x0FC */
+    unsigned short notemask;    /* +0x0FC */
+    short iFE;                  /* +0x0FE */
     int i100;                   /* +0x100 */
     int flags;                  /* +0x104 0x80 inherit layer, 0x7C0 layer, 0x440000 transform dirty */
     int i108, i10C;             /* +0x108 */
@@ -47,7 +49,7 @@ extern void func_00133318(float *dst, float *src);             /* quaternion cop
 /* The original never tail-calls func_00133318 (cause unknown; also hhmodel's mesh load). */
 static inline void hhQuatCopy(float *dst, float *src) { func_00133318(dst, src); }
 extern void func_00198B88(sceVu0FMATRIX m0, sceVu0FMATRIX m1); /* sceVu0CopyMatrix */
-extern void func_00129A68(HHObject *obj, int v);
+extern void func_00129A68(HHObject *obj);                       /* draw layer refresh */
 extern void func_00128F98(void);
 extern void func_00129BB8(HHObject *obj);
 void func_00121C38(void);
@@ -84,6 +86,21 @@ extern void func_00126F88(HHObject *obj);                      /* motion update 
 extern int func_00114700(int id);                              /* file open by ID */
 extern int func_00114680(const char *name);                    /* file open by name */
 extern void hhFileClose(int fh);
+typedef struct HHObjReg { short type; void *a, *b; } HHObjReg;   /* object type registry entry */
+extern HHObjReg D_00330BA0[];
+extern int D_00215830;
+extern int D_002BFAF0[16], D_002BFB30[16], D_002BFB70[16];
+extern const char D_00200A68[];                                /* "obj != NULL" */
+extern float func_001B51E8(float x);                           /* sinf */
+extern float func_001B5010(float x);                           /* cosf */
+extern int func_001433A8(const char *fmt, ...);                /* printf */
+extern void func_001214E0(HHObject *self, HHObject *parent);   /* parent set */
+extern void func_00123110(HHObject *self, float *euler);
+extern void func_00123030();
+extern void hhObjectQuatSet(HHObject *self, float *quat);
+extern void hh_object_matrix_calc(HHObject *self);
+void hh_object_update_chain_add(HHObject *self, int prio);
+void hh_object_update_chain_del(HHObject *self);
 HHObject *hh_object_get_by_handle(int fh);
 void hh_object_draw_chain_add(HHObject *self, int prio);
 void hh_object_draw_chain_del(HHObject *self);
@@ -152,7 +169,14 @@ HHObjBlock *func_00120DD0(void)
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00120E50);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00120FF8);
+/* Register an object type (handlers looked up by the loader). */
+void func_00120FF8(int type, void *a, void *b)
+{
+    D_00330BA0[D_00215830].type = type;
+    D_00330BA0[D_00215830].a = a;
+    D_00330BA0[D_00215830].b = b;
+    D_00215830++;
+}
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200900);
 
@@ -337,15 +361,57 @@ int hhObjectDrawPrioSet(HHObject *self, int prio)
     self->drawprio = prio;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00122820);
+void func_00122820(HHObject *self, int on)
+{
+    if (self->draw == 0) {
+        if (on)
+            hh_object_draw_chain_add(self, self->drawprio);
+    } else if (on == 0)
+        hh_object_draw_chain_del(self);
+    self->draw = on;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00122880);
+void func_00122880(HHObject *self, int on)
+{
+    if (self->update == on)
+        return;
+    if (self->update == 0 && self->motion == NULL && on)
+        hh_object_update_chain_add(self, self->updateprio);
+    else if (self->update != 0 && on == 0 && self->motion == NULL)
+        hh_object_update_chain_del(self);
+    self->update = on;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00122910);
+/* Set flags (on the whole group when grouped). */
+void func_00122910(HHObject *self, int f)
+{
+    HHObject *o;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00122960);
+    self->flags |= f;
+    if ((self->flags >> 11) & 1)
+        for (o = self->group; o != self; o = o->group)
+            o->flags |= f;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001229B8);
+void func_00122960(HHObject *self, int f)
+{
+    HHObject *o;
+
+    self->flags &= ~f;
+    if ((self->flags >> 11) & 1)
+        for (o = self->group; o != self; o = o->group)
+            o->flags &= ~f;
+}
+
+void func_001229B8(HHObject *self, int mask, int f)
+{
+    HHObject *o;
+
+    self->flags = (self->flags & ~mask) | f;
+    if ((self->flags >> 11) & 1)
+        for (o = self->group; o != self; o = o->group)
+            o->flags = (o->flags & ~mask) | f;
+}
 
 void func_00122A10(void)
 {
@@ -358,7 +424,16 @@ HHObject *func_00122A38(HHObject *self)
     return self->group;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00122A40);
+/* Draw layer of the object and its children. */
+void func_00122A40(HHObject *self, int layer)
+{
+    HHObject *c;
+
+    self->flags = (self->flags & ~0x7C0) | layer;
+    func_00129A68(self);
+    for (c = self->child; c != NULL; c = c->sibling)
+        func_00129A68(c);
+}
 
 /* Layer bits, inherited from the parent while 0x80 is set. */
 int func_00122AA0(HHObject *self)
@@ -368,31 +443,155 @@ int func_00122AA0(HHObject *self)
     return self->flags & 0x7C0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00122AD0);
+/* Rotation about one axis (16-bit angle). */
+void func_00122AD0(HHObject *self, int ang)
+{
+    float a;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00122B68);
+    self->quat[0] = 0.0f;
+    self->quat[1] = 0.0f;
+    a = (float)((((ang / 2) + 0x8000) & 0xFFFF) - 0x8000) * 3.1415927f * (1.0f / 32768.0f);
+    self->quat[2] = func_001B51E8(a);
+    self->quat[3] = func_001B5010(a);
+    self->flags |= 0x440000;
+}
 
+int func_00122B68(HHObject *self)
+{
+    HHObject *o;
+    int n = 1;
+
+    for (o = self->group; o != self; o = o->group)
+        n++;
+    return n;
+}
+
+#ifdef NON_MATCHING /* a2 holds a dead value in the original (3rd argument?) */
+/* Node "abcN" / "abNN": three or two name characters and a decimal number. */
+HHObject *func_00122BA0(HHObject *self, const unsigned char *name, int n)
+{
+    int id;
+
+    if (n < 10)
+        id = ((n + '0') << 24) | name[0] | ((name[1] << 8) | (name[2] << 16));
+    else
+        id = (((n % 10) + '0') << 24) | name[0] | ((name[1] << 8) | ((unsigned char)(n / 10 + '0') << 16));
+    return func_001214A8(self, id);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00122BA0);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00122C40);
+void func_00122C40(HHObject *self, int mask, int arg)
+{
+    if (self->note_func != NULL && (self->notemask & mask))
+        self->note_func(self, self->userparam, mask, arg);
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00122C88);
+HHObject *func_00122C88(HHObject *self, unsigned short type)
+{
+    HHObject *o;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00122D00);
+    if (self->objtype == type)
+        return self;
+    for (o = self->group; o != self; o = o->group)
+        if (o->objtype == type)
+            break;
+    return o->objtype == type ? o : NULL;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00122D88);
+void func_00122D00(HHObject *self, void (*fn)(HHObject *, void *), void *arg)
+{
+    HHObject *o;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00122E30);
+    if (((self->flags >> 11) & 1) && fn != NULL) {
+        fn(self, arg);
+        for (o = self->group; o != self; o = o->group)
+            fn(o, arg);
+    }
+}
+
+void func_00122D88(HHObject *self, unsigned short type, void (*fn)(HHObject *, void *), void *arg)
+{
+    HHObject *o;
+
+    if (((self->flags >> 11) & 1) && fn != NULL) {
+        if (self->objtype == type)
+            fn(self, arg);
+        for (o = self->group; o != self; o = o->group)
+            if (o->objtype == type)
+                fn(o, arg);
+    }
+}
+
+void func_00122E30(HHObject *self, void (*fn)(HHObject *, void *), void *arg)
+{
+    HHObject *c;
+
+    for (c = self->child; c != NULL; c = c->sibling)
+        fn(c, arg);
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectUserParamFuncSet);
 
+#ifdef NON_MATCHING /* store order vs address hoisting order */
+void func_00122F50(void)
+{
+    int i;
+
+    for (i = 0; i < 16; i++) {
+        D_002BFB30[i] = -1;
+        D_002BFAF0[i] = 0;
+        D_002BFB70[i] = -1;
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00122F50);
+#endif
 
+#ifdef NON_MATCHING /* ring walk loop shape */
+/* Move `obj` out of its group into self's group, under self's parent. */
+void func_00122FA0(HHObject *self, HHObject *obj)
+{
+    HHObject *o, *first;
+
+    func_001214E0(obj, self->parent);
+    func_001214E0(self, obj);
+    first = obj->group;
+    if (first != obj) {
+        for (o = first; o->group != obj; o = o->group)
+            ;
+        o->group = first;
+        obj->group = NULL;
+    }
+    obj->group = self->group;
+    self->group = obj;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00122FA0);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00123030);
+/* Rotation as a quaternion built from the euler angles. K&R definition: func_001230D8 passes a
+ * third argument. */
+void func_00123030(self, quat)
+    HHObject *self;
+    float *quat;
+{
+    float e[4];
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001230D8);
+    func_00123110(self, e);
+    func_00132EC8(quat, (unsigned short)(int)(e[0] * 32768.0f / 3.1415927f),
+                  (unsigned short)(int)(e[1] * 32768.0f / 3.1415927f),
+                  (unsigned short)(int)(e[2] * 32768.0f / 3.1415927f));
+}
+
+void func_001230D8(HHObject *self, HHObject *src)
+{
+    float q[4];
+
+    func_00123030(self, q, src);
+    hhObjectQuatSet(self, q);
+}
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200D78);
 
@@ -402,7 +601,14 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00123280);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectAttachByName);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectAttach);
+void hhObjectAttach(HHObject *self, HHObject *parent, int nodeid)
+{
+    HHObject *obj = func_001214A8(parent, nodeid);
+
+#line 2565
+    HHOB_ASSERT(obj != NULL, D_00200A68, ("Attachの親となるノードが見つかりません。ノードID:%x", nodeid));
+    func_001214E0(self, obj);
+}
 
 HHObject *func_001234C8(HHObject *self)
 {
@@ -443,7 +649,11 @@ void func_00123700(void) {
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hh_object_matrix_calc);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001239C0);
+void func_001239C0(HHObject *self, sceVu0FMATRIX m)
+{
+    hh_object_matrix_calc(self);
+    func_00198B88(m, self->world);
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001239F8);
 
@@ -453,7 +663,19 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectNoteCurrentCountGet);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectNoteCurrentDataGet);
 
+#ifdef NON_MATCHING /* prologue save order / first load */
+/* Debug: list all objects. */
+void func_00123E10(void)
+{
+    HHObject *o;
+    int i = 0;
+
+    for (o = D_002BF2E8->next; o->next != NULL; o = o->next)
+        func_001433A8("%4d %8x %2x %s\n", i++, o->id, o->objtype, o->name);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00123E10);
+#endif
 
 void func_00123E88(void) {
 }
@@ -469,7 +691,7 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectUpdatePrioSet);
 void func_00123FB0(HHObject *self, int v)
 {
     self->i108 = v;
-    func_00129A68(self, v);
+    func_00129A68(self);
 }
 
 void func_00123FC8(HHObject *self, int v)
@@ -489,7 +711,15 @@ void func_00124078(void)
     char buf[0x400];
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectDrawChainRefresh);
+void hhObjectDrawChainRefresh(HHObject *self)
+{
+#line 3682
+    HHOB_ASSERT_SELF();
+    if (self->draw == 0)
+        return;
+    hh_object_draw_chain_del(self);
+    hh_object_draw_chain_add(self, self->drawprio);
+}
 
 void func_00124120(void) {
 }
