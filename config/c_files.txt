@@ -23,3 +23,4 @@ hahig/hhsprite text
 hahig/hhprofil text
 hahig/hhdprint text
 hahig/hhmesh text
+hahig/hhdrawlk text
