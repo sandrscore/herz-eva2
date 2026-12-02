@@ -311,3 +311,20 @@ Loader `func_001264E8`, IP loader `func_00126E28`, update `func_00126F88`, the e
 `func_00128FB0/129078`, the stick conversion,
 `func_00128B08/128CD8` (marker-range motion blend), `func_00129380..129CA0` (draw-root
 matrix builders), and `func_0012A5F0`, which belongs to hhprim (the only `%gp_rel` user).
+
+### Draw-root matrix callbacks and pose blends (2026-12-02, session 2, later)
+
+- Matched: the look-at callback `func_00129380` (target at +0x108, reference object at
+  +0x10C), the default callback `func_00129598`, the billboards `func_00129738`/`func_001298D0`
+  (they differ only in the up vector D_001D81D0/D_001D81E0), and the 2D callback `func_00129160`.
+  Stack locals must be declared in slot order; the sign matrices need if/else, not `?:`.
+- The static inline sceVu0 wrappers now sit at the top of hhobjmot.c. A wrapper used before its
+  definition is emitted out of line and called, which costs a whole function's match.
+- HHMotionData +0x40..+0x7F holds the blend start (pos, quat) and target (pos, quat).
+- Open: the pose-blend functions `func_00126E28`, `func_00128B08` and `func_00128CD8` index the
+  scratchpad save buffer (`(HHMotVec4 *)0x70000000)[n]`). The original computes each address
+  as `sll; lui at,0x7000; addu` (an `la` with a large offset) inside the loop. Our builds hoist
+  0x70000000 into an s-register. Tried without effect: volatile, a linker symbol (worse), integer
+  and char* arithmetic, 2D array casts, direct calls instead of the wrapper, and a goto loop
+  (that kills the other hoists the original keeps). Resetting a pointer variable inside the
+  loop stops the hoist but keeps the constant in a register instead of folding it.

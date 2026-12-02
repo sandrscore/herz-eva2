@@ -38,7 +38,57 @@ static inline void hhVu0CopyVector(float *v0, float *v1) { func_00198B78(v0, v1)
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_001264E8);
 
+typedef struct HHMotVec4 {
+    float v[4];
+} __attribute__((aligned(16))) HHMotVec4;
+
+#define HHMOT_SAVEBUF ((HHMotVec4 *)0x70000000)
+
+void func_00126F88(HHObject *self);
+extern void hhObjectQuatGet(HHObject *self, float *quat);
+
+#ifdef NON_MATCHING /* the blend loop hoists 0x70000000 into a register; the original folds it per use (lui at; addu), as func_00128B08 */
+/* Load a motion file and blend into it from the current pose over `frames` frames. */
+int func_00126E28(HHObject *self, int fh, int frames)
+{
+    HHObject *o;
+    HHMotionData *motion;
+    HHMotVec4 *save;
+    int n, r;
+
+    save = HHMOT_SAVEBUF;
+    o = self;
+    do {
+        save++;
+        save[-1] = *(HHMotVec4 *)o->pos;
+        hhObjectQuatGet(o, save->v);
+        save++;
+        o = o->group;
+    } while (o != self);
+
+    r = func_001264E8(o, fh);
+    n = 0;
+    do {
+        if (o->motion != 0) {
+            func_00126F88(o);
+            hhVu0CopyVector(o->motion->from_pos, HHMOT_SAVEBUF[n++].v);
+            hhVu0CopyVector(o->motion->from_quat, HHMOT_SAVEBUF[n++].v);
+            motion = o->motion;
+            *(HHMotVec4 *)motion->to_pos = *(HHMotVec4 *)o->pos;
+            hhObjectQuatGet(o, motion->to_quat);
+            motion = o->motion;
+            motion->blend_step = 0x10000 / frames;
+            motion->blend = -(motion->blend_step * (frames - 1));
+        } else {
+            n += 2;
+        }
+        o = o->group;
+    } while (o != self);
+    return r;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00126E28);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00126F88);
 
@@ -409,30 +459,30 @@ void func_001281F0(HHObject *self, int frame, int v)
         HHMOT_KEYBUF->maxframe = frame;
 }
 
-int func_00126E28(HHObject *self, int fh, void *ip);
+int func_00126E28(HHObject *self, int fh, int frames);
 
-int hhObjectMotionLoadByNameWithIP(HHObject *self, const char *name, void *ip)
+int hhObjectMotionLoadByNameWithIP(HHObject *self, const char *name, int frames)
 {
     int fh = func_00114680(name);
     int mr;
 
     if (fh == -1)
         return 0;
-    mr = func_00126E28(self, fh, ip);
+    mr = func_00126E28(self, fh, frames);
 #line 2112
     HHMOT_ASSERT(mr, D_00201238, __FUNCTION__, (D_002012A0, name));
     hhFileClose(fh);
     return 1;
 }
 
-int hhObjectMotionLoadByIDWithIP(HHObject *self, int id, void *ip)
+int hhObjectMotionLoadByIDWithIP(HHObject *self, int id, int frames)
 {
     int fh = func_00114700(((id & 0xFFFFFF) | 0x12000000) + self->i100);
     int mr;
 
     if (fh == -1)
         return 0;
-    mr = func_00126E28(self, fh, ip);
+    mr = func_00126E28(self, fh, frames);
 #line 2140
     HHMOT_ASSERT(mr, D_00201238, __FUNCTION__, (D_00201270, id));
     hhFileClose(fh);
@@ -659,15 +709,7 @@ int func_00128A98(HHObject *self, unsigned short id, int arg)
     return func_00128B08(self, index, arg);
 }
 
-typedef struct HHMotVec4 {
-    float v[4];
-} __attribute__((aligned(16))) HHMotVec4;
-
-#define HHMOT_SAVEBUF ((HHMotVec4 *)0x70000000)
-
 typedef void (*HHMotTrackFunc)(HHObject *self, int type, void *key);
-void func_00126F88(HHObject *self);
-extern void hhObjectQuatGet(HHObject *self, float *quat);
 
 #ifdef NON_MATCHING /* the original recomputes each scratchpad address from n (no strength reduction), as in hhobject.c func_0011F858 */
 /* Jump the group to a marker and blend from the current pose over `frames` frames. */
