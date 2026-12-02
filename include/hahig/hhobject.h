@@ -50,12 +50,16 @@ typedef struct HHMotionClip {
 } HHMotionClip;
 
 typedef struct HHMotionTrack {
-    int i0;
+    int i0;                     /* track handler: (object, track type, &key) */
     void *key;
 } HHMotionTrack;
 
 typedef struct HHMotionData {
-    char pad[0x80];
+    char pad[0x40];
+    float from_pos[4];          /* +0x40 blend start: position */
+    float from_quat[4];         /* +0x50 blend start: rotation */
+    float to_pos[4];            /* +0x60 blend target: position */
+    float to_quat[4];           /* +0x70 blend target: rotation */
     unsigned short blend;       /* +0x80 */
     unsigned short blend_step;  /* +0x82 */
     short step;                 /* +0x84 frame advance in units of 1/4096 */
