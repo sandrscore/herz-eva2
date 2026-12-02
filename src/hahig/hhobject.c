@@ -137,6 +137,14 @@ extern void hhMemFree(void *p);
 extern void func_00198BF0(sceVu0FMATRIX m);                    /* sceVu0UnitMatrix */
 HHObjBlock *func_00120DD0(void);
 void hhObjectGroupMasterSet(HHObject *self, HHObject *master);
+/* Assert with an explicit function-name literal: func_00120E50 and hhObjectParentSet share
+ * "hhObjectParentSet", so neither uses __FUNCTION__ (a separate, unshared variable). */
+#define HHOB_ASSERT_FN(e, fn, msg)                                                                \
+    ((e) ? 0 : (D_00215848 = #e, D_00215844 = fn, D_0021583C = D_00200650,                         \
+                D_00215840 = __LINE__, func_00134B58 msg))
+extern int D_002BFDC8;                                         /* destroyed objects this frame */
+extern HHObject *D_002BFCC8[64];
+void func_00122C40(HHObject *self, int mask, int arg);
 HHObject *hh_object_get_by_handle(int fh);
 HHObject *func_001234C8(HHObject *self);
 HHObject *func_00122A38(HHObject *self);
@@ -351,7 +359,46 @@ HHObjBlock *func_00120DD0(void)
     return blk;
 }
 
+#ifdef NON_MATCHING /* child loop: the original copies the next sibling into s0 before the call */
+/* Mark destroyed: queue for freeing, leave the chains, hand children to the root, unlink from
+ * the parent, notify (2). */
+void func_00120E50(HHObject *self)
+{
+    HHObject *c, *n, *ob;
+
+    self->flags |= 0x8000;
+    if (D_002BFDC8 < 64)
+        D_002BFCC8[D_002BFDC8++] = self;
+    if (self->draw_func != NULL)
+        hh_object_draw_chain_del(self);
+    if (self->update_func != NULL || self->motion != NULL)
+        hh_object_update_chain_del(self);
+    for (c = self->child; c != NULL; c = n) {
+        n = c->sibling;
+        func_001214E0(c, D_002BF2E0.root);
+    }
+    if (self->parent != NULL) {
+        ob = self->parent->child;
+        if (ob == self)
+            self->parent->child = self->sibling;
+        else {
+            while (ob->sibling != self) {
+                ob = ob->sibling;
+#line 867
+                HHOB_ASSERT_FN(ob != NULL, "hhObjectParentSet", ("オブジェクトのリンクが壊れています"));
+            }
+            ob->sibling = self->sibling;
+        }
+    }
+    func_00122C40(self, 2, 0);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00120E50);
+
+INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200900);
+
+INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200918);
+#endif
 
 /* Register an object type (handlers looked up by the loader). */
 void func_00120FF8(int type, void *a, void *b)
@@ -361,10 +408,6 @@ void func_00120FF8(int type, void *a, void *b)
     D_00330BA0[D_00215830].b = b;
     D_00215830++;
 }
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200900);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200918);
 
 #ifdef NON_MATCHING /* 4 insns: Work base and freecount registers swapped at entry */
 HHObject *hhObjectCreate(void)
@@ -463,7 +506,46 @@ HHObject *func_001214A8(HHObject *self, int id)
     return NULL;
 }
 
+#ifdef NON_MATCHING /* early-return layout and parent register */
+/* hhObjectParentSet */
+void func_001214E0(HHObject *self, HHObject *parent)
+{
+    HHObject *obj;
+
+#line 1089
+    HHOB_ASSERT_FN(self != NULL, "hhObjectParentSet", ("ヌルオブジェクトが渡されました"));
+#line 1091
+    HHOB_ASSERT_FN(self->objtype != HHOB_INVALIDOBJTYPE, "hhObjectParentSet", ("無効なオブジェクトが渡されました"));
+    if (self == parent || self->parent == parent)
+        return;
+    if (parent == NULL) {
+        func_001214E0(self, D_002BF2E8);
+        return;
+    }
+    if (self->parent != NULL) {
+        obj = self->parent->child;
+        if (obj == self)
+            self->parent->child = self->sibling;
+        else {
+            while (obj->sibling != self) {
+                obj = obj->sibling;
+#line 1127
+                HHOB_ASSERT_FN(obj != NULL, "hhObjectParentSet", ("オブジェクトのリンクが壊れています"));
+            }
+            obj->sibling = self->sibling;
+        }
+    }
+    self->parent = parent;
+    if (parent != NULL) {
+        self->sibling = parent->child;
+        parent->child = self;
+    } else
+        self->sibling = NULL;
+    func_00129A68(self);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001214E0);
+#endif
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200A68);
 
