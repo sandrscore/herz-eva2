@@ -14,3 +14,7 @@ D_00200140 = 0x00200140; /* "メモリが確保できません。"      hhmodel.
 D_001FF7A8 = 0x001FF7A8; /* "Memory Pool"        hhlight.c (used by hhmem.c) */
 fptodp = 0x001B9D20; /* libgcc float->double (func_001B9D20), emitted by gcc for printf float args */
 D_00200D78 = 0x00200D78; /* ""                   hhobject.c (hhObjectUserParamFuncSet) */
+D_00200728 = 0x00200728; /* "self != NULL"                       hhobject.c (hh_object_update_chain_add) */
+D_00200758 = 0x00200758; /* "ヌルオブジェクトが渡されました"     hhobject.c */
+D_00200778 = 0x00200778; /* "1 <= prio && prio < HHOB_DRAW_OT_SIZE-1" hhobject.c */
+D_002007A0 = 0x002007A0; /* priority message                      hhobject.c */

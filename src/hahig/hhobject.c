@@ -18,7 +18,7 @@ typedef struct HHObject {
     struct HHObject *child;     /* +0x0BC */
     struct HHObject *sibling;   /* +0x0C0 */
     struct HHObject *group;     /* +0x0C4 group ring (self when alone) */
-    int iC8;                    /* +0x0C8 */
+    struct HHObject *dnext;     /* +0x0C8 draw chain (by drawprio) */
     struct HHObject *ringCC;    /* +0x0CC ring (self when alone) */
     void (*draw_func)(struct HHObject *self, void *work);   /* +0x0D0 (non-NULL: in the draw chain) */
     void (*free_func)(struct HHObject *self, void *work); /* +0x0D4 */
@@ -32,7 +32,7 @@ typedef struct HHObject {
     unsigned short objtype;     /* +0x0F4 */
     unsigned char drawprio;     /* +0x0F6 */
     unsigned char updateprio;   /* +0x0F7 */
-    struct HHObject *mnext;     /* +0x0F8 motion update list */
+    struct HHObject *unext;     /* +0x0F8 update chain (by updateprio) */
     unsigned short notemask;    /* +0x0FC */
     short iFE;                  /* +0x0FE */
     int i100;                   /* +0x100 */
@@ -120,6 +120,9 @@ extern void func_00135B78(HHObject *self, int on);
 extern void func_00135BB0(HHObject *self, int on);
 extern void hhObjectEulerSet(HHObject *self, int x, int y, int z);
 extern void hhObjectAttach(HHObject *self, HHObject *parent, int nodeid);
+#define HHOB_DRAW_OT_SIZE 256
+extern HHObject *D_002BF6F0[HHOB_DRAW_OT_SIZE];               /* update chain: first object of each priority */
+extern HHObject *D_002BF2F0[HHOB_DRAW_OT_SIZE];               /* draw chain: first object of each priority */
 HHObject *hh_object_get_by_handle(int fh);
 HHObject *func_001234C8(HHObject *self);
 HHObject *func_00122A38(HHObject *self);
@@ -146,21 +149,123 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_002006C8);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", jtbl_002006D0);
 
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200728);
+/* Insert into the update chain after the last object of priority `prio`. */
+void hh_object_update_chain_add(HHObject *self, int prio)
+{
+    HHObject *o, *n;
+    int p;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hh_object_update_chain_add);
+#line 483
+    HHOB_ASSERT_E(self != NULL, ("ヌルオブジェクトが渡されました"));
+#line 485
+    HHOB_ASSERT_E(1 <= prio && prio < HHOB_DRAW_OT_SIZE-1, ("プライオリティの数値(%d)が異常です。1<=n<%dが有効です。", prio, HHOB_DRAW_OT_SIZE-1));
+    if (D_002BF6F0[prio] == NULL) {
+        D_002BF6F0[prio] = self;
+        for (p = prio - 1; p >= 0; p--) {
+            if (D_002BF6F0[p] != NULL) {
+                o = D_002BF6F0[p];
+                while (o->unext->updateprio == p)
+                    o = o->unext;
+                self->unext = o->unext;
+                o->unext = self;
+                return;
+            }
+        }
+    } else {
+        o = D_002BF6F0[prio];
+        while (o->unext->updateprio == prio)
+            o = o->unext;
+        self->unext = o->unext;
+        o->unext = self;
+    }
+}
 
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200758);
+void hh_object_update_chain_del(HHObject *self)
+{
+    int prio = self->updateprio;
+    HHObject *o, *n;
+    int p;
 
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200778);
+#line 534
+    HHOB_ASSERT_E(self != NULL, ("ヌルオブジェクトが渡されました"));
+#line 536
+    HHOB_ASSERT_E(1 <= prio && prio < HHOB_DRAW_OT_SIZE-1, ("プライオリティの数値(%d)が異常です。1<=n<%dが有効です。", prio, HHOB_DRAW_OT_SIZE-1));
+    if (D_002BF6F0[prio] == self) {
+        for (p = prio - 1; p >= 0; p--) {
+            if (D_002BF6F0[p] != NULL) {
+                for (o = D_002BF6F0[p]; o->unext->updateprio == p; o = o->unext)
+                    ;
+                o->unext = self->unext;
+                n = self->unext;
+                D_002BF6F0[prio] = n->updateprio == prio ? n : NULL;
+                return;
+            }
+        }
+    } else {
+        for (o = D_002BF6F0[prio]; o->unext != self; o = o->unext)
+            ;
+        o->unext = self->unext;
+    }
+}
 
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_002007A0);
+/* Insert into the draw chain after the last object of priority `prio` (higher priorities first). */
+void hh_object_draw_chain_add(HHObject *self, int prio)
+{
+    HHObject *o, *n;
+    int p;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hh_object_update_chain_del);
+#line 585
+    HHOB_ASSERT_E(self != NULL, ("ヌルオブジェクトが渡されました"));
+#line 587
+    HHOB_ASSERT_E(1 <= prio && prio < HHOB_DRAW_OT_SIZE-1, ("プライオリティの数値(%d)が異常です。1<=n<%dが有効です。", prio, HHOB_DRAW_OT_SIZE-1));
+    if (D_002BF2F0[prio] == NULL) {
+        D_002BF2F0[prio] = self;
+        for (p = prio + 1; p < HHOB_DRAW_OT_SIZE; p++) {
+            if (D_002BF2F0[p] != NULL) {
+                o = D_002BF2F0[p];
+                while (o->dnext->drawprio == p)
+                    o = o->dnext;
+                self->dnext = o->dnext;
+                o->dnext = self;
+                return;
+            }
+        }
+    } else {
+        o = D_002BF2F0[prio];
+        while (o->dnext->drawprio == prio)
+            o = o->dnext;
+        self->dnext = o->dnext;
+        o->dnext = self;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hh_object_draw_chain_add);
+void hh_object_draw_chain_del(HHObject *self)
+{
+    int prio = self->drawprio;
+    HHObject *o, *n;
+    int p;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hh_object_draw_chain_del);
+#line 648
+    HHOB_ASSERT_E(self != NULL, ("ヌルオブジェクトが渡されました"));
+#line 650
+    HHOB_ASSERT_E(1 <= prio && prio < HHOB_DRAW_OT_SIZE-1, ("プライオリティの数値(%d)が異常です。1<=n<%dが有効です。", prio, HHOB_DRAW_OT_SIZE-1));
+    if (D_002BF2F0[prio] == self) {
+        for (p = prio + 1; p < HHOB_DRAW_OT_SIZE; p++) {
+            if (D_002BF2F0[p] != NULL) {
+                for (o = D_002BF2F0[p]; o->dnext->drawprio == p; o = o->dnext)
+                    ;
+                o->dnext = self->dnext;
+                n = self->dnext;
+                D_002BF2F0[prio] = n->drawprio == prio ? n : NULL;
+                return;
+            }
+        }
+    } else {
+        for (o = D_002BF2F0[prio]; o->dnext != self; o = o->dnext)
+            ;
+        o->dnext = self->dnext;
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hh_object_free);
 
@@ -352,8 +457,8 @@ int func_00122000(void)
     HHObject *o, *n;
 
     func_0012E410("HahiGMotion");
-    for (o = D_002BF2E8->mnext; o->mnext != NULL; o = n) {
-        n = o->mnext;
+    for (o = D_002BF2E8->unext; o->unext != NULL; o = n) {
+        n = o->unext;
         if (!((o->flags >> 12) & 1) && o->motion != NULL)
             func_00126F88(o);
     }
