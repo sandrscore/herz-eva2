@@ -34,7 +34,7 @@ typedef struct HHObject {
     unsigned char updateprio;   /* +0x0F7 */
     struct HHObject *unext;     /* +0x0F8 update chain (by updateprio) */
     unsigned short notemask;    /* +0x0FC */
-    short iFE;                  /* +0x0FE */
+    unsigned short notepend;    /* +0x0FE notes waiting for dispatch (1, 4) */
     int i100;                   /* +0x100 */
     int flags;                  /* +0x104 0x80 inherit layer, 0x7C0 layer, 0x440000 transform dirty */
     int i108, i10C;             /* +0x108 */
@@ -153,6 +153,11 @@ static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMAT
 static inline void hhVu0TransMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *tv) { func_00198B48(m0, m1, tv); }
 static inline void hhQuatToMatrix(sceVu0FMATRIX m, float *q) { func_00133068(m, q); }
 #define HHOB_HIER_MAX 64
+extern int D_002BFCC0;                                         /* objects with pending notes */
+extern HHObject *D_002BFBC0[64];
+extern int D_002BFED0;                                         /* objects to free next frame */
+extern HHObject *D_002BFDD0[64];
+void hh_object_free(HHObject *self);
 HHObject *hh_object_get_by_handle(int fh);
 HHObject *func_001234C8(HHObject *self);
 HHObject *func_00122A38(HHObject *self);
@@ -646,9 +651,84 @@ int func_00121C08(void)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00121C38);
+/* Dispatch pending notes 1 and 4 (from the queue, or from every object when it overflowed). */
+#define HHOB_NOTE_DISPATCH(o)                                                                     \
+    if (!(((o)->flags >> 12) & 1) && !(((o)->flags >> 15) & 1)) {                                \
+        pend = (o)->notepend;                                                                     \
+        if ((unsigned short)(pend & 1)) {                                                         \
+            func_00122C40((o), 1, 0);                                                             \
+            pend = (o)->notepend &= ~1;                                                           \
+        }                                                                                         \
+        if (pend & 4) {                                                                           \
+            func_00122C40((o), 4, 0);                                                             \
+            (o)->notepend &= ~4;                                                                  \
+        }                                                                                         \
+    }
+void func_00121C38(void)
+{
+    HHObject *o, *n;
+    unsigned short pend;
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00121DD0);
+    if (D_002BFCC0 < 64) {
+        for (i = 0; i < D_002BFCC0; i++) {
+            o = D_002BFBC0[i];
+            HHOB_NOTE_DISPATCH(o)
+        }
+    } else {
+        for (o = D_002BF2E8->next; o->next != NULL; o = n) {
+            n = o->next;
+            HHOB_NOTE_DISPATCH(o)
+        }
+    }
+    D_002BFCC0 = 0;
+}
+
+/* Per-frame update: free objects destroyed last frame, queue this frame's for the next one
+ * (0x4000), then run the update chain. */
+void func_00121DD0(void)
+{
+    HHObject *o = D_002BF2E0.root->next;
+    HHObject *n;
+    int i;
+
+    if (D_002BFDC8 < 64 && D_002BFED0 < 64) {
+        for (i = 0; i < D_002BFED0; i++) {
+            o = D_002BFDD0[i];
+            if (!((o->flags >> 12) & 1) && ((o->flags >> 15) & 1))
+                hh_object_free(o);
+        }
+        D_002BFED0 = 0;
+        for (i = 0; i < D_002BFDC8; i++) {
+            o = D_002BFCC8[i];
+            if (!((o->flags >> 12) & 1) && ((o->flags >> 15) & 1)) {
+                o->flags |= 0x4000;
+                if (D_002BFED0 < 64)
+                    D_002BFDD0[D_002BFED0++] = o;
+            }
+        }
+        D_002BFDC8 = 0;
+    } else {
+        D_002BFDC8 = 0;
+        D_002BFED0 = 0;
+        for (; o->next != NULL; o = n) {
+            n = o->next;
+            if (!((o->flags >> 12) & 1) && ((o->flags >> 15) & 1)) {
+                if (!(o->flags & 0x4000)) {
+                    o->flags |= 0x4000;
+                    if (D_002BFED0 < 64)
+                        D_002BFDD0[D_002BFED0++] = o;
+                } else
+                    hh_object_free(o);
+            }
+        }
+    }
+    for (o = D_002BF2E0.root->unext; o->unext != NULL; o = n) {
+        n = o->unext;
+        if (!((o->flags >> 12) & 1) && o->update_func != NULL)
+            o->update_func(o, o->userparam);
+    }
+}
 
 /* Motion update of every object on the motion list. */
 int func_00122000(void)
