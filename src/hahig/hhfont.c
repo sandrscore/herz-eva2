@@ -19,8 +19,10 @@ typedef struct HHFontChar {
 typedef struct HHFontSet {
     HHFontChar *fchar;          /* +0x00 */
     void *tex[2];               /* +0x04 font texture */
-    int aC[2];
-    char pad14[0xC];
+    int aC[2];                  /* +0x0C texture dirty (per buffer) */
+    int i14;
+    int nchar;                  /* +0x18 character cells per texture */
+    unsigned char *chardata;    /* +0x1C glyph images after the code map */
     unsigned char *info;        /* +0x20 10-byte parameter block */
     int i24;
     int count;                  /* +0x28 glyph count */
@@ -59,7 +61,57 @@ void func_00115D78(HHFont *self, int a, int b, int c, int d)
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhfont", D_001FF378);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00115E20);
+extern int hhFileSizeGet(int fh);
+extern int func_001143F0(int fh, void *dst, int size);         /* read an open file */
+extern void *func_001306D8(void);                               /* texture create */
+extern void func_00130E38(void *tex, int w, int h, int psm);    /* texture image setup */
+extern int *func_00130EE8(void *tex);                           /* texture CLUT */
+extern void func_00130D48(void *tex, int n);                    /* texture cell count */
+extern void func_00130DC8(void *tex, int i, int x, int y, int w, int h); /* texture cell rect */
+
+/* Read a font file. Double-buffered fonts (info[5] == 1) build two 256x512 cell textures;
+ * others load their texture by the ID that follows the code map. */
+void func_00115E20(HHFontSet *self, int fh)
+{
+    unsigned char *info;
+    unsigned short *id;
+    int k, i;
+    int width;
+
+    if (self->info != 0)
+        hhMemFreePtr((void **)&self->info);
+    func_001191C0((void **)&self->info, hhFileSizeGet(fh));
+    hhMemCommentSet(self->info, D_001FF378);
+    func_001143F0(fh, self->info, 0);
+    if (self->info[5] == 1) {
+        self->nchar = (0x100 / self->info[6]) * (0x200 / self->info[7]);
+        func_001191C0((void **)&self->fchar, self->nchar * 4);
+        hhMemCommentSet(self->info, "Font Char Buffer");
+        for (k = 0; k < 2; k++) {
+            int *clut;
+
+            self->tex[k] = func_001306D8();
+            func_00130E38(self->tex[k], 0x100, 0x200, 0x14);
+            clut = func_00130EE8(self->tex[k]);
+            clut[0] = 0;
+            clut[15] = 0x80808080;
+            func_00130D48(self->tex[k], self->nchar);
+            for (i = 0; i < self->nchar; i++) {
+                self->fchar[i].refcount = 0;
+                self->fchar[i].i0 = -1;
+                width = 0x100;
+                func_00130DC8(self->tex[k], i, i % (width / self->info[6]) * self->info[6],
+                              i / (width / self->info[7]) * self->info[7], self->info[6] - 1, self->info[7] - 1);
+            }
+        }
+        info = self->info;
+        self->chardata = info + *(unsigned short *)(info + 8) * 4 + 10;
+    } else {
+        info = self->info;
+        id = (unsigned short *)(info + *(unsigned short *)(info + 8) * 4 + 10);
+        self->tex[0] = func_00130A98(id[0] | (id[1] << 16), 1);
+    }
+}
 
 /* Shift-JIS range: codes lo..hi-1 map to glyphs from base * 32 (low byte 0x40..0xFC). */
 typedef struct HHSjisRange {
