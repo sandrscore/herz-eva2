@@ -878,9 +878,26 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00132EC8);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00133068);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_001331C8);
+void func_001331C8(void *out, void *a, void *b, float t)
+{
+    __asm__ __volatile__(
+        "mfc1 $2, %3\n"
+        "qmtc2.i $2, $vf17\n"
+        "lq $2, 0x0(%2)\n"
+        "qmtc2.i $2, $vf16\n"
+        "lq $3, 0x0(%1)\n"
+        "qmtc2.i $3, $vf15\n"
+        "vcallms 0x540\n"
+        "qmfc2.i $2, $vf31\n"
+        "sq $2, 0x0(%0)"
+        : : "r"(out), "r"(a), "r"(b), "f"(t) : "$2", "$3", "memory");
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_001331F0);
+/* 4-component dot product. */
+float func_001331F0(float *a, float *b)
+{
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00133230);
 
@@ -890,30 +907,161 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_001333D8);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00133690);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_001337C0);
+/* VU0 micro-subroutine wrappers: load the operands into vf15.., run the routine at the
+ * given micro address, and store vf31. */
+void func_001337C0(void *out, void *in)
+{
+    __asm__ __volatile__(
+        "lq $2, 0(%1)\n"
+        "qmtc2.i $2, $vf15\n"
+        "vcallms 0xF20\n"
+        "qmfc2.i $2, $vf31\n"
+        "sq $2, 0(%0)"
+        : : "r"(out), "r"(in) : "$2", "memory");
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_001337D8);
+void func_001337D8(void *out, void *in)
+{
+    __asm__ __volatile__(
+        "lq $2, 0x0(%1)\n"
+        "qmtc2.i $2, $vf15\n"
+        "vcallms 0xEE8\n"
+        "qmfc2.i $2, $vf31\n"
+        "sq $2, 0x0(%0)"
+        : : "r"(out), "r"(in) : "$2", "memory");
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_001337F0);
+void func_001337F0(void *out, void *a, void *b, void *c)
+{
+    __asm__ __volatile__(
+        "lq $2, 0x0(%3)\n"
+        "qmtc2.i $2, $vf17\n"
+        "lq $3, 0x0(%2)\n"
+        "qmtc2.i $3, $vf16\n"
+        "lq $2, 0x0(%1)\n"
+        "qmtc2.i $2, $vf15\n"
+        "vcallms 0x960\n"
+        "qmfc2.i $2, $vf31\n"
+        "sq $2, 0x0(%0)"
+        : : "r"(out), "r"(a), "r"(b), "r"(c) : "$2", "$3", "memory");
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00133818);
+void func_00133818(void *out, void *a, void *b, float t)
+{
+    __asm__ __volatile__(
+        "mfc1 $2, %3\n"
+        "qmtc2.i $2, $vf17\n"
+        "lq $2, 0x0(%2)\n"
+        "qmtc2.i $2, $vf16\n"
+        "lq $3, 0x0(%1)\n"
+        "qmtc2.i $3, $vf15\n"
+        "vcallms 0xE28\n"
+        "qmfc2.i $2, $vf31\n"
+        "sq $2, 0x0(%0)"
+        : : "r"(out), "r"(a), "r"(b), "f"(t) : "$2", "$3", "memory");
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00133840);
+void func_00133840(void *out, void *a, void *b, void *c, void *d, float t)
+{
+    __asm__ __volatile__(
+        "mfc1 $2, %5\n"
+        "qmtc2.i $2, $vf19\n"
+        "lq $2, 0x0(%4)\n"
+        "qmtc2.i $2, $vf18\n"
+        "lq $3, 0x0(%3)\n"
+        "qmtc2.i $3, $vf17\n"
+        "lq $2, 0x0(%2)\n"
+        "qmtc2.i $2, $vf16\n"
+        "lq $3, 0x0(%1)\n"
+        "qmtc2.i $3, $vf15\n"
+        "vcallms 0xE60\n"
+        "qmfc2.i $2, $vf31\n"
+        "sq $2, 0x0(%0)"
+        : : "r"(out), "r"(a), "r"(b), "r"(c), "r"(d), "f"(t) : "$2", "$3", "memory");
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00133878);
+void func_00133878(void *out, void *a, void *b)
+{
+    __asm__ __volatile__(
+        "lq $2, 0x0(%2)\n"
+        "qmtc2.i $2, $vf16\n"
+        "lq $3, 0x0(%1)\n"
+        "qmtc2.i $3, $vf15\n"
+        "vcallms 0xF58\n"
+        "qmfc2.i $2, $vf31\n"
+        "sq $2, 0x0(%0)"
+        : : "r"(out), "r"(a), "r"(b) : "$2", "$3", "memory");
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00133898);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_001339E0);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00133B80);
+extern void *func_00199768(int ch);                             /* sceDmaGetChan */
+extern void func_00199A98(void *ch, void *tag);                 /* DMA send (chain) */
+extern void func_00199D38(void *ch, int mode, int timeout);     /* DMA sync */
+extern char D_001C8450[];                                       /* VU0 microcode packet 1 */
+extern char D_001C9410[];                                       /* VU0 microcode packet 2 */
+
+/* Upload the VU0 micro programs over VIF0 (channel 0, tag transfer on). */
+void func_00133B80(void)
+{
+    int *ch;
+
+    ch = func_00199768(0);
+    *ch |= 0x40;
+    func_00199A98(ch, D_001C8450);
+    func_00199D38(ch, 0, 0);
+    ch = func_00199768(0);
+    *ch |= 0x40;
+    func_00199A98(ch, D_001C9410);
+    func_00199D38(ch, 0, 0);
+}
 
 void func_00133C08(void) {
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00133C10);
+extern void *D_002C06C8;                                        /* material pool */
+extern void *hhMemPoolAlloc(void *pool);
+extern void hhMemPoolFree(void *pool, void *p);
+extern void *func_001BD148(void *d, int c, int n);              /* memset */
+extern void func_00130728(void *tex);                           /* texture release */
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00133C78);
+typedef struct HHMaterial {
+    char pad0[0x130];
+    int color;          /* +0x130 */
+    void *tex;          /* +0x134 */
+    int i138;
+    int i13C;
+    int i140;
+    int i144;
+    int i148;
+    int i14C;
+    int i150;
+    char pad154[0xC];
+} HHMaterial;
+
+/* Allocate a cleared material: grey colour, no texture. */
+HHMaterial *func_00133C10(void)
+{
+    HHMaterial *m = hhMemPoolAlloc(D_002C06C8);
+
+    func_001BD148(m, 0, sizeof(HHMaterial));
+    m->color = 0x80808080;
+    m->i13C = -1;
+    m->i148 = 0;
+    m->i14C = 0;
+    m->i150 = 0;
+    return m;
+}
+
+/* Free a material and release its texture. */
+void func_00133C78(HHMaterial *m)
+{
+    if (m->tex != 0)
+        func_00130728(m->tex);
+    hhMemPoolFree(D_002C06C8, m);
+}
 
 void func_00133CB8(void) {
 }
