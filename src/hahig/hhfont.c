@@ -9,11 +9,16 @@ typedef struct HHFontGlyph {
     void *image;
 } HHFontGlyph;
 
+/* Character slot: reference counted (refcount at +2). */
+typedef struct HHFontChar {
+    short i0;
+    short refcount;
+} HHFontChar;
+
 /* Font (0x30 bytes). */
 typedef struct HHFontSet {
-    int i0;
-    void *tex;                  /* +0x04 font texture */
-    int a8;
+    HHFontChar *fchar;          /* +0x00 */
+    void *tex[2];               /* +0x04 font texture */
     int aC[2];
     char pad14[0xC];
     unsigned char *info;        /* +0x20 10-byte parameter block */
@@ -28,6 +33,12 @@ extern void *func_001191C0(void **adi, int size);               /* hhMemAlloc in
 void hhMemFreePtr(void **adi);
 void hhMemCommentSet(void *p, const char *comment);
 extern const char D_001FF378[];
+extern const char D_001FF3E0[];                                 /* "../hahig/hhfont.c" */
+
+/* HH_ASSERTMSG with the file name as a symbol: its first user (FontLinkTex) is still asm. */
+#define HHFONT_ASSERT(e, msg)                                                                    \
+    ((e) ? 0 : (D_00215848 = #e, D_00215844 = __FUNCTION__, D_0021583C = D_001FF3E0,            \
+                D_00215840 = __LINE__, func_00134B58 msg))
 
 
 /* (Re)allocate the font's parameter block. */
@@ -108,8 +119,8 @@ void func_00116708(HHFontSet *font)
 }
 
 HHFontSet *func_00116920(void);
-int hhFontLoadByID(HHFontSet *font, int id);
-int hhFontLoadByName(HHFontSet *font, const char *name);
+void hhFontLoadByID(HHFontSet *font, int id);
+void hhFontLoadByName(HHFontSet *font, const char *name);
 
 HHFontSet *func_00116740(int id)
 {
@@ -131,11 +142,49 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhfont", D_001FF3E0);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhfont", D_001FF3F8);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", hhFontLoadByID);
+extern int func_00114680(const char *name);                     /* file open by name */
+extern int func_00114700(int id);                               /* file open by ID */
+extern void hhFileClose(int fh);
+void func_00115E20(HHFontSet *font, int fh);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", hhFontLoadByName);
+void hhFontLoadByID(HHFontSet *self, int id)
+{
+    int fh = func_00114700((id & 0xFFFFFF) | 0x13000000);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00116920);
+#line 473
+    HHFONT_ASSERT(fh != -1, ("指定したフォントID=%xが見つかりません。", id));
+    func_00115E20(self, fh);
+    hhFileClose(fh);
+}
+
+void hhFontLoadByName(HHFontSet *self, const char *name)
+{
+    int f = func_00114680(name);
+
+#line 491
+    HHFONT_ASSERT(f != -1, ("指定したフォント%sが見つかりません。", name));
+    func_00115E20(self, f);
+    hhFileClose(f);
+}
+
+extern void *func_0014A420(int size);                           /* packet buffer allocation */
+
+/* Allocate an empty font. */
+HHFontSet *func_00116920(void)
+{
+    HHFontSet *font = func_0014A420(sizeof(HHFontSet));
+    int i;
+
+    font->fchar = 0;
+    font->info = 0;
+    for (i = 0; i < 2; i++) {
+        font->tex[i] = 0;
+        font->aC[i] = 0;
+    }
+    font->glyphs = 0;
+    font->count = 0;
+    return font;
+}
 
 void func_00116980(void) {
 }
@@ -153,7 +202,17 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhfont", D_001FF540);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhfont", D_001FF550);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", hhFontCharFree);
+extern const char D_001FF4F0[];
+
+/* Drop a reference to a character slot (reference-counted fonts only). */
+void hhFontCharFree(HHFontSet *self, int idx)
+{
+    if (self->info[5] == 1) {
+#line 635
+        HHFONT_ASSERT(self->fchar[idx].refcount >= 0, (D_001FF4F0, self->fchar[idx].refcount));
+        self->fchar[idx].refcount--;
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00116D00);
 
@@ -162,10 +221,10 @@ extern void *func_00130BF8(int a, int b);
 
 void func_00116E98(HHFont *self, int name, int a, int b, int c)
 {
-    if (self->tex)
-        func_00130728(self->tex);
+    if (self->tex[0])
+        func_00130728(self->tex[0]);
     func_00115D78(self, a, b, c, 0);
-    self->tex = func_00130BF8(name, 1);
+    self->tex[0] = func_00130BF8(name, 1);
 }
 
 extern void *func_00130A98(int id, int a);
@@ -173,10 +232,10 @@ extern void *func_00130A98(int id, int a);
 /* As func_00116E98, with the texture loaded by ID. */
 void func_00116F28(HHFont *self, int id, int a, int b, int c)
 {
-    if (self->tex)
-        func_00130728(self->tex);
+    if (self->tex[0])
+        func_00130728(self->tex[0]);
     func_00115D78(self, a, b, c, 0);
-    self->tex = func_00130A98(id, 1);
+    self->tex[0] = func_00130A98(id, 1);
 }
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00116FB8);
@@ -189,7 +248,21 @@ void func_001171E8(void) {
 void func_001171F0(void) {
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001171F8);
+HHObject *hhObjectCreate(void);
+void func_00122880(HHObject *self, void (*on)(HHObject *, void *));
+
+/* Create a font object ('BJ'). */
+HHObject *func_001171F8(void (*func)(HHObject *, void *), void (*free_func)(HHObject *, void *), void *work)
+{
+    HHObject *o = hhObjectCreate();
+
+    o->objtype = 0x4A42;
+    func_00122880(o, func);
+    o->free_func = free_func;
+    o->userparam = work;
+    o->work = work;
+    return o;
+}
 
 void hhObjectUpdatePrioSet(HHObject *self, unsigned int prio);
 
