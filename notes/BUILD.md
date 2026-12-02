@@ -328,3 +328,17 @@ matrix builders), and `func_0012A5F0`, which belongs to hhprim (the only `%gp_re
   and char* arithmetic, 2D array casts, direct calls instead of the wrapper, and a goto loop
   (that kills the other hoists the original keeps). Resetting a pointer variable inside the
   loop stops the hoist but keeps the constant in a register instead of folding it.
+- Matched later: the callback chooser `func_00129A68` (permuter-assisted: OR `self->flags`
+  at the end instead of caching it at entry; storing `self->iE0` in each branch lets
+  cross-jumping put the value in v0) and the end-frame getter `func_001277C8` (early return
+  with the motion in a local).
+- Drafted (guarded): the HGMN loader `func_001264E8` (592 vs 594 instructions; the original
+  spills most locals), the update `func_00126F88` (the track loop reloads `motion->clip` at the
+  top in the original), and the IP loader `func_00126E28` (scratchpad hoist, above). The update
+  calls `hhObjectMotionMarkerIDGet` without a prototype: the original masks the result.
+- Key writers `func_00127BB0/127D08/127E10/128038`: gcc leaves the final `beq` unfilled
+  (the candidate is a two-instruction macro store), so the old assembler fills the slot with the
+  `sw` half of `sw $2,0x7000000C`. The original has a nop there. Assembler experiments show
+  that only a label between that store and the branch reproduces this (`#APP` markers do not).
+  Unused C labels and inline helpers (for the advance, the copy, or the max update) did not
+  produce one.
