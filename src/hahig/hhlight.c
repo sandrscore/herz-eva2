@@ -1,0 +1,241 @@
+#include "common.h"
+
+#define NULL ((void *)0)
+#define HHLI_OBJTYPE 0x494C /* 'LI' */
+typedef struct HHQword { unsigned int w[4]; } HHQword;                         /* 4-aligned copy unit */
+typedef struct HHVec8 { float f[4]; } __attribute__((aligned(8))) HHVec8;    /* 8-aligned copy unit */
+typedef float sceVu0FVECTOR[4] __attribute__((aligned(16)));
+typedef float sceVu0FMATRIX[4][4] __attribute__((aligned(16)));
+
+/* Light data (the object's work). */
+typedef struct HHLightWork {
+    float dir[4];               /* +0 direction (directional lights) */
+    float col[4];               /* +16 colour */
+    float power;                /* +32 point-light intensity (0 = directional) */
+    int i36;                    /* +36 */
+    char pad40[48 - 40];
+} HHLightWork;
+typedef struct HHLight {
+    char pad0[0x90];
+    float quat[4];              /* +0x90 pending rotation applied to dir */
+    char pad1[212 - 0xA0];
+    void (*free_func)();        /* +212 */
+    char pad2[228 - 216];
+    HHLightWork *work;          /* +228 */
+    char pad3[244 - 232];
+    unsigned short objtype;     /* +244 */
+} HHLight;
+
+extern void *D_002A8FDC;                                       /* light pool */
+extern void *hhMemPoolAlloc(void *pool);
+extern void hhMemPoolFree(void *pool, void *p);
+extern void *func_00119868(int a, int size);
+extern void func_00119C70(void *pool, const char *name);
+extern void func_00119CB8(void *pool);
+extern HHLight *hhObjectCreate(void);
+extern void func_00122A40(void *obj, int flags);
+extern void func_00120FF8(int type, void *msg, void *lookup);
+extern float (*func_00121C00(void *obj))[4];                   /* object world matrix */
+extern void func_00133068(sceVu0FMATRIX m, float *quat);       /* quaternion -> matrix */
+extern void func_001988C8(float *v0, sceVu0FMATRIX m, float *v1); /* sceVu0ApplyMatrix */
+extern void func_00198B30(float *v0, float *v1, float t);      /* sceVu0ScaleVector */
+extern void func_00198988(float *v0, float *v1);               /* sceVu0Normalize */
+static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { func_001988C8(v0, m, v1); }
+static inline void hhVu0ScaleVector(float *v0, float *v1, float t) { func_00198B30(v0, v1, t); }
+static inline void hhVu0Normalize(float *v0, float *v1) { func_00198988(v0, v1); }
+typedef struct HHScene { void *camera; void *light[4]; } HHScene;
+extern HHScene *func_00139138(void);
+void func_001176C0(); void func_00117888();
+HHLight *func_00117E70(void);
+void func_00117CD8(HHLight *self, float *dir);
+void func_00117EF8(HHLight *self, float *col, void *obj, float w);
+
+/* Destroy callback: free the work and clear the light from the current scene's slots. */
+void hh_light_destroy_func(HHLight *self, HHLightWork *work)
+{
+    int i;
+
+#line 178
+    HH_ASSERTMSG(self != NULL, ("ヌルオブジェクトが渡されました。"));
+#line 181
+    HH_ASSERTMSG(self->objtype == HHLI_OBJTYPE, ("ライトオブジェクトではありません。"));
+    hhMemPoolFree(D_002A8FDC, work);
+    for (i = 0; i < 4; i++) {
+        if (func_00139138()->light[i] == self)
+            func_00139138()->light[i] = 0;
+    }
+}
+
+void hhLightColorSet(HHLight *self, float *col)
+{
+#line 200
+    HH_ASSERTMSG(self != NULL, ("ヌルオブジェクトが渡されました。"));
+#line 203
+    HH_ASSERTMSG(self->objtype == HHLI_OBJTYPE, ("ライトオブジェクトではありません。"));
+    *(HHQword *)self->work->col = *(HHQword *)col;
+}
+
+/* Directional light with the given direction. */
+HHLight *func_00117AE0(float *dir)
+{
+    HHLight *l = func_00117E70();
+
+    *(HHQword *)l->work->dir = *(HHQword *)dir;
+    return l;
+}
+
+void hhLightColorRGBSet(HHLight *self, float r, float g, float b)
+{
+    HHLightWork *w;
+
+#line 260
+    HH_ASSERTMSG(self != NULL, ("ヌルオブジェクトが渡されました。"));
+#line 263
+    HH_ASSERTMSG(self->objtype == HHLI_OBJTYPE, ("ライトオブジェクトではありません。"));
+    w = self->work;
+    w->col[0] = r;
+    w->col[1] = g;
+    w->col[2] = b;
+}
+
+void hhLightDirectionSet(HHLight *self, float *dir)
+{
+#line 281
+    HH_ASSERTMSG(self->objtype == HHLI_OBJTYPE, ("ライトオブジェクトではありません。"));
+    *(HHQword *)self->work->dir = *(HHQword *)dir;
+    /* cleared as ints in the original (the stores stay after the copy) */
+    ((int *)self->quat)[0] = 0;
+    ((int *)self->quat)[1] = 0;
+    ((int *)self->quat)[2] = 0;
+    ((int *)self->quat)[3] = 0;
+}
+
+/* Current direction: apply a pending rotation (quat) to (0,-1,0) first. */
+void func_00117CD8(HHLight *self, float *dir)
+{
+    HHLightWork *w = self->work;
+    sceVu0FMATRIX m;
+
+    if (self->quat[0] != 0.0f || self->quat[1] != 0.0f || self->quat[2] != 0.0f || self->quat[3] != 0.0f) {
+        func_00133068(m, self->quat);
+        w->dir[0] = 0;
+        w->dir[1] = -1.0f;
+        w->dir[2] = 0;
+        hhVu0ApplyMatrix(w->dir, m, w->dir);
+        self->quat[0] = 0.0f;
+        self->quat[1] = 0.0f;
+        self->quat[2] = 0.0f;
+        self->quat[3] = 0.0f;
+    }
+    *(HHVec8 *)dir = *(HHVec8 *)w->dir;
+}
+
+void func_00117DB0(HHLight *self, float power)
+{
+    self->work->power = power;
+}
+
+/* Class init. */
+void func_00117DC0(void)
+{
+    func_00120FF8(HHLI_OBJTYPE, func_001176C0, func_00117888);
+    D_002A8FDC = func_00119868(0, sizeof(HHLightWork));
+    func_00119C70(D_002A8FDC, "Light");
+}
+
+void func_00117E10(void)
+{
+    func_00119CB8(D_002A8FDC);
+}
+
+/* Light vector for shading: towards the light, normalised. */
+void func_00117E30(HHLight *self, float *dir)
+{
+    func_00117CD8(self, dir);
+    hhVu0ScaleVector(dir, dir, -1.0f);
+    hhVu0Normalize(dir, dir);
+}
+
+HHLight *func_00117E70(void)
+{
+    HHLight *l = hhObjectCreate();
+    HHLightWork *w = hhMemPoolAlloc(D_002A8FDC);
+
+    l->free_func = hh_light_destroy_func;
+    l->objtype = HHLI_OBJTYPE;
+    l->work = w;
+    w->i36 = 0;
+    w->power = 0;
+    func_00122A40(l, 0);
+    return l;
+}
+
+void func_00117ED8(HHLight *self, float *col, void *obj)
+{
+    return func_00117EF8(self, col, obj, 1.0f);
+}
+
+/* Point light colour at `obj`: colour x power x w / distance^2, clamped to [0, 1]. */
+void func_00117EF8(HHLight *self, float *col, void *obj, float w)
+{
+    float (*a)[4] = func_00121C00(self);
+    float (*b)[4] = func_00121C00(obj);
+    HHLightWork *lw = self->work;
+    float dx = a[3][0] - b[3][0];
+    float dy = a[3][1] - b[3][1];
+    float dz = a[3][2] - b[3][2];
+
+    hhVu0ScaleVector(col, lw->col, w * lw->power / (dx * dx + dy * dy + dz * dz));
+    col[0] = col[0] > 1.0f ? 1.0f : col[0];
+    col[1] = col[1] > 1.0f ? 1.0f : col[1];
+    col[2] = col[2] > 1.0f ? 1.0f : col[2];
+    col[0] = col[0] < 0.0f ? 0.0f : col[0];
+    col[1] = col[1] < 0.0f ? 0.0f : col[1];
+    col[2] = col[2] < 0.0f ? 0.0f : col[2];
+}
+
+/* Point light direction: from `obj` towards the light, normalised. */
+void func_00118060(HHLight *self, float *dir, void *obj)
+{
+    float (*a)[4] = func_00121C00(self);
+    float (*b)[4] = func_00121C00(obj);
+
+    dir[0] = a[3][0] - b[3][0];
+    dir[1] = a[3][1] - b[3][1];
+    dir[2] = a[3][2] - b[3][2];
+    hhVu0Normalize(dir, dir);
+}
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhlight", func_001180E0);
+
+INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF7A8);
+
+INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF7B8);
+
+INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF7D8);
+
+INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF808);
+
+INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF810);
+
+INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF818);
+
+INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF828);
+
+INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF858);
+
+INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF868);
+
+INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF888);
+
+INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF890);
+
+INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF898);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhlight", func_00118758);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhlight", func_001187D0);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhlight", func_00118870);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhlight", func_00118930);
