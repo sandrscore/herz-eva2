@@ -78,7 +78,7 @@ segments:
       - [0x0264E8, c, hahig/hhobjmot]
       - [0x02A718, asm, hhprim]
       - [0x02DFD0, asm, hahig/hhprofil]
-      - [0x02F998, c, hahig/hhsprite]
+      - [0x02F490, c, hahig/hhsprite]
       - [0x02FF90, c, hahig/hhtex]
       - [0x031178, c, hahig/hhtext]
       - [0x033CD0, asm, unk_202380]

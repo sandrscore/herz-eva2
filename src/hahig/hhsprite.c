@@ -42,7 +42,6 @@ extern void func_00120FF8(int type, void *msg, void *lookup);  /* register objec
 extern void *func_00119868(int a, int size);                    /* create work pool */
 extern void func_00119C70(void *pool, const char *name);
 extern void func_00119CB8(void *pool);
-/* In the preceding (still assembly) unit. */
 extern void func_0012F490(HHObject *self);                      /* sprite refresh */
 extern void func_0012F550(HHObject *self, void *work);          /* draw */
 extern void func_0012F700();
@@ -52,6 +51,20 @@ void func_0012FAA0(HHObject *self, int flags);
 void func_0012FB00(HHObject *self, void *tex);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhsprite", D_00201E90);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhsprite", func_0012F490);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhsprite", func_0012F550);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhsprite", func_0012F700);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhsprite", func_0012F7A0);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhsprite", func_0012F7D8);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhsprite", func_0012F888);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhsprite", func_0012F960);
 
 HHObject *func_0012F998(int arg)
 {
