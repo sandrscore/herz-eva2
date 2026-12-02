@@ -434,11 +434,78 @@ float func_00128470(HHObject *self)
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobjmot", D_00201320);
 
+#ifdef NON_MATCHING /* the original reloads the key pointer and clip end for the key loop (not CSE'd with the first test) */
+/* 1-based index of the marker key with this ID, 0 if none. Marker keys are {frame, id} pairs
+ * terminated by a frame at or past the clip end. */
+int hhObjectMotionMarkerIndexGet(HHObject *self, unsigned short id)
+{
+    HHMotionData *motion;
+    HHMotionClip *clip;
+    unsigned char *base;
+    int i;
+
+#line 2190
+    HHMOT_ASSERT_SELF();
+    motion = self->motion;
+    if (motion == 0)
+        return 0;
+
+    clip = motion->clip;
+    base = (unsigned char *)clip + 0x10;
+    i = 0;
+    while (i < clip->track_count) {
+        if (base[clip->track_offset[i]] == HHMOT_TRACK_MARKER) {
+            short *key = motion->tracks[i].key;
+            int n = 0;
+
+            while (key[0] < motion->clip->end) {
+                if (key[1] == id)
+                    return n + 1;
+                key += 2;
+                n++;
+            }
+            return 0;
+        }
+        i++;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", hhObjectMotionMarkerIndexGet);
+#endif
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobjmot", D_00201350);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", hhObjectMotionMarkerIDGet);
+unsigned short hhObjectMotionMarkerIDGet(HHObject *self, int index)
+{
+    HHMotionData *motion;
+    HHMotionClip *clip;
+    unsigned char *base;
+    int id;
+    int i;
+
+#line 2230
+    HHMOT_ASSERT_SELF();
+    motion = self->motion;
+    if (motion == 0)
+        return 0;
+    id = 0;
+    if (index != 0) {
+        clip = motion->clip;
+        base = (unsigned char *)clip + 0x10;
+        i = 0;
+        while (i < clip->track_count) {
+            if (base[clip->track_offset[i]] == HHMOT_TRACK_MARKER) {
+                short *key = motion->tracks[i].key;
+
+                id = key[(index - 1) * 2 + 1];
+                break;
+            }
+            i++;
+        }
+    }
+    return id;
+}
 
 int hhObjectMotionMarkerIndexGet(HHObject *self, unsigned short id);
 int hhObjectMotionMarkerFrameGet(HHObject *self, int index);
@@ -495,7 +562,45 @@ int hhObjectMotionMarkerFrameGet(HHObject *self, int index)
     return -1;
 }
 
+#ifdef NON_MATCHING /* the original reloads the key pointer and current frame for the key loop (not CSE'd with the first test) */
+/* Number of marker keys at or before the current frame. */
+int hhObjectMotionMarkerCurrentIndexGet(HHObject *self)
+{
+    HHMotionData *motion;
+    HHMotionClip *clip;
+    unsigned char *base;
+    int i, n;
+
+#line 2350
+    HHMOT_ASSERT_SELF();
+    motion = self->motion;
+    if (motion == 0)
+        return 0;
+
+    n = 0;
+    clip = motion->clip;
+    base = (unsigned char *)clip + 0x10;
+    i = 0;
+    while (i < clip->track_count) {
+        if (base[clip->track_offset[i]] == HHMOT_TRACK_MARKER) {
+            short *key = motion->tracks[i].key;
+
+            n = 0;
+            if (motion->frame.part.whole < key[0])
+                break;
+            do {
+                key += 2;
+                n++;
+            } while (key[0] <= motion->frame.part.whole);
+            return n;
+        }
+        i++;
+    }
+    return n;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", hhObjectMotionMarkerCurrentIndexGet);
+#endif
 
 extern short D_002BFED8, D_002BFEDA, D_001D8148;
 
