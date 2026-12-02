@@ -787,7 +787,57 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129738);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_001298D0);
 
+void func_00128FB0(HHObject *self);
+void func_00129078(HHObject *self);
+void func_00129160(HHObject *self);
+void func_00129380(HHObject *self);
+void func_00129598(HHObject *self);
+void func_00129738(HHObject *self);
+void func_001298D0(HHObject *self);
+
+#ifdef NON_MATCHING /* the first ancestor walk is scheduled differently (the original tests parent before loading flags) */
+/* Choose the matrix callback (+0xE0) from the flags of the first ancestor that does not
+ * inherit its layer (0x80). */
+void func_00129A68(HHObject *self)
+{
+    HHObject *p;
+    HHObject *o = self;
+    int flags = self->flags;
+    int f;
+    void (*cb)(HHObject *);
+
+    while (o->parent != 0 && (o->flags & 0x80))
+        o = o->parent;
+    f = o->flags;
+    p = o->parent;
+    while (p != 0 && (f & 0x80))
+        p = p->parent;
+
+    if (f & 0x40) {
+        if (f & 0x100)
+            cb = func_001298D0;
+        else
+            cb = func_00129738;
+    } else if (f & 0x100) {
+        if (p != 0 && !(p->flags & 0x100))
+            cb = func_00129248;
+        else if (f & 0x400)
+            cb = func_00129160;
+        else if (f & 0x200)
+            cb = func_00129078;
+        else
+            cb = func_00128FB0;
+    } else if (self->i108 != 0) {
+        cb = func_00129380;
+    } else {
+        cb = func_00129598;
+    }
+    self->iE0 = (int)cb;
+    self->flags = flags | 0x440000;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129A68);
+#endif
 
 /* Walk the hierarchy with a scratchpad stack of {object, dirty}: a dirty parent or an object
  * flagged 0x40000 recomputes its matrix through the callback at +0xE0. */
@@ -818,7 +868,47 @@ void func_00129BB8(HHObject *self)
     D_00215834++;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129CA0);
+extern void func_00133068(sceVu0FMATRIX m, float *quat);              /* quaternion -> matrix */
+extern void func_00198B30(float *v0, float *v1, float s);               /* sceVu0ScaleVector */
+extern void func_00198B88(sceVu0FMATRIX m0, sceVu0FMATRIX m1);          /* sceVu0CopyMatrix */
+
+static inline void hhVu0UnitMatrix(sceVu0FMATRIX m) { func_00198BF0(m); }
+static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { func_001988F8(m0, m1, m2); }
+static inline void hhVu0ScaleVector(float *v0, float *v1, float s) { func_00198B30(v0, v1, s); }
+static inline void hhVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { func_00198B88(m0, m1); }
+static inline void hhQuatToMatrix(sceVu0FMATRIX m, float *q) { func_00133068(m, q); }
+
+/* Rebuild self->local from the rotations of its ancestors, root first. Negative scale axes flip
+ * the matching rotation row; the scale matrix itself is built but not used. */
+void func_00129CA0(HHObject *self)
+{
+    sceVu0FMATRIX rot, scalem;
+    HHMotScale sc;
+    HHObject *chain[64];
+    HHObject *o;
+    int n, i;
+
+    n = 0;
+    for (o = self; o != 0; o = o->parent)
+        chain[n++] = o;
+    hhVu0UnitMatrix(self->local);
+    for (i = n - 2; i >= 0; i--) {
+        sc = *(HHMotScale *)chain[i]->scale;
+        hhVu0UnitMatrix(scalem);
+        scalem[0][0] = sc.x;
+        scalem[1][1] = sc.y;
+        scalem[2][2] = sc.z;
+        hhQuatToMatrix(rot, chain[i]->quat);
+        if (sc.x < 0.0f)
+            hhVu0ScaleVector(rot[0], rot[0], -1.0f);
+        if (sc.y < 0.0f)
+            hhVu0ScaleVector(rot[1], rot[1], -1.0f);
+        if (sc.z < 0.0f)
+            hhVu0ScaleVector(rot[2], rot[2], -1.0f);
+        hhVu0MulMatrix(chain[i]->local, self->local, rot);
+        hhVu0CopyMatrix(self->local, chain[i]->local);
+    }
+}
 
 typedef struct HHPadState {
     int buttons;
