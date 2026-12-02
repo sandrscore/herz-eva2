@@ -20,10 +20,10 @@ typedef struct HHObject {
     struct HHObject *group;     /* +0x0C4 group ring (self when alone) */
     int iC8;                    /* +0x0C8 */
     struct HHObject *ringCC;    /* +0x0CC ring (self when alone) */
-    int draw;                   /* +0x0D0 in the draw chain */
+    void (*draw_func)(struct HHObject *self, void *work);   /* +0x0D0 (non-NULL: in the draw chain) */
     void (*free_func)(struct HHObject *self, void *work); /* +0x0D4 */
     void (*note_func)(struct HHObject *self, void *param, int mask, int arg); /* +0x0D8 */
-    int update;                 /* +0x0DC in the update chain */
+    void (*update_func)(struct HHObject *self, void *work); /* +0x0DC (non-NULL: in the update chain) */
     int iE0;                    /* +0x0E0 */
     void *work;                 /* +0x0E4 */
     void *userparam;            /* +0x0E8 */
@@ -121,6 +121,8 @@ extern void func_00135BB0(HHObject *self, int on);
 extern void hhObjectEulerSet(HHObject *self, int x, int y, int z);
 extern void hhObjectAttach(HHObject *self, HHObject *parent, int nodeid);
 HHObject *hh_object_get_by_handle(int fh);
+HHObject *func_001234C8(HHObject *self);
+HHObject *func_00122A38(HHObject *self);
 void hh_object_draw_chain_add(HHObject *self, int prio);
 void hh_object_draw_chain_del(HHObject *self);
 int func_00121888(HHObject *self, float *quat);
@@ -448,32 +450,34 @@ int hhObjectDrawPrioSet(HHObject *self, int prio)
 {
 #line 1892
     HHOB_ASSERT_SELF();
-    if (self->drawprio != prio && self->draw) {
+    if (self->drawprio != prio && self->draw_func) {
         hh_object_draw_chain_del(self);
         hh_object_draw_chain_add(self, prio);
     }
     self->drawprio = prio;
 }
 
-void func_00122820(HHObject *self, int on)
+/* Draw function set: entering/leaving the draw chain. */
+void func_00122820(HHObject *self, void (*on)(HHObject *, void *))
 {
-    if (self->draw == 0) {
+    if (self->draw_func == 0) {
         if (on)
             hh_object_draw_chain_add(self, self->drawprio);
     } else if (on == 0)
         hh_object_draw_chain_del(self);
-    self->draw = on;
+    self->draw_func = on;
 }
 
-void func_00122880(HHObject *self, int on)
+/* Update function set: entering/leaving the update chain. */
+void func_00122880(HHObject *self, void (*on)(HHObject *, void *))
 {
-    if (self->update == on)
+    if (self->update_func == on)
         return;
-    if (self->update == 0 && self->motion == NULL && on)
+    if (self->update_func == 0 && self->motion == NULL && on)
         hh_object_update_chain_add(self, self->updateprio);
-    else if (self->update != 0 && on == 0 && self->motion == NULL)
+    else if (self->update_func != 0 && on == 0 && self->motion == NULL)
         hh_object_update_chain_del(self);
-    self->update = on;
+    self->update_func = on;
 }
 
 /* Set flags (on the whole group when grouped). */
@@ -752,9 +756,42 @@ HHObject *func_001234E0(HHObject *self)
     return self->child;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectLoadByID);
+/* Load an object file by ID and put its top-level objects under `parent`. */
+HHObject *hhObjectLoadByID(HHObject *parent, int id)
+{
+    int fh = func_00114700((id & 0xFFFFFF) | 0x11000000);
+    HHObject *obj, *o;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectLoadByName);
+#line 2609
+    HHOB_ASSERT(fh != -1, D_00200BF8, (D_00200C18, id));
+    obj = hh_object_get_by_handle(fh);
+    hhFileClose(fh);
+    o = obj;
+    do {
+        if (func_001234C8(o) == NULL)
+            func_001214E0(o, parent);
+        o = func_00122A38(o);
+    } while (o != obj);
+    return obj;
+}
+
+HHObject *hhObjectLoadByName(HHObject *parent, const char *name)
+{
+    int fh = func_00114680(name);
+    HHObject *obj, *o;
+
+#line 2639
+    HHOB_ASSERT(fh != -1, D_00200BF8, (D_00200C60, name));
+    obj = hh_object_get_by_handle(fh);
+    hhFileClose(fh);
+    o = obj;
+    do {
+        if (func_001234C8(o) == NULL)
+            func_001214E0(o, parent);
+        o = func_00122A38(o);
+    } while (o != obj);
+    return obj;
+}
 
 void func_001236B8(void)
 {
@@ -818,7 +855,20 @@ void func_00123E90(void) {
 void func_00123E98(void) {
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectUpdatePrioSet);
+void hhObjectUpdatePrioSet(HHObject *self, unsigned int prio)
+{
+#line 3298
+    HHOB_ASSERT_SELF();
+#line 3300
+    HHOB_ASSERT_E(0 <= prio && prio < 255, ("プライオリティの数値(%d)が異常です。0<=n<=255が有効です。", prio));
+    if (self->updateprio != prio) {
+        if (self->update_func != NULL || self->motion != NULL) {
+            hh_object_update_chain_del(self);
+            hh_object_update_chain_add(self, prio);
+        }
+        self->updateprio = prio;
+    }
+}
 
 void func_00123FB0(HHObject *self, int v)
 {
@@ -847,7 +897,7 @@ void hhObjectDrawChainRefresh(HHObject *self)
 {
 #line 3682
     HHOB_ASSERT_SELF();
-    if (self->draw == 0)
+    if (self->draw_func == 0)
         return;
     hh_object_draw_chain_del(self);
     hh_object_draw_chain_add(self, self->drawprio);
