@@ -145,6 +145,14 @@ void hhObjectGroupMasterSet(HHObject *self, HHObject *master);
 extern int D_002BFDC8;                                         /* destroyed objects this frame */
 extern HHObject *D_002BFCC8[64];
 void func_00122C40(HHObject *self, int mask, int arg);
+extern void func_00133068(sceVu0FMATRIX m, float *quat);       /* quaternion -> matrix */
+extern void func_001988F8(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2); /* sceVu0MulMatrix */
+extern void func_00198B48(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *tv); /* sceVu0TransMatrix */
+static inline void hhVu0UnitMatrix(sceVu0FMATRIX m) { func_00198BF0(m); }
+static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { func_001988F8(m0, m1, m2); }
+static inline void hhVu0TransMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *tv) { func_00198B48(m0, m1, tv); }
+static inline void hhQuatToMatrix(sceVu0FMATRIX m, float *q) { func_00133068(m, q); }
+#define HHOB_HIER_MAX 64
 HHObject *hh_object_get_by_handle(int fh);
 HHObject *func_001234C8(HHObject *self);
 HHObject *func_00122A38(HHObject *self);
@@ -1112,7 +1120,69 @@ char *func_001236F8(HHObject *self)
 void func_00123700(void) {
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hh_object_matrix_calc);
+/* World matrices from the root down to self (flags 0x40000 hierarchy changed, 0x400000 local
+ * matrix stale, 0x200000 scaled). */
+void hh_object_matrix_calc(HHObject *self)
+{
+    sceVu0FMATRIX m, m2, sc, sg;
+    float s[4];
+    HHObject *stack[HHOB_HIER_MAX];
+    HHObject *o;
+    float (*pworld)[4], (*plocal)[4], (*local)[4];
+    int idx = 0, i, dirty;
+
+    for (o = self; o != NULL; o = o->parent)
+        stack[idx++] = o;
+#line 2829
+    HHOB_ASSERT_E(idx<=64, ("階層計算バッファが足りません。"));
+    dirty = 0;
+    plocal = stack[idx - 1]->local;
+    pworld = stack[idx - 1]->world;
+    for (i = idx - 2; i >= 0; i--) {
+        o = stack[i];
+        if (dirty != 0 || (o->flags & 0x40000)) {
+            dirty = 1;
+            if (o->flags & 0x400000) {
+                if (!(o->flags & 0x200000)) {
+                    hhQuatToMatrix(m, o->quat);
+                    local = o->local;
+                    hhVu0MulMatrix(local, plocal, m);
+                } else {
+                    *(HHVec8 *)s = *(HHVec8 *)o->scale;
+                    hhVu0UnitMatrix(sc);
+                    sc[0][0] = s[0];
+                    sc[1][1] = s[1];
+                    sc[2][2] = s[2];
+                    hhVu0UnitMatrix(sg);
+                    if (s[0] < 0.0f)
+                        sg[0][0] = -1.0f;
+                    else
+                        sg[0][0] = 1.0f;
+                    if (s[1] < 0.0f)
+                        sg[1][1] = -1.0f;
+                    else
+                        sg[1][1] = 1.0f;
+                    if (s[2] < 0.0f)
+                        sg[2][2] = -1.0f;
+                    else
+                        sg[2][2] = 1.0f;
+                    hhQuatToMatrix(m, o->quat);
+                    hhVu0MulMatrix(m2, m, sg);
+                    local = o->local;
+                    hhVu0MulMatrix(local, plocal, m2);
+                    hhVu0MulMatrix(m, m, sc);
+                }
+                hhVu0TransMatrix(m, m, o->pos);
+                hhVu0MulMatrix(o->world, pworld, m);
+                o->flags &= ~0x400000;
+            } else
+                local = o->local;
+        } else
+            local = o->local;
+        plocal = local;
+        pworld = o->world;
+    }
+}
 
 void func_001239C0(HHObject *self, sceVu0FMATRIX m)
 {
