@@ -1,47 +1,9 @@
 #include "common.h"
 #include "hh_assert.h"
 #include "hahig/hhmem.h"
+#include "hahig/hhobject.h"
 
 #define NULL ((void *)0)
-typedef float sceVu0FVECTOR[4] __attribute__((aligned(16)));
-typedef float sceVu0FMATRIX[4][4] __attribute__((aligned(16)));
-
-/* Object (0x130 bytes, pooled 64 per block; fields from use). */
-typedef struct HHObject {
-    sceVu0FMATRIX world;        /* +0x000 */
-    sceVu0FMATRIX local;        /* +0x040 */
-    sceVu0FVECTOR pos;          /* +0x080 */
-    sceVu0FVECTOR quat;         /* +0x090 (w = 1) */
-    float scale[4];             /* +0x0A0 */
-    struct HHObject *prev;      /* +0x0B0 all-objects list */
-    struct HHObject *next;      /* +0x0B4 (free-list link in the pool) */
-    struct HHObject *parent;    /* +0x0B8 */
-    struct HHObject *child;     /* +0x0BC */
-    struct HHObject *sibling;   /* +0x0C0 */
-    struct HHObject *group;     /* +0x0C4 group ring (self when alone) */
-    struct HHObject *dnext;     /* +0x0C8 draw chain (by drawprio) */
-    struct HHObject *ringCC;    /* +0x0CC ring (self when alone) */
-    void (*draw_func)(struct HHObject *self, void *work);   /* +0x0D0 (non-NULL: in the draw chain) */
-    void (*free_func)(struct HHObject *self, void *work); /* +0x0D4 */
-    void (*note_func)(struct HHObject *self, void *param, int mask, int arg); /* +0x0D8 */
-    void (*update_func)(struct HHObject *self, void *work); /* +0x0DC (non-NULL: in the update chain) */
-    int iE0;                    /* +0x0E0 */
-    void *work;                 /* +0x0E4 */
-    void *userparam;            /* +0x0E8 */
-    int id;                     /* +0x0EC */
-    struct HHMotionData *motion; /* +0x0F0 */
-    unsigned short objtype;     /* +0x0F4 */
-    unsigned char drawprio;     /* +0x0F6 */
-    unsigned char updateprio;   /* +0x0F7 */
-    struct HHObject *unext;     /* +0x0F8 update chain (by updateprio) */
-    unsigned short notemask;    /* +0x0FC */
-    unsigned short notepend;    /* +0x0FE notes waiting for dispatch (1, 4) */
-    int i100;                   /* +0x100 */
-    int flags;                  /* +0x104 0x80 inherit layer, 0x7C0 layer, 0x440000 transform dirty */
-    int i108, i10C;             /* +0x108 */
-    char name[0x20];            /* +0x110 */
-} HHObject;
-
 extern void func_001051D0(const char *file, int line, const char *expr);
 extern int D_001D8138;
 extern HHObject *D_002BF2E8;                                   /* root object */
@@ -149,30 +111,6 @@ typedef struct HHObjWork {
 #define ALLOCCOUNT 64
 extern HHObjWork D_002BF2E0;
 #define HHOB_INVALIDOBJTYPE 0xFFFF
-typedef struct HHMotionClip {
-    char initial_values[0x14];
-    unsigned short end;         /* +0x14 end-frame sentinel */
-    unsigned short i16;
-    unsigned char track_count;  /* +0x18 */
-    unsigned char i19;
-    unsigned short track_offset[1]; /* offsets relative to +0x10 */
-} HHMotionClip;
-
-typedef struct HHMotionTrack {
-    int i0;
-    void *key;
-} HHMotionTrack;
-
-typedef struct HHMotionData {
-    char pad[0x84];
-    short step;                 /* +0x84 frame advance in units of 1/4096 */
-    short i86;
-    unsigned short frame_fraction; /* +0x88 */
-    short frame;                /* +0x8A whole part of the 16.16 frame */
-    int *refcount;              /* +0x8C */
-    HHMotionClip *clip;         /* +0x90 */
-    HHMotionTrack tracks[1];    /* +0x94 */
-} HHMotionData;
 extern void hhMemFree(void *p);
 extern void func_00198BF0(sceVu0FMATRIX m);                    /* sceVu0UnitMatrix */
 HHObjBlock *func_00120DD0(void);
@@ -1978,7 +1916,7 @@ void func_00124120(void) {
 static inline short *hh_object_motion_seek(HHMotionData *motion, short **cursor, int stride)
 {
     short *key = *cursor;
-    int frame = motion->frame;
+    int frame = motion->frame.part.whole;
     int next;
 
     if (frame < key[0]) {
@@ -1988,7 +1926,7 @@ static inline short *hh_object_motion_seek(HHMotionData *motion, short **cursor,
         *cursor = key;
     }
     next = key[stride];
-    frame = motion->frame;
+    frame = motion->frame.part.whole;
     if (frame >= next) {
         HHMotionClip *clip = motion->clip;
         if (next != clip->end) {

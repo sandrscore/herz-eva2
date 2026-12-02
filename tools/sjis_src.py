@@ -5,7 +5,23 @@ no SJIS trail byte can be misread as a backslash.
 
 usage: sjis_src.py SRC_ROOT... -o OUT_ROOT   (copies .c/.h, only rewriting changed files)
 """
-import os, sys
+import os
+import re
+import sys
+
+
+def old_asm_gp_relative(text):
+    """Use the original displacement in the fixed ROM layout for unsupported %gp_rel."""
+    def encode(match):
+        opcode = int.from_bytes(bytes.fromhex(match["bytes"]), "little")
+        return f'{match["prefix"]} .word 0x{opcode:08X} # {match["instruction"]}'
+
+    return re.sub(
+        r"^(?P<prefix>[ \t]*/\* [0-9A-F]+ [0-9A-F]{8} (?P<bytes>[0-9A-F]{8}) \*/)"
+        r"[ \t]*(?P<instruction>[a-z][^\n]*%gp_rel\([^\n]*)$",
+        encode, text, flags=re.MULTILINE,
+    )
+
 
 def escape(text):
     """Raw Shift-JIS bytes, as in the original sources (stringification with #e copies them
@@ -35,7 +51,10 @@ def main():
                     continue
                 src = os.path.join(d, f)
                 dst = os.path.join(out_root, src)
-                data = escape(open(src, encoding="utf-8").read())
+                text = open(src, encoding="utf-8").read()
+                if f.endswith(".s"):
+                    text = old_asm_gp_relative(text)
+                data = escape(text)
                 if os.path.exists(dst) and open(dst, "rb").read() == data:
                     continue
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
