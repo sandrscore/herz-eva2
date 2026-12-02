@@ -232,10 +232,88 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF890);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF898);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhlight", func_00118758);
+/* Memory statistics (filled by 0x119e48; names inferred). */
+typedef struct HHMemArea { char name[32]; int count, amount, minsize, maxsize; } HHMemArea;
+typedef struct HHMemStat {
+    HHMemArea use[20];          /* +0 */
+    HHMemArea pool[20];         /* +960 */
+    HHMemArea free;             /* +1920 */
+    int nuse, npool;            /* +1968 */
+    int totaluse, totalsize, heapsize; /* +1976 */
+} HHMemStat;
+extern int func_001433A8(const char *fmt, ...);                /* printf */
+extern void func_00119E48(HHMemStat *st);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhlight", func_001187D0);
+void func_00118758(HHMemArea *a, int n)
+{
+    func_001433A8("AreaName                    :    Count   Amount  MinSize  MaxSize\n");
+    if (n > 0) {
+        do {
+            func_001433A8("%-28s: %8d %8d %8d %8d\n", a->name, a->count, a->amount, a->minsize, a->maxsize);
+            a++;
+        } while (--n != 0);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhlight", func_00118870);
+/* Print a memory summary. */
+void func_001187D0(void)
+{
+    HHMemStat st;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhlight", func_00118930);
+    func_00119E48(&st);
+    func_001433A8("**************** [ Summary ] **************** \n");
+    func_001433A8("TotalUse:  %d\n", st.totaluse);
+    func_001433A8("TotalSize: %d\n", st.totalsize);
+    func_001433A8("HeapSize:  %d\n", st.heapsize);
+    func_001433A8("**************** [ UseBlockStatus ] **************** \n");
+    func_00118758(st.use, st.nuse);
+    func_001433A8("**************** [ FreeBlockStatus ] **************** \n");
+    func_00118758(&st.free, 1);
+    func_001433A8("**************** [ PoolBlockStatus ] **************** \n");
+    func_00118758(st.pool, st.npool);
+}
+
+/* Heap free list (address-ordered, coalescing). */
+typedef struct HHMemBlk { struct HHMemBlk *next, *prev; int size; } HHMemBlk;
+typedef struct HHMemHeap { int i0, i4; HHMemBlk *free; } HHMemHeap;
+
+void func_00118870(HHMemHeap *heap, HHMemBlk *b, int size)
+{
+    HHMemBlk *p = heap->free;
+    HHMemBlk *n;
+    int ps;
+
+    while ((n = p->next) < b && n != NULL)
+        p = n;
+    if ((HHMemBlk *)((char *)b + size) == n) {
+        b->prev = p;
+        size += n->size;
+        b->size = size;
+        ps = p->size;
+        b->next = p->next->next;
+        b->next->prev = b;
+        p->next = b;
+        if ((HHMemBlk *)((char *)p + ps) == b) {
+            p->size = ps + size;
+            p->next = b->next;
+            b->next->prev = p;
+        }
+    } else if ((HHMemBlk *)((char *)p + p->size) == b)
+        p->size += size;
+    else {
+        b->next = p->next;
+        b->prev = p;
+        b->size = size;
+        p->next->prev = b;
+        p->next = b;
+    }
+}
+
+/* Insert `b` in place of `a`'s position: b takes a's links. */
+void func_00118930(HHMemBlk *a, HHMemBlk *b)
+{
+    a->prev->next = b;
+    a->next->prev = b;
+    b->prev = a->prev;
+    b->next = a->next;
+}
