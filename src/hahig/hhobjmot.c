@@ -29,7 +29,28 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127320);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127490);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127560);
+extern int func_00114680(const char *name); /* file open by name */
+extern void hhFileClose(int fh);
+int func_001264E8(HHObject *self, int fh);
+extern const char D_00201238[], D_00201240[], D_002012A0[];
+
+#define HHMOT_ASSERT(e, estr, fname, msg)                                                         \
+    ((e) ? 0 : (D_00215848 = estr, D_00215844 = fname, D_0021583C = D_00201258,                   \
+                D_00215840 = __LINE__, func_00134B58 msg))
+
+int func_00127560(HHObject *self, const char *name)
+{
+    int fh = func_00114680(name);
+    int mr;
+
+    if (fh == -1)
+        return 0;
+    mr = func_001264E8(self, fh);
+#line 1565
+    HHMOT_ASSERT(mr, D_00201238, D_00201240, (D_002012A0, name));
+    hhFileClose(fh);
+    return 1;
+}
 
 void func_00127618(HHObject *self)
 {
@@ -41,14 +62,48 @@ void func_00127630(HHObject *self)
     func_00122910(self, 0x10000);
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127648);
+extern void func_00135C10(HHObject *self);
+
+void func_00127648(HHObject *self)
+{
+    HHObject *o;
+
+    self->flags |= 1;
+    if (self->objtype == 0x4C4D)
+        func_00135C10(self);
+    if ((self->flags >> 11) & 1) {
+        for (o = self->group; o != self; o = o->group) {
+            if (o->id != 0x4150454D && !(o->flags & 0x2000))
+                o->flags |= 1;
+            if (o->objtype == 0x4C4D)
+                func_00135C10(o);
+        }
+    }
+}
 
 int func_00127708(HHObject *self)
 {
     return self->flags;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127710);
+extern void func_00135C48(HHObject *self);
+
+void func_00127710(HHObject *self)
+{
+    HHObject *o;
+
+    self->flags &= ~1;
+    if (self->objtype == 0x4C4D)
+        func_00135C48(self);
+    if ((self->flags >> 11) & 1) {
+        for (o = self->group; o != self; o = o->group) {
+            if (!(o->flags & 0x2000))
+                o->flags &= ~1;
+            if (o->objtype == 0x4C4D)
+                func_00135C48(o);
+        }
+    }
+}
 
 #ifdef NON_MATCHING /* the original reuses the motion register for the clip load */
 int func_001277C8(HHObject *self)
@@ -73,9 +128,47 @@ float func_001277E8(HHObject *self)
     return speed;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127828);
+#ifdef NON_MATCHING /* the original copies the reference motion into a second register for the group loop */
+void func_00127828(HHObject *self, float speed)
+{
+    HHMotionData *motion = self->motion;
+    HHMotionData *ref;
+    HHObject *o;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_001278C0);
+    if (motion != 0)
+        motion->step = motion->clip->base_step * speed;
+    if ((self->flags >> 11) & 1) {
+        ref = motion;
+        for (o = self->group; o != self; o = o->group) {
+            motion = o->motion;
+            if (motion != 0)
+                motion->step = ref->clip->base_step * speed;
+        }
+    }
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127828);
+#endif
+
+extern void hhMemFree(void *p);
+
+void func_001278C0(HHObject *self)
+{
+    HHMotionData *motion = self->motion;
+
+    if (motion != 0) {
+        if (--*motion->refcount == 0)
+            hhMemFree(motion->refcount);
+    }
+    {
+        int *sp = (int *)0x70000000;
+
+        sp[0] = 0;
+        sp[3] = 0x70000090;
+        sp[1] = -1;
+        sp[2] = 0;
+    }
+}
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobjmot", D_00201228);
 
@@ -91,7 +184,36 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhobjmot", D_002012A0);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127920);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127AF0);
+/* Motion key builder in scratchpad: tracks are appended as (type, data) runs. */
+typedef struct HHMotKeyBuf {
+    int count;          /* +0x00 tracks */
+    int type;           /* +0x04 type of the open track (-1: none) */
+    int maxframe;       /* +0x08 */
+    short *wp;          /* +0x0C write pointer into data */
+    int offset[16];     /* +0x10 track start, relative to data */
+    int types[16];      /* +0x50 */
+    short data[1];      /* +0x90 */
+} HHMotKeyBuf;
+
+#define HHMOT_KEYBUF ((HHMotKeyBuf *)0x70000000)
+
+#define HHMOT_KEY_TRACK(t)                                                                       \
+    if (HHMOT_KEYBUF->type != (t)) {                                                             \
+        HHMOT_KEYBUF->type = (t);                                                                \
+        HHMOT_KEYBUF->offset[HHMOT_KEYBUF->count] = (int)HHMOT_KEYBUF->wp - (int)HHMOT_KEYBUF->data; \
+        HHMOT_KEYBUF->types[HHMOT_KEYBUF->count] = HHMOT_KEYBUF->type;                           \
+        HHMOT_KEYBUF->count++;                                                                   \
+    }
+
+void func_00127AF0(HHObject *self, int frame, int a, int b)
+{
+    HHMOT_KEY_TRACK(6);
+    *HHMOT_KEYBUF->wp++ = frame;
+    *HHMOT_KEYBUF->wp++ = a;
+    *HHMOT_KEYBUF->wp++ = b;
+    if (HHMOT_KEYBUF->maxframe < frame)
+        HHMOT_KEYBUF->maxframe = frame;
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127BB0);
 
@@ -103,9 +225,23 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127F18);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00128038);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00128130);
+void func_00128130(HHObject *self, int frame, int v)
+{
+    HHMOT_KEY_TRACK(7);
+    *HHMOT_KEYBUF->wp++ = frame;
+    *HHMOT_KEYBUF->wp++ = v;
+    if (HHMOT_KEYBUF->maxframe < frame)
+        HHMOT_KEYBUF->maxframe = frame;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_001281F0);
+void func_001281F0(HHObject *self, int frame, int v)
+{
+    HHMOT_KEY_TRACK(0x15);
+    *HHMOT_KEYBUF->wp++ = frame;
+    *HHMOT_KEYBUF->wp++ = v;
+    if (HHMOT_KEYBUF->maxframe < frame)
+        HHMOT_KEYBUF->maxframe = frame;
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", hhObjectMotionLoadByNameWithIP);
 
@@ -377,7 +513,7 @@ void func_00129ED0(void)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129ED0);
 #endif
 
-func_0012A068(HHPadState *d, HHPadState *a, HHPadState *b)
+void func_0012A068(HHPadState *d, HHPadState *a, HHPadState *b)
 {
     int i;
 
@@ -505,6 +641,9 @@ void func_0012A4B8(int port, int mask, int on)
     else
         D_002C0230.mask[port] &= ~mask;
 }
+
+/* Old-as bug (see hhobject.c): without this the lui of the next %hi/%lo pair assembles as lw. */
+__asm__(".align 3");
 
 int func_0012A508(int port, int mask)
 {
