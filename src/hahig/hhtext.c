@@ -1172,7 +1172,7 @@ void func_00133878(void *out, void *a, void *b)
         : : "r"(out), "r"(a), "r"(b) : "$2", "$3", "memory");
 }
 
-#ifdef NON_MATCHING /* float register allocation of the basis polynomials differs (same instructions) */
+#ifdef NON_MATCHING /* float register allocation differs (14 instructions; statement order from the permuter) */
 /* Cubic Hermite interpolation between p1 and p2 at t, with Catmull-Rom tangents from the
  * neighbours p0 and p3 (x, y, z). */
 void func_00133898(float *out, float *p1, float *p2, float *p0, float *p3, float t)
@@ -1183,10 +1183,11 @@ void func_00133898(float *out, float *p1, float *p2, float *p0, float *p3, float
     t3 = t2 * t;
     h1 = t3 * 2 - t2 * 3 + 1.0f;
     h3 = t3 - t2 * 2 + t;
-    h2 = t3 * -2.0f + t2 * 3;
     h4 = t3 - t2;
     m0 = (p1[0] - p0[0] + p2[0] - p1[0]) * 0.5f;
-    m1 = (p2[0] - p1[0] + p3[0] - p2[0]) * 0.5f;
+    h2 = t3 * -2.0f + t2 * 3;
+    m1 = p2[0] - p1[0];
+    m1 = (m1 + p3[0] - p2[0]) * 0.5f;
     out[0] = h1 * p1[0] + h3 * m0 + h4 * m1 + h2 * p2[0];
     m0 = (p1[1] - p0[1] + p2[1] - p1[1]) * 0.5f;
     m1 = (p2[1] - p1[1] + p3[1] - p2[1]) * 0.5f;
