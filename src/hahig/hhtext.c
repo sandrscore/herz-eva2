@@ -923,7 +923,23 @@ float func_001331F0(float *a, float *b)
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00133230);
+/* Normalize a quaternion (zero stays zero). */
+void func_00133230(float *out, float *q)
+{
+    float len = sqrtf(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
+
+    if (len == 0) {
+        out[0] = 0;
+        out[1] = 0;
+        out[2] = 0;
+        out[3] = 0;
+    } else {
+        out[0] = q[0] / len;
+        out[1] = q[1] / len;
+        out[2] = q[2] / len;
+        out[3] = q[3] / len;
+    }
+}
 
 extern float func_001B5360(float x);                           /* asinf */
 extern float func_001B5378(float y, float x);                  /* atan2f */
@@ -954,7 +970,48 @@ void func_00133318(float *out, void *q)
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_001333D8);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00133690);
+extern void func_00198B78(float *out, float *in);             /* vector copy */
+static inline void hhVu0Normalize(float *v0, float *v1) { func_00198988(v0, v1); }
+static inline void hhVu0OuterProduct(float *v0, float *v1, float *v2) { func_00198940(v0, v1, v2); }
+
+/* Look-at rotation: rows x, y, z with z along (at - eye) (or at itself when eye is 0). */
+void func_00133690(float m[4][4], float *eye, float *at, float *up)
+{
+    float z[4];
+    float x[4];
+    float u[4];
+    float y[4];
+
+    if (eye == 0) {
+        func_00198B78(z, at);
+    } else {
+        z[0] = at[0] - eye[0];
+        z[1] = at[1] - eye[1];
+        z[2] = at[2] - eye[2];
+        z[3] = 0;
+    }
+    hhVu0Normalize(z, z);
+    hhVu0Normalize(u, up);
+    hhVu0OuterProduct(x, u, z);
+    hhVu0Normalize(x, x);
+    hhVu0OuterProduct(y, z, x);
+    m[0][0] = x[0];
+    m[0][1] = x[1];
+    m[0][2] = x[2];
+    m[0][3] = 0;
+    m[1][0] = y[0];
+    m[1][1] = y[1];
+    m[1][2] = y[2];
+    m[1][3] = 0;
+    m[2][0] = z[0];
+    m[2][1] = z[1];
+    m[2][2] = z[2];
+    m[2][3] = 0;
+    m[3][0] = 0;
+    m[3][1] = 0;
+    m[3][2] = 0;
+    m[3][3] = 1.0f;
+}
 
 /* VU0 micro-subroutine wrappers: load the operands into vf15.., run the routine at the
  * given micro address, and store vf31. */
