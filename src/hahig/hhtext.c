@@ -428,7 +428,32 @@ void func_00132C70(HHObject *self, int v)
     func_00131818(self);
 }
 
+extern void func_00134020(void *prim, int alpha);              /* primitive alpha */
+
+#ifdef NON_MATCHING /* first loop: the original strength-reduces the character offset (0x30 + 16i) into its own register */
+/* Text opacity (0 opaque .. 256 clear) for every placed character and the background's
+ * primitives ('RP' objects grouped with the sprite primitive). */
+void func_00132CD0(HHObject *self, int v)
+{
+    HHTextWork *w;
+    HHObject *o;
+    int i;
+
+    for (i = 0; i < ((HHTextWork *)self->work)->nline; i++)
+        HHTX_CHAR((HHTextWork *)self->work, i)->col.rgb[3] = (0x100 - v) >> 1;
+    ((HHTextWork *)self->work)->col.rgb[3] = (0x100 - v) >> 1;
+    func_00131818(self);
+    w = self->work;
+    if (w->back != 0) {
+        for (o = func_00122A38(w->prim); o != w->prim; o = func_00122A38(o)) {
+            if (o->objtype == 0x5250)
+                func_00134020(*(void **)o->work, v);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00132CD0);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00132DC8);
 
