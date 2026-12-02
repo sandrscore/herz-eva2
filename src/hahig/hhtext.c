@@ -65,6 +65,7 @@ typedef struct HHTextFont {
 } HHTextFont;
 
 /* Declarations (hoisted so guarded drafts see them). */
+extern int func_001433A8(const char *fmt, ...);                 /* printf */
 typedef struct HHTextFontInfo {
     char pad0[4];
     unsigned int i4 : 8;
@@ -124,7 +125,63 @@ extern void func_00120FF8(int type, void *msg, void *lookup);  /* register objec
 int func_00131858(HHObject *self, int msg, void *data);
 extern void func_00134020(void *prim, int alpha);              /* primitive alpha */
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00131178);
+extern void func_00131018(char c, int fmt);                     /* emit (full-width if fmt > 0xFF) */
+extern char *D_002C06C0;                                        /* vprintf output pointer */
+extern char D_002C0290[];                                       /* digit buffer */
+
+/* Format an integer for hhTextVprintf: fmt is d/x/X or a Shift-JIS full-width letter
+ * (0x8263, 0x8284, 0x8278, 0x8298), pad is the fill character. */
+void func_00131178(int val, int width, int fmt, int pad)
+{
+    unsigned int u = val;
+    int base = 10;
+    int alpha = 'A' - '0' - 10;
+    int neg = 0;
+    int i, d;
+
+    switch (fmt) {
+    default:
+#line 142
+        HHTX_ASSERT_S(0, "0", D_002021D0, (D_002021D0));
+        break;
+    case 'x':
+    case 0x8298:
+        alpha = 'a' - '0' - 10;
+    case 'X':
+    case 0x8278:
+        base = 16;
+    case 'd':
+    case 'D':
+    case 0x8263:
+    case 0x8284:
+        break;
+    }
+    if (base == 10 && val < 0) {
+        u = -val;
+        neg = 1;
+    }
+    i = 0;
+    do {
+        d = u % base;
+        if (d >= 10)
+            d += alpha;
+        d += '0';
+        D_002C0290[i++] = d;
+        u /= base;
+    } while (u != 0);
+    if (neg && pad == '0') {
+        *D_002C06C0++ = '-';
+        for (; i + 1 < width; width--)
+            func_00131018(pad, fmt);
+    } else {
+        if (neg)
+            D_002C0290[i++] = '-';
+        for (; i < width; width--)
+            func_00131018(pad, fmt);
+    }
+    while (i > 0)
+        func_00131018(D_002C0290[--i], fmt);
+}
 
 
 /* Colour `idx` of the current palette (32-bit little-endian entry). */
@@ -221,11 +278,78 @@ void func_00131818(HHObject *self)
     func_00131768(self);
 }
 
+/* The original pads the "0" literal of func_00131178 to 8 bytes. */
+__asm__("# EVA2-ASM-BEGIN\n.section .rodata\n.balign 8\n# EVA2-ASM-END\n");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", D_002021D0);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", D_002021D8);
 
+extern struct HHTextFont *D_002C02B0;                           /* loader: font */
+extern int D_002C02B4;                                          /* loader: columns */
+extern int D_002C02B8;                                          /* loader: rows */
+extern struct HHTextFont *func_00116740(int id);               /* font by ID */
+
+#ifdef NON_MATCHING /* scheduling of the work-block initial stores (10 instructions) */
+/* Text object message handler (object file loader): 0x10001 create, 0x24 size (columns,
+ * rows), 0x25 font ID, 0x10002 build the work block. */
+int func_00131858(HHObject *self, int msg, void *data)
+{
+    HHObject *r = 0;
+    HHTextWork *td;
+    int n, max;
+
+    switch (msg) {
+    case 0x10001:
+        r = hhObjectCreate();
+        D_002C02B0 = (struct HHTextFont *)D_002C06C4;
+        D_002C02B4 = 10;
+        D_002C02B8 = 10;
+        r->objtype = HHTX_OBJTYPE;
+        break;
+    case 0x10002:
+        func_001433A8("text end \n");
+        self->free_func = (void *)func_00131B70;
+        n = D_002C02B4 * D_002C02B8;
+        max = n * 2;
+        td = func_0014A740(1, (n * 16 + D_002C02B8) * 2 + 0x4C);
+        func_00122820(self, func_00131AF8);
+        self->work = td;
+#line 379
+        HHTX_ASSERT_S(td != 0, D_00202200, D_002021D0, (D_002021D0));
+        td->cols = D_002C02B4;
+        td->rows = D_002C02B8;
+        td->fput_max = max;
+        td->iC = -0x80;
+        td->col.i14 = 0x80FFFFFF;
+        td->font = D_002C02B0;
+        td->cur_y = 0;
+        td->cur_x = 0;
+        td->fput_idx = 0;
+        td->i10 = 0;
+        td->prim = hhPrimCreate(self->drawprio);
+        td->prim_draw = (void *)td->prim->draw_func;
+        td->size = D_002C02B0->info[7];
+        func_001214E0(td->prim, self);
+        func_00122A40(self, 0x700);
+        func_00122820(td->prim, 0);
+        td->owner = self;
+        td->slot = (unsigned short *)((char *)td + n * 32 + 0x4C);
+        func_0012B458(td->prim);
+        func_001236D8(self, D_00202210);
+        break;
+    case 0x24:
+        D_002C02B4 = ((unsigned char *)data)[0];
+        D_002C02B8 = ((unsigned char *)data)[1];
+        break;
+    case 0x25:
+        D_002C02B0 = func_00116740(((short *)data)[0] | ((short *)data)[1] << 16);
+        break;
+    }
+    return (int)r;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00131858);
+#endif
 
 /* Track-handler lookup for text objects: none. */
 int func_00131AF0(void)
