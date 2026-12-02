@@ -15,6 +15,25 @@ extern void hhFileClose(int fh);
 extern const char D_00201238[], D_00201240[], D_00201270[];
 int func_001264E8(HHObject *self, int fh);
 
+/* sceVu0 helpers, called through the engine's static inline wrappers. */
+extern void func_00198BF0(sceVu0FMATRIX m);                         /* sceVu0UnitMatrix */
+extern void func_001988F8(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2); /* sceVu0MulMatrix */
+extern void func_001988C8(float *v0, sceVu0FMATRIX m, float *v1);  /* sceVu0ApplyMatrix */
+extern void func_00198B48(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *tv); /* sceVu0TransMatrix */
+extern void func_00198A10(sceVu0FMATRIX m0, sceVu0FMATRIX m1);          /* sceVu0InversMatrix */
+extern void func_00198B30(float *v0, float *v1, float s);               /* sceVu0ScaleVector */
+extern void func_00198B88(sceVu0FMATRIX m0, sceVu0FMATRIX m1);          /* sceVu0CopyMatrix */
+extern void func_00133068(sceVu0FMATRIX m, float *quat);              /* quaternion -> matrix */
+static inline void hhVu0UnitMatrix(sceVu0FMATRIX m) { func_00198BF0(m); }
+static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { func_001988F8(m0, m1, m2); }
+static inline void hhVu0TransMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *tv) { func_00198B48(m0, m1, tv); }
+static inline void hhVu0InversMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { func_00198A10(m0, m1); }
+static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { func_001988C8(v0, m, v1); }
+static inline void hhQuatToMatrix(sceVu0FMATRIX m, float *q) { func_00133068(m, q); }
+static inline void hhVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { func_00198B88(m0, m1); }
+static inline void hhVu0ScaleVector(float *v0, float *v1, float s) { func_00198B30(v0, v1, s); }
+
+
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_001264E8);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00126E28);
@@ -738,16 +757,37 @@ void func_00129078(HHObject *self)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129078);
 #endif
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129160);
+extern void hhObjectQuatGet(HHObject *self, float *quat);
+
+/* 2D matrix callback: rotation about z from the quaternion's z and w, then scale (x, y) and
+ * translation under the draw root. */
+void func_00129160(HHObject *self)
+{
+    HHDrawScratch *sc = D_00215834;
+    sceVu0FMATRIX m;
+    sceVu0FVECTOR q;
+    HHMotScale s;
+    sceVu0FMATRIX scalem;
+
+    s = *(HHMotScale *)self->scale;
+    hhVu0UnitMatrix(scalem);
+    scalem[0][0] = s.x;
+    scalem[1][1] = s.y;
+    hhObjectQuatGet(self, q);
+    hhVu0UnitMatrix(m);
+    m[1][1] = m[0][0] = 1.0f - q[2] * q[2] * 2.0f;
+    m[0][1] = q[3] * q[2] * 2.0f;
+    m[1][0] = -q[3] * q[2] * 2.0f;
+    hhVu0MulMatrix(m, m, scalem);
+    hhVu0TransMatrix(m, m, self->pos);
+    hhVu0MulMatrix(self->world, func_00121C00(sc->root), m);
+}
 
 typedef struct HHMotScene {
     HHObject *camera;
 } HHMotScene;
 extern HHMotScene *func_00139138(void);                             /* current scene */
 extern float (*func_00111B20(HHObject *camera))[4];                /* camera world-to-screen matrix */
-extern void func_00198BF0(sceVu0FMATRIX m);                         /* sceVu0UnitMatrix */
-extern void func_001988F8(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2); /* sceVu0MulMatrix */
-extern void func_001988C8(float *v0, sceVu0FMATRIX m, float *v1);  /* sceVu0ApplyMatrix */
 
 /* Screen-space placement: project the draw root's origin and offset by pos (x, y). */
 void func_00129248(HHObject *self)
@@ -779,17 +819,9 @@ void func_00129248(HHObject *self)
     self->flags |= 0x440000;
 }
 
-extern void func_00198A10(sceVu0FMATRIX m0, sceVu0FMATRIX m1);          /* sceVu0InversMatrix */
-extern void func_00198B48(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *tv); /* sceVu0TransMatrix */
 extern void func_00132DC8(float *q, float *dir, float *up);             /* look-at quaternion */
 extern void func_00133878(float *q0, float *q1, float *q2);             /* quaternion multiply */
 
-static inline void hhVu0UnitMatrix(sceVu0FMATRIX m) { func_00198BF0(m); }
-static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { func_001988F8(m0, m1, m2); }
-static inline void hhVu0TransMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *tv) { func_00198B48(m0, m1, tv); }
-static inline void hhVu0InversMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { func_00198A10(m0, m1); }
-static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { func_001988C8(v0, m, v1); }
-static inline void hhQuatToMatrix(sceVu0FMATRIX m, float *q) { func_00133068(m, q); }
 
 /* Matrix callback that aims the object at a target (+0x108) in the frame of a reference
  * object (+0x10C), keeping its own rotation on top. */
@@ -888,7 +920,6 @@ extern void func_001239C0(HHObject *self, sceVu0FMATRIX m);            /* object
 extern void func_00133690(sceVu0FMATRIX dst, float *eye, float *target, float *up); /* look-at matrix */
 extern float D_001D81D0[4];                                              /* up vector */
 
-static inline void hhVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { func_00198B88(m0, m1); }
 
 /* Billboard matrix callback: face the camera, then scale and translate under the draw root. */
 void func_00129738(HHObject *self)
@@ -1047,11 +1078,7 @@ void func_00129BB8(HHObject *self)
     D_00215834++;
 }
 
-extern void func_00133068(sceVu0FMATRIX m, float *quat);              /* quaternion -> matrix */
-extern void func_00198B30(float *v0, float *v1, float s);               /* sceVu0ScaleVector */
-extern void func_00198B88(sceVu0FMATRIX m0, sceVu0FMATRIX m1);          /* sceVu0CopyMatrix */
 
-static inline void hhVu0ScaleVector(float *v0, float *v1, float s) { func_00198B30(v0, v1, s); }
 
 /* Rebuild self->local from the rotations of its ancestors, root first. Negative scale axes flip
  * the matching rotation row; the scale matrix itself is built but not used. */
