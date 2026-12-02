@@ -296,17 +296,90 @@ int func_001172E0(void)
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001172E8);
+void hhLightDirectionSet(HHObject *self, float *dir);
+void hhLightColorSet(HHObject *self, float *col);
 
+typedef struct HHVec3P {
+    float x, y, z;
+} __attribute__((packed)) HHVec3P;
+
+/* Light direction key (14 bytes, unaligned vector). */
+typedef struct HHDirKey {
+    short frame;
+    HHVec3P dir;
+} HHDirKey;
+
+/* Light colour key (6 bytes). */
+typedef struct HHColKey {
+    short frame;
+    unsigned short r : 8;
+    unsigned short g : 8;
+    unsigned char b;
+} HHColKey;
+
+#ifdef NON_MATCHING /* key-seek loop: the original keeps the previous key in a second register and reloads the frame once per phase (same as hhobject's key-seek drafts) */
+/* Track 0x2D: light direction (step keys). */
+void func_001172E8(HHObject *self, int type, HHDirKey **keyp)
+{
+    HHDirKey *k = *keyp;
+    HHMotionData *m = self->motion;
+    HHVec3P dir;
+
+    if (*(short *)((char *)m + 0x8A) < k->frame) {
+        do {
+            k--;
+        } while (*(short *)((char *)m + 0x8A) < k->frame);
+        *keyp = k;
+    }
+    if (!(*(short *)((char *)m + 0x8A) < k[1].frame) && k[1].frame != m->clip->end) {
+        do {
+            k++;
+            *keyp = k;
+        } while (!(*(short *)((char *)m + 0x8A) < k[1].frame) && k[1].frame != m->clip->end);
+    }
+    dir = k->dir;
+    hhLightDirectionSet(self, (float *)&dir);
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001172E8);
+#endif
+
+#ifdef NON_MATCHING /* key-seek loop: the original keeps the previous key in a second register and reloads the frame once per phase (same as hhobject's key-seek drafts) */
+/* Track 0x23: light colour (step keys, 8-bit channels). */
+void func_001173B8(HHObject *self, int type, HHColKey **keyp)
+{
+    HHColKey *k = *keyp;
+    HHMotionData *m = self->motion;
+    float col[4];
+
+    if (((short *)&m->frame)[1] < k->frame) {
+        do {
+            k--;
+        } while (((short *)&m->frame)[1] < k->frame);
+        *keyp = k;
+    }
+    if (!(((short *)&m->frame)[1] < k[1].frame) && k[1].frame != m->clip->end) {
+        do {
+            k++;
+            *keyp = k;
+        } while (!(((short *)&m->frame)[1] < k[1].frame) && k[1].frame != m->clip->end);
+    }
+    col[0] = k->r / 255.0f;
+    col[1] = k->g / 255.0f;
+    col[2] = k->b / 255.0f;
+    hhLightColorSet(self, col);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001173B8);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001174D0);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001176C0);
 
 typedef void (*HHFontTrackFunc)(HHObject *self, int type, void *key);
-void func_001172E8(HHObject *self, int type, void *key);
-void func_001173B8(HHObject *self, int type, void *key);
+void func_001172E8();
+void func_001173B8();
 void func_001174D0(HHObject *self, int type, void *key);
 
 /* Track-handler lookup for font objects (motion track types 0x2D, 0x23, 0x35). */
