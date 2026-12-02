@@ -1055,11 +1055,10 @@ int func_00128B08(HHObject *self, int index, int frames)
     motion = o->motion;
     i = 0;
     base = (unsigned char *)motion->clip + 0x10;
-    while (i < motion->clip->track_count) {
-        ((HHMotTrackFunc)motion->tracks[i].i0)(self, base[motion->clip->track_offset[i]],
-                                                &motion->tracks[i].key);
+    while (i < self->motion->clip->track_count) {
+        ((HHMotTrackFunc)self->motion->tracks[i].i0)(self, base[self->motion->clip->track_offset[i]],
+                                                      &self->motion->tracks[i].key);
         i++;
-        motion = self->motion;
     }
 
     n = 0;
@@ -1109,11 +1108,10 @@ void func_00128CD8(HHObject *self, int frame, int frames)
         goto blend;
     i = 0;
     base = (unsigned char *)motion->clip + 0x10;
-    while (i < motion->clip->track_count) {
-        ((HHMotTrackFunc)motion->tracks[i].i0)(self, base[motion->clip->track_offset[i]],
-                                                &motion->tracks[i].key);
+    while (i < self->motion->clip->track_count) {
+        ((HHMotTrackFunc)self->motion->tracks[i].i0)(self, base[self->motion->clip->track_offset[i]],
+                                                      &self->motion->tracks[i].key);
         i++;
-        motion = self->motion;
     }
 
 blend:
