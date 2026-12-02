@@ -16,3 +16,4 @@ hahig/hhtext text
 hahig/hhmodel text
 hahig/hhlight text
 hahig/hhmem text
+hahig/hhobject text
