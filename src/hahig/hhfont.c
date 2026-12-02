@@ -634,6 +634,17 @@ typedef struct HHDirKey {
 } HHDirKey;
 
 /* Light colour key (6 bytes). */
+typedef struct HHColRG {
+    unsigned short r : 8;
+    unsigned short g : 8;
+} HHColRG;
+
+typedef struct HHColVal {
+    unsigned short r : 8;
+    unsigned short g : 8;
+    unsigned char b;
+} HHColVal;
+
 typedef struct HHColKey {
     short frame;
     unsigned short r : 8;
@@ -717,47 +728,47 @@ extern HHSceneLights *func_00139138(void);
 extern void func_00117DB0(HHObject *self, float f);
 extern int func_00117E70(); /* called with no arguments: a0-a2 still hold the message */
 
-#ifdef NON_MATCHING /* switch case order and stack layout of the packed temporaries differ */
+#ifdef NON_MATCHING /* colour case: the original extracts green as (rg << 16) >> 24 and orders the float registers r, g, b (same sequence as the colour track; likely a shared helper) */
 /* Light object message handler. */
 int func_001176C0(HHObject *self, int msg, void *data)
 {
+    HHVec4P col;
+    HHVec3P dir;
+    HHFloatP f;
     int r = 0;
 
     switch (msg) {
-    case 0x2D: {
-        HHVec3P dir = *(HHVec3P *)data;
-
-        hhLightDirectionSet(self, (float *)&dir);
-        break;
-    }
-    case 0x23: {
-        HHColKey *k = (HHColKey *)((char *)data - 2);
-        float col[4];
-
-        col[0] = k->r / 255.0f;
-        col[1] = k->g / 255.0f;
-        col[2] = k->b / 255.0f;
-        hhLightColorSet(self, col);
-        break;
-    }
-    case 0x2C: {
-        HHFloatP f = *(HHFloatP *)data;
-
-        func_00117DB0(self, f.v);
-        break;
-    }
-    case 0x35: {
-        HHVec4P col = *(HHVec4P *)data;
-
-        hhLightColorSet(self, col.v);
-        break;
-    }
-    case 0x2F:
-        func_00139138()->light[*(short *)data] = self;
-        break;
     case 0x10001:
         r = func_00117E70();
         break;
+    case 0x2C:
+        f = *(HHFloatP *)data;
+        func_00117DB0(self, f.v);
+        break;
+    case 0x2D:
+        dir = *(HHVec3P *)data;
+        hhLightDirectionSet(self, (float *)&dir);
+        break;
+    case 0x23:
+        {
+            HHColRG rg = *(HHColRG *)data;
+
+            col.v[0] = rg.r / 255.0f;
+            col.v[1] = rg.g / 255.0f;
+            col.v[2] = ((HHColVal *)data)->b / 255.0f;
+        }
+        hhLightColorSet(self, col.v);
+        break;
+    case 0x35:
+        col = *(HHVec4P *)data;
+        hhLightColorSet(self, col.v);
+        break;
+    case 0x2F: {
+        int slot = *(short *)data;
+
+        func_00139138()->light[slot] = self;
+        break;
+    }
     }
     return r;
 }
