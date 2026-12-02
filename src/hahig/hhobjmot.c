@@ -721,7 +721,60 @@ int func_00128B08(HHObject *self, int index, int frames)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00128B08);
 #endif
 
+#ifdef NON_MATCHING /* as func_00128B08: scratchpad indexing is strength-reduced here */
+/* Set the group's motion frame and blend from the current pose over `frames` frames. */
+void func_00128CD8(HHObject *self, int frame, int frames)
+{
+    HHObject *o;
+    HHMotionData *motion;
+    unsigned char *base;
+    int n, i;
+
+    n = 0;
+    o = self;
+    do {
+        HHMOT_SAVEBUF[n++] = *(HHMotVec4 *)o->pos;
+        hhObjectQuatGet(o, HHMOT_SAVEBUF[n++].v);
+        o = o->group;
+    } while (o != self);
+
+    func_00127320(o, frame);
+    motion = o->motion;
+    if (motion == 0)
+        goto blend;
+    i = 0;
+    base = (unsigned char *)motion->clip + 0x10;
+    while (i < motion->clip->track_count) {
+        ((HHMotTrackFunc)motion->tracks[i].i0)(self, base[motion->clip->track_offset[i]],
+                                                &motion->tracks[i].key);
+        i++;
+        motion = self->motion;
+    }
+
+blend:
+    n = 0;
+    o = self;
+    do {
+        if (o->motion != 0) {
+            o->motion->blend = 0;
+            func_00126F88(o);
+            hhVu0CopyVector(o->motion->from_pos, HHMOT_SAVEBUF[n++].v);
+            hhVu0CopyVector(o->motion->from_quat, HHMOT_SAVEBUF[n++].v);
+            motion = o->motion;
+            *(HHMotVec4 *)motion->to_pos = *(HHMotVec4 *)o->pos;
+            hhObjectQuatGet(o, motion->to_quat);
+            motion = o->motion;
+            motion->blend_step = 0x10000 / frames;
+            motion->blend = -(motion->blend_step * (frames - 1));
+        } else {
+            n += 2;
+        }
+        o = o->group;
+    } while (o != self);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00128CD8);
+#endif
 
 int func_00128EA8(void)
 {
