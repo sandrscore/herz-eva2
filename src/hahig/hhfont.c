@@ -1,5 +1,6 @@
 #define EVA2_NO_HHMODEL /* header block is the warning only */
 #include "common.h"
+#include "hahig/hhobject.h"
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00115D78);
 
@@ -13,17 +14,74 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00116180);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", FontLinkTex);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001165A8);
+/* Glyph table entry: character code, advance width, image. */
+typedef struct HHFontGlyph {
+    unsigned short code;
+    unsigned short width;
+    void *image;
+} HHFontGlyph;
+
+/* Font set (0x30 bytes). */
+typedef struct HHFontSet {
+    int i0;
+    int a4[2];
+    int aC[2];
+    char pad14[0xC];
+    int i20;
+    int i24;
+    int count;                  /* +0x28 glyph count */
+    HHFontGlyph *glyphs;        /* +0x2C */
+} HHFontSet;
+
+/* Find a glyph by character code: returns its image and stores its width, or returns 0. */
+void *func_001165A8(HHFontSet *font, int code, int *width)
+{
+    HHFontGlyph *g;
+    int i;
+
+    for (i = 0; i < font->count; i++) {
+        g = &font->glyphs[i];
+        if (g->code == code) {
+            *width = g->width;
+            return g->image;
+        }
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001165F8);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001166A0);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00116708);
+extern HHObject *func_001171F8(void (*func)(HHObject *, void *), void (*free_func)(HHObject *, void *), void *work);
+extern void func_00115C88(HHObject *self, void *work);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00116740);
+/* Attach a font set to a new font object. */
+void func_00116708(HHFontSet *font)
+{
+    func_001171F8(func_00115C88, 0, font);
+    font->i24 = 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00116780);
+HHFontSet *func_00116920(void);
+int hhFontLoadByID(HHFontSet *font, int id);
+int hhFontLoadByName(HHFontSet *font, const char *name);
+
+HHFontSet *func_00116740(int id)
+{
+    HHFontSet *font = func_00116920();
+
+    hhFontLoadByID(font, id);
+    return font;
+}
+
+HHFontSet *func_00116780(const char *name)
+{
+    HHFontSet *font = func_00116920();
+
+    hhFontLoadByName(font, name);
+    return font;
+}
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhfont", D_001FF3E0);
 
@@ -82,15 +140,37 @@ void func_001171F0(void) {
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001171F8);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00117268);
+void hhObjectUpdatePrioSet(HHObject *self, unsigned int prio);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001172A0);
+HHObject *func_00117268(void (*func)(HHObject *, void *), void (*free_func)(HHObject *, void *), void *work)
+{
+    HHObject *o = func_001171F8(func, free_func, work);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001172B8);
+    hhObjectUpdatePrioSet(o, 0xC0);
+    return o;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001172C8);
+void hhObjectDestroy(HHObject *self);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001172E0);
+void func_001172A0(HHObject *self)
+{
+    hhObjectDestroy(self);
+}
+
+void func_001172B8(HHObject *self)
+{
+    self->flags |= 0x1000;
+}
+
+void func_001172C8(HHObject *self)
+{
+    self->flags &= ~0x1000;
+}
+
+int func_001172E0(void)
+{
+    return 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001172E8);
 
@@ -100,4 +180,19 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001174D0);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001176C0);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00117888);
+typedef void (*HHFontTrackFunc)(HHObject *self, int type, void *key);
+void func_001172E8(HHObject *self, int type, void *key);
+void func_001173B8(HHObject *self, int type, void *key);
+void func_001174D0(HHObject *self, int type, void *key);
+
+/* Track-handler lookup for font objects (motion track types 0x2D, 0x23, 0x35). */
+HHFontTrackFunc func_00117888(int type)
+{
+    if (type == 0x2D)
+        return func_001172E8;
+    if (type == 0x23)
+        return func_001173B8;
+    if (type == 0x35)
+        return func_001174D0;
+    return 0;
+}
