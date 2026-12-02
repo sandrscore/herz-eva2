@@ -380,3 +380,51 @@ matrix builders), and `func_0012A5F0`, which belongs to hhprim (the only `%gp_re
 - **Guarded in hhtext:**
   - hhTextPuts: the original duplicates the loop entry into both arms of the object check.
   - hhTextLinkTexAdd: 19 instructions of scheduling.
+
+### Assembler emulation, texture, sprite, profiler and debug print units (2026-12-02, session 4)
+
+- **The original assembler never filled a delay slot with:**
+  - a volatile memory access. gcc brackets each one with `#.set volatile` / `#.set novolatile`
+    (commented out for GNU as).
+  - the last instruction of a multi-instruction macro: `la $r,sym` or `la $r,sym($r)`, or a
+    load/store at a large constant address such as `sw $4,1879048204`.
+  - `tools/fix_sections.py` now wraps both in `.set noreorder` / `.set reorder`, which stops our
+    old gas from swapping them. The full build was unchanged by it, and it fixed the four
+    hhobjmot key writers (`func_00127BB0/127D08/127E10/128038`), which had been guarded for this
+    exact symptom. Hardware registers (`T0_COUNT`, `T0_MODE`, `D_STAT`) are therefore written as
+    `volatile` pointers, as in Sony's eeregs.h.
+- **Still unexplained:** an unsigned-to-float conversion leaves `cvt.s.w` out of the following
+  `b` delay slot in the original (`func_0012E7B0`, guarded).
+- **Float literals:** gcc 2.96 rounds decimal float literals imprecisely. `9179.686f` gives
+  0x460F6EBE; the exact value `9179.6865234375f` gives the original 0x460F6EBF. Write the exact
+  value printed from the bit pattern.
+- **Builtins:** `strcpy` and `strcmp` are mapped in config/undefined_syms.txt. The builtin
+  `strcpy` of a constant string is inlined (`ldl/ldr` + `sdl/sdr` + `lh/sh`), as in the profiler.
+  `__builtin_abs` gives the original `bltzl; negu` (a plain `if (d < 0) d = -d` gives `movn`).
+- **Copies that stay on the stack:** `float s[2] __attribute__((aligned(8)));` with
+  `*(HHSpriteVec2 *)s = *(HHSpriteVec2 *)self->scale;` reproduces `ld; sd; lwc1 0(sp)`.
+  A struct local is kept in registers instead.
+- **TU boundaries:** the automatic split puts functions that reference no strings in the
+  preceding unit. config/manual_tus.txt now starts hhsprite at 0x12f490 (refresh, draw, class
+  callbacks). Splat only writes .s files for functions the C file includes, so add the
+  INCLUDE_ASM lines first, then run `configure.py --split` again.
+- **Header block padding:** a warning-only header block (`EVA2_NO_HHMODEL`) ends 4 bytes before
+  an 8-byte boundary. When the next rodata is still INCLUDE_RODATA data, add
+  `__asm__("# EVA2-ASM-BEGIN\n.section .rodata\n.balign 8\n# EVA2-ASM-END\n");` (hhdprint),
+  or convert that data to C (a local array initializer is emitted in place).
+- **hhprofil.c** is Steve Rabin's Game Programming Gems profiler (ProfileBegin/End, dump,
+  StoreProfileInHistory, GetProfileFromHistory) with 20 samples. The published code matches
+  almost line for line; `assert(!"...")` explains the paired message and `!"..."` strings.
+  The meter draw `func_0012EB78` is still assembly.
+- **hhsprite work block (0x38):** material, origin u/v, create argument, cell, primitive and
+  its draw callback, draw rectangle (+0x1C), flip flags (+0x24), and the cache the draw uses to
+  skip rebuilding (+0x28 cell, +0x2C colour, +0x30 rectangle).
+- **hhtex file:** 12-byte header {magic, header size, record count, cell count, named flag},
+  then records {id, cell count, pad, optional 8-byte name} followed by their cells; ID -1 fills
+  the texture's own cells, any other ID creates a sub-texture linked to it.
+- **Still guarded:**
+  - hhtex: the parser `func_0012FF90` (2 stores swapped) and `hhTextureLoadFromFile` (two
+    constants in swapped s-registers). Permuter results that duplicated code under an
+    always-true condition were rejected.
+  - hhsprite: the class handler (2 instructions) and the two key-seek track handlers.
+  - hhprofil: `func_0012E7B0` and the meter setup `func_0012E208` (3 instructions).
