@@ -215,15 +215,96 @@ void func_00127AF0(HHObject *self, int frame, int a, int b)
         HHMOT_KEYBUF->maxframe = frame;
 }
 
+#ifdef NON_MATCHING /* the original keeps the final write-pointer store out of the branch delay slot (lui/sw before beq, nop in the slot) */
+void func_00127BB0(HHObject *self, int frame, float a, float b)
+{
+    HHMOT_KEY_TRACK(8);
+    *HHMOT_KEYBUF->wp++ = frame;
+    *HHMOT_KEYBUF->wp++ = (unsigned int)(a * 4096.0f);
+    *HHMOT_KEYBUF->wp++ = (unsigned int)(b * 4096.0f);
+    if (HHMOT_KEYBUF->maxframe < frame)
+        HHMOT_KEYBUF->maxframe = frame;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127BB0);
+#endif
 
+void *memcpy(void *d, const void *s, unsigned int n);
+
+typedef struct HHMotVec3 {
+    float x, y, z;
+} HHMotVec3;
+
+typedef struct HHMotQuat {
+    float x, y, z, w;
+} HHMotQuat;
+
+#ifdef NON_MATCHING /* the original keeps the final write-pointer store out of the branch delay slot (lui/sw before beq, nop in the slot) */
+void func_00127D08(HHObject *self, int frame, float x, float y, float z)
+{
+    HHMotVec3 v;
+
+    HHMOT_KEY_TRACK(12);
+    v.x = x;
+    v.y = y;
+    v.z = z;
+    *HHMOT_KEYBUF->wp++ = frame;
+    memcpy(HHMOT_KEYBUF->wp, &v, sizeof(HHMotVec3));
+    HHMOT_KEYBUF->wp += sizeof(HHMotVec3) / sizeof(short);
+    if (HHMOT_KEYBUF->maxframe < frame)
+        HHMOT_KEYBUF->maxframe = frame;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127D08);
+#endif
 
+#ifdef NON_MATCHING /* the original keeps the final write-pointer store out of the branch delay slot (lui/sw before beq, nop in the slot) */
+void func_00127E10(HHObject *self, int frame, float x, float y, float z)
+{
+    HHMotVec3 v;
+
+    HHMOT_KEY_TRACK(13);
+    v.x = x;
+    v.y = y;
+    v.z = z;
+    *HHMOT_KEYBUF->wp++ = frame;
+    memcpy(HHMOT_KEYBUF->wp, &v, sizeof(HHMotVec3));
+    HHMOT_KEYBUF->wp += sizeof(HHMotVec3) / sizeof(short);
+    if (HHMOT_KEYBUF->maxframe < frame)
+        HHMOT_KEYBUF->maxframe = frame;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127E10);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127F18);
+extern void func_00132EC8(float *q, int x, int y, int z); /* euler (16-bit angles) -> quaternion */
 
+void func_00127F18(HHObject *self, int frame, int x, int y, int z)
+{
+    HHMotQuat q;
+
+    HHMOT_KEY_TRACK(14);
+    func_00132EC8(&q.x, x, y, z);
+    *HHMOT_KEYBUF->wp++ = frame;
+    memcpy(HHMOT_KEYBUF->wp, &q, sizeof(HHMotQuat));
+    HHMOT_KEYBUF->wp += sizeof(HHMotQuat) / sizeof(short);
+    if (HHMOT_KEYBUF->maxframe < frame)
+        HHMOT_KEYBUF->maxframe = frame;
+}
+
+#ifdef NON_MATCHING /* the original keeps the final write-pointer store out of the branch delay slot (lui/sw before beq, nop in the slot) */
+void func_00128038(HHObject *self, int frame, HHMotQuat *q)
+{
+    HHMOT_KEY_TRACK(14);
+    *HHMOT_KEYBUF->wp++ = frame;
+    memcpy(HHMOT_KEYBUF->wp, q, sizeof(HHMotQuat));
+    HHMOT_KEYBUF->wp += sizeof(HHMotQuat) / sizeof(short);
+    if (HHMOT_KEYBUF->maxframe < frame)
+        HHMOT_KEYBUF->maxframe = frame;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00128038);
+#endif
 
 void func_00128130(HHObject *self, int frame, int v)
 {
@@ -339,7 +420,14 @@ void func_001289C8(short v)
     D_001D8148 = v;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_001289D8);
+void func_001289D8(HHObject *self, int frame, unsigned short id)
+{
+    HHMOT_KEY_TRACK(HHMOT_TRACK_MARKER);
+    *HHMOT_KEYBUF->wp++ = frame;
+    *HHMOT_KEYBUF->wp++ = id;
+    if (HHMOT_KEYBUF->maxframe < frame)
+        HHMOT_KEYBUF->maxframe = frame;
+}
 
 int func_00128B08(HHObject *self, int index, int arg);
 
@@ -401,7 +489,35 @@ void func_00128F98(void)
     D_00215834->count = 0;
 }
 
+extern float (*func_00121C00(void *obj))[4]; /* object world matrix */
+
+typedef struct HHMotScale {
+    float x, y, z, w;
+} __attribute__((aligned(16))) HHMotScale;
+
+#ifdef NON_MATCHING /* call and load order match; the original keeps x and the product in f20 and allocates self/m/a to s2/s3/s1 */
+/* Place the draw root: translate by pos (x, y) in the root's own scale, then take the object's scale. */
+void func_00128FB0(HHObject *self)
+{
+    HHDrawScratch *sc = D_00215834;
+    float (*m)[4] = func_00121C00(sc->root);
+    float (*a)[4];
+    float x;
+    HHMotScale scale;
+
+    a = func_00121C00(sc->root);
+    x = self->pos[0];
+    m[3][0] = a[3][0] + x * func_00121C00(sc->root)[0][0];
+    a = func_00121C00(sc->root);
+    x = self->pos[1];
+    m[3][1] = a[3][1] + x * func_00121C00(sc->root)[1][1];
+    scale = *(HHMotScale *)self->scale;
+    m[0][0] = scale.x;
+    m[1][1] = scale.y;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00128FB0);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129078);
 
