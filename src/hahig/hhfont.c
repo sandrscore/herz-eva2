@@ -11,7 +11,7 @@ typedef struct HHFontGlyph {
 
 /* Character slot: reference counted (refcount at +2). */
 typedef struct HHFontChar {
-    short i0;
+    unsigned short i0;          /* character code (0xFFFF: unused) */
     short refcount;
 } HHFontChar;
 
@@ -40,6 +40,9 @@ extern const char D_001FF3E0[];                                 /* "../hahig/hhf
 /* HH_ASSERTMSG with the file name as a symbol: its first user (FontLinkTex) is still asm. */
 #define HHFONT_ASSERT_FN(e, fn, msg)                                                             \
     ((e) ? 0 : (D_00215848 = #e, D_00215844 = fn, D_0021583C = D_001FF3E0,                      \
+                D_00215840 = __LINE__, func_00134B58 msg))
+#define HHFONT_ASSERT_S(e, es, msg)                                                              \
+    ((e) ? 0 : (D_00215848 = es, D_00215844 = __FUNCTION__, D_0021583C = D_001FF3E0,             \
                 D_00215840 = __LINE__, func_00134B58 msg))
 #define HHFONT_ASSERT(e, msg)                                                                    \
     ((e) ? 0 : (D_00215848 = #e, D_00215844 = __FUNCTION__, D_0021583C = D_001FF3E0,            \
@@ -376,7 +379,69 @@ void func_00116980(void) {
 void func_00116988(void) {
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", hhFontCharMake);
+extern const char D_001FF4F0[];                                 /* bad reference count */
+extern const char D_001FF518[];                                 /* buffer dump line */
+extern const char D_001FF540[];                                 /* "freeidx != -1" */
+extern const char D_001FF550[];                                 /* buffer full */
+extern int D_001D7FD0;                                          /* last allocated cell */
+extern int func_001433A8(const char *fmt, ...);                 /* printf */
+int func_00116068(HHFontSet *font, unsigned short code);
+void func_00116180(HHFontSet *self, int cell, int glyph);
+
+/* Glyph cell for a character code. Double-buffered fonts share a cell per code (reference
+ * counted) and draw new codes into the next free cell; fixed fonts map digits or ASCII. */
+int hhFontCharMake(HHFontSet *self, unsigned short code)
+{
+    int i, freeidx;
+
+    if (self->info[5] == 1) {
+        freeidx = -1;
+        for (i = 0; i < self->nchar; i++) {
+            if (self->fchar[i].i0 == code) {
+#line 568
+                HHFONT_ASSERT(self->fchar[i].refcount >= 0, (D_001FF4F0, self->fchar[i].refcount));
+                self->fchar[i].refcount++;
+                return i;
+            }
+        }
+        for (i = 0; i < self->nchar; i++) {
+            int j = (i + D_001D7FD0 + 1) % self->nchar;
+
+            if (freeidx == -1 && self->fchar[j].refcount == 0) {
+                freeidx = j;
+                D_001D7FD0 = j;
+                break;
+            }
+        }
+        if (freeidx < 0) {
+            for (i = 0; i < self->nchar; i++) {
+                char s[3];
+
+                if (self->fchar[i].i0 > 0x100) {
+                    s[0] = self->fchar[i].i0 >> 8;
+                    s[1] = self->fchar[i].i0;
+                    s[2] = 0;
+                } else {
+                    s[0] = self->fchar[i].i0;
+                    s[1] = 0;
+                }
+                func_001433A8(D_001FF518, i, self->nchar, s, self->fchar[i].refcount);
+            }
+        }
+#line 605
+        HHFONT_ASSERT_S(freeidx != -1, D_001FF540, (D_001FF550));
+        func_00116180(self, freeidx, func_00116068(self, code));
+        self->fchar[freeidx].i0 = code;
+        self->fchar[freeidx].refcount = 1;
+        return freeidx;
+    }
+    if (self->info[4] == 3) {
+        if (code >= '0' && code <= '9')
+            return code - '0';
+        return 10;
+    }
+    return code - ' ';
+}
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhfont", D_001FF4F0);
 
@@ -386,7 +451,6 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhfont", D_001FF540);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhfont", D_001FF550);
 
-extern const char D_001FF4F0[];
 
 /* Drop a reference to a character slot (reference-counted fonts only). */
 void hhFontCharFree(HHFontSet *self, int idx)
