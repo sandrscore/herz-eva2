@@ -153,3 +153,18 @@ func_0011F820. Other bundled assemblers (2.12-ee, 991111) lay out code different
   allocation that decides whether gcc merges branches (scale abs/max in the cull, morph loop, lights).
 - Tools: scratchpad calldelta.sh idea = compare per-call addresses (orig vs mine) to find which region is
   long/short; align call sequences with difflib first (structure), then fine-tune.
+
+### Engine files, session 4 (2026-12-01)
+- hhscene.c: complete, all 17 functions match (one permuter-found form in the scene init, commented).
+- hhlight.c: converted from asm (c_files.txt + tools/split.py + configure.py --split); 18 of 19 match.
+  The TU also holds memory-pool debug code after the lights (strings "Memory Pool", usage tables);
+  func_001180E0 (heap/pool debug screen, 413 insns) still asm. Light quat cleared through int stores
+  (keeps them after the HHQword copy).
+- hhmem.c: converted; 23 functions match, hhMemPoolAlloc NON_MATCHING. Names from asserts: adi, minad,
+  fmb->hed == HHMM_BLOCK_HEADER ('HM'), mb, blk, obj, pool; structs sHMEMUSEBLK (64-byte header) and
+  sHMEMFREEBLK. hh_mem_alloc (first user of "../hahig/hhmem.c") and the heap core (0x118d90, 0x119080,
+  hhMemFree, hhMemFreePtr, hhMemReduce, hhMemPoolFree, 0x119e48 stats) still asm. hhMemPoolFree's .s
+  carries hhMemInit's compile-time assert strings (sizeof checks); they must be emitted by C when it
+  converts (likely from func_00119D08 = hhMemInit).
+- Pool layout: pool {nfree, heap, chunk, size, perchunk, ...}; 4 KB chunks {prev, next, nfree, freep,
+  data[]}, 0xFE0/size elements threaded as a pointer free list.
