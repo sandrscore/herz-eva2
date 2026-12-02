@@ -135,7 +135,63 @@ int func_00131408(int idx)
     return p[3] << 24 | p[2] << 16 | p[1] << 8 | p[0];
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00131450);
+extern int func_00130E10(void *tex, int cell);                  /* cell height in pixels */
+extern void func_00130FC0(void *tex, short *rect, int width);   /* texture rect */
+extern int func_00122AA0(HHObject *self);                       /* flags */
+extern void func_001213D8(HHObject *obj, int show);
+extern void hhPrimAddTRect(HHObject *prim, int cell, short *rect, int col);
+extern void func_0012D878(HHObject *prim, int cell, short *rect, int col);
+
+/* Add character i to the sprite primitive. Alignment by td->i10: 0 left, 1 right, otherwise
+ * centred in its row. A linked texture redraws its own primitive object (id i) instead. */
+void func_00131450(HHObject *self, int i)
+{
+    HHTextWork *td = self->work;
+    HHObject *o;
+    void *tex;
+    short rect[4];
+    short trect[4];
+    int width;
+
+    if (td->i10 == 0)
+        rect[0] = td->chr[i].x;
+    else if (td->i10 == 1)
+        rect[0] = td->chr[i].x + (td->cols * td->font->info[6] - td->slot[td->chr[i].y / td->size]);
+    else
+        rect[0] = td->chr[i].x + (td->cols * td->font->info[6] - td->slot[td->chr[i].y / td->size]) / 2;
+    if (td->chr[i].tex) {
+        tex = func_001165A8(td->font, td->chr[i].cell, &width);
+        if (tex == 0)
+            return;
+        rect[1] = td->chr[i].y;
+        for (o = func_00122A38(td->prim); o != td->prim; o = func_00122A38(o)) {
+            if (o->id == i) {
+                func_0012B4A8(td->prim);
+                func_00130FC0(tex, trect, width);
+                rect[2] = rect[0] + trect[2];
+                rect[3] = rect[1] + trect[3];
+                func_0012B458(o);
+                func_0012B7A0(o);
+                hhPrimAddTRect(o, width, rect, 0x80808080);
+                func_0012B4A8(o);
+                func_001213D8(o, 1);
+                func_0012B7A0(td->prim);
+                return;
+            }
+        }
+        return;
+    }
+    rect[2] = func_00130DE8(func_00116D00(td->font), td->chr[i].cell);
+    if (td->chr[i].pad6)
+        rect[2] = rect[2] / 2;
+    rect[2] += rect[0];
+    rect[1] = td->chr[i].y;
+    rect[3] = td->chr[i].y + func_00130E10(func_00116D00(td->font), td->chr[i].cell);
+    if ((func_00122AA0(self) & 0x100) && !(func_00122AA0(self) & 0x400))
+        hhPrimAddTRect(td->prim, td->chr[i].cell, rect, *(int *)&td->chr[i].r);
+    else
+        func_0012D878(td->prim, td->chr[i].cell, rect, *(int *)&td->chr[i].r);
+}
 
 
 /* Add the characters placed since the last refresh to the sprite primitive. */
