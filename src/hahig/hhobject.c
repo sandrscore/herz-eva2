@@ -101,7 +101,6 @@ extern void hh_object_matrix_calc(HHObject *self);
 void hh_object_update_chain_add(HHObject *self, int prio);
 void hh_object_update_chain_del(HHObject *self);
 typedef struct HHQuat { float x, y, z, w; } HHQuat;
-extern const char D_00200D78[];                                /* "" */
 void hhObjectQuatSet(HHObject *self, HHQuat *quat);
 #define HHOB_ASSERT_E(e, msg)                                                                     \
     ((e) ? 0 : (D_00215848 = #e, D_00215844 = __FUNCTION__, D_0021583C = D_00200650,              \
@@ -113,7 +112,8 @@ static inline HHObject *hh_object_group_prev(HHObject *o, HHObject *self)
         o = o->group;
     return o;
 }
-#define hhObjectIsDestroy(o) (((o)->flags >> 15) & 1)
+/* A function, not a macro: cpp would drop the space in the stringized "!hhObjectIsDestroy( self )". */
+static inline int hhObjectIsDestroy(HHObject *o) { return (o->flags >> 15) & 1; }
 #define HHOB_OBJTYPE_LM 0x4C4D /* 'ML' */
 extern void func_00120E50(HHObject *self);
 extern void func_00135B78(HHObject *self, int on);
@@ -626,6 +626,7 @@ void func_00122E30(HHObject *self, void (*fn)(HHObject *, void *), void *arg)
         fn(c, arg);
 }
 
+__asm__(".align 3"); /* old-as bug: unaligned HHQuat copy above corrupts a later %lo store macro */
 void hhObjectUserParamFuncSet(void *func, int a, int b)
 {
     int i;
@@ -639,7 +640,7 @@ void hhObjectUserParamFuncSet(void *func, int a, int b)
         }
     }
 #line 2315
-    HHOB_ASSERT_E(FALSE, (D_00200D78));
+    HHOB_ASSERT_E(FALSE, (""));
 }
 
 #ifdef NON_MATCHING /* store order vs address hoisting order */
@@ -700,8 +701,6 @@ void func_001230D8(HHObject *self, HHObject *src)
     func_00123030(self, q, src);
     hhObjectQuatSet(self, (HHQuat *)q);
 }
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200D78);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00123110);
 
