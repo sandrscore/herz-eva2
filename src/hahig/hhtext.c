@@ -579,7 +579,89 @@ char *func_00132288(char *s, int *out)
     return s;
 }
 
+extern void func_00131088(const char *s, int width);           /* emit a string (hhtex) */
+extern char D_002C02C0[];                                       /* vprintf buffer */
+#define HHTX_BUFF_SIZE 0x400
+
+#ifdef NON_MATCHING /* the original hoists the 0x13/0x15/0x16 codes into saved registers and recomputes the buffer addresses after the loop */
+/* Format into the shared buffer, then print it. Besides d/x/X (and their Shift-JIS
+ * full-width letters), c and s, the directives emit control codes: %k 0x11, %! 0x12,
+ * %l 0x10, and with the width as a parameter byte %t 0x13 (at most 0xFF), %W 0x15,
+ * %i 0x16, %p 0x14. */
+void func_00132330(HHObject *self, const char *fmt, hh_va_list ap)
+{
+    int width;
+    int c, pad;
+
+    D_002C06C0 = D_002C02C0;
+    while (*fmt != 0) {
+        if (*fmt == '%') {
+            width = 1;
+            pad = fmt[1] == '0' ? '0' : ' ';
+            fmt = (const char *)func_00132288((char *)fmt + 1, &width);
+            c = *(unsigned char *)fmt++;
+            if ((c >= 0x80 && c < 0xA0) || c >= 0xE0)
+                c = (c << 8) + *(unsigned char *)fmt++;
+            switch (c) {
+            case 'd':
+            case 'D':
+            case 'x':
+            case 'X':
+            case 0x8263:
+            case 0x8284:
+            case 0x8277:
+            case 0x8298:
+                func_00131178(__builtin_va_arg(ap, int), width, c, pad);
+                break;
+            case 's':
+                func_00131088(__builtin_va_arg(ap, char *), width);
+                break;
+            case 'c':
+                *D_002C06C0++ = __builtin_va_arg(ap, int);
+                break;
+            case 'p':
+                *D_002C06C0++ = 0x14;
+                *D_002C06C0++ = width;
+                break;
+            case 'k':
+                *D_002C06C0++ = 0x11;
+                break;
+            case 'l':
+                *D_002C06C0++ = 0x10;
+                break;
+            case '!':
+                *D_002C06C0++ = 0x12;
+                break;
+            case 't':
+                if (width >= 0x100)
+                    width = 0xFF;
+                *D_002C06C0++ = 0x13;
+                *D_002C06C0++ = width;
+                break;
+            case 'W':
+                *D_002C06C0++ = 0x15;
+                *D_002C06C0++ = width;
+                break;
+            case 'i':
+                *D_002C06C0++ = 0x16;
+                *D_002C06C0++ = width;
+                break;
+            case '%':
+                *D_002C06C0++ = c;
+                break;
+            }
+        } else {
+            *D_002C06C0++ = *fmt++;
+        }
+    }
+    *D_002C06C0++ = 0;
+#line 827
+    HHTX_ASSERT_S(D_002C06C0 - D_002C02C0 < HHTX_BUFF_SIZE, "ret<BUFF_SIZE", D_002021D0, (D_002021D0));
+    hhTextPuts(self, D_002C02C0);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00132330);
+#endif
 
 /* New line. */
 void hhTextAddCR(HHObject *self)
