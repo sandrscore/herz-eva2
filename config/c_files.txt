@@ -20,3 +20,4 @@ hahig/hhobject text
 hahig/hhobjmot text
 hahig/hhtex text
 hahig/hhsprite text
+hahig/hhprofil text
