@@ -2,7 +2,46 @@
 #include "common.h"
 #include "hahig/hhobject.h"
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00115D78);
+/* Glyph table entry: character code, advance width, image. */
+typedef struct HHFontGlyph {
+    unsigned short code;
+    unsigned short width;
+    void *image;
+} HHFontGlyph;
+
+/* Font (0x30 bytes). */
+typedef struct HHFontSet {
+    int i0;
+    void *tex;                  /* +0x04 font texture */
+    int a8;
+    int aC[2];
+    char pad14[0xC];
+    unsigned char *info;        /* +0x20 10-byte parameter block */
+    int i24;
+    int count;                  /* +0x28 glyph count */
+    HHFontGlyph *glyphs;        /* +0x2C */
+} HHFontSet;
+typedef HHFontSet HHFont;
+
+extern void func_00130728(void *tex);                           /* texture release */
+extern void *func_001191C0(void **adi, int size);               /* hhMemAlloc into *adi */
+void hhMemFreePtr(void **adi);
+void hhMemCommentSet(void *p, const char *comment);
+extern const char D_001FF378[];
+
+
+/* (Re)allocate the font's parameter block. */
+void func_00115D78(HHFont *self, int a, int b, int c, int d)
+{
+    if (self->info != 0)
+        hhMemFreePtr((void **)&self->info);
+    func_001191C0((void **)&self->info, 10);
+    hhMemCommentSet(self->info, D_001FF378);
+    self->info[6] = a;
+    self->info[7] = b;
+    self->info[4] = c;
+    self->info[5] = d;
+}
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhfont", D_001FF378);
 
@@ -14,24 +53,6 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00116180);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", FontLinkTex);
 
-/* Glyph table entry: character code, advance width, image. */
-typedef struct HHFontGlyph {
-    unsigned short code;
-    unsigned short width;
-    void *image;
-} HHFontGlyph;
-
-/* Font set (0x30 bytes). */
-typedef struct HHFontSet {
-    int i0;
-    int a4[2];
-    int aC[2];
-    char pad14[0xC];
-    int i20;
-    int i24;
-    int count;                  /* +0x28 glyph count */
-    HHFontGlyph *glyphs;        /* +0x2C */
-} HHFontSet;
 
 /* Find a glyph by character code: returns its image and stores its width, or returns 0. */
 void *func_001165A8(HHFontSet *font, int code, int *width)
@@ -49,9 +70,32 @@ void *func_001165A8(HHFontSet *font, int code, int *width)
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001165F8);
+/* Remove the glyph with this code (the last glyph takes its slot). */
+void func_001165F8(HHFontSet *font, int code)
+{
+    int i, n;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001166A0);
+    for (i = 0; i < font->count; i++) {
+        if (font->glyphs[i].code == code) {
+            func_00130728(font->glyphs[i].image);
+            n = font->count - 1;
+            if (i != n)
+                font->glyphs[i] = font->glyphs[font->count - 1];
+            font->count = n;
+            return;
+        }
+    }
+}
+
+/* Release every glyph image. */
+void func_001166A0(HHFontSet *font)
+{
+    int i;
+
+    for (i = 0; i < font->count; i++)
+        func_00130728(font->glyphs[i].image);
+    font->count = 0;
+}
 
 extern HHObject *func_001171F8(void (*func)(HHObject *, void *), void (*free_func)(HHObject *, void *), void *work);
 extern void func_00115C88(HHObject *self, void *work);
@@ -113,8 +157,6 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", hhFontCharFree);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00116D00);
 
-typedef struct { int pad0; void *tex; } HHFont;
-extern void  func_00130728(void *tex);
 extern void  func_00115D78(HHFont *self, int a, int b, int c, int d);
 extern void *func_00130BF8(int a, int b);
 
@@ -126,7 +168,16 @@ void func_00116E98(HHFont *self, int name, int a, int b, int c)
     self->tex = func_00130BF8(name, 1);
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00116F28);
+extern void *func_00130A98(int id, int a);
+
+/* As func_00116E98, with the texture loaded by ID. */
+void func_00116F28(HHFont *self, int id, int a, int b, int c)
+{
+    if (self->tex)
+        func_00130728(self->tex);
+    func_00115D78(self, a, b, c, 0);
+    self->tex = func_00130A98(id, 1);
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00116FB8);
 
