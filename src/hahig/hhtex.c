@@ -48,8 +48,23 @@ extern void hhFileClose(int fh);
 extern int func_00115188(const char *name, int mode);           /* file open */
 extern void func_0010B508(HHTexImage *img);                     /* image free */
 extern HHTexImage *func_0010AC90(void *a, void *b, void *c);    /* image create */
-extern const char D_002020A0[];
+extern const char D_002020A0[];                                 /* "Texture Bounds Buffer" */
+extern const char D_00202008[];                                 /* "../hahig/hhtex.c" */
+extern const char D_00202020[];                                 /* "fh != -1" */
+extern int func_00114700(int id);                               /* file open by ID */
+extern int func_00114158(const char *name);
+extern int func_001433A8(const char *fmt, ...);                 /* printf */
+void hhTextureLoadFromFile(HHTex *t, const char *name);
+int func_001305F8(HHTex *t);
+void func_00130518(char *dst, char *s);
+
+#define HHTEX_ASSERT_S(e, es, fn, msg)                                                          \
+    ((e) ? 0 : (D_00215848 = es, D_00215844 = fn, D_0021583C = D_00202008,                    \
+                D_00215840 = __LINE__, func_00134B58 msg))
 void func_0012FF90(HHTex *t, int fh);
+extern int func_001BE7EC(const char *s);                        /* strlen */
+extern char *D_002C06C0;                                        /* text vprintf output pointer */
+extern unsigned short D_001D7DD0[];                             /* ASCII to Shift-JIS full width */
 HHTex *func_001306D8(void);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhtex", D_00202008);
@@ -58,7 +73,29 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhtex", D_00202020);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtex", func_0012FF90);
 
+#ifdef NON_MATCHING /* the copy's character and counter registers are swapped (a2/a3) */
+/* Copy the file name of a path (from its last separator, at most 8 characters, without the
+ * extension) into an 8-byte zero-padded name. The separator itself is copied too. */
+void func_00130518(char *dst, char *s)
+{
+    int i = 0, j;
+
+    while (s[i] != 0) {
+        if (s[i] == '\\' || s[i] == '/') {
+            s += i;
+            i = 0;
+        }
+        i++;
+    }
+    i = 0;
+    while (*s != '.' && *s != 0 && i < 8)
+        dst[i++] = *s++;
+    for (j = i; j < 8; j++)
+        dst[j] = 0;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtex", func_00130518);
+#endif
 
 /* Take a reference; returns the previous count. */
 int func_001305F8(HHTex *t)
@@ -132,16 +169,111 @@ void func_00130928(void)
     func_0010A228();
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtex", func_00130950);
+extern int D_001D8230;                                          /* texture count */
+extern void hhMemPoolFree(void *pool, void *p);
+extern void func_0010A600(HHTexImage *img);                     /* image release */
+extern void func_0010A288(void);
+
+/* Free textures that are no longer referenced: first the shared ones whose owner's count
+ * reached zero, then the unreferenced owners with their image and cell table. */
+void func_00130950(void)
+{
+    HHTex *t, *prev;
+
+    for (prev = t = &D_003337D0; t != 0; ) {
+        if (t->link != 0 && t->link->ref == 0) {
+            prev->next = t->next;
+            hhMemPoolFree(D_002C0288, t);
+            D_001D8230--;
+            t = prev->next;
+        } else {
+            prev = t;
+            t = t->next;
+        }
+    }
+    for (prev = t = &D_003337D0; t != 0; ) {
+        if (t->ref == 0 && t->link == 0) {
+            prev->next = t->next;
+            func_0010A600(t->img);
+            if (t->i18 != 0)
+                hhMemFreePtr((void **)&t->i18);
+            hhMemPoolFree(D_002C0288, t);
+            D_001D8230--;
+            t = prev->next;
+        } else {
+            prev = t;
+            t = t->next;
+        }
+    }
+    func_0010A288();
+}
 
 void func_00130A80(HHTex *t)
 {
     func_0010B8B0(t->img);
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtex", func_00130A98);
+/* Texture by ID: take a reference to a loaded one, or load it (file ID class 0x10). */
+HHTex *func_00130A98(int id, int i24)
+{
+    HHTex *t = &D_003337D0;
+    HHTex *n;
+    int fh;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtex", func_00130BF8);
+    id &= 0x7FFFFFFF;
+    while (t->next != 0 && t->i14 != id)
+        t = t->next;
+    D_00215838 = t;
+    if (t->i14 == id) {
+        func_001305F8(t);
+        return t;
+    }
+    n = func_001306D8();
+    t->next = n;
+    n->ref = 1;
+    n->i24 = i24;
+    n->next = 0;
+    n->i14 = id;
+    n->link = 0;
+    fh = func_00114700((id & 0xFFFFFF) | 0x10000000);
+    if (fh < 0)
+        func_001433A8("[Texture Load] Cannot allocate file handle with ID=%08x\n", id);
+#line 664
+    HHTEX_ASSERT_S(fh != -1, D_00202020, "hhObjectGetByID", ("指定したテクスチャID=%xが見つかりません。", id));
+    func_0012FF90(n, fh);
+    hhFileClose(fh);
+    return n;
+}
+
+/* Texture by file name: a loaded one with the same 8-character name gets a reference;
+ * otherwise (or when func_00114158 accepts the name) a new texture is loaded. */
+HHTex *func_00130BF8(const char *name, int i24)
+{
+    HHTex *t;
+    int key[3];
+
+    if (func_00114158(name) != 0) {
+        t = func_001306D8();
+        t->i24 = i24;
+        hhTextureLoadFromFile(t, name);
+        return t;
+    }
+    func_00130518((char *)key, (char *)name);
+    t = &D_003337D0;
+    key[2] = 0;
+    while (t->next != 0 && (t->i1C != key[0] || t->i20 != key[1]))
+        t = t->next;
+    if (t->i1C == key[0] && t->i20 == key[1]) {
+        func_001305F8(t);
+        return t;
+    }
+    t = func_001306D8();
+    t->i24 = i24;
+    hhTextureLoadFromFile(t, name);
+    t->i1C = key[0];
+    t->i20 = key[1];
+    return t;
+}
 
 /* (Re)allocate the cell table for n cells. */
 void func_00130D48(HHTex *t, int n)
@@ -247,6 +379,38 @@ int func_00131010(void)
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtex", func_00131018);
+/* Emit one character for hhTextVprintf, as its Shift-JIS full-width form when the format
+ * character is a 2-byte code. */
+void func_00131018(char c, int fmt)
+{
+    int w;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtex", func_00131088);
+    if (fmt < 0x100) {
+        *D_002C06C0++ = c;
+    } else {
+        w = D_001D7DD0[(unsigned char)c];
+        *D_002C06C0++ = w >> 8;
+        *D_002C06C0++ = w;
+    }
+}
+
+/* Emit a string for hhTextVprintf, right-aligned in width (left-aligned when negative). */
+void func_00131088(const char *s, int width)
+{
+    int len = func_001BE7EC(s);
+    int n;
+
+    if (len < width) {
+        for (n = width - len; n != 0; n--)
+            *D_002C06C0++ = ' ';
+    }
+    while (*s != 0)
+        *D_002C06C0++ = *s++;
+    if (width < 0 && len < -width) {
+        for (n = -width - len; n != 0; n--)
+            *D_002C06C0++ = ' ';
+    }
+}
+
+/* The original pads the end of this unit's rodata to 16 bytes. */
+__asm__("# EVA2-ASM-BEGIN\n.section .rodata\n.balign 16\n# EVA2-ASM-END\n");
