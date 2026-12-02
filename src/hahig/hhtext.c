@@ -872,7 +872,31 @@ void func_00132CD0(HHObject *self, int v)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00132DC8);
+extern void func_00198988(float *out, float *in);              /* vector normalize */
+extern void func_00198940(float *out, float *a, float *b);    /* outer product */
+extern float func_00198960(float *a, float *b);               /* inner product */
+float sqrtf(float x);
+void func_00132EC8(float *q, void *a, void *b, void *c);
+
+/* Shortest-arc rotation quaternion taking direction a onto b. */
+void func_00132DC8(float *q, float *a, float *b)
+{
+    float n[4];
+    float c[4];
+    float s;
+
+    func_00198988(n, a);
+    func_00198940(c, b, n);
+    s = sqrtf((func_00198960(b, n) + 1.0f) * 2);
+    if (s == 0) {
+        func_00132EC8(q, 0, 0, 0);
+    } else {
+        q[0] = c[0] / s;
+        q[1] = c[1] / s;
+        q[2] = c[2] / s;
+        q[3] = s * 0.5f;
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00132EC8);
 
@@ -901,7 +925,32 @@ float func_001331F0(float *a, float *b)
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00133230);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00133318);
+extern float func_001B5360(float x);                           /* asinf */
+extern float func_001B5378(float y, float x);                  /* atan2f */
+void func_00133068(float m[4][4], void *q);
+
+/* Quaternion to Euler angles (x, y, z) through its rotation matrix. */
+void func_00133318(float *out, void *q)
+{
+    float m[4][4];
+    float z;
+
+    func_00133068(m, q);
+    z = func_001B5360(m[0][1]);
+    out[2] = z;
+    if (z < 1.5707963f) {
+        if (-1.5707963f < z) {
+            out[1] = func_001B5378(-m[0][2], m[0][0]);
+            out[0] = func_001B5378(-m[2][1], m[1][1]);
+        } else {
+            out[1] = -func_001B5378(m[1][2], m[2][2]);
+            out[0] = 0;
+        }
+    } else {
+        out[1] = func_001B5378(m[1][2], m[2][2]);
+        out[0] = 0;
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_001333D8);
 

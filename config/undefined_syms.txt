@@ -27,3 +27,4 @@ D_00215816 = 0x00215816; /* port 1 held buttons (u16) */
 D_00215818 = 0x00215818; /* stick angle (float, radians) */
 D_0021581C = 0x0021581C; /* stick value */
 D_00215824 = 0x00215824; /* stick value */
+sqrtf = 0x001B5390; /* libm, called by the builtin sqrtf NaN fallback */
