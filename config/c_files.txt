@@ -21,3 +21,4 @@ hahig/hhobjmot text
 hahig/hhtex text
 hahig/hhsprite text
 hahig/hhprofil text
+hahig/hhdprint text
