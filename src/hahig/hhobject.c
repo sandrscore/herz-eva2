@@ -684,6 +684,7 @@ void func_00121C38(void)
     D_002BFCC0 = 0;
 }
 
+#ifdef NON_MATCHING /* matches exactly once hh_object_free is C: a callee defined earlier in the TU changes delay-slot filling (beq vs beql) */
 /* Per-frame update: free objects destroyed last frame, queue this frame's for the next one
  * (0x4000), then run the update chain. */
 void func_00121DD0(void)
@@ -729,6 +730,9 @@ void func_00121DD0(void)
             o->update_func(o, o->userparam);
     }
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00121DD0);
+#endif
 
 /* Motion update of every object on the motion list. */
 int func_00122000(void)
