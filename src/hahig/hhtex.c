@@ -108,7 +108,7 @@ typedef struct HHTexFileRecord {
     int name[2];                /* when named */
 } HHTexFileRecord;
 
-#ifdef NON_MATCHING /* scheduling of the sub-texture field stores (8 instructions) */
+#ifdef NON_MATCHING /* two sub-texture field stores swapped (rec->id local from the permuter) */
 void func_0012FF90(HHTex *t, int fh)
 {
     HHTexFileHeader hdr;
@@ -116,7 +116,7 @@ void func_0012FF90(HHTex *t, int fh)
     char *tbuf;
     int htype;
     int ttype;
-    int sz, size, off, nc, i, j;
+    int sz, size, off, nc, i, j, id;
     HHTexImage *img;
     HHTex *prev, *tex, *owner;
     HHTexFileRecord *rec;
@@ -236,10 +236,11 @@ void func_0012FF90(HHTex *t, int fh)
         } else {
             tex = func_001306D8();
             prev->next = tex;
+            id = rec->id;
             tex->link = owner;
             tex->cells = (HHTexCell *)owner->i18 + nc;
             tex->next = 0;
-            tex->i14 = rec->id;
+            tex->i14 = id;
             tex->img = img;
             tex->i28 = rec->n;
             if (hdr.named == 1) {
