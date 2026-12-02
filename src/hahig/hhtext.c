@@ -876,7 +876,7 @@ extern void func_00198988(float *out, float *in);              /* vector normali
 extern void func_00198940(float *out, float *a, float *b);    /* outer product */
 extern float func_00198960(float *a, float *b);               /* inner product */
 float sqrtf(float x);
-void func_00132EC8(float *q, void *a, void *b, void *c);
+void func_00132EC8(float *q, int rx, int ry, int rz);
 
 /* Shortest-arc rotation quaternion taking direction a onto b. */
 void func_00132DC8(float *q, float *a, float *b)
@@ -898,9 +898,52 @@ void func_00132DC8(float *q, float *a, float *b)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00132EC8);
+extern float func_001B5010(float x);                           /* sinf */
+extern float func_001B51E8(float x);                           /* cosf */
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00133068);
+/* Quaternion from Euler angles in 16-bit units (0x8000 = pi). */
+/* 16-bit angle (0x8000 = pi) to radians; an inline so each use keeps its own 0x8000 immediate. */
+static inline float hhAngleToRad(int a) { return (((a + 0x8000) & 0xFFFF) - 0x8000) * 3.1415926f / 32768.0f; }
+
+void func_00132EC8(float *q, int rx, int ry, int rz)
+{
+    float a, sx, cx, sy, cy, sz, cz;
+
+    a = hhAngleToRad(rx / 2);
+    sx = func_001B5010(a);
+    cx = func_001B51E8(a);
+    a = hhAngleToRad(ry / 2);
+    sy = func_001B5010(a);
+    cy = func_001B51E8(a);
+    a = hhAngleToRad(rz / 2);
+    sz = func_001B5010(a);
+    cz = func_001B51E8(a);
+    q[0] = cx * sy * sz - sx * cy * cz;
+    q[1] = sx * cy * sz + cx * sy * cz;
+    q[2] = sx * sy * cz - cx * cy * sz;
+    q[3] = sx * sy * sz + cx * cy * cz;
+}
+
+/* Rotation matrix of a quaternion (x, y, z, w). */
+void func_00133068(float m[4][4], float *q)
+{
+    m[0][0] = 1.0f - (q[1] * q[1] + q[2] * q[2]) * 2;
+    m[1][0] = (q[0] * q[1] - q[3] * q[2]) * 2;
+    m[2][0] = (q[0] * q[2] + q[3] * q[1]) * 2;
+    m[3][0] = 0;
+    m[0][1] = (q[0] * q[1] + q[3] * q[2]) * 2;
+    m[1][1] = 1.0f - (q[0] * q[0] + q[2] * q[2]) * 2;
+    m[2][1] = (q[1] * q[2] - q[3] * q[0]) * 2;
+    m[3][1] = 0;
+    m[0][2] = (q[0] * q[2] - q[3] * q[1]) * 2;
+    m[1][2] = (q[1] * q[2] + q[3] * q[0]) * 2;
+    m[2][2] = 1.0f - (q[0] * q[0] + q[1] * q[1]) * 2;
+    m[3][2] = 0;
+    m[0][3] = 0;
+    m[1][3] = 0;
+    m[2][3] = 0;
+    m[3][3] = 1.0f;
+}
 
 void func_001331C8(void *out, void *a, void *b, float t)
 {
@@ -943,7 +986,7 @@ void func_00133230(float *out, float *q)
 
 extern float func_001B5360(float x);                           /* asinf */
 extern float func_001B5378(float y, float x);                  /* atan2f */
-void func_00133068(float m[4][4], void *q);
+void func_00133068(float m[4][4], float *q);
 
 /* Quaternion to Euler angles (x, y, z) through its rotation matrix. */
 void func_00133318(float *out, void *q)
