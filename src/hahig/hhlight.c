@@ -206,31 +206,122 @@ void func_00118060(HHLight *self, float *dir, void *obj)
     hhVu0Normalize(dir, dir);
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhlight", func_001180E0);
+/* Debug pages "HahiG Heap" (used blocks grouped by comment) and "HahiG MemPool". */
+typedef struct HHDbgBlk { struct HHDbgBlk *next; char hed[2]; char comment[0x22]; struct HHDbgBlk *unext;
+                          void *heap; int size; } HHDbgUse; /* used-block header view (see hhmem.c) */
+typedef struct HHDbgFree { struct HHDbgFree *next, *prev; int size; } HHDbgFree;
+typedef struct HHDbgHeap { int size; struct HHDbgUseBlk *used; HHDbgFree *head; } HHDbgHeap;
+typedef struct HHDbgUseBlk {
+    unsigned short hed; char comment[0x22]; struct HHDbgUseBlk *next; void *heap; int size;
+    int pad[4];
+} HHDbgUseBlk;
+typedef struct HHDbgChunk { struct HHDbgChunk *prev, *next; int nfree; } HHDbgChunk;
+typedef struct HHDbgPool { int nfree; void *heap; HHDbgChunk *chunk; int size; int perchunk; } HHDbgPool;
+extern char D_002A8FE8[][32];                                  /* debug page name table */
+extern void *D_002A9278;                                       /* default heap */
+extern void hhDbgPrintBegin(const char *page);
+extern char *func_00113638(void);                              /* page being shown */
+extern void func_00113620(void);                               /* page end */
+extern void func_001137C8(int x, int y, const char *s);        /* print line */
+extern int func_001BE248(char *buf, const char *fmt, ...);     /* sprintf */
+extern int func_001BEBB0(const char *a, const char *b, int n); /* strncmp */
+extern int func_001BE594(const char *a, const char *b);        /* strcmp */
+extern char *func_001BED68(char *d, const char *s, int n);     /* strncpy */
+extern int func_00119DE8(void *heap);                          /* heap size */
 
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF7A8);
+void func_001180E0(void)
+{
+    int count[20];
+    int amount[20];
+    char line[80];
+    char s0[16], s1[16], s2[16];
+    int n, used, nfree;
+    HHDbgUseBlk *mb;
+    HHDbgFree *fb;
+    HHDbgPool *pool;
+    HHDbgChunk *c;
+    char *page;
+    int i;
 
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF7B8);
+    n = 0;
+    used = 0;
+    hhDbgPrintBegin("HahiG Heap");
+    page = func_00113638();
+    if (page != NULL && func_001BE594(page, "HahiG Heap") == 0) {
+        for (mb = ((HHDbgHeap *)D_002A9278)->used; mb->next != NULL; mb = mb->next) {
+            for (i = 0; i <= n; i++) {
+                if (i == n) {
+                    if (mb->comment[0] == 1)
+                        func_001BED68(D_002A8FE8[n], "Memory Pool", 0x1F);
+                    else
+                        func_001BED68(D_002A8FE8[n], mb->comment, 0x1F);
+                    count[i] = 1;
+                    n++;
+                    amount[i] = mb->size;
+                    used += mb->size;
+                    break;
+                }
+                if (func_001BEBB0(D_002A8FE8[i], mb->comment, 0x1F) == 0
+                    || (mb->comment[0] == 1 && func_001BEBB0(D_002A8FE8[i], "Memory Pool", 0x1F) == 0)) {
+                    count[i]++;
+                    amount[i] += mb->size;
+                    used += mb->size;
+                    break;
+                }
+            }
+        }
+        nfree = 0;
+        for (fb = ((HHDbgHeap *)D_002A9278)->head->next; fb->next != NULL; fb = fb->next)
+            nfree++;
+        func_001137C8(1, 2, "  Total :   Ave : # : Name\n");
+        func_001137C8(1, 3, "--------------------------------------------\n");
+        for (i = 0; i < n; i++) {
+            func_001BE248(s0, "%4.1fk", (float)amount[i] / 1024.0f);
+            func_001BE248(s1, "%4.1fk", (float)amount[i] / 1024.0f / (float)count[i]);
+            func_001BE248(s2, "%4d", count[i]);
+            func_001BE248(line, "%7s %7s %4s  %s", s0, s1, s2, D_002A8FE8[i]);
+            func_001137C8(1, i + 4, line);
+        }
+        func_001137C8(1, n + 4, "--------------------------------------------\n");
+        func_001BE248(line, "Max%4.1fk - Use%4.1fk = Free%4.1fk FreeBlk %d",
+                      (float)func_00119DE8(D_002A9278) / 1024.0f, (float)used / 1024.0f,
+                      (float)(func_00119DE8(D_002A9278) - used) / 1024.0f, nfree);
+        func_001137C8(1, n + 5, line);
+    }
+    func_00113620();
 
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF7D8);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF808);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF810);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF818);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF828);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF858);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF868);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF888);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF890);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhlight", D_001FF898);
+    n = 0;
+    hhDbgPrintBegin("HahiG MemPool");
+    page = func_00113638();
+    if (page != NULL && func_001BE594(page, "HahiG MemPool") == 0) {
+        for (mb = ((HHDbgHeap *)D_002A9278)->used; mb->next != NULL; mb = mb->next) {
+            if (mb->comment[0] == 1) {
+                func_001BED68(D_002A8FE8[n], mb->comment + 1, 0x1F);
+                pool = (HHDbgPool *)(mb + 1);
+                count[n] = -1;
+                for (c = pool->chunk; c != NULL; c = c->next)
+                    count[n] += pool->perchunk - c->nfree;
+                amount[n] = pool->size;
+                if (count[n] > 0)
+                    n++;
+            }
+        }
+        nfree = 0;
+        for (fb = ((HHDbgHeap *)D_002A9278)->head->next; fb->next != NULL; fb = fb->next)
+            nfree++;
+        func_001137C8(1, 2, "  Total :  Size : # : Name\n");
+        func_001137C8(1, 3, "--------------------------------------------\n");
+        for (i = 0; i < n; i++) {
+            func_001BE248(s0, "%4.1fk", (float)(count[i] * amount[i]) / 1024.0f);
+            func_001BE248(s1, "%6db", amount[i]);
+            func_001BE248(s2, "%3d", count[i]);
+            func_001BE248(line, "%7s %7s %3s   %s", s0, s1, s2, D_002A8FE8[i]);
+            func_001137C8(1, i + 4, line);
+        }
+        func_001137C8(1, n + 4, "--------------------------------------------\n");
+    }
+    func_00113620();
+}
 
 /* Memory statistics (filled by 0x119e48; names inferred). */
 typedef struct HHMemArea { char name[32]; int count, amount, minsize, maxsize; } HHMemArea;

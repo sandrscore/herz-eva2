@@ -11,3 +11,5 @@ D_001FECF8 = 0x001FECF8; /* "カメラ以外のオブジェクトが渡されま
 D_00200170 = 0x00200170; /* "self != NULL"                  hhmodel.c */
 D_00200180 = 0x00200180; /* "self->objtype == HHMO_OBJTYPE" hhmodel.c */
 D_00200140 = 0x00200140; /* "メモリが確保できません。"      hhmodel.c */
+D_001FF7A8 = 0x001FF7A8; /* "Memory Pool"        hhlight.c (used by hhmem.c) */
+fptodp = 0x001B9D20; /* libgcc float->double (func_001B9D20), emitted by gcc for printf float args */
