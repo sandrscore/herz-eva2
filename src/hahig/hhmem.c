@@ -67,7 +67,18 @@ extern const char D_001FFA38[];                                /* "../hahig/hhme
     ((e) ? 0 : (D_00215848 = #e, D_00215844 = __FUNCTION__, D_0021583C = D_001FFA38,              \
                 D_00215840 = __LINE__, func_00134B58 msg))
 #endif
-typedef struct HHMemArea { char name[32]; unsigned int count, amount, minsize, maxsize; } HHMemArea;
+typedef struct HHMemArea { char name[32]; int count, amount; unsigned int minsize, maxsize; } HHMemArea;
+/* Memory statistics (printed by func_001187D0 in hhlight.c). */
+typedef struct HHMemStat {
+    HHMemArea use[20];          /* +0x000 used blocks by comment; [0] = "Memory Pool" */
+    HHMemArea pool[20];         /* +0x3C0 pools: count = live elements, amount = element size */
+    HHMemArea free;             /* +0x780 */
+    int nuse, npool;            /* +0x7B0 */
+    int totaluse, totalsize, heapsize; /* +0x7B8 blocks, bytes, heap size */
+} HHMemStat;
+extern const char D_001FF7A8[];                                /* "Memory Pool" (hhlight.c rodata) */
+extern void *func_001BD148(void *d, int c, int n);             /* memset */
+extern int func_001BE594(const char *a, const char *b);        /* strcmp */
 extern void *D_002A9278;                                       /* default heap */
 extern void *D_002A9268[4];
 extern char *func_001BED68(char *d, const char *s, int n);     /* strncpy */
@@ -652,4 +663,55 @@ void func_00119E00(HHMemArea *a, unsigned int size)
         a->maxsize = size;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmem", func_00119E48);
+/* Gather statistics of the default heap: used blocks grouped by comment, free blocks, pools. */
+void func_00119E48(HHMemStat *st)
+{
+    HHMemBlock *mb;
+    HHMemBlk *fb;
+    HHMemPool *pool;
+    HHMemChunk *c;
+    HHMemArea *a;
+    unsigned int i;
+
+    func_001BD148(st, 0, sizeof(HHMemStat));
+    st->heapsize = func_00119DE8(D_002A9278);
+    st->nuse = 1;
+    func_001BED68(st->use[0].name, D_001FF7A8, 0x1F);
+    st->use[0].name[0x1F] = 0;
+    for (mb = ((HHMemHeap *)D_002A9278)->used; mb->next != NULL; mb = mb->next) {
+        if (mb->comment[0] == 1)
+            i = 0;
+        else {
+            for (i = 0; i < st->nuse; i++)
+                if (func_001BE594(mb->comment, st->use[i].name) == 0)
+                    break;
+            if (i == st->nuse) {
+                a = &st->use[i];
+                func_001BED68(a->name, mb->comment, 0x1F);
+                a->name[0x1F] = 0;
+                a->minsize = 0x7FFFFFFF;
+                st->nuse++;
+            }
+        }
+        func_00119E00(&st->use[i], mb->size);
+        st->totaluse++;
+        st->totalsize += mb->size;
+    }
+    st->free.minsize = 0x7FFFFFFF;
+    for (fb = ((HHMemHeap *)D_002A9278)->head->next; fb != NULL; fb = fb->next)
+        func_00119E00(&st->free, fb->size);
+    for (mb = ((HHMemHeap *)D_002A9278)->used; mb->next != NULL; mb = mb->next) {
+        if (mb->comment[0] == 1) {
+            pool = (HHMemPool *)(mb + 1);
+            a = &st->pool[st->npool];
+            func_001BED68(a->name, mb->comment + 1, 0x1F);
+            a->name[0x1F] = 0;
+            a->count = -1;
+            for (c = pool->chunk; c != NULL; c = c->next)
+                a->count += pool->perchunk - c->nfree;
+            a->amount = pool->size;
+            if (a->count > 0)
+                st->npool++;
+        }
+    }
+}
