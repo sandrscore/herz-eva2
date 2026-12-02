@@ -16,15 +16,25 @@ typedef struct HHMemBlock {
 #define HHMM_BLOCK(p) ((HHMemBlock *)((char *)(p) - sizeof(HHMemBlock)))
 /* Fixed-size object pool (0x1c bytes). */
 typedef struct HHMemPool {
-    int i0;                     /* +0 */
+    int nfree;                  /* +0 free elements over all chunks */
     void *heap;                 /* +4 */
     struct HHMemChunk *chunk;   /* +8 chunk list */
     int size;                   /* +12 element size */
-    int i16;                    /* +16 */
+    int perchunk;               /* +16 elements per chunk */
     void *i20;                  /* +20 */
     int i24;                    /* +24 */
 } HHMemPool;
-typedef struct HHMemChunk { int i0; struct HHMemChunk *next; int i8; } HHMemChunk;
+/* 4 KB pool chunk ("blk"). */
+typedef struct HHMemChunk {
+    struct HHMemChunk *prev, *next;
+    int nfree;                  /* +8 */
+    void **freep;               /* +12 free list */
+    void *data[1];              /* +16 */
+} HHMemChunk;
+/* Assert with the file string referenced by symbol until hh_mem_alloc (its first user) is C. */
+#define HHMM_ASSERT(e, msg)                                                                       \
+    ((e) ? 0 : (D_00215848 = #e, D_00215844 = __FUNCTION__, D_0021583C = D_001FFA38,              \
+                D_00215840 = __LINE__, func_00134B58 msg))
 typedef struct HHMemArea { char name[32]; unsigned int count, amount, minsize, maxsize; } HHMemArea;
 extern const char D_001FFA38[];                                /* "../hahig/hhmem.c" (emitted by hh_mem_alloc) */
 extern void *D_002A9278;                                       /* default heap */
@@ -125,11 +135,26 @@ void hhMemCommentSet(void *p, const char *comment)
     HHMemBlock *mb = HHMM_BLOCK(p);
 
 #line 1126
-    mb->hed == HHMM_BLOCK_HEADER ? 0 : (D_00215848 = "mb->hed == HHMM_BLOCK_HEADER", D_00215844 = __FUNCTION__, D_0021583C = D_001FFA38, D_00215840 = __LINE__, func_00134B58("メモリヘッダーが壊れているか、不正な領域にコメントを設定しようとしました。adr=%x", p));
+    HHMM_ASSERT(mb->hed == HHMM_BLOCK_HEADER, ("メモリヘッダーが壊れているか、不正な領域にコメントを設定しようとしました。adr=%x", p));
     func_001BED68(mb->comment, comment, 0x1F);
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmem", func_00119740);
+/* New 4 KB chunk with its elements threaded into a free list. */
+HHMemChunk *func_00119740(HHMemPool *pool)
+{
+    int n = 0xFE0u / pool->size;
+    HHMemChunk *blk = func_001191E8(pool->heap, 0, 0x1000);
+    int i;
+
+    hhMemCommentSet(blk, "Memory Pool Block");
+    blk->next = 0;
+    blk->freep = blk->data;
+    blk->nfree = n;
+    for (i = 0; i < n - 1; i++)
+        blk->data[(i * pool->size) / 4] = &blk->data[((i + 1) * pool->size) / 4];
+    blk->data[((n - 1) * pool->size) / 4] = 0;
+    return blk;
+}
 
 /* Pool create: element size `size`, on `heap` (0 = default heap). */
 HHMemPool *func_00119868(void *heap, int size)
@@ -147,13 +172,44 @@ HHMemPool *func_00119868(void *heap, int size)
     pool->size = size;
     c = func_00119740(pool);
     pool->chunk = c;
-    pool->i0 = c->i8;
-    pool->i16 = c->i8;
+    pool->nfree = c->nfree;
+    pool->perchunk = c->nfree;
     pool->i20 = hhMemPoolAlloc(pool);
     return pool;
 }
 
+#ifdef NON_MATCHING /* equivalent; chunk-list loops allocate registers differently */
+void *hhMemPoolAlloc(HHMemPool *pool)
+{
+    HHMemChunk *blk = pool->chunk;
+    void **obj;
+
+    if (pool->nfree == 0) {
+        while (blk->next != NULL)
+            blk = blk->next;
+        blk->next = func_00119740(pool);
+        blk->next->prev = blk;
+        pool->nfree += blk->next->nfree;
+        blk = blk->next;
+    } else {
+        while (blk->nfree == 0)
+            blk = blk->next;
+    }
+#line 1227
+    HHMM_ASSERT(blk != NULL, ("メモリを確保する空きがありません "));
+    obj = blk->freep;
+    pool->nfree--;
+    if (--blk->nfree != 0)
+        blk->freep = (void **)*obj;
+    else {
+#line 1240
+        HHMM_ASSERT(*obj == NULL, ("メモリプールブロックが破壊されました "));
+    }
+    return obj;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmem", hhMemPoolAlloc);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmem", hhMemPoolFree);
 
