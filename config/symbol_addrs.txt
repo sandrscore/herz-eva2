@@ -138,3 +138,4 @@ hh_camera_world_clip_matrix_get = 0x00112820; // type:func  name from its own as
 hh_camera_clip_screen_matrix_get = 0x00112888; // type:func  name from its own assert message
 hh_camera_world_view_matrix_get = 0x001128F0; // type:func  name from its own assert message
 func_001116E0 = 0x001116E0; // type:func  camera destroy callback, only referenced by pointer (0x112b20)
+hhMemInit = 0x00119D08; // type:func  assert-derived (sizeof asserts)
