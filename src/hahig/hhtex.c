@@ -41,6 +41,16 @@ extern void *func_001BD148(void *d, int c, int n);              /* memset */
 extern void func_0010A1E0(void);
 extern void func_0010A228(void);
 extern void func_0010B8B0(void *p);
+extern void hhMemFreePtr(void **adi);
+extern void *func_001191C0(void **a, int size);                 /* allocate into *a */
+extern void hhMemCommentSet(void *p, const char *comment);
+extern void hhFileClose(int fh);
+extern int func_00115188(const char *name, int mode);           /* file open */
+extern void func_0010B508(HHTexImage *img);                     /* image free */
+extern HHTexImage *func_0010AC90(void *a, void *b, void *c);    /* image create */
+extern const char D_002020A0[];
+void func_0012FF90(HHTex *t, int fh);
+HHTex *func_001306D8(void);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhtex", D_00202008);
 
@@ -133,7 +143,15 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhtex", func_00130A98);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtex", func_00130BF8);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtex", func_00130D48);
+/* (Re)allocate the cell table for n cells. */
+void func_00130D48(HHTex *t, int n)
+{
+    if (t->i18 != 0)
+        hhMemFreePtr((void **)&t->i18);
+    func_001191C0((void **)&t->i18, n * 8);
+    hhMemCommentSet((void *)t->i18, D_002020A0);
+    t->cells = (HHTexCell *)t->i18;
+}
 
 /* Set cell i. */
 void func_00130DC8(HHTex *t, int i, int x, int y, int w, int h)
@@ -160,7 +178,19 @@ int func_00130E10(HHTex *t, int i)
     return t->img->h;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtex", func_00130E38);
+/* Replace the image and append the texture to the list. */
+void func_00130E38(HHTex *t, void *a, void *b, void *c)
+{
+    HHTex *p;
+
+    if (t->img != 0)
+        func_0010B508(t->img);
+    t->img = func_0010AC90(a, b, c);
+    p = &D_003337D0;
+    while (p->next != 0)
+        p = p->next;
+    p->next = t;
+}
 
 int func_00130ED8(HHTex *t)
 {
@@ -172,9 +202,40 @@ int func_00130EE8(HHTex *t)
     return t->img->i70;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtex", func_00130EF8);
+/* Load a texture from a file and append it to the list. */
+HHTex *func_00130EF8(const char *name, int mode, int i24)
+{
+    HHTex *p = &D_003337D0;
+    HHTex *t;
+    int fh;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtex", func_00130FC0);
+    while (p->next != 0)
+        p = p->next;
+    t = func_001306D8();
+    p->next = t;
+    t->i24 = i24;
+    t->ref = 1;
+    t->i14 = -1;
+    t->next = 0;
+    t->link = 0;
+    fh = func_00115188(name, mode);
+    func_0012FF90(t, fh);
+    hhFileClose(fh);
+    return t;
+}
+
+/* Rectangle of cell i (the whole image when there is no cell table). */
+void func_00130FC0(HHTex *t, HHTexCell *r, int i)
+{
+    if (t->cells == 0) {
+        r->x = 0;
+        r->y = 0;
+        r->w = t->img->w;
+        r->h = t->img->h;
+    } else {
+        *r = t->cells[i];
+    }
+}
 
 int func_00131008(void)
 {
