@@ -570,18 +570,14 @@ void func_00127710(HHObject *self)
     }
 }
 
-#ifdef NON_MATCHING /* the original reuses the motion register for the clip load */
 int func_001277C8(HHObject *self)
 {
-    int last = 0;
+    HHMotionData *m = self->motion;
 
-    if (self->motion != 0)
-        last = self->motion->clip->end;
-    return last;
+    if (m == 0)
+        return 0;
+    return m->clip->end;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_001277C8);
-#endif
 
 float func_001277E8(HHObject *self)
 {
