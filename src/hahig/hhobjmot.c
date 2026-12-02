@@ -324,9 +324,38 @@ void func_001281F0(HHObject *self, int frame, int v)
         HHMOT_KEYBUF->maxframe = frame;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", hhObjectMotionLoadByNameWithIP);
+int func_00126E28(HHObject *self, int fh, void *ip);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", hhObjectMotionLoadByIDWithIP);
+int hhObjectMotionLoadByNameWithIP(HHObject *self, const char *name, void *ip)
+{
+    int fh = func_00114680(name);
+    int mr;
+
+    if (fh == -1)
+        return 0;
+    mr = func_00126E28(self, fh, ip);
+#line 2112
+    HHMOT_ASSERT(mr, D_00201238, __FUNCTION__, (D_002012A0, name));
+    hhFileClose(fh);
+    return 1;
+}
+
+extern int func_00114700(int id); /* file open by ID */
+extern const char D_00201270[];
+
+int hhObjectMotionLoadByIDWithIP(HHObject *self, int id, void *ip)
+{
+    int fh = func_00114700(((id & 0xFFFFFF) | 0x12000000) + self->i100);
+    int mr;
+
+    if (fh == -1)
+        return 0;
+    mr = func_00126E28(self, fh, ip);
+#line 2140
+    HHMOT_ASSERT(mr, D_00201238, __FUNCTION__, (D_00201270, id));
+    hhFileClose(fh);
+    return 1;
+}
 
 int func_00128458(HHObject *self)
 {
@@ -535,7 +564,34 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_001298D0);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129A68);
 
+#ifdef NON_MATCHING /* the original materializes the dirty flag 1 in a0 before reloading the stack pointer */
+/* Walk the hierarchy with a scratchpad stack of {object, dirty}: a dirty parent or an object
+ * flagged 0x40000 recomputes its matrix through the callback at +0xE0. */
+void func_00129BB8(HHObject *self)
+{
+    HHDrawScratch *top;
+    HHObject *child;
+
+    if (D_00215834->count != 0 || (self->flags & 0x40000)) {
+        self->flags &= ~0x40000;
+        ((void (*)(HHObject *))self->iE0)(self);
+        top = D_00215834 - 1;
+        D_00215834 = top;
+        top->count = 1;
+    } else {
+        top = D_00215834 - 1;
+        D_00215834 = top;
+        top->count = 0;
+    }
+    top->root = self;
+    self->flags |= 0x400000;
+    for (child = self->child; child != 0; child = child->sibling)
+        func_00129BB8(child);
+    D_00215834++;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129BB8);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129CA0);
 
