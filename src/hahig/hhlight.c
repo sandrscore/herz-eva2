@@ -323,24 +323,16 @@ void func_001180E0(void)
     func_00113620();
 }
 
-/* Memory statistics (filled by 0x119e48; names inferred). */
-typedef struct HHMemArea { char name[32]; int count, amount, minsize, maxsize; } HHMemArea;
-typedef struct HHMemStat {
-    HHMemArea use[20];          /* +0 */
-    HHMemArea pool[20];         /* +960 */
-    HHMemArea free;             /* +1920 */
-    int nuse, npool;            /* +1968 */
-    int totaluse, totalsize, heapsize; /* +1976 */
-} HHMemStat;
+#include "hahig/hhmem.h"
 extern int func_001433A8(const char *fmt, ...);                /* printf */
-extern void func_00119E48(HHMemStat *st);
 
 void func_00118758(HHMemArea *a, int n)
 {
     func_001433A8("AreaName                    :    Count   Amount  MinSize  MaxSize\n");
     if (n > 0) {
         do {
-            func_001433A8("%-28s: %8d %8d %8d %8d\n", a->name, a->count, a->amount, a->minsize, a->maxsize);
+            func_001433A8("%-28s: %8d %8d %8d %8d\n", a->name, a->count, a->amount,
+                          (int)a->minsize, (int)a->maxsize);
             a++;
         } while (--n != 0);
     }

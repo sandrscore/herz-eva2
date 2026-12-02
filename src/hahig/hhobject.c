@@ -1,5 +1,6 @@
 #include "common.h"
 #include "hh_assert.h"
+#include "hahig/hhmem.h"
 
 #define NULL ((void *)0)
 typedef float sceVu0FVECTOR[4] __attribute__((aligned(16)));
@@ -41,6 +42,7 @@ typedef struct HHObject {
     char name[0x20];            /* +0x110 */
 } HHObject;
 
+extern void func_001051D0(const char *file, int line, const char *expr);
 extern int D_001D8138;
 extern HHObject *D_002BF2E8;                                   /* root object */
 extern void (*D_002BFBB0)(int);
@@ -96,7 +98,12 @@ extern void func_00126F88(HHObject *obj);                      /* motion update 
 extern int func_00114700(int id);                              /* file open by ID */
 extern int func_00114680(const char *name);                    /* file open by name */
 extern void hhFileClose(int fh);
-typedef struct HHObjReg { short type; void *a, *b; } HHObjReg;   /* object type registry entry */
+typedef int (*HHObjMessage)(HHObject *self, int code, void *data);
+typedef struct HHObjReg {
+    short type;
+    HHObjMessage message;
+    void *lookup;
+} HHObjReg;
 extern HHObjReg D_00330BA0[];
 extern int D_00215830;
 extern int D_002BFAF0[16], D_002BFB30[16], D_002BFB70[16];
@@ -267,7 +274,268 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_0011F858);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200608);
 
+#ifdef NON_MATCHING /* 566 vs. 632 instructions in the loader; stack layout and switch code differ */
+#define MAXLOADOBJ 512
+#define HHOB_LOAD_PENDING_MAX 16
+#define HHOB_OBJTYPE_SP 0x5053 /* 'SP' */
+
+typedef struct HHObjFileHeader {
+    int i0;
+    unsigned short objcount;
+    unsigned short offsets[1];
+} HHObjFileHeader;
+
+typedef struct HHObjFileProperty {
+    unsigned char code;
+    unsigned char size;         /* low seven bits give the payload length */
+} HHObjFileProperty;
+
+typedef struct HHObjFileObject {
+    int id;
+    unsigned short type;
+    unsigned short property_count;
+    HHObjFileProperty properties[1];
+} HHObjFileObject;
+
+typedef struct HHObjFileVector {
+    unsigned char bytes[12];
+} HHObjFileVector;
+
+enum HHObjLoadBuffer {
+    HHOB_LOAD_NONE,
+    HHOB_LOAD_PACKET,
+    HHOB_LOAD_HEAP
+};
+
+extern int hhFileSizeGet(int fh);
+extern int func_001143F0(int fh, void *dst, int size);        /* read an open file */
+extern int func_0011A0C0(void);
+extern void *func_0014A420();                                 /* packet buffer allocation */
+extern void func_0014A530(void *buf);
+extern void func_00134020(HHObject *obj, int alpha);
+extern HHObject *func_0013BB10(HHObject *obj);
+extern void func_00133E08(HHObject *obj, int mode);
+extern void hhModelAlphaSet(HHObject *obj, int slot, int alpha);
+extern const char D_00200668[], D_002006A8[], D_002006C8[];
+int hhObjectDrawPrioSet(HHObject *self, int prio);
+void func_00122A40(HHObject *self, int layer);
+void func_00122910(HHObject *self, int flags);
+void func_00123280(HHObject *self, int on);
+void func_00123FB0(HHObject *self, int value);
+void func_00123FC8(HHObject *self, int value);
+
+static inline int hh_object_file_id(const unsigned char *data)
+{
+    const unsigned short *id = (const unsigned short *)data;
+
+    return id[0] | ((unsigned int)id[1] << 16);
+}
+
+static inline int hh_object_file_signed_id(const unsigned char *data)
+{
+    const short *id = (const short *)data;
+
+    return id[0] | (id[1] * 65536);
+}
+
+HHObject *hh_object_get_by_handle(int fh)
+{
+    HHMemStat stats;
+    HHObjFileObject *records[MAXLOADOBJ];
+    HHObject *objects[MAXLOADOBJ];
+    HHObject *pending[HHOB_LOAD_PENDING_MAX];
+    int pending_id[HHOB_LOAD_PENDING_MAX];
+    unsigned char *buf;
+    HHObjFileHeader *mhed;
+    enum HHObjLoadBuffer allocation;
+    int pending_count;
+    int size = hhFileSizeGet(fh);
+    int i, j, k;
+
+    func_00119E48(&stats);
+    pending_count = 0;
+    buf = NULL;
+    allocation = HHOB_LOAD_NONE;
+    if (func_0011A0C0() == 1) {
+        buf = func_001191C0(NULL, size);
+        allocation = HHOB_LOAD_HEAP;
+        hhMemCommentSet(buf, "Object Load Temp");
+    }
+    if (buf == NULL) {
+        allocation = HHOB_LOAD_PACKET;
+        buf = func_0014A420(size, 1);
+        if (buf == NULL) {
+            buf = func_001191C0(NULL, size);
+            allocation = HHOB_LOAD_HEAP;
+            hhMemCommentSet(buf, "Object Load Temp");
+#line 244
+            HHOB_ASSERT_E(buf != NULL, (D_00200668));
+        }
+    }
+    func_001143F0(fh, buf, 0);
+    mhed = (HHObjFileHeader *)buf;
+    if (mhed->objcount > MAXLOADOBJ)
+        func_001051D0(D_00200650, 252, D_002006A8);
+
+    for (i = 0; i < mhed->objcount; i++) {
+        HHObjReg *reg = NULL;
+        HHObjFileObject *record = (HHObjFileObject *)(buf + mhed->offsets[i]);
+        HHObject *obj, *target;
+        unsigned char *data;
+        const short *words;
+        int code, alpha, id;
+
+        records[i] = record;
+        for (j = 0; j < D_00215830; j++) {
+            if ((unsigned short)D_00330BA0[j].type == records[i]->type) {
+                reg = &D_00330BA0[j];
+                break;
+            }
+        }
+        if (reg != NULL)
+            objects[i] = (HHObject *)reg->message(NULL, 0x10001, NULL);
+        else
+            objects[i] = hhObjectCreate();
+        obj = objects[i];
+        if (i > 0)
+            hhObjectGroupMasterSet(obj, objects[0]);
+        func_00123FC8(obj, (int)objects[0]);
+        obj->id = records[i]->id;
+
+        for (j = 0; j < pending_count; j++) {
+            if (pending_id[j] == records[i]->id) {
+                --pending_count;
+                func_00123FB0(pending[j], (int)obj);
+                pending[j] = pending[pending_count];
+                pending_id[j] = pending_id[pending_count];
+            }
+        }
+
+        record = records[i];
+        data = (unsigned char *)(record->properties + record->property_count);
+        for (j = 0; j < record->property_count; j++) {
+            code = record->properties[j].code;
+            words = (const short *)data;
+            if (code < 0x20) {
+                switch (code) {
+                case 4:
+                    obj->quat[0] = (float)words[0] / 32000.0f;
+                    obj->quat[3] = (float)words[3] / 32000.0f;
+                    obj->quat[1] = (float)words[1] / 32000.0f;
+                    obj->quat[2] = (float)words[2] / 32000.0f;
+                    break;
+                case 6:
+                    obj->pos[0] = words[0];
+                    obj->pos[1] = words[1];
+                    break;
+                case 11:
+                    hhObjectDrawPrioSet(obj, words[0]);
+                    break;
+                case 9:
+                    target = func_001214A8(objects[0], hh_object_file_signed_id(data));
+                    if (target != NULL)
+                        func_001214E0(obj, target);
+                    break;
+                case 10:
+                    func_00122A40(obj, words[0]);
+                    break;
+                case 12:
+                    *(HHObjFileVector *)obj->pos = *(const HHObjFileVector *)data;
+                    break;
+                case 13:
+                    *(HHObjFileVector *)obj->scale = *(const HHObjFileVector *)data;
+                    obj->flags = (obj->flags & ~0x200000) |
+                        ((obj->scale[0] != 1.0f || obj->scale[1] != 1.0f ||
+                          obj->scale[2] != 1.0f) << 21);
+                    break;
+                case 15:
+                    alpha = (signed char)data[0];
+                    if (obj->objtype == HHOB_OBJTYPE_SP)
+                        func_00134020(*(HHObject **)obj->work, 255 - alpha * 255 / 128);
+                    else if (obj->objtype == HHMO_OBJTYPE)
+                        hhModelAlphaSet(obj, -1, alpha);
+                    func_00123280(obj, alpha != 0);
+                    break;
+                case 23:
+                    if (obj->objtype == HHOB_OBJTYPE_PA) {
+                        int mode = (signed char)data[0] != 0 ? 2 : 0;
+                        func_00133E08(func_0013BB10(obj), mode);
+                    }
+                    break;
+                case 17:
+                    target = func_001214A8(objects[0], hh_object_file_id(data));
+                    if (target != NULL)
+                        obj->ringCC = target;
+                    break;
+                case 18:
+                    obj->i100 = hh_object_file_id(data);
+                    break;
+                case 24:
+                    if (func_001234C8(obj) != NULL &&
+                        func_001234C8(obj)->objtype == HHOB_OBJTYPE_LM &&
+                        *(HHObject **)func_001234C8(obj)->work != NULL) {
+                        target = func_001214A8(*(HHObject **)func_001234C8(obj)->work,
+                                              hh_object_file_signed_id(data));
+                        if (target == NULL) {
+                            if (obj->objtype == HHOB_OBJTYPE_LM && *(HHObject **)obj->work != NULL)
+                                id = (*(HHObject **)obj->work)->id;
+                            else
+                                id = obj->id;
+                            target = func_001214A8(*(HHObject **)func_001234C8(obj)->work, id);
+                        }
+                        if (target != NULL)
+                            func_001214E0(obj, target);
+                    }
+                    break;
+                case 22:
+                    id = hh_object_file_id(data);
+                    target = func_001214A8(objects[0], id);
+                    if (target != NULL) {
+                        func_00123FB0(obj, (int)target);
+                    } else {
+                        pending_id[pending_count] = id;
+                        pending[pending_count++] = obj;
+                    }
+                    break;
+                case 25:
+                    if (data[0] & 2)
+                        func_00122910(obj, 0x80000);
+                    break;
+                }
+            } else if (code < 0x80 && reg != NULL) {
+                reg->message(obj, code, data);
+            } else {
+                for (k = 0; k < 16; k++) {
+                    if (D_002BFB30[k] <= code && code <= D_002BFB70[k]) {
+                        void (*callback)(HHObject *, int, void *) =
+                            (void (*)(HHObject *, int, void *))D_002BFAF0[k];
+                        callback(obj, code - 0x80, data);
+                    }
+                }
+            }
+            record = records[i];
+            data += record->properties[j].size & 0x7F;
+        }
+        if (reg != NULL)
+            reg->message(obj, 0x10002, NULL);
+    }
+
+    switch (allocation) {
+    case HHOB_LOAD_PACKET:
+        func_0014A530(buf);
+        break;
+    case HHOB_LOAD_HEAP:
+        hhMemFree(buf);
+        break;
+    default:
+        func_001051D0(D_00200650, 465, D_002006C8);
+        break;
+    }
+    return objects[0];
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hh_object_get_by_handle);
+#endif
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200650);
 
@@ -277,7 +545,9 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_002006A8);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_002006C8);
 
+#ifndef NON_MATCHING
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", jtbl_002006D0);
+#endif
 
 /* Insert into the update chain after the last object of priority `prio`. */
 void hh_object_update_chain_add(HHObject *self, int prio)
@@ -512,8 +782,8 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200918);
 void func_00120FF8(int type, void *a, void *b)
 {
     D_00330BA0[D_00215830].type = type;
-    D_00330BA0[D_00215830].a = a;
-    D_00330BA0[D_00215830].b = b;
+    D_00330BA0[D_00215830].message = (HHObjMessage)a;
+    D_00330BA0[D_00215830].lookup = b;
     D_00215830++;
 }
 
@@ -1285,7 +1555,6 @@ void func_001230D8(HHObject *self, HHObject *src)
     hhObjectQuatSet(self, (HHQuat *)q);
 }
 
-extern void func_001051D0(const char *file, int line, const char *expr);
 extern void func_001339E0(sceVu0FMATRIX dst, sceVu0FMATRIX src);
 extern void func_00133690(sceVu0FMATRIX dst, float *eye, float *target, float *up);
 

@@ -67,15 +67,7 @@ extern const char D_001FFA38[];                                /* "../hahig/hhme
     ((e) ? 0 : (D_00215848 = #e, D_00215844 = __FUNCTION__, D_0021583C = D_001FFA38,              \
                 D_00215840 = __LINE__, func_00134B58 msg))
 #endif
-typedef struct HHMemArea { char name[32]; int count, amount; unsigned int minsize, maxsize; } HHMemArea;
-/* Memory statistics (printed by func_001187D0 in hhlight.c). */
-typedef struct HHMemStat {
-    HHMemArea use[20];          /* +0x000 used blocks by comment; [0] = "Memory Pool" */
-    HHMemArea pool[20];         /* +0x3C0 pools: count = live elements, amount = element size */
-    HHMemArea free;             /* +0x780 */
-    int nuse, npool;            /* +0x7B0 */
-    int totaluse, totalsize, heapsize; /* +0x7B8 blocks, bytes, heap size */
-} HHMemStat;
+#include "hahig/hhmem.h"
 extern const char D_001FF7A8[];                                /* "Memory Pool" (hhlight.c rodata) */
 extern void *func_001BD148(void *d, int c, int n);             /* memset */
 extern int func_001BE594(const char *a, const char *b);        /* strcmp */
