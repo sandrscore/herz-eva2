@@ -342,3 +342,41 @@ matrix builders), and `func_0012A5F0`, which belongs to hhprim (the only `%gp_re
   that only a label between that store and the branch reproduces this (`#APP` markers do not).
   Unused C labels and inline helpers (for the advance, the copy, or the max update) did not
   produce one.
+
+### Scratchpad blends, font and text units (2026-12-02, session 3)
+
+- **Scratchpad indexing solved:** hold the base in an `int` (`buf = 0x70000000;`) and index
+  `((HHMotVec4 *)buf)[n++]`. gcc then folds the constant into each use (`lui at; addu`) as the
+  original does. With it, the update `func_00126F88`, the IP loader `func_00126E28` and both
+  pose blends match (all permuter-assisted, flagged in their commits). Other forms that mattered:
+  - Read `self->motion` directly in the track-handler loop (the original reloads the clip on
+    every pass).
+  - Take the quaternion save slot into a pointer before `hhObjectQuatGet`.
+  - Wrap the first loop's body in `do { } while (0)` (it only changes scheduling).
+- **Calls with no arguments:** when the original calls a function without setting up `a0`..`a2`
+  (the caller's own arguments pass through), declare the callee unprototyped and call it with
+  no arguments: `func_00117E70()`, and `func_00127708()` in the update's blend path.
+- **Varargs:** no `stdarg.h` ships with ee-gcc 2.96. Use `__builtin_va_list` and
+  `__builtin_stdarg_start(ap, fmt)` (hhTextPrintf). `__builtin_saveregs` is not supported on
+  this target, and `__builtin_next_arg` points at the incoming area, not the save block.
+- **ctype:** index the table as `(D_00215280 + 1)[c]` to get the per-use `lui` with a `%lo`
+  of `D_00215281`. The integer parser `func_00132288` then needs the `.align 3` old-as
+  workaround: without it, the first lookup's `lui` is assembled as `lbu`, even in match.py.
+- **hhfont:**
+  - HHFontSet +0x18 is the cell count, +0x1C the glyph data after the code map.
+  - HHFontChar is {u16 code, short refcount}.
+  - The parser comments the info block, not the char buffer, as "Font Char Buffer".
+  - The light handler `func_001176C0` (guarded) is 14 instructions off, all in the 8-bit
+    colour case. It extracts green as `(rg << 16) >> 24` with floats ordered r, g, b; the colour
+    track has the same sequence, so a shared helper is likely.
+- **hhtext work block ("td"):** cols/rows (+4/+6), cursor (+8/+0xA), colour (+0x14),
+  fput_max/fput_idx (+0x18/+0x1A, names from the asserts), drawn count (+0x1C), size (+0x1E),
+  font, sprite primitive, owner, background object, and a per-row slot table (+0x38). The
+  16-byte character records start at +0x3C: {x, y, cell, pad, tex flag, r, g, b, a, pad}.
+  - With r/g/b/a as plain byte fields, gcc's own addressing gives the original's +0x30 loop
+    base. An earlier workaround that indexed one record back is no longer needed.
+  - The colour is written as `*(int *)&c->r`. An int store does not alias `self->work`, a byte
+    store does, which decides whether the loops reload the work pointer.
+- **Guarded in hhtext:**
+  - hhTextPuts: the original duplicates the loop entry into both arms of the object check.
+  - hhTextLinkTexAdd: 19 instructions of scheduling.
