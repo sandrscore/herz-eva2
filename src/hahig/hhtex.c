@@ -31,6 +31,10 @@ typedef struct HHTex {
 } HHTex;
 
 extern HHTex D_003337D0;                                        /* list root */
+extern int D_001D8230;                                          /* texture count */
+#ifndef NULL
+#define NULL 0
+#endif
 extern HHTex *D_00215838;                                       /* last texture */
 extern void *D_002C0288;                                        /* texture pool */
 extern void *hhMemPoolAlloc(void *pool);
@@ -55,6 +59,9 @@ extern int func_00114700(int id);                               /* file open by 
 extern int func_00114158(const char *name);
 extern int func_001433A8(const char *fmt, ...);                 /* printf */
 void hhTextureLoadFromFile(HHTex *t, const char *name);
+extern char *func_001BE6D8(char *d, const char *s);              /* strcpy */
+extern char *func_001BE2D8(char *d, const char *s);              /* strcat */
+extern int func_00114680(const char *name);                     /* file open by name */
 int func_001305F8(HHTex *t);
 void func_00130518(char *dst, char *s);
 
@@ -71,7 +78,201 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhtex", D_00202008);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhtex", D_00202020);
 
+extern int hhFileSizeGet(int fh);
+extern int func_001143F0(int fh, void *dst, int size);         /* read an open file */
+extern int func_0011A0C0(void);                                 /* temp buffers from the heap */
+extern void *func_0014A420(int size);                           /* packet buffer allocation */
+extern void func_0014A530(void *buf);                           /* packet buffer free */
+extern HHTexImage *func_0010A628(void *data, int i24);         /* image create from file data */
+extern void func_001051D0(const char *file, int line, const char *expr);
+#define HHTEX_CHECK(e) ((e) ? (void)0 : func_001051D0(__FILE__, __LINE__, #e))
+
+/* Texture file: 12-byte header, an optional block of per-texture records, then the image
+ * data. The image becomes t; record ID -1 fills t's cells, any other record creates a
+ * sub-texture sharing t's count (link) with its own ID, optional 8-character name and
+ * cells. */
+typedef struct HHTexFileHeader {
+    int magic;
+    unsigned short hsize;       /* +4 header bytes including this one */
+    unsigned short nrec;        /* +6 records */
+    unsigned short ncell;       /* +8 cells over all records */
+    unsigned char named;        /* +0xA records carry a name */
+    char padB;
+} HHTexFileHeader;
+
+typedef struct HHTexFileRecord {
+    int id;
+    unsigned short n;           /* cells */
+    unsigned short pad6;
+    int name[2];                /* when named */
+} HHTexFileRecord;
+
+#ifdef NON_MATCHING /* scheduling of the sub-texture field stores (8 instructions) */
+void func_0012FF90(HHTex *t, int fh)
+{
+    HHTexFileHeader hdr;
+    char *hbuf;
+    char *tbuf;
+    int htype;
+    int ttype;
+    int sz, size, off, nc, i, j;
+    HHTexImage *img;
+    HHTex *prev, *tex, *owner;
+    HHTexFileRecord *rec;
+    HHTexCell *cells;
+
+    prev = &D_003337D0;
+    while (prev->next != 0)
+        prev = prev->next;
+    D_00215838 = prev;
+    hbuf = 0;
+    tbuf = 0;
+#line 103
+    HHTEX_CHECK(fh != -1);
+    sz = hhFileSizeGet(fh);
+#line 106
+    HHTEX_CHECK(sz != 0);
+    htype = 0;
+    func_001143F0(fh, &hdr, sizeof(hdr));
+    if (hdr.hsize > sizeof(hdr)) {
+        int headersize = hdr.hsize - sizeof(hdr);
+#line 115
+        HHTEX_CHECK(headersize > 0);
+        hbuf = 0;
+        if (func_0011A0C0() == 1) {
+            func_001191C0((void **)&hbuf, headersize);
+            htype = 2;
+            hhMemCommentSet(hbuf, "Texture Header");
+        }
+        if (hbuf == 0) {
+            htype = 1;
+            hbuf = func_0014A420(headersize);
+            if (hbuf == 0) {
+                func_001191C0((void **)&hbuf, headersize);
+                htype = 2;
+                hhMemCommentSet(hbuf, "Texture Header");
+#line 131
+                HHTEX_CHECK(hbuf != NULL);
+            }
+        }
+        func_001143F0(fh, hbuf, headersize);
+    } else {
+        hbuf = 0;
+    }
+    {
+        int memsize = sz - hdr.hsize;
+
+        ttype = 0;
+        tbuf = 0;
+#line 141
+        HHTEX_CHECK(memsize > 0);
+        if (func_0011A0C0() == 1) {
+            func_001191C0((void **)&tbuf, memsize);
+            ttype = 2;
+            hhMemCommentSet(tbuf, "Texture Buffer");
+        }
+        if (tbuf == 0) {
+            ttype = 1;
+            tbuf = func_0014A420(memsize);
+            if (tbuf == 0) {
+                func_001191C0((void **)&tbuf, memsize);
+                ttype = 2;
+                hhMemCommentSet(tbuf, "Texture Buffer");
+#line 156
+                HHTEX_CHECK(tbuf != NULL);
+            }
+        }
+        func_001143F0(fh, tbuf, memsize);
+    }
+    img = func_0010A628(tbuf, t->i24);
+    switch (ttype) {
+    case 1:
+        func_0014A530(tbuf);
+        break;
+    case 2:
+        hhMemFreePtr((void **)&tbuf);
+        break;
+    default:
+#line 171
+        HHTEX_CHECK(0);
+        break;
+    }
+    prev = D_00215838;
+    tex = t;
+    prev->next = tex;
+    prev = tex;
+    owner = tex;
+    tex->ref = 1;
+    tex->next = 0;
+    tex->link = 0;
+    tex->i18 = 0;
+    if (hdr.ncell != 0) {
+        func_001191C0((void **)&tex->i18, hdr.ncell * 8);
+        hhMemCommentSet((void *)tex->i18, D_002020A0);
+    }
+    tex->img = img;
+    nc = 0;
+    off = 0;
+    tex->cells = 0;
+    D_001D8230++;
+    for (i = 0; i < hdr.nrec; i++) {
+        rec = (HHTexFileRecord *)(hbuf + off);
+        off += 16;
+        if (hdr.named == 0)
+            off -= 8;
+        cells = (HHTexCell *)(hbuf + off);
+        off += rec->n * 8;
+        if (rec->id == -1) {
+            owner->cells = (HHTexCell *)owner->i18 + nc;
+            tex->i28 = rec->n;
+            nc += rec->n;
+            for (j = 0; j < rec->n; j++) {
+                tex->cells[j].x = cells[j].x;
+                tex->cells[j].y = cells[j].y;
+                tex->cells[j].w = cells[j].w;
+                tex->cells[j].h = cells[j].h;
+            }
+        } else {
+            tex = func_001306D8();
+            prev->next = tex;
+            tex->link = owner;
+            tex->cells = (HHTexCell *)owner->i18 + nc;
+            tex->next = 0;
+            tex->i14 = rec->id;
+            tex->img = img;
+            tex->i28 = rec->n;
+            if (hdr.named == 1) {
+                tex->i1C = rec->name[0];
+                tex->i20 = rec->name[1];
+            }
+            nc += rec->n;
+            for (j = 0; j < rec->n; j++) {
+                tex->cells[j].x = cells[j].x;
+                tex->cells[j].y = cells[j].y;
+                tex->cells[j].w = cells[j].w;
+                tex->cells[j].h = cells[j].h;
+            }
+            prev = tex;
+        }
+    }
+    if (hbuf != 0) {
+        switch (htype) {
+        case 1:
+            func_0014A530(hbuf);
+            break;
+        case 2:
+            hhMemFreePtr((void **)&hbuf);
+            break;
+        default:
+#line 277
+            HHTEX_CHECK(0);
+            break;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtex", func_0012FF90);
+#endif
 
 #ifdef NON_MATCHING /* the copy's character and counter registers are swapped (a2/a3) */
 /* Copy the file name of a path (from its last separator, at most 8 characters, without the
@@ -113,8 +314,8 @@ int func_00130638(HHTex *t)
     return t->link->ref--;
 }
 
-/* Find the end of the texture list. */
-int func_00130678(void)
+/* Find the end of the texture list. Unprototyped: the loader calls it with the file name. */
+int func_00130678()
 {
     HHTex *t = &D_003337D0;
     int pad[2];                 /* unused; the original keeps a 16-byte frame */
@@ -149,7 +350,45 @@ int func_00130728(HHTex *t)
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhtex", D_002020A0);
 
+#ifdef NON_MATCHING /* scheduling of the extension check and two constant registers swapped */
+/* Load a texture file: the name gets ".hpt" unless it has an extension, then the .?pt/.?mt
+ * and .z?t variants are tried in turn. */
+void hhTextureLoadFromFile(HHTex *t, const char *name)
+{
+    char path[256];
+    int len;
+    int fh;
+
+    func_00130678(name);
+    func_001BE6D8(path, name);
+    len = func_001BE7EC(path);
+    if (path[len - 4] != '.') {
+        func_001BE2D8(path, ".hpt");
+        len = func_001BE7EC(path);
+    }
+    path[len - 2] = 'p';
+    fh = func_00114680(path);
+    if (fh == -1) {
+        path[len - 2] = 'm';
+        fh = func_00114680(path);
+        if (fh == -1) {
+            path[len - 2] = 'p';
+            path[len - 3] = 'z';
+            fh = func_00114680(path);
+            if (fh == -1) {
+                path[len - 2] = 'm';
+                fh = func_00114680(path);
+#line 503
+                HHTEX_ASSERT_S(fh != -1, D_00202020, __FUNCTION__, ("指定したテクスチャ%sが見つかりません。", name));
+            }
+        }
+    }
+    func_0012FF90(t, fh);
+    hhFileClose(fh);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtex", hhTextureLoadFromFile);
+#endif
 
 /* Texture system init. */
 void func_001308D0(void)
@@ -169,7 +408,6 @@ void func_00130928(void)
     func_0010A228();
 }
 
-extern int D_001D8230;                                          /* texture count */
 extern void hhMemPoolFree(void *pool, void *p);
 extern void func_0010A600(HHTexImage *img);                     /* image release */
 extern void func_0010A288(void);
