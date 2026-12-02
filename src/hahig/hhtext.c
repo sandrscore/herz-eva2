@@ -1,5 +1,29 @@
 #define EVA2_NO_HHMODEL /* header block is the warning only */
 #include "common.h"
+#include "hahig/hhobject.h"
+
+typedef struct HHFontSet HHFontSet;
+
+/* Text window work block (HHObject.work of a text object). */
+typedef struct HHTextWork {
+    char pad0[8];
+    short char_w;               /* +0x08 cell advance */
+    short char_h;               /* +0x0A line advance */
+    char padC[4];
+    int i10;                    /* +0x10 */
+    union {
+        int i14;                /* +0x14 */
+        unsigned char rgb[4];   /* +0x14 colour, +0x17 alpha */
+    } col;
+    char pad18[6];
+    short size;                 /* +0x1E character size */
+    struct HHTextFont *font;    /* +0x20 */
+} HHTextWork;
+
+typedef struct HHTextFont {
+    char pad0[0x20];
+    unsigned char *info;        /* +0x20 font parameter block */
+} HHTextFont;
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00131178);
 
@@ -17,15 +41,27 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", D_002021D8);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00131858);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00131AF0);
+/* Track-handler lookup for text objects: none. */
+int func_00131AF0(void)
+{
+    return 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00131AF8);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00131B70);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00131BC8);
+extern int D_002C06C4;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00131BD8);
+void func_00131BC8(int v)
+{
+    D_002C06C4 = v;
+}
+
+int func_00131BD8(void)
+{
+    return D_002C06C4;
+}
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", D_00202200);
 
@@ -64,19 +100,54 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00132968);
 void func_00132B30(void) {
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00132B38);
+extern void func_00120FF8(int type, void *msg, void *lookup);  /* register object class */
+int func_00131858(HHObject *self, int msg, void *data);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00132B60);
+/* Register the text object class ('TX'). */
+void func_00132B38(void)
+{
+    func_00120FF8(0x5854, func_00131858, func_00131AF0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00132B70);
+void func_00132B60(HHObject *self, int v)
+{
+    ((HHTextWork *)self->work)->i10 = v;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00132B88);
+/* Grey level for the text colour. */
+void func_00132B70(HHObject *self, int v)
+{
+    HHTextWork *w = self->work;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00132BA0);
+    w->col.rgb[2] = v;
+    w->col.rgb[1] = v;
+    w->col.rgb[0] = v;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00132BC8);
+/* Text opacity: 0 opaque .. 256 clear (alpha 0x80 .. 0). */
+void func_00132B88(HHObject *self, int v)
+{
+    ((HHTextWork *)self->work)->col.rgb[3] = (0x100 - v) >> 1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00132BD8);
+/* Character and line advance in units of the font cell. */
+void func_00132BA0(HHObject *self, int x, int y)
+{
+    HHTextWork *w = self->work;
+
+    w->char_w = w->font->info[6] * x;
+    w->char_h = w->size * y;
+}
+
+void func_00132BC8(HHObject *self, int v)
+{
+    ((HHTextWork *)self->work)->col.i14 = v;
+}
+
+int func_00132BD8(HHObject *self)
+{
+    return ((HHTextWork *)self->work)->size;
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00132BE8);
 
