@@ -64,9 +64,68 @@ typedef struct HHTextFont {
     unsigned char *info;        /* +0x20 font parameter block */
 } HHTextFont;
 
+/* Declarations (hoisted so guarded drafts see them). */
+typedef struct HHTextFontInfo {
+    char pad0[4];
+    unsigned int i4 : 8;
+    unsigned int dbuf : 1;      /* +5 bit 0 */
+    unsigned int prop : 1;      /* +5 bit 1: proportional */
+} __attribute__((packed)) HHTextFontInfo;
+/* stdarg.h is not shipped with the compiler; gcc 2.96 has the builtins. */
+typedef __builtin_va_list hh_va_list;
+int func_00131408(int idx);
+void func_00131768(HHObject *self);
+void func_00131818(HHObject *self);
+void func_00131AF8(HHObject *self, struct HHTextWork *w);
+void func_00131B70(HHObject *self, struct HHTextWork *w);
+int func_00131AF0(void);
+void hhTextAddCR(HHObject *self);
+extern unsigned char *func_00148ED0(int idx);
+extern void *func_00116D00(void *font);                        /* current font texture */
+extern void func_00133F08(void *mat, void *tex);                /* material texture set */
+extern void hhObjectDrawPrioSet(void *obj, int prio);
+extern void func_0012B7A0(HHObject *prim);                      /* primitive begin */
+extern void func_0012B4A8(HHObject *prim);                      /* primitive end */
+extern void func_0012B458(HHObject *prim);                      /* primitive reset */
+void func_00131450(HHObject *self, int i);
+extern void hhObjectDestroy(HHObject *obj);
+void hhTextCls(HHObject *self);
+extern void func_0014A530(void *p);                             /* free */
+extern int D_002C06C4;
+extern void *func_001165A8(struct HHTextFont *font, int code, int *width);  /* linked texture */
+extern HHObject *func_00134698(int prio);                       /* background create */
+extern int func_00130DE8(void *tex, int width);                 /* texture width in pixels */
+extern void hhDrawLinkAdd(HHObject *back, HHObject *obj);
+extern const char D_00202218[];                                 /* "td->fput_idx < td->fput_max" */
+extern const char D_00202250[];                                 /* too many characters */
+extern int hhFontCharMake();                                     /* (font, code); a2 is passed as 0 */
+void hhTextPutc(HHObject *self, unsigned short c);
+void hhTextLinkTexAdd(HHObject *self, int id);
+void func_00132BC8(HHObject *self, int v);
+void func_00132330(HHObject *self, const char *fmt, hh_va_list ap);      /* hhTextVprintf */
+extern unsigned char D_00215281[];                              /* ctype table (+1) */
+extern unsigned char D_00215280[];                              /* ctype table */
+extern void hhFontCharFree(struct HHTextFont *font, int idx);
+extern HHObject *func_00122A38(HHObject *self);                  /* next in group ring */
+extern void hhObjectGroupMasterSet(HHObject *self, HHObject *master);
+extern void func_001348A8(HHObject *back);                      /* background clear */
+HHObject *func_00132968(struct HHTextFont *font, int cols, int rows, int prio);
+extern void *func_0014A740(int type, int size);                 /* allocate */
+extern void func_00122820(HHObject *obj, void *draw);           /* draw callback set */
+extern void func_001214E0(HHObject *self, HHObject *parent);    /* parent set */
+extern void func_00122A40(HHObject *self, int layer);
+extern void func_001236D8(HHObject *self, const char *name);    /* object name */
+extern HHObject *hhPrimCreate(int prio);
+HHObject *hhObjectCreate(void);
+extern const char D_002021D0[];                                 /* "" */
+extern const char D_00202200[];                                 /* "td != NULL" */
+extern const char D_00202210[];                                 /* "TEXT" */
+extern void func_00120FF8(int type, void *msg, void *lookup);  /* register object class */
+int func_00131858(HHObject *self, int msg, void *data);
+extern void func_00134020(void *prim, int alpha);              /* primitive alpha */
+
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00131178);
 
-extern unsigned char *func_00148ED0(int idx);
 
 /* Colour `idx` of the current palette (32-bit little-endian entry). */
 int func_00131408(int idx)
@@ -78,13 +137,6 @@ int func_00131408(int idx)
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00131450);
 
-extern void *func_00116D00(void *font);                        /* current font texture */
-extern void func_00133F08(void *mat, void *tex);                /* material texture set */
-extern void hhObjectDrawPrioSet(void *obj, int prio);
-extern void func_0012B7A0(HHObject *prim);                      /* primitive begin */
-extern void func_0012B4A8(HHObject *prim);                      /* primitive end */
-extern void func_0012B458(HHObject *prim);                      /* primitive reset */
-void func_00131450(HHObject *self, int i);
 
 /* Add the characters placed since the last refresh to the sprite primitive. */
 void func_00131768(HHObject *self)
@@ -137,9 +189,6 @@ void func_00131AF8(HHObject *self, HHTextWork *w)
         w->back_draw(w->back, w->back->work);
 }
 
-extern void hhObjectDestroy(HHObject *obj);
-void hhTextCls(HHObject *self);
-extern void func_0014A530(void *p);                             /* free */
 
 /* Free callback. */
 void func_00131B70(HHObject *self, HHTextWork *w)
@@ -151,7 +200,6 @@ void func_00131B70(HHObject *self, HHTextWork *w)
     func_0014A530(w);
 }
 
-extern int D_002C06C4;
 
 void func_00131BC8(int v)
 {
@@ -169,12 +217,6 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", D_00202210);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", D_00202218);
 
-extern void *func_001165A8(struct HHTextFont *font, int code, int *width);  /* linked texture */
-extern HHObject *func_00134698(int prio);                       /* background create */
-extern int func_00130DE8(void *tex, int width);                 /* texture width in pixels */
-extern void hhDrawLinkAdd(HHObject *back, HHObject *obj);
-extern const char D_00202218[];                                 /* "td->fput_idx < td->fput_max" */
-extern const char D_00202250[];                                 /* too many characters */
 
 #ifdef NON_MATCHING /* store and load scheduling of the record fill and the width check differ (19 instructions) */
 /* Place the texture linked to the font as character `id` (drawn by its own primitive in the
@@ -223,13 +265,55 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", hhTextLinkTexAdd);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", D_00202250);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", hhTextPutc);
+
+/* Print one character (Shift-JIS codes above 0xFF). Proportional fonts (info[5] & 2) measure
+ * the glyph; single-byte codes are half width unless the font is a fixed digit or ASCII font
+ * (info[4] != 0). Spaces only advance the cursor. */
+void hhTextPutc(HHObject *self, unsigned short c)
+{
+    HHTextWork *td = self->work;
+    HHTextChar *ch;
+    int w, cell;
+
+    if (func_00116D00(td->font) == 0 || !((HHTextFontInfo *)td->font->info)->prop) {
+        w = td->font->info[6];
+    } else if (c == ' ') {
+        w = func_00130DE8(func_00116D00(td->font), 0);
+    } else {
+        cell = hhFontCharMake(td->font, c, 0);
+        w = func_00130DE8(func_00116D00(td->font), cell);
+        hhFontCharFree(td->font, cell);
+    }
+    if (c < 0x100 && td->font->info[4] == 0)
+        w /= 2;
+    if (((HHTextWork *)self->work)->cols * ((HHTextWork *)self->work)->font->info[6] < td->cur_x + w)
+        hhTextAddCR(self);
+    if (c != ' ' && c != 0x8140) {
+#line 618
+        HHTX_ASSERT_S(td->fput_idx < td->fput_max, D_00202218, __FUNCTION__, (D_00202250));
+        ch = &td->chr[td->fput_idx];
+        ch->x = td->cur_x;
+        ch->y = td->cur_y;
+        if (c < 0x100 && td->font->info[4] == 0)
+            ch->pad6 = 1;
+        else
+            ch->pad6 = 0;
+        cell = hhFontCharMake(td->font, c, 0);
+        *(int *)&ch->r = td->col.i14;
+        ch->cell = cell;
+        ch->tex = 0;
+        td->slot[td->cur_y / td->size] += w;
+        td->fput_idx++;
+    }
+    td->cur_x += w;
+}
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", D_00202288);
 
-void hhTextPutc(HHObject *self, int c);
-void hhTextLinkTexAdd(HHObject *self, int id);
-void func_00132BC8(HHObject *self, int v);
+
+/* Old-as workaround: without this frag break, the ctype lookup in func_00132288 below has a
+ * lui assembled as lbu once hhTextPutc is C. */
+__asm__(".align 3");
 
 #ifdef NON_MATCHING /* the original duplicates the loop entry into both arms of the object check (92 vs 88 instructions) */
 /* Print a string. Control codes: 0x0A new line, 0x10 clear, 0x14 n colour from palette entry n,
@@ -276,9 +360,6 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", D_002022B8);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", jtbl_002022E0);
 
-/* stdarg.h is not shipped with the compiler; gcc 2.96 has the builtins. */
-typedef __builtin_va_list hh_va_list;
-void func_00132330(HHObject *self, const char *fmt, hh_va_list ap);      /* hhTextVprintf */
 
 void hhTextPrintf(HHObject *self, const char *fmt, ...)
 {
@@ -291,13 +372,11 @@ void hhTextPrintf(HHObject *self, const char *fmt, ...)
     __builtin_va_end(ap);
 }
 
-extern unsigned char D_00215281[];                              /* ctype table (+1) */
 
 /* Old-as workaround: without a frag break the first ctype lookup's lui is assembled as lbu. */
 __asm__(".align 3");
 
 /* Parse a decimal integer with an optional '-'; returns the end of the digits. */
-extern unsigned char D_00215280[];                              /* ctype table */
 #define HH_ISDIGIT(c) ((D_00215280 + 1)[(int)(c)] & 4)
 
 char *func_00132288(char *s, int *out)
@@ -334,10 +413,6 @@ void hhTextAddCR(HHObject *self)
     w->cur_x = 0;
 }
 
-extern void hhFontCharFree(struct HHTextFont *font, int idx);
-extern HHObject *func_00122A38(HHObject *self);                  /* next in group ring */
-extern void hhObjectGroupMasterSet(HHObject *self, HHObject *master);
-extern void func_001348A8(HHObject *back);                      /* background clear */
 
 /* Clear the text: release the font cells, reset the cursor, destroy the objects grouped
  * with the primitive (unless kept, flag 0x8000) and clear the background. */
@@ -375,7 +450,6 @@ void hhTextCls(HHObject *self)
     }
 }
 
-HHObject *func_00132968(struct HHTextFont *font, int cols, int rows, int prio);
 
 /* Text object with the default font. */
 HHObject *func_00132938(int cols, int rows, int prio)
@@ -383,16 +457,6 @@ HHObject *func_00132938(int cols, int rows, int prio)
     return func_00132968((struct HHTextFont *)D_002C06C4, cols, rows, prio);
 }
 
-extern void *func_0014A740(int type, int size);                 /* allocate */
-extern void func_00122820(HHObject *obj, void *draw);           /* draw callback set */
-extern void func_001214E0(HHObject *self, HHObject *parent);    /* parent set */
-extern void func_00122A40(HHObject *self, int layer);
-extern void func_001236D8(HHObject *self, const char *name);    /* object name */
-extern HHObject *hhPrimCreate(int prio);
-HHObject *hhObjectCreate(void);
-extern const char D_002021D0[];                                 /* "" */
-extern const char D_00202200[];                                 /* "td != NULL" */
-extern const char D_00202210[];                                 /* "TEXT" */
 
 /* Text object: cols x rows characters (two records each) drawn with `font` at `prio`. */
 HHObject *func_00132968(struct HHTextFont *font, int cols, int rows, int prio)
@@ -440,8 +504,6 @@ HHObject *func_00132968(struct HHTextFont *font, int cols, int rows, int prio)
 void func_00132B30(void) {
 }
 
-extern void func_00120FF8(int type, void *msg, void *lookup);  /* register object class */
-int func_00131858(HHObject *self, int msg, void *data);
 
 /* Register the text object class ('TX'). */
 void func_00132B38(void)
@@ -526,7 +588,6 @@ void func_00132C70(HHObject *self, int v)
     func_00131818(self);
 }
 
-extern void func_00134020(void *prim, int alpha);              /* primitive alpha */
 
 /* Text opacity (0 opaque .. 256 clear) for every placed character and the background's
  * primitives ('RP' objects grouped with the sprite primitive). */
