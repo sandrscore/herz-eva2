@@ -132,6 +132,7 @@ hh_particle_init = 0x0013B740; // type:func  assert-derived, unverified
 hhMeshExit = 0x0013C260; // type:func  assert-derived, unverified
 hhMeshOpenByID = 0x0013C2D8; // type:func  assert-derived, unverified
 meshtbl_load_by_handle = 0x0013C6C8; // type:func  assert-derived, unverified
+hh_particle_mesh_packet_create = 0x0013C8D8; // type:func  assert-derived, unverified
 HahiG3DPrimDraw = 0x0013CEF0; // type:func  assert-derived, unverified
 func_0016EC40 = 0x0016EC40; // type:func  (tail-call-only target missed by recomp)
 hh_camera_world_screen_matrix_get = 0x001127B8; // type:func  name from its own assert message
