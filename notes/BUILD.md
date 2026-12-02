@@ -255,3 +255,56 @@ Both images have SHA-1 `c3c5b28ed6d178ec0826fb84fbae9a3b0de38d50`. This batch us
   `tools/sjis_src.py` converts the annotated instruction to its original word only in the
   source mirror used by the old assembler. This preserves the GP-relative displacement for
   the fixed ROM layout and survives `configure.py --split`.
+
+## Motion unit, pad wrappers and key builder (2026-12-02, session 2)
+
+Progress: 290/3773 matching game functions, 40672 bytes (from 260 / 36644). Every commit passed
+`tools/ok.sh`. No permuter result was adopted.
+
+### hhobjmot.c layout (from use)
+- The tail of the unit (0x129E10..0x12A5C8) is the HahiG pad layer. Per port, `D_002BFEE8[2]`
+  holds five 0x54-byte `HHPadState` records: old, cur, trig (pressed), release, extra. Each
+  record is {buttons, axis[16], stick[2] {angle, length}}. `D_002BFEE0[2]` holds the enabled
+  button masks. `D_002C0230` is {frame, mask[2]}, and odd frames clear the masked buttons in
+  the game pad module's held words. The button and stick queries read pad.c variables in the
+  `D_00215800` sbss block. The new `config/undefined_syms.txt` aliases (`D_00215804`...) name them.
+- The stick conversion (`func_00129ED0`) calls builtin `sqrtf` with errno semantics: `sqrt.s`,
+  then a NaN check that calls 0x1B5390. It reads `axis[0]` for both sticks (original bug).
+  The angle is `(u16)(int)(atan2 * 32768 / 3.1415926f)`. gcc 2.96 parses `3.1415925f` as
+  0x40490FD9, so use `3.1415926f` to get the original 0x40490FDA.
+- The scratchpad key builder at 0x70000000 is {count, type, maxframe, short *wp,
+  offset[16], types[16], data at +0x90}. Writers open a new track when the type changes and
+  then append the frame and values. The C uses `HHMOT_KEYBUF` absolute addresses (the
+  original uses `lui`/`sw` macros, not a base register). The vec3 and quaternion copies
+  are builtin `memcpy`: the original reloads `wp` after the copy, and a typed struct
+  assignment lets gcc keep it (strict aliasing).
+- `func_00129BB8` walks the hierarchy with a scratchpad stack of {object, dirty}
+  (`D_00215834` moves down by 8 per level). The callback at object +0xE0 recomputes the
+  matrix.
+
+### Matching findings
+- **Sibling-call blocker:** `func_0012A138` and `func_0012A200` end in a plain call that the
+  original does not tail-call. Neither an implicit-int return nor an inline wrapper blocks
+  it. Wrapping the last call in `do { ... } while (0)` does: gcc 2.96 refuses sibcalls inside
+  any loop nest. The real source form is unknown.
+- `.align 3` old-as workaround was needed again before `func_0012A508`, once the earlier
+  pad code was C. Symptom: one `lui` of a `%hi/%lo` pair assembled as `lw`, and the full build
+  was off by 2 bytes while `match.py` matched.
+- An unfilled delay slot after an absolute-address store macro (`sw $2,0x7000000C`, then
+  `beq`, `nop`) appears in four key writers (`func_00127BB0/127D08/127E10/128038`). Our
+  build lets gas move the macro's `sw` into the slot. A source change has to alter what gcc
+  emits around the store. Nothing tried so far changes it; the drafts are guarded.
+- The motion marker index and current-index queries keep the first loop test's values in
+  registers in this build. The original reloads the key pointer (a second induction
+  variable over `tracks[i].key`) and the bound for the inner loop. These look like loads
+  hoisted by loop.c that CSE never merged. No source form found yet.
+- `hhObjectMotionMarkerIDGet` needs an `int` local for the key read (`lh`; the u16 return
+  masks it). A u16 local produces `lhu`.
+
+### Still assembly or guarded in hhobjmot.c
+Loader `func_001264E8`, IP loader `func_00126E28`, update `func_00126F88`, the end-frame getter
+`func_001277C8`, the group speed setter `func_00127828`, the frame setter `func_00127320`
+(branch-likely fills), the key writers above, the draw-root placement
+`func_00128FB0/129078`, screen placement `func_00129248`, the stick conversion, hierarchy walk,
+`func_00128B08/128CD8` (marker-range motion blend), `func_00129380..129CA0` (draw-root
+matrix builders), and `func_0012A5F0`, which belongs to hhprim (the only `%gp_rel` user).

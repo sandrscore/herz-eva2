@@ -714,7 +714,29 @@ void func_00128FB0(HHObject *self)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00128FB0);
 #endif
 
+#ifdef NON_MATCHING /* same shape as func_00128FB0; register allocation differs */
+/* Like func_00128FB0, but the root's scale also multiplies the object's scale. */
+void func_00129078(HHObject *self)
+{
+    HHDrawScratch *sc = D_00215834;
+    float (*m)[4] = func_00121C00(sc->root);
+    float (*a)[4];
+    float x;
+    HHMotScale scale;
+
+    a = func_00121C00(sc->root);
+    x = self->pos[0];
+    m[3][0] = a[3][0] + x * func_00121C00(sc->root)[0][0];
+    a = func_00121C00(sc->root);
+    x = self->pos[1];
+    m[3][1] = a[3][1] + x * func_00121C00(sc->root)[1][1];
+    scale = *(HHMotScale *)self->scale;
+    m[0][0] = scale.x * func_00121C00(sc->root)[0][0];
+    m[1][1] = scale.y * func_00121C00(sc->root)[1][1];
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129078);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129160);
 
