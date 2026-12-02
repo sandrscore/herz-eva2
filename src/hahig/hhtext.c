@@ -1011,7 +1011,37 @@ void func_00133318(float *out, void *q)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_001333D8);
+/* Quaternion of a rotation matrix (trace form, or by the largest diagonal element). */
+void func_001333D8(float *q, float m[4][4])
+{
+    float s;
+
+    if (m[0][0] + m[1][1] + m[2][2] + m[3][3] >= 1.0f) {
+        s = sqrtf(m[0][0] + m[1][1] + m[2][2] + m[3][3]) * 2;
+        q[3] = s * 0.25f;
+        q[0] = (m[1][2] - m[2][1]) / s;
+        q[1] = (m[2][0] - m[0][2]) / s;
+        q[2] = (m[0][1] - m[1][0]) / s;
+    } else if (m[0][0] < m[2][2] && m[1][1] < m[2][2]) {
+        s = sqrtf(m[2][2] - m[0][0] - m[1][1] + 1.0f) * 2;
+        q[2] = s * 0.25f;
+        q[0] = (m[2][0] + m[0][2]) / s;
+        q[1] = (m[2][1] + m[1][2]) / s;
+        q[3] = (m[0][1] - m[1][0]) / s;
+    } else if (m[1][1] < m[0][0]) {
+        s = sqrtf(m[0][0] - m[1][1] - m[2][2] + 1.0f) * 2;
+        q[0] = s * 0.25f;
+        q[1] = (m[0][1] + m[1][0]) / s;
+        q[2] = (m[0][2] + m[2][0]) / s;
+        q[3] = (m[1][2] - m[2][1]) / s;
+    } else {
+        s = sqrtf(m[1][1] - m[2][2] - m[0][0] + 1.0f) * 2;
+        q[1] = s * 0.25f;
+        q[2] = (m[1][2] + m[2][1]) / s;
+        q[0] = (m[1][0] + m[0][1]) / s;
+        q[3] = (m[2][0] - m[0][2]) / s;
+    }
+}
 
 extern void func_00198B78(float *out, float *in);             /* vector copy */
 static inline void hhVu0Normalize(float *v0, float *v1) { func_00198988(v0, v1); }
@@ -1142,7 +1172,32 @@ void func_00133878(void *out, void *a, void *b)
         : : "r"(out), "r"(a), "r"(b) : "$2", "$3", "memory");
 }
 
+#ifdef NON_MATCHING /* float register allocation of the basis polynomials differs (same instructions) */
+/* Cubic Hermite interpolation between p1 and p2 at t, with Catmull-Rom tangents from the
+ * neighbours p0 and p3 (x, y, z). */
+void func_00133898(float *out, float *p1, float *p2, float *p0, float *p3, float t)
+{
+    float t2, t3, h1, h2, h3, h4, m0, m1;
+
+    t2 = t * t;
+    t3 = t2 * t;
+    h1 = t3 * 2 - t2 * 3 + 1.0f;
+    h3 = t3 - t2 * 2 + t;
+    h2 = t3 * -2.0f + t2 * 3;
+    h4 = t3 - t2;
+    m0 = (p1[0] - p0[0] + p2[0] - p1[0]) * 0.5f;
+    m1 = (p2[0] - p1[0] + p3[0] - p2[0]) * 0.5f;
+    out[0] = h1 * p1[0] + h3 * m0 + h4 * m1 + h2 * p2[0];
+    m0 = (p1[1] - p0[1] + p2[1] - p1[1]) * 0.5f;
+    m1 = (p2[1] - p1[1] + p3[1] - p2[1]) * 0.5f;
+    out[1] = h1 * p1[1] + h3 * m0 + h4 * m1 + h2 * p2[1];
+    m0 = (p1[2] - p0[2] + p2[2] - p1[2]) * 0.5f;
+    m1 = (p2[2] - p1[2] + p3[2] - p2[2]) * 0.5f;
+    out[2] = h1 * p1[2] + h3 * m0 + h4 * m1 + h2 * p2[2];
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00133898);
+#endif
 
 extern void func_00198B30(float *v0, float *v1, float t);      /* sceVu0ScaleVector */
 extern void func_001988C8(float *v0, float m[4][4], float *v1); /* sceVu0ApplyMatrix */
