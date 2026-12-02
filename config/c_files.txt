@@ -25,3 +25,4 @@ hahig/hhdprint text
 hahig/hhmesh text
 hahig/hhdrawlk text
 hahig/hhprim3d text
+hahig/hhfade text
