@@ -18,3 +18,12 @@ D_00200728 = 0x00200728; /* "self != NULL"                       hhobject.c (hh_
 D_00200758 = 0x00200758; /* "ヌルオブジェクトが渡されました"     hhobject.c */
 D_00200778 = 0x00200778; /* "1 <= prio && prio < HHOB_DRAW_OT_SIZE-1" hhobject.c */
 D_002007A0 = 0x002007A0; /* priority message                      hhobject.c */
+/* Game pad module (pad.c) variables inside the D_00215800 block, read by the HahiG pad wrappers. */
+D_00215804 = 0x00215804; /* port 0 held buttons (u16) */
+D_00215808 = 0x00215808; /* port 0 triggered buttons (u16) */
+D_0021580A = 0x0021580A; /* port 1 triggered buttons (u16) */
+D_00215810 = 0x00215810; /* stick angle (float, radians) */
+D_00215816 = 0x00215816; /* port 1 held buttons (u16) */
+D_00215818 = 0x00215818; /* stick angle (float, radians) */
+D_0021581C = 0x0021581C; /* stick value */
+D_00215824 = 0x00215824; /* stick value */

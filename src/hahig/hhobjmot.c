@@ -287,38 +287,207 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129BB8);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129CA0);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129E10);
+typedef struct HHPadState {
+    int buttons;
+    int axis[16];
+    struct {
+        int angle;
+        int length;
+    } stick[2];
+} HHPadState; /* 0x54 */
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129EA0);
+typedef struct HHPad {
+    HHPadState old;     /* previous frame */
+    HHPadState cur;     /* this frame */
+    HHPadState trig;    /* newly pressed, cur - old */
+    HHPadState release; /* newly released, old - cur */
+    HHPadState extra;
+} HHPad; /* 0x1A4 */
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129EB8);
+typedef struct HHPadWork {
+    int frame;
+    int mask[2];
+} HHPadWork;
 
+extern int D_002BFEE0[2];   /* enabled button mask per port */
+extern HHPad D_002BFEE8[2];
+extern HHPadWork D_002C0230;
+extern void func_00105790(void);
+extern void func_00105850(void);
+extern void func_00105868(void);
+extern void *func_001BD148(void *d, int c, int n); /* memset */
+extern float func_001B5378(float y, float x);      /* atan2f */
+float sqrtf(float x);
+void func_00129EB8(void);
+
+void func_00129E10(void)
+{
+    int i;
+
+    func_00105790();
+    for (i = 0; i < 2; i++) {
+        D_002BFEE0[i] = -1;
+        func_001BD148(&D_002BFEE8[i], 0, sizeof(HHPad));
+    }
+    func_001BD148(&D_002C0230, 0, sizeof(HHPadWork));
+    func_00129EB8();
+}
+
+void func_00129EA0(void)
+{
+    func_00105850();
+}
+
+void func_00129EB8(void)
+{
+    func_00105868();
+}
+
+#define HHPAD_ANGLE(f) ((unsigned short)(int)((f) * 32768.0f / 3.1415926f))
+
+static inline void hhPadStickCalc(int *axis, int *stick)
+{
+    int v = *axis;
+
+    if (v == 0) {
+        stick[1] = 0;
+        stick[0] = 0;
+    } else {
+        stick[1] = sqrtf(v * v * 2);
+        stick[0] = HHPAD_ANGLE(func_001B5378(v, v));
+    }
+}
+
+#ifdef NON_MATCHING /* the original hoists the pad base address out of the loop; one instruction short */
+/* Stick angle and length; both sticks read axis[0] in the original. */
+void func_00129ED0(void)
+{
+    int i;
+    HHPadState *cur;
+    int *axis;
+
+    for (i = 0; i < 2; i++) {
+        cur = &D_002BFEE8[i].cur;
+        axis = &cur->axis[0];
+        hhPadStickCalc(axis, &cur->stick[0].angle);
+        hhPadStickCalc(axis, &cur->stick[1].angle);
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129ED0);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_0012A068);
+func_0012A068(HHPadState *d, HHPadState *a, HHPadState *b)
+{
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_0012A138);
+    for (i = 0; i < 16; i++)
+        d->axis[i] = a->axis[i] - b->axis[i];
+    for (i = 0; i < 2; i++) {
+        d->stick[i].length = a->stick[i].length - b->stick[i].length;
+        d->stick[i].angle = a->stick[i].angle - b->stick[i].angle;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_0012A1B8);
+void func_0012A138(HHPadState *pad)
+{
+    HHPadState *cur = &pad[1];
+    HHPadState *d;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_0012A200);
+    d = &pad[2];
+    d->buttons = cur->buttons & ~pad->buttons;
+    func_0012A068(d, cur, pad);
+    /* The loop context blocks the tail call, as in the original; the real source form is unknown. */
+    do {
+        d = &pad[3];
+        d->buttons = ~cur->buttons & pad->buttons;
+        func_0012A068(d, pad, cur);
+    } while (0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_0012A340);
+void func_0012A1B8(void)
+{
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_0012A358);
+    for (i = 0; i < 2; i++)
+        func_0012A138(&D_002BFEE8[i].old);
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_0012A390);
+void func_0012A528(void);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_0012A3C8);
+void func_0012A200(void)
+{
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_0012A3F8);
+    D_002C0230.frame++;
+    for (i = 0; i < 2; i++) {
+        HHPad *pad = &D_002BFEE8[i];
+        pad->old = pad->cur;
+    }
+    func_00129EB8();
+    func_00129ED0();
+    func_0012A1B8();
+    /* See func_0012A138: the original does not tail-call here either. */
+    do {
+        func_0012A528();
+    } while (0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_0012A488);
+void func_0012A340(int port, int mask)
+{
+    D_002BFEE0[port] = mask;
+}
+
+/* Game pad module state (pad.c): held and triggered buttons per port, stick values. */
+extern unsigned short D_00215804, D_00215808, D_0021580A, D_00215816;
+extern float D_00215810, D_00215818;
+extern int D_0021581C, D_00215824;
+
+int func_0012A358(int port)
+{
+    if (port == 0)
+        return D_00215804 & D_002BFEE0[0];
+    return D_00215816 & D_002BFEE0[1];
+}
+
+int func_0012A390(int port)
+{
+    if (port == 0)
+        return D_00215808 & D_002BFEE0[0];
+    return D_0021580A & D_002BFEE0[1];
+}
+
+int func_0012A3C8(int port, int which)
+{
+    if (port == 0) {
+        if (which == 0)
+            return D_00215824;
+        return D_0021581C;
+    }
+    return 0;
+}
+
+int func_0012A3F8(int port, int which)
+{
+    if (port != 0)
+        return 0;
+    if (which == 0)
+        return HHPAD_ANGLE(D_00215818);
+    return HHPAD_ANGLE(D_00215810);
+}
+
+int func_0012A488(void)
+{
+    return 0;
+}
 
 void func_0012A490(void) {
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_0012A498);
+int func_0012A498(void)
+{
+    return 0;
+}
 
 void func_0012A4A0(void) {
 }
@@ -329,14 +498,47 @@ void func_0012A4A8(void) {
 void func_0012A4B0(void) {
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_0012A4B8);
+void func_0012A4B8(int port, int mask, int on)
+{
+    if (on)
+        D_002C0230.mask[port] |= mask;
+    else
+        D_002C0230.mask[port] &= ~mask;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_0012A508);
+int func_0012A508(int port, int mask)
+{
+    return (D_002C0230.mask[port] & mask) != 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_0012A528);
+void func_0012A528(void)
+{
+    if (D_002C0230.frame & 1) {
+        D_00215804 &= ~D_002C0230.mask[0];
+        D_00215816 &= ~D_002C0230.mask[1];
+    } else {
+        D_00215804 |= D_002C0230.mask[0];
+        D_00215816 |= D_002C0230.mask[1];
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_0012A5B0);
+extern int PadActSet(int port, int act, int value);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_0012A5C8);
+int func_0012A5B0(int port, int act, int value)
+{
+    return PadActSet(port, act, value);
+}
+
+/* Primitive depth bias from the draw priority (work +0x1C); used by the hhprim code that follows. */
+void func_0012A5C8(HHObject *self)
+{
+    int *work = self->work;
+    int prio = self->drawprio;
+
+    if (prio < 0x80)
+        work[7] = -(prio * 4);
+    else
+        work[7] = 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_0012A5F0);
