@@ -9,6 +9,12 @@ extern const char D_00201258[], D_00201320[], D_00201350[];
                         D_0021583C = D_00201258, D_00215840 = __LINE__, func_00134B58(D_00201350)))
 #define HHMOT_TRACK_MARKER 0x13
 
+extern int func_00114680(const char *name); /* file open by name */
+extern int func_00114700(int id);           /* file open by ID */
+extern void hhFileClose(int fh);
+extern const char D_00201238[], D_00201240[], D_00201270[];
+int func_001264E8(HHObject *self, int fh);
+
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_001264E8);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00126E28);
@@ -25,18 +31,76 @@ int func_00127308(HHObject *self)
     return self->motion != 0 ? self->motion->blend : 0;
 }
 
+int func_00128458(HHObject *self);
+
+#ifdef NON_MATCHING /* same logic; the original fills each clamp store with a branch-likely (beql/bgezl) where this emits bne plus nop */
+/* Set the motion frame (16.16): wrap when looping, clamp otherwise; also for the group. */
+void func_00127320(HHObject *self, int frame)
+{
+    HHObject *o;
+    HHMotionData *motion;
+
+    if (self->motion != 0) {
+        self->motion->frame.fixed = frame;
+        if (func_00128458(self)) {
+            motion = self->motion;
+            if (motion->frame.fixed >= motion->clip->end << 16)
+                motion->frame.part.whole = 0;
+            if (motion->frame.fixed < 0)
+                motion->frame.part.whole = motion->clip->end;
+        } else {
+            motion = self->motion;
+            if (motion->frame.fixed >= motion->clip->end << 16)
+                motion->frame.part.whole = motion->clip->end;
+            if (motion->frame.fixed < 0)
+                motion->frame.part.whole = 0;
+        }
+    }
+    if ((self->flags >> 11) & 1) {
+        for (o = self->group; o != self; o = o->group) {
+            if (o->id == 0x4150454D || o->motion == 0)
+                continue;
+            o->motion->frame.fixed = frame;
+            if (func_00128458(self)) {
+                motion = o->motion;
+                if (motion->frame.fixed >= motion->clip->end << 16)
+                    motion->frame.part.whole = 0;
+                if (motion->frame.fixed < 0)
+                    motion->frame.part.whole = motion->clip->end;
+            } else {
+                motion = o->motion;
+                if (motion->frame.fixed >= motion->clip->end << 16)
+                    motion->frame.part.whole = motion->clip->end;
+                if (motion->frame.fixed < 0)
+                    motion->frame.part.whole = 0;
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127320);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127490);
-
-extern int func_00114680(const char *name); /* file open by name */
-extern void hhFileClose(int fh);
-int func_001264E8(HHObject *self, int fh);
-extern const char D_00201238[], D_00201240[], D_002012A0[];
 
 #define HHMOT_ASSERT(e, estr, fname, msg)                                                         \
     ((e) ? 0 : (D_00215848 = estr, D_00215844 = fname, D_0021583C = D_00201258,                   \
                 D_00215840 = __LINE__, func_00134B58 msg))
+
+int func_00127490(HHObject *self, int id)
+{
+    int fh = func_00114700(((id & 0xFFFFFF) | 0x12000000) + self->i100);
+    int mr;
+
+    if (fh == -1)
+        return 0;
+    mr = func_001264E8(self, fh);
+#line 1539
+    HHMOT_ASSERT(mr, D_00201238, D_00201240, (D_00201270, id));
+    hhFileClose(fh);
+    return 1;
+}
+
+extern const char D_002012A0[];
 
 int func_00127560(HHObject *self, const char *name)
 {
@@ -340,9 +404,6 @@ int hhObjectMotionLoadByNameWithIP(HHObject *self, const char *name, void *ip)
     return 1;
 }
 
-extern int func_00114700(int id); /* file open by ID */
-extern const char D_00201270[];
-
 int hhObjectMotionLoadByIDWithIP(HHObject *self, int id, void *ip)
 {
     int fh = func_00114700(((id & 0xFFFFFF) | 0x12000000) + self->i100);
@@ -552,7 +613,47 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129078);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129160);
 
+typedef struct HHMotScene {
+    HHObject *camera;
+} HHMotScene;
+extern HHMotScene *func_00139138(void);                             /* current scene */
+extern float (*func_00111B20(HHObject *camera))[4];                /* camera world-to-screen matrix */
+extern void func_00198BF0(sceVu0FMATRIX m);                         /* sceVu0UnitMatrix */
+extern void func_001988F8(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2); /* sceVu0MulMatrix */
+extern void func_001988C8(float *v0, sceVu0FMATRIX m, float *v1);  /* sceVu0ApplyMatrix */
+
+#ifdef NON_MATCHING /* the y add has its operands in the other registers (add.s f0,f0,f1) */
+/* Screen-space placement: project the draw root's origin and offset by pos (x, y). */
+void func_00129248(HHObject *self)
+{
+    HHDrawScratch *sc = D_00215834;
+    sceVu0FMATRIX screen;
+    sceVu0FVECTOR out, origin;
+    float (*cam)[4];
+    float (*m)[4];
+    float inv_w;
+
+    if (func_00139138()->camera != 0) {
+        cam = func_00111B20(func_00139138()->camera);
+        func_00198BF0(screen);
+        func_001988F8(screen, cam, func_00121C00(sc->root));
+        origin[3] = 1.0f;
+        origin[0] = 0.0f;
+        origin[1] = 0.0f;
+        origin[2] = 0.0f;
+        func_001988C8(out, screen, origin);
+        inv_w = 1.0f / out[3];
+        out[0] = out[0] * inv_w - 2048.0f + 256.0f;
+        out[1] = out[1] * inv_w - 2048.0f + 224.0f;
+        m = func_00121C00(self);
+        m[3][0] = out[0] + self->pos[0];
+        m[3][1] = self->pos[1] + out[1];
+    }
+    self->flags |= 0x440000;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129248);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129380);
 
