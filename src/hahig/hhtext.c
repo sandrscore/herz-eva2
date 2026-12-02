@@ -1144,7 +1144,54 @@ void func_00133878(void *out, void *a, void *b)
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00133898);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_001339E0);
+extern void func_00198B30(float *v0, float *v1, float t);      /* sceVu0ScaleVector */
+extern void func_001988C8(float *v0, float m[4][4], float *v1); /* sceVu0ApplyMatrix */
+static inline float hhVu0InnerProduct(float *v0, float *v1) { return func_00198960(v0, v1); }
+static inline void hhVu0ScaleVector(float *v0, float *v1, float t) { func_00198B30(v0, v1, t); }
+static inline void hhVu0ApplyMatrix(float *v0, float m[4][4], float *v1) { func_001988C8(v0, m, v1); }
+
+/* Inverse of a rotation (any scale) plus translation matrix; left with zero rotation rows
+ * when singular. */
+void func_001339E0(float out[4][4], float m[4][4])
+{
+    float t[3][4];
+    float det, s;
+
+    hhVu0OuterProduct(t[0], m[1], m[2]);
+    hhVu0OuterProduct(t[1], m[2], m[0]);
+    hhVu0OuterProduct(t[2], m[0], m[1]);
+    det = hhVu0InnerProduct(m[0], t[0]);
+    out[0][0] = t[0][0];
+    out[1][0] = t[0][1];
+    out[2][0] = t[0][2];
+    out[0][1] = t[1][0];
+    out[1][1] = t[1][1];
+    out[2][1] = t[1][2];
+    out[0][2] = t[2][0];
+    out[1][2] = t[2][1];
+    out[2][2] = t[2][2];
+    out[3][0] = 0;
+    out[3][1] = out[3][0];
+    out[3][2] = out[3][0];
+    out[0][3] = out[3][0];
+    out[1][3] = out[3][0];
+    out[2][3] = out[3][0];
+    out[3][3] = 1.0f;
+    if (det == 0)
+        return;
+    s = 1.0f / det;
+    hhVu0ScaleVector(out[0], out[0], s);
+    out[0][3] = 0;
+    hhVu0ScaleVector(out[1], out[1], s);
+    out[1][3] = 0;
+    hhVu0ScaleVector(out[2], out[2], s);
+    out[2][3] = 0;
+    hhVu0ApplyMatrix(out[3], out, m[3]);
+    out[3][0] = -out[3][0];
+    out[3][1] = -out[3][1];
+    out[3][2] = -out[3][2];
+    out[3][3] = 1.0f;
+}
 
 extern void *func_00199768(int ch);                             /* sceDmaGetChan */
 extern void func_00199A98(void *ch, void *tag);                 /* DMA send (chain) */
