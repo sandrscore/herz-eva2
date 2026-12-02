@@ -47,6 +47,11 @@ extern const char D_002021D8[];                                 /* "../hahig/hht
 extern const char D_00202288[];                                 /* "self->objtype == HHTX_OBJTYPE" */
 extern const char D_002022B8[];                                 /* not a text object */
 
+/* Assert with symbol strings (their first users are still asm). */
+#define HHTX_ASSERT_S(e, es, fn, msg)                                                           \
+    ((e) ? 0 : (D_00215848 = es, D_00215844 = fn, D_0021583C = D_002021D8,                    \
+                D_00215840 = __LINE__, func_00134B58 msg))
+
 /* The text object check every hhText call makes (strings shared with hhTextPutc, still asm). */
 #define HHTX_ASSERT_OBJ(self)                                                                   \
     ((self)->objtype == HHTX_OBJTYPE                                                            \
@@ -320,15 +325,67 @@ void hhTextCls(HHObject *self)
     }
 }
 
-extern void func_00132968(HHObject *self, int a, int b, int c);
+HHObject *func_00132968(struct HHTextFont *font, int cols, int rows, int prio);
 
-/* func_00132968 on the default text object. */
-void func_00132938(int a, int b, int c)
+/* Text object with the default font. */
+HHObject *func_00132938(int cols, int rows, int prio)
 {
-    func_00132968((HHObject *)D_002C06C4, a, b, c);
+    return func_00132968((struct HHTextFont *)D_002C06C4, cols, rows, prio);
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00132968);
+extern void *func_0014A740(int type, int size);                 /* allocate */
+extern void func_00122820(HHObject *obj, void *draw);           /* draw callback set */
+extern void func_001214E0(HHObject *self, HHObject *parent);    /* parent set */
+extern void func_00122A40(HHObject *self, int layer);
+extern void func_001236D8(HHObject *self, const char *name);    /* object name */
+extern HHObject *hhPrimCreate(int prio);
+HHObject *hhObjectCreate(void);
+extern const char D_002021D0[];                                 /* "" */
+extern const char D_00202200[];                                 /* "td != NULL" */
+extern const char D_00202210[];                                 /* "TEXT" */
+
+/* Text object: cols x rows characters (two records each) drawn with `font` at `prio`. */
+HHObject *func_00132968(struct HHTextFont *font, int cols, int rows, int prio)
+{
+    HHObject *self;
+    HHTextWork *td;
+    int n = cols * rows;
+    int max = n * 2;
+
+    self = hhObjectCreate();
+    self->objtype = HHTX_OBJTYPE;
+    self->free_func = (void *)func_00131B70;
+    td = func_0014A740(1, (n * 16 + rows) * 2 + 0x4C);
+    hhObjectDrawPrioSet(self, prio);
+    func_00122820(self, func_00131AF8);
+    self->work = td;
+#line 938
+    HHTX_ASSERT_S(td != 0, D_00202200, D_002021D0, (D_002021D0));
+    td->cols = cols;
+    td->rows = rows;
+    td->fput_max = max;
+    td->cur_y = 0;
+    td->cur_x = 0;
+    td->fput_idx = 0;
+    td->i10 = 0;
+    td->iC = -0x80;
+    td->col.i14 = func_00131408(1);
+    td->font = font;
+    td->prim = hhPrimCreate(prio);
+    td->prim_draw = (void *)td->prim->draw_func;
+    td->size = font->info[7];
+    td->back = 0;
+    td->back_draw = 0;
+    func_001214E0(td->prim, self);
+    func_00122A40(td->prim, 0x80);
+    func_00122820(td->prim, 0);
+    td->owner = self;
+    td->slot = (unsigned short *)((char *)td + n * 32 + 0x4C);
+    func_0012B458(td->prim);
+    func_00122A40(self, 0x700);
+    func_001236D8(self, D_00202210);
+    return self;
+}
 
 void func_00132B30(void) {
 }
