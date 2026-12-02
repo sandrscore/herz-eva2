@@ -58,7 +58,53 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhfont", D_001FF378);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00115E20);
 
+/* Shift-JIS range: codes lo..hi-1 map to glyphs from base * 32 (low byte 0x40..0xFC). */
+typedef struct HHSjisRange {
+    unsigned short lo;
+    unsigned short hi;
+    unsigned short base;
+} HHSjisRange;
+
+extern unsigned short D_001D7DD0[];                             /* half-width kana remap */
+extern HHSjisRange D_001D7DB0[5];
+
+typedef struct HHFontMap {
+    unsigned short code;
+    unsigned short index;
+} HHFontMap;
+
+#ifdef NON_MATCHING /* map loop and range-table loop shapes differ (the original's loops get short-loop nops; 70 vs 64 instructions) */
+/* Glyph index for a character code; unknown codes fall back to 0x81A1. */
+int func_00116068(HHFontSet *font, unsigned short code)
+{
+    unsigned char *info = font->info;
+    HHFontMap *map;
+    HHSjisRange *r;
+    int i, n, d;
+
+    if ((unsigned short)(code - 0xA0) < 0x40)
+        code = D_001D7DD0[code];
+    n = *(unsigned short *)(info + 8);
+    map = (HHFontMap *)(info + 0xA);
+    for (i = 0; i < n; i++) {
+        if (code == map[i].code)
+            return map[i].index;
+    }
+    for (;;) {
+        for (r = D_001D7DB0; r < D_001D7DB0 + 5; r++) {
+            if (code < r->lo)
+                break;
+            if (code < r->hi) {
+                d = code - r->lo;
+                return r->base * 32 + d - (d + 0x40) / 256 * 64;
+            }
+        }
+        code = 0x81A1;
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00116068);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00116180);
 
