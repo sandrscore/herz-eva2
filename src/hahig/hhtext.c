@@ -7,8 +7,8 @@ typedef struct HHFontSet HHFontSet;
 /* Text window work block (HHObject.work of a text object). */
 typedef struct HHTextWork {
     char pad0[8];
-    short char_w;               /* +0x08 cell advance */
-    short char_h;               /* +0x0A line advance */
+    short cur_x;                /* +0x08 cursor */
+    short cur_y;                /* +0x0A */
     char padC[4];
     int i10;                    /* +0x10 */
     union {
@@ -32,6 +32,18 @@ typedef struct HHTextWork {
         char pad8[8];
     } line[1];                  /* +0x40 */
 } HHTextWork;
+
+#define HHTX_OBJTYPE 0x5854
+extern const char D_002021D8[];                                 /* "../hahig/hhtext.c" */
+extern const char D_00202288[];                                 /* "self->objtype == HHTX_OBJTYPE" */
+extern const char D_002022B8[];                                 /* not a text object */
+
+/* The text object check every hhText call makes (strings shared with hhTextPutc, still asm). */
+#define HHTX_ASSERT_OBJ(self)                                                                   \
+    ((self)->objtype == HHTX_OBJTYPE                                                            \
+         ? 0                                                                                    \
+         : (D_00215848 = D_00202288, D_00215844 = __FUNCTION__, D_0021583C = D_002021D8,       \
+            D_00215840 = __LINE__, func_00134B58(D_002022B8)))
 
 typedef struct HHTextFont {
     char pad0[0x20];
@@ -159,11 +171,48 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", jtbl_002022E0);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", hhTextPrintf);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00132288);
+extern unsigned char D_00215281[];                              /* ctype table (+1) */
+
+/* Old-as workaround: without a frag break the first ctype lookup's lui is assembled as lbu. */
+__asm__(".align 3");
+
+/* Parse a decimal integer with an optional '-'; returns the end of the digits. */
+extern unsigned char D_00215280[];                              /* ctype table */
+#define HH_ISDIGIT(c) ((D_00215280 + 1)[(int)(c)] & 4)
+
+char *func_00132288(char *s, int *out)
+{
+    int neg = 0;
+
+    if (*s == '-') {
+        s++;
+        neg = 1;
+    }
+    if (HH_ISDIGIT(*s)) {
+        *out = 0;
+        while (HH_ISDIGIT(*s)) {
+            *out *= 10;
+            *out += *s++ - '0';
+        }
+        if (neg)
+            *out = -*out;
+    }
+    return s;
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00132330);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", hhTextAddCR);
+/* New line. */
+void hhTextAddCR(HHObject *self)
+{
+    HHTextWork *w;
+
+#line 840
+    HHTX_ASSERT_OBJ(self);
+    w = self->work;
+    w->cur_y += w->size;
+    w->cur_x = 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", hhTextCls);
 
@@ -210,13 +259,13 @@ void func_00132B88(HHObject *self, int v)
     ((HHTextWork *)self->work)->col.rgb[3] = (0x100 - v) >> 1;
 }
 
-/* Character and line advance in units of the font cell. */
+/* Cursor position in character cells. */
 void func_00132BA0(HHObject *self, int x, int y)
 {
     HHTextWork *w = self->work;
 
-    w->char_w = w->font->info[6] * x;
-    w->char_h = w->size * y;
+    w->cur_x = w->font->info[6] * x;
+    w->cur_y = w->size * y;
 }
 
 void func_00132BC8(HHObject *self, int v)
