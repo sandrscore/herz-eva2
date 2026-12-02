@@ -289,6 +289,8 @@ int func_00126E28(HHObject *self, int fh, int frames)
     HHMotionData *motion;
     HHMotVec4 *save;
     int n, r;
+    int buf;
+    float *tp;
 
     save = HHMOT_SAVEBUF;
     o = self;
@@ -301,14 +303,16 @@ int func_00126E28(HHObject *self, int fh, int frames)
     } while (o != self);
 
     r = func_001264E8(o, fh);
+    buf = 0x70000000;
     n = 0;
     do {
         if (o->motion != 0) {
             func_00126F88(o);
-            hhVu0CopyVector(o->motion->from_pos, HHMOT_SAVEBUF[n++].v);
-            hhVu0CopyVector(o->motion->from_quat, HHMOT_SAVEBUF[n++].v);
+            hhVu0CopyVector(o->motion->from_pos, ((HHMotVec4 *)buf)[n++].v);
+            hhVu0CopyVector(o->motion->from_quat, ((HHMotVec4 *)buf)[n++].v);
             motion = o->motion;
-            *(HHMotVec4 *)motion->to_pos = *(HHMotVec4 *)o->pos;
+            tp = motion->to_pos;
+            *(HHMotVec4 *)tp = *(HHMotVec4 *)o->pos;
             hhObjectQuatGet(o, motion->to_quat);
             motion = o->motion;
             motion->blend_step = 0x10000 / frames;
@@ -324,7 +328,7 @@ int func_00126E28(HHObject *self, int fh, int frames)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00126E28);
 #endif
 
-int func_00127708(HHObject *self);
+int func_00127708(); /* the blend path calls it with self still in a0 and no argument */
 void func_00127710(HHObject *self);
 int func_00128748(HHObject *self, int index);
 int hhObjectMotionMarkerCurrentIndexGet(HHObject *self);
@@ -333,12 +337,11 @@ extern void func_0011F820(void *p);                         /* note dispatch */
 extern void func_00122960(HHObject *self, int f);
 extern void func_001331C8(float *out, float *q0, float *q1, float t); /* quaternion slerp */
 
-#ifdef NON_MATCHING /* track loop: the original reloads motion->clip at the loop top (ours reuses the condition's load); one extra a0 copy before the blend branch */
 /* Per-frame motion update: run the track handlers and advance the frame (marker loops, end and
  * start wrap or stop), or step the pose blend. */
 void func_00126F88(HHObject *self)
 {
-    HHMotionData *motion = self->motion;
+    HHMotionData *motion;
     unsigned char *base;
     int *frame;
     int b;
@@ -347,22 +350,20 @@ void func_00126F88(HHObject *self)
     int i;
 
     i = 0;
-    if (motion->blend_step == 0) {
-        base = (unsigned char *)motion->clip + 0x10;
-        while (i < motion->clip->track_count) {
-            ((HHMotTrackFunc)motion->tracks[i].i0)(self, base[motion->clip->track_offset[i]],
-                                                    &motion->tracks[i].key);
+    if (self->motion->blend_step == 0) {
+        base = (unsigned char *)self->motion->clip + 0x10;
+        while (i < self->motion->clip->track_count) {
+            ((HHMotTrackFunc)self->motion->tracks[i].i0)(self, base[self->motion->clip->track_offset[i]],
+                                                          &self->motion->tracks[i].key);
             i++;
-            motion = self->motion;
         }
         if (!(func_00127708(self) & 1))
             return;
         if (self->motion->clip->end == 0)
             return;
         prev = hhObjectMotionMarkerIDGet(self, hhObjectMotionMarkerCurrentIndexGet(self));
-        motion = self->motion;
-        frame = &motion->frame.fixed;
-        *frame += motion->step << 4;
+        frame = &self->motion->frame.fixed;
+        *frame += self->motion->step << 4;
         cur = hhObjectMotionMarkerIDGet(self, hhObjectMotionMarkerCurrentIndexGet(self));
         if (!(self->flags & 0x10008) && (cur & 0xFF0F) == 0xFF01 && (prev & 0xFF0F) != (cur & 0xFF0F)) {
             unsigned short id = (cur & 0xF0) | 0xFF00;
@@ -401,7 +402,7 @@ void func_00126F88(HHObject *self)
         return;
     }
 
-    if (!(func_00127708(self) & 1)) {
+    if (!(func_00127708() & 1)) {
         motion = self->motion;
         b = motion->blend;
     } else {
@@ -418,9 +419,6 @@ void func_00126F88(HHObject *self)
         self->motion->blend_step = 0;
     self->flags |= 0x440000;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00126F88);
-#endif
 
 int func_001272F0(HHObject *self)
 {

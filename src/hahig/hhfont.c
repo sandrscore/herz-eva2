@@ -481,7 +481,71 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001173B8);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001174D0);
 
+typedef struct HHVec4P {
+    float v[4];
+} __attribute__((packed)) HHVec4P;
+
+typedef struct HHFloatP {
+    float v;
+} __attribute__((packed)) HHFloatP;
+
+/* Scene light slots follow the camera. */
+typedef struct HHSceneLights {
+    HHObject *camera;
+    HHObject *light[1];
+} HHSceneLights;
+
+extern HHSceneLights *func_00139138(void);
+extern void func_00117DB0(HHObject *self, float f);
+extern int func_00117E70(); /* called with no arguments: a0-a2 still hold the message */
+
+#ifdef NON_MATCHING /* switch case order and stack layout of the packed temporaries differ */
+/* Light object message handler. */
+int func_001176C0(HHObject *self, int msg, void *data)
+{
+    int r = 0;
+
+    switch (msg) {
+    case 0x2D: {
+        HHVec3P dir = *(HHVec3P *)data;
+
+        hhLightDirectionSet(self, (float *)&dir);
+        break;
+    }
+    case 0x23: {
+        HHColKey *k = (HHColKey *)((char *)data - 2);
+        float col[4];
+
+        col[0] = k->r / 255.0f;
+        col[1] = k->g / 255.0f;
+        col[2] = k->b / 255.0f;
+        hhLightColorSet(self, col);
+        break;
+    }
+    case 0x2C: {
+        HHFloatP f = *(HHFloatP *)data;
+
+        func_00117DB0(self, f.v);
+        break;
+    }
+    case 0x35: {
+        HHVec4P col = *(HHVec4P *)data;
+
+        hhLightColorSet(self, col.v);
+        break;
+    }
+    case 0x2F:
+        func_00139138()->light[*(short *)data] = self;
+        break;
+    case 0x10001:
+        r = func_00117E70();
+        break;
+    }
+    return r;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001176C0);
+#endif
 
 typedef void (*HHFontTrackFunc)(HHObject *self, int type, void *key);
 void func_001172E8();
