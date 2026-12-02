@@ -174,3 +174,28 @@ func_0011F820. Other bundled assemblers (2.12-ee, 991111) lay out code different
 - printf float args make gcc call `fptodp`; config/undefined_syms.txt aliases it to 0x1b9d20.
 - Pool layout: pool {nfree, heap, chunk, size, perchunk, ...}; 4 KB chunks {prev, next, nfree, freep,
   data[]}, 0xFE0/size elements threaded as a pointer free list.
+
+### hhobject.c (session 5, 2026-12-01)
+- Converted to a C TU; object struct (0x130) laid out from use: world/local matrices, pos, quat,
+  scale, all-objects list (prev/next 0xB0/0xB4, next doubles as the pool free link), parent/child/
+  sibling, group ring (0xC4), draw chain (0xC8, by drawprio desc), draw/free/note/update callbacks
+  (0xD0/0xD4/0xD8/0xDC), work 0xE4, userparam 0xE8, id 0xEC, motion 0xF0, objtype 0xF4, prios
+  0xF6/0xF7, update chain 0xF8 (updateprio asc), notemask 0xFC, notepend 0xFE, flags 0x104, name 0x110.
+  Pool blocks of 64 (block header at 0x4C00); Work {freecount, block, root} at 0x2bf2e0.
+- **A callee defined earlier in the same TU changes the caller's code** (reorg picks beq vs beql;
+  any C definition, even an empty one, flips it). match.py compiles with -DNON_MATCHING, so it
+  sees every guarded draft as C; the default build sees asm. A caller can therefore MATCH in
+  match.py and still fail the full build: func_00121DD0 matches only once hh_object_free is C.
+  Always run the full build (rm build/eva2.ok first; a stale OK file hides failures).
+- Implicit-int functions (no return type, no return statement) are common in the engine: they block
+  tail calls and change epilogue scheduling (func_00121C08, hhObjectDrawPrioSet).
+- Assert variants: HHOB_ASSERT_E uses #e; shared expression/message strings are emitted by their
+  first C user (then undefined_syms entries for remaining asm users); func_00120E50 and
+  hhObjectParentSet share the literal "hhObjectParentSet" (explicit function-name literal, not
+  __FUNCTION__). cpp drops the space after '(' when stringizing a function-like macro call, so
+  hhObjectIsDestroy must be a function for "!hhObjectIsDestroy( self )".
+- Check a function's own strings (asm .s rodata) before writing asserts: fuzzy matches cannot see
+  string contents ("idx<=64").
+- K&R definitions allow the stray extra argument some callers pass (func_00123030).
+- Old-as bug again after an unaligned HHQuat copy (hhObjectQuatSet): `.align 3` before the next
+  function with a %lo store macro (hhObjectUserParamFuncSet).
