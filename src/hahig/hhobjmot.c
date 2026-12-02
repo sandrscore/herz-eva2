@@ -90,7 +90,104 @@ int func_00126E28(HHObject *self, int fh, int frames)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00126E28);
 #endif
 
+typedef void (*HHMotTrackFunc)(HHObject *self, int type, void *key);
+int func_00127708(HHObject *self);
+void func_00127710(HHObject *self);
+int func_00128748(HHObject *self, int index);
+int hhObjectMotionMarkerCurrentIndexGet(HHObject *self);
+int hhObjectMotionMarkerIndexGet(HHObject *self, unsigned short id);
+extern void func_0011F820(void *p);                         /* note dispatch */
+extern void func_00122960(HHObject *self, int f);
+extern void func_001331C8(float *out, float *q0, float *q1, float t); /* quaternion slerp */
+
+#ifdef NON_MATCHING /* track loop: the original reloads motion->clip at the loop top (ours reuses the condition's load); one extra a0 copy before the blend branch */
+/* Per-frame motion update: run the track handlers and advance the frame (marker loops, end and
+ * start wrap or stop), or step the pose blend. */
+void func_00126F88(HHObject *self)
+{
+    HHMotionData *motion = self->motion;
+    unsigned char *base;
+    int *frame;
+    int b;
+    unsigned short prev, cur;
+    float t;
+    int i;
+
+    i = 0;
+    if (motion->blend_step == 0) {
+        base = (unsigned char *)motion->clip + 0x10;
+        while (i < motion->clip->track_count) {
+            ((HHMotTrackFunc)motion->tracks[i].i0)(self, base[motion->clip->track_offset[i]],
+                                                    &motion->tracks[i].key);
+            i++;
+            motion = self->motion;
+        }
+        if (!(func_00127708(self) & 1))
+            return;
+        if (self->motion->clip->end == 0)
+            return;
+        prev = hhObjectMotionMarkerIDGet(self, hhObjectMotionMarkerCurrentIndexGet(self));
+        motion = self->motion;
+        frame = &motion->frame.fixed;
+        *frame += motion->step << 4;
+        cur = hhObjectMotionMarkerIDGet(self, hhObjectMotionMarkerCurrentIndexGet(self));
+        if (!(self->flags & 0x10008) && (cur & 0xFF0F) == 0xFF01 && (prev & 0xFF0F) != (cur & 0xFF0F)) {
+            unsigned short id = (cur & 0xF0) | 0xFF00;
+
+            cur = prev;
+            func_00128748(self, hhObjectMotionMarkerIndexGet(self, id));
+            self->notepend |= 4;
+            func_0011F820(self);
+        } else if (*frame >= self->motion->clip->end << 16) {
+            self->notepend |= 1;
+            func_0011F820(self);
+            if (!(self->flags & 0x10008)) {
+                self->motion->frame.part.whole = 0;
+            } else {
+                *frame = self->motion->clip->end << 16;
+                func_00127710(self);
+            }
+        } else if (*frame < 0) {
+            self->notepend |= 1;
+            func_0011F820(self);
+            if (!(self->flags & 0x10008)) {
+                *frame += self->motion->clip->end << 16;
+                func_00122960(self, 0x10000);
+            } else {
+                *frame = 0;
+                func_00127710(self);
+            }
+        }
+        if (cur != prev) {
+            self->notepend |= 4;
+            func_0011F820(self);
+            do {
+                func_00122960(self, 0x10000);
+            } while (0);
+        }
+        return;
+    }
+
+    if (!(func_00127708(self) & 1)) {
+        motion = self->motion;
+        b = motion->blend;
+    } else {
+        motion = self->motion;
+        b = motion->blend + motion->blend_step;
+    }
+    t = b * (1.0f / 65536.0f);
+    motion->blend = b;
+    self->pos[0] = t * (motion->to_pos[0] - motion->from_pos[0]) + motion->from_pos[0];
+    self->pos[1] = t * (motion->to_pos[1] - motion->from_pos[1]) + motion->from_pos[1];
+    self->pos[2] = t * (motion->to_pos[2] - motion->from_pos[2]) + motion->from_pos[2];
+    func_001331C8(self->quat, motion->from_quat, motion->to_quat, t);
+    if (b > 0xFFFF)
+        self->motion->blend_step = 0;
+    self->flags |= 0x440000;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00126F88);
+#endif
 
 int func_001272F0(HHObject *self)
 {
@@ -709,7 +806,6 @@ int func_00128A98(HHObject *self, unsigned short id, int arg)
     return func_00128B08(self, index, arg);
 }
 
-typedef void (*HHMotTrackFunc)(HHObject *self, int type, void *key);
 
 #ifdef NON_MATCHING /* the original recomputes each scratchpad address from n (no strength reduction), as in hhobject.c func_0011F858 */
 /* Jump the group to a marker and blend from the current pose over `frames` frames. */
