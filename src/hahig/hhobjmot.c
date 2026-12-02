@@ -1030,7 +1030,6 @@ int func_00128A98(HHObject *self, unsigned short id, int arg)
 }
 
 
-#ifdef NON_MATCHING /* the original recomputes each scratchpad address from n (no strength reduction), as in hhobject.c func_0011F858 */
 /* Jump the group to a marker and blend from the current pose over `frames` frames. */
 int func_00128B08(HHObject *self, int index, int frames)
 {
@@ -1046,7 +1045,8 @@ int func_00128B08(HHObject *self, int index, int frames)
     o = self;
     do {
         ((HHMotVec4 *)buf)[n++] = *(HHMotVec4 *)o->pos;
-        hhObjectQuatGet(o, ((HHMotVec4 *)buf)[n++].v);
+        tp = ((HHMotVec4 *)buf)[n++].v;
+        hhObjectQuatGet(o, tp);
         o = o->group;
     } while (o != self);
 
@@ -1080,11 +1080,7 @@ int func_00128B08(HHObject *self, int index, int frames)
     } while (o != self);
     return 1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00128B08);
-#endif
 
-#ifdef NON_MATCHING /* as func_00128B08: scratchpad indexing is strength-reduced here */
 /* Set the group's motion frame and blend from the current pose over `frames` frames. */
 void func_00128CD8(HHObject *self, int frame, int frames)
 {
@@ -1100,23 +1096,21 @@ void func_00128CD8(HHObject *self, int frame, int frames)
     o = self;
     do {
         ((HHMotVec4 *)buf)[n++] = *(HHMotVec4 *)o->pos;
-        hhObjectQuatGet(o, ((HHMotVec4 *)buf)[n++].v);
+        tp = ((HHMotVec4 *)buf)[n++].v;
+        hhObjectQuatGet(o, tp);
         o = o->group;
     } while (o != self);
 
     func_00127320(o, frame);
-    motion = o->motion;
-    if (motion == 0)
-        goto blend;
-    i = 0;
-    base = (unsigned char *)motion->clip + 0x10;
-    while (i < self->motion->clip->track_count) {
-        ((HHMotTrackFunc)self->motion->tracks[i].i0)(self, base[self->motion->clip->track_offset[i]],
-                                                      &self->motion->tracks[i].key);
-        i++;
+    if (self->motion != 0) {
+        i = 0;
+        base = (unsigned char *)self->motion->clip + 0x10;
+        while (i < self->motion->clip->track_count) {
+            ((HHMotTrackFunc)self->motion->tracks[i].i0)(self, base[self->motion->clip->track_offset[i]],
+                                                          &self->motion->tracks[i].key);
+            i++;
+        }
     }
-
-blend:
     n = 0;
     o = self;
     do {
@@ -1137,9 +1131,6 @@ blend:
         o = o->group;
     } while (o != self);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00128CD8);
-#endif
 
 int func_00128EA8(void)
 {
