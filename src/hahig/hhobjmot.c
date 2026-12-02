@@ -1491,16 +1491,13 @@ void func_00129598(HHObject *self);
 void func_00129738(HHObject *self);
 void func_001298D0(HHObject *self);
 
-#ifdef NON_MATCHING /* the first ancestor walk is scheduled differently (the original tests parent before loading flags) */
 /* Choose the matrix callback (+0xE0) from the flags of the first ancestor that does not
  * inherit its layer (0x80). */
 void func_00129A68(HHObject *self)
 {
     HHObject *p;
     HHObject *o = self;
-    int flags = self->flags;
     int f;
-    void (*cb)(HHObject *);
 
     while (o->parent != 0 && (o->flags & 0x80))
         o = o->parent;
@@ -1511,29 +1508,25 @@ void func_00129A68(HHObject *self)
 
     if (f & 0x40) {
         if (f & 0x100)
-            cb = func_001298D0;
+            self->iE0 = (int)func_001298D0;
         else
-            cb = func_00129738;
+            self->iE0 = (int)func_00129738;
     } else if (f & 0x100) {
         if (p != 0 && !(p->flags & 0x100))
-            cb = func_00129248;
+            self->iE0 = (int)func_00129248;
         else if (f & 0x400)
-            cb = func_00129160;
+            self->iE0 = (int)func_00129160;
         else if (f & 0x200)
-            cb = func_00129078;
+            self->iE0 = (int)func_00129078;
         else
-            cb = func_00128FB0;
+            self->iE0 = (int)func_00128FB0;
     } else if (self->i108 != 0) {
-        cb = func_00129380;
+        self->iE0 = (int)func_00129380;
     } else {
-        cb = func_00129598;
+        self->iE0 = (int)func_00129598;
     }
-    self->iE0 = (int)cb;
-    self->flags = flags | 0x440000;
+    self->flags |= 0x440000;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129A68);
-#endif
 
 /* Walk the hierarchy with a scratchpad stack of {object, dirty}: a dirty parent or an object
  * flagged 0x40000 recomputes its matrix through the callback at +0xE0. */
