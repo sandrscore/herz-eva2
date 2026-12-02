@@ -517,13 +517,13 @@ void func_00120FF8(int type, void *a, void *b)
     D_00215830++;
 }
 
-#ifdef NON_MATCHING /* 4 insns: Work base and freecount registers swapped at entry */
 HHObject *hhObjectCreate(void)
 {
-    HHObjBlock *blk = D_002BF2E0.block;
+    HHObjBlock *blk;
     HHObject *obj;
 
     if (D_002BF2E0.freecount == 0) {
+        blk = D_002BF2E0.block;
         while (blk->next != NULL)
             blk = blk->next;
         blk->next = func_00120DD0();
@@ -531,6 +531,7 @@ HHObject *hhObjectCreate(void)
         D_002BF2E0.freecount += ALLOCCOUNT;
         blk = blk->next;
     } else {
+        blk = D_002BF2E0.block;
         while (blk != NULL && blk->freecount == 0)
             blk = blk->next;
     }
@@ -566,9 +567,6 @@ HHObject *hhObjectCreate(void)
     obj->prev = D_002BF2E0.root;
     return obj;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectCreate);
-#endif
 
 void hhObjectDestroy(HHObject *self)
 {
@@ -1231,20 +1229,20 @@ void hhObjectUserParamFuncSet(void *func, int a, int b)
     HHOB_ASSERT_E(FALSE, (""));
 }
 
-#ifdef NON_MATCHING /* store order vs address hoisting order */
 void func_00122F50(void)
 {
     int i;
 
     for (i = 0; i < 16; i++) {
-        D_002BFB30[i] = -1;
-        D_002BFAF0[i] = 0;
-        D_002BFB70[i] = -1;
+        int *lower = &D_002BFB30[i];
+        int *upper = &D_002BFB70[i];
+        int *callback = &D_002BFAF0[i];
+
+        *lower = -1;
+        *callback = 0;
+        *upper = -1;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00122F50);
-#endif
 
 #ifdef NON_MATCHING /* ring walk loop shape */
 /* Move `obj` out of its group into self's group, under self's parent. */
