@@ -1038,12 +1038,15 @@ int func_00128B08(HHObject *self, int index, int frames)
     HHMotionData *motion;
     unsigned char *base;
     int n, i;
+    int buf;
+    float *tp;
 
+    buf = 0x70000000;
     n = 0;
     o = self;
     do {
-        HHMOT_SAVEBUF[n++] = *(HHMotVec4 *)o->pos;
-        hhObjectQuatGet(o, HHMOT_SAVEBUF[n++].v);
+        ((HHMotVec4 *)buf)[n++] = *(HHMotVec4 *)o->pos;
+        hhObjectQuatGet(o, ((HHMotVec4 *)buf)[n++].v);
         o = o->group;
     } while (o != self);
 
@@ -1062,10 +1065,11 @@ int func_00128B08(HHObject *self, int index, int frames)
     do {
         if (o->motion != 0) {
             func_00126F88(o);
-            hhVu0CopyVector(o->motion->from_pos, HHMOT_SAVEBUF[n++].v);
-            hhVu0CopyVector(o->motion->from_quat, HHMOT_SAVEBUF[n++].v);
+            hhVu0CopyVector(o->motion->from_pos, ((HHMotVec4 *)buf)[n++].v);
+            hhVu0CopyVector(o->motion->from_quat, ((HHMotVec4 *)buf)[n++].v);
             motion = o->motion;
-            *(HHMotVec4 *)motion->to_pos = *(HHMotVec4 *)o->pos;
+            tp = motion->to_pos;
+            *(HHMotVec4 *)tp = *(HHMotVec4 *)o->pos;
             hhObjectQuatGet(o, motion->to_quat);
             o->motion->blend_step = 0x10000 / frames;
             o->motion->blend = -(o->motion->blend_step * (frames - 1));
@@ -1088,12 +1092,15 @@ void func_00128CD8(HHObject *self, int frame, int frames)
     HHMotionData *motion;
     unsigned char *base;
     int n, i;
+    int buf;
+    float *tp;
 
+    buf = 0x70000000;
     n = 0;
     o = self;
     do {
-        HHMOT_SAVEBUF[n++] = *(HHMotVec4 *)o->pos;
-        hhObjectQuatGet(o, HHMOT_SAVEBUF[n++].v);
+        ((HHMotVec4 *)buf)[n++] = *(HHMotVec4 *)o->pos;
+        hhObjectQuatGet(o, ((HHMotVec4 *)buf)[n++].v);
         o = o->group;
     } while (o != self);
 
@@ -1116,10 +1123,11 @@ blend:
         if (o->motion != 0) {
             o->motion->blend = 0;
             func_00126F88(o);
-            hhVu0CopyVector(o->motion->from_pos, HHMOT_SAVEBUF[n++].v);
-            hhVu0CopyVector(o->motion->from_quat, HHMOT_SAVEBUF[n++].v);
+            hhVu0CopyVector(o->motion->from_pos, ((HHMotVec4 *)buf)[n++].v);
+            hhVu0CopyVector(o->motion->from_quat, ((HHMotVec4 *)buf)[n++].v);
             motion = o->motion;
-            *(HHMotVec4 *)motion->to_pos = *(HHMotVec4 *)o->pos;
+            tp = motion->to_pos;
+            *(HHMotVec4 *)tp = *(HHMotVec4 *)o->pos;
             hhObjectQuatGet(o, motion->to_quat);
             o->motion->blend_step = 0x10000 / frames;
             o->motion->blend = -(o->motion->blend_step * (frames - 1));
