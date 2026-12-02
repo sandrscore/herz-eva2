@@ -281,7 +281,6 @@ typedef struct HHMotVec4 {
 void func_00126F88(HHObject *self);
 extern void hhObjectQuatGet(HHObject *self, float *quat);
 
-#ifdef NON_MATCHING /* the blend loop hoists 0x70000000 into a register; the original folds it per use (lui at; addu), as func_00128B08 */
 /* Load a motion file and blend into it from the current pose over `frames` frames. */
 int func_00126E28(HHObject *self, int fh, int frames)
 {
@@ -295,15 +294,16 @@ int func_00126E28(HHObject *self, int fh, int frames)
     save = HHMOT_SAVEBUF;
     o = self;
     do {
-        save++;
-        save[-1] = *(HHMotVec4 *)o->pos;
-        hhObjectQuatGet(o, save->v);
-        save++;
+        do {    /* a block that only changes scheduling (permuter) */
+            save++;
+            save[-1] = *(HHMotVec4 *)o->pos;
+            hhObjectQuatGet(o, (save++)->v);
+        } while (0);
         o = o->group;
     } while (o != self);
 
     r = func_001264E8(o, fh);
-    buf = 0x70000000;
+    buf = 0x70000000;   /* the scratchpad as an int: per-use address folding, as the original */
     n = 0;
     do {
         if (o->motion != 0) {
@@ -314,9 +314,8 @@ int func_00126E28(HHObject *self, int fh, int frames)
             tp = motion->to_pos;
             *(HHMotVec4 *)tp = *(HHMotVec4 *)o->pos;
             hhObjectQuatGet(o, motion->to_quat);
-            motion = o->motion;
-            motion->blend_step = 0x10000 / frames;
-            motion->blend = -(motion->blend_step * (frames - 1));
+            o->motion->blend_step = 0x10000 / frames;
+            o->motion->blend = -(o->motion->blend_step * (frames - 1));
         } else {
             n += 2;
         }
@@ -324,9 +323,6 @@ int func_00126E28(HHObject *self, int fh, int frames)
     } while (o != self);
     return r;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00126E28);
-#endif
 
 int func_00127708(); /* the blend path calls it with self still in a0 and no argument */
 void func_00127710(HHObject *self);
@@ -1071,9 +1067,8 @@ int func_00128B08(HHObject *self, int index, int frames)
             motion = o->motion;
             *(HHMotVec4 *)motion->to_pos = *(HHMotVec4 *)o->pos;
             hhObjectQuatGet(o, motion->to_quat);
-            motion = o->motion;
-            motion->blend_step = 0x10000 / frames;
-            motion->blend = -(motion->blend_step * (frames - 1));
+            o->motion->blend_step = 0x10000 / frames;
+            o->motion->blend = -(o->motion->blend_step * (frames - 1));
         } else {
             n += 2;
         }
@@ -1126,9 +1121,8 @@ blend:
             motion = o->motion;
             *(HHMotVec4 *)motion->to_pos = *(HHMotVec4 *)o->pos;
             hhObjectQuatGet(o, motion->to_quat);
-            motion = o->motion;
-            motion->blend_step = 0x10000 / frames;
-            motion->blend = -(motion->blend_step * (frames - 1));
+            o->motion->blend_step = 0x10000 / frames;
+            o->motion->blend = -(o->motion->blend_step * (frames - 1));
         } else {
             n += 2;
         }
