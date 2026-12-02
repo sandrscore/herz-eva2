@@ -46,9 +46,9 @@ extern HHObject *D_002BF2E8;                                   /* root object */
 extern void (*D_002BFBB0)(int);
 extern int D_002BFBB4;
 extern char *func_001BED68(char *d, const char *s, int n);     /* strncpy */
-extern void func_00133318(float *dst, float *src);             /* quaternion copy */
+extern void func_00133318(float *angles, float *quat);        /* quaternion to Euler angles */
 /* The original never tail-calls func_00133318 (cause unknown; also hhmodel's mesh load). */
-static inline void hhQuatCopy(float *dst, float *src) { func_00133318(dst, src); }
+static inline void hhQuatToEuler(float *angles, float *quat) { func_00133318(angles, quat); }
 extern void func_00198B88(sceVu0FMATRIX m0, sceVu0FMATRIX m1); /* sceVu0CopyMatrix */
 extern void func_00129A68(HHObject *obj);                       /* draw layer refresh */
 extern void func_00128F98(void);
@@ -57,7 +57,6 @@ void func_00121C38(void);
 /* Depth sort buffer in the scratchpad. */
 typedef struct HHSortEnt { HHObject *obj; float z; } HHSortEnt;
 #define HHOB_SORTBUF ((HHSortEnt *)0x70000000)
-#define HHMO_OBJTYPE 0x4F4D /* 'MO' model */
 #define HHOB_OBJTYPE_DL 0x4C44 /* 'DL' */
 #define HHOB_OBJTYPE_PA 0x4150 /* 'PA' */
 extern const float D_00200608;                                 /* bit pattern 0x7FFFFFFF: always in front */
@@ -161,7 +160,8 @@ typedef struct HHMotionData {
     char pad[0x84];
     short step;                 /* +0x84 frame advance in units of 1/4096 */
     short i86;
-    int frame;                  /* +0x88 (16.16) */
+    unsigned short frame_fraction; /* +0x88 */
+    short frame;                /* +0x8A whole part of the 16.16 frame */
     int *refcount;              /* +0x8C */
     HHMotionClip *clip;         /* +0x90 */
     HHMotionTrack tracks[1];    /* +0x94 */
@@ -198,7 +198,7 @@ HHObject *func_001234C8(HHObject *self);
 HHObject *func_00122A38(HHObject *self);
 void hh_object_draw_chain_add(HHObject *self, int prio);
 void hh_object_draw_chain_del(HHObject *self);
-int func_00121888(HHObject *self, float *quat);
+int func_00121888(HHObject *self, float *angles);
 float (*func_00121C00(HHObject *self))[4];
 HHObject *func_001214A8(HHObject *self, int id);
 void func_00121DD0(void);
@@ -675,9 +675,9 @@ void hhObjectQuatSet(HHObject *self, HHQuat *quat)
 }
 
 #ifdef NON_MATCHING /* the original never tail-calls func_00133318; cause unknown (also hhmodel's mesh load) */
-int func_00121888(HHObject *self, float *quat)
+int func_00121888(HHObject *self, float *angles)
 {
-    hhQuatCopy(quat, self->quat);
+    hhQuatToEuler(angles, self->quat);
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00121888);
@@ -716,13 +716,13 @@ void func_00121AA8(HHObject *self, float *pos)
     func_001988C8(pos, func_00121C00(self), o);
 }
 
-/* Rotation of the local matrix as a quaternion. */
-void func_00121B08(HHObject *self, float *quat)
+/* Euler angles of the local rotation. */
+void func_00121B08(HHObject *self, float *angles)
 {
     float q[4];
 
     func_001333D8(q, self->local);
-    hhQuatCopy(quat, q);
+    hhQuatToEuler(angles, q);
 }
 
 void hhObjectEulerSet(HHObject *self, int x, int y, int z)
@@ -1321,7 +1321,7 @@ void func_00123110(HHObject *self, float *euler, HHObject *src)
     up[3] = 0.0f;
     func_00133690(look, NULL, dir, up);
     func_001333D8(quat, look);
-    hhQuatCopy(angles, quat);
+    hhQuatToEuler(angles, quat);
     euler[3] = 0.0f;
     euler[0] = angles[1];
     euler[1] = angles[0];
@@ -1567,25 +1567,28 @@ int hhObjectNoteCurrentCountGet(HHObject *self)
 #line 3104
     HHOB_ASSERT_SELF();
     motion = self->motion;
-    if (motion != NULL) {
+    if (motion == NULL)
+        return 0;
+
+    base = (unsigned char *)motion->clip + 0x10;
+    i = 0;
+    while (i < motion->clip->track_count) {
         clip = motion->clip;
-        base = (unsigned char *)clip + 0x10;
-        for (i = 0; i < clip->track_count; i++) {
-            clip = motion->clip;
-            if (base[clip->track_offset[i]] == HHOB_MOTION_NOTE) {
-                key = motion->tracks[i].key;
-                frame = key[0] << 16;
-                current = func_001272F0(self);
-                if (current - self->motion->step * 16 >= frame)
-                    return 0;
-                key = self->motion->tracks[i].key;
-                frame = key[0] << 16;
-                if (func_001272F0(self) < frame)
-                    return 0;
-                key = self->motion->tracks[i].key;
-                return key[key[1]];
-            }
+        if (base[clip->track_offset[i]] == HHOB_MOTION_NOTE) {
+            key = motion->tracks[i].key;
+            frame = key[0];
+            current = func_001272F0(self);
+            motion = self->motion;
+            if (current - motion->step * 16 >= frame * 65536)
+                return 0;
+            key = motion->tracks[i].key;
+            frame = key[0];
+            if (func_001272F0(self) < frame * 65536)
+                return 0;
+            key = self->motion->tracks[i].key;
+            return key[key[1]];
         }
+        i++;
     }
     return 0;
 }
@@ -1593,7 +1596,6 @@ int hhObjectNoteCurrentCountGet(HHObject *self)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectNoteCurrentCountGet);
 #endif
 
-#ifdef NON_MATCHING /* the original keeps the track index and lays out the successful lookup before the loop */
 void *hhObjectNoteCurrentDataGet(HHObject *self, int index)
 {
     HHMotionData *motion;
@@ -1605,37 +1607,33 @@ void *hhObjectNoteCurrentDataGet(HHObject *self, int index)
 #line 3144
     HHOB_ASSERT_SELF();
     motion = self->motion;
-    if (motion != NULL) {
-        clip = motion->clip;
-        base = (unsigned char *)clip + 0x10;
-        for (i = 0; i < clip->track_count; i++)
-            if (base[clip->track_offset[i]] == HHOB_MOTION_NOTE)
-                goto found;
+    if (motion == NULL)
+        return NULL;
+
+    clip = motion->clip;
+    base = (unsigned char *)clip + 0x10;
+    i = 0;
+    while (i < clip->track_count) {
+        if (base[clip->track_offset[i]] == HHOB_MOTION_NOTE) {
+            key = motion->tracks[i].key;
+            offset = key[1];
+            return &key[key[offset + index + 1] + offset];
+        }
+        i++;
     }
     return NULL;
-
-found:
-    key = motion->tracks[i].key;
-    offset = key[1];
-    return &key[offset + key[offset + index + 1]];
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectNoteCurrentDataGet);
-#endif
 
-#ifdef NON_MATCHING /* prologue save order / first load */
 /* Debug: list all objects. */
 void func_00123E10(void)
 {
-    HHObject *o;
+    HHObject *o = D_002BF2E8;
     int i = 0;
 
-    for (o = D_002BF2E8->next; o->next != NULL; o = o->next)
+    o = o->next;
+    for (; o->next != NULL; o = o->next)
         func_001433A8("%4d %8x %2x %s\n", i++, o->id, o->objtype, o->name);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00123E10);
-#endif
 
 void func_00123E88(void) {
 }
@@ -1708,13 +1706,99 @@ void hhObjectDrawChainRefresh(HHObject *self)
 void func_00124120(void) {
 }
 
+#ifdef NON_MATCHING
+/* Move the cached cursor to the active key, stopping at the next end marker. */
+static inline short *hh_object_motion_seek(HHMotionData *motion, short **cursor, int stride)
+{
+    short *key = *cursor;
+    int frame = motion->frame;
+    int next;
+
+    if (frame < key[0]) {
+        do {
+            key -= stride;
+        } while (frame < key[0]);
+        *cursor = key;
+    }
+    next = key[stride];
+    frame = motion->frame;
+    if (frame >= next) {
+        HHMotionClip *clip = motion->clip;
+        if (next != clip->end) {
+            do {
+                next = key[stride * 2];
+                key += stride;
+                *cursor = key;
+            } while (frame >= next && next != clip->end);
+        }
+    }
+    return key;
+}
+#endif
+
+extern int func_00127708(HHObject *self);                      /* motion flags */
+void *hhObjectNoteCurrentDataGet(HHObject *self, int index);
+
+#ifdef NON_MATCHING /* key-seek loop and frame-check delay slots differ */
+void func_00124128(HHObject *self, int track, short **cursor)
+{
+    short *key;
+    int current, frame, count, i;
+
+    hh_object_motion_seek(self->motion, cursor, 2);
+    if (!(func_00127708(self) & 1))
+        return;
+
+    frame = (*cursor)[0] * 65536;
+    current = func_001272F0(self);
+    if (current - self->motion->step * 16 >= frame)
+        return;
+    frame = (*cursor)[0] * 65536;
+    if (func_001272F0(self) < frame)
+        return;
+
+    key = *cursor;
+    count = key[key[1]];
+    for (i = 0; i < count; i++)
+        func_00122C40(self, 8, (int)hhObjectNoteCurrentDataGet(self, i));
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00124128);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00124298);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00124458);
+typedef struct HHMotionKeyData12 {
+    short words[6];
+} HHMotionKeyData12;
 
+typedef struct HHMotionKeyData4 {
+    short words[2];
+} HHMotionKeyData4;
+
+#ifdef NON_MATCHING /* key-seek loop and unaligned-copy scheduling differ */
+void func_00124458(HHObject *self, int track, short **cursor)
+{
+    HHMotionData *motion = self->motion;
+    short *key = hh_object_motion_seek(motion, cursor, 7);
+
+    *(HHMotionKeyData12 *)motion->clip = *(HHMotionKeyData12 *)(key + 1);
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00124458);
+#endif
+
+#ifdef NON_MATCHING /* key-seek loop and unaligned-copy scheduling differ */
+void func_00124518(HHObject *self, int track, short **cursor)
+{
+    HHMotionData *motion = self->motion;
+    short *key = hh_object_motion_seek(motion, cursor, 3);
+
+    *(HHMotionKeyData4 *)(motion->clip->initial_values + 0xC) = *(HHMotionKeyData4 *)(key + 1);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00124518);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001245C8);
 
@@ -1735,7 +1819,17 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001254D8);
 void func_00125690(void) {
 }
 
+#ifdef NON_MATCHING /* key-seek loop and register allocation differ */
+void func_00125698(HHObject *self, int track, short **cursor)
+{
+    short *key = hh_object_motion_seek(self->motion, cursor, 2);
+
+    if (self->drawprio != key[1])
+        hhObjectDrawPrioSet(self, key[1]);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00125698);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00125760);
 
@@ -1747,6 +1841,30 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00125F08);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00126110);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00126350);
+#ifdef NON_MATCHING /* same size with different key-seek register allocation and delay slots */
+void func_00126350(HHObject *self, int track, short **cursor)
+{
+    short *key = hh_object_motion_seek(self->motion, cursor, 2);
 
+    func_00123280(self, key[1] != 0);
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00126350);
+#endif
+
+#ifdef NON_MATCHING /* same size with different key-seek and node lookup scheduling */
+void func_00126400(HHObject *self, int track, short **cursor)
+{
+    short *key = hh_object_motion_seek(self->motion, cursor, 3);
+    int nodeid = key[1] | (key[2] * 65536);
+    HHObject *node;
+
+    if (self->ringCC->id != nodeid) {
+        node = func_001214A8(self, nodeid);
+        if (node != NULL)
+            self->ringCC = node;
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00126400);
+#endif
