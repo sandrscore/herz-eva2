@@ -156,15 +156,21 @@ func_0011F820. Other bundled assemblers (2.12-ee, 991111) lay out code different
 
 ### Engine files, session 4 (2026-12-01)
 - hhscene.c: complete, all 17 functions match (one permuter-found form in the scene init, commented).
-- hhlight.c: converted from asm (c_files.txt + tools/split.py + configure.py --split); 18 of 19 match.
-  The TU also holds memory-pool debug code after the lights (strings "Memory Pool", usage tables);
-  func_001180E0 (heap/pool debug screen, 413 insns) still asm. Light quat cleared through int stores
-  (keeps them after the HHQword copy).
-- hhmem.c: converted; 23 functions match, hhMemPoolAlloc NON_MATCHING. Names from asserts: adi, minad,
-  fmb->hed == HHMM_BLOCK_HEADER ('HM'), mb, blk, obj, pool; structs sHMEMUSEBLK (64-byte header) and
-  sHMEMFREEBLK. hh_mem_alloc (first user of "../hahig/hhmem.c") and the heap core (0x118d90, 0x119080,
-  hhMemFree, hhMemFreePtr, hhMemReduce, hhMemPoolFree, 0x119e48 stats) still asm. hhMemPoolFree's .s
-  carries hhMemInit's compile-time assert strings (sizeof checks); they must be emitted by C when it
-  converts (likely from func_00119D08 = hhMemInit).
+- hhlight.c: complete, all 19 match. The TU also holds memory debug code after the lights: summary
+  printer, free-list insert, and the "HahiG Heap"/"HahiG MemPool" debug pages (func_001180E0).
+- hhmem.c: 29 of 33 match. Names from asserts: adi, minad, fmb->hed == HHMM_BLOCK_HEADER ('HM'), mb,
+  blk, obj, pool; structs sHMEMUSEBLK (64-byte header) and sHMEMFREEBLK (64 bytes). NON_MATCHING:
+  hh_mem_alloc (low-end cut reads the block through a copy of minad: `daddu a0,s5` that nothing tried
+  reproduces, incl. permuter), 0x118d90 compaction step (one register for prev->size), 0x119080 heap
+  create (store schedule; keeps %hi(D_002A8FE0) in s0 across the call), hhMemReduce (*adi in a1 not v0),
+  hhMemPoolAlloc. While hh_mem_alloc is asm, HHMM_ASSERT references the file string by symbol.
+- Header: hed, comment[0x22], next (used list, address order), heap, size (incl. header), adi (owner
+  pointer, updated on compaction), user (move callback: 1 free, 2 before move, 3 after), high.
+  Heap: size, used sentinel, free head/tail sentinels, free bytes, bound (lowest high-end block).
+- Constant-condition asserts (hhMemInit's sizeof checks) need a statement-form `if (!(e)) {...}`:
+  the `?:` form folds at parse time and drops the strings (and __FUNCTION__) entirely.
+- `*(int *)p = 0` / `*(int *)adi = (int)NULL` stores (the source treats adi as int*, see the
+  "(*adi != (int)NULL)" assert) fix store scheduling in hhMemFree/hhMemFreePtr.
+- printf float args make gcc call `fptodp`; config/undefined_syms.txt aliases it to 0x1b9d20.
 - Pool layout: pool {nfree, heap, chunk, size, perchunk, ...}; 4 KB chunks {prev, next, nfree, freep,
   data[]}, 0xFE0/size elements threaded as a pointer free list.
