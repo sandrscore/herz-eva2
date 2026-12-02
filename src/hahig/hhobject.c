@@ -28,7 +28,7 @@ typedef struct HHObject {
     void *work;                 /* +0x0E4 */
     void *userparam;            /* +0x0E8 */
     int id;                     /* +0x0EC */
-    void *motion;               /* +0x0F0 */
+    struct HHMotionData *motion; /* +0x0F0 */
     unsigned short objtype;     /* +0x0F4 */
     unsigned char drawprio;     /* +0x0F6 */
     unsigned char updateprio;   /* +0x0F7 */
@@ -43,7 +43,8 @@ typedef struct HHObject {
 
 extern int D_001D8138;
 extern HHObject *D_002BF2E8;                                   /* root object */
-extern int D_002BFBB0, D_002BFBB4;
+extern void (*D_002BFBB0)(int);
+extern int D_002BFBB4;
 extern char *func_001BED68(char *d, const char *s, int n);     /* strncpy */
 extern void func_00133318(float *dst, float *src);             /* quaternion copy */
 /* The original never tail-calls func_00133318 (cause unknown; also hhmodel's mesh load). */
@@ -60,6 +61,7 @@ typedef struct HHSortEnt { HHObject *obj; float z; } HHSortEnt;
 #define HHOB_OBJTYPE_DL 0x4C44 /* 'DL' */
 #define HHOB_OBJTYPE_PA 0x4150 /* 'PA' */
 extern const float D_00200608;                                 /* bit pattern 0x7FFFFFFF: always in front */
+void func_0011F858(int prio);
 extern float func_0011A390(HHObject *obj);                     /* model sort depth */
 extern float func_00134AF0(HHObject *obj);                     /* 'DL' sort depth */
 
@@ -104,8 +106,7 @@ extern float func_001B51E8(float x);                           /* sinf */
 extern float func_001B5010(float x);                           /* cosf */
 extern int func_001433A8(const char *fmt, ...);                /* printf */
 extern void func_001214E0(HHObject *self, HHObject *parent);   /* parent set */
-extern void func_00123110(HHObject *self, float *euler);
-extern void func_00123030();
+void func_00123110(HHObject *self, float *euler, HHObject *src);
 extern void hh_object_matrix_calc(HHObject *self);
 void hh_object_update_chain_add(HHObject *self, int prio);
 void hh_object_update_chain_del(HHObject *self);
@@ -137,14 +138,38 @@ typedef struct HHObjWork {
     int freecount;              /* +0 free objects over all blocks */
     HHObjBlock *block;          /* +4 block list */
     HHObject *root;             /* +8 (D_002BF2E8) */
+    HHObject *tail;             /* +12 list sentinel */
 } HHObjWork;
 #define ALLOCCOUNT 64
 extern HHObjWork D_002BF2E0;
 #define HHOB_INVALIDOBJTYPE 0xFFFF
-typedef struct HHMotionData { char pad[0x8C]; int *refcount; } HHMotionData;
+typedef struct HHMotionClip {
+    char initial_values[0x14];
+    unsigned short end;         /* +0x14 end-frame sentinel */
+    unsigned short i16;
+    unsigned char track_count;  /* +0x18 */
+    unsigned char i19;
+    unsigned short track_offset[1]; /* offsets relative to +0x10 */
+} HHMotionClip;
+
+typedef struct HHMotionTrack {
+    int i0;
+    void *key;
+} HHMotionTrack;
+
+typedef struct HHMotionData {
+    char pad[0x84];
+    short step;                 /* +0x84 frame advance in units of 1/4096 */
+    short i86;
+    int frame;                  /* +0x88 (16.16) */
+    int *refcount;              /* +0x8C */
+    HHMotionClip *clip;         /* +0x90 */
+    HHMotionTrack tracks[1];    /* +0x94 */
+} HHMotionData;
 extern void hhMemFree(void *p);
 extern void func_00198BF0(sceVu0FMATRIX m);                    /* sceVu0UnitMatrix */
 HHObjBlock *func_00120DD0(void);
+HHObject *hhObjectCreate(void);
 void hhObjectGroupMasterSet(HHObject *self, HHObject *master);
 /* Assert with an explicit function-name literal: func_00120E50 and hhObjectParentSet share
  * "hhObjectParentSet", so neither uses __FUNCTION__ (a separate, unshared variable). */
@@ -166,6 +191,7 @@ extern int D_002BFCC0;                                         /* objects with p
 extern HHObject *D_002BFBC0[64];
 extern int D_002BFED0;                                         /* objects to free next frame */
 extern HHObject *D_002BFDD0[64];
+extern int func_001272F0(HHObject *self);                      /* current motion frame (16.16) */
 void hh_object_free(HHObject *self);
 HHObject *hh_object_get_by_handle(int fh);
 HHObject *func_001234C8(HHObject *self);
@@ -176,6 +202,13 @@ int func_00121888(HHObject *self, float *quat);
 float (*func_00121C00(HHObject *self))[4];
 HHObject *func_001214A8(HHObject *self, int id);
 void func_00121DD0(void);
+void func_00122A10(void);
+typedef struct HHScene {
+    HHObject *camera;
+} HHScene;
+extern HHScene *func_00139138(void);
+extern void func_00111B08(HHObject *camera);
+extern float (*func_00111B20(HHObject *camera))[4];            /* camera world-to-screen matrix */
 
 #ifdef NON_MATCHING /* same size; the original indexes the scratchpad by n each iteration (no strength reduction); objtype dispatch was a switch */
 /* Sort the draw chain objects of priority `prio` back to front. */
@@ -810,7 +843,78 @@ int func_00122000(void)
     func_0012E5E0("HahiGMotion");
 }
 
+extern int D_002BF2D8[2];
+extern int D_0021582C;
+extern HHObject *D_002BFBB8;
+extern void func_0011F818(void);
+void func_00122880(HHObject *self, void (*on)(HHObject *, void *));
+void hhObjectUpdatePrioSet(HHObject *self, unsigned int prio);
+
+#ifdef NON_MATCHING /* initialization stores and priority-table bases are scheduled differently */
+void func_00122088(void)
+{
+    typedef HHObject sHOBJECT;
+    HHObjBlock *blk;
+    int i;
+
+    func_001433A8("hhobject %d \n", sizeof(sHOBJECT));
+    if (!(sizeof( sHOBJECT ) % 16 == 0)) {
+        D_00215848 = "sizeof( sHOBJECT ) % 16 == 0";
+        D_00215844 = "hhObjectInit";
+        D_0021583C = D_00200650;
+        D_00215840 = __LINE__;
+        func_00134B58("sHOBJECTのサイズが16の倍数になっていません。");
+    }
+    blk = func_00120DD0();
+    D_002BF2E0.block = blk;
+    D_002BF2E0.freecount = ALLOCCOUNT - 2;
+    D_002BF2E0.root = &blk->obj[0];
+    func_001BD148(D_002BF2E0.root, 0, sizeof(HHObject));
+    D_002BF2E0.tail = &blk->obj[1];
+    func_001BD148(D_002BF2E0.tail, 0, sizeof(HHObject));
+    D_002BF2E0.root->next = D_002BF2E0.tail;
+    D_002BF2E0.root->dnext = D_002BF2E0.tail;
+    D_002BF2E0.root->unext = D_002BF2E0.tail;
+    D_002BF2E0.root->iE0 = (int)func_0011F818;
+    hhVu0UnitMatrix(D_002BF2E0.root->world);
+    hhVu0UnitMatrix(D_002BF2E0.root->local);
+    D_002BF2E0.tail->prev = D_002BF2E0.root;
+    D_002BF2E0.root->flags |= 0x100;
+    D_002BF2D8[0] = -1;
+    D_002BF2D8[1] = -2;
+    D_002BF2E0.root->work = &D_002BF2D8[0];
+    blk->freecount -= 2;
+    D_002BF2E0.tail->work = &D_002BF2D8[1];
+    D_002BF2E0.tail->iE0 = (int)func_0011F818;
+    blk->free = &blk->obj[2];
+    D_00215830 = 0;
+    D_0021582C = 0;
+    for (i = 0; i < HHOB_DRAW_OT_SIZE; i++) {
+        D_002BF2F0[i] = NULL;
+        D_002BF6F0[i] = NULL;
+    }
+    D_002BF2F0[255] = D_002BF2E0.root;
+    D_002BF6F0[0] = D_002BF2E0.root;
+    D_002BF2E0.root->drawprio = 255;
+    D_002BF2E0.root->updateprio = 0;
+    D_002BF2F0[0] = D_002BF2E0.tail;
+    D_002BF6F0[255] = D_002BF2E0.tail;
+    D_002BF2E0.tail->drawprio = 0;
+    D_002BF2E0.tail->updateprio = 255;
+    for (i = 15; i >= 0; i--)
+        D_002BFB70[i] = -1;
+    D_002BFBB8 = hhObjectCreate();
+    func_00122880(D_002BFBB8, (void (*)(HHObject *, void *))func_00122000);
+    hhObjectUpdatePrioSet(D_002BFBB8, 0x80);
+    D_002BFBB0 = NULL;
+    D_002BFBB4 = 0;
+    D_002BFCC0 = 0;
+    D_002BFDC8 = 0;
+    D_002BFED0 = 0;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00122088);
+#endif
 
 void func_001222C8(void) {
 }
@@ -888,9 +992,39 @@ void hhObjectGroupMasterSet(HHObject *self, HHObject *master)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectGroupMasterSet);
 #endif
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001225F8);
+static inline int hh_object_can_draw(HHObject *obj)
+{
+    unsigned long long flags = *(unsigned long long *)&obj->i100;
 
-void func_00122760(int a, int b)
+    return (flags & (0x30ULL << 32)) == (0x10ULL << 32);
+}
+
+void func_001225F8(void)
+{
+    HHObject *obj;
+    int prio;
+
+    func_0012E410("HahiGDrawAll");
+    func_0012E410("HahiGHierarchyAll");
+    func_00122A10();
+    if (D_002BFBB0 != NULL)
+        D_002BFBB0(D_002BFBB4);
+    func_0012E5E0("HahiGHierarchyAll");
+    if (func_00139138()->camera == NULL || func_00139138()->camera->work == NULL)
+        return;
+    func_00111B08(func_00139138()->camera);
+    func_0012E410("AlphaSort");
+    for (prio = 121; prio < 128; prio++)
+        func_0011F858(prio);
+    func_0012E5E0("AlphaSort");
+    for (obj = D_002BF2E8->dnext; obj->dnext != NULL; obj = obj->dnext) {
+        if (hh_object_can_draw(obj))
+            obj->draw_func(obj, obj->work);
+    }
+    func_0012E5E0("HahiGDrawAll");
+}
+
+void func_00122760(void (*a)(int), int b)
 {
     D_002BFBB0 = a;
     D_002BFBB4 = b;
@@ -1134,15 +1268,12 @@ void func_00122FA0(HHObject *self, HHObject *obj)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00122FA0);
 #endif
 
-/* Rotation as a quaternion built from the euler angles. K&R definition: func_001230D8 passes a
- * third argument. */
-void func_00123030(self, quat)
-    HHObject *self;
-    float *quat;
+/* Rotation as a quaternion built from the Euler angles. */
+void func_00123030(HHObject *self, float *quat, HHObject *src)
 {
     float e[4];
 
-    func_00123110(self, e);
+    func_00123110(self, e, src);
     func_00132EC8(quat, (unsigned short)(int)(e[0] * 32768.0f / 3.1415927f),
                   (unsigned short)(int)(e[1] * 32768.0f / 3.1415927f),
                   (unsigned short)(int)(e[2] * 32768.0f / 3.1415927f));
@@ -1156,7 +1287,49 @@ void func_001230D8(HHObject *self, HHObject *src)
     hhObjectQuatSet(self, (HHQuat *)q);
 }
 
+extern void func_001051D0(const char *file, int line, const char *expr);
+extern void func_001339E0(sceVu0FMATRIX dst, sceVu0FMATRIX src);
+extern void func_00133690(sceVu0FMATRIX dst, float *eye, float *target, float *up);
+
+#ifdef NON_MATCHING /* parent-walk registers and scheduling of the matrix and vector operations differ */
+void func_00123110(HHObject *self, float *euler, HHObject *src)
+{
+    sceVu0FVECTOR up, dir;
+    sceVu0FMATRIX look, inv;
+    sceVu0FVECTOR angles, quat;
+    HHObject *master, *parent, *master3;
+
+    master = NULL;
+    master3 = NULL;
+    parent = func_001234C8(self);
+    for (self = parent; self != NULL; self = func_001234C8(master)) {
+        master3 = master;
+        master = self;
+    }
+    if (master3 == NULL)
+        func_001051D0(D_00200650, 2422, "master3 != NULL");
+    func_001333D8(quat, master3->world);
+    hhQuatToMatrix(inv, quat);
+    func_001339E0(inv, inv);
+    dir[0] = src->world[3][0] - parent->world[3][0];
+    dir[1] = src->world[3][1] - parent->world[3][1];
+    dir[2] = src->world[3][2] - parent->world[3][2];
+    func_001988C8(dir, inv, dir);
+    up[1] = 1.0f;
+    up[0] = 0.0f;
+    up[2] = 0.0f;
+    up[3] = 0.0f;
+    func_00133690(look, NULL, dir, up);
+    func_001333D8(quat, look);
+    hhQuatCopy(angles, quat);
+    euler[3] = 0.0f;
+    euler[0] = angles[1];
+    euler[1] = angles[0];
+    euler[2] = angles[2];
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00123110);
+#endif
 
 void func_00123280(HHObject *self, int on)
 {
@@ -1336,13 +1509,119 @@ void func_001239C0(HHObject *self, sceVu0FMATRIX m)
     func_00198B88(m, self->world);
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001239F8);
+/* Accumulate rotation and translation down the hierarchy, skipping the root. */
+void func_001239F8(HHObject *self, sceVu0FMATRIX out)
+{
+    sceVu0FMATRIX m;
+    HHObject *stack[HHOB_HIER_MAX];
+    int count = 0, i;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00123AB8);
+    for (; self != NULL; self = self->parent)
+        stack[count++] = self;
+    i = count - 2;
+    hhVu0UnitMatrix(out);
+    for (; i >= 0; i--) {
+        hhQuatToMatrix(m, stack[i]->quat);
+        hhVu0TransMatrix(m, m, stack[i]->pos);
+        hhVu0MulMatrix(out, out, m);
+    }
+}
 
+/* Project the object's origin into the 512 x 448 viewport. */
+void func_00123AB8(HHObject *self, sceVu0FVECTOR out)
+{
+    sceVu0FMATRIX world, screen;
+    sceVu0FVECTOR origin;
+    float inv_w;
+
+    func_001239C0(self, world);
+    if (func_00139138()->camera != NULL) {
+        hhVu0MulMatrix(screen, func_00111B20(func_00139138()->camera), world);
+        origin[3] = 1.0f;
+        origin[0] = 0.0f;
+        origin[1] = 0.0f;
+        origin[2] = 0.0f;
+        func_001988C8(out, screen, origin);
+        inv_w = 1.0f / out[3];
+        out[0] = out[0] * inv_w - 2048.0f + 256.0f;
+        out[1] = out[1] * inv_w - 2048.0f + 224.0f;
+    } else {
+        out[0] = 0.0f;
+        out[1] = 0.0f;
+        out[2] = 0.0f;
+        out[3] = 0.0f;
+    }
+}
+
+#define HHOB_MOTION_NOTE 0x14
+
+#ifdef NON_MATCHING /* the original reloads the clip pointer each iteration and schedules the frame checks differently */
+int hhObjectNoteCurrentCountGet(HHObject *self)
+{
+    HHMotionData *motion;
+    HHMotionClip *clip;
+    unsigned char *base;
+    short *key;
+    int i, frame, current;
+
+#line 3104
+    HHOB_ASSERT_SELF();
+    motion = self->motion;
+    if (motion != NULL) {
+        clip = motion->clip;
+        base = (unsigned char *)clip + 0x10;
+        for (i = 0; i < clip->track_count; i++) {
+            clip = motion->clip;
+            if (base[clip->track_offset[i]] == HHOB_MOTION_NOTE) {
+                key = motion->tracks[i].key;
+                frame = key[0] << 16;
+                current = func_001272F0(self);
+                if (current - self->motion->step * 16 >= frame)
+                    return 0;
+                key = self->motion->tracks[i].key;
+                frame = key[0] << 16;
+                if (func_001272F0(self) < frame)
+                    return 0;
+                key = self->motion->tracks[i].key;
+                return key[key[1]];
+            }
+        }
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectNoteCurrentCountGet);
+#endif
 
+#ifdef NON_MATCHING /* the original keeps the track index and lays out the successful lookup before the loop */
+void *hhObjectNoteCurrentDataGet(HHObject *self, int index)
+{
+    HHMotionData *motion;
+    HHMotionClip *clip;
+    unsigned char *base;
+    short *key;
+    int i, offset;
+
+#line 3144
+    HHOB_ASSERT_SELF();
+    motion = self->motion;
+    if (motion != NULL) {
+        clip = motion->clip;
+        base = (unsigned char *)clip + 0x10;
+        for (i = 0; i < clip->track_count; i++)
+            if (base[clip->track_offset[i]] == HHOB_MOTION_NOTE)
+                goto found;
+    }
+    return NULL;
+
+found:
+    key = motion->tracks[i].key;
+    offset = key[1];
+    return &key[offset + key[offset + index + 1]];
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectNoteCurrentDataGet);
+#endif
 
 #ifdef NON_MATCHING /* prologue save order / first load */
 /* Debug: list all objects. */
@@ -1398,7 +1677,18 @@ void func_00123FD0(HHObject *self, sceVu0FMATRIX m)
     func_00198B88(m, self->local);
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hh_object_test_draw);
+extern int D_002BFED4;
+extern const char D_00200D78[];                               /* shared empty assert message */
+#define DebugDrawCount D_002BFED4
+
+void hh_object_test_draw(HHObject *self, void *data)
+{
+#line 3354
+    HHOB_ASSERT_E(DebugDrawCount == *((int *)data ), (D_00200D78));
+    DebugDrawCount++;
+}
+
+INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200F60);
 
 void func_00124078(void)
 {

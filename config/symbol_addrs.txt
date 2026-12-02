@@ -86,6 +86,7 @@ hhObjectNoteCurrentCountGet = 0x00123BA8; // type:func  assert-derived, unverifi
 hhObjectNoteCurrentDataGet = 0x00123D08; // type:func  assert-derived, unverified
 hhObjectUpdatePrioSet = 0x00123EA0; // type:func  assert-derived, unverified
 hh_object_test_draw = 0x00123FF0; // type:func  assert-derived, unverified
+D_00200F60 = 0x00200F60; // force_migration:True unused object self-test strings
 hhObjectDrawChainRefresh = 0x00124088; // type:func  assert-derived, unverified
 hhObjectMotionLoadByNameWithIP = 0x001282B0; // type:func  assert-derived, unverified
 hhObjectMotionLoadByIDWithIP = 0x00128378; // type:func  assert-derived, unverified
