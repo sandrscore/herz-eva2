@@ -161,7 +161,60 @@ int func_00116068(HHFontSet *font, unsigned short code)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00116068);
 #endif
 
+extern int D_00215828;                                          /* frame parity (0/1) */
+extern void *func_00130ED8(void *tex);                          /* texture image data */
+extern void func_00130A80(void *tex);                           /* texture upload */
+
+typedef struct HHFontImage {
+    char data[0x10000];
+} HHFontImage;
+
+#ifdef NON_MATCHING /* register allocation in the pixel loop differs (the original rebuilds 0xF per pixel pair) */
+/* Draw glyph `glyph` (1 bit per pixel) into cell `cell` of the current font texture
+ * (4 bits per pixel, 128 bytes per row), then upload it and mark the other buffer dirty. */
+void func_00116180(HHFontSet *self, int cell, int glyph)
+{
+    unsigned char *dst, *src;
+    int col, row;
+    unsigned int mask;
+    int x, y;
+    unsigned char *info;
+
+    if (self->aC[D_00215828])
+        *(HHFontImage *)func_00130ED8(self->tex[D_00215828]) =
+            *(HHFontImage *)func_00130ED8(self->tex[1 - D_00215828]);
+    row = cell / (0x100 / self->info[6]);
+    col = cell % (0x100 / self->info[6]);
+    dst = func_00130ED8(self->tex[D_00215828]);
+    info = self->info;
+    src = self->chardata + glyph * ((info[6] * info[7] + 7) >> 3);
+    dst += (row * info[7] << 7) + col * info[6] / 2;
+    mask = 0x80;
+    for (y = 0; y < info[7]; y++) {
+        for (x = 0; x < info[6]; x += 2) {
+            int v = (*src & mask) ? 0xF : 0;
+
+            mask >>= 1;
+            if (*src & mask)
+                v |= 0xF0;
+            mask >>= 1;
+            if (mask == 0) {
+                src++;
+                mask = 0x80;
+            }
+            *dst++ = v;
+            info = self->info;
+        }
+        info = self->info;
+        dst += 0x80 - info[6] / 2;
+    }
+    func_00130A80(self->tex[D_00215828]);
+    self->aC[D_00215828] = 0;
+    self->aC[1 - D_00215828] = 1;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00116180);
+#endif
 
 #define FONTLINKTEXMAX 64
 extern const char D_001FF3F8[];
@@ -345,13 +398,6 @@ void hhFontCharFree(HHFontSet *self, int idx)
     }
 }
 
-extern int D_00215828;                                          /* frame parity (0/1) */
-extern void *func_00130ED8(void *tex);                          /* texture image data */
-extern void func_00130A80(void *tex);                           /* texture upload */
-
-typedef struct HHFontImage {
-    char data[0x10000];
-} HHFontImage;
 
 /* Current font texture. Double-buffered fonts (info[5] == 1) first refresh a dirty buffer
  * from the other one and upload it. */
