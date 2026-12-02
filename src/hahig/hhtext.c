@@ -70,12 +70,12 @@ typedef struct HHTextFont {
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00131178);
 
-extern unsigned char *func_00148ED0(void);
+extern unsigned char *func_00148ED0(int idx);
 
-/* Next 32-bit little-endian word from the current stream. */
-int func_00131408(void)
+/* Colour `idx` of the current palette (32-bit little-endian entry). */
+int func_00131408(int idx)
 {
-    unsigned char *p = func_00148ED0();
+    unsigned char *p = func_00148ED0(idx);
 
     return p[3] << 24 | p[2] << 16 | p[1] << 8 | p[0];
 }
@@ -181,13 +181,69 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", hhTextPutc);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", D_00202288);
 
+void hhTextPutc(HHObject *self, int c);
+void hhTextLinkTexAdd(HHObject *self, int id);
+void func_00132BC8(HHObject *self, int v);
+
+#ifdef NON_MATCHING /* the original duplicates the loop entry into both arms of the object check (92 vs 88 instructions) */
+/* Print a string. Control codes: 0x0A new line, 0x10 clear, 0x14 n colour from palette entry n,
+ * 0x16 n linked texture n; other codes below 0x20 are skipped. Shift-JIS lead bytes take the
+ * next byte. */
+void hhTextPuts(HHObject *self, const unsigned char *s)
+{
+    unsigned short c;
+
+#line 655
+    HHTX_ASSERT_OBJ(self);
+    for (;;) {
+        c = *s++;
+        switch (c) {
+        case 0:
+            return;
+        case 0x14:
+            func_00132BC8(self, func_00131408(*s++));
+            break;
+        case 0x10:
+            hhTextCls(self);
+            break;
+        case '\n':
+            hhTextAddCR(self);
+            break;
+        case 0x16:
+            hhTextLinkTexAdd(self, *s++);
+            break;
+        default:
+            if (c < 0x20)
+                break;
+            if (c >= 0x80 && (c < 0xA0 || c >= 0xE0))
+                c = c << 8 | *s++;
+            hhTextPutc(self, c);
+            break;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", hhTextPuts);
+#endif
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", D_002022B8);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", jtbl_002022E0);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", hhTextPrintf);
+/* stdarg.h is not shipped with the compiler; gcc 2.96 has the builtins. */
+typedef __builtin_va_list hh_va_list;
+void func_00132330(HHObject *self, const char *fmt, hh_va_list ap);      /* hhTextVprintf */
+
+void hhTextPrintf(HHObject *self, const char *fmt, ...)
+{
+    hh_va_list ap;
+
+#line 702
+    HHTX_ASSERT_OBJ(self);
+    __builtin_stdarg_start(ap, fmt);
+    func_00132330(self, fmt, ap);
+    __builtin_va_end(ap);
+}
 
 extern unsigned char D_00215281[];                              /* ctype table (+1) */
 
