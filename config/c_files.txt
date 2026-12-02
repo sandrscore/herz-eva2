@@ -18,3 +18,4 @@ hahig/hhlight text
 hahig/hhmem text
 hahig/hhobject text
 hahig/hhobjmot text
+hahig/hhtex text
