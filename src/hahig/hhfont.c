@@ -36,6 +36,9 @@ extern const char D_001FF378[];
 extern const char D_001FF3E0[];                                 /* "../hahig/hhfont.c" */
 
 /* HH_ASSERTMSG with the file name as a symbol: its first user (FontLinkTex) is still asm. */
+#define HHFONT_ASSERT_FN(e, fn, msg)                                                             \
+    ((e) ? 0 : (D_00215848 = #e, D_00215844 = fn, D_0021583C = D_001FF3E0,                      \
+                D_00215840 = __LINE__, func_00134B58 msg))
 #define HHFONT_ASSERT(e, msg)                                                                    \
     ((e) ? 0 : (D_00215848 = #e, D_00215844 = __FUNCTION__, D_0021583C = D_001FF3E0,            \
                 D_00215840 = __LINE__, func_00134B58 msg))
@@ -108,7 +111,37 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00116068);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00116180);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", FontLinkTex);
+#define FONTLINKTEXMAX 64
+extern const char D_001FF3F8[];
+extern void func_001306C0(void *tex);                           /* texture add reference */
+
+/* hhFontLinkTexSet: bind a texture as the glyph for a character code (replacing an old one). */
+void FontLinkTex(HHFontSet *self, int code, void *tex, int width)
+{
+    int ltid, i;
+
+    if (self->glyphs == 0) {
+        func_001191C0((void **)&self->glyphs, 0x200);
+        hhMemCommentSet(self->glyphs, "FontLinkTex");
+        self->count = 0;
+    }
+    ltid = self->count;
+    for (i = 0; i < ltid; i++) {
+        if (self->glyphs[i].code == code) {
+            func_00130728(self->glyphs[i].image);
+            ltid = i;
+            break;
+        }
+    }
+#line 337
+    HHFONT_ASSERT_FN(ltid < FONTLINKTEXMAX, "hhFontLinkTexSet", (D_001FF3F8, FONTLINKTEXMAX));
+    self->glyphs[ltid].code = code;
+    self->glyphs[ltid].image = tex;
+    func_001306C0(tex);
+    self->glyphs[ltid].width = width;
+    if (ltid == self->count)
+        self->count = ltid + 1;
+}
 
 
 /* Find a glyph by character code: returns its image and stores its width, or returns 0. */
