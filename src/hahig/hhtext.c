@@ -169,7 +169,57 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", D_00202210);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", D_00202218);
 
+extern void *func_001165A8(struct HHTextFont *font, int code, int *width);  /* linked texture */
+extern HHObject *func_00134698(int prio);                       /* background create */
+extern int func_00130DE8(void *tex, int width);                 /* texture width in pixels */
+extern void hhDrawLinkAdd(HHObject *back, HHObject *obj);
+extern const char D_00202218[];                                 /* "td->fput_idx < td->fput_max" */
+extern const char D_00202250[];                                 /* too many characters */
+
+#ifdef NON_MATCHING /* store and load scheduling of the record fill and the width check differ (19 instructions) */
+/* Place the texture linked to the font as character `id` (drawn by its own primitive in the
+ * background object). */
+void hhTextLinkTexAdd(HHObject *self, int id)
+{
+    HHTextWork *td = self->work;
+    HHTextChar *c;
+    HHObject *o;
+    void *tex;
+    int width, w;
+
+    tex = func_001165A8(td->font, id, &width);
+    if (tex == 0)
+        return;
+    if (td->back == 0) {
+        td->back = func_00134698(self->drawprio);
+        td->back_draw = (void *)td->back->draw_func;
+        func_00122820(td->back, 0);
+    }
+    w = func_00130DE8(tex, width);
+    if (((HHTextWork *)self->work)->cols * ((HHTextWork *)self->work)->font->info[6] < td->cur_x + w)
+        hhTextAddCR(self);
+#line 527
+    HHTX_ASSERT_S(td->fput_idx < td->fput_max, D_00202218, __FUNCTION__, (D_00202250));
+    c = &td->chr[td->fput_idx];
+    c->x = td->cur_x;
+    c->y = td->cur_y;
+    c->cell = id;
+    c->pad6 = 0;
+    c->tex = 1;
+    *(int *)&c->r = td->col.i14;
+    td->slot[td->cur_y / td->size] += w;
+    o = hhPrimCreate(self->drawprio);
+    func_001214E0(o, self);
+    hhObjectGroupMasterSet(o, td->prim);
+    func_00133F08(*(void **)o->work, tex);
+    hhDrawLinkAdd(td->back, o);
+    o->id = td->fput_idx;
+    td->fput_idx++;
+    td->cur_x += w;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", hhTextLinkTexAdd);
+#endif
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", D_00202250);
 
