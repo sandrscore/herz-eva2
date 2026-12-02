@@ -196,6 +196,62 @@ func_0011F820. Other bundled assemblers (2.12-ee, 991111) lay out code different
   hhObjectIsDestroy must be a function for "!hhObjectIsDestroy( self )".
 - Check a function's own strings (asm .s rodata) before writing asserts: fuzzy matches cannot see
   string contents ("idx<=64").
-- K&R definitions allow the stray extra argument some callers pass (func_00123030).
+- The initial K&R draft of `func_00123030` accepted a third argument. The next session identified
+  its use in `func_00123110` and added it to the prototype.
 - Old-as bug again after an unaligned HHQuat copy (hhObjectQuatSet): `.align 3` before the next
   function with a %lo store macro (hhObjectUserParamFuncSet).
+
+## Object and motion handoff (2026-12-02)
+
+The checkpoint at `1f1037e` has 260/3773 matching game functions and 36644/556196 matching game
+bytes. The five code commits from `a4e3e7b` through `1f1037e` each passed `tools/ok.sh`.
+A fresh split and build also passed a direct comparison of `build/eva2.z` and `build/eva2.rom`.
+Both images have SHA-1 `c3c5b28ed6d178ec0826fb84fbae9a3b0de38d50`. This batch used no permuter results.
+
+### hhobject.c
+
+- Eight more functions match in the full build. They are `hhObjectCreate`, `func_00122F50`
+  (reset the callback tables), `func_001225F8` (draw all), `func_001239F8` (accumulate rotation
+  and translation), `func_00123AB8` (project the object origin), `hhObjectNoteCurrentDataGet`,
+  `func_00123E10` (debug list), and `hh_object_test_draw`.
+- The draw pass reads a 64-bit word at object offset `+0x100`. Its comparison tests the
+  `0x30` mask in the high word for `0x10`. Keep the `void func_0011F858(int)` declaration
+  visible in both build modes. The implicit return type in the default build changed the
+  loop registers even when `match.py` passed.
+- For `hhObjectCreate`, loading the initial pool block inside each free-count branch gives the
+  original entry registers. `func_00122F50` takes the three entry addresses before applying the
+  stores for each slot. The self-test draw callback emits its own assert strings, and
+  `config/symbol_addrs.txt` forces migration at `D_00200F60` to preserve the remaining self-test
+  strings in their original position.
+- `func_00123030` now declares and forwards its third argument to `func_00123110`. The original
+  passed it through in `a2`. `func_00133318` converts a quaternion to Euler angles.
+- `hh_object_get_by_handle` has a guarded C draft at 566 instructions versus 632 in the original.
+  It reconstructs the 16-bit object offsets, property code and length pairs, registered class
+  messages, and the deferred reference table for later objects. The original jump table
+  `jtbl_002006D0` stays with the assembly fallback. The draft compiles. Its stack layout and
+  switch code differ, and its runtime behavior is unverified. To generate an m2c draft with
+  the jump table, pass both `hh_object_get_by_handle.s` and `jtbl_002006D0.s` from
+  `asm/nonmatchings/hahig/hhobject/` to m2c.
+- `hhObjectGroupMasterSet` was three instructions off in the group ring walk. `hh_object_free`
+  differs in the assertion block for the pool search. Its conversion is a dependency of
+  `func_00121DD0`. Six guarded motion callbacks share a key-seek helper that walks backward
+  and then forward up to the next end marker. Loads after updating the cached cursor and
+  delay-slot scheduling remain open.
+
+### hhobjmot.c
+
+- The split at `0x1264E8` now builds as a mixed C and assembly unit. It has 17 hand-converted
+  matching functions, including the current frame and blend getters, speed and flag routines,
+  marker-frame queries and wrappers, and `hhObjectMotionControlDataGet`. The progress tool
+  also counts two generated stubs from the split.
+- `include/hahig/hhobject.h` holds the object and motion layouts shared with `hhobject.c`.
+  `HHMotionData` stores blend and blend step at `+0x80/+0x82`, frame advance at `+0x84`,
+  and the 16.16 frame at `+0x88`. The clip at `+0x90` supplies track offsets relative to
+  clip `+0x10`. Track types `0x13` and `0x14` identify markers and notes, respectively.
+- `func_001277C8` has a guarded C draft with two register differences. The motion file loader
+  `func_001264E8`, update `func_00126F88`, and marker index, ID, and current-index queries remain
+  in assembly.
+- The bundled assembler rejects `%gp_rel` in the generated fallback for `func_0012A5F0`.
+  `tools/sjis_src.py` converts the annotated instruction to its original word only in the
+  source mirror used by the old assembler. This preserves the GP-relative displacement for
+  the fixed ROM layout and survives `configure.py --split`.
