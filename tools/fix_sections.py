@@ -8,8 +8,13 @@ section directive outside any block).
 gcc marks each volatile memory access with "#.set volatile" / "#.set novolatile" (commented out
 for GNU as). The original assembler never moved such an access into a branch delay slot (a
 timer read before "jr; nop", a register store before "jal; nop"). Emulate it by emitting the
-access in a noreorder region, which keeps our old gas from swapping it into the next slot."""
+access in a noreorder region, which keeps our old gas from swapping it into the next slot. The same holds
+for the last instruction of a multi-instruction macro (la, absolute-address loads and stores)."""
 import re, sys
+# Multi-instruction macros the original assembler never split across a delay slot: la with a
+# symbol, and loads/stores at a constant address too large for one instruction.
+MACRO = re.compile(r"^\s*(la\s+\$\w+,\s*[A-Za-z_.$]|(lb|lbu|lh|lhu|lw|lwu|ld|sb|sh|sw|sd|l\.s|s\.s)\s+\$\w+,\s*-?\d{5,}\s*$)")
+noreorder = False
 SEC = re.compile(r"^\s*(\.text|\.data|\.rdata|\.sdata|\.sbss|\.bss|\.section\s+\S+.*?)\s*$")
 out, believed, in_block = [], ".text", False
 for line in open(sys.argv[1], encoding="latin-1"):
@@ -25,6 +30,15 @@ for line in open(sys.argv[1], encoding="latin-1"):
         out.append("\t.set\tnoreorder\n")
         continue
     elif s == "#.set\tnovolatile" or s == "#.set novolatile":
+        out.append("\t.set\treorder\n")
+        continue
+    elif s in (".set\tnoreorder", ".set noreorder"):
+        noreorder = True
+    elif s in (".set\treorder", ".set reorder"):
+        noreorder = False
+    elif not in_block and not noreorder and MACRO.match(line):
+        out.append("\t.set\tnoreorder\n")
+        out.append(line)
         out.append("\t.set\treorder\n")
         continue
     elif not in_block:

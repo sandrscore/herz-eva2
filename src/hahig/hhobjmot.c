@@ -670,7 +670,6 @@ void func_00127AF0(HHObject *self, int frame, int a, int b)
         HHMOT_KEYBUF->maxframe = frame;
 }
 
-#ifdef NON_MATCHING /* the original keeps the final write-pointer store out of the branch delay slot (lui/sw before beq, nop in the slot) */
 void func_00127BB0(HHObject *self, int frame, float a, float b)
 {
     HHMOT_KEY_TRACK(8);
@@ -680,9 +679,6 @@ void func_00127BB0(HHObject *self, int frame, float a, float b)
     if (HHMOT_KEYBUF->maxframe < frame)
         HHMOT_KEYBUF->maxframe = frame;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127BB0);
-#endif
 
 void *memcpy(void *d, const void *s, unsigned int n);
 
@@ -694,7 +690,6 @@ typedef struct HHMotQuat {
     float x, y, z, w;
 } HHMotQuat;
 
-#ifdef NON_MATCHING /* the original keeps the final write-pointer store out of the branch delay slot (lui/sw before beq, nop in the slot) */
 void func_00127D08(HHObject *self, int frame, float x, float y, float z)
 {
     HHMotVec3 v;
@@ -709,11 +704,7 @@ void func_00127D08(HHObject *self, int frame, float x, float y, float z)
     if (HHMOT_KEYBUF->maxframe < frame)
         HHMOT_KEYBUF->maxframe = frame;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127D08);
-#endif
 
-#ifdef NON_MATCHING /* the original keeps the final write-pointer store out of the branch delay slot (lui/sw before beq, nop in the slot) */
 void func_00127E10(HHObject *self, int frame, float x, float y, float z)
 {
     HHMotVec3 v;
@@ -728,9 +719,6 @@ void func_00127E10(HHObject *self, int frame, float x, float y, float z)
     if (HHMOT_KEYBUF->maxframe < frame)
         HHMOT_KEYBUF->maxframe = frame;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127E10);
-#endif
 
 extern void func_00132EC8(float *q, int x, int y, int z); /* euler (16-bit angles) -> quaternion */
 
@@ -747,7 +735,6 @@ void func_00127F18(HHObject *self, int frame, int x, int y, int z)
         HHMOT_KEYBUF->maxframe = frame;
 }
 
-#ifdef NON_MATCHING /* the original keeps the final write-pointer store out of the branch delay slot (lui/sw before beq, nop in the slot) */
 void func_00128038(HHObject *self, int frame, HHMotQuat *q)
 {
     HHMOT_KEY_TRACK(14);
@@ -757,9 +744,6 @@ void func_00128038(HHObject *self, int frame, HHMotQuat *q)
     if (HHMOT_KEYBUF->maxframe < frame)
         HHMOT_KEYBUF->maxframe = frame;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00128038);
-#endif
 
 void func_00128130(HHObject *self, int frame, int v)
 {
