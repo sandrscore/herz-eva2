@@ -258,8 +258,11 @@ Both images have SHA-1 `c3c5b28ed6d178ec0826fb84fbae9a3b0de38d50`. This batch us
 
 ## Motion unit, pad wrappers and key builder (2026-12-02, session 2)
 
-Progress: 290/3773 matching game functions, 40672 bytes (from 260 / 36644). Every commit passed
-`tools/ok.sh`. No permuter result was adopted.
+Progress: 292/3773 matching game functions, 41208 bytes (from 260 / 36644). Every commit passed
+`tools/ok.sh`. Permuter results adopted (semantically identical, marked "permuter:" in the source):
+`func_00129248` (an assignment-expression temporary for pos y) and `func_00129BB8` (1 held in a
+local before the stack pop; `do { } while (0)` around the flag store and child loop). Best scores
+still open: `func_00128FB0` 220, `func_00127BB0` 60, `func_00128038` and `func_00127828` no gain.
 
 ### hhobjmot.c layout (from use)
 - The tail of the unit (0x129E10..0x12A5C8) is the HahiG pad layer. Per port, `D_002BFEE8[2]`
@@ -305,6 +308,6 @@ Progress: 290/3773 matching game functions, 40672 bytes (from 260 / 36644). Ever
 Loader `func_001264E8`, IP loader `func_00126E28`, update `func_00126F88`, the end-frame getter
 `func_001277C8`, the group speed setter `func_00127828`, the frame setter `func_00127320`
 (branch-likely fills), the key writers above, the draw-root placement
-`func_00128FB0/129078`, screen placement `func_00129248`, the stick conversion, hierarchy walk,
+`func_00128FB0/129078`, the stick conversion,
 `func_00128B08/128CD8` (marker-range motion blend), `func_00129380..129CA0` (draw-root
 matrix builders), and `func_0012A5F0`, which belongs to hhprim (the only `%gp_rel` user).

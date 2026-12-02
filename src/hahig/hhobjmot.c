@@ -749,7 +749,6 @@ extern void func_00198BF0(sceVu0FMATRIX m);                         /* sceVu0Uni
 extern void func_001988F8(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2); /* sceVu0MulMatrix */
 extern void func_001988C8(float *v0, sceVu0FMATRIX m, float *v1);  /* sceVu0ApplyMatrix */
 
-#ifdef NON_MATCHING /* the y add has its operands in the other registers (add.s f0,f0,f1) */
 /* Screen-space placement: project the draw root's origin and offset by pos (x, y). */
 void func_00129248(HHObject *self)
 {
@@ -759,6 +758,7 @@ void func_00129248(HHObject *self)
     float (*cam)[4];
     float (*m)[4];
     float inv_w;
+    float y;
 
     if (func_00139138()->camera != 0) {
         cam = func_00111B20(func_00139138()->camera);
@@ -774,13 +774,10 @@ void func_00129248(HHObject *self)
         out[1] = out[1] * inv_w - 2048.0f + 224.0f;
         m = func_00121C00(self);
         m[3][0] = out[0] + self->pos[0];
-        m[3][1] = self->pos[1] + out[1];
+        m[3][1] = out[1] + (y = self->pos[1]); /* permuter: the temporary fixes the add registers */
     }
     self->flags |= 0x440000;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129248);
-#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129380);
 
@@ -792,18 +789,19 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_001298D0);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129A68);
 
-#ifdef NON_MATCHING /* the original materializes the dirty flag 1 in a0 before reloading the stack pointer */
 /* Walk the hierarchy with a scratchpad stack of {object, dirty}: a dirty parent or an object
  * flagged 0x40000 recomputes its matrix through the callback at +0xE0. */
 void func_00129BB8(HHObject *self)
 {
     HHDrawScratch *top;
+    int one;
     HHObject *child;
 
     if (D_00215834->count != 0 || (self->flags & 0x40000)) {
         self->flags &= ~0x40000;
         ((void (*)(HHObject *))self->iE0)(self);
-        top = D_00215834 - 1;
+        one = 1; /* permuter: materializes 1 before the stack pointer reload */
+        top = D_00215834 - one;
         D_00215834 = top;
         top->count = 1;
     } else {
@@ -812,14 +810,13 @@ void func_00129BB8(HHObject *self)
         top->count = 0;
     }
     top->root = self;
-    self->flags |= 0x400000;
-    for (child = self->child; child != 0; child = child->sibling)
-        func_00129BB8(child);
+    do { /* permuter: loop context fixes the flag store schedule */
+        self->flags |= 0x400000;
+        for (child = self->child; child != 0; child = child->sibling)
+            func_00129BB8(child);
+    } while (0);
     D_00215834++;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129BB8);
-#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129CA0);
 
