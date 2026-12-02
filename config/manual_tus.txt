@@ -4,3 +4,4 @@ lib/hig       002123c8      00189998    ee-gcc2.9-991111-01 # Sony HiG library: 
 hahig/hhcamera 001fe998     001116e0    ee-gcc2.96          # 0x1116e0 destroy cb (pointer set in 0x112b20); 0x111740.. class callbacks registered by 0x112e30
 hahig/hhmodel  001fffa0     0011a0c0    ee-gcc2.96          # VU1 program selector 0x11a0e0 is static, called only by HahiGModelDraw; 0x11a0c0 getter provisional
 hahig/hhsprite 00201e90     0012f490    ee-gcc2.96          # 0x12f490.. refresh, draw, class and free callbacks: no strings; profil's globals end at 0x12f480
+hahig/hhfade   00202928      00137888    ee-gcc2.96          # 0x137888.. call the fade controller/work functions (0x138248, hh_fade_work_gen) and use its pool; 0x1376e0 is the last user of hhtask strings

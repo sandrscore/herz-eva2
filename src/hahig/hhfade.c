@@ -1,6 +1,22 @@
 #define EVA2_NO_HHMODEL /* header block is the warning only */
 #include "common.h"
 
+INCLUDE_ASM("asm/nonmatchings/hahig/hhfade", func_00137888);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhfade", func_001378C0);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhfade", func_001378F8);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhfade", func_001379F8);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhfade", func_00137B68);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhfade", func_00137B88);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhfade", func_00137D80);
+
+INCLUDE_ASM("asm/nonmatchings/hahig/hhfade", func_00137DB8);
+
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfade", hh_fade_draw_func);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfade", func_00137FF0);

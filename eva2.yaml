@@ -85,7 +85,7 @@ segments:
       - [0x034288, c, hahig/hhdrawlk]
       - [0x034C90, asm, unk_202580]
       - [0x035A90, asm, hahig/hhtask]
-      - [0x037E30, c, hahig/hhfade]
+      - [0x037888, c, hahig/hhfade]
       - [0x038BA8, c, hahig/hhscene]
       - [0x039280, asm, hahig/hhpartic]
       - [0x03C260, c, hahig/hhmesh]
