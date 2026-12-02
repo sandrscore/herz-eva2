@@ -53,6 +53,15 @@ extern void func_00129A68(HHObject *obj);                       /* draw layer re
 extern void func_00128F98(void);
 extern void func_00129BB8(HHObject *obj);
 void func_00121C38(void);
+/* Depth sort buffer in the scratchpad. */
+typedef struct HHSortEnt { HHObject *obj; float z; } HHSortEnt;
+#define HHOB_SORTBUF ((HHSortEnt *)0x70000000)
+#define HHMO_OBJTYPE 0x4F4D /* 'MO' model */
+#define HHOB_OBJTYPE_DL 0x4C44 /* 'DL' */
+#define HHOB_OBJTYPE_PA 0x4150 /* 'PA' */
+extern const float D_00200608;                                 /* bit pattern 0x7FFFFFFF: always in front */
+extern float func_0011A390(HHObject *obj);                     /* model sort depth */
+extern float func_00134AF0(HHObject *obj);                     /* 'DL' sort depth */
 
 /* Pool block: 64 objects, then the block header. */
 typedef struct HHObjBlock {
@@ -168,7 +177,60 @@ float (*func_00121C00(HHObject *self))[4];
 HHObject *func_001214A8(HHObject *self, int id);
 void func_00121DD0(void);
 
+#ifdef NON_MATCHING /* same size; the original indexes the scratchpad by n each iteration (no strength reduction); objtype dispatch was a switch */
+/* Sort the draw chain objects of priority `prio` back to front. */
+void func_0011F858(int prio)
+{
+    HHObject *o, *last;
+    HHSortEnt t;
+    int n, i, j, q;
+
+    o = D_002BF2F0[prio];
+    if (o == NULL)
+        return;
+    n = 0;
+    while (o->drawprio == prio) {
+        HHOB_SORTBUF[n].obj = o;
+        if (o->objtype == HHMO_OBJTYPE)
+            HHOB_SORTBUF[n].z = func_0011A390(o);
+        else if (o->objtype == HHOB_OBJTYPE_DL)
+            HHOB_SORTBUF[n].z = func_00134AF0(o);
+        else if (o->objtype == HHOB_OBJTYPE_PA)
+            HHOB_SORTBUF[n].z = D_00200608;
+        else
+            HHOB_SORTBUF[n].z = 0.0f;
+        n++;
+        o = o->dnext;
+    }
+    last = HHOB_SORTBUF[n - 1].obj->dnext;
+    for (i = 0; i < n - 1; i++) {
+        for (j = i + 1; j < n; j++) {
+            if (HHOB_SORTBUF[i].z < HHOB_SORTBUF[j].z) {
+                t = HHOB_SORTBUF[i];
+                HHOB_SORTBUF[i] = HHOB_SORTBUF[j];
+                HHOB_SORTBUF[j] = t;
+            }
+        }
+    }
+    for (i = 0; i < n - 1; i++)
+        HHOB_SORTBUF[i].obj->dnext = HHOB_SORTBUF[i + 1].obj;
+    HHOB_SORTBUF[n - 1].obj->dnext = last;
+    if (D_002BF2F0[prio] != HHOB_SORTBUF[0].obj) {
+        for (q = prio + 1; q < HHOB_DRAW_OT_SIZE; q++) {
+            if (D_002BF2F0[q] != NULL) {
+                o = D_002BF2F0[q];
+                while (o->dnext->drawprio == q)
+                    o = o->dnext;
+                o->dnext = HHOB_SORTBUF[0].obj;
+                break;
+            }
+        }
+        D_002BF2F0[prio] = HHOB_SORTBUF[0].obj;
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_0011F858);
+#endif
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200608);
 
