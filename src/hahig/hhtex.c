@@ -59,6 +59,7 @@ extern int func_00114700(int id);                               /* file open by 
 extern int func_00114158(const char *name);
 extern int func_001433A8(const char *fmt, ...);                 /* printf */
 void hhTextureLoadFromFile(HHTex *t, const char *name);
+static inline int hhStrlen(char *s) { return func_001BE7EC(s); }
 extern char *func_001BE6D8(char *d, const char *s);              /* strcpy */
 extern char *func_001BE2D8(char *d, const char *s);              /* strcat */
 extern int func_00114680(const char *name);                     /* file open by name */
@@ -364,13 +365,15 @@ void hhTextureLoadFromFile(HHTex *t, const char *name)
     len = func_001BE7EC(path);
     if (path[len - 4] != '.') {
         func_001BE2D8(path, ".hpt");
-        len = func_001BE7EC(path);
+        len = hhStrlen(path);
     }
     path[len - 2] = 'p';
     fh = func_00114680(path);
     if (fh == -1) {
-        path[len - 2] = 'm';
-        fh = func_00114680(path);
+        do {
+            path[len - 2] = 'm';
+            fh = func_00114680(path);
+        } while (0);
         if (fh == -1) {
             path[len - 2] = 'p';
             path[len - 3] = 'z';
