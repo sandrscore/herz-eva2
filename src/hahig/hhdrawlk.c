@@ -1,11 +1,8 @@
-#define EVA2_NO_HHMODEL /* header block is the warning only */
 #include "common.h"
-#include "hahig/hhobject.h"
 
 /* Draw link ("LD"): draws up to MAXOBJ other objects in its own place in the draw order,
  * optionally with a common alpha. The linked objects leave the draw chain while linked. */
 #define MAXOBJ 32
-#define HHMO_OBJTYPE 0x4f4d /* MO (include/hahig/hhmodel.h; this TU has the inline's strings in its draw) */
 typedef struct HHDrawLink {
     void (*drawfunc[MAXOBJ])(HHObject *self, void *work);  /* +0x000 the objects' own draw callbacks */
     HHObject *obj[MAXOBJ];      /* +0x080 */
@@ -38,9 +35,66 @@ extern void func_001341D8(HHObject *self);
 extern void func_00134150();
 extern void func_001341D0();
 void func_00134288(HHObject *self, HHDrawLink *dld);
+extern void func_00109148(void);
+extern void func_00109130(void);
+extern void func_0013FAD8(void *gs, int a, int b, int c, int d, int e, int f, int g, int h);
+extern void func_00142668(int v);
+extern char D_00333870[];
+
+
+static inline int hh_object_can_draw(HHObject *obj)
+{
+    unsigned long long flags = *(unsigned long long *)&obj->i100;
+
+    return (flags & (0x30ULL << 32)) == (0x10ULL << 32);
+}
 void func_001348A8(HHObject *self);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhdrawlk", func_00134288);
+void func_00134288(HHObject *self, HHDrawLink *dld)
+{
+    HHDrawLink *w = self->work;
+    int i;
+
+    if (w->alpha != 0x80) {
+        /* Translucent: lay down depth with the models opaque, then draw at the link's alpha. */
+        func_00109148();
+        func_0013FAD8(D_00333870, 1, 6, 0x78, 0, 0, 0, 1, 3);
+        func_00142668(-1);
+        func_00109130();
+        for (i = 0; i < dld->objcount; i++) {
+            if (hh_object_can_draw(dld->obj[i]) && dld->obj[i]->objtype == HHMO_OBJTYPE) {
+                hhModelAlphaSet(dld->obj[i], -1, 0x80);
+                dld->drawfunc[i](dld->obj[i], dld->obj[i]->work);
+            }
+        }
+        func_00142668(0);
+        func_00109130();
+        func_0013FAD8(D_00333870, 1, 6, 0, 0, 0, 0, 1, 2);
+        func_00109130();
+        for (i = 0; i < dld->objcount; i++) {
+            if (hh_object_can_draw(dld->obj[i])) {
+                if (dld->obj[i]->objtype == HHMO_OBJTYPE) {
+                    hhModelAlphaSet(w->obj[i], -1, w->alpha);
+                    hhModelUseTexWaitSet(dld->obj[i], 0);
+                    dld->drawfunc[i](dld->obj[i], dld->obj[i]->work);
+                    hhModelUseTexWaitSet(dld->obj[i], 1);
+                } else {
+                    dld->drawfunc[i](dld->obj[i], dld->obj[i]->work);
+                }
+            }
+        }
+    } else {
+        for (i = 0; i < dld->objcount; i++) {
+            if (hh_object_can_draw(dld->obj[i])) {
+                if (dld->obj[i]->objtype == HHMO_OBJTYPE) {
+                    hhModelAlphaSet(w->obj[i], -1, w->alpha);
+                    hhModelUseTexWaitSet(dld->obj[i], 1);
+                }
+                dld->drawfunc[i](dld->obj[i], dld->obj[i]->work);
+            }
+        }
+    }
+}
 
 void func_00134668(HHObject *self, void *work)
 {
