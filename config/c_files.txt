@@ -67,3 +67,4 @@ unk_205c98 text
 unk_205d60 text
 unk_205f70 text
 unk_206028 text
+unk_2060e8 text
