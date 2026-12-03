@@ -121,6 +121,7 @@ segments:
       - [0x0490B8, c, unk_2052f0]
       - [0x049258, c, unk_2053a8]
       - [0x04A268, c, malloc]
+      - [0x04B218, c, unk_14b218]
       - [0x04BE90, asm, unk_205ba0]
       - [0x04C9F8, asm, unk_205c98]
       - [0x04D7F8, c, choose]
