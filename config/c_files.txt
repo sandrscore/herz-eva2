@@ -43,3 +43,4 @@ gsenv text
 unk_203c60 text
 eeusb text
 memcard text
+adpcm text
