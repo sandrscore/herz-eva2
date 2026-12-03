@@ -501,3 +501,44 @@ matrix builders), and `func_0012A5F0`, which belongs to hhprim (the only `%gp_re
   hhpartic `func_00139AD8`), hhfile's unreduced index loops (`func_00113D48`, `func_00113DC0`),
   the sample units' prologue and register scheduling (`func_0013D958`, `func_0013DDC0`,
   `func_0013E780`).
+
+## GS, USB, memory card, voice, display and network units (2026-12-03, session 7)
+
+New C units, in address order: gsprim (GsRegPacket/GsLoopPacket), unk_2039a0 (2D object
+samples), gsprim2, gsenv (GS environment registers and the BMP screenshot), unk_203c60 (debug
+snapshot), eeusb, memcard (libmc wrappers), adpcm (voice streaming over RPC 0xA1FA0101),
+unk_142090 (display packets, text only) and unk_2040b0 (debug network link and printf).
+
+- **Text-only units:** config/manual_tus.txt accepts `-` as the rodata start (unk_142090).
+  tools/split.py places such a unit in the text list by address. Its C file needs
+  `#define EVA2_NO_HEADER_STRINGS` because it has no rodata for the header block.
+- **tools/guard.py** matches only definitions: a definition starts in column 0 with no
+  parentheses before the name. Before, `if (f(x)) {` inside another function could be wrapped.
+- **Float literals truncate:** the compiler rounds decimal float literals toward zero, so the
+  original's 0x3F4CCCCC is plainly `0.8f` (round-to-nearest would give ...CD). Read an odd
+  constant in a draft (0.79999995f) as a round number first.
+- **GS bitfields:** a GIF tag NLOOP set through a `u_long NLOOP:15` bitfield keeps the signed
+  `lh`. Copy the tag template as `struct { unsigned int w[4]; } __attribute__((aligned(16)))`
+  (no u_long aliasing) to move the mask load above the copy. A 14-bit XYZ2 X/Y bitfield (not a
+  mask expression) keeps 0x3FFF in a register for the insert (the blur pass).
+- **Struct members, not offsets:** a member at the right offset (`D_001D88D0[1].xy0.X`) gives
+  `ld/sd off(base)`; a cast of `(char *)&pk + n*16` gives separate address registers. A packet
+  copy `*p = p[-1]` (destination pointer) gives the original copy loop.
+- **Store order:** write patch statements in the order of the original's stores (the display
+  packets' Y patches). The exception is a store that ends up in a delay slot: the source order is
+  then reversed. `tag[2] = 0; tag[3] = 0;` before a `jr` gives `sw 12` then `sw 8`.
+- **Return shapes:** `if (r != 0) return -1; return size;` gives `xori r,r,0; movn`; `if (r == 0)
+  return size; return -1;` gives `movz`. A ternary gives neither. The memcard wrappers and host
+  requests match only with early returns.
+- **Failure blocks:** a chain of `if (f() < 0) { cleanup(c); return 0; }` blocks (one per check)
+  matches where `||` does not. Cross-jumping merges the calls but leaves an argument setup per
+  check.
+- **Separate failure returns:** `if (x) { a(); return 0; } b(); return 0;` gives a `v0 = 0` per
+  branch (eeusb's overlay loader).
+- **The permuter compiles without fix_sections.py:** a score of 0 is not a match. Run match.py
+  on its source (the blur pass scored 0 and still differs in two registers). `timeout` kills
+  only permute.sh, so stop the workers with `pkill -f decomp-permuter/permuter.py`.
+- **Still open:** register-allocation near misses (gsprim `func_0013EF70`, eeusb
+  `func_00140350`, memcard `func_001410F0`, adpcm `func_00141BA0`/`func_00141E98`/
+  `func_00141F20`/`func_00141F98`, the display copy helpers, the network send and receive
+  loops `func_00143210`/`func_001432F8`).
