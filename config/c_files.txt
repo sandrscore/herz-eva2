@@ -53,3 +53,4 @@ unk_204880 text
 unk_204950 text
 bind text
 unk_204b60 text
+text text
