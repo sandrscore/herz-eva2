@@ -26,6 +26,9 @@ typedef struct GmMenuItem {
     int value;
 } GmMenuItem;
 
+/* Some functions here do not tail-call. gcc 2.96 drops every sibling call in a function that
+ * takes a local's address (current_function_uses_addressof); this reproduces it. */
+#define GM_NO_SIBCALL(v) { void *no_sibcall_ = &(v); }
 #define Arraysize(a) ((int)(sizeof(a) / sizeof((a)[0])))
 #define user D_001D3914
 #define _gmprintfconf D_001DC0C8
@@ -56,6 +59,41 @@ extern void func_0014A530(void *p);                             /* debug free */
 void func_0015B328(const char *file, int line, const char *fmt, hh_va_list ap);
 int func_0015B628(const char **names, int x, int y, int start);
 void func_0015B918(void);
+
+/* A signed number prompt: the number input edits the magnitude, L/R flips the sign. */
+typedef struct GmNumParam {
+    int max;                        /* +0x00 */
+    int value;                      /* +0x04 start value; its sign is the start sign */
+    int x, y;                       /* +0x08 */
+    void (*fn)(int value, int arg, int raw);    /* +0x10 called on each change */
+    int arg;                        /* +0x14 */
+} GmNumParam;
+
+typedef struct GmNumWork {
+    GmNumParam *p;
+    int sign;
+    int win;
+} GmNumWork;
+
+typedef struct HHObject HHObject;
+extern const char *D_001DC140[43];                              /* BIM names from 1100 */
+extern const char *D_001DC1F0[61];                              /* IMP names */
+extern const char *D_001DC2E8[];
+extern const char *D_001DBF08[];                                /* NULL-terminated */
+extern HHObject *func_001171F8(void (*func)(HHObject *, void *), void (*free_func)(HHObject *, void *), void *work);
+extern void func_001172A0(HHObject *self);
+extern int func_0012A358(int port);                             /* pad trigger bits */
+extern int func_0014F398(int x, int y);                         /* number input create */
+extern void func_0014F500(int i);
+extern void func_0014F5E8(int i, int min);
+extern void func_0014F610(int i, int max);
+extern void func_0014F638(int i, int value);
+extern void func_0014F730(int i, void (*func)(int value, void *arg), void *arg);
+extern int func_0014F758(int i);
+extern int func_0015C830(void);
+extern int abs(int);
+void func_0015C280(int value, void *arg);
+void func_0015C2B8(HHObject *self, void *arg);
 
 INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00206D88);
 
@@ -623,7 +661,15 @@ INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207B58);
 
 INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207B68);
 
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015C088);
+const char *func_0015C088(int id)
+{
+    if (id < 1100)
+        return "Not BIM";
+    id -= 1100;
+    if (id >= 43)
+        return "UnknownBIM";
+    return D_001DC140[id];
+}
 
 INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207B88);
 
@@ -747,17 +793,65 @@ INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207F20);
 
 INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207F30);
 
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015C0D8);
+const char *func_0015C0D8(int id)
+{
+    if (id >= 61)
+        return "UnknownIMP";
+    return D_001DC1F0[id];
+}
 
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015C110);
+const char *func_0015C110(int id)
+{
+    return D_001DC2E8[id];
+}
 
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015C128);
+const char *func_0015C128(int id)
+{
+    return D_001DBF08[id];
+}
 
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015C140);
+int func_0015C140(int x, int y)
+{
+    return func_0015B610(D_001DBF08, x, y);
+}
 
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015C168);
+/* Ask for a signed number; 0 and *out set when confirmed, 1 when cancelled. */
+int func_0015C168(GmNumParam *p, int *out)
+{
+    GmNumWork w;
+    HHObject *task;
+    int num, r;
 
+    w.p = p;
+    w.sign = p->value < 0 ? -1 : 1;
+    w.win = func_0014C5D0(p->x, p->y, 1, 1, -1);
+    task = func_001171F8(func_0015C2B8, 0, &w);
+    num = func_0014F398(p->x + 42, p->y);
+    func_0014F5E8(num, 0);
+    func_0014F610(num, p->max);
+    func_0014F638(num, abs(p->value));
+    func_0014F730(num, func_0015C280, &w);
+    r = func_0014F758(num);
+    func_001172A0(task);
+    func_0014C610(w.win);
+    func_0014F500(num);
+    if (r < 0)
+        return 1;
+    *out = r * w.sign;
+    return 0;
+}
+
+#ifdef NON_MATCHING /* value is copied to a3 up front; the original copies it to a2 in the branch delay slot */
+void func_0015C280(int value, void *arg)
+{
+    GmNumWork *w = arg;
+
+    if (w->p->fn != NULL)
+        w->p->fn(value * w->sign, w->p->arg, value);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015C280);
+#endif
 
 INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207F48);
 
@@ -791,6 +885,19 @@ INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207FD0);
 
 INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207FD8);
 
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015C2B8);
+void func_0015C2B8(HHObject *self, void *arg)
+{
+    GmNumWork *w = arg;
 
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015C328);
+    GM_NO_SIBCALL(arg);
+    if (func_0012A358(0) & 0xC)
+        w->sign = -w->sign;
+    func_0014C760(w->win);
+    func_0014C6B0(w->win, w->sign > 0 ? "＋" : "−");
+}
+
+int func_0015C328(void)
+{
+    func_001433A8("[関数名がまちがっています。]\n");
+    return func_0015C830();
+}
