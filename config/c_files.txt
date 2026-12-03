@@ -46,3 +46,4 @@ memcard text
 adpcm text
 unk_142090 text
 unk_2040b0 text
+inrecv text
