@@ -314,99 +314,228 @@ void func_0015B928(int arc)
     func_0014A530(ids);
 }
 
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_002071B8);
+/* Debug names. */
+const char *func_0015B9A8(int id)
+{
+    switch (id) {
+    case 0:
+        return "None";
+    case 1:
+        return "Shinji";
+    case 2:
+        return "Asuka";
+    case 3:
+        return "Rei";
+    case 4:
+        return "Misato";
+    case 5:
+        return "Gendou";
+    case 6:
+        return "Fuyutsuki";
+    case 7:
+        return "Ritsuko";
+    case 8:
+        return "Maya";
+    case 9:
+        return "hyuga";
+    case 10:
+        return "Aoba";
+    case 11:
+        return "Kaji";
+    case 12:
+        return "Hikari";
+    case 13:
+        return "Touji";
+    case 14:
+        return "Kensuke";
+    case 15:
+        return "Kaworu";
+    case 16:
+        return "Penpen";
+    case 21:
+        return "Nerv";
+    case 22:
+        return "Eva00";
+    case 23:
+        return "Eva01";
+    case 24:
+        return "Eva02";
+    case 25:
+        return "Eva03";
+    case 26:
+        return "Eva04";
+    case 27:
+        return "Sachiel";
+    case 28:
+        return "Shamshel";
+    case 29:
+        return "Ramiel";
+    case 30:
+        return "Gagiel";
+    case 31:
+        return "Israfel";
+    case 32:
+        return "Sandalphon";
+    case 33:
+        return "Matriel";
+    case 34:
+        return "Sahaquiel";
+    case 35:
+        return "Yroul";
+    case 36:
+    case 37:
+        return "Bardiel";
+    case 38:
+        return "Zeruel";
+    case 39:
+        return "Arael";
+    case 40:
+        return "Armisael";
+    case 41:
+        return "Tabris";
+    case 42:
+        return "Eva05";
+    case 43:
+        return "J.A.";
+    case 45:
+        return "Angel-02";
+    case 46:
+        return "Angel-03";
+    case 47:
+        return "Angel-04";
+    case 48:
+        return "Angel-05";
+    case 49:
+        return "Angel-06";
+    case 50:
+        return "Angel-07";
+    case 51:
+        return "Angel-08";
+    case 52:
+        return "Angel-09";
+    case 53:
+        return "Angel-10";
+    case 54:
+        return "Angel-11";
+    case 55:
+        return "Angel-12";
+    case 56:
+        return "Angel-13";
+    case 57:
+        return "Angel-14";
+    case 58:
+        return "Angel-15";
+    case 59:
+        return "Angel-16";
+    case 60:
+        return "Angel-17";
+    case 61:
+        return "Angel-18";
+    case 62:
+        return "Angel-19";
+    case 63:
+        return "Angel-20";
+    }
+    return "UnknownPid";
+}
 
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015B9A8);
+const char *func_0015BD80(int uid)
+{
+    switch (uid) {
+    case 0:
+        return "None";
+    case 1:
+        return "Eva0";
+    case 2:
+        return "Eva1";
+    case 3:
+        return "Eva2";
+    case 4:
+        return "Eva3";
+    case 5:
+        return "Eva4";
+    case 6:
+        return "Sachiel";
+    case 7:
+        return "Shamshel";
+    case 8:
+        return "Ramiel";
+    case 23:
+        return "Gagiel";
+    case 9:
+        return "Israfel";
+    case 24:
+        return "Sandalphon";
+    case 10:
+        return "Matriel";
+    case 25:
+        return "Sahaquiel";
+    case 26:
+        return "Yroul";
+    case 27:
+        return "Leliel";
+    case 11:
+        return "Bardiel";
+    case 12:
+        return "Zeruel";
+    case 28:
+        return "Arael";
+    case 13:
+        return "Armisael";
+    case 14:
+        return "Tabris";
+    case 15:
+        return "Eva6";
+    case 16:
+        return "J.A.";
+    case 17:
+        return "U.N. Force";
+    case 18:
+        return "Nerv";
+    case 19:
+        return "Attack Build.";
+    case 20:
+        return "Shield Build.";
+    case 21:
+        return "Power Build.";
+    case 22:
+        return "Weapon Build";
+    case 31:
+        return "New Tokyo";
+    case 33:
+        return "IsrafelW";
+    }
+    return "UnknownUid";
+}
 
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207248);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207250);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207258);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207260);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207268);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207270);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207278);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207280);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207290);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207298);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_002072A0);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_002072A8);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_002072B8);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_002072C0);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_002072D0);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_002072D8);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_002072E0);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_002072E8);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_002072F0);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207300);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207308);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207310);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207318);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207328);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207338);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207348);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207358);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207368);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207378);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207388);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207398);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_002073A8);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_002073B8);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_002073C8);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_002073D8);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_002073E8);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_002073F8);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207408);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207418);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207428);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207438);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207448);
-
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", jtbl_00207460);
-
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015BD80);
-
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015BFA8);
+const char *func_0015BFA8(int equ)
+{
+    switch (equ) {
+    case 0:
+        return "None";
+    case 1:
+        return "SmashHawk";
+    case 2:
+        return "SonicGrave";
+    case 3:
+        return "Eva06Sword";
+    case 4:
+        return "Palette";
+    case 5:
+        return "HandGun";
+    case 6:
+        return "Bazooka";
+    case 7:
+        return "Rifle";
+    case 8:
+        return "PositronRifle";
+    case 9:
+        return "SniperPositron";
+    case 10:
+        return "Shield";
+    }
+    return "UnknownEqu";
+}
 
 INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207760);
 
