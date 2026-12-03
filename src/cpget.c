@@ -102,7 +102,8 @@ typedef struct Rel {
 /* A character's relations to the others, derived from memories (cprel.c). */
 typedef struct RelOut {
     int n;                          /* +0x000 memories found */
-    char pad4[0x19C - 4];
+    RelVal x4[PID_MAX];             /* +0x004 */
+    RelVal lim[PID_MAX];            /* +0x0D0 memories counted per character */
 } RelOut;
 
 typedef struct RelWork {
@@ -118,6 +119,8 @@ extern void *func_0014A740(int n, int size);                    /* calloc */
 extern void func_0014A530(void *p);                             /* free */
 extern void func_001527F8(int *key, int n, Mem **val);          /* sort */
 extern int func_001523D8(int v, int lo, int hi);                /* clamp */
+extern int D_001DA648[3][2];                                    /* relation scale: same team, other */
+extern void *func_001BD148(void *p, int c, int n);              /* memset */
 extern int func_00152CB0(int id, int i);
 extern unsigned int func_0015ABD0(void);                        /* now */
 extern int func_001586C8(int cid);
@@ -629,7 +632,78 @@ void func_00153D80(int cid)
 
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00153F60);
 
+#ifdef NON_MATCHING /* loops: the original indexes c->rel and cnt with one j*12 offset; gcc here keeps separate pointers */
+/* Relations from memories: each memory moves the relation to everyone it names,
+ * up to the per-character limit, then each total is averaged and scaled. */
+void func_00154850(RelWork *w)
+{
+    RelVal cnt[PID_MAX];
+    Rel r;
+    Chara *c;
+    unsigned int now;
+    int i;
+    int j;
+    Mem *m;
+    int k;
+    int v;
+    int x;
+
+    func_00155680(w->cid, &r);
+    c = func_001596F8(w->cid);
+    now = func_0015ABD0();
+    func_001BD148(c->rel, 0, sizeof(c->rel));
+    func_001BD148(cnt, 0, sizeof(cnt));
+    for (i = w->out.n - 1; i >= 0; i--) {
+        m = w->list[i];
+        k = m->kind;
+        v = m->power * D_001DA470[2][cp_rank(now - m->time)];
+        if (D_001DA4C8[k]) {
+            for (j = 1; j < PID_MAX; j++) {
+                if (((m->who | m->what) & (1 << j)) && cnt[j].a < w->out.lim[j].a) {
+                    c->rel[j].a += v * r.link[0][D_001DA4C8[k]][j] / 10;
+                    cnt[j].a++;
+                }
+            }
+        }
+        if (D_001DA508[k]) {
+            for (j = 1; j < PID_MAX; j++) {
+                if (((m->who | m->what) & (1 << j)) && cnt[j].b < w->out.lim[j].b) {
+                    c->rel[j].b += v * r.link[1][D_001DA508[k]][j] / 10;
+                    cnt[j].b++;
+                }
+            }
+        }
+        if (D_001DA548[k]) {
+            for (j = 1; j < PID_MAX; j++) {
+                if (((m->who | m->what) & (1 << j)) && cnt[j].c < w->out.lim[j].c) {
+                    c->rel[j].c += v * r.link[2][D_001DA548[k]][j] / 10;
+                    cnt[j].c++;
+                }
+            }
+        }
+    }
+    for (j = 1; j < PID_MAX; j++) {
+        x = func_001583A0(w->cid) ^ func_001583A0(j);
+        if (w->out.lim[j].a > 0)
+            c->rel[j].a /= w->out.lim[j].a;
+        c->rel[j].a /= 10;
+        c->rel[j].a = c->rel[j].a * D_001DA648[0][x] / 100;
+        c->rel[j].a = func_001523D8(c->rel[j].a, -1000, 1000);
+        if (w->out.lim[j].b > 0)
+            c->rel[j].b /= w->out.lim[j].b;
+        c->rel[j].b /= 10;
+        c->rel[j].b = c->rel[j].b * D_001DA648[1][x] / 100;
+        c->rel[j].b = func_001523D8(c->rel[j].b, -1000, 1000);
+        if (w->out.lim[j].c > 0)
+            c->rel[j].c /= w->out.lim[j].c;
+        c->rel[j].c /= 10;
+        c->rel[j].c = c->rel[j].c * D_001DA648[2][x] / 100;
+        c->rel[j].c = func_001523D8(c->rel[j].c, -1000, 1000);
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00154850);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00154DA8);
 
