@@ -143,3 +143,4 @@ hh_camera_world_view_matrix_get = 0x001128F0; // type:func  name from its own as
 func_001116E0 = 0x001116E0; // type:func  camera destroy callback, only referenced by pointer (0x112b20)
 hhMemInit = 0x00119D08; // type:func  assert-derived (sizeof asserts)
 hhObjectGetByID = 0x001222D0; // type:func  assert-derived (hhtex.c 0x130a98 has its own copy)
+func_001440B0 = 0x001440B0; // type:func  thread start after inrecv's endless loop (no ELF symbol)
