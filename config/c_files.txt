@@ -41,3 +41,4 @@ gsprim text
 gsprim2 text
 gsenv text
 unk_203c60 text
+eeusb text
