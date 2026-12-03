@@ -609,3 +609,30 @@ unk_2053a8 (sample tests), malloc, unk_14b218 (sprite slots). Progress 1084/3773
 - **Still open:** malloc `func_0014A420` (copy of `n`, bnel fill), heap init `func_0014A328`
   (store order), stats `func_0014A910`/`func_0014AF30` (registers), unk_2050c8/unk_205238
   table adds (`&D + 4` kept in a register).
+
+## EzSprite, windows, text windows, menus and cursors (2026-12-03, session 7, continued)
+
+Units: ezsprite (0x14b218, merged with the old unk_14b218), unk_205c98 (message windows,
+0x14c008), unk_205d60 (text windows, 0x14ce48), choose (menus, 0x14d740), unk_205f70 (cursors,
+0x14ec68). Progress 1196/3773 functions.
+
+- **Unit boundaries from bss:** functions without rodata references belong to the unit whose
+  bss table they use. Tables follow link order (D_002CB2D8 windows, D_002CB360 text windows,
+  D_002CB660 menus, D_00314260 cursors, D_00314660 unk_206028). A header-only rodata block
+  (unk_205d60, unk_205f70) marks the unit that starts at the first function using the next table.
+  Set text starts in config/manual_tus.txt; for a C unit, move INCLUDE_ASM lines by hand.
+- **match.py and large offsets:** `%hi(D_002CB660+0x48b80+...)` shows as `lui 0x32` in
+  match.py where the linked build has 0x31 (one SHAPE diff per access). Trust the full build.
+- **Old-as lui->lw bug** appeared in three places in unk_205d60 and in unk_205c98 once the
+  file had header strings; `.align 3` before each affected function (all 8-aligned already).
+- **Default draw priority:** the "-1 means 0x18" argument of window/text/menu/cursor creation is
+  a draw priority. `if (prio < 0) prio = 0x18;` placed first inside `if (sno != -1)` matches
+  (choose `func_0014DAB0`, cursor `func_0014EF40`); before the check or as a ternary it does not.
+- **`while (1)` vs `for (;;)`:** the menu loop (choose `func_0014DDF8`) only lays out like the
+  original with `while (1)`; `for (;;)` puts the body behind a jump.
+- **Pad reads:** `static __inline__ unsigned short padheld(void) { return D_00215804; }` and
+  the same for D_00215814 (repeat). A plain read in the expression allocates differently.
+- **Others:** reuse a parameter instead of a new local (`sel = sel != 0;`); compute a clamped
+  argument into a local before loading the object pointer; a ternary return gives the
+  original's separate `li v0,-1`; `h / 2` written twice (CSE) instead of a `half` local.
+- **Still open:** window resize `func_0014C408` (w/h register copies).
