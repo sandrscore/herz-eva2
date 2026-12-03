@@ -667,3 +667,63 @@ unk_2063f0 (sprintf, 0x150388), unk_2064a8 (archive slots, 0x1509a0). Progress 1
 - **Still open:** number-input loop `func_0014F758` (registers of the cached fields), ease
   out/in `func_0014FAF8`/`func_0014FB68` (registers), string pad `func_001503D0` and the sprintf
   loop `func_001507C8` (default case store kept apart from the plain-character store).
+
+## Game units: gmmemory, cpget, gmsave, gmdebug (2026-12-03, session 8)
+
+Units: gmmemory (0x151380), unk_206778 (0x1523d8), cpget (0x152de0, a unity of cpget, cpparams,
+cprel, cpdesire, cpconst and gmchara), gmsave (now 0x159d20) and fcimfunc (0x15b328; its own
+`__FILE__` is "gmdebug.c"). Progress 1561/3773 (41.37%), 189124/556196 bytes.
+
+- **Sibling calls.** gcc 2.96 expands a call in tail position twice (normal and sibcall) and
+  `sibcall.c` can still reject it later. The two outcomes differ in more than `j` vs `jal`:
+  - A rejected sibcall keeps the tail-call argument order (`lw a1` first, `lhu a0` in the jal
+    delay slot). `do { call; } while (0)` stops the attempt at expand time instead, and gives
+    the other order (`a0` first, often with an extra copy of the pointer).
+  - Any address-of a local or parameter that reaches RTL sets `current_function_uses_addressof`,
+    and sibcall.c then drops every sibling call in the function. `{ void *u = &param; }` does
+    that without changing the code (`GM_NO_SIBCALL` in gmsave.c and fcimfunc.c). `(void)&p;` is
+    folded away and does nothing.
+  - `return f();` where f returns a narrower type than the caller (short, char, float into int)
+    is also not a sibcall, with the tail-call argument order.
+  - In a switch, `case: f(); return;` tail-calls but `case: f(); break;` does not.
+  - Indirect calls through a table are never tail calls.
+  Decide per function from the asm: the cpget parts, the gmsave chunk handlers and several
+  gmdebug functions never tail-call; wrappers elsewhere do.
+- **beq vs beql proves file order.** `if (...) f(x, "s");` with `ld ra` in the delay slot of a
+  plain `beq` only comes out when f is defined earlier in the same file (reorg then knows f's
+  register use); with f extern, reorg uses `beql`. gmsave's `func_0015A2D8` needed
+  `func_00159D30`, which moved gmsave's start from 0x159da8 to 0x159d20
+  (config/manual_tus.txt). Look for this when a lone `beql`/`beq` difference remains.
+- **mflo1/mfhi1 never sit in a delay slot** in the original (0 of 39). tools/fix_sections.py's
+  MACRO pattern now includes `(mflo|mfhi)1?`.
+- **Block copies:** gcc 2.96 drops the runtime `(src|dst) & 7` test of a struct copy only when
+  the type is 8-aligned; `typedef union { Chara c; long long align; } CharaSave;` gives the
+  original's straight `ld`/`sd` copy (cpget `func_00159AD8`).
+- **Unreferenced strings** that an asm function's rodata no longer carries can be kept in
+  place with `__asm__("# EVA2-ASM-BEGIN\n.section .rodata\n.asciz \"...\"\n# EVA2-ASM-END\n");`.
+- **Accumulated sums:** gmsave's date-to-minutes (`func_0015AEC0`) only matched written as
+  `n = d->day - 1; n += tbl[m]; n += y * 365; n += y / 4; n -= y / 100; n += y / 400;`; one
+  expression reassociates the constant.
+- **Store order:** for a run of stores into a fresh struct, try all orders with tryv
+  (gmsave timers: 120 variants, one matched).
+- **String switches:** gmdebug's name functions are jump tables whose cases each return a
+  string. The case order in the source is the order of the case bodies in the code, which is
+  also the string order in rodata. `tools/gensw.py TU FUNC - ARG` writes such a function from
+  the jump table, the case bodies and the rodata strings; then remove the INCLUDE_RODATA blocks
+  the C now emits.
+- **`ei`:** `__asm__ volatile("sync.l\n\tei")` at the end of a void function lets the assembler
+  move `ei` into the `jr` delay slot; wrap it in `.set noreorder` / `.set reorder`.
+- **Arraysize:** gmdebug's assert `ret<Arraysize(message)-1` compares signed (`slti`), so its
+  Arraysize casts to int.
+- **Permuter:** it cannot parse a base file with implicit-int definitions (gmsave); it exits
+  at once.
+- **Game bugs kept:** cpget `func_001569D8` passes `cid` where `id[i]` was meant;
+  `func_001597E0`'s printf has one more %d than arguments; the gmmemory selections compare the
+  candidate's own field.
+- **Still open:** cpget's relation gatherer `func_00153F60` (572 insns) and `func_00154DA8` (566)
+  are asm. Guarded drafts:
+  - gmsave: the loader `func_00159DA8` (the original keeps the assert strings in the loop), the
+    date chunk `func_0015A128` (one store's schedule), the date split `func_0015ACB0` and the
+    one-shot timer `func_0015B208` (registers).
+  - gmdebug: the number-change callback `func_0015C280`.
+  - cpget: see the guard notes in src/cpget.c.
