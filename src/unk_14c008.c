@@ -1,48 +1,297 @@
 #define EVA2_NO_HEADER_STRINGS /* this TU has no rodata */
 #include "common.h"
 
-INCLUDE_ASM("asm/nonmatchings/unk_14c008", func_0014C008);
 
-INCLUDE_ASM("asm/nonmatchings/unk_14c008", func_0014C100);
+#ifndef NULL
+#define NULL 0
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/unk_14c008", func_0014C168);
+/* EzWindow: up to 32 message windows, each a frame and a text window. One frame callback
+ * fades opening windows in and draws them. */
+typedef __builtin_va_list hh_va_list;
 
-INCLUDE_ASM("asm/nonmatchings/unk_14c008", func_0014C1B0);
+typedef struct WinRect {
+    int x, y;                       /* +0x0 */
+    int w, h;                       /* +0x8 */
+} WinRect;
 
-INCLUDE_ASM("asm/nonmatchings/unk_14c008", func_0014C1F8);
+typedef struct EzWin {
+    int frame;                      /* +0x00 frame primitive */
+    int flags;                      /* +0x04 1: shown, 4: waiting, 0x20: sound on open */
+    int user;                       /* +0x08 */
+    int fade;                       /* +0x0C frames of fade-in left */
+    int text;                       /* +0x10 text window */
+    int w0;                         /* +0x14 width when created */
+    int se_open;                    /* +0x18 */
+    int se_key;                     /* +0x1C */
+    int keymask;                    /* +0x20 pad buttons that close a wait */
+    WinRect rect;                   /* +0x24 */
+} EzWin;
 
-INCLUDE_ASM("asm/nonmatchings/unk_14c008", func_0014C230);
+typedef struct EzWins {
+    int cb;                         /* +0x00 frame callback */
+    EzWin *slot[32];                /* +0x04 */
+} EzWins;
 
-INCLUDE_ASM("asm/nonmatchings/unk_14c008", func_0014C268);
+extern EzWins D_002CB2D8;
+extern unsigned short D_00215804;                               /* pad: trigger */
+extern void *func_001BD148(void *p, int c, int n);              /* memset */
+extern void *func_0014A420(int size);                           /* debug alloc */
+extern void func_0014A530(void *p);                             /* debug free */
+extern int func_00148D98(void (*func)(void));                   /* add a frame callback */
+extern void func_00148FD0(int se);                              /* sound effect */
+extern void hhTaskTrans(void);
+extern void func_00147B78(WinRect *r, int x, int y, int cols, int rows);
+extern int func_0014FAA0(int from, int to, int t, int n);       /* interpolate */
+extern int func_0014FAF8(int from, int to, int t, int n);
+extern int func_0014FBE8(int x, int w);                         /* align x */
+extern int func_0014FC10(int y, int h);                         /* align y */
+extern int func_00150B50(WinRect *r, int color);                /* frame create */
+extern void func_00150C50(int frame);                           /* frame delete */
+extern void func_00150CB0(int frame);
+extern void func_00150E90(int frame, int w, int h);
+extern void func_00151068(int frame, int flags);
+extern void func_00151140(int frame);
+extern void func_001511F0(int frame);                           /* frame draw */
+extern int func_0014CFB0(int x, int y, int cols, int rows, int color);  /* text window */
+extern void func_0014D0A0(int text);
+extern void func_0014D0E8(int text, int a);
+extern void func_0014D128(int text);
+extern void func_0014D170(int text);
+extern void func_0014D1B8(int text);                            /* clear */
+extern void func_0014D1F8(int text);
+extern void func_0014D2A8(int text, const char *fmt, hh_va_list ap);  /* vprintf */
+extern void func_0014CC58(int win, int fade);
+extern void func_0014CEB8(int text, int x, int y);
+void func_0014C408(int win, int w, int h);
+void func_0014C610(int win);
+void func_0014C268(int win, int mask, int on);
 
-INCLUDE_ASM("asm/nonmatchings/unk_14c008", func_0014C2F0);
+#define my D_002CB2D8
 
+/* Fade-in step of an opening window. */
+void func_0014C008(int win)
+{
+    EzWin *w;
+    int t;
+
+    if (win != -1 && (w = my.slot[win])->fade > 0) {
+        w->fade--;
+        t = 8 - w->fade;
+        func_0014CC58(win, func_0014FAA0(0, 0x80, t, 8));
+        func_0014C408(win, func_0014FAF8(w->w0 * 3 / 4, w->w0, t, 8), 0x8000);
+        if (w->fade == 0 && (w->flags & 0x20) && w->se_open)
+            func_00148FD0(w->se_open);
+    }
+}
+
+void func_0014C100(void)
+{
+    int i;
+
+    for (i = 0; i < 32; i++) {
+        if (my.slot[i] != NULL) {
+            func_0014C008(i);
+            func_001511F0(my.slot[i]->frame);
+        }
+    }
+}
+
+int func_0014C168(void)
+{
+    int i;
+
+    for (i = 0; i < 32; i++) {
+        if (my.slot[i] == NULL)
+            return i;
+    }
+    return -1;
+}
+
+void func_0014C1B0(void)
+{
+    func_001BD148(&my, 0, sizeof(my));
+    my.cb = func_00148D98(func_0014C100);
+}
+
+void func_0014C1F8(void)
+{
+    func_0014C610(my.cb);
+    func_001BD148(&my, 0, sizeof(my));
+}
+
+int func_0014C230(int win, int mask)
+{
+    if (win != -1 && (my.slot[win]->flags & mask))
+        return 1;
+    return 0;
+}
+
+void func_0014C268(int win, int mask, int on)
+{
+    if (win != -1) {
+        if (!on)
+            my.slot[win]->flags &= ~mask;
+        else
+            my.slot[win]->flags |= mask;
+        func_00151068(my.slot[win]->frame, my.slot[win]->flags);
+    }
+}
+
+/* Move; 0x8000 keeps a coordinate. */
+void func_0014C2F0(int win, int x, int y)
+{
+    if (win != -1) {
+        if (x != 0x8000) {
+            my.slot[win]->rect.x = func_0014FBE8(x, my.slot[win]->rect.w);
+            func_0014CEB8(my.slot[win]->text, x, 0x8000);
+        }
+        if (y != 0x8000) {
+            my.slot[win]->rect.y = func_0014FC10(y, my.slot[win]->rect.h);
+            func_0014CEB8(my.slot[win]->text, 0x8000, y);
+        }
+        func_00150CB0(my.slot[win]->frame);
+    }
+}
+
+#ifdef NON_MATCHING /* registers: the original keeps w and h in a1/a2 instead of copying them to a3/v1 */
+/* Resize the frame; 0x8000 keeps a size. */
+void func_0014C408(int win, int w, int h)
+{
+    if (win != -1) {
+        if (w == 0x8000)
+            w = my.slot[win]->rect.w;
+        if (h == 0x8000)
+            h = my.slot[win]->rect.h;
+        my.slot[win]->rect.w = w;
+        my.slot[win]->rect.h = h;
+        func_00150E90(my.slot[win]->frame, w, h);
+        func_00150CB0(my.slot[win]->frame);
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/unk_14c008", func_0014C408);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/unk_14c008", func_0014C4A8);
+int func_0014C4A8(int x, int y, int cols, int rows, int flags, int color)
+{
+    int win;
 
-INCLUDE_ASM("asm/nonmatchings/unk_14c008", func_0014C5D0);
+    win = func_0014C168();
+    if (win != -1) {
+        my.slot[win] = func_0014A420(sizeof(EzWin));
+        func_00147B78(&my.slot[win]->rect, x, y, cols, rows);
+        my.slot[win]->flags = flags;
+        my.slot[win]->w0 = my.slot[win]->rect.w;
+        my.slot[win]->fade = 0;
+        my.slot[win]->frame = func_00150B50(&my.slot[win]->rect, color);
+        my.slot[win]->text = func_0014CFB0(x, y, cols, rows, color);
+        my.slot[win]->se_open = 0x4B;
+        my.slot[win]->se_key = 0x4E;
+        my.slot[win]->keymask = 0xFF;
+        func_00151068(my.slot[win]->frame, my.slot[win]->flags);
+    }
+    return win;
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_14c008", func_0014C5F8);
+int func_0014C5D0(int x, int y, int cols, int rows, int color)
+{
+    return func_0014C4A8(x, y, cols, rows, 0x23, color < 0 ? 0x18 : color);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_14c008", func_0014C610);
+int func_0014C5F8(int x, int y, int cols, int rows, int flags, int color)
+{
+    return func_0014C4A8(x, y, cols, rows, flags, color);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_14c008", func_0014C670);
+void func_0014C610(int win)
+{
+    if (win != -1) {
+        func_00150C50(my.slot[win]->frame);
+        func_0014D0A0(my.slot[win]->text);
+        func_0014A530(my.slot[win]);
+        my.slot[win] = NULL;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_14c008", func_0014C6B0);
+void func_0014C670(int win)
+{
+    if (win != -1)
+        func_0014D1F8(my.slot[win]->text);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_14c008", func_0014C720);
+void func_0014C6B0(int win, const char *fmt, ...)
+{
+    hh_va_list ap;
 
-INCLUDE_ASM("asm/nonmatchings/unk_14c008", func_0014C760);
+    __builtin_stdarg_start(ap, fmt);
+    if (win != -1)
+        func_0014D2A8(my.slot[win]->text, fmt, ap);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_14c008", func_0014C7A0);
+void func_0014C720(int win, const char *fmt, hh_va_list ap)
+{
+    if (win != -1)
+        func_0014D2A8(my.slot[win]->text, fmt, ap);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_14c008", func_0014C868);
+void func_0014C760(int win)
+{
+    if (win != -1)
+        func_0014D1B8(my.slot[win]->text);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_14c008", func_0014C8C0);
+/* Wait for a key. */
+static __inline__ unsigned short padheld(void)
+{
+    return D_00215804;
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_14c008", func_0014C918);
+void func_0014C7A0(int win)
+{
+    if (win != -1) {
+        func_0014C268(win, 4, 1);
+        do {
+            hhTaskTrans();
+        } while (!(padheld() & my.slot[win]->keymask));
+        func_0014C268(win, 4, 0);
+        if (my.slot[win]->se_key)
+            func_00148FD0(my.slot[win]->se_key);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_14c008", func_0014C990);
+void func_0014C868(int win)
+{
+    if (win != -1) {
+        func_0014C268(win, 1, 1);
+        func_0014D128(my.slot[win]->text);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_14c008", func_0014C9B8);
+void func_0014C8C0(int win)
+{
+    if (win != -1) {
+        func_0014C268(win, 1, 0);
+        func_0014D170(my.slot[win]->text);
+    }
+}
+
+void func_0014C918(int win, int a)
+{
+    if (win != -1) {
+        func_00151140(my.slot[win]->frame);
+        func_0014D0E8(my.slot[win]->text, a);
+    }
+}
+
+void func_0014C990(int win, int v)
+{
+    if (win != -1)
+        my.slot[win]->user = v;
+}
+
+void func_0014C9B8(int win, WinRect *r)
+{
+    if (win != -1)
+        *r = my.slot[win]->rect;
+}
