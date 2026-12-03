@@ -50,7 +50,10 @@ def main():
                 if not f.endswith((".c", ".h", ".inc", ".s")):
                     continue
                 src = os.path.join(d, f)
-                dst = os.path.join(out_root, src)
+                # relpath: an absolute root would make os.path.join drop out_root and overwrite src
+                dst = os.path.join(out_root, os.path.relpath(src))
+                if os.path.abspath(dst) == os.path.abspath(src):
+                    sys.exit(f"sjis_src.py: refusing to overwrite {src}")
                 text = open(src, encoding="utf-8").read()
                 if f.endswith(".s"):
                     text = old_asm_gp_relative(text)
