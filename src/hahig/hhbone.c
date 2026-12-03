@@ -1,22 +1,38 @@
 #include "common.h"
 
+typedef struct HHBoneVec { float v[4]; } __attribute__((aligned(16))) HHBoneVec;
+extern void *func_001191C0(void **adi, int size);              /* hhMemAlloc */
+extern void hhMemCommentSet(void *p, const char *comment);
+extern void func_00122A10(void);
+extern HHObject *func_001214A8(HHObject *self, int id);         /* object by ID */
+extern void func_00133068(sceVu0FMATRIX m, float *quat);        /* quaternion -> matrix */
+extern void func_001988C8(float *v0, sceVu0FMATRIX m, float *v1);              /* sceVu0ApplyMatrix */
+extern void func_00198B48(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *tv);      /* sceVu0TransMatrix */
+extern void func_00198E88(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *rot);     /* sceVu0RotMatrix */
+static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { func_001988C8(v0, m, v1); }
+static inline void hhVu0TransMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *tv) { func_00198B48(m0, m1, tv); }
+static inline void hhVu0RotMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *rot) { func_00198E88(m0, m1, rot); }
+
 #ifndef NULL
 #define NULL 0
 #endif
 
 /* Model work and mesh, as far as the bone code uses them (full layouts in hhmodel.c). */
 typedef struct HHBoneMesh {
-    char pad0[7];
+    char pad0[6];
+    unsigned char n6;               /* +6 block count */
     unsigned char nbone;            /* +7 */
     char pad8[2];
     unsigned short flags;           /* +10: 0x4 bones are not placed in the world */
+    char pad12[0x20 - 12];
+    int blk[1];                     /* +0x20 n6 block offsets, then the data offset, then the bone IDs' */
 } HHBoneMesh;
 
 typedef struct HHBoneModelWork {
-    char pad0[0x40];
-    sceVu0FMATRIX m40;              /* +0x40 */
-    sceVu0FMATRIX m80;              /* +0x80 */
-    char padC0[0x100 - 0xC0];
+    sceVu0FMATRIX m00;              /* +0x00 model's own transform, inverted scale */
+    sceVu0FMATRIX m40;              /* +0x40 model's own transform */
+    sceVu0FMATRIX m80;              /* +0x80 parent's world matrix at setup */
+    sceVu0FMATRIX local;            /* +0xC0 model relative to the first bone */
     HHBoneMesh *mesh;               /* +0x100 */
     char pad104[0x138 - 0x104];
     sceVu0FMATRIX *origmtx;         /* +0x138 bone rest matrices */
@@ -41,7 +57,91 @@ static inline void hhVu0UnitMatrix(sceVu0FMATRIX m) { func_00198BF0(m); }
 
 extern int func_001433A8(const char *fmt, ...);                 /* printf */
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhbone", func_00134C90);
+/* Bind the model's bones: look up each bone object by ID, keep its rest matrix relative to the
+ * parent, and the model's own transform. */
+void func_00134C90(HHObject *self)
+{
+    HHBoneModelWork *w = self->work;
+    HHBoneMesh *mesh = w->mesh;
+    int *ids = (int *)((char *)mesh + mesh->blk[mesh->n6 + 1]);
+    sceVu0FMATRIX pinv, tmp;
+    sceVu0FVECTOR t;
+    sceVu0FMATRIX rm, binv;
+    sceVu0FVECTOR rot;
+    sceVu0FMATRIX q, unit, qm, m, s;
+    sceVu0FVECTOR scale, pos;
+    sceVu0FMATRIX n, sm;
+    sceVu0FVECTOR pos2;
+    HHObject *parent, *bone;
+    int i = 0;
+
+    func_00122A10();
+    w->origmtx = func_001191C0(0, mesh->nbone * sizeof(sceVu0FMATRIX));
+    hhMemCommentSet(w->origmtx, "BoneOrigMatrix");
+    w->bones = func_001191C0(0, mesh->nbone * sizeof(HHObject *));
+    hhMemCommentSet(w->bones, "BoneNodeList");
+    parent = func_001234C8(self);
+    func_001339E0(pinv, func_00121C00(parent));
+    for (; i < mesh->nbone; i++) {
+        bone = func_001214A8(self, ids[i]);
+        if (bone != NULL) {
+            hhVu0CopyMatrix(w->origmtx[i], func_00121C00(bone));
+            hhVu0MulMatrix(w->origmtx[i], pinv, w->origmtx[i]);
+            if (i == 0) {
+                func_001339E0(binv, func_00121C00(bone));
+                hhVu0MulMatrix(w->local, binv, func_00121C00(self));
+            }
+        }
+        w->bones[i] = bone;
+    }
+
+    hhVu0UnitMatrix(unit);
+    func_00133068(qm, self->quat);
+    hhVu0UnitMatrix(m);
+    hhVu0MulMatrix(q, m, qm);
+    hhVu0UnitMatrix(s);
+    *(HHBoneVec *)scale = *(HHBoneVec *)self->scale;
+    s[0][0] = 1.0f / scale[0];
+    s[1][1] = 1.0f / scale[1];
+    s[2][2] = 1.0f / scale[2];
+    hhVu0MulMatrix(m, m, qm);
+    hhVu0MulMatrix(m, s, m);
+    hhVu0UnitMatrix(rm);
+    hhVu0MulMatrix(rm, rm, qm);
+    rot[0] = -3.1415926f;
+    rot[1] = 0;
+    rot[2] = 0;
+    hhVu0RotMatrix(rm, rm, rot);
+    *(HHBoneVec *)pos = *(HHBoneVec *)self->pos;
+    hhVu0ApplyMatrix(t, rm, pos);
+    t[0] /= scale[0];
+    t[1] /= scale[1];
+    t[2] /= scale[2];
+    hhVu0TransMatrix(m, m, t);
+    hhVu0MulMatrix(m, unit, m);
+    hhVu0CopyMatrix(w->m00, m);
+
+    hhVu0UnitMatrix(m);
+    func_00133068(q, self->quat);
+    *(HHBoneVec *)scale = *(HHBoneVec *)self->scale;
+    *(HHBoneVec *)pos2 = *(HHBoneVec *)self->pos;
+    hhVu0UnitMatrix(n);
+    hhVu0RotMatrix(s, n, pos);
+    hhVu0UnitMatrix(sm);
+    sm[0][0] = scale[0];
+    sm[1][1] = scale[1];
+    sm[2][2] = scale[2];
+    hhVu0MulMatrix(n, n, q);
+    hhVu0MulMatrix(n, sm, n);
+    hhVu0TransMatrix(n, n, pos2);
+    hhVu0MulMatrix(n, m, n);
+    hhVu0CopyMatrix(w->m40, n);
+    hhVu0CopyMatrix(w->m80, func_00121C00(parent));
+    for (i = 0; i < mesh->nbone; i++) {
+        hhVu0MulMatrix(tmp, w->m00, w->origmtx[i]);
+        func_001339E0(w->origmtx[i], tmp);
+    }
+}
 
 /* Debug: print a 4x4 matrix. */
 void func_001350D8(float m[4][4])
