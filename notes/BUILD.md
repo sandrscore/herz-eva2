@@ -542,3 +542,36 @@ unk_142090 (display packets, text only) and unk_2040b0 (debug network link and p
   `func_00140350`, memcard `func_001410F0`, adpcm `func_00141BA0`/`func_00141E98`/
   `func_00141F20`/`func_00141F98`, the display copy helpers, the network send and receive
   loops `func_00143210`/`func_001432F8`).
+
+## Debug image, file and text units (2026-12-03, session 7, continued)
+
+unk_204670 (image viewer), unk_204880 (debug primitives), unk_204950 (primitive control,
+image table), bind, unk_204b60 (file access by device, keyed tables) and text (word
+substitution, debug fonts, message words) are C. The next asm unit is code (0x1480A8).
+
+- **Direct indexing:** this author writes `tbl[i]->field` and `fonts.slot[i].field` every time,
+  never a local pointer. Repeated `D.slot[i]` gives the original `addiu base; addiu +4; addu`
+  address in an s-register and the reloads after calls; a local pointer or `&D.slot[i]` folds
+  the +4 into `%lo` or keeps the value. Try it first for any table code.
+- **Inline helpers in the primitive builders:** coordinates and colours read through
+  `static __inline__` helpers that take `int *` / `DbgColor *` give the original's
+  `addiu a0,a1,8` style pointers. Colour packing is `a << 24 | b << 16 | g << 8 | r`.
+- **Unit-end rodata padding:** when a unit's last string ends off a 16-byte boundary and the
+  next unit's rodata starts 16-aligned, end the C file with
+  `__asm__("# EVA2-ASM-BEGIN\n.section .rodata\n.balign 16\n# EVA2-ASM-END\n");`. A header
+  block that ends 4 bytes before a jump table also needs one at the top (unk_204950).
+- **__FILE__ strings:** splat leaves `INCLUDE_RODATA` for the file name string (D_00204B08,
+  "bind.c"). Once an `ASSERT` in C emits it, delete that INCLUDE_RODATA and add the symbol to
+  config/undefined_syms.txt if a guarded function still uses it.
+- **Argument evaluation:** gcc evaluates call arguments left to right here; when the original
+  calls the last argument's function first, compute it into a local before the call
+  (bind `func_00146B30`). For a value from a call used in a store expression, a local for the
+  whole expression (`a = v | (f() >> 24) << 24 | ...;`) moves the reloads after the call.
+- **Dispatch by mode:** a switch with a result variable, cases in the original's code order
+  (ALT, HOST, CD) and `do { } while (0)` around the one call that is not tail-called.
+- **Dead loops:** `for (i = 0; i < n; i++) w = &tbl->words[i];` reproduces a loop whose
+  debug body was compiled out (the address is computed and discarded each pass).
+- **match.py and zero stores:** two `sw zero` stores in swapped order passed match.py and
+  failed the full build (unk_204950 `func_001467F0`). Run the full build before committing.
+- **Still open:** text `func_001474A8`/`func_001477F8` (address order, no strength reduction),
+  `func_00147A20`/`func_00147B78` (`base+16` kept in a register), unk_204950 size lookups.
