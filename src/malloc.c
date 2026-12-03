@@ -18,8 +18,7 @@ typedef struct MemBlk {
     unsigned int req;               /* +0x08 requested size */
     void *ra;                       /* +0x0C caller of malloc */
     unsigned int frame;             /* +0x10 frame counter at the last change */
-    unsigned char flag;             /* +0x14 */
-    char pad[0x2B];
+    char name[0x2C];                /* +0x14 */
 } MemBlk;
 
 typedef struct MemHeap {
@@ -28,6 +27,15 @@ typedef struct MemHeap {
     MemBlk *last;                   /* +0x8 */
     unsigned int size;              /* +0xC */
 } MemHeap;
+
+typedef struct MemStat {
+    unsigned int used;              /* +0x00 */
+    unsigned int free;              /* +0x04 */
+    unsigned int total;             /* +0x08 */
+    unsigned int maxfree;           /* +0x0C largest free block */
+    unsigned int large;             /* +0x10 bytes in blocks over 0x400 */
+    int count;                      /* +0x14 allocated blocks */
+} MemStat;
 
 #define MEMORY_ALIGN 0x40
 #define USED ((MemBlk *)1)
@@ -91,7 +99,7 @@ void func_0014A328(int small)
     p = my.heapadrs;
     avail = my.size - sizeof(MemBlk);
     p->frame = D_001D3A38;
-    p->flag = 0;
+    p->name[0] = 0;
     p->size = 0;
     p->ra = 0;
     p->req = 0;
@@ -99,7 +107,7 @@ void func_0014A328(int small)
     if (small) {
         p = p->next;
         p->frame = D_001D3A38;
-        p->flag = 0;
+        p->name[0] = 0;
         p->size = 0x100000;
         p->ra = 0;
         p->req = p->size;
@@ -107,7 +115,7 @@ void func_0014A328(int small)
         avail -= p->size + 2 * sizeof(MemBlk);
         p = p->next;
         p->frame = D_001D3A38;
-        p->flag = 0;
+        p->name[0] = 0;
         p->size = 0;
         p->ra = 0;
         p->req = 0;
@@ -116,14 +124,14 @@ void func_0014A328(int small)
     }
     p = p->next;
     p->frame = D_001D3A38;
-    p->flag = 0;
+    p->name[0] = 0;
     p->size = avail - 2 * sizeof(MemBlk);
     p->ra = 0;
     p->req = p->size;
     p->next = NEXTBLK(p);
     p = p->next;
     p->frame = D_001D3A38;
-    p->flag = 0;
+    p->name[0] = 0;
     p->size = 0;
     p->ra = 0;
     p->req = 0;
@@ -162,7 +170,7 @@ void *func_0014A420(unsigned int n)
                 b->frame = D_001D3A38;
             } else {
                 nb = (MemBlk *)((char *)b + size + sizeof(MemBlk));
-                nb->flag = 0;
+                nb->name[0] = 0;
                 nb->req = rest - sizeof(MemBlk);
                 nb->frame = D_001D3A38;
                 nb->size = rest - sizeof(MemBlk);
@@ -175,7 +183,7 @@ void *func_0014A420(unsigned int n)
                 b->frame = D_001D3A38;
                 b->ra = ra;
             }
-            b->flag = 0;
+            b->name[0] = 0;
             return b + 1;
         }
     }
@@ -207,20 +215,20 @@ void func_0014A530(void *p)
             b->next = next;
             b->req = b->size;
             b->ra = 0;
-            b->flag = 0;
+            b->name[0] = 0;
             if (NEXTBLK(b) == next && blkfree(next)) {
                 b->size += next->size + sizeof(MemBlk);
                 b->next = next->next;
                 b->req = b->size;
                 b->frame = D_001D3A38;
-                b->flag = 0;
+                b->name[0] = 0;
             }
             if (NEXTBLK(prev) == b && blkfree(prev)) {
                 prev->size += b->size + sizeof(MemBlk);
                 prev->frame = D_001D3A38;
                 prev->next = b->next;
                 prev->req = prev->size;
-                prev->flag = 0;
+                prev->name[0] = 0;
             }
             return;
         }
@@ -289,15 +297,133 @@ void func_0014A7F8(unsigned int from, unsigned int to)
     blkprint('E', b);
 }
 
+#ifdef NON_MATCHING /* registers: the original swaps the registers of the block count and the small-block count */
+/* Print heap statistics. */
+void func_0014A910(void)
+{
+    MemBlk *b;
+    unsigned int used = 0, free = 0, maxfree = 0;
+    unsigned int large = 0, count = 0, nlarge = 0, small = 0, nsmall = 0;
+
+    for (b = my.heapadrs, b = NEXTBLK(b); b->next != NULL; b = NEXTBLK(b)) {
+        if (b->next == USED) {
+            count++;
+            used += b->size;
+            if (b->size <= 0x400) {
+                small += b->size;
+                nsmall++;
+            } else {
+                large += b->size;
+                nlarge++;
+            }
+        } else {
+            free += b->size;
+            maxfree = maxfree < b->size ? b->size : maxfree;
+        }
+    }
+    func_001433A8("--------------------------------------------------\n");
+    func_001433A8("used size : %8d / %8d ( %2d%% )\n", used, my.size, used * 100 / my.size);
+    func_001433A8("free size : %8d / %8d ( %2d%% )\n", free, my.size, free * 100 / my.size);
+    func_001433A8("max space : %8d / %8d ( %2d%% )\n", maxfree, free, maxfree * 100 / free);
+    func_001433A8("use count : %4d\n", count);
+    func_001433A8("min size  : %4d ( %2d%% ) %8d ( %2d%% )\n", nsmall, nsmall * 100 / count, small, small * 100 / used);
+    func_001433A8("max size  : %4d ( %2d%% ) %8d ( %2d%% )\n", nlarge, nlarge * 100 / count, large, large * 100 / used);
+    func_001433A8("--------------------------------------------------\n");
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/malloc", func_0014A910);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/malloc", func_0014ABA0);
+/* Print the allocated blocks sorted by frame. */
+void func_0014ABA0(void)
+{
+    MemBlk *b;
+    MemBlk *buf;
+    MemBlk tmp;
+    int n = 0;
+    int i, j, k;
 
+    for (b = my.heapadrs, b = NEXTBLK(b); b->next != NULL; b = NEXTBLK(b)) {
+        if (b->next == USED)
+            n++;
+    }
+    b = my.heapadrs;
+    buf = func_0014A420(n * sizeof(MemBlk));
+    if (buf != NULL) {
+        k = 0;
+        for (b = NEXTBLK(b); b->next != NULL; b = NEXTBLK(b)) {
+            if (b->next == USED && buf != b + 1) {
+                buf[k] = *b;
+                buf[k].next = b;
+                k++;
+            }
+        }
+        for (i = 0; i < n - 1; i++) {
+            for (j = i + 1; j < n; j++) {
+                if (buf[j].frame < buf[i].frame) {
+                    tmp = buf[i];
+                    buf[i] = buf[j];
+                    buf[j] = tmp;
+                }
+            }
+        }
+        for (i = 0; i < n; i++)
+            func_001433A8("[%08X][%08X][%8d](%8d) %s\n", buf[i].next, buf[i].ra, buf[i].frame, buf[i].req, buf[i].name);
+        func_0014A530(buf);
+    }
+}
+
+#ifdef NON_MATCHING /* scheduling: the original zeroes the large-block total in the delay slot before the loop */
+void func_0014AF30(MemStat *st)
+{
+    MemBlk *b;
+    int count;
+    unsigned int maxfree, used, free, large;
+
+    count = 0;
+    maxfree = 0;
+    used = 0;
+    large = 0;
+    free = 0;
+    for (b = my.heapadrs, b = NEXTBLK(b); b->next != NULL; b = NEXTBLK(b)) {
+        if (b->next == USED) {
+            count++;
+            used += b->size;
+            if (b->size > 0x400)
+                large += b->size;
+        } else {
+            free += b->size;
+            maxfree = maxfree < b->size ? b->size : maxfree;
+        }
+    }
+    st->used = used;
+    st->free = free;
+    st->total = my.size;
+    st->maxfree = maxfree;
+    st->large = large;
+    st->count = count;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/malloc", func_0014AF30);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/malloc", func_0014AFD0);
+unsigned int func_0014AFD0(void)
+{
+    return my.size;
+}
 
-INCLUDE_ASM("asm/nonmatchings/malloc", func_0014AFE0);
+/* Bytes allocated. */
+unsigned int func_0014AFE0(void)
+{
+    MemBlk *b;
+    unsigned int used = 0;
+
+    for (b = my.heapadrs, b = NEXTBLK(b); b->next != NULL; b = NEXTBLK(b)) {
+        if (b->next == USED)
+            used += b->size;
+    }
+    return used;
+}
 
 INCLUDE_ASM("asm/nonmatchings/malloc", func_0014B038);
 

@@ -9,12 +9,14 @@ gcc marks each volatile memory access with "#.set volatile" / "#.set novolatile"
 for GNU as). The original assembler never moved such an access into a branch delay slot (a
 timer read before "jr; nop", a register store before "jal; nop"). Emulate it by emitting the
 access in a noreorder region, which keeps our old gas from swapping it into the next slot. The same holds
-for the last instruction of a multi-instruction macro (la, absolute-address loads and stores)."""
+for the last instruction of a multi-instruction macro (la, absolute-address loads and stores,
+and the mflo/mfhi after a division)."""
 import re, sys
 # Multi-instruction macros the original assembler never split across a delay slot: la with a
 # symbol, loads/stores at a constant address too large for one instruction, and the unaligned
-# load/store macros (uld/usd etc., from packed fields).
-MACRO = re.compile(r"^\s*(la\s+\$\w+,\s*[A-Za-z_.$]|(lb|lbu|lh|lhu|lw|lwu|ld|sb|sh|sw|sd|l\.s|s\.s)\s+\$\w+,\s*-?\d{5,}\s*$|(uld|usd|ulw|usw|ulh|ulhu|ush)\s)")
+# load/store macros (uld/usd etc., from packed fields). gcc writes the mflo/mfhi that ends a
+# division macro as its own instruction; the original never has one in a delay slot.
+MACRO = re.compile(r"^\s*(la\s+\$\w+,\s*[A-Za-z_.$]|(lb|lbu|lh|lhu|lw|lwu|ld|sb|sh|sw|sd|l\.s|s\.s)\s+\$\w+,\s*-?\d{5,}\s*$|(uld|usd|ulw|usw|ulh|ulhu|ush)\s|(mflo|mfhi)\s)")
 noreorder = False
 SEC = re.compile(r"^\s*(\.text|\.data|\.rdata|\.sdata|\.sbss|\.bss|\.section\s+\S+.*?)\s*$")
 out, believed, in_block = [], ".text", False
