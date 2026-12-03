@@ -53,6 +53,21 @@ typedef struct HHParticle {
     HHParticleEmitter emit[1];      /* +0x70 */
 } HHParticle;
 
+typedef struct HHTexImage {
+    char pad0[0x10];
+    unsigned int reg[4][4];         /* +0x10 GS A+D data: TEX0, TEX1, CLAMP, MIPTBP */
+} HHTexImage;
+
+typedef struct HHTex {
+    HHTexImage *img;
+} HHTex;
+
+typedef struct HHMaterial {
+    char pad0[0x134];
+    HHTex *tex;                     /* +0x134 */
+    int blend;                      /* +0x138 2: additive */
+} HHMaterial;
+
 typedef struct HHSceneLights {
     HHObject *camera;
 } HHSceneLights;
@@ -76,6 +91,29 @@ extern void func_001988C8(float *v0, sceVu0FMATRIX m, float *v1); /* sceVu0Apply
 static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { func_001988F8(m0, m1, m2); }
 static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { func_001988C8(v0, m, v1); }
 extern int D_002C7788;                                          /* mesh table count */
+extern void func_001051D0(const char *file, int line, const char *expr);
+/* The draw asserts reuse the strings of the line draw (assembly) before them. */
+extern const char D_00202D68[];                                 /* "pd != NULL" */
+extern const char D_00202D78[];                                 /* "self->objtype == HHPA_OBJTYPE" */
+extern const char D_00202D98[];                                 /* "HahiGParticleDraw" */
+#define HHPA_ASSERT(e, str) ((e) ? (void)0 : func_001051D0(D_00202CF0, __LINE__, str))
+extern int D_00215828;                                          /* frame parity (0/1) */
+extern char D_00333870[];
+extern void func_0010A500(HHTexImage *img);                     /* texture upload */
+extern int func_001099D8(void);
+extern void func_00109130(void);
+extern void func_0013F9C8(void *gs, int a, int b, int c, int d, int e);
+extern void func_0013FC20(void *gs, int a, int b, int on);
+extern void func_0013FAD8(void *gs, int a, int b, int c, int d, int e, int f, int g, int h);
+extern void func_00109490(unsigned int *chain);                 /* DMA kick */
+extern float (*func_00111B38(HHObject *camera))[4];             /* camera world->clip matrix */
+extern float func_00112FF8(HHObject *camera);
+extern void func_0012E410(const char *name);                    /* profile begin */
+extern void func_0012E5E0(const char *name);                    /* profile end */
+extern void func_00198B88(sceVu0FMATRIX m0, sceVu0FMATRIX m1);  /* sceVu0CopyMatrix */
+extern void func_00198BF0(sceVu0FMATRIX m);                     /* sceVu0UnitMatrix */
+static inline void hhVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { func_00198B88(m0, m1); }
+static inline void hhVu0UnitMatrix(sceVu0FMATRIX m) { func_00198BF0(m); }
 
 void func_00139280(HHObject *self);                             /* quad packet create */
 void hh_particle_line_packet_create(HHObject *self);
@@ -115,7 +153,60 @@ void *func_0013B1B8(int msg)
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013B1D8);
 
+#ifdef NON_MATCHING /* registers: the packet pointer and the texture swap s0/s1, and the second float is stored through a hoisted p+1 */
+void func_0013B450(HHObject *self, void *work)
+{
+    HHParticle *pd = self->work;
+    unsigned int *p;
+    HHTex *tex;
+
+#line 1261
+    HHPA_ASSERT(pd != NULL, D_00202D68);
+    HHPA_ASSERT(self->objtype == HHPA_OBJTYPE, D_00202D78);
+    func_0012E410(D_00202D98);
+    p = (unsigned int *)pd->pktbuf[D_00215828];
+    p += 4;
+    hhVu0UnitMatrix((void *)p);
+    p += 16;
+    hhVu0CopyMatrix((void *)p, func_00111B20(func_00139138()->camera));
+    p += 16;
+    hhVu0CopyMatrix((void *)p, func_00111B38(func_00139138()->camera));
+    p += 32;
+    tex = ((HHMaterial *)pd->mat)->tex;
+    if (tex != NULL) {
+        func_0010A500(tex->img);
+        *p++ = tex->img->reg[0][0];
+        *p++ = tex->img->reg[0][1];
+        *p++ = tex->img->reg[1][0];
+        *p++ = tex->img->reg[1][1];
+        *p++ = tex->img->reg[2][0];
+        *p++ = tex->img->reg[2][1];
+        *p++ = tex->img->reg[3][0];
+        *p++ = tex->img->reg[3][1];
+    }
+    *(float *)p++ = func_00112FF8(func_00139138()->camera);
+    *(float *)p = func_00112FF8(func_00139138()->camera);
+    func_001099D8();
+    if (((HHMaterial *)pd->mat)->blend == 2)
+        func_0013F9C8(D_00333870, 0, 2, 0, 1, 0);
+    else
+        func_0013F9C8(D_00333870, 0, 1, 0, 1, 0);
+    func_0013FC20(D_00333870, 0xA8, 0x30, 1);
+    func_0013FAD8(D_00333870, 1, 6, 0, 0, 0, 0, 1, 2);
+    func_00109130();
+    func_001099D8();
+    func_00109490((unsigned int *)pd->pktbuf[D_00215828]);
+    func_001099D8();
+    if (((HHMaterial *)pd->mat)->blend == 2)
+        func_0013F9C8(D_00333870, 0, 1, 0, 1, 0);
+    func_0013FC20(D_00333870, 0xA8, 0x30, 0);
+    func_00109130();
+    func_001099D8();
+    func_0012E5E0(D_00202D98);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013B450);
+#endif
 
 void func_0013B710(HHObject *self)
 {
