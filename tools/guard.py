@@ -2,7 +2,8 @@
 import sys, re
 p, tu, func, why = sys.argv[1:5]
 s = open(p).read()
-m = re.search(r'^(?:/\*(?:(?!\*/).)*\*/\n)?[^\n;{}]*\b%s\s*\([^;{]*\)\s*(?:\n[^{\n]*;)*\s*\{' % re.escape(func), s, re.M | re.S)
+# A definition starts in column 0 (a call such as "    if (f(x)) {" must not match).
+m = re.search(r'^(?:/\*(?:(?!\*/).)*\*/\n)?[A-Za-z_][^\n;{}()=]*\b%s\s*\([^;{]*\)\s*(?:\n[^{\n]*;)*\s*\{' % re.escape(func), s, re.M | re.S)
 assert m, func
 start = m.start()
 # find the matching closing brace
