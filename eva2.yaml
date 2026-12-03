@@ -103,6 +103,7 @@ segments:
       - [0x0402D0, c, eeusb]
       - [0x040B10, c, memcard]
       - [0x041700, c, adpcm]
+      - [0x042090, c, unk_142090]
       - [0x042A18, asm, unk_2040b0]
       - [0x0438C8, asm, inrecv]
       - [0x044220, asm, unk_2043c0]

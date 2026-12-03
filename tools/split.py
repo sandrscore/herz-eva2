@@ -102,8 +102,12 @@ for s, e, name, names in spans:
         if lo and lo > ro[-1][0]:
             ro.append((lo & ~7, n))
 manual = {}
+text_only = []            # (text start, name): units with no .rodata (rodata_start "-")
 for l in open(f"{ROOT}/config/manual_tus.txt"):
     parts = l.split("#")[0].split()
+    if parts and parts[1] == "-":
+        text_only.append((int(parts[2], 16), parts[0]))
+        continue
     if parts:
         name, rs, ts = parts[0], int(parts[1], 16), int(parts[2], 16)
         existing = [i for i, (a, n) in enumerate(ro) if a == rs]
@@ -188,12 +192,18 @@ for k, name, t, r in rows:
         text_c = is_c or name in c_text_only
         text_lines.append(f"      - [0x{t - 0x100000:06X}, {'c' if text_c else 'asm'}, {name}]")
     ro_lines.append(f"      - [0x{r - 0x100000:06X}, {'.rodata' if (is_c or name in c_text_only) else 'rodata'}, {name}]")
+for t, name in text_only:
+    text_c = name in c_files or name in c_text_only
+    text_lines.append(f"      - [0x{t - 0x100000:06X}, {'c' if text_c else 'asm'}, {name}]")
+text_lines.sort(key=lambda l: int(l.split("[")[1].split(",")[0], 16))
 if rows[0][2] != 0x100000:   # code before the first TU with rodata refs
     text_lines.insert(0, "      - [0x000000, asm, crt0]")
 
 with open(f"{ROOT}/notes/tu_split.tsv", "w") as o:
     for k, name, t, r in rows:
         o.write(f"{name}\t{'%08x' % t if t else '-'}\t{r:08x}\n")
+    for t, name in text_only:
+        o.write(f"{name}\t{t:08x}\t-\n")
 
 y = open(f"{ROOT}/eva2.yaml").read()
 block = ("      # BEGIN TU text (tools/split.py)\n" + "\n".join(text_lines) + "\n      # END TU text\n")

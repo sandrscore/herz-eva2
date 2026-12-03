@@ -44,3 +44,4 @@ unk_203c60 text
 eeusb text
 memcard text
 adpcm text
+unk_142090 text
