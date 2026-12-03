@@ -78,3 +78,4 @@ gmmemory text
 unk_206778 text
 gmsave text
 fcimfunc text
+gmmain text
