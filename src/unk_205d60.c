@@ -47,8 +47,3 @@ INCLUDE_ASM("asm/nonmatchings/unk_205d60", func_0014D618);
 INCLUDE_ASM("asm/nonmatchings/unk_205d60", func_0014D690);
 
 INCLUDE_ASM("asm/nonmatchings/unk_205d60", func_0014D700);
-
-INCLUDE_ASM("asm/nonmatchings/unk_205d60", func_0014D740);
-
-INCLUDE_ASM("asm/nonmatchings/unk_205d60", func_0014D790);
-

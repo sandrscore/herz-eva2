@@ -23,3 +23,4 @@ malloc         00205988      0014a268    ee-gcc2.96 # malloc.c: its first string
 ezsprite       00205ba0      0014b218    ee-gcc2.96 # EzSprite: sprite slot table D_002CAAD8 (512 entries); its one string is EzSpriteChildRectGet's (0x14be90)
 unk_205c98     00205c98      0014c008    ee-gcc2.96 # message windows D_002CB2D8 (0x14c008..0x14ce20); its one string is the yes/no menu's (0x14c9f8)
 unk_205d60     00205d60      0014ce48    ee-gcc2.96 # header-only unit: text windows D_002CB360/D_002CB5A0 from 0x14ce48
+choose         00205e18      0014d740    ee-gcc2.96 # 0x14d740/0x14d790 use the choose tables D_002CB660/D_003141E0

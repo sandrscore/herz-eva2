@@ -2,6 +2,10 @@
 
 INCLUDE_RODATA("asm/nonmatchings/choose", D_00205ED0);
 
+INCLUDE_ASM("asm/nonmatchings/choose", func_0014D740);
+
+INCLUDE_ASM("asm/nonmatchings/choose", func_0014D790);
+
 INCLUDE_ASM("asm/nonmatchings/choose", func_0014D7F8);
 
 INCLUDE_ASM("asm/nonmatchings/choose", func_0014D980);
