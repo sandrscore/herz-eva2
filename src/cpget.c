@@ -23,13 +23,18 @@ typedef struct Mem {
     unsigned short power;           /* +0x12 */
 } Mem;
 
+typedef struct RelVal {
+    int a, b, c;
+} RelVal;
+
 typedef struct Chara {
     unsigned char stat[0x20];       /* +0x000 */
     unsigned char hist[10];         /* +0x020 last ten events */
     unsigned char epos;             /* +0x02A next stat slot (emotion ring) */
     unsigned char nhist;            /* +0x02B */
     unsigned char b2C;              /* +0x02C */
-    char pad2D[0x1F0 - 0x2D];
+    char pad2D[0x124 - 0x2D];
+    RelVal rel[17];                 /* +0x124 toward each character */
     unsigned char param0;           /* +0x1F0 */
     unsigned char param1;           /* +0x1F1 */
     short last;                     /* +0x1F2 */
@@ -211,6 +216,20 @@ extern int func_00158AB8(int cid, int *id, int n);
 int func_001585A8(int cid);
 int func_00158600(int cid);
 int func_00158658(int cid);
+extern int func_00168090(int cid);
+extern int func_001682D0(int x, int cid);
+extern int func_00166B80(int cid);
+extern int D_00317688[17];                                       /* list buffer */
+extern int D_003176CC;                                          /* its count */
+typedef int (*CpCmp)(Chara *c, int a, int b);
+extern CpCmp D_001DBDC0[];                                      /* list orders */
+int func_00158928(int unused, int *out);
+void func_00158AF8(int cid, int *id, int n, int k);
+void func_00158B18(int *id, int n);
+int func_00158CA8(int cid, int *out);
+void func_00158D60(int cid, int *id, int n, CpCmp cmp);
+void func_00158E40(int cid, int *id, int n, int k);
+extern int abs(int x);
 void func_00153D80(int cid);
 void func_00153F60(RelWork *w);
 void func_00154850(RelWork *w);
@@ -1679,7 +1698,19 @@ int func_00158858(int cid, int *id)
     return func_00158AB8(func_00159D20(), id, n);
 }
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001588B0);
+int func_001588B0(int unused, int *out)
+{
+    int id;
+    int n = 0;
+
+    for (id = 1; id < PID_MAX; id++) {
+        if (func_00166C10(id) && func_00168090(id)) {
+            *out++ = id;
+            n++;
+        }
+    }
+    return n;
+}
 
 extern int func_00166C10(int id);
 extern int func_001680F8(int id);
@@ -1696,47 +1727,176 @@ int func_00158928(int unused, int *out)
     return n;
 }
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001589A0);
+int func_001589A0(int cid, int *id)
+{
+    return func_00158AB8(cid, id, func_00158928(cid, id));
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001589E0);
+int func_001589E0(int x, int *out)
+{
+    int id;
+    int n = 0;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158A68);
+    for (id = 1; id < PID_MAX; id++) {
+        if (func_00166C10(id) && func_001682D0(x, id)) {
+            *out++ = id;
+            n++;
+        }
+    }
+    return n;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158AB8);
+int func_00158A68(int cid, int *id)
+{
+    return func_00158AB8(16, id, func_00158AB8(cid, id, func_00158770(cid, id)));
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158AF8);
+/* Drop cid from the list; returns the new count. */
+int func_00158AB8(int cid, int *id, int n)
+{
+    int *s = id;
+    int k = 0;
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158B18);
+    for (i = 0; i < n; i++) {
+        if (s[i] != cid)
+            id[k++] = s[i];
+    }
+    return k;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158B68);
+void func_00158AF8(int cid, int *id, int n, int k)
+{
+    do {
+        func_00158E40(cid, id, n, k);
+    } while (0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158BC8);
+/* Reverse the list. */
+void func_00158B18(int *id, int n)
+{
+    int i;
+    int t;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158C08);
+    for (i = 0; i < n / 2; i++) {
+        t = id[i];
+        id[i] = id[n - 1 - i];
+        id[n - 1 - i] = t;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158C68);
+int func_00158B68(int cid, int *id, int sel, int k)
+{
+    int n = func_00158740(cid, (int)id, sel);
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158CA8);
+    func_00158AF8(cid, id, n, k);
+    return n;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158D50);
+int func_00158BC8(int cid, int *id, int sel, int k)
+{
+    int n = func_00158B68(cid, id, sel, k);
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158D60);
+    func_00158B18(id, n);
+    return n;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158E40);
+int *func_00158C08(int cid, int k)
+{
+    func_00158AF8(cid, D_00317688, func_00158CA8(cid, D_00317688), k);
+    return D_00317688;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158E68);
+int *func_00158C68(int cid, int k)
+{
+    func_00158C08(cid, k);
+    func_00158B18(D_00317688, func_00158D50());
+    return D_00317688;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158EA0);
+int func_00158CA8(int cid, int *out)
+{
+    int id;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158ED8);
+    D_003176CC = 0;
+    for (id = 1; id < PID_MAX; id++) {
+        if (id != cid && func_00166B80(cid) == 1) {
+            out[D_003176CC] = id;
+            D_003176CC++;
+        }
+    }
+    return D_003176CC;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158F10);
+int func_00158D50(void)
+{
+    return D_003176CC;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158F68);
+/* Sort the list: swap whenever cmp says the pair is out of order. */
+void func_00158D60(int cid, int *id, int n, CpCmp cmp)
+{
+    Chara *c = func_001596F8(cid);
+    int i;
+    int j;
+    int t;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158FA8);
+    for (i = 0; i < n - 1; i++) {
+        for (j = i + 1; j < n; j++) {
+            if (cmp(c, id[i], id[j])) {
+                t = id[i];
+                id[i] = id[j];
+                id[j] = t;
+            }
+        }
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158FF0);
+void func_00158E40(int cid, int *id, int n, int k)
+{
+    func_00158D60(cid, id, n, D_001DBDC0[k]);
+}
+
+int func_00158E68(Chara *c, int a, int b)
+{
+    return c->rel[a].a < c->rel[b].a;
+}
+
+int func_00158EA0(Chara *c, int a, int b)
+{
+    return c->rel[a].b < c->rel[b].b;
+}
+
+int func_00158ED8(Chara *c, int a, int b)
+{
+    return c->rel[a].c < c->rel[b].c;
+}
+
+int func_00158F10(Chara *c, int a, int b)
+{
+    RelVal *p = &c->rel[a];
+    RelVal *q = &c->rel[b];
+
+    return p->a + p->b + p->c < q->a + q->b + q->c;
+}
+
+int func_00158F68(Chara *c, int a, int b)
+{
+    return func_00152BC8(a) < func_00152BC8(b);
+}
+
+int func_00158FA8(Chara *c, int a, int b)
+{
+    return func_001596F8(a)->desire[9] < func_001596F8(b)->desire[9];
+}
+
+int func_00158FF0(Chara *c, int a, int b)
+{
+    RelVal *p = &c->rel[a];
+    RelVal *q = &c->rel[b];
+
+    return abs(p->a) + abs(p->b) + abs(p->c) < abs(q->a) + abs(q->b) + abs(q->c);
+}
 
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00159078);
 
