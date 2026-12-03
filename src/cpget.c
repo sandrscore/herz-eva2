@@ -297,13 +297,8 @@ typedef union CharaSave {
 } CharaSave;
 
 extern CharaSave D_00336278;
-extern int D_003846C8;                          /* player */
 extern int func_00167848(int cid);
 extern void func_00167868(int cid, int v);
-extern int func_00114A30(const char *name);     /* file size */
-extern void *func_0014A420(int size);           /* debug alloc */
-extern void func_0014A530(void *p);             /* debug free */
-extern void func_00159DA8(void *data);
 extern int func_00180300(int cid, int k);
 extern void func_00180388(int cid, int k, int v);
 extern void func_001803D8(int cid, int k, int v);
@@ -2601,32 +2596,4 @@ void func_00159BA0(void)
     *c = tmp.c;
     func_00158018();
     func_00167868(3, k);
-}
-
-int func_00159D20(void)
-{
-    return D_003846C8;
-}
-
-void func_00159D30(int cid)
-{
-    D_003846C8 = cid;
-}
-
-void func_00159D40(const char *name)
-{
-    int size;
-    void *p;
-
-    size = func_00114A30(name);
-    if (size > 0) {
-        p = func_0014A420(size);
-        if (p != NULL) {
-            hhFileLoadByName(name, p);
-            func_00159DA8(p);
-            do {
-                func_0014A530(p);
-            } while (0);
-        }
-    }
 }

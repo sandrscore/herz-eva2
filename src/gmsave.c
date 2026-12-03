@@ -66,6 +66,7 @@ typedef struct GmSave {
 extern GmSave D_00333A30;
 extern short D_001DBEB0[];                                      /* days before each month */
 extern int D_003846C4;                                          /* minutes per tick */
+extern int D_003846C8;                                          /* stat player */
 extern int D_003176D8;                                          /* clock stopped */
 extern int D_003176DC;
 extern int D_003176E0;                                          /* frames this minute */
@@ -90,7 +91,11 @@ extern void func_00166BA0(int cid, int v);
 extern void func_00166BE8(int cid, int v);
 extern void func_00166CE8(int cid, int v);
 extern void func_00166E10(int cid, int v);
-extern void func_00159D30(int cid, const char *who);
+extern int func_00114A30(const char *name);                     /* file size */
+extern void *func_0014A420(int size);                           /* debug alloc */
+extern void func_0014A530(void *p);                             /* debug free */
+extern void hhFileLoadByName(const char *name, void *dst);
+void func_00159DA8(SaveChunk *chank);
 extern void func_0015C938(int v);
 extern void func_0015C958(int v);
 extern void func_0015CA28(int v);
@@ -136,6 +141,35 @@ static __inline__ int gm_date_minutes(GmDate *d)
 
     return (d->day + D_001DBEB0[d->month] + y * 365 + y / 4 - y / 100 + y / 400) * 1440
          + d->hour * 60 + d->min;
+}
+
+int func_00159D20(void)
+{
+    return D_003846C8;
+}
+
+/* who: the caller's name, unused */
+void func_00159D30(int cid, const char *who)
+{
+    D_003846C8 = cid;
+}
+
+void func_00159D40(const char *name)
+{
+    int size;
+    void *p;
+
+    size = func_00114A30(name);
+    if (size > 0) {
+        p = func_0014A420(size);
+        if (p != NULL) {
+            hhFileLoadByName(name, p);
+            func_00159DA8(p);
+            do {
+                func_0014A530(p);
+            } while (0);
+        }
+    }
 }
 
 #ifdef NON_MATCHING /* the original keeps the assert strings in the loop; this hoists them into s-registers */
@@ -283,7 +317,6 @@ void func_0015A2D0(SaveChunk *ch)
 {
 }
 
-#ifdef NON_MATCHING /* beql vs beq: the original defines func_00159D30 earlier in gmsave.c */
 void func_0015A2D8(SaveChunk *ch)
 {
     int cid = ch->d.i[0];
@@ -292,9 +325,6 @@ void func_0015A2D8(SaveChunk *ch)
     if (cid >= 1 && cid < 17)
         func_00159D30(cid, "gm_savedata_initialize_statplayer");   /* this handler's name */
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015A2D8);
-#endif
 
 func_0015A310(SaveChunk *ch)
 {
