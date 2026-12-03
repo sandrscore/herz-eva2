@@ -1,34 +1,293 @@
 #define EVA2_NO_HEADER_STRINGS /* this TU has no header block */
 #include "common.h"
 
-INCLUDE_ASM("asm/nonmatchings/malloc", func_0014A268);
 
-INCLUDE_ASM("asm/nonmatchings/malloc", func_0014A290);
+#include "game_assert.h"
 
-INCLUDE_RODATA("asm/nonmatchings/malloc", D_00205988);
+#ifndef NULL
+#define NULL 0
+#endif
 
-INCLUDE_RODATA("asm/nonmatchings/malloc", D_002059B0);
+/* malloc.c: the game's heap, between the end of the program (D_39ADE0) and 0x1E00000.
+ * Free blocks form address-ordered lists behind dummy headers: the main list and, when
+ * set up with a small-block area, a 1 MiB list for requests up to 0x400 bytes. A last
+ * dummy header with next == NULL ends the heap. */
+typedef struct MemBlk {
+    struct MemBlk *next;            /* +0x00 next free block; 1 while allocated */
+    unsigned int size;              /* +0x04 data size (multiple of 0x40) */
+    unsigned int req;               /* +0x08 requested size */
+    void *ra;                       /* +0x0C caller of malloc */
+    unsigned int frame;             /* +0x10 frame counter at the last change */
+    unsigned char flag;             /* +0x14 */
+    char pad[0x2B];
+} MemBlk;
 
-INCLUDE_ASM("asm/nonmatchings/malloc", func_0014A2B0);
+typedef struct MemHeap {
+    MemBlk *heapadrs;               /* +0x0 main list head, at the start of the heap */
+    MemBlk *small;                  /* +0x4 */
+    MemBlk *last;                   /* +0x8 */
+    unsigned int size;              /* +0xC */
+} MemHeap;
+
+#define MEMORY_ALIGN 0x40
+#define USED ((MemBlk *)1)
+#define NEXTBLK(b) ((MemBlk *)((char *)(b) + (b)->size + sizeof(MemBlk)))
+
+extern MemHeap D_002CAAC8;
+extern volatile unsigned int D_001D3A38;                               /* frame counter */
+extern char D_1E00000[];                                        /* end of the heap */
+extern char D_39ADE0[];                                         /* end of the program */
+extern int func_001433A8(const char *fmt, ...);                 /* printf */
+extern void *func_001BC2B0(int align, int size);                /* libc memalign */
+extern void *func_001BD148(void *p, int c, int n);              /* memset */
+extern void *func_001BCF94(void *d, const void *s, int n);      /* memcpy */
+void *func_0014A420(unsigned int n);
+void func_0014A530(void *p);
+void func_0014A328(int small);
+void func_0014A7F8(unsigned int from, unsigned int to);
+
+#define my D_002CAAC8
+
+static __inline__ void blkprint(int c, MemBlk *b)
+{
+    func_001433A8("[%c][%08X][%08X][%08X][%8d](%8d)\n", c, b, b->next, b->ra, b->frame, b->req);
+}
+
+static __inline__ int blkfree(MemBlk *b)
+{
+    return b != my.heapadrs && b != my.small && b != my.last;
+}
+
+unsigned int func_0014A268(void)
+{
+    return (unsigned int)(D_1E00000 - D_39ADE0 - 0x1010) / 64 * 64;
+}
+
+void *func_0014A290(int size)
+{
+    return func_001BC2B0(0x40, size);
+}
+
+void func_0014A2B0(void)
+{
+    if (my.size == 0) {
+        my.size = func_0014A268();
+        my.heapadrs = func_0014A290(my.size - 0x10000);
+#line 199
+        ASSERT(my.heapadrs);
+    }
+    func_0014A328(0);
+}
 
 void func_0014A320(void) {
 }
 
+#ifdef NON_MATCHING /* scheduling: the original stores the header fields in another order and keeps the small-area size in a register */
+void func_0014A328(int small)
+{
+    MemBlk *p;
+    unsigned int avail;
+
+    p = my.heapadrs;
+    avail = my.size - sizeof(MemBlk);
+    p->frame = D_001D3A38;
+    p->flag = 0;
+    p->size = 0;
+    p->ra = 0;
+    p->req = 0;
+    p->next = p + 1;
+    if (small) {
+        p = p->next;
+        p->frame = D_001D3A38;
+        p->flag = 0;
+        p->size = 0x100000;
+        p->ra = 0;
+        p->req = p->size;
+        p->next = NEXTBLK(p);
+        avail -= p->size + 2 * sizeof(MemBlk);
+        p = p->next;
+        p->frame = D_001D3A38;
+        p->flag = 0;
+        p->size = 0;
+        p->ra = 0;
+        p->req = 0;
+        p->next = p + 1;
+        my.small = p;
+    }
+    p = p->next;
+    p->frame = D_001D3A38;
+    p->flag = 0;
+    p->size = avail - 2 * sizeof(MemBlk);
+    p->ra = 0;
+    p->req = p->size;
+    p->next = NEXTBLK(p);
+    p = p->next;
+    p->frame = D_001D3A38;
+    p->flag = 0;
+    p->size = 0;
+    p->ra = 0;
+    p->req = 0;
+    my.last = p;
+    p->next = NULL;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/malloc", func_0014A328);
+#endif
 
+#ifdef NON_MATCHING /* registers: the original keeps a copy of n for the requested size and fills the whole-block branch with the frame load (bnel) */
+void *func_0014A420(unsigned int n)
+{
+    unsigned int size;
+    void *ra;
+    MemBlk *prev;
+    MemBlk *b;
+    MemBlk *next;
+    MemBlk *nb;
+    unsigned int rest;
+
+    __asm__ __volatile__("move %0, $31" : "=r"(ra));
+    size = (n + MEMORY_ALIGN - 1) / MEMORY_ALIGN * MEMORY_ALIGN;
+    prev = my.heapadrs;
+    if (my.small != NULL && size <= 0x400)
+        prev = my.small;
+    for (b = prev->next; b->next != NULL; prev = b, b = b->next) {
+        next = b->next;
+        if (b->size >= size) {
+            rest = b->size - size;
+            if (rest < sizeof(MemBlk)) {
+                prev->next = next;
+                b->req = n;
+                b->next = USED;
+                b->ra = ra;
+                b->frame = D_001D3A38;
+            } else {
+                nb = (MemBlk *)((char *)b + size + sizeof(MemBlk));
+                nb->flag = 0;
+                nb->req = rest - sizeof(MemBlk);
+                nb->frame = D_001D3A38;
+                nb->size = rest - sizeof(MemBlk);
+                nb->next = next;
+                nb->ra = 0;
+                prev->next = nb;
+                b->size = size;
+                b->next = USED;
+                b->req = n;
+                b->frame = D_001D3A38;
+                b->ra = ra;
+            }
+            b->flag = 0;
+            return b + 1;
+        }
+    }
+    func_001433A8("[!] malloc: Cannot Allocate Momory.\n");
+    return NULL;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/malloc", func_0014A420);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/malloc", func_0014A530);
+void func_0014A530(void *p)
+{
+    MemBlk *b;
+    MemBlk *prev;
+    MemBlk *next;
 
-INCLUDE_ASM("asm/nonmatchings/malloc", func_0014A6B8);
+    if (p == NULL) {
+        func_001433A8("[!] free: Request Null Pointer.\n");
+        return;
+    }
+    b = (MemBlk *)p - 1;
+    prev = my.heapadrs;
+    if (my.small != NULL && b->size > 0x400)
+        prev = my.small;
+    for (next = prev->next; ; prev = next, next = next->next) {
+        if (b < next) {
+            prev->next = b;
+            b->frame = D_001D3A38;
+            b->next = next;
+            b->req = b->size;
+            b->ra = 0;
+            b->flag = 0;
+            if (NEXTBLK(b) == next && blkfree(next)) {
+                b->size += next->size + sizeof(MemBlk);
+                b->next = next->next;
+                b->req = b->size;
+                b->frame = D_001D3A38;
+                b->flag = 0;
+            }
+            if (NEXTBLK(prev) == b && blkfree(prev)) {
+                prev->size += b->size + sizeof(MemBlk);
+                prev->frame = D_001D3A38;
+                prev->next = b->next;
+                prev->req = prev->size;
+                prev->flag = 0;
+            }
+            return;
+        }
+        if (next->next == NULL) {
+            func_001433A8("[!] free: Not Found Header.\n");
+            return;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/malloc", func_0014A740);
+void *func_0014A6B8(void *p, unsigned int n)
+{
+    void *q;
 
-INCLUDE_ASM("asm/nonmatchings/malloc", func_0014A790);
+    if (p == NULL)
+        return func_0014A420(n);
+    if (n == 0) {
+        func_0014A530(p);
+        return NULL;
+    }
+    q = func_0014A420(n);
+    if (q != NULL) {
+        func_001BCF94(q, p, ((MemBlk *)p - 1)->size);
+        func_0014A530(p);
+    }
+    return q;
+}
 
-INCLUDE_ASM("asm/nonmatchings/malloc", func_0014A7D8);
+void *func_0014A740(int n, int size)
+{
+    int total = n * size;
+    void *p;
 
-INCLUDE_ASM("asm/nonmatchings/malloc", func_0014A7F8);
+    p = func_0014A420(total);
+    if (p != NULL)
+        func_001BD148(p, 0, total);
+    return p;
+}
+
+void *func_0014A790(unsigned int line, unsigned int n)
+{
+#line 591
+    ASSERT(line<=MEMORY_ALIGN);
+    return func_0014A420(n);
+}
+
+void func_0014A7D8(void)
+{
+    func_0014A7F8(0, -1);
+}
+
+/* Print the blocks changed in frames from..to. */
+void func_0014A7F8(unsigned int from, unsigned int to)
+{
+    MemBlk *b = my.heapadrs;
+
+    blkprint('S', b);
+    for (b = NEXTBLK(b); b->next != NULL; b = NEXTBLK(b)) {
+        if (b->frame >= from && b->frame <= to) {
+            if (b->next == USED)
+                blkprint('U', b);
+            else
+                blkprint('F', b);
+        }
+    }
+    blkprint('E', b);
+}
 
 INCLUDE_ASM("asm/nonmatchings/malloc", func_0014A910);
 
