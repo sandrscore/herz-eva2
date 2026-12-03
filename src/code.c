@@ -63,7 +63,7 @@ typedef struct Codes {
 } Codes;
 
 extern Codes D_002CA870;
-extern unsigned char D_00215281[];                              /* ctype table */
+extern const char D_00215280[];                                 /* _ctype_ (newlib) */
 extern const char *D_001DA280[];                                /* variable names */
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
 extern void *func_001BCF94(void *d, const void *s, int n);      /* memcpy */
@@ -76,8 +76,8 @@ extern int func_00147E90(void);
 extern void func_00147ED8(int i);
 extern void func_00147F30(int i, int n, short *s);
 
-#define isdigit(c) (D_00215281[(int)(c)] & 4)
-#define islower(c) (D_00215281[(int)(c)] & 2)
+#define isdigit(c) ((D_00215280 + 1)[(int)(c)] & 4)
+#define islower(c) ((D_00215280 + 1)[(int)(c)] & 2)
 #define my D_002CA870
 void func_00148268(int sno, const char *label);
 void func_001483F0(int sno, int v);
@@ -246,7 +246,6 @@ void func_00148650(CodeFunc *funcs, int size)
     my.size = size;
 }
 
-#ifdef NON_MATCHING /* the original reloads var[1] after the first store and indexes the ctype table without a base register */
 void func_00148668(int sno, const char *var, int v)
 {
     if (sno != -1 && var[0] == '$') {
@@ -256,9 +255,6 @@ void func_00148668(int sno, const char *var, int v)
             my.slot[sno]->st.word[var[1] - 'a' + 10] = v;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/code", func_00148668);
-#endif
 
 __asm__(".align 3");             /* old-as bug: keeps a lui below from becoming lw */
 int func_00148700(int sno, const char *var)

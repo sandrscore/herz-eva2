@@ -40,3 +40,4 @@ D_002036B8 = 0x002036B8; /* "game/game0.hmt", from C, used by asm func_0013E3A0 
 D_00203F78 = 0x00203F78; /* "memcard.c", from C, used by asm func_001410F0 */
 D_00203F88 = 0x00203F88; /* "ret==0", from C, used by asm func_001410F0 */
 D_00204B08 = 0x00204B08; /* "bind.c", from C, used by asm func_00146A10 */
+D_00215280 = 0x00215280; /* newlib _ctype_: ctype macros index (_ctype_ + 1)[c] */
