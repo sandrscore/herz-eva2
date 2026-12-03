@@ -49,3 +49,4 @@ unk_2040b0 text
 inrecv text
 unk_2043c0 text
 unk_204670 text
+unk_204880 text
