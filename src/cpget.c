@@ -4,6 +4,10 @@
 
 /* cpget.c is a unity build: cpget.c, cpparams.c, cprel.c, cpdesire.c, cpconst.c and gmchara.c
  * share one string pool. #line gives each part its own __FILE__. */
+#ifndef NULL
+#define NULL 0
+#endif
+
 #define PID_BEGIN 1
 #define PID_MAX 17
 
@@ -20,7 +24,10 @@ typedef struct Mem {
 } Mem;
 
 typedef struct Chara {
-    char pad0[0x2C];
+    char pad0[0x20];
+    unsigned char hist[10];         /* +0x020 last ten events */
+    char pad2A;
+    unsigned char nhist;            /* +0x02B */
     unsigned char b2C;              /* +0x02C */
     char pad2D[0x1F0 - 0x2D];
     unsigned char param0;           /* +0x1F0 */
@@ -34,7 +41,7 @@ typedef struct Chara {
 
 /* A parameter: the score of the newest memories, weighted by age, power and kind. */
 typedef struct CpHead {
-    int x0;                         /* +0x00 */
+    int total;                      /* +0x00 weighted sum of all memories */
     int sum;                        /* +0x04 */
     int count;                      /* +0x08 memories scored */
     int n;                          /* +0x0C memories found */
@@ -67,6 +74,22 @@ extern signed char D_001DA488[];                                /* kind weights 
 extern CpBonus D_001DA660[19];
 extern int D_00316D50[300];
 
+/* A relation record: seven signed tables of 17 (one per character), the tables grouped by
+ * sign ({-10, 0, +10} defaults), and for each group a pointer to its zero table so that
+ * link[k][-1..1] selects by sign. */
+typedef struct Rel {
+    signed char **link[3];          /* +0x00 */
+    signed char *set[3][3];         /* +0x0C */
+    signed char p0[17];             /* +0x30 default +10 */
+    signed char n0[17];             /* +0x41 default -10 */
+    signed char p1[17];             /* +0x52 */
+    signed char n1[17];             /* +0x63 */
+    signed char p2[17];             /* +0x74 */
+    signed char n2[17];             /* +0x85 */
+    signed char zero[17];           /* +0x96 */
+    char padA7[0x19C - 0xA7];
+} Rel;
+
 extern Chara *func_001596F8(int cid);                           /* gmchara.c */
 extern void func_0015F840(void *src, void *dst, int a, int b);
 extern void *func_0014A740(int n, int size);                    /* calloc */
@@ -82,6 +105,34 @@ extern int func_00159970(int cid);
 extern int func_001599E8(int cid);
 extern int func_00159A60(int cid);
 extern double pow(double x, double y);
+extern void (*D_001DA760[])(int cid, Rel *r);                   /* per scene */
+extern signed char D_001DA748[];                                /* relation adjustments */
+extern int D_001DA758;
+extern signed char D_001DA752, D_001DA753, D_001DA754;           /* D_001DA748[10..12] */
+extern Rel D_003151F0[PID_MAX];
+extern char D_00206938[];                                       /* "cprel.c" (from asm) */
+extern int func_00167EE0(void);                                 /* scene */
+extern int func_001583A0(int cid);
+extern int *func_00158C08(int cid, int k);
+extern int func_00158D50(void);
+extern int func_001586B0(int cid);
+extern int func_00159D20(void);
+extern int func_00158BC8(int cid, int *id, int a, int b);
+extern void func_001591C0(void);
+void func_00153D80(int cid);
+void func_001556E0(Rel *r);
+void func_00155B38(int cid);
+void func_00155C10(int cid);
+void func_001560F8(int cid);
+void func_00156300(int cid);
+void func_00157140(int cid);
+void func_001571D8(int cid);
+void func_00157548(int cid);
+void func_00157338(int cid);
+void func_001575D0(int cid);
+
+/* An assert whose file name string is emitted by an earlier function still in assembly. */
+#define CP_ASSERT(file, line, e) ((e) ? (void)0 : func_001051D0(file, line, #e))
 void func_00152ED8(int cid);
 void func_00153148(CpWork *w);
 void func_001538F0(CpWork *w);
@@ -171,7 +222,70 @@ void func_00153010(int cid)
     }
 }
 
+/* The age band of a memory: the first limit it is under (8 when older than all). */
+static __inline__ int cp_rank(int age)
+{
+    int k;
+
+    for (k = 0; k < 8; k++) {
+        if (age < D_001DA368[k])
+            break;
+    }
+    return k;
+}
+
+/* Add one memory to the list, weighted by its age and power. */
+#define CP_GATHER(w, m, now)                                                                  \
+    do {                                                                                      \
+        if ((m)->type != 0) {                                                                 \
+            v = (m)->power * D_001DA470[(w)->a][cp_rank((now) - (m)->time)];                  \
+            (w)->key[(w)->head.n] = v;                                                        \
+            (w)->list[(w)->head.n++] = (m);                                                   \
+            (w)->head.total += v * D_001DA488[(m)->kind];                                     \
+        }                                                                                     \
+    } while (0)
+
+#ifdef NON_MATCHING /* registers: the original keeps head.n in memory and the rank loop in other registers */
+/* Gather a person's memories, eight slots at a time, and set the share of them to score. */
+void func_00153148(CpWork *w)
+{
+    Chara *c;
+    unsigned int now;
+    int n;
+    int i;
+    Mem *m[8];
+    int v;
+
+    c = func_001596F8(w->cid);
+    now = func_0015ABD0();
+    w->head.total = 0;
+    w->head.n = 0;
+    n = func_00158108(w->cid);
+    for (i = 0; i < n; i += 8) {
+        m[0] = &c->mem[i + 0];
+        m[1] = &c->mem[i + 1];
+        m[2] = &c->mem[i + 2];
+        m[3] = &c->mem[i + 3];
+        m[4] = &c->mem[i + 4];
+        m[5] = &c->mem[i + 5];
+        m[6] = &c->mem[i + 6];
+        m[7] = &c->mem[i + 7];
+        CP_GATHER(w, m[0], now);
+        CP_GATHER(w, m[1], now);
+        CP_GATHER(w, m[2], now);
+        CP_GATHER(w, m[3], now);
+        CP_GATHER(w, m[4], now);
+        CP_GATHER(w, m[5], now);
+        CP_GATHER(w, m[6], now);
+        CP_GATHER(w, m[7], now);
+    }
+    if (w->head.n > 0)
+        w->head.pct = w->head.total / w->head.n / w->func(w->cid);
+    w->head.pct = func_001523D8(w->head.pct, 10, 90) / 2 + 30;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00153148);
+#endif
 
 void func_001538F0(CpWork *w)
 {
@@ -294,29 +408,141 @@ INCLUDE_ASM("asm/nonmatchings/cpget", func_00154850);
 
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00154DA8);
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00155680);
+/* Reset a relation record, then let the current scene adjust it. */
+void func_00155680(int cid, Rel *r)
+{
+    void (*f)(int cid, Rel *r);
+    int scene;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001556E0);
+    func_001556E0(r);
+    scene = func_00167EE0();
+    f = D_001DA760[scene];
+    if (f != NULL)
+        f(cid, r);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001557B0);
+void func_001556E0(Rel *r)
+{
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00155820);
+    for (i = 1; i < PID_MAX; i++) {
+        r->p0[i] = 10;
+        r->n0[i] = -10;
+        r->p1[i] = 10;
+        r->n1[i] = -10;
+        r->p2[i] = 10;
+        r->n2[i] = -10;
+        r->zero[i] = 0;
+    }
+    r->set[0][0] = r->n0;
+    r->set[0][1] = r->zero;
+    r->set[0][2] = r->p0;
+    r->set[1][0] = r->n1;
+    r->set[1][1] = r->zero;
+    r->set[1][2] = r->p1;
+    r->set[2][0] = r->n2;
+    r->set[2][1] = r->zero;
+    r->set[2][2] = r->p2;
+    r->link[0] = &r->set[0][1];
+    r->link[1] = &r->set[1][1];
+    r->link[2] = &r->set[2][1];
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00155870);
+void func_001557B0(int cid, Rel *r)
+{
+    int t;
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001558E8);
+    t = func_001583A0(cid);
+    for (i = 1; i < PID_MAX; i++) {
+        if (t != func_001583A0(i))
+            r->p0[i] = D_001DA748[0];
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00155940);
+void func_00155820(int cid, Rel *r)
+{
+    int *p = func_00158C08(cid, 5);
 
+    if (func_00158D50())
+        r->p0[*p] = D_001DA748[1];
+}
+
+void func_00155870(int cid, Rel *r)
+{
+    int i;
+
+    if (func_001586B0(cid)) {
+        for (i = 1; i < PID_MAX; i++) {
+            if (func_001586B0(i)) {
+                r->p0[i] = D_001DA748[2];
+                r->p2[i] = D_001DA748[3];
+            }
+        }
+    }
+}
+
+void func_001558E8(int cid, Rel *r)
+{
+    switch (cid) {
+    case 3:
+        r->p2[1] = D_001DA748[4];
+        r->p1[5] = D_001DA748[5];
+        break;
+    case 7:
+        r->p2[1] = D_001DA748[6];
+        r->p1[5] = D_001DA748[7];
+        break;
+    }
+}
+
+void func_00155940(int cid, Rel *r)
+{
+    if (cid != func_00159D20()) {
+        r->p1[func_00159D20()] = D_001DA748[8];
+        r->p2[func_00159D20()] = D_001DA748[9];
+    }
+}
+
+#ifdef NON_MATCHING /* registers: the original loads the id into v1 and the table address into v0 */
+void func_001559A0(int cid, Rel *r)
+{
+    int id[20];
+    int n;
+
+    n = func_00158BC8(cid, id, 7, 0);
+    if (n > 0)
+        r->p0[id[0]] = D_001DA748[10];
+    if (n >= 2)
+        r->p0[id[1]] = D_001DA748[11];
+    if (n >= 3)
+        r->p0[id[2]] = D_001DA748[12];
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/cpget", func_001559A0);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00155A28);
+void func_00155A28(int cid, Rel *r)
+{
+    if (cid != func_00159D20())
+        r->p2[func_00159D20()] = D_001DA748[13];
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00155A78);
+Rel *func_00155A78(int cid)
+{
+    CP_ASSERT(D_00206938, 805, cid >= PID_BEGIN && cid < PID_MAX);
+    return &D_003151F0[cid];
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00155AD0);
+void func_00155AD0(int v)
+{
+    D_001DA758 = v;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00155AE0);
+int func_00155AE0(void)
+{
+    return D_001DA758;
+}
 
 typedef struct { int v[16]; int next_head; } CpRelRow;   /* 68 bytes; table symbol points at v[0] */
 typedef struct { int head; int v[16]; } CpRel;
@@ -329,12 +555,36 @@ void func_00155AF0(int idx, CpRel *out)
         out->v[i] = D_00317204[idx].v[i];
 }
 
-void func_00155B38(void) {
+void func_00155B38(int cid)
+{
 }
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00155B40);
+/* Rebuild everything derived for a character. */
+void func_00155B40(int cid)
+{
+    func_001591C0();
+    func_00152ED8(cid);
+    func_00153D80(cid);
+    func_00155C10(cid);
+    func_001560F8(cid);
+    func_00156300(cid);
+    func_00157140(cid);
+    func_001571D8(cid);
+    func_00157548(cid);
+    func_00157338(cid);
+    func_001575D0(cid);
+    do {                        /* the original does not tail-call */
+        func_00155B38(cid);
+    } while (0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00155BC0);
+void func_00155BC0(int cid, int v)
+{
+    Chara *c = func_001596F8(cid);
+
+    c->hist[c->nhist % 10] = v;
+    c->nhist++;
+}
 
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00155C10);
 
