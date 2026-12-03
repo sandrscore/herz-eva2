@@ -179,10 +179,13 @@ typedef struct DesireRule {
 extern DesireRule D_001DAA68[299];
 extern void (*D_001DBC28[])(int cid);                           /* desire hooks by scene */
 extern int func_001660D0(int cid, int desire);
-typedef struct DesireInfo {
-    char pad[12];
+typedef struct DesireInfo {        /* a character's base desires */
+    short d1, d2, d3, d6, d7, d14;
 } DesireInfo;
 extern DesireInfo D_001DA790[];
+DesireInfo *func_00157688(int cid);
+extern int func_00165588(int tag);
+extern float sqrtf(float x);
 extern unsigned short *D_001DA910[];                            /* adjust factors by desire */
 extern DesireRule D_001DB870[73];                               /* relation rules */
 extern short D_001DBC58[], D_001DBC68[], D_001DBC78[];          /* power scale by status */
@@ -809,9 +812,179 @@ void func_00155BC0(int cid, int v)
     c->nhist++;
 }
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00155C10);
+#ifdef NON_MATCHING /* registers: the original keeps four counters in memory and two in t0/t1 (frame 256, not 288) */
+/* Set the desires from the base table, the parameters and the memories. */
+void func_00155C10(int cid)
+{
+    Chara *c;
+    DesireInfo *d;
+    int id[20];
+    int score;
+    int neg_sum;
+    int cnt;
+    int neg_cnt;
+    int pos_sum;
+    int pos_cnt;
+    int a_sum;
+    int b_sum;
+    int maxpos;
+    int a_cnt;
+    int b_cnt;
+    unsigned int now;
+    int n;
+    int i;
+    Mem *m;
+    int k;
+    unsigned short pw;
+    int v;
 
+    c = func_001596F8(cid);
+    d = func_00157688(cid);
+    c->desire[3] = d->d3;
+    c->desire[6] = d->d6;
+    c->desire[7] = d->d7;
+    c->desire[2] = d->d2;
+    c->desire[1] = d->d1;
+    c->desire[8] = func_00152BC8(cid);
+    c->desire[14] = d->d14;
+    c->desire[13] = 500 - (func_00159880(cid) + func_001598F8(cid) + func_00159970(cid)
+                           + func_001599E8(cid) + func_00159A60(cid));
+    v = 0;
+    if (func_00158B68(cid, id, 1, 1) > 0)
+        v = func_00152C40(cid, id[0]);
+    c->desire[12] = v;
+    v = 0;
+    if (func_00158B68(cid, id, 1, 0) > 0)
+        v = func_00152C08(cid, id[0]);
+    c->desire[15] = v;
+    v = 0;
+    if (func_00158B68(cid, id, 1, 2) > 0)
+        v = func_00152C78(cid, id[0]);
+    c->desire[16] = v;
+
+    score = 0;
+    neg_sum = 0;
+    cnt = 0;
+    neg_cnt = 0;
+    pos_sum = 0;
+    now = func_0015ABD0();
+    pos_cnt = 0;
+    n = func_00158108(cid);
+    a_sum = 0;
+    a_cnt = 0;
+    b_sum = 0;
+    b_cnt = 0;
+    maxpos = 0;
+    for (i = 0; i < n; i++) {
+        m = &c->mem[i];
+        k = m->kind;
+        pw = m->power;
+        if (D_001DA488[k] < 0) {
+            neg_sum += pw;
+            neg_cnt++;
+        }
+        if (func_00165588(m->tag)) {
+            if (D_001DA488[k] < 0) {
+                cnt++;
+                score += pw * D_001DA470[1][cp_rank(now - m->time)];
+            } else if (maxpos < pw) {
+                maxpos = pw;
+            }
+        }
+        if (D_001DA588[k]) {
+            pos_cnt++;
+            pos_sum += pw >> 1;
+        }
+        if (D_001DA5C8[k]) {
+            a_cnt++;
+            a_sum += pw;
+        }
+        if (D_001DA608[k]) {
+            b_cnt++;
+            b_sum += pw;
+        }
+    }
+    if (cnt > 0) {
+        score = score / (cnt * 10) * ((int)sqrtf(cnt) + 3) / 4;
+        if (score < maxpos)
+            score = 0;
+    }
+    c->desire[9] = score;
+    c->desire[4] = neg_cnt > 0 ? neg_sum / neg_cnt : 0;
+    c->desire[5] = pos_cnt > 0 ? pos_sum / pos_cnt : 1;
+    c->desire[10] = a_cnt > 0 ? a_sum / a_cnt : 0;
+    c->desire[11] = b_cnt > 0 ? b_sum / b_cnt : 0;
+    for (i = 0; i < 16; i++)
+        D_00317204[cid].v[i] = c->desire[i + 1];
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/cpget", func_00155C10);
+#endif
+
+#ifdef NON_MATCHING /* registers and scheduling: the original if-converts a second bits test into movn */
+/* Feed the recent memories into the desires. */
+void func_001560F8(int cid)
+{
+    int who = 0;
+    int bad = 0;
+    int other = 0;
+    int neg = 0;
+    int pos = 0;
+    int all = 0;
+    Chara *c;
+    unsigned int now;
+    int *p;
+    int n;
+    int i;
+    Mem *m;
+    int w;
+    int pw;
+    int bits;
+    int id[20];
+
+    c = func_001596F8(cid);
+    now = func_0015ABD0();
+    p = func_00158C08(cid, 1);
+    if (func_00158D50() > 0)
+        other = *p;
+    func_00158C08(cid, 0);
+    func_00158D50();
+    n = func_00158108(cid);
+    for (i = 0, m = c->mem; i < n; i++, m++) {
+        pw = m->power;
+        if (now - m->time < 31) {
+            w = D_001DA488[m->kind];
+            if (w < 0) {
+                neg += pw;
+                who |= m->who | m->what;
+            }
+            pos += (D_001DA588[m->kind] > 0) * pw;
+            if (other > 0) {
+                bits = (m->who | m->what) & (1 << other);
+                if (bits) {
+                    if (bits)
+                        bad += w * pw;
+                    all += w * pw;
+                }
+            }
+        }
+    }
+    n = func_00159560(func_00159538(cid), id);
+    for (i = 0; i < n; i++) {
+        if (id[i] == cid)
+            continue;
+        if (who & (1 << id[i])) {
+            c->desire[4] += neg;
+            break;
+        }
+    }
+    c->desire[5] += pos;
+    c->desire[12] += all;
+    c->desire[15] += bad;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/cpget", func_001560F8);
+#endif
 
 /* Run each desire's update. */
 void func_00156300(int cid)
@@ -1303,9 +1476,9 @@ void func_001575D0(int cid)
         c->desire[i] /= cnt[i];
 }
 
-DesireInfo *func_00157688(int desire)
+DesireInfo *func_00157688(int cid)
 {
-    return &D_001DA790[desire];
+    return &D_001DA790[cid];
 }
 
 /* Scale v by factor k (1-based) of the desire, in thousandths. */
