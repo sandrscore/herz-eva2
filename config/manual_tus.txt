@@ -26,3 +26,5 @@ unk_205d60     00205d60      0014ce48    ee-gcc2.96 # header-only unit: text win
 choose         00205e18      0014d740    ee-gcc2.96 # 0x14d740/0x14d790 use the choose tables D_002CB660/D_003141E0
 unk_205f70     00205f70      0014ec68    ee-gcc2.96 # header-only unit: cursors D_00314260/D_003145E0 from 0x14ec68
 unk_206028     00206028      0014f380    ee-gcc2.96 # 0x14f380..0x14f730 use its table D_00314660
+unk_2060e8     002060e8      0014faa0    ee-gcc2.96 # header-only unit: interpolation, clamp, alignment, message boxes (no bss)
+unk_2061a0     002061a0      0014fd68    ee-gcc2.96 # 0x14fd68.. use D_00314668/D_0031467C with 0x14ff10 (its yes/no string)
