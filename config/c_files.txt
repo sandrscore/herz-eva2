@@ -31,3 +31,8 @@ hahig/hhfile text
 hahig/hhpartic text
 hahig/hhmater text
 hahig/hhbone text
+unk_2030c0 text
+unk_203250 text
+unk_203360 text
+unk_203548 text
+unk_203898 text
