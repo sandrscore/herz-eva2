@@ -40,3 +40,4 @@ unk_2039a0 text
 gsprim text
 gsprim2 text
 gsenv text
+unk_203c60 text

@@ -11,3 +11,4 @@ hahig/hhbone   00202580      00134c90    ee-gcc2.96 # bone matrices: "BoneOrigMa
 hahig/hhtask   00202668      001354b8    ee-gcc2.96 # MotionLink class callbacks 0x1354b8..0x135a08 are registered by func_00135a90; the "MotionLink" string opens this rodata
 unk_2039a0     002039a0      0013ed08    ee-gcc2.96 # HahiG sample "2D object parent/child" (menu entry func_0013ed08); its rodata ends before the "gsprim.c" string
 gsprim         00203ac0      0013eeb0    ee-gcc2.96 # GS register packet helpers; "gsprim.c" opens this rodata
+eeusb          00203d70      001402d0    ee-gcc2.96 # EE side of a USB host link ("[EEUSB]" messages); the RPC bind error string opens this rodata
