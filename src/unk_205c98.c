@@ -58,15 +58,34 @@ extern void func_0014D0E8(int text, int a);
 extern void func_0014D128(int text);
 extern void func_0014D170(int text);
 extern void func_0014D1B8(int text);                            /* clear */
-extern void func_0014D1F8(int text);
+extern void func_0014D1F8(int text, const char *s);           /* print */
 extern void func_0014D2A8(int text, const char *fmt, hh_va_list ap);  /* vprintf */
 extern void func_0014CC58(int win, int fade);
 extern void func_0014CEB8(int text, int x, int y);
+extern void func_0014D358(int text);
+extern void func_0014D498(int text);
+extern void func_0014D618(int text);
+extern void func_00151198(int frame, int fade);
+extern void func_00151360(int frame);
+extern int func_00151368(int frame);                            /* frame colour */
+extern int func_0014EF40(int x, int y, int w, int h, int color); /* cursor */
+extern void func_0014F000(int cur);
+extern void func_0014F040(int cur, int x, int y);
+extern int func_00147C58(void);                                 /* cell width */
+extern int func_00147C90(void);                                 /* cell height */
+extern int func_001063E8(void);                                 /* pad mode */
+extern void func_001063F8(int mode);
 void func_0014C408(int win, int w, int h);
 void func_0014C610(int win);
 void func_0014C268(int win, int mask, int on);
 
 #define my D_002CB2D8
+
+/* Held pad buttons. */
+static __inline__ unsigned short padheld(void)
+{
+    return D_00215804;
+}
 
 /* Fade-in step of an opening window. */
 void func_0014C008(int win)
@@ -213,10 +232,10 @@ void func_0014C610(int win)
     }
 }
 
-void func_0014C670(int win)
+void func_0014C670(int win, const char *s)
 {
     if (win != -1)
-        func_0014D1F8(my.slot[win]->text);
+        func_0014D1F8(my.slot[win]->text, s);
 }
 
 void func_0014C6B0(int win, const char *fmt, ...)
@@ -228,13 +247,13 @@ void func_0014C6B0(int win, const char *fmt, ...)
         func_0014D2A8(my.slot[win]->text, fmt, ap);
 }
 
+__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
 void func_0014C720(int win, const char *fmt, hh_va_list ap)
 {
     if (win != -1)
         func_0014D2A8(my.slot[win]->text, fmt, ap);
 }
 
-__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
 void func_0014C760(int win)
 {
     if (win != -1)
@@ -242,11 +261,6 @@ void func_0014C760(int win)
 }
 
 /* Wait for a key. */
-static __inline__ unsigned short padheld(void)
-{
-    return D_00215804;
-}
-
 void func_0014C7A0(int win)
 {
     if (win != -1) {
@@ -296,20 +310,122 @@ void func_0014C9B8(int win, WinRect *r)
         *r = my.slot[win]->rect;
 }
 
-INCLUDE_ASM("asm/nonmatchings/unk_205c98", func_0014C9F8);
+/* Yes/no at the window's bottom right, starting on no if `sel`; returns 0 (yes), 1 (no) or `cancel`.
+ * `cancel` of -1 disables the cancel buttons. */
+int func_0014C9F8(int win, int sel, int cancel)
+{
+    WinRect r;
+    int mode;
+    int cw;
+    int x, y;
+    int color;
+    int cur;
+    int text;
 
-INCLUDE_ASM("asm/nonmatchings/unk_205c98", func_0014CC18);
+    if (win != -1) {
+        sel = sel != 0;
+        mode = func_001063E8();
+        func_001063F8(9);
+        func_00147B78(&r, 0, 0, 7, 1);
+        cw = func_00147C58();
+        func_00147C90();
+        x = my.slot[win]->rect.x + my.slot[win]->rect.w - r.w;
+        y = my.slot[win]->rect.y + my.slot[win]->rect.h - r.h;
+        color = func_00151368(my.slot[win]->frame);
+        cur = func_0014EF40(x, y, 3, 1, color);
+        text = func_0014CFB0(x, y, 7, 1, color);
+        func_0014D1F8(text, "は　い　いいえ");
+        hhTaskTrans();
+        for (;;) {
+            func_0014F040(cur, x + sel * cw * 4, y);
+            hhTaskTrans();
+            if ((padheld() & 0x43) && cancel != -1) {
+                func_00148FD0(0x4F);
+                break;
+            }
+            if (padheld() & 0x2C) {
+                if (sel == 0)
+                    func_00148FD0(0x3D);
+                else
+                    func_00148FD0(0x4F);
+                cancel = sel;
+                break;
+            }
+            if (padheld() & 0x8000) {
+                func_00148FD0(0x3F);
+                sel = 1 - sel;
+            }
+            if (padheld() & 0x2000) {
+                func_00148FD0(0x3F);
+                sel = 1 - sel;
+            }
+        }
+        func_0014F000(cur);
+        func_0014D0A0(text);
+        func_001063F8(mode);
+    }
+    return cancel;
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_205c98", func_0014CC58);
+void func_0014CC18(int win)
+{
+    if (win != -1)
+        func_0014D498(my.slot[win]->text);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_205c98", func_0014CCD0);
+/* Fade (0..0x80) of the text and the frame. */
+void func_0014CC58(int win, int fade)
+{
+    if (win != -1) {
+        func_0014D358(my.slot[win]->text);
+        func_00151198(my.slot[win]->frame, fade);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_205c98", func_0014CD10);
+void func_0014CCD0(int win)
+{
+    if (win != -1)
+        func_00151360(my.slot[win]->frame);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_205c98", func_0014CD38);
+/* Start the fade-in. */
+void func_0014CD10(int win)
+{
+    if (win != -1)
+        my.slot[win]->fade = 8;
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_205c98", func_0014CDB0);
+/* Wait for the fade-in (at most 8 frames). */
+void func_0014CD38(int win)
+{
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/unk_205c98", func_0014CDF0);
+    if (win != -1) {
+        i = 0;
+        if (my.slot[win]->fade != 0) {
+            do {
+                hhTaskTrans();
+                i++;
+            } while (i < 8 && my.slot[win]->fade != 0);
+        }
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_205c98", func_0014CE20);
+void func_0014CDB0(int win)
+{
+    if (win != -1)
+        func_0014D618(my.slot[win]->text);
+}
+
+/* Sound effect `k` (0: open, 1: key). */
+void func_0014CDF0(int win, int k, int se)
+{
+    if (win != -1)
+        (&my.slot[win]->se_open)[k] = se;
+}
+
+void func_0014CE20(int win, int mask)
+{
+    if (win != -1)
+        my.slot[win]->keymask = mask;
+}
