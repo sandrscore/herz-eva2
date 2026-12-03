@@ -88,52 +88,6 @@ INCLUDE_ASM("asm/nonmatchings/choose", func_0014EC08);
 
 INCLUDE_ASM("asm/nonmatchings/choose", func_0014EC38);
 
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014EC68);
-
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014ECB0);
-
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014EED8);
-
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014EF18);
-
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014EF40);
-
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014F000);
-
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014F040);
-
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014F0E8);
-
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014F180);
-
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014F1D8);
-
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014F230);
-
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014F2A0);
-
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014F310);
-
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014F380);
-
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014F398);
-
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014F500);
-
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014F568);
-
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014F5E8);
-
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014F610);
-
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014F638);
-
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014F660);
-
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014F6C8);
-
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014F730);
-
 INCLUDE_RODATA("asm/nonmatchings/choose", D_00205F48);
 
 INCLUDE_RODATA("asm/nonmatchings/choose", D_00205F58);
