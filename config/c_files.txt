@@ -60,4 +60,5 @@ unk_2050c8 text
 unk_205180 text
 unk_205238 text
 unk_2052f0 text
+unk_2053a8 text
 malloc text
