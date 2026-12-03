@@ -77,3 +77,4 @@ unk_206560 text
 gmmemory text
 unk_206778 text
 gmsave text
+fcimfunc text
