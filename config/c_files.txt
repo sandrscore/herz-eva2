@@ -28,3 +28,4 @@ hahig/hhprim3d text
 hahig/hhfade text
 hahig/hhtask text
 hahig/hhfile text
+hahig/hhpartic text
