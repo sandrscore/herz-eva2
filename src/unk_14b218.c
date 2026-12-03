@@ -1,60 +1,401 @@
 #define EVA2_NO_HEADER_STRINGS /* this TU has no rodata */
 #include "common.h"
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014B218);
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014B258);
+#include "hahig/hhobject.h"
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014B3E8);
+#ifndef NULL
+#define NULL 0
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014B410);
+/* Sprite slots: up to 512 2D sprites addressed by slot number (-1 = none), with an offset
+ * added to the position and the size of the sprite's texture part. */
+typedef struct SprSlot {
+    HHObject *obj;                  /* +0x0 */
+    short ox, oy;                   /* +0x4 offset added to positions */
+    short w, h;                     /* +0x8 */
+} SprSlot;
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014B458);
+typedef struct SprRect {
+    short x, y, w, h;
+} SprRect;
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014B4A0);
+typedef struct SprMat {
+    char pad0[0x134];
+    void *tex;                      /* +0x134 texture */
+    int pad138;
+    int cell;                       /* +0x13C texture cell */
+} SprMat;
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014B520);
+typedef struct SprWork {
+    SprMat *mat;                    /* +0x0 material */
+} SprWork;
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014B5A0);
+#define SPRMAT(o) (((SprWork *)(o)->work)->mat)
+#define CLAMP(v, lo, hi) ((v) < (lo) ? (lo) : (v) < (hi) ? (v) : (hi))
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014B5D8);
+extern SprSlot *D_002CAAD8[512];
+extern void *func_001BD148(void *p, int c, int n);              /* memset */
+extern void *func_0014A420(unsigned int n);                     /* malloc */
+extern void func_0014A530(void *p);                             /* free */
+extern int func_0014FBE8(int x, int w);                         /* align x */
+extern int func_0014FC10(int y, int h);                         /* align y */
+extern int func_0014FAA0(int from, int to, int t, int n);       /* interpolate */
+extern void hhTaskTrans(void);
+extern HHObject *func_0012FB68(int prio);                       /* sprite create */
+extern void func_0012FB00(HHObject *self, void *tex);           /* sprite texture set */
+extern void func_0012FBB8(HHObject *self, int part);            /* sprite texture part select */
+extern void func_0012FBE8(HHObject *self, const char *name, int b); /* sprite texture part set */
+extern void func_0012FCE8(HHObject *self, int on);
+extern void func_0012FD18(HHObject *self, int on);
+extern int func_0012FE70(HHObject *self);                       /* width */
+extern int func_0012FEB8(HHObject *self);                       /* height */
+extern void func_0012FF00(HHObject *self, int u);
+extern void func_0012FF20(HHObject *self, int v);
+extern void func_0012FF40(HHObject *self, int x0, int y0, int x1, int y1);
+extern int func_0012FF70(HHObject *self);
+extern void func_0012F490(HHObject *self);
+extern void func_00130FC0(void *tex, SprRect *r, int i);        /* texture cell */
+extern void func_00133E10(void *mat, int x, int y, int w, int h);
+extern void func_00133FF8(void *mat, int v);
+extern void func_00134020(void *mat, int v);                    /* material fade */
+extern void func_00134038(void *mat, unsigned int col);
+extern void func_00134048(void *mat, SprRect *r);
+extern void hhObjectDestroy(HHObject *obj);
+extern int hhObjectDrawPrioSet(HHObject *obj, int prio);
+extern void hhObjectDrawChainRefresh(HHObject *obj, int prio);
+extern void func_001213D8(HHObject *obj, int show);
+void func_0014B4A0(int no, int x);
+void func_0014B520(int no, int y);
+void func_0014B5A0(int no, int x, int y);
+void func_0014B668(int no, int prio);
+void func_0014B6C8(int no, int v);
+void func_0014B410(int no);
+void func_0014B458(int no);
+void func_0014B988(int no);
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014B628);
+#define tbl D_002CAAD8
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014B668);
+int func_0014B218(void)
+{
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014B6C8);
+    for (i = 0; i < 512; i++) {
+        if (tbl[i] == NULL)
+            return i;
+    }
+    return -1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014B738);
+/* Apply attribute changes (mask: 1, 2 flips, 4/8 the offsets, 0x10 the texture cell,
+ * 0x20 the default part) when `on`. */
+void func_0014B258(int no, int mask, int on)
+{
+    HHObject *obj;
+    SprRect r;
+    int d;
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014B7B8);
+    if (no != -1) {
+        obj = tbl[no]->obj;
+        if (mask & 1)
+            func_0012FCE8(obj, on);
+        if (mask & 2)
+            func_0012FD18(obj, on);
+        if (mask & 4) {
+            d = on ? tbl[no]->ox : 0;
+            func_0012FF00(obj, d);
+            {
+                float f = obj->pos[0];
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014B838);
+                obj->flags |= 0x440000;
+                obj->pos[0] = f + d;
+            }
+        }
+        if (mask & 8) {
+            d = on ? tbl[no]->oy : 0;
+            func_0012FF20(obj, d);
+            {
+                float f = obj->pos[1];
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014B898);
+                obj->flags |= 0x440000;
+                obj->pos[1] = f + d;
+            }
+        }
+        if (mask & 0x10) {
+            SprMat *mat = SPRMAT(obj);
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014B988);
+            func_00130FC0(mat->tex, &r, mat->cell);
+            func_0012FF40(obj, r.x, r.y, r.w - 1, r.h - 1);
+        }
+        if ((mask & 0x20) && on == 1)
+            func_0012FF70(obj);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014B9D8);
+void func_0014B3E8(void)
+{
+    func_001BD148(tbl, 0, sizeof(tbl));
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014BA18);
+__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
+void func_0014B410(int no)
+{
+    if (no != -1)
+        func_001213D8(tbl[no]->obj, 1);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014BA58);
+void func_0014B458(int no)
+{
+    if (no != -1)
+        func_001213D8(tbl[no]->obj, 0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014BA90);
+void func_0014B4A0(int no, int x)
+{
+    if (no != -1 && x != 0x8000) {
+        x = func_0014FBE8(x, tbl[no]->w);
+        tbl[no]->obj->flags |= 0x440000;
+        tbl[no]->obj->pos[0] = x + tbl[no]->ox;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014BB08);
+void func_0014B520(int no, int y)
+{
+    if (no != -1 && y != 0x8000) {
+        y = func_0014FC10(y, tbl[no]->h);
+        tbl[no]->obj->flags |= 0x440000;
+        tbl[no]->obj->pos[1] = y + tbl[no]->oy;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014BB88);
+void func_0014B5A0(int no, int x, int y)
+{
+    func_0014B4A0(no, x);
+    func_0014B520(no, y);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014BCB8);
+void func_0014B5D8(int no, float x, float y)
+{
+    SprSlot *s = tbl[no];
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014BCF8);
+    s->obj->flags |= 0x440000;
+    s->obj->pos[0] = x + s->ox;
+    s->obj->pos[1] = y + s->oy;
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014BD10);
+void func_0014B628(int no, float y)
+{
+    SprSlot *s = tbl[no];
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014BD80);
+    s->obj->flags |= 0x440000;
+    s->obj->pos[1] = y + s->oy;
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014BDF0);
+void func_0014B668(int no, int prio)
+{
+    HHObject *obj;
 
-INCLUDE_ASM("asm/nonmatchings/unk_14b218", func_0014BE58);
+    if (no != -1) {
+        obj = tbl[no]->obj;
+        if (prio == obj->drawprio)
+            hhObjectDrawChainRefresh(obj, prio);
+        else
+            hhObjectDrawPrioSet(obj, prio);
+    }
+}
+
+/* Fade: 0 opaque .. 0x80 transparent. */
+void func_0014B6C8(int no, int v)
+{
+    if (no != -1) {
+        v = 0x100 - v * 2;
+        if (v < 0)
+            v = 0;
+        func_00134020(SPRMAT(tbl[no]->obj), v < 0x100 ? v : 0xFF);
+    }
+}
+
+void func_0014B738(int no, int frames)
+{
+    int i;
+
+    func_0014B410(no);
+    for (i = 1; i <= frames; i++) {
+        func_0014B6C8(no, func_0014FAA0(0, 0x80, i, frames));
+        hhTaskTrans();
+    }
+    hhTaskTrans();
+}
+
+void func_0014B7B8(int no, int frames)
+{
+    int i;
+
+    for (i = 1; i <= frames; i++) {
+        func_0014B6C8(no, func_0014FAA0(0x80, 0, i, frames));
+        hhTaskTrans();
+    }
+    hhTaskTrans();
+    func_0014B458(no);
+}
+
+void func_0014B838(int no, int v)
+{
+    if (no != -1) {
+        if (v < 0)
+            v = 0;
+        func_00133FF8(SPRMAT(tbl[no]->obj), v < 0x100 ? v : 0xFF);
+    }
+}
+
+/* Create a sprite from a texture part name. */
+int func_0014B898(const char *name, int x, int y, int prio)
+{
+    int no;
+
+    no = func_0014B218();
+    if (no != -1) {
+        tbl[no] = func_0014A420(sizeof(SprSlot));
+        tbl[no]->obj = func_0012FB68(prio);
+        func_0012FBE8(tbl[no]->obj, name, 0);
+        tbl[no]->oy = 0;
+        tbl[no]->ox = 0;
+        tbl[no]->w = func_0012FE70(tbl[no]->obj);
+        tbl[no]->h = func_0012FEB8(tbl[no]->obj);
+        func_0014B5A0(no, x, y);
+        func_0014B668(no, prio);
+    }
+    return no;
+}
+
+void func_0014B988(int no)
+{
+    if (no != -1) {
+        hhObjectDestroy(tbl[no]->obj);
+        func_0014A530(tbl[no]);
+        tbl[no] = NULL;
+    }
+}
+
+int func_0014B9D8(int no)
+{
+    if (no != -1)
+        return func_0012FE70(tbl[no]->obj);
+    return 0;
+}
+
+int func_0014BA18(int no)
+{
+    if (no != -1)
+        return func_0012FEB8(tbl[no]->obj);
+    return 0;
+}
+
+float func_0014BA58(int no)
+{
+    if (no != -1)
+        return tbl[no]->obj->scale[0];
+    return 0.0f;
+}
+
+void func_0014BA90(int no, float s)
+{
+    HHObject *obj;
+
+    if (no != -1) {
+        obj = tbl[no]->obj;
+        obj->scale[2] = s;
+        obj->flags |= 0x440000;
+        obj->scale[1] = s;
+        obj->scale[0] = s;
+        obj->flags = (obj->flags & ~0x200000) | ((obj->scale[0] != 1.0f || obj->scale[1] != 1.0f || obj->scale[2] != 1.0f) << 21);
+    }
+}
+
+__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
+void func_0014BB08(int no, float sx, float sy)
+{
+    HHObject *obj;
+
+    if (no != -1) {
+        obj = tbl[no]->obj;
+        obj->scale[0] = sx;
+        obj->flags |= 0x440000;
+        obj->scale[1] = sy;
+        obj->scale[2] = 1.0f;
+        obj->flags = (obj->flags & ~0x200000) | ((sx != 1.0f || sy != 1.0f) << 21);
+    }
+}
+
+/* Create a sprite on the texture of slot `src`, showing part `part`. */
+int func_0014BB88(int src, int part, int x, int y, int prio)
+{
+    int no;
+
+    if (src == -1)
+        return -1;
+    no = func_0014B218();
+    if (no != -1) {
+        tbl[no] = func_0014A420(sizeof(SprSlot));
+        tbl[no]->obj = func_0012FB68(prio);
+        func_0012FB00(tbl[no]->obj, SPRMAT(tbl[src]->obj)->tex);
+        func_0012FBB8(tbl[no]->obj, part);
+        tbl[no]->ox = 0;
+        tbl[no]->oy = 0;
+        tbl[no]->w = func_0012FE70(tbl[no]->obj);
+        tbl[no]->h = func_0012FEB8(tbl[no]->obj);
+        func_0014B5A0(no, x, y);
+        func_0014B668(no, prio);
+    }
+    return no;
+}
+
+void func_0014BCB8(int no, int part)
+{
+    if (no != -1)
+        func_0012FBB8(tbl[no]->obj, part);
+}
+
+void func_0014BCF8(int no)
+{
+    func_0014B988(no);
+}
+
+void func_0014BD10(int no, int *rect)
+{
+    SprRect r;
+
+    if (no != -1) {
+        func_00134048(SPRMAT(tbl[no]->obj), &r);
+        rect[0] = r.x;
+        rect[1] = r.y;
+        rect[2] = r.w;
+        rect[3] = r.h;
+    }
+}
+
+void func_0014BD80(int no, int *rect)
+{
+    HHObject *obj;
+
+    if (no != -1) {
+        obj = tbl[no]->obj;
+        func_00133E10(SPRMAT(obj), rect[0], rect[1], rect[2], rect[3]);
+        func_0012F490(obj);
+    }
+}
+
+void func_0014BDF0(int no, unsigned char *c)
+{
+    if (no != -1)
+        do {
+            func_00134038(SPRMAT(tbl[no]->obj), c[3] << 24 | c[2] << 16 | c[1] << 8 | c[0]);
+        } while (0);
+}
+
+void *func_0014BE58(int no)
+{
+    if (no != -1)
+        return SPRMAT(tbl[no]->obj)->tex;
+    return NULL;
+}
