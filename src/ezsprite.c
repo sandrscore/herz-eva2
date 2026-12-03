@@ -19,9 +19,16 @@ typedef struct SprRect {
     short x, y, w, h;
 } SprRect;
 
+typedef struct SprTex {
+    int i0;
+    void *bounds;                   /* +0x04 */
+    char pad8[0x20];
+    int i28;                        /* +0x28 */
+} SprTex;
+
 typedef struct SprMat {
     char pad0[0x134];
-    void *tex;                      /* +0x134 texture */
+    SprTex *tex;                    /* +0x134 texture */
     int pad138;
     int cell;                       /* +0x13C texture cell */
 } SprMat;
@@ -35,6 +42,7 @@ typedef struct SprWork {
 
 extern SprSlot *D_002CAAD8[512];
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
+extern int func_001433A8(const char *fmt, ...);                 /* printf */
 extern void *func_0014A420(unsigned int n);                     /* malloc */
 extern void func_0014A530(void *p);                             /* free */
 extern int func_0014FBE8(int x, int w);                         /* align x */
@@ -42,7 +50,7 @@ extern int func_0014FC10(int y, int h);                         /* align y */
 extern int func_0014FAA0(int from, int to, int t, int n);       /* interpolate */
 extern void hhTaskTrans(void);
 extern HHObject *func_0012FB68(int prio);                       /* sprite create */
-extern void func_0012FB00(HHObject *self, void *tex);           /* sprite texture set */
+extern void func_0012FB00(HHObject *self, SprTex *tex);           /* sprite texture set */
 extern void func_0012FBB8(HHObject *self, int part);            /* sprite texture part select */
 extern void func_0012FBE8(HHObject *self, const char *name, int b); /* sprite texture part set */
 extern void func_0012FCE8(HHObject *self, int on);
@@ -54,7 +62,8 @@ extern void func_0012FF20(HHObject *self, int v);
 extern void func_0012FF40(HHObject *self, int x0, int y0, int x1, int y1);
 extern int func_0012FF70(HHObject *self);
 extern void func_0012F490(HHObject *self);
-extern void func_00130FC0(void *tex, SprRect *r, int i);        /* texture cell */
+extern void func_00130FC0(SprTex *tex, SprRect *r, int i);        /* texture cell */
+extern void func_00133E08(void *mat, int blend);
 extern void func_00133E10(void *mat, int x, int y, int w, int h);
 extern void func_00133FF8(void *mat, int v);
 extern void func_00134020(void *mat, int v);                    /* material fade */
@@ -72,6 +81,7 @@ void func_0014B6C8(int no, int v);
 void func_0014B410(int no);
 void func_0014B458(int no);
 void func_0014B988(int no);
+int func_0014B898(const char *name, int x, int y, int prio);
 
 #define tbl D_002CAAD8
 
@@ -392,21 +402,55 @@ void func_0014BDF0(int no, unsigned char *c)
         } while (0);
 }
 
-void *func_0014BE58(int no)
+SprTex *func_0014BE58(int no)
 {
     if (no != -1)
         return SPRMAT(tbl[no]->obj)->tex;
     return NULL;
 }
 
-INCLUDE_ASM("asm/nonmatchings/ezsprite", func_0014BE90);
+/* The rectangle of texture cell `cell` of a sprite's texture. */
+void func_0014BE90(int no, int cell, int *rect)
+{
+    SprTex *tex;
+    SprRect r;
 
-INCLUDE_ASM("asm/nonmatchings/ezsprite", func_0014BF30);
+    if (no != -1) {
+        tex = SPRMAT(tbl[no]->obj)->tex;
+        func_00130FC0(tex, &r, cell);
+        rect[0] = r.x;
+        rect[1] = r.y;
+        rect[2] = r.w;
+        rect[3] = r.h;
+        func_001433A8("EzSpriteChildRectGet. bounds:[%p] rect:[%3d,%3d,%3d,%3d]\n", tex->bounds, r.x, r.y, r.w, r.h);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/ezsprite", func_0014BF50);
+int func_0014BF30(const char *name)
+{
+    return func_0014B898(name, 0, 0, 1);
+}
 
-INCLUDE_ASM("asm/nonmatchings/ezsprite", func_0014BF68);
+void func_0014BF50(int no)
+{
+    func_0014B988(no);
+}
 
-INCLUDE_ASM("asm/nonmatchings/ezsprite", func_0014BF98);
+int func_0014BF68(int no)
+{
+    if (no != -1)
+        return tbl[no]->obj->drawprio;
+    return -1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/ezsprite", func_0014BFE0);
+__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
+void func_0014BF98(int no, int blend)
+{
+    if (no != -1)
+        func_00133E08(SPRMAT(tbl[no]->obj), blend);
+}
+
+int func_0014BFE0(int no)
+{
+    return SPRMAT(tbl[no]->obj)->tex->i28;
+}
