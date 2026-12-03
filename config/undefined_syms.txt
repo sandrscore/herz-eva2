@@ -41,3 +41,5 @@ D_00203F78 = 0x00203F78; /* "memcard.c", from C, used by asm func_001410F0 */
 D_00203F88 = 0x00203F88; /* "ret==0", from C, used by asm func_001410F0 */
 D_00204B08 = 0x00204B08; /* "bind.c", from C, used by asm func_00146A10 */
 D_00215280 = 0x00215280; /* newlib _ctype_: ctype macros index (_ctype_ + 1)[c] */
+D_002068F8 = 0x002068F8; /* "cpparams.c", from C, used by asm cpparams functions */
+D_00206908 = 0x00206908; /* "cid >= PID_BEGIN && cid < PID_MAX", from C, shared by asm cpconst and gmchara */

@@ -1,40 +1,290 @@
 #include "common.h"
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00152DE0);
+#include "game_assert.h"
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00152E50);
+/* cpget.c is a unity build: cpget.c, cpparams.c, cprel.c, cpdesire.c, cpconst.c and gmchara.c
+ * share one string pool. #line gives each part its own __FILE__. */
+#define PID_BEGIN 1
+#define PID_MAX 17
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00152E68);
+typedef struct Mem {
+    unsigned int time;              /* +0x00 */
+    int who;                        /* +0x04 */
+    int what;                       /* +0x08 */
+    unsigned char type;             /* +0x0C */
+    unsigned char sub;              /* +0x0D */
+    unsigned short tag;             /* +0x0E */
+    unsigned char kind;             /* +0x10 */
+    unsigned char rate;             /* +0x11 */
+    unsigned short power;           /* +0x12 */
+} Mem;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00152E90);
+typedef struct Chara {
+    char pad0[0x2C];
+    unsigned char b2C;              /* +0x02C */
+    char pad2D[0x1F0 - 0x2D];
+    unsigned char param0;           /* +0x1F0 */
+    unsigned char param1;           /* +0x1F1 */
+    short last;                     /* +0x1F2 */
+    unsigned char rank[0x44];       /* +0x1F4 */
+    char pad238[2];
+    short bonus;                    /* +0x23A */
+    Mem *mem;                       /* +0x23C */
+} Chara;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00152EB0);
+/* A parameter: the score of the newest memories, weighted by age, power and kind. */
+typedef struct CpHead {
+    int x0;                         /* +0x00 */
+    int sum;                        /* +0x04 */
+    int count;                      /* +0x08 memories scored */
+    int n;                          /* +0x0C memories found */
+    int pct;                        /* +0x10 share of them to score */
+    int x14[3];                     /* +0x14 */
+} CpHead;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00152ED8);
+typedef struct CpWork {
+    CpHead head;                    /* +0x0000 */
+    int cid;                        /* +0x0020 */
+    int a;                          /* +0x0024 */
+    int b;                          /* +0x0028 age weight row */
+    int (*func)(int cid);           /* +0x002C divisor */
+    Mem *list[0x820];               /* +0x0030 */
+    int key[0x820];                 /* +0x20B0 */
+} CpWork;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00153010);
+typedef struct CpBonus {
+    unsigned short param;           /* +0x0 */
+    unsigned short lo;              /* +0x2 */
+    unsigned short hi;              /* +0x4 */
+    unsigned short pad;
+    int add;                        /* +0x8 */
+} CpBonus;
+
+extern CpHead D_00314FD0[PID_MAX];                              /* parameter 0 per person */
+extern int D_001DA368[8];                                       /* age limits */
+extern int *D_001DA470[];                                       /* age weight rows */
+extern signed char D_001DA488[];                                /* kind weights */
+extern CpBonus D_001DA660[19];
+extern int D_00316D50[300];
+
+extern Chara *func_001596F8(int cid);                           /* gmchara.c */
+extern void func_0015F840(void *src, void *dst, int a, int b);
+extern void *func_0014A740(int n, int size);                    /* calloc */
+extern void func_0014A530(void *p);                             /* free */
+extern void func_001527F8(int *key, int n, Mem **val);          /* sort */
+extern int func_001523D8(int v, int lo, int hi);                /* clamp */
+extern int func_00152CB0(int id, int i);
+extern unsigned int func_0015ABD0(void);                        /* now */
+extern int func_001586C8(int cid);
+extern int func_00159880(int cid);
+extern int func_001598F8(int cid);
+extern int func_00159970(int cid);
+extern int func_001599E8(int cid);
+extern int func_00159A60(int cid);
+extern double pow(double x, double y);
+void func_00152ED8(int cid);
+void func_00153148(CpWork *w);
+void func_001538F0(CpWork *w);
+int func_00153918(CpWork *w);
+int func_00153A88(int cid);
+int func_00153B50(int cid);
+void func_00153D80(int cid);
+
+unsigned char func_00152DE0(int cid, int rank)
+{
+    unsigned char buf[32];
+
+#line 129
+    ASSERT(rank>0);
+    func_0015F840(func_001596F8(cid)->rank, buf, 1, 1);
+    return buf[rank];
+}
+
+int func_00152E50(int id, int i)
+{
+    return func_00152CB0(id, i);
+}
+
+void func_00152E68(int cid)
+{
+    func_00152ED8(cid);
+    func_00153D80(cid);
+}
+
+unsigned char func_00152E90(int cid)
+{
+    return func_001596F8(cid)->b2C;
+}
+
+void func_00152EB0(int cid, int v)
+{
+    func_001596F8(cid)->b2C = v;
+}
+
+void func_00152ED8(int cid)
+{
+    Chara *c;
+    CpWork *w;
+
+#line 55 "cpparams.c"
+    ASSERT(cid >= PID_BEGIN && cid < PID_MAX);
+    c = func_001596F8(cid);
+    c->param0 = 0;
+    w = func_0014A740(sizeof(CpWork), 1);
+    w->cid = cid;
+    w->func = func_00153A88;
+    w->a = 0;
+    w->b = 0;
+    func_00153148(w);
+    func_001538F0(w);
+    c->param0 = func_00153918(w);
+    D_00314FD0[cid] = w->head;
+    {
+        void (*f)(void *) = func_0014A530;  /* a direct call here becomes a tail call */
+
+        f(w);
+    }
+}
+
+void func_00153010(int cid)
+{
+    Chara *c;
+    CpWork *w;
+
+#line 92
+    ASSERT(cid >= PID_BEGIN && cid < PID_MAX);
+    c = func_001596F8(cid);
+    c->param1 = 0;
+    w = func_0014A740(sizeof(CpWork), 1);
+    w->a = 3;
+    w->b = 3;
+    w->func = func_00153B50;
+    w->cid = cid;
+    func_00153148(w);
+    func_001538F0(w);
+    c->param1 = func_00153918(w);
+    D_00314FD0[cid] = w->head;
+    {
+        void (*f)(void *) = func_0014A530;  /* a direct call here becomes a tail call */
+
+        f(w);
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00153148);
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001538F0);
+void func_001538F0(CpWork *w)
+{
+    void (*f)(int *, int, Mem **) = func_001527F8; /* a direct call becomes a tail call */
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00153918);
+    f(w->key, w->head.n, w->list);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00153A88);
+int func_00153918(CpWork *w)
+{
+    unsigned int now;
+    int i;
+    int k;
+    int age;
+    Mem *m;
+    int ret;
+    int last;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00153B50);
+    w->head.count = w->head.n * w->head.pct / 100;
+    w->head.sum = 0;
+    now = func_0015ABD0();
+    last = w->head.n - 1;
+    for (i = 0; i < w->head.count; i++) {
+        m = w->list[last - i];
+        age = now - m->time;
+        for (k = 0; k < 8; k++) {
+            if (age < D_001DA368[k])
+                break;
+        }
+        w->head.sum += m->power * D_001DA470[w->b][k] * D_001DA488[m->kind];
+    }
+    ret = 0;
+    if (w->head.count > 0)
+        ret = func_001523D8(w->head.sum / w->head.count / w->func(w->cid), 0, 100);
+    return ret;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00153BA0);
+int func_00153A88(int cid)
+{
+    int v[5];
+    int r;
+    int i;
+    CpBonus *t;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00153BF0);
+    r = func_00153B50(cid);
+    v[0] = func_00159880(cid);
+    v[1] = func_001598F8(cid);
+    v[2] = func_00159970(cid);
+    v[3] = func_001599E8(cid);
+    v[4] = func_00159A60(cid);
+    for (i = 0, t = D_001DA660; i < 19; i++, t++) {
+        if (v[t->param] >= t->lo && v[t->param] <= t->hi)
+            r += t->add;
+    }
+    if (r < 2)
+        r = 1;
+    return r;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00153C10);
+int func_00153B50(int cid)
+{
+    Chara *c = func_001596F8(cid);
+    int v = func_001586C8(cid) + c->bonus;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00153C40);
+    if (v < 2)
+        v = 1;
+    return v;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00153C98);
+void func_00153BA0(int cid, int v)
+{
+    Chara *c = func_001596F8(cid);
 
+    c->bonus = v - func_001586C8(cid);
+}
+
+void func_00153BF0(int cid)
+{
+    func_001596F8(cid)->bonus = 0;
+}
+
+void func_00153C10(int cid, int v)
+{
+    func_001596F8(cid)->bonus += v;
+}
+
+CpHead *func_00153C40(int cid)
+{
+#line 367
+    ASSERT(cid >= PID_BEGIN && cid < PID_MAX);
+    return &D_00314FD0[cid];
+}
+
+unsigned char func_00153C98(int cid, int v)
+{
+    Chara *c = func_001596F8(cid);
+    unsigned char old = c->param0;
+
+    c->param0 = v;
+    return old;
+}
+
+#ifdef NON_MATCHING /* the original leaves the call delay slots after li.d and a nop unfilled */
+void func_00153CC8(void)
+{
+    int i;
+
+    for (i = 0; i < 300; i++)
+        D_00316D50[i] = pow((i + 50) * 0.8f, -2.0) * 80000.0 * 0.5;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00153CC8);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00153D80);
 
@@ -126,10 +376,8 @@ INCLUDE_ASM("asm/nonmatchings/cpget", func_00156FD8);
 
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00157140);
 
-INCLUDE_RODATA("asm/nonmatchings/cpget", D_002068F8);
-
-INCLUDE_RODATA("asm/nonmatchings/cpget", D_00206908);
-
+/* The double 80000.0 is 8-aligned after the C strings. */
+__asm__("# EVA2-ASM-BEGIN\n.section .rodata\n.balign 8\n# EVA2-ASM-END\n");
 INCLUDE_RODATA("asm/nonmatchings/cpget", D_00206930);
 
 INCLUDE_RODATA("asm/nonmatchings/cpget", D_00206938);
