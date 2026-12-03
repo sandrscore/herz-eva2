@@ -38,3 +38,4 @@ unk_203548 text
 unk_203898 text
 unk_2039a0 text
 gsprim text
+gsprim2 text
