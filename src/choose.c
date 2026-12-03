@@ -284,7 +284,6 @@ void func_0014DD50(int sno, const char *fmt, ...)
     }
 }
 
-#ifdef NON_MATCHING /* control flow and registers of the key handling differ */
 /* Run the menu from item `start`; returns the chosen item's value or -1. */
 int func_0014DDF8(int sno, int start)
 {
@@ -299,11 +298,8 @@ int func_0014DDF8(int sno, int start)
     ch = func_00147C90();
     over = 0;
     slot = my.slot[sno];
-    n = slot->max;
-    if (slot->rows < n) {
-        n = slot->rows;
-        over = slot->max - n;
-    }
+    n = slot->rows < slot->max ? slot->rows : slot->max;
+    over = slot->rows < slot->max ? slot->max - n : 0;
     if (slot->max == 0) {
         do {
             hhTaskTrans();
@@ -320,7 +316,7 @@ int func_0014DDF8(int sno, int start)
     func_0014E560(sno, start);
     mode = func_001063E8();
     func_001063F8(9);
-    for (;;) {
+    while (1) {
         cur = slot->top + slot->cur;
         if (last != cur) {
             last = cur;
@@ -395,13 +391,8 @@ int func_0014DDF8(int sno, int start)
     func_0014C268(slot->win, 8, 0);
     func_0014C268(slot->win, 0x10, 0);
     func_001063F8(mode);
-    if (slot->sel != -1)
-        return slot->item[slot->sel].value;
-    return -1;
+    return slot->sel != -1 ? slot->item[slot->sel].value : -1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014DDF8);
-#endif
 
 int func_0014E228(int sno, int mask)
 {
