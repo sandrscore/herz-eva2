@@ -463,3 +463,41 @@ matrix builders), and `func_0012A5F0`, which belongs to hhprim (the only `%gp_re
     the key pointer. Neither expression-only forms nor the permuter got close (best 1350).
   - The hhfade update `func_00137DB8`: the original computes the reached test in both arms and
     branches once; every form tried duplicates the done block.
+
+## Task, file, particle, material, bone and sample units (2026-12-02, session 6)
+
+- **New C units:** hhtask (MotionLink and the task manager), hhfile (64 of 65), hhpartic
+  (accessors, the random number generator, the quad draw guarded), hhmater (material, complete),
+  hhbone (bone binding and per-frame bone matrices, complete), and the five HahiG sample-program
+  units after hhprim3d (menu and task samples complete; 3D-model, primitive and sprite samples
+  partly guarded). The samples keep their unk_ names (no file-name strings).
+- **TU boundaries (config/manual_tus.txt):** hhmater 0x133cd0 and hhbone 0x134c90 are named
+  guesses. hhdrawlk starts at 0x134150 (its class handler, lookup and priority sort). hhtask
+  starts at 0x1354B8: the MotionLink class callbacks are registered by `func_00135A90` and the
+  "MotionLink" string opens hhtask's rodata. When a boundary moves, splat writes assembly only
+  for functions the C file already names, so move the INCLUDE_ASM lines (and splat's empty C
+  functions) by hand before re-running `configure.py --split`.
+- **Unaligned macros:** a packed 64-bit field (`u_long v __attribute__((packed))`) makes gcc
+  emit `uld`/`usd`. tools/fix_sections.py now keeps their last instruction out of delay slots,
+  like `la` (hhmater's UV copy). ninja does not track tools/fix_sections.py; after changing it,
+  delete build/src/**/*.o so every C object is rebuilt and checked.
+- **No sibling calls in the sample units:** every sample function ends in a plain `jal`, so the
+  last call goes in `do { } while (0)` (implicit int did not prevent it there).
+- **Unnamed empty functions:** the `jr $31; nop` after the task sample's endless loop is a
+  separate empty function at 0x13ED00 with no symbol. A unit whose text is 12 bytes short at
+  the end is the hint.
+- **memset by name:** gcc 2.96 clears a `= { 0 }` vector initializer with a call to `memset`,
+  which config/undefined_syms.txt maps to `func_001BD148`.
+- **Float literals:** gcc 2.96 rounds decimal literals down by one ulp at times. -PI as
+  0xC0490FDA is `-3.1415926f` (`-3.1415925f` gives ...FD9); `0.1f` gives the original 0x3DCCCCCC.
+- **One-bit flags:** the object scale flag (bit 21 of +0x104) is set as a bitfield, which
+  gives the original and/shift/or; a plain expression folds to a constant select. The
+  original's exact 0/1 branch shape (bc1f then bc1t) is still not reproduced.
+- **Register shapes that mattered:** reusing one object variable for `self` and each bone puts
+  the bones in s1 (hhbone `func_00135180`); `&w->bonemtx[nb * D_00215828]` (array index, not
+  pointer + int) gave the original multiply order.
+- **tools/tryv.py** now skips empty variants. Before, an empty variant file deleted the function.
+- **Still open:** the key-seek track handlers (MotionLink `func_001354C0`/`func_001356C8`,
+  hhpartic `func_00139AD8`), hhfile's unreduced index loops (`func_00113D48`, `func_00113DC0`),
+  the sample units' prologue and register scheduling (`func_0013D958`, `func_0013DDC0`,
+  `func_0013E780`).
