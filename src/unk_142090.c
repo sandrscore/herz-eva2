@@ -9,6 +9,22 @@ typedef struct GsQword { u_long lo, hi; } GsQword;
 typedef struct GsPacket19 { GsQword q[19]; } GsPacket19;
 typedef struct GsPacket25 { GsQword q[25]; } GsPacket25;
 typedef struct GsPacket38 { GsQword q[38]; } GsPacket38;
+typedef struct GsXyz {              /* an XYZ2 value as the game declares it */
+    u_long X : 14;
+    u_long pad0 : 2;
+    u_long Y : 14;
+    u_long pad1 : 2;
+    u_long Z : 32;
+} GsXyz;
+typedef struct GsBlurPacket {       /* sprite: the previous frame over the screen */
+    GsQword head[13];
+    GsXyz xy0;                      /* +0xD0 XYZ2 (upper left) */
+    u_long pad0;
+    GsQword uv1;
+    GsXyz xy1;                      /* +0xF0 XYZ2 (lower right) */
+    u_long pad1;
+    GsQword tail[3];
+} GsBlurPacket;
 typedef struct ScreenFx {           /* func_00139138() */
     char pad[0x14];
     int fade;                       /* +0x14 */
@@ -28,7 +44,7 @@ extern int D_001D84F4;                                          /* display mode 
 extern char D_001D84F8[];
 extern GsPacket19 D_001D8540[2];                                /* mode 0 */
 extern GsPacket19 D_001D87A0;                                   /* fade */
-extern GsPacket19 D_001D88D0[4];                                /* blur */
+extern GsBlurPacket D_001D88D0[4];                              /* blur */
 extern GsPacket38 D_001D8D90[2];                                /* mode 1 */
 extern GsPacket25 D_001D9250[2];                                /* mode 2 */
 extern void *D_001F19D0, *D_001F19D4;                           /* draw buffers */
@@ -109,18 +125,19 @@ void func_001421F8(int field)
 void func_00142210(void)
 {
     GsPacket19 *p;
+    GsBlurPacket *b;
 
     p = &D_001D8540[1];
     *p = p[-1];
     GS_SET_Y(D_001D8540[1].q[13].lo, 0x100000);
     GS_SET_Y(D_001D8540[1].q[15].lo, 0x1C100000);
-    p = &D_001D88D0[1];
-    *p = p[-1];
-    p = &D_001D88D0[2];
-    *p = p[-2];
-    p = &D_001D88D0[3];
-    *p = p[-3];
-    D_001D88D0[0].q[11].lo &= ~0x40;
+    b = &D_001D88D0[1];
+    *b = b[-1];
+    b = &D_001D88D0[2];
+    *b = b[-2];
+    b = &D_001D88D0[3];
+    *b = b[-3];
+    D_001D88D0[0].head[11].lo &= ~0x40;
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/unk_142090", func_00142210);
@@ -134,7 +151,41 @@ void func_001423B8(int field)
     func_00197AA8(0, 0);
 }
 
+#ifdef NON_MATCHING /* the 0x3FFF and 0xC000FFFF masks are in s3 and s2, swapped */
+/* Blur: draw the previous frame over the screen, squeezed by the blur amount. */
+void func_00142430(void)
+{
+    GsBlurPacket *pk;
+    float b;
+    int right;
+
+    if (D_001D84F0 && func_00139138()->blur != 0.0f && func_00139138()->fade == 0) {
+        func_0013F9C8(&D_00333870, 0, 2, 0, 1, 0);
+        func_00109130();
+        b = func_00139138()->blur * 0.8f;
+        pk = &D_001D88D0[0];
+        D_001D88D0[0].xy0.X = func_001B9A70(b * 16.0f);
+        D_001D88D0[0].xy0.Y = 0;
+        right = 512 * 16;
+        D_001D88D0[0].xy1.X = right;
+        D_001D88D0[0].xy1.Y = 448 * 16;
+        D_001D88D0[1].xy0.X = 0;
+        D_001D88D0[1].xy0.Y = 0;
+        D_001D88D0[1].xy1.X = func_001B9A70((512.0f - b) * 16.0f);
+        D_001D88D0[1].xy1.Y = 448 * 16;
+        func_001095A8(pk, 19);
+        func_001095A8(&D_001D88D0[1], 19);
+        func_0013FE70(&D_00333870, 0x38, 0x38, 8, 1, 0);
+        func_0013FC00(&D_00333870, 0x7000, 0x7200);
+        func_0013F9C8(&D_00333870, 0, 1, 0, 1, 0);
+        do {                    /* the original does not tail-call */
+            func_00109130();
+        } while (0);
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/unk_142090", func_00142430);
+#endif
 
 #ifdef NON_MATCHING /* the original loads the fade as a word and stores the byte through the packet base */
 void func_00142608(void)
