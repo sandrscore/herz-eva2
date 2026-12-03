@@ -192,7 +192,7 @@ int func_00158178(int cid);
 extern void hhFileLoadByName(const char *name, void *dst);
 extern void func_001523B0(Mem *m, int pct, int rate);
 extern signed char D_001DA4C8[], D_001DA508[], D_001DA548[];    /* kind weights */
-extern signed char D_001DA5C8[], D_001DA608[];
+extern signed char D_001DA588[], D_001DA5C8[], D_001DA608[];
 
 /* cpconst.c: per-character constants. */
 typedef struct CpConst {
@@ -262,6 +262,19 @@ int func_00159518(int cid);
 int func_00159520(int cid);
 int func_00159528(int place, int *id);
 void func_00159530(void);
+
+#define _memory_offset_table D_00314F88
+
+/* The character records and the memory area they share. */
+typedef struct GmArea {
+    Chara chara[PID_MAX];                       /* [cid - 1] */
+    Mem mem[GM_MEMORY_AREA_MAX];                /* +0x2640 */
+} GmArea;
+
+extern GmArea D_00333E78;
+extern int func_00180300(int cid, int k);
+extern void func_00180388(int cid, int k, int v);
+extern void func_001803D8(int cid, int k, int v);
 void func_00153D80(int cid);
 void func_00153F60(RelWork *w);
 void func_00154850(RelWork *w);
@@ -2118,63 +2131,168 @@ int func_00159650(int kind)
     return D_001DA488[kind];
 }
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159668);
+int func_00159668(int kind)
+{
+    return D_001DA4C8[kind];
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159680);
+int func_00159680(int kind)
+{
+    return D_001DA508[kind];
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159698);
+int func_00159698(int kind)
+{
+    return D_001DA548[kind];
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001596B0);
+int func_001596B0(int kind)
+{
+    return D_001DA588[kind];
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001596C8);
+int func_001596C8(int kind)
+{
+    return D_001DA5C8[kind];
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001596E0);
+int func_001596E0(int kind)
+{
+    return D_001DA608[kind];
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001596F8);
+/* The character record, with its memory area attached. */
+Chara *func_001596F8(int cid)
+{
+    Chara *c;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001597B8);
+#line 720 "gmchara.c"
+    ASSERT(cid >= PID_BEGIN && cid < PID_MAX);
+    ASSERT(_memory_offset_table[ 0 ] == 0xa1fa);
+    c = &D_00333E78.chara[cid - 1];
+    c->mem = &D_00333E78.mem[_memory_offset_table[cid]];
+    return c;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001597E0);
+int func_001597B8(Chara *c)
+{
+    return c - D_00333E78.chara + 1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159880);
+/* Dump the memories (the format has one %d too many). */
+void func_001597E0(int cid)
+{
+    Chara *c = func_001596F8(cid);
+    int n = func_00158108(cid);
+    int i;
+    Mem *m;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159898);
+    for (i = 0; i < n; i++) {
+        m = &c->mem[i];
+        if (m->type != 0)
+            func_001433A8("%d\t%d\t%d\t%d\n", m->time, m->power, func_00159650(m->kind));
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001598B8);
+int func_00159880(int cid)
+{
+    return func_00180300(cid, 1);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001598D8);
+void func_00159898(int cid, int v)
+{
+    func_00180330(cid, 1, v);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001598F8);
+void func_001598B8(int cid, int v)
+{
+    func_00180388(cid, 1, v);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159910);
+void func_001598D8(int cid, int v)
+{
+    func_001803D8(cid, 1, v);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159930);
+int func_001598F8(int cid)
+{
+    return func_00180300(cid, 2);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159950);
+void func_00159910(int cid, int v)
+{
+    func_00180330(cid, 2, v);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159970);
+void func_00159930(int cid, int v)
+{
+    func_00180388(cid, 2, v);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159988);
+void func_00159950(int cid, int v)
+{
+    func_001803D8(cid, 2, v);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001599A8);
+int func_00159970(int cid)
+{
+    return func_00180300(cid, 3);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001599C8);
+void func_00159988(int cid, int v)
+{
+    func_00180330(cid, 3, v);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001599E8);
+void func_001599A8(int cid, int v)
+{
+    func_00180388(cid, 3, v);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159A00);
+void func_001599C8(int cid, int v)
+{
+    func_001803D8(cid, 3, v);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159A20);
+int func_001599E8(int cid)
+{
+    return func_00180300(cid, 4);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159A40);
+void func_00159A00(int cid, int v)
+{
+    func_00180330(cid, 4, v);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159A60);
+void func_00159A20(int cid, int v)
+{
+    func_00180388(cid, 4, v);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159A78);
+void func_00159A40(int cid, int v)
+{
+    func_001803D8(cid, 4, v);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159A98);
+int func_00159A60(int cid)
+{
+    return func_00180300(cid, 5);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159AB8);
+void func_00159A78(int cid, int v)
+{
+    func_00180330(cid, 5, v);
+}
+
+void func_00159A98(int cid, int v)
+{
+    func_00180388(cid, 5, v);
+}
+
+void func_00159AB8(int cid, int v)
+{
+    func_001803D8(cid, 5, v);
+}
 
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00159AD8);
 
