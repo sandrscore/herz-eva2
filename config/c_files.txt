@@ -30,3 +30,4 @@ hahig/hhtask text
 hahig/hhfile text
 hahig/hhpartic text
 hahig/hhmater text
+hahig/hhbone text
