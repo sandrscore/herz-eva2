@@ -1,5 +1,62 @@
 #include "common.h"
 
+
+#include "game_assert.h"
+
+#ifndef NULL
+#define NULL 0
+#endif
+
+/* gmdebug.c: debug output filtered per user and source file, and debug menus. */
+typedef __builtin_va_list hh_va_list;
+
+typedef struct GmPrintFilter {
+    const char *file;               /* +0x0 matched with func_001BEF78 */
+    int lo, hi;                     /* +0x4 line range */
+} GmPrintFilter;
+
+typedef struct GmPrintConf {
+    int on;                         /* +0x0 */
+    GmPrintFilter *filter;          /* +0x4 */
+    int n;                          /* +0x8 */
+} GmPrintConf;
+
+typedef struct GmMenuItem {
+    const char *name;
+    int value;
+} GmMenuItem;
+
+#define Arraysize(a) ((int)(sizeof(a) / sizeof((a)[0])))
+#define user D_001D3914
+#define _gmprintfconf D_001DC0C8
+
+extern unsigned char D_001D3914;                                /* whose debug output */
+extern GmPrintConf D_001DC0C8[10];
+extern int D_001DBF00;                                          /* print everything */
+extern int func_001BE7EC(const char *s);                        /* strlen */
+extern int func_001BEF78(const char *a, const char *b);
+extern void func_001433A8(const char *fmt, ...);                /* debug print */
+extern int func_001C0FA0(const char *fmt, hh_va_list ap);       /* vprintf */
+extern int func_001C0FC8(char *buf, const char *fmt, hh_va_list ap);   /* vsprintf */
+extern int func_0014DAB0(int x, int y, int w, int h, int color);    /* menu create */
+extern void func_0014DD50(int menu, const char *fmt, ...);      /* menu item add (printf) */
+extern int func_0014DDF8(int menu, int start);                  /* menu run: item or < 0 */
+extern void func_0014DC50(int menu);                            /* menu delete */
+extern int func_0014C5D0(int x, int y, int w, int h, int color);    /* window create */
+extern void func_0014C610(int win);                             /* window delete */
+extern void func_0014C6B0(int win, const char *fmt, ...);       /* window printf */
+extern void func_0014C760(int win);                             /* window clear */
+extern void func_0014C7A0(int win);                             /* wait for a key */
+extern int func_0019A020(int cause, void (*fn)(void), int arg);
+extern int func_0019A030(int h);
+extern unsigned short func_00115010(int arc);                   /* archive entry count */
+extern int func_001150E8(int arc, int *ids);
+extern void *func_0014A420(int size);                           /* debug alloc */
+extern void func_0014A530(void *p);                             /* debug free */
+void func_0015B328(const char *file, int line, const char *fmt, hh_va_list ap);
+int func_0015B628(const char **names, int x, int y, int start);
+void func_0015B918(void);
+
 INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00206D88);
 
 INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00206DA0);
@@ -116,33 +173,146 @@ INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207120);
 
 INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207138);
 
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207148);
+/* Print when the current user's filter lists this file and line (or everything is on). */
+void func_0015B328(const char *file, int line, const char *fmt, hh_va_list ap)
+{
+    GmPrintFilter *list, *f;
+    int i, n;
 
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015B328);
+#line 205 "gmdebug.c"
+    ASSERT(user < Arraysize(_gmprintfconf));
+    if (_gmprintfconf[user].on == 0)
+        return;
+    list = _gmprintfconf[user].filter;
+    n = _gmprintfconf[user].n;
+    if (D_001DBF00 == 0) {
+        for (i = 0; i < n; i++) {
+            f = &list[i];
+            if (func_001BEF78(file, f->file) != 0 && line >= f->lo && line <= f->hi)
+                goto print;
+        }
+        return;
+    }
+print:
+    func_001433A8("<%s:%3d>: ", file, line);
+    func_001C0FA0(fmt, ap);
+}
 
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015B498);
+void func_0015B498(const char *file, int line, const char *fmt, ...)
+{
+    hh_va_list ap;
 
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015B4E8);
+    __builtin_stdarg_start(ap, fmt);
+    func_0015B328(file, line, fmt, ap);
+}
 
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015B4F8);
+void func_0015B4E8(int on)
+{
+    D_001DBF00 = on;
+}
 
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015B610);
+/* Choose from n items; returns the item or < 0. */
+int func_0015B4F8(GmMenuItem *items, int n, int x, int y, int start)
+{
+    int w = 0;
+    int i, len, menu, r;
 
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015B628);
+    for (i = 0; i < n; i++) {
+        len = func_001BE7EC(items[i].name);
+        if (w < len)
+            w = len;
+    }
+    menu = func_0014DAB0(x, y, (w + 1) / 2, n < 9 ? n : 8, -1);
+    for (i = 0; i < n; i++)
+        func_0014DD50(menu, "%s\n", items[i].name);
+    r = func_0014DDF8(menu, start);
+    func_0014DC50(menu);
+    return r;
+}
 
-INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207188);
+int func_0015B610(const char **names, int x, int y)
+{
+    return func_0015B628(names, x, y, 0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015B740);
+/* Choose from a NULL-terminated list of names. */
+int func_0015B628(const char **names, int x, int y, int start)
+{
+    int w = 0;
+    int n = 0;
+    int i, len, menu, r;
 
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015B828);
+    for (i = 0; names[i] != NULL; i++) {
+        len = func_001BE7EC(names[i]);
+        n++;
+        if (w < len)
+            w = len;
+    }
+    menu = func_0014DAB0(x, y, (w + 1) / 2 + 2, n < 9 ? n : 8, -1);
+    for (i = 0; i < n; i++)
+        func_0014DD50(menu, "%s\n", names[i]);
+    r = func_0014DDF8(menu, start);
+    func_0014DC50(menu);
+    return r;
+}
 
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015B8C0);
+/* Show a message and wait for a key. */
+void func_0015B740(const char *fmt, ...)
+{
+    char message[256];
+    hh_va_list ap;
+    int ret, win;
 
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015B8E8);
+    __builtin_stdarg_start(ap, fmt);
+    ret = func_001C0FC8(message, fmt, ap);
+#line 355 "gmdebug.c"
+    ASSERT(ret<Arraysize(message)-1);
+    win = func_0014C5D0(0x4000, 0x4000, (func_001BE7EC(message) + 1) / 2 + 2, 1, -1);
+    func_0014C760(win);
+    func_0014C6B0(win, message);
+    func_0014C7A0(win);
+    func_0014C610(win);
+}
 
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015B918);
+int func_0015B828(const char *s, int n, int x, int y)
+{
+    int win = func_0014C5D0(x, y, (func_001BE7EC(s) + 1) / 2 + 6, 1, -1);
 
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015B928);
+    func_0014C760(win);
+    func_0014C6B0(win, "%s:%d", s, n);
+    return win;
+}
+
+int func_0015B8C0(void)
+{
+    return func_0019A020(0xFFFF, func_0015B918, 0);
+}
+
+int func_0015B8E8(int h)
+{
+    if (h < 0)
+        return 0;
+    return func_0019A030(h);
+}
+
+void func_0015B918(void)
+{
+    /* noreorder: the assembler would otherwise move the ei into the return's delay slot */
+    __asm__ volatile(".set noreorder\n\tsync.l\n\tei\n\t.set reorder");
+}
+
+/* List an archive's entries (the print is compiled out). */
+void func_0015B928(int arc)
+{
+    int n = func_00115010(arc);
+    int *ids = func_0014A420(n * 4);
+    int i;
+
+    func_001150E8(arc, ids);
+    for (i = 0; i < n; i++)
+        ;
+    func_0014A530(ids);
+}
 
 INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_002071B8);
 
