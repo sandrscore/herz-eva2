@@ -67,6 +67,34 @@ typedef struct GsPacketRef {        /* an A+D packet: its GIF tag and its first 
     GsQword *data;
 } GsPacketRef;
 
+/* Screenshot state (shared with the save code in unk_203c60). */
+typedef struct GsScreenShot {
+    int unk0;
+    int unk4;
+    unsigned char *image;           /* +0x08 512x448 RGBA from GS memory */
+    unsigned char *bmp;             /* +0x0C BMP file image */
+} GsScreenShot;
+typedef struct GsRgba { unsigned char r, g, b, a; } GsRgba;
+typedef struct GsBmpHeader {        /* BITMAPFILEHEADER + BITMAPINFOHEADER, unaligned */
+    unsigned char type[2];
+    unsigned int size __attribute__((packed));
+    unsigned short reserved1 __attribute__((packed));
+    unsigned short reserved2 __attribute__((packed));
+    unsigned int offbits __attribute__((packed));
+    unsigned int hsize __attribute__((packed));
+    int width __attribute__((packed));
+    int height __attribute__((packed));
+    unsigned short planes __attribute__((packed));
+    unsigned short bitcount __attribute__((packed));
+    unsigned int compression __attribute__((packed));
+    unsigned int sizeimage __attribute__((packed));
+    int xppm __attribute__((packed));
+    int yppm __attribute__((packed));
+    unsigned int clrused __attribute__((packed));
+    unsigned int clrimportant __attribute__((packed));
+} __attribute__((packed)) GsBmpHeader;
+typedef struct GsStoreImage { u_long v[14]; } __attribute__((aligned(16))) GsStoreImage;  /* sceGsStoreImage */
+
 #include "game_assert.h"
 
 extern GsEnvCtx D_00333800;                                     /* current context registers */
@@ -76,6 +104,11 @@ extern GsEnvGen D_00333980;                                     /* saved */
 extern signed char D_001D84B0[19];                              /* general register addresses */
 extern signed char D_001D84C8[13];                              /* context register addresses */
 extern GsTagW D_001D84E0;                                      /* A+D GIF tag template */
+extern GsScreenShot D_002C77D8;
+extern void func_00197DC0(GsStoreImage *gp, int sbp, int sbw, int spsm, int x, int y, int w, int h);
+extern void func_0019A520(int mode);
+extern void func_00197F00(GsStoreImage *gp, void *dst);
+extern void func_00197AA8(int a, int b);
 extern void func_00105160(const char *fmt, ...);                /* printf */
 extern void func_0013F070(void);                                /* gsprim.c: counted packet begin */
 extern void func_0013F0C0(void);                                /* send */
@@ -304,7 +337,15 @@ void func_0013FC48(GsEnvGen *env, u_long v)
     env->mask |= 1;
 }
 
-INCLUDE_ASM("asm/nonmatchings/gsenv", func_0013FC60);
+/* DIMX from a 4x4 dither matrix (each entry 3 bits in a 4-bit field). */
+void func_0013FC60(GsEnvGen *env, int *dm)
+{
+    env->mask |= 2;
+    env->dimx = (u_long)dm[0] | ((u_long)dm[1] << 4) | ((u_long)dm[2] << 8) | ((u_long)dm[3] << 12) |
+        ((u_long)dm[4] << 16) | ((u_long)dm[5] << 20) | ((u_long)dm[6] << 24) | ((u_long)dm[7] << 28) |
+        ((u_long)dm[8] << 32) | ((u_long)dm[9] << 36) | ((u_long)dm[10] << 40) | ((u_long)dm[11] << 44) |
+        ((u_long)dm[12] << 48) | ((u_long)dm[13] << 52) | ((u_long)dm[14] << 56) | ((u_long)dm[15] << 60);
+}
 
 void func_0013FD30(GsEnvGen *env, u_long v)
 {
@@ -361,8 +402,59 @@ void func_0013FE70(GsEnvCtx *env, int fbp, int unused, int fbw, int psm, int fbm
     env->frame = (u_long)fbp | ((u_long)fbw << 16) | ((u_long)psm << 24) | ((u_long)fbmsk << 32);
 }
 
-INCLUDE_ASM("asm/nonmatchings/gsenv", func_0013FEA0);
+/* Screenshot, step 1: read the 512x448 display back from GS memory into the image buffer. */
+void func_0013FEA0(void)
+{
+    GsStoreImage gp;
 
-INCLUDE_ASM("asm/nonmatchings/gsenv", func_0013FF00);
+    func_00197DC0(&gp, 0, 8, 0, 0, 0xE0, 512, 448);
+    func_0019A520(0);
+    func_00197F00(&gp, D_002C77D8.image);
+    func_00197AA8(0, 0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/gsenv", func_0013FFC8);
+/* Step 2: the BMP header (24-bit, 512x448). */
+void func_0013FF00(void)
+{
+    GsBmpHeader *h = (GsBmpHeader *)D_002C77D8.bmp;
+
+    h->type[0] = 'B';
+    h->type[1] = 'M';
+    h->size = sizeof(GsBmpHeader) + 512 * 448 * 3;
+    h->reserved1 = 0;
+    h->reserved2 = 0;
+    h->offbits = sizeof(GsBmpHeader);
+    h->hsize = 0x28;
+    h->width = 512;
+    h->height = 448;
+    h->planes = 1;
+    h->bitcount = 24;
+    h->compression = 0;
+    h->sizeimage = 512 * 448 * 3;
+    h->xppm = 0;
+    h->yppm = 0;
+    h->clrused = 0;
+    h->clrimportant = 0;
+}
+
+/* Step 3: the pixels, RGBA top-down to BGR bottom-up. */
+void func_0013FFC8(void)
+{
+    /* Addresses as integers: the original adds offset + base in that order. */
+    int bmp = (int)D_002C77D8.bmp + sizeof(GsBmpHeader);
+    int img = (int)D_002C77D8.image;
+    int y, x, i, o;
+
+    for (y = 0, i = 0, o = 447 * 512 * 3; y < 448; y++, i += 512, o -= 512 * 3) {
+        GsRgba *src = (GsRgba *)(i * sizeof(GsRgba) + img);
+        unsigned char *dst = (unsigned char *)(o + bmp);
+
+        for (x = 511; x >= 0; x--) {
+            dst[0] = src->b;
+            dst[1] = src->g;
+            dst[2] = src->r;
+            src++;
+            dst += 3;
+        }
+    }
+}
