@@ -49,6 +49,7 @@ extern int func_001433A8(const char *fmt, ...);                 /* printf */
 extern void *func_001BC2B0(int align, int size);                /* libc memalign */
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
 extern void *func_001BCF94(void *d, const void *s, int n);      /* memcpy */
+extern char *func_001BED68(char *d, const char *s, int n);      /* strncpy */
 void *func_0014A420(unsigned int n);
 void func_0014A530(void *p);
 void func_0014A328(int small);
@@ -425,17 +426,87 @@ unsigned int func_0014AFE0(void)
     return used;
 }
 
-INCLUDE_ASM("asm/nonmatchings/malloc", func_0014B038);
+/* malloc with a block name (debug builds tag each allocation). */
+void *func_0014B038(unsigned int n, const char *name)
+{
+    void *ra;
+    void *p;
+    MemBlk *b;
 
-INCLUDE_ASM("asm/nonmatchings/malloc", func_0014B0A0);
+    __asm__ __volatile__("move %0, $31" : "=r"(ra));
+    p = func_0014A420(n);
+    if (p != NULL) {
+        b = (MemBlk *)p - 1;
+        b->ra = ra;
+        func_001BED68(b->name, name, sizeof(b->name));
+        b->name[sizeof(b->name) - 1] = 0;
+    }
+    return p;
+}
 
-INCLUDE_ASM("asm/nonmatchings/malloc", func_0014B108);
+void *func_0014B0A0(void *old, unsigned int n, const char *name)
+{
+    void *ra;
+    void *p;
+    MemBlk *b;
 
-INCLUDE_ASM("asm/nonmatchings/malloc", func_0014B170);
+    __asm__ __volatile__("move %0, $31" : "=r"(ra));
+    p = func_0014A6B8(old, n);
+    if (p != NULL) {
+        b = (MemBlk *)p - 1;
+        b->ra = ra;
+        func_001BED68(b->name, name, sizeof(b->name));
+        b->name[sizeof(b->name) - 1] = 0;
+    }
+    return p;
+}
 
-INCLUDE_ASM("asm/nonmatchings/malloc", func_0014B1D8);
+void *func_0014B108(int count, int size, const char *name)
+{
+    void *ra;
+    void *p;
+    MemBlk *b;
 
-INCLUDE_ASM("asm/nonmatchings/malloc", func_0014B1E0);
+    __asm__ __volatile__("move %0, $31" : "=r"(ra));
+    p = func_0014A740(count, size);
+    if (p != NULL) {
+        b = (MemBlk *)p - 1;
+        b->ra = ra;
+        func_001BED68(b->name, name, sizeof(b->name));
+        b->name[sizeof(b->name) - 1] = 0;
+    }
+    return p;
+}
+
+void *func_0014B170(unsigned int align, unsigned int n, const char *name)
+{
+    void *ra;
+    void *p;
+    MemBlk *b;
+
+    __asm__ __volatile__("move %0, $31" : "=r"(ra));
+    p = func_0014A790(align, n);
+    if (p != NULL) {
+        b = (MemBlk *)p - 1;
+        b->ra = ra;
+        func_001BED68(b->name, name, sizeof(b->name));
+        b->name[sizeof(b->name) - 1] = 0;
+    }
+    return p;
+}
+
+void func_0014B1D8(void *p, void *ra)
+{
+    ((MemBlk *)p - 1)->ra = ra;
+}
+
+void func_0014B1E0(void *p, const char *name)
+{
+    MemBlk *b = (MemBlk *)p - 1;
+
+    func_001BED68(b->name, name, sizeof(b->name));
+    b->name[sizeof(b->name) - 1] = 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/malloc", func_0014B218);
 
