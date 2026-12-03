@@ -428,3 +428,38 @@ matrix builders), and `func_0012A5F0`, which belongs to hhprim (the only `%gp_re
     always-true condition were rejected.
   - hhsprite: the class handler (2 instructions) and the two key-seek track handlers.
   - hhprofil: `func_0012E7B0` and the meter setup `func_0012E208` (3 instructions).
+
+## Mesh, draw link, 3D primitive and fade units (2026-12-02, session 5)
+
+- **Complete:** hhmesh.c (mesh table and the clip/fog getters), hhdrawlk.c (including the
+  assert reporter `func_00134B58` and the unnamed debug printf at 0x134C00), and hhprim3d.c.
+  hhfade.c has 34 of 38 functions in C.
+- **hhmodel.h** now defines `hhObjectTypeGet` and the real `hhModelUseTexWaitSet` (work +0x1A0)
+  and includes hhobject.h. Units that never call it still emit only its strings.
+- **Constant-size `__builtin_memcpy`** is what the engine uses for packet and vertex copies.
+  It gives alias set 0 (the original reloads `pd->vtx[0]` after every copy) and the minimum
+  alignment of both pointers (`ldl/ldr` + `sdl/sdr` for a `u_int *` packet pointer).
+- **GS macros:** PRIM is built with Sony's `SCE_GS_SET_PRIM` (u_long arithmetic). A plain
+  `kind | 8 | (tex ? 0x50 : 0x40)` folds the OR into both arms.
+- **`__FUNCTION__` names the function.** An assert inside an unnamed function stores its real
+  name, so the rodata is wrong until the function has that name. Add it to
+  config/symbol_addrs.txt (`hh_particle_mesh_packet_create`, from the assert).
+- **Implicit-int callees:** declaring `func_001099D8` as returning `int` (the permuter found
+  it) fixed a v0/v1 swap in HahiG3DPrimDraw. That is consistent with calling an undeclared
+  function.
+- **Byte-sized bitfields:** hhfade's flags and mode at +0x10 are `unsigned int flags : 8;
+  int mode : 8;`. Byte access with no extra masking, and `flags = 1` is a single `sb`.
+- **Store order:** when only the stores' scheduling or registers differ, a pairwise-swap search
+  over the statement order (tryv.py with every swap of the best order so far) converges in a
+  few rounds (hhmesh's clip/fog init, hhfade's controller create).
+- **TU boundary:** config/manual_tus.txt starts hhfade at 0x137888. The eight functions from
+  there call the fade controller and work functions; 0x1376e0 is the last user of hhtask's
+  strings. 0x1388E0..0x138BA8 is a separate 'C' class built on hhscene (screen clear), left in
+  hhfade.c.
+- **Still open:**
+  - The key-seek track loop: hhsprite 0x12F7D8/0x12F888, hhfade 0x1378F8/0x1379F8/0x138A18,
+    and hhobject's seek inline. The original keeps the frame in one register for the backward
+    loop, compares the `lh` key directly with the `lhu` clip end, and walks a second copy of
+    the key pointer. Neither expression-only forms nor the permuter got close (best 1350).
+  - The hhfade update `func_00137DB8`: the original computes the reached test in both arms and
+    branches once; every form tried duplicates the done block.
