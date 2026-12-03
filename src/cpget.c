@@ -134,7 +134,7 @@ extern int func_00158D50(void);
 extern int func_001586B0(int cid);
 extern int func_00159D20(void);
 extern int func_00158BC8(int cid, int *id, int a, int b);
-extern void func_001591C0(void);
+void func_001591C0(int cid);
 extern int (*D_001DBBE0[17])(int cid, int v);                   /* desire updates */
 extern short D_001DA958[16][8];                                 /* desire scale by status */
 extern int func_00159538(int cid);                              /* place */
@@ -230,6 +230,38 @@ int func_00158CA8(int cid, int *out);
 void func_00158D60(int cid, int *id, int n, CpCmp cmp);
 void func_00158E40(int cid, int *id, int n, int k);
 extern int abs(int x);
+
+/* gmchara.c */
+#define GM_MEMORY_AREA_MAX 16000
+
+typedef struct HHObject HHObject;
+typedef struct GmHooks {
+    int (*f0)(int cid);
+    int (*place)(int cid);                      /* where a character is */
+    int (*here)(int place, int *id);            /* who is at a place */
+    void (*fC)(void);
+} GmHooks;
+
+extern GmHooks D_00333A20;
+extern int D_00314F88[PID_MAX];                 /* [0] magic, [cid] memory offset */
+extern HHObject *D_003176D0;                    /* tick task */
+extern int D_001DBDE4, D_001DBDE8;
+extern unsigned int D_001D3A38;                 /* frame */
+extern void (*D_001DBDF0[3])(int cid);
+extern HHObject *func_001171F8(void (*func)(HHObject *, void *), void (*free_func)(HHObject *, void *), void *work);
+extern void func_001172A0(HHObject *self);
+extern void hhTaskTrans(void);
+extern int func_0015D928(unsigned int frame);
+extern int func_001672B0(int cid);
+extern void func_00180330(int cid, int k, int v);
+extern void func_0015DB78(Mem *mem, int x, int cid);
+void func_001594D8(void);
+void func_00159128(void);
+void func_00159230(void);
+int func_00159518(int cid);
+int func_00159520(int cid);
+int func_00159528(int place, int *id);
+void func_00159530(void);
 void func_00153D80(int cid);
 void func_00153F60(RelWork *w);
 void func_00154850(RelWork *w);
@@ -714,7 +746,7 @@ void func_00155B38(int cid)
 /* Rebuild everything derived for a character. */
 void func_00155B40(int cid)
 {
-    func_001591C0();
+    func_001591C0(cid);
     func_00152ED8(cid);
     func_00153D80(cid);
     func_00155C10(cid);
@@ -1898,61 +1930,193 @@ int func_00158FF0(Chara *c, int a, int b)
     return abs(p->a) + abs(p->b) + abs(p->c) < abs(q->a) + abs(q->b) + abs(q->c);
 }
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159078);
+int func_00159078(Chara *c, int a, int b)
+{
+    return func_001672B0(a) < func_001672B0(b);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001590B8);
+int func_001590B8(Chara *c, int a, int b)
+{
+    int x = func_001596F8(a)->desire[9] * func_001672B0(a);
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159128);
+    return x < func_001596F8(b)->desire[9] * func_001672B0(b);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159180);
+void func_00159128(void)
+{
+    if (D_003176D0 == NULL) {
+        D_001DBDE4 = 0;
+        D_001DBDE8 = 0;
+        D_003176D0 = func_001171F8((void *)func_00159230, NULL, NULL);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001591C0);
+void func_00159180(void)
+{
+    if (D_003176D0 != NULL) {
+        func_001172A0(D_003176D0);
+        D_003176D0 = NULL;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159230);
+/* Wait for this character's frame slot. */
+void func_001591C0(int cid)
+{
+    while (D_001D3A38 % PID_MAX != cid && func_0015D928(D_001D3A38) == 0)
+        hhTaskTrans();
+}
+
+void func_00159230(void)
+{
+    D_001DBDE4++;
+    if (D_001DBDE8 < D_001DBDE4) {
+        D_001DBDE4 = 0;
+        D_001DBDE8 = 0;
+    }
+}
 
 
 /* The C string "cpconst.c" ends at 0x206A0A; the jump table is 8-aligned. */
 __asm__("# EVA2-ASM-BEGIN\n.section .rodata\n.balign 8\n# EVA2-ASM-END\n");
 INCLUDE_RODATA("asm/nonmatchings/cpget", D_00206A10);
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159268);
+/* Lay out each character's memory area. */
+void func_00159268(void)
+{
+    int cid;
+    int offset = 0;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159340);
+    func_001594D8();
+    func_00159128();
+    for (cid = 1; cid < PID_MAX; cid++) {
+        D_00314F88[cid] = offset;
+        func_001433A8("offset[%d] = %d\n", cid, offset);
+        offset += func_00158108(cid);
+#line 352 "gmchara.c"
+        ASSERT(offset <= GM_MEMORY_AREA_MAX);
+    }
+    D_00314F88[0] = 0xA1FA;
+    func_001433A8("Tail: %d\n", offset);
+}
 
-INCLUDE_RODATA("asm/nonmatchings/cpget", D_00206A50);
+void func_00159340(void)
+{
+    func_00159180();
+    func_001594D8();
+}
 
-INCLUDE_RODATA("asm/nonmatchings/cpget", D_00206A60);
 
-INCLUDE_RODATA("asm/nonmatchings/cpget", D_00206A80);
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159360);
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159448);
+void func_00159360(int cid, int x)
+{
+    Chara *c = func_001596F8(cid);
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001594C0);
+    func_00180330(cid, 1, 100);
+    func_00180330(cid, 2, 100);
+    func_00180330(cid, 3, 100);
+    func_00180330(cid, 4, 100);
+    func_00180330(cid, 5, 100);
+    func_0015DB78(c->mem, x, cid);
+    func_001433A8("-------------------------\n");
+    for (i = 0; i < 3; i++)
+        D_001DBDF0[i](cid);
+    do {
+        func_001433A8("-------------------------\n");
+    } while (0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001594D8);
+/* Install the hooks; missing ones get the defaults. */
+void func_00159448(void *hooks)
+{
+    __builtin_memcpy(&D_00333A20, hooks, sizeof(GmHooks));
+    if (D_00333A20.f0 == NULL)
+        D_00333A20.f0 = func_00159518;
+    if (D_00333A20.place == NULL)
+        D_00333A20.place = func_00159520;
+    if (D_00333A20.here == NULL)
+        D_00333A20.here = func_00159528;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159518);
+void func_001594C0(void)
+{
+    func_001594D8();
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159520);
+void func_001594D8(void)
+{
+    D_00333A20.f0 = func_00159518;
+    D_00333A20.place = func_00159520;
+    D_00333A20.here = func_00159528;
+    D_00333A20.fC = func_00159530;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159528);
+int func_00159518(int cid)
+{
+    return -1;
+}
+
+int func_00159520(int cid)
+{
+    return 0;
+}
+
+int func_00159528(int place, int *id)
+{
+    return 0;
+}
 
 void func_00159530(void) {
 }
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159538);
+int func_00159538(int cid)
+{
+    return D_00333A20.place(cid);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159560);
+int func_00159560(int place, int *id)
+{
+    return D_00333A20.here(place, id);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159588);
+int func_00159588(int cid)
+{
+    return D_00333A20.f0(cid);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001595B0);
+/* A who/what bit mask back to an id. */
+int func_001595B0(unsigned int bits)
+{
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159618);
+    if (bits & 0xFFFFFF) {
+        for (i = 1; i < PID_MAX; i++) {
+            if (bits & (1 << i))
+                return i;
+        }
+    }
+    if (bits & 0xFF000000)
+        return (bits >> 24) + 16;
+    return 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159650);
+/* An id to its who/what bit mask. */
+int func_00159618(int id)
+{
+    int bits = 0;
+
+    if (id >= PID_BEGIN && id < PID_MAX)
+        bits = 1 << id;
+    else if (id >= PID_MAX)
+        bits = (id - 16) << 24;
+    return bits;
+}
+
+int func_00159650(int kind)
+{
+    return D_001DA488[kind];
+}
 
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00159668);
 
