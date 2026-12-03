@@ -1,5 +1,93 @@
 #include "common.h"
 
+#include "hh_assert.h"
+#include "hahig/hhobject.h"
+
+#ifndef NULL
+#define NULL 0
+#endif
+
+/* Particles: n emitters, each with a trail of len+1 points, drawn as textured quads (mode 0)
+ * or lines (mode 1). Also the engine's random numbers (a subtractive generator) and the
+ * task context switch (hand-written, setjmp/longjmp style). */
+#define HHPA_OBJTYPE 0x4150
+
+/* An assert whose expression text differs from the code (the original's field names). */
+/* The file name string is emitted by the first (assembly) function, so C uses its symbol. */
+extern const char D_00202CF0[];                                 /* "../hahig/hhpartic.c" */
+#define HH_ASSERTMSG_S(e, str, msg) \
+    ((e) ? 0 : (D_00215848 = str, D_00215844 = __FUNCTION__, D_0021583C = D_00202CF0, \
+                D_00215840 = __LINE__, func_00134B58 msg))
+
+typedef struct HHParticleEmitter {
+    char pad0[0x90];
+    float *pt0[8];                  /* +0x90 vertices (colour at +0x10) */
+    float *pt1[8];                  /* +0xB0 */
+    void *trail[8];                 /* +0xD0 */
+    int iF0;
+    int padF4[3];
+} HHParticleEmitter;                /* 0x100 */
+
+typedef struct HHParticle {
+    int num;                        /* +0x00 emitters */
+    int i04;
+    int i08;
+    int i0C;
+    float f10, f14, f18, f1C, f20;
+    int active;                     /* +0x24 */
+    float f28;
+    int i2C;
+    float f30;
+    int len;                        /* +0x34 trail length */
+    int i38;
+    int i3C;
+    int i40;
+    float f44, f48;
+    int i4C;
+    int i50;
+    void *mat;                      /* +0x54 material */
+    char *pktbuf[2];                /* +0x58 */
+    int i60;
+    int mode;                       /* +0x64 0: quads, 1: lines */
+    int pad68[2];
+    HHParticleEmitter emit[1];      /* +0x70 */
+} HHParticle;
+
+typedef struct HHSceneLights {
+    HHObject *camera;
+} HHSceneLights;
+
+extern void *func_0014A420(int size);                           /* malloc */
+extern void func_0014A530(void *p);                             /* free */
+extern HHObject *hhObjectCreate(void);
+extern void hhObjectDrawPrioSet(HHObject *self, int prio);
+extern void func_00122820(HHObject *obj, void *draw);           /* draw callback set */
+extern void func_00122880(HHObject *self, void *update);        /* update callback set */
+extern void func_00120FF8(int type, void *msg, void *lookup);   /* register object class */
+extern void *func_00133C10(void);                               /* material create */
+extern void func_00133C78(void *mat);                           /* material release */
+extern void func_00133E08(void *mat, int mode);
+extern void func_00134038(void *mat, unsigned int color);
+extern float (*func_00121C00(void *obj))[4];                    /* object world matrix */
+extern float (*func_00111B20(HHObject *camera))[4];             /* camera world-to-screen matrix */
+extern HHSceneLights *func_00139138(void);
+extern void func_001988F8(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2); /* sceVu0MulMatrix */
+extern void func_001988C8(float *v0, sceVu0FMATRIX m, float *v1); /* sceVu0ApplyMatrix */
+static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { func_001988F8(m0, m1, m2); }
+static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { func_001988C8(v0, m, v1); }
+extern int D_002C7788;                                          /* mesh table count */
+
+void func_00139280(HHObject *self);                             /* quad packet create */
+void hh_particle_line_packet_create(HHObject *self);
+void func_00139AD8();
+void func_00139C88(HHObject *self, void *work);                 /* update */
+void func_0013A600(HHObject *self, void *work);                 /* update (lines) */
+void func_0013ADF0();
+void func_0013B1D8(HHObject *self, void *work);                 /* draw (lines) */
+void func_0013B450(HHObject *self, void *work);                 /* draw */
+void hh_particle_init(HHObject *self, int num, int len, int mode);
+void *func_0013BB10(HHObject *self);
+
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhpartic", D_00202CB0);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_00139280);
@@ -18,13 +106,22 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013A600);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013ADF0);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013B1B8);
+void *func_0013B1B8(int msg)
+{
+    if (msg == 0x3A)
+        return func_00139AD8;
+    return NULL;
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013B1D8);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013B450);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013B710);
+void func_0013B710(HHObject *self)
+{
+    func_00133C78(((HHParticle *)self->work)->mat);
+    func_0014A530(self->work);
+}
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhpartic", D_00202D58);
 
@@ -36,71 +133,346 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhpartic", D_00202D78);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhpartic", D_00202D98);
 
+#ifdef NON_MATCHING /* registers: the packet size accumulates in a1, and the callback stores are scheduled differently */
+void hh_particle_init(HHObject *self, int num, int len, int mode)
+{
+    HHParticle *pd;
+    int pts = len + 1;
+    int n = num * pts;
+    int pksize;
+    int bufsize;
+    int i, j;
+
+    self->objtype = HHPA_OBJTYPE;
+    if (mode == 0) {
+        pksize = n * 64 + (n + 0x33) / 0x34 * 48;
+    } else {
+        int per = 0x7A / pts * pts;
+
+        pksize = n * 32 + (n + per - 1) / per * 48;
+    }
+    bufsize = pksize + 0x160;
+    self->work = func_0014A420((num * 128 + bufsize) * 2 + 0x70);
+#line 1400
+    HH_ASSERTMSG_S(self->work != NULL, "self->data != NULL", ("メモリが確保できません。"));
+    hhObjectDrawPrioSet(self, 0x7D);
+    pd = self->work;
+    self->free_func = (void *)func_0013B710;
+    pd->pktbuf[0] = (char *)pd + num * 256 + 0x70;
+    pd->pktbuf[1] = pd->pktbuf[0] + bufsize;
+    for (i = 0; i < num; i++) {
+        pd->emit[i].iF0 = 0;
+        for (j = 0; j < pts; j++)
+            pd->emit[i].trail[j] = NULL;
+    }
+    pd->num = num;
+    pd->len = len;
+    pd->i08 = 0;
+    pd->f10 = 0;
+    pd->f18 = 0;
+    pd->f30 = 0;
+    pd->mat = func_00133C10();
+    pd->active = 0;
+    pd->i50 = 0x10000;
+    pd->i4C = 1;
+    pd->i04 = 0;
+    pd->i38 = 0;
+    pd->i3C = 0;
+    pd->i40 = 0;
+    pd->f44 = 0;
+    pd->i2C = 0;
+    pd->f48 = 0;
+    pd->mode = mode;
+    pd->i60 = 0;
+    if (mode == 0) {
+        func_00139280(self);
+        func_00122820(self, func_0013B450);
+        func_00122880(self, func_00139C88);
+    } else {
+        hh_particle_line_packet_create(self);
+        func_00122820(self, func_0013B1D8);
+        func_00122880(self, func_0013A600);
+    }
+    func_00133E08(pd->mat, 2);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", hh_particle_init);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013B9C8);
+HHObject *func_0013B9C8(int num, int len, int mode)
+{
+    HHObject *self = hhObjectCreate();
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BA30);
+    if (num != 0)
+        hh_particle_init(self, num, len, mode);
+    return self;
+}
+
+void func_0013BA30(void)
+{
+    func_00120FF8(HHPA_OBJTYPE, func_0013ADF0, func_0013B1B8);
+}
 
 void func_0013BA58(void) {
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BA60);
+void func_0013BA60(HHObject *self)
+{
+    ((HHParticle *)self->work)->active = 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BA70);
+/* Start, running the update n times first. */
+void func_0013BA70(HHObject *self, int n)
+{
+    HHParticle *pd = self->work;
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BAF0);
+    if (pd->active == 0) {
+        pd->active = 1;
+        pd->i40 = n + 1;
+        for (i = 0; i < n; i++)
+            func_00139C88(self, NULL);
+        pd->i40 = pd->i3C;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BB00);
+void func_0013BAF0(HHObject *self, float f)
+{
+    ((HHParticle *)self->work)->f18 = f;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BB10);
+void func_0013BB00(HHObject *self, float f)
+{
+    ((HHParticle *)self->work)->f14 = f;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BB20);
+void *func_0013BB10(HHObject *self)
+{
+    return ((HHParticle *)self->work)->mat;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BB30);
+void func_0013BB20(HHObject *self, float f)
+{
+    ((HHParticle *)self->work)->f10 = f;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BB40);
+void func_0013BB30(HHObject *self, int v)
+{
+    ((HHParticle *)self->work)->i0C = v;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BB50);
+void func_0013BB40(HHObject *self, float f)
+{
+    ((HHParticle *)self->work)->f28 = f;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BB60);
+void func_0013BB50(HHObject *self, float f)
+{
+    ((HHParticle *)self->work)->f30 = f;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BB70);
+void func_0013BB60(HHObject *self, float f)
+{
+    ((HHParticle *)self->work)->f1C = f;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BB80);
+void func_0013BB70(HHObject *self, float f)
+{
+    ((HHParticle *)self->work)->f20 = f;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BB90);
+void func_0013BB80(HHObject *self, int v)
+{
+    ((HHParticle *)self->work)->i50 = v;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BBA0);
+void func_0013BB90(HHObject *self, int v)
+{
+    HHParticle *pd = self->work;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BBB0);
+    pd->i3C = v;
+    pd->i40 = v;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BBC0);
+void func_0013BBA0(HHObject *self, float f)
+{
+    ((HHParticle *)self->work)->f44 = f;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BBD0);
+void func_0013BBB0(HHObject *self, float f)
+{
+    ((HHParticle *)self->work)->f48 = f;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BC30);
+void func_0013BBC0(HHObject *self, int v)
+{
+    ((HHParticle *)self->work)->i4C = v;
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BC40);
+void func_0013BBD0(HHObject *self, int mode)
+{
+    HHParticle *pd = self->work;
 
+    if (pd->mode != mode) {
+        pd->mode = mode;
+        if (mode == 1) {
+            func_00122820(self, func_0013B1D8);
+            func_00122880(self, func_0013A600);
+        }
+    }
+}
+
+int func_0013BC30(HHObject *self)
+{
+    return ((HHParticle *)self->work)->mode;
+}
+
+/* 1/w of the object's origin on screen. */
+float func_0013BC40(HHObject *self)
+{
+    sceVu0FMATRIX m;
+    sceVu0FVECTOR v;
+    sceVu0FVECTOR one;
+    float (*ws)[4] = func_00111B20(func_00139138()->camera);
+    float (*w)[4] = func_00121C00(self);
+
+    hhVu0MulMatrix(m, ws, w);
+    one[0] = 1.0f;
+    one[1] = 1.0f;
+    one[2] = 1.0f;
+    one[3] = 1.0f;
+    hhVu0ApplyMatrix(v, m, one);
+    return 1.0f / v[3];
+}
+
+#ifdef NON_MATCHING /* the inner loop's pointer setup differs (6 instructions) */
+/* Set the colour of every trail point (RGB bytes as floats), then the material colour. */
+void func_0013BCD0(HHObject *self, unsigned int color)
+{
+    HHParticle *pd = self->work;
+    float r = color & 0xFF;
+    float g = (color >> 8) & 0xFF;
+    float b = (color >> 16) & 0xFF;
+    int i, j;
+
+    for (i = 0; i < pd->num; i++) {
+        for (j = pd->len; j >= 0; j--) {
+            float *p0 = pd->emit[i].pt0[j];
+            float *p1 = pd->emit[i].pt1[j];
+
+            p0[6] = b;
+            p0[4] = r;
+            p0[5] = g;
+            p1[6] = b;
+            p1[4] = r;
+            p1[5] = g;
+        }
+    }
+    func_00134038(func_0013BB10(self), color);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BCD0);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BE08);
+/* Random numbers: Knuth's subtractive generator (55 lags, modulus 0x70000000). */
+#define HHRAND_MBIG 0x70000000
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BE90);
+extern int D_002C5E98;                                          /* next index */
+extern int D_002C5EA0[56];                                      /* state */
+extern int D_002C5F80;                                          /* numbers drawn */
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BF38);
+void func_0013BE08(void)
+{
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BFA8);
+    for (i = 1; i <= 24; i++) {
+        int x = D_002C5EA0[i] - D_002C5EA0[i + 31];
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013C030);
+        x += (x < 0) * HHRAND_MBIG;
+        D_002C5EA0[i] = x;
+    }
+    for (i = 25; i <= 55; i++) {
+        int x = D_002C5EA0[i] - D_002C5EA0[i - 24];
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013C078);
+        x += (x < 0) * HHRAND_MBIG;
+        D_002C5EA0[i] = x;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013C0C8);
+void func_0013BE90(int seed)
+{
+    int i, ii;
+    int j = seed;
+    int k = 1;
+
+    D_002C5F80 = 0;
+    D_002C5EA0[55] = seed;
+    for (i = 1; i <= 54; i++) {
+        ii = (21 * i) % 55;
+        D_002C5EA0[ii] = k;
+        k = j - k;
+        if (k < 0)
+            k += HHRAND_MBIG;
+        j = D_002C5EA0[ii];
+    }
+    func_0013BE08();
+    func_0013BE08();
+    func_0013BE08();
+    D_002C5E98 = 55;
+}
+
+static inline int hh_rand(void)
+{
+    D_002C5F80++;
+    if (++D_002C5E98 >= 56) {
+        func_0013BE08();
+        D_002C5E98 = 1;
+    }
+    return D_002C5EA0[D_002C5E98];
+}
+
+int func_0013BF38(void)
+{
+    return hh_rand();
+}
+
+/* 0 <= r < n */
+int func_0013BFA8(int n)
+{
+    return (n * (unsigned short)hh_rand()) >> 16;
+}
+
+/* a <= r <= b (either order) */
+int func_0013C030(int a, int b)
+{
+    if (b < a) {
+        int t = a;
+
+        a = b;
+        b = t;
+    }
+    return func_0013BFA8(b - a + 1) + a;
+}
+
+/* 0 <= r < scale, from the mantissa bits */
+float func_0013C078(float scale)
+{
+    float f;
+
+    *(int *)&f = (func_0013BF38() & 0x7FFFFF) | 0x3F800000;
+    return (f - 1.0f) * scale;
+}
+
+int func_0013C0C8(void)
+{
+    return D_002C5F80;
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013C0D4);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013C18C);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013C250);
+void func_0013C250(void)
+{
+    D_002C7788 = 0;
+}
