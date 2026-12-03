@@ -209,29 +209,28 @@ void func_0014DA88(void)
     func_001BD148(&my, 0, sizeof(my));
 }
 
-#ifdef NON_MATCHING /* registers: the original keeps the default colour 0x18 in a1 and the index compare in v0 */
 int func_0014DAB0(int x, int y, int cols, int rows, int color)
 {
     WinRect r;
     int sno;
 
     sno = func_0014D740();
-    if (color < 0)
-        color = 0x18;
     if (sno != -1) {
+        if (color < 0)
+            color = 0x18;
         my.slot[sno] = &my.ent[sno];
         my.slot[sno]->flags = 0x1F;
         my.slot[sno]->result = 0;
         my.slot[sno]->win = func_0014C5D0(x, y, cols, rows, color);
         my.slot[sno]->cursor = func_0014EF40(x, y, cols, 1, color);
         my.slot[sno]->text = func_0014CFB0(x, y, cols, rows, color);
-        my.slot[sno]->cols = cols;
-        my.slot[sno]->rows = rows;
         my.slot[sno]->cursor_func = NULL;
         my.slot[sno]->cursor_arg = NULL;
         my.slot[sno]->frame_func = NULL;
         my.slot[sno]->frame_arg = NULL;
         my.slot[sno]->stop = 0;
+        my.slot[sno]->cols = cols;
+        my.slot[sno]->rows = rows;
         func_0014D790(sno);
         func_00147B78(&my.slot[sno]->rect, x, y, cols, rows);
         func_00147B78(&r, x, y, cols, 1);
@@ -241,9 +240,6 @@ int func_0014DAB0(int x, int y, int cols, int rows, int color)
     }
     return sno;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/choose", func_0014DAB0);
-#endif
 
 void func_0014DC50(int sno)
 {
