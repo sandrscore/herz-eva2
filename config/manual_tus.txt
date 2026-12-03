@@ -14,3 +14,7 @@ gsprim         00203ac0      0013eeb0    ee-gcc2.96 # GS register packet helpers
 eeusb          00203d70      001402d0    ee-gcc2.96 # EE side of a USB host link ("[EEUSB]" messages); the RPC bind error string opens this rodata
 memcard        00203ec0      00140b10    ee-gcc2.96 # the port/slot/mode accessors 0x140b10..0x140b60 use memcard's state D_002C9850
 unk_142090     -             00142090    ee-gcc2.96 # display double buffer and frame setup (DMA to the GIF, D_001D84F0..); no rodata; adpcm's asserts end at 0x142038
+unk_2050c8     002050c8      00148c00    ee-gcc2.96 # task callback list D_002CA8F8; the opcode unit ends with its out-of-line trace 0x148b80; header-only rodata
+unk_205180     00205180      00148ed0    ee-gcc2.96 # table getter 0x148ed0 (D_001DA2A8); header-only rodata
+unk_205238     00205238      00148ee8    ee-gcc2.96 # handle polling list D_002CAA00 (0x148ee8..0x149050); header-only rodata
+unk_2052f0     002052f0      001490b8    ee-gcc2.96 # rectangle/colour setters 0x1490b8..0x1491a0; header-only rodata; malloc starts at 0x149258

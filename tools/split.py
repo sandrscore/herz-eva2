@@ -159,7 +159,7 @@ for f, k in keep:
 fstarts = funcs
 for k in sorted(tu_text):
     pk = max((p for p in tu_text if p < k), default=None)
-    if pk is None:
+    if pk is None or pk not in last_of:   # a manual TU with no rodata users
         continue
     after = bisect.bisect_right(fstarts, last_of[pk])
     if after < len(fstarts) and fstarts[after] < tu_text[k]:
