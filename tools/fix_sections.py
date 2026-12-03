@@ -17,6 +17,14 @@ import re, sys
 # load/store macros (uld/usd etc., from packed fields). gcc writes the mflo/mfhi that ends a
 # division macro as its own instruction; the original never has one in a delay slot.
 MACRO = re.compile(r"^\s*(la\s+\$\w+,\s*[A-Za-z_.$]|(lb|lbu|lh|lhu|lw|lwu|ld|sb|sh|sw|sd|l\.s|s\.s)\s+\$\w+,\s*-?\d{5,}\s*$|(uld|usd|ulw|usw|ulh|ulhu|ush)\s|(mflo|mfhi)1?\s)")
+# A load or store whose offset from a base register does not fit in 16 bits is also a macro
+# (lui $at; addu $at,base; op): gcc writes these for fields far into a large struct.
+BIGOFF = re.compile(r"^\s*(lb|lbu|lh|lhu|lw|lwu|ld|sb|sh|sw|sd|lq|sq|l\.s|s\.s)\s+\$\w+,\s*(-?\d+)\(\$\w+\)\s*$")
+def is_macro(line):
+    if MACRO.match(line):
+        return True
+    m = BIGOFF.match(line)
+    return bool(m) and not -0x8000 <= int(m.group(2)) <= 0x7FFF
 noreorder = False
 SEC = re.compile(r"^\s*(\.text|\.data|\.rdata|\.sdata|\.sbss|\.bss|\.section\s+\S+.*?)\s*$")
 out, believed, in_block = [], ".text", False
@@ -39,7 +47,7 @@ for line in open(sys.argv[1], encoding="latin-1"):
         noreorder = True
     elif s in (".set\treorder", ".set reorder"):
         noreorder = False
-    elif not in_block and not noreorder and MACRO.match(line):
+    elif not in_block and not noreorder and is_macro(line):
         out.append("\t.set\tnoreorder\n")
         out.append(line)
         out.append("\t.set\treorder\n")
