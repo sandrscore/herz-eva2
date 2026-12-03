@@ -213,6 +213,12 @@ typedef struct CpConst {
 } CpConst;
 
 extern CpConst D_001DBC88[];
+int func_001584F8(void);
+int func_00158500(void);
+int func_00158508(void);
+int func_00158510(void);
+int func_00158518(void);
+int func_00158520(void);
 extern int (*D_001DBD98[])(int a, int b);
 extern int func_00165700(void);
 extern int func_00164CA0(int flag);
@@ -1645,7 +1651,21 @@ int func_001583F8(int cid)
     return D_001DBC88[cid].x0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158450);
+/* The character's kind, by its kind function. */
+int func_00158450(int cid)
+{
+    int (*kind[6])(void) = {
+        func_001584F8, func_00158500, func_00158508,
+        func_00158510, func_00158518, func_00158520,
+    };
+
+#line 85 "cpconst.c"
+    ASSERT(cid >= PID_BEGIN && cid < PID_MAX);
+    return kind[D_001DBC88[cid].kind]();
+}
+
+/* Two strings no code uses follow the table (0x206A28). */
+__asm__("# EVA2-ASM-BEGIN\n.section .rodata\n.asciz \"%dlist\\n\"\n.asciz \"%2d:%s\\n\"\n# EVA2-ASM-END\n");
 
 int func_001584F8(void)
 {
@@ -2009,9 +2029,6 @@ void func_00159230(void)
 }
 
 
-/* The C string "cpconst.c" ends at 0x206A0A; the jump table is 8-aligned. */
-__asm__("# EVA2-ASM-BEGIN\n.section .rodata\n.balign 8\n# EVA2-ASM-END\n");
-INCLUDE_RODATA("asm/nonmatchings/cpget", D_00206A10);
 
 /* Lay out each character's memory area. */
 void func_00159268(void)
