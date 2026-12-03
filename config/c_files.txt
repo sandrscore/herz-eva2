@@ -70,3 +70,6 @@ unk_206028 text
 unk_2060e8 text
 unk_2061a0 text
 unk_206268 text
+unk_206338 text
+unk_2063f0 text
+unk_2064a8 text

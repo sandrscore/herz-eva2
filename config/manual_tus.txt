@@ -28,3 +28,6 @@ unk_205f70     00205f70      0014ec68    ee-gcc2.96 # header-only unit: cursors 
 unk_206028     00206028      0014f380    ee-gcc2.96 # 0x14f380..0x14f730 use its table D_00314660
 unk_2060e8     002060e8      0014faa0    ee-gcc2.96 # header-only unit: interpolation, clamp, alignment, message boxes (no bss)
 unk_2061a0     002061a0      0014fd68    ee-gcc2.96 # 0x14fd68.. use D_00314668/D_0031467C with 0x14ff10 (its yes/no string)
+unk_206338     00206338      001502d8    ee-gcc2.96 # header-only: message buffer (D_00314680)
+unk_2063f0     002063f0      00150388    ee-gcc2.96 # header-only: sprintf with full-width %D
+unk_2064a8     002064a8      001509a0    ee-gcc2.96 # header-only: archive slots (D_00314E88)
