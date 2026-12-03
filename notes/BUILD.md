@@ -575,3 +575,37 @@ substitution, debug fonts, message words) are C. The next asm unit is code (0x14
   failed the full build (unk_204950 `func_001467F0`). Run the full build before committing.
 - **Still open:** text `func_001474A8`/`func_001477F8` (address order, no strength reduction),
   `func_00147A20`/`func_00147B78` (`base+16` kept in a register), unk_204950 size lookups.
+
+## Interpreter opcodes, malloc, sprite slots and sample tests (2026-12-03, session 7, continued)
+
+Units converted: unk_204f00 (code opcodes), four header-only units unk_2050c8..unk_2052f0,
+unk_2053a8 (sample tests), malloc, unk_14b218 (sprite slots). Progress 1084/3773 functions.
+
+- **mflo/mfhi and delay slots (tools/fix_sections.py):** gcc writes the `mflo` that ends a
+  division as its own instruction, and our assembler moves it into a following `jal` slot. The
+  original binary never has an `mflo` in a delay slot (all 14 are outside), so fix_sections.py
+  now wraps `mflo`/`mfhi` like the other macro tails. Every C object was rebuilt with it.
+  ninja does not rebuild objects when fix_sections.py changes: delete `build/src/**/*.o`.
+- **Caller address:** `__builtin_return_address(0)` reads the saved slot; the original copies
+  `$31` at entry. Use `__asm__ __volatile__("move %0, $31" : "=r"(ra));` as the first
+  statement (malloc's named variants).
+- **Out-of-line inlines and rodata order:** a `static __inline__` function's strings are emitted
+  where it is defined (code.c's trace helper, malloc's block print), so a string can precede
+  the file name string. A varargs inline is never inlined and lands at the end of the file.
+- **Volatile globals:** a global reloaded before each use across stores through pointers is
+  volatile (malloc's frame counter D_001D3A38). Guarded code may still differ with volatile.
+- **Text-only units:** a new unit without rodata needs `#define EVA2_NO_HEADER_STRINGS` before
+  `#include "common.h"`, or the header block shifts every later string (unk_14b218).
+- **Shared spans:** one `__FILE__` span can hold two units. malloc.c's rodata starts at its
+  first string; the sample unit before it keeps the header block (manual_tus.txt).
+- **Float literals:** the compiler truncates decimal float literals: `3.14159265f` gives
+  0x40490FDA.
+- **Range tests:** `if (sel >= 0) { if (sel < 15) { ...; continue; } } break;` keeps two
+  signed tests; `sel >= 0 && sel < 15` becomes one unsigned compare.
+- **Loops that count down with a separate value:** `for (yy = y - 0x100, i = 0x200; i >= 0;
+  i--) f(yy++);` (the original's y and count registers).
+- **Heap walks:** `for (b = my.heapadrs, b = NEXTBLK(b); ...)` gives the original's registers;
+  `NEXTBLK(my.heapadrs)` does not.
+- **Still open:** malloc `func_0014A420` (copy of `n`, bnel fill), heap init `func_0014A328`
+  (store order), stats `func_0014A910`/`func_0014AF30` (registers), unk_2050c8/unk_205238
+  table adds (`&D + 4` kept in a register).
