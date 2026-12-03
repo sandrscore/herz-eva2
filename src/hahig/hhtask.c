@@ -1,4 +1,20 @@
 #include "common.h"
+
+extern HHObject *hhObjectCreate(void);
+extern void *hhMemPoolAlloc(void *pool);
+extern void hhMemPoolFree(void *pool, void *p);
+extern void func_00122820(HHObject *obj, void *draw);           /* draw callback set */
+extern void hhObjectUpdatePrioSet(HHObject *obj, int prio);
+extern HHObject *func_001214A8(HHObject *self, int id);         /* object by ID */
+extern void func_00127490(HHObject *obj, int id);               /* motion set */
+extern void func_0011E130(HHObject *obj, int node, HHObject *target);
+extern void func_0011F1A0(HHObject *obj, int v);
+void func_001354C0();
+void func_001356C8();
+void func_001359C0(void);
+void func_001359C8();
+HHObject *func_00135A08(void);
+void func_00135B10(HHObject *self, int id);
 #include "hahig/hhobject.h"
 #include "game_assert.h"
 
@@ -29,8 +45,8 @@ extern void func_00120FF8(int type, void *msg, void *lookup);   /* register obje
 extern void *func_00119868(int a, int size);                    /* create work pool */
 extern void func_00119C70(void *pool, const char *name);
 extern void func_00119CB8(void *pool);
-extern void func_001357F8();
-extern void func_00135970();
+int func_001357F8(HHObject *self, int msg, unsigned short *param);
+void *func_00135970(int msg);
 
 /* MotionLink ("ML"): an object that carries another object (by ID) as its child. */
 typedef struct HHMotionLink {
@@ -45,16 +61,79 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_001354C0);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_001356C8);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_001357F8);
+/* Class messages. */
+int func_001357F8(HHObject *self, int msg, unsigned short *param)
+{
+    int ret = 0;
+    HHObject *obj;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_00135970);
+    switch (msg) {
+    case 0x10001:
+        ret = (int)func_00135A08();
+        break;
+    case 0x31:
+        func_00135B10(self, param[0] | (param[1] << 16));
+        break;
+    case 0x32:
+        if (((HHMotionLink *)self->work)->obj != NULL)
+            func_00127490(((HHMotionLink *)self->work)->obj, param[0] | (param[1] << 16));
+        break;
+    case 0x39:
+        if (((HHMotionLink *)self->work)->obj != NULL) {
+            if (param[1] == 0 && param[2] == 0) {
+                func_0011E130(((HHMotionLink *)self->work)->obj, param[0], NULL);
+            } else {
+                obj = func_001214A8(self, param[1] | (param[2] << 16));
+                if (obj != NULL)
+                    func_0011E130(((HHMotionLink *)self->work)->obj, param[0], obj);
+            }
+        }
+        break;
+    case 0x40:
+        if (((HHMotionLink *)self->work)->obj != NULL)
+            func_0011F1A0(((HHMotionLink *)self->work)->obj, (short)param[0]);
+        break;
+    }
+    return ret;
+}
+
+void *func_00135970(int msg)
+{
+    if (msg == 0x32)
+        return func_001356C8;
+    if (msg == 0x33)
+        return func_001354C0;
+    if (msg == 0x39)
+        return func_001354B8;
+    return NULL;
+}
 
 void func_001359C0(void) {
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_001359C8);
+void func_001359C8(HHObject *self, HHMotionLink *ml)
+{
+    if (ml->obj != NULL)
+        hhObjectDestroy(ml->obj);
+    hhMemPoolFree(D_002C06D0, ml);
+}
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_00135A08);
+HHObject *func_00135A08(void)
+{
+    HHObject *self = hhObjectCreate();
+    HHMotionLink *ml;
+
+    self->objtype = 0x4C4D;
+    ml = hhMemPoolAlloc(D_002C06D0);
+    ml->id = -1;
+    self->work = ml;
+    self->free_func = func_001359C8;
+    ml->obj = NULL;
+    func_00122820(self, func_001359C0);
+    hhObjectUpdatePrioSet(self, 1);
+    func_001213D8(self, 1);
+    return self;
+}
 
 void func_00135A90(void)
 {
