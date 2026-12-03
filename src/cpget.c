@@ -87,8 +87,20 @@ typedef struct Rel {
     signed char p2[17];             /* +0x74 */
     signed char n2[17];             /* +0x85 */
     signed char zero[17];           /* +0x96 */
-    char padA7[0x19C - 0xA7];
 } Rel;
+
+/* A character's relations to the others, derived from memories (cprel.c). */
+typedef struct RelOut {
+    int n;                          /* +0x000 memories found */
+    char pad4[0x19C - 4];
+} RelOut;
+
+typedef struct RelWork {
+    int key[0x820];                 /* +0x0000 */
+    Mem *list[0x820];               /* +0x2080 */
+    int cid;                        /* +0x4100 */
+    RelOut out;                     /* +0x4104 */
+} RelWork;
 
 extern Chara *func_001596F8(int cid);                           /* gmchara.c */
 extern void func_0015F840(void *src, void *dst, int a, int b);
@@ -109,8 +121,7 @@ extern void (*D_001DA760[])(int cid, Rel *r);                   /* per scene */
 extern signed char D_001DA748[];                                /* relation adjustments */
 extern int D_001DA758;
 extern signed char D_001DA752, D_001DA753, D_001DA754;           /* D_001DA748[10..12] */
-extern Rel D_003151F0[PID_MAX];
-extern char D_00206938[];                                       /* "cprel.c" (from asm) */
+extern RelOut D_003151F0[PID_MAX];
 extern int func_00167EE0(void);                                 /* scene */
 extern int func_001583A0(int cid);
 extern int *func_00158C08(int cid, int k);
@@ -120,6 +131,11 @@ extern int func_00159D20(void);
 extern int func_00158BC8(int cid, int *id, int a, int b);
 extern void func_001591C0(void);
 void func_00153D80(int cid);
+void func_00153F60(RelWork *w);
+void func_00154850(RelWork *w);
+void func_00154DA8(RelWork *w);
+extern int func_0015B8C0(void);
+extern void func_0015B8E8(int v);
 void func_001556E0(Rel *r);
 void func_00155B38(int cid);
 void func_00155C10(int cid);
@@ -131,15 +147,17 @@ void func_00157548(int cid);
 void func_00157338(int cid);
 void func_001575D0(int cid);
 
-/* An assert whose file name string is emitted by an earlier function still in assembly. */
-#define CP_ASSERT(file, line, e) ((e) ? (void)0 : func_001051D0(file, line, #e))
 void func_00152ED8(int cid);
 void func_00153148(CpWork *w);
 void func_001538F0(CpWork *w);
 int func_00153918(CpWork *w);
 int func_00153A88(int cid);
 int func_00153B50(int cid);
-void func_00153D80(int cid);
+void func_00153F60(RelWork *w);
+void func_00154850(RelWork *w);
+void func_00154DA8(RelWork *w);
+extern int func_0015B8C0(void);
+extern void func_0015B8E8(int v);
 
 unsigned char func_00152DE0(int cid, int rank)
 {
@@ -400,7 +418,40 @@ void func_00153CC8(void)
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00153CC8);
 #endif
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00153D80);
+/* The double 80000.0 is 8-aligned after the C strings. */
+__asm__("# EVA2-ASM-BEGIN\n.section .rodata\n.balign 8\n# EVA2-ASM-END\n");
+INCLUDE_RODATA("asm/nonmatchings/cpget", D_00206930);
+
+/* Derive a character's relations from its memories. */
+void func_00153D80(int cid)
+{
+    int save;
+    RelWork *w;
+
+#line 128 "cprel.c"
+    ASSERT(cid >= PID_BEGIN && cid < PID_MAX);
+    save = func_0015B8C0();
+    w = func_0014A740(sizeof(RelWork), 1);
+    w->cid = cid;
+    func_00153F60(w);
+    func_001527F8(w->key, w->out.n, w->list);
+    switch (D_001DA758) {
+    case 0:
+        func_00154850(w);
+        break;
+    case 1:
+        func_00154DA8(w);
+        break;
+    default:
+        func_00154850(w);
+        break;
+    }
+    D_003151F0[cid] = w->out;
+    func_0014A530(w);
+    do {                        /* the original does not tail-call */
+        func_0015B8E8(save);
+    } while (0);
+}
 
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00153F60);
 
@@ -528,9 +579,10 @@ void func_00155A28(int cid, Rel *r)
         r->p2[func_00159D20()] = D_001DA748[13];
 }
 
-Rel *func_00155A78(int cid)
+RelOut *func_00155A78(int cid)
 {
-    CP_ASSERT(D_00206938, 805, cid >= PID_BEGIN && cid < PID_MAX);
+#line 805
+    ASSERT(cid >= PID_BEGIN && cid < PID_MAX);
     return &D_003151F0[cid];
 }
 
@@ -625,12 +677,6 @@ INCLUDE_ASM("asm/nonmatchings/cpget", func_00156ED8);
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00156FD8);
 
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00157140);
-
-/* The double 80000.0 is 8-aligned after the C strings. */
-__asm__("# EVA2-ASM-BEGIN\n.section .rodata\n.balign 8\n# EVA2-ASM-END\n");
-INCLUDE_RODATA("asm/nonmatchings/cpget", D_00206930);
-
-INCLUDE_RODATA("asm/nonmatchings/cpget", D_00206938);
 
 INCLUDE_RODATA("asm/nonmatchings/cpget", D_00206940);
 
