@@ -16,7 +16,7 @@ import re, sys
 # symbol, loads/stores at a constant address too large for one instruction, and the unaligned
 # load/store macros (uld/usd etc., from packed fields). gcc writes the mflo/mfhi that ends a
 # division macro as its own instruction; the original never has one in a delay slot.
-MACRO = re.compile(r"^\s*(la\s+\$\w+,\s*[A-Za-z_.$]|(lb|lbu|lh|lhu|lw|lwu|ld|sb|sh|sw|sd|l\.s|s\.s)\s+\$\w+,\s*-?\d{5,}\s*$|(uld|usd|ulw|usw|ulh|ulhu|ush)\s|(mflo|mfhi)\s)")
+MACRO = re.compile(r"^\s*(la\s+\$\w+,\s*[A-Za-z_.$]|(lb|lbu|lh|lhu|lw|lwu|ld|sb|sh|sw|sd|l\.s|s\.s)\s+\$\w+,\s*-?\d{5,}\s*$|(uld|usd|ulw|usw|ulh|ulhu|ush)\s|(mflo|mfhi)1?\s)")
 noreorder = False
 SEC = re.compile(r"^\s*(\.text|\.data|\.rdata|\.sdata|\.sbss|\.bss|\.section\s+\S+.*?)\s*$")
 out, believed, in_block = [], ".text", False

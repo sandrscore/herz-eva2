@@ -24,7 +24,7 @@ typedef struct Mem {
 } Mem;
 
 typedef struct Chara {
-    char pad0[0x20];
+    unsigned char stat[0x20];       /* +0x000 */
     unsigned char hist[10];         /* +0x020 last ten events */
     char pad2A;
     unsigned char nhist;            /* +0x02B */
@@ -33,7 +33,7 @@ typedef struct Chara {
     unsigned char param0;           /* +0x1F0 */
     unsigned char param1;           /* +0x1F1 */
     short last;                     /* +0x1F2 */
-    unsigned char rank[0x44];       /* +0x1F4 */
+    int desire[17];                 /* +0x1F4 1..16 (cpdesire.c) */
     char pad238[2];
     short bonus;                    /* +0x23A */
     Mem *mem;                       /* +0x23C */
@@ -130,6 +130,67 @@ extern int func_001586B0(int cid);
 extern int func_00159D20(void);
 extern int func_00158BC8(int cid, int *id, int a, int b);
 extern void func_001591C0(void);
+extern int (*D_001DBBE0[17])(int cid, int v);                   /* desire updates */
+extern short D_001DA958[16][8];                                 /* desire scale by status */
+extern int func_00159538(int cid);                              /* place */
+extern int func_00165570(int place);
+extern int func_00165528(int flag);
+extern int func_00159560(int place, int *id);         /* who is here */
+extern int func_0015C590(void);
+int func_001576A8(int v, int desire, int k);
+extern int func_00152C08(int cid, int other);
+extern int func_00152C40(int cid, int other);
+extern int func_00152C78(int cid, int other);
+extern int func_00152BC8(int cid);
+extern int func_00159A60(int cid);
+extern int func_001657F0(int cid);                              /* money */
+extern int func_00167E10(int cid);
+extern int func_00165598(int cid, int other);
+extern int func_001674F8(int cid);
+extern int func_001677A8(int cid);
+extern int func_00165F58(int cid, int k);
+extern int func_0015C830(void);
+extern int func_00167928(int cid);
+extern int func_0015C8A0(void);
+extern int func_0015AF80(void);
+unsigned char func_00152E90(int cid);
+
+#define GM_PERSON_DESIRE_MAX 17
+
+/* A desire factor: when parameter `param` is within lo..hi, scale `desire` by pct/1000. */
+typedef struct DesireRule {
+    unsigned short param;           /* +0x0 */
+    unsigned short lo;              /* +0x2 */
+    unsigned short hi;              /* +0x4 */
+    unsigned short desire;          /* +0x6 */
+    int pct;                        /* +0x8 */
+} DesireRule;
+
+extern DesireRule D_001DAA68[299];
+extern void (*D_001DBC28[])(int cid);                           /* desire hooks by scene */
+extern int func_001660D0(int cid, int desire);
+typedef struct DesireInfo {
+    char pad[12];
+} DesireInfo;
+extern DesireInfo D_001DA790[];
+extern unsigned short *D_001DA910[];                            /* adjust factors by desire */
+extern DesireRule D_001DB870[73];                               /* relation rules */
+extern short D_001DBC58[], D_001DBC68[], D_001DBC78[];          /* power scale by status */
+extern Mem *func_00151380(void *p, unsigned int time, unsigned char sub, int who, int what,
+                          unsigned short tag, unsigned char kind, int power);
+extern void func_00151B18(void *p);
+extern void func_00151B68(void *p);
+extern void func_00151F18(void *p);
+extern void func_00151F30(void *p);
+extern int func_00159618(int id);
+int func_00158178(int cid);
+extern void hhFileLoadByName(const char *name, void *dst);
+extern void func_001523B0(Mem *m, int pct, int rate);
+extern signed char D_001DA4C8[], D_001DA508[], D_001DA548[];    /* kind weights */
+extern signed char D_001DA5C8[], D_001DA608[];
+extern int func_001585A8(int cid);                              /* short-term capacity */
+extern int func_00158600(int cid);                              /* middle-term capacity */
+extern int func_00158658(int cid);                              /* long-term capacity */
 void func_00153D80(int cid);
 void func_00153F60(RelWork *w);
 void func_00154850(RelWork *w);
@@ -165,7 +226,7 @@ unsigned char func_00152DE0(int cid, int rank)
 
 #line 129
     ASSERT(rank>0);
-    func_0015F840(func_001596F8(cid)->rank, buf, 1, 1);
+    func_0015F840(func_001596F8(cid)->desire, buf, 1, 1);
     return buf[rank];
 }
 
@@ -642,121 +703,766 @@ INCLUDE_ASM("asm/nonmatchings/cpget", func_00155C10);
 
 INCLUDE_ASM("asm/nonmatchings/cpget", func_001560F8);
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00156300);
+/* Run each desire's update. */
+void func_00156300(int cid)
+{
+    Chara *c = func_001596F8(cid);
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00156380);
+    for (i = 1; i < PID_MAX; i++)
+        c->desire[i] = D_001DBBE0[i](cid, c->desire[i]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00156420);
+int func_00156380(int cid, int v)
+{
+    int place = func_00159538(cid);
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001564B8);
+    if (place == 11)
+        v = func_001576A8(v, 1, 5);
+    if (func_00165570(place))
+        v = func_001576A8(v, 1, 6);
+    if (func_00165528(0x800))
+        v = func_001576A8(v, 1, 7);
+    return v;
+}
 
+int func_00156420(int cid, int v)
+{
+    int place = func_00159538(cid);
+
+    if (place == 14 || place == 15)
+        v = func_001576A8(v, 2, 1);
+    if (func_00165570(place))
+        v = func_001576A8(v, 2, 2);
+    if (func_00165528(0x801))
+        v = func_001576A8(v, 2, 3);
+    return v;
+}
+
+int func_001564B8(int cid, int v)
+{
+    int place = func_00159538(cid);
+
+    if (func_00159560(place, 0) == 1)
+        v = func_001576A8(v, 3, 7);
+    if (place == 9)
+        v = func_001576A8(v, 3, 8);
+    if (func_0015C590() == 3)
+        v = func_001576A8(v, 3, 9);
+    return v;
+}
+
+#ifdef NON_MATCHING /* the original keeps the constant 0 of the r > 0 test in s5 */
+int func_00156560(int cid, int v)
+{
+    int id[20];
+    int n;
+    int i;
+    int r;
+    int x;
+
+    n = func_00159560(func_00159538(cid), id);
+    r = 0;
+    for (i = 0; i < n; i++) {
+        if (id[i] != cid) {
+            func_00152C08(cid, id[i]);
+            func_00152C40(cid, id[i]);
+            r = func_00152C78(cid, id[i]);
+            if (r > 0)
+                r = 0;
+        }
+    }
+    v -= r;
+    for (i = 0; i < n; i++) {
+        x = func_00159A60(id[i]);
+        if (cid != id[i] && x < 40) {
+            v = func_001576A8(v, 4, 3);
+            break;
+        }
+    }
+    n = func_00159560(func_00159538(cid), id);
+    for (i = 0; i < n; i++) {
+        x = func_00159A60(id[i]);
+        if (cid != id[i] && x < 10) {
+            v = func_001576A8(v, 4, 4);
+            break;
+        }
+    }
+    return v;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00156560);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001566D8);
+int func_001566D8(int cid, int v)
+{
+    int id[20];
+    int n;
+    int i;
+    int team;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001567F8);
+    n = func_00159560(func_00159538(cid), id);
+    if (func_0015C590() == 3)
+        v = func_001576A8(v, 5, 5);
+    team = func_001583A0(cid);
+    for (i = 0; i < n; i++) {
+        if (team != func_001583A0(id[i])) {
+            v = func_001576A8(v, 5, 6);
+            break;
+        }
+    }
+    for (i = 0; i < n; i++) {
+        if (cid != id[i] && team == func_001583A0(id[i])) {
+            v = func_001576A8(v, 5, 7);
+            break;
+        }
+    }
+    return v;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00156900);
+int func_001567F8(int cid, int v)
+{
+    int money;
+    int max;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001569D8);
+    if (func_00165528(0x802))
+        v = func_001576A8(v, 6, 1);
+    if (func_00159538(cid) == 23)
+        v = func_001576A8(v, 6, 2);
+    money = func_001657F0(cid);
+    max = func_00167E10(cid);
+    if (max < money)
+        v = func_001576A8(v, 6, 3);
+    if (max > 0) {
+        if (money * 100 / max < 51)
+            v = func_001576A8(v, 6, 4);
+    }
+    return v;
+}
 
+int func_00156900(int cid, int v)
+{
+    int money;
+    int max;
+    int pct;
+
+    money = func_001657F0(cid);
+    max = func_00167E10(cid);
+    if (max < money)
+        v = func_001576A8(v, 7, 1);
+    if (max > 0) {
+        pct = money * 100 / max;
+        if (pct < 41)
+            v = func_001576A8(v, 7, 2);
+        if (pct < 11)
+            v = func_001576A8(v, 7, 3);
+    }
+    return v;
+}
+
+int func_001569D8(int cid, int v)
+{
+    int id[20];
+    int n;
+    int i;
+    int a;
+    int d;
+
+    n = func_00159560(func_00159538(cid), id);
+    a = func_00152BC8(cid);
+    for (i = 0; i < n; i++) {
+        if (cid != id[i] && func_00165598(cid, id[i])) {
+            d = a - func_00152BC8(cid);         /* sic: id[i] intended */
+            if (d >= -20 && d <= 20) {
+                v = func_001576A8(v, 8, 1);
+                break;
+            }
+        }
+    }
+    return v;
+}
+
+#ifdef NON_MATCHING /* delay slots: the original fills the second test's slot from the branch target */
+int func_00156AB8(int cid, int v)
+{
+    int n;
+    int i;
+
+    if (func_001674F8(cid))
+        v = func_001576A8(v, 9, 1);
+    if (func_001677A8(cid))
+        v = func_001576A8(v, 9, 2);
+    n = func_00165F58(cid, 6);
+    for (i = 0; i < n; i++)
+        v = v * 12 / 10;
+    return v;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00156AB8);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00156B70);
+int func_00156B70(int cid, int v)
+{
+    int id[20];
+    int n;
+    int i;
+    int best;
+    int x;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00156C58);
+    n = func_00159560(func_00159538(cid), id);
+    if (n >= 3) {
+        best = -1000;
+        for (i = 0; i < n; i++) {
+            if (id[i] != cid) {
+                x = func_00152CB0(id[i], cid);
+                if (best < x)
+                    best = x;
+            }
+        }
+        v -= best / 3;
+    }
+    if (n == 1)
+        v = func_001576A8(v, 10, 2);
+    return v;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00156D88);
+int func_00156C58(int cid, int v)
+{
+    int t;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00156E88);
+    if (func_0015C590() == 3)
+        v = func_001576A8(v, 11, 1);
+    t = func_0015C830();
+    if (t == 2)
+        v = func_001576A8(v, 11, 2);
+    if (t == 3)
+        v = func_001576A8(v, 11, 3);
+    if (t == 4)
+        v = func_001576A8(v, 11, 4);
+    if (t == 5)
+        v = func_001576A8(v, 11, 5);
+    if (func_00167928(cid) > 0)
+        v = func_001576A8(v, 11, 6);
+    if (cid == 4) {
+        if (func_0015C8A0() > 0)
+            v = func_001576A8(v, 11, 7);
+    }
+    return v;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00156E90);
+int func_00156D88(int cid, int v)
+{
+    int *p;
+    int id[20];
+    int n;
+    int i;
+    int other;
+    int place;
 
+    p = func_00158C08(cid, 1);
+    if (func_00158D50() > 0) {
+        other = *p;
+        place = func_00159538(cid);
+        if (place == func_00159538(other) && func_00152C40(cid, other) >= 300)
+            v = func_001576A8(v, 12, 3);
+        n = func_00159560(place, id);
+        for (i = 0; i < n; i++) {
+            if (id[i] == cid || id[i] == other) {
+                v = func_001576A8(v, 12, 4);
+                break;
+            }
+        }
+    }
+    return v;
+}
+
+int func_00156E88(int cid, int v)
+{
+    return v;
+}
+
+int func_00156E90(int cid, int v)
+{
+    if (func_0015C590() == 3)
+        v = func_001576A8(v, 14, 1);
+    return v;
+}
+
+#ifdef NON_MATCHING /* scheduling: the original sets a0 before a1 for the desire adjust call after the x < 31 / x >= 300 test */
+int func_00156ED8(int cid, int v)
+{
+    int *p;
+    int other;
+    int place;
+    int oplace;
+    int x;
+
+    p = func_00158C08(cid, 1);
+    if (func_00158D50() > 0) {
+        other = *p;
+        place = func_00159538(cid);
+        oplace = func_00159538(other);
+        x = func_00152C08(cid, other);
+        if (place == oplace && x >= 300)
+            v = func_001576A8(v, 15, 3);
+        x = func_00152BC8(other);
+        if (place == oplace && x < 31)
+            v = func_001576A8(v, 15, 4);
+        x = func_00152BC8(other);
+        if (place == oplace && x < 11)
+            v = func_001576A8(v, 15, 5);
+    }
+    return v;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00156ED8);
+#endif
 
+#ifdef NON_MATCHING /* scheduling: the original sets a0 before a1 for the desire adjust call after the x < 31 / x >= 300 test */
+int func_00156FD8(int cid, int v)
+{
+    int *p;
+    int id[20];
+    int n;
+    int i;
+    int other;
+    int place;
+    int oplace;
+    int x;
+
+    p = func_00158C08(cid, 1);
+    if (func_00158D50() > 0) {
+        other = *p;
+        place = func_00159538(cid);
+        oplace = func_00159538(other);
+        x = func_00152C08(cid, other);
+        if (place == oplace && x >= 300)
+            v = func_001576A8(v, 16, 1);
+        n = func_00159560(place, id);
+        for (i = 0; i < n; i++) {
+            if (id[i] == cid || id[i] == other) {
+                v = func_001576A8(v, 16, 2);
+                break;
+            }
+        }
+        x = func_00152BC8(other);
+        if (place == oplace && x < 31)
+            v = func_001576A8(v, 16, 3);
+        x = func_00152BC8(other);
+        if (place == oplace && x < 11)
+            v = func_001576A8(v, 16, 4);
+    }
+    return v;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00156FD8);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157140);
+/* Scale the desires by each status byte. */
+void func_00157140(int cid)
+{
+    Chara *c = func_001596F8(cid);
+    int j;
+    int i;
+    int k;
 
-INCLUDE_RODATA("asm/nonmatchings/cpget", D_00206940);
+    for (j = 0; j < 32; j++) {
+        k = c->stat[j];
+        for (i = 1; i < PID_MAX; i++)
+            c->desire[i] = c->desire[i] * D_001DA958[i - 1][k] / 100;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001571D8);
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157338);
+/* Scale the desires by the parameter rules. */
+void func_001571D8(int cid)
+{
+    int v[8];
+    Chara *c;
+    DesireRule *e;
+    int i;
+    int x;
+    int desire;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157380);
+    c = func_001596F8(cid);
+    v[0] = func_00159880(cid);
+    v[1] = func_001598F8(cid);
+    v[2] = func_00159970(cid);
+    v[3] = func_001599E8(cid);
+    v[4] = func_00159A60(cid);
+    v[5] = func_0015AF80();
+    v[6] = func_00152BC8(cid);
+    v[7] = func_00152E90(cid);
+    for (i = 0, e = D_001DAA68; i < 299; i++, e++) {
+        x = v[e->param];
+        if (x >= e->lo && x <= e->hi) {
+            desire = e->desire;
+#line 1217 "cpdesire.c"
+            ASSERT(desire > 0 && desire < GM_PERSON_DESIRE_MAX);
+            c->desire[desire] = c->desire[desire] * e->pct / 1000;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001573D8);
+void func_00157338(int cid)
+{
+    int k = func_00167EE0();
+    void (*f)(int) = D_001DBC28[k];
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157438);
+    if (f != NULL)
+        f(cid);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001574C8);
+void func_00157380(int cid)
+{
+    Chara *c;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001574F8);
+    if (func_001583A0(cid) != func_001583A0(func_00159D20())) {
+        c = func_001596F8(cid);
+        c->desire[12] *= 2;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157520);
+void func_001573D8(int cid)
+{
+    int *p = func_00158C08(cid, 5);
+    Chara *c;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157548);
+    if (func_00158D50() && cid == *p) {
+        c = func_001596F8(cid);
+        c->desire[9] *= 2;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001575D0);
+void func_00157438(int cid)
+{
+    int r = func_001586B0(cid);
+    Chara *c = func_001596F8(cid);
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157688);
+    if (r)
+        c->desire[5] /= 2;
+    else if (cid != 8 && cid != 6)
+        c->desire[5] = c->desire[5] * 15 / 10;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001576A8);
+void func_001574C8(int cid)
+{
+    Chara *c = func_001596F8(cid);
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001576E8);
+    c->desire[4] /= 2;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157820);
+void func_001574F8(int cid)
+{
+    Chara *c = func_001596F8(cid);
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001579A8);
+    c->desire[15] *= 2;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001579C8);
+void func_00157520(int cid)
+{
+    Chara *c = func_001596F8(cid);
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157A70);
+    c->desire[16] *= 2;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157B18);
+void func_00157548(int cid)
+{
+    Chara *c = func_001596F8(cid);
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157B40);
+    for (i = 1; i < PID_MAX; i++)
+        c->desire[i] = c->desire[i] * func_001660D0(cid, i) / 100;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157B68);
+/* Divide each desire by how many history entries name it. */
+void func_001575D0(int cid)
+{
+    int cnt[PID_MAX];
+    Chara *c;
+    int i;
+    unsigned char *s;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157B90);
+    for (i = 1; i < PID_MAX; i++)
+        cnt[i] = 1;
+    c = func_001596F8(cid);
+    s = c->hist;
+    for (i = 0; i < 10; i++)
+        cnt[*s++]++;
+    for (i = 1; i < PID_MAX; i++)
+        c->desire[i] /= cnt[i];
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157BB8);
+DesireInfo *func_00157688(int desire)
+{
+    return &D_001DA790[desire];
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157BE8);
+/* Scale v by factor k (1-based) of the desire, in thousandths. */
+int func_001576A8(int v, int desire, int k)
+{
+    return v * D_001DA910[desire][k - 1] / 1000;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157C48);
+/* Scale a relation's desires by the relation rules. */
+void func_001576E8(int cid, int other, int *desire)
+{
+    int v[3];
+    DesireRule *param;
+    int i;
+    int x;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157CF8);
+    if (cid < PID_MAX && other < PID_MAX) {
+        v[0] = func_00152C08(cid, other);
+        v[1] = func_00152C40(cid, other);
+        v[2] = func_00152C78(cid, other);
+        for (i = 0, param = D_001DB870; i < 73; i++, param++) {
+            x = v[param->param];
+            if (x >= param->lo && x <= param->hi) {
+#line 1546 "cpdesire.c"
+                ASSERT(param->desire > 0 && param->desire < GM_PERSON_DESIRE_MAX);
+                desire[param->desire] = desire[param->desire] * param->pct / 1000;
+            }
+        }
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157D68);
+/* Record a memory, its power scaled by the status bytes. */
+Mem *func_00157820(int cid, unsigned int time, unsigned char sub, int who, int what,
+                   unsigned short tag, unsigned char kind, int power)
+{
+    Chara *c;
+    short *tbl;
+    Mem *m;
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157D88);
+    c = func_001596F8(cid);
+    if (time == -1)
+        time = func_0015ABD0();
+    if (sub == 0)
+        sub = func_00159538(cid);
+    tbl = D_001DBC78;
+    if (D_001DA488[kind] != 0) {
+        if (D_001DA488[kind] < 0)
+            tbl = D_001DBC68;
+        else
+            tbl = D_001DBC58;
+    }
+    power *= 100;
+    for (i = 0; i < 32; i++)
+        power = power * tbl[c->stat[i]] / 100;
+    m = func_00151380(c, time, sub, who, what, tag, kind, power / 100);
+    func_00152ED8(cid);
+    func_00153D80(cid);
+    return m;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157E10);
+Mem *func_001579A8(int cid, unsigned int time, unsigned char sub, int who, int what,
+                   unsigned short tag, unsigned char kind, int power)
+{
+    return func_00157820(cid, time, sub, who, what, tag, kind, power);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157E30);
+Mem *func_001579C8(int cid, unsigned int time, unsigned char sub, int who, int what,
+                   unsigned short tag, unsigned char kind, int power)
+{
+    return func_001579A8(cid, time, sub, func_00159618(who), func_00159618(what), tag, kind, power);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157E88);
+Mem *func_00157A70(int cid, unsigned int time, unsigned char sub, int who, int what,
+                   unsigned short tag, int unused, unsigned char kind, int power)
+{
+    return func_00157820(cid, time, sub, func_00159618(who), func_00159618(what), tag, kind, power);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157EA8);
+void func_00157B18(int cid)
+{
+    do {
+        func_00151B18(func_001596F8(cid));
+    } while (0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157EE0);
+void func_00157B40(int cid)
+{
+    do {
+        func_00151B68(func_001596F8(cid));
+    } while (0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157F00);
+void func_00157B68(int cid)
+{
+    do {
+        func_00151F18(func_001596F8(cid));
+    } while (0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157F38);
+void func_00157B90(int cid)
+{
+    do {
+        func_00151F30(func_001596F8(cid));
+    } while (0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00157F58);
+void func_00157BB8(int cid, const char *name)
+{
+    do {
+        hhFileLoadByName(name, func_001596F8(cid)->mem);
+    } while (0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158018);
+void func_00157BE8(int cid, void *src, int size)
+{
+    int max = func_00158178(cid);
+    Chara *c;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158088);
+    if (max < size)
+        size = max;
+    c = func_001596F8(cid);
+    do {
+        func_001BCF94(c->mem, src, size);
+    } while (0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158108);
+/* Call f on each used memory. */
+void func_00157C48(int cid, int who, void (*f)(Mem *m, int who))
+{
+    Chara *c = func_001596F8(cid);
+    int id = func_00159618(who);
+    int n = func_00158108(cid);
+    int i;
+    Mem *m;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158178);
+    for (i = 0; i < n; i++) {
+        m = &c->mem[i];
+        if (m->type != 0)
+            f(m, id);
+    }
+    func_00152ED8(cid);
+}
+
+void func_00157CF8(Mem *m, int id)
+{
+    if ((m->who | m->what) & id) {
+        if (D_001DA4C8[m->kind] + D_001DA508[m->kind] + D_001DA548[m->kind] < 0)
+            func_001523B0(m, 90, 2);
+    }
+}
+
+void func_00157D68(int cid, int who)
+{
+    func_00157C48(cid, who, func_00157CF8);
+}
+
+void func_00157D88(Mem *m)
+{
+    if ((m->type == 1 || m->type == 2) && D_001DA488[m->kind] < 0) {
+        if (m->type == 1)
+            func_001523B0(m, 70, 3);
+        if (m->type == 2)
+            do {
+                func_001523B0(m, 90, 3);
+            } while (0);
+    }
+}
+
+void func_00157E10(int cid)
+{
+    func_00157C48(cid, 0, (void *)func_00157D88);
+}
+
+void func_00157E30(Mem *m)
+{
+    if (m->tag >= 931 && m->tag <= 955 && D_001DA488[m->kind] < 0)
+        func_001523B0(m, 120, 4);
+}
+
+void func_00157E88(int cid)
+{
+    func_00157C48(cid, 0, (void *)func_00157E30);
+}
+
+__asm__(".align 3");             /* old-as bug: keeps a lui below from becoming lb */
+void func_00157EA8(Mem *m)
+{
+    if (D_001DA5C8[m->kind] > 0)
+        func_001523B0(m, 120, 5);
+}
+
+void func_00157EE0(int cid)
+{
+    func_00157C48(cid, 0, (void *)func_00157EA8);
+}
+
+void func_00157F00(Mem *m)
+{
+    if (D_001DA608[m->kind] > 0)
+        func_001523B0(m, 120, 6);
+}
+
+void func_00157F38(int cid)
+{
+    func_00157C48(cid, 0, (void *)func_00157F00);
+}
+
+void func_00157F58(int cid, int pct)
+{
+    Chara *c = func_001596F8(cid);
+    int n = func_00158108(cid);
+    int i;
+    Mem *m;
+
+
+    for (i = 0; i < n; i++) {
+        m = &c->mem[i];
+        if (m->type != 0 && D_001DA488[m->kind] > 0)
+            func_001523B0(m, pct + 100, 8);
+    }
+    func_00152ED8(cid);
+}
+
+void func_00158018(void)
+{
+    Chara *c = func_001596F8(3);
+    int n = func_00158108(3);
+    int i;
+    Mem *m;
+
+
+    for (i = 0; i < n; i++) {
+        m = &c->mem[i];
+        if (m->type != 3)
+            m->type = 0;
+    }
+    func_00152ED8(3);
+}
+
+/* Count the memories of a type. */
+int func_00158088(int cid, int type)
+{
+    int cnt = 0;
+    Chara *c = func_001596F8(cid);
+    int n = func_00158108(cid);
+    int i;
+
+    for (i = 0; i < n; i++) {
+        if (c->mem[i].type == type)
+            cnt++;
+    }
+    return cnt;
+}
+
+/* Memory slots, rounded up to 32. */
+int func_00158108(int cid)
+{
+    int n = func_001585A8(cid) + func_00158600(cid) + func_00158658(cid);
+
+    return (n + 31) / 32 * 32;
+}
+
+int func_00158178(int cid)
+{
+    return func_00158108(cid) * sizeof(Mem);
+}
 
 INCLUDE_ASM("asm/nonmatchings/cpget", func_001581A0);
 
