@@ -636,3 +636,34 @@ Units: ezsprite (0x14b218, merged with the old unk_14b218), unk_205c98 (message 
   argument into a local before loading the object pointer; a ternary return gives the
   original's separate `li v0,-1`; `h / 2` written twice (CSE) instead of a `half` local.
 - **Still open:** window resize `func_0014C408` (w/h register copies).
+
+## Number input, utilities, yes/no, assert, sprintf, archives (2026-12-03, session 7, continued)
+
+Units: unk_206028 (number input, 0x14f380), unk_2060e8 (utilities, 0x14faa0), unk_2061a0 (yes/no
+prompt, 0x14fd68), unk_206268 (assert handler, 0x1501b0), unk_206338 (message buffer, 0x1502d8),
+unk_2063f0 (sprintf, 0x150388), unk_2064a8 (archive slots, 0x1509a0). Progress 1236/3773.
+
+- **Header-only units again:** the three header-only blocks after unk_206268 match the function
+  groups split by bss (D_00314680 buffer, no bss for sprintf, D_00314E88 archives).
+- **Empty functions:** splat writes a zero-body function as C (`void func_X(void) {\n}`) and
+  can fold it into the previous asm function; when composing, drop the generated copy.
+- **newlib ctype:** the ctype table is newlib's `_ctype_` at 0x215280 and the macros index
+  `(_ctype_ + 1)[c]` (`D_00215280` in config/undefined_syms.txt). With `D_00215281[c]` gcc keeps
+  the table address in a base register; with `(D_00215280 + 1)[c]` it forms it at each use, as
+  the original does. This fixed code.c `func_00148668`.
+- **varargs:** `typedef __builtin_va_list hh_va_list;`, `__builtin_stdarg_start(ap, last)` and
+  `__builtin_va_arg(ap, type)` (8-byte slots) work in ee-gcc 2.96 (not in 2.9-991111). The assert
+  handler `func_001501B0` uses `ap` on a path where it was never started; keep that.
+- **Interpolators (unk_2060e8):** `if (t < n) { if (n > 0) return ...; return to; } return to;`
+  gives the original's two returns (a single `&&` shares one `j $31` behind a label, and the
+  assembler cannot fill its delay slot).
+- **abs:** `a = v < 0 ? -v : v;` into a new local gives the branch form (`bgez`); `if (v < 0)
+  v = -v;` gives `movn`. `if (v < 0) flags |= 1;` gives `slti`; `flags |= v < 0;` gives `srl`.
+- **Reported matches:** batch_match.py reported func_00150308 as a match that was not one; the
+  full build caught it. Check a unit's functions one by one with match.py when the build fails.
+- **Permuter:** `pkill -f decomp-permuter/permuter.py` in the same command line kills that
+  shell too; use `pkill -f "[d]ecomp-permuter/permuter.py"`. Adopted: unk_206028 `func_0014F9D8`
+  reuses its `value` parameter for the result (same behaviour).
+- **Still open:** number-input loop `func_0014F758` (registers of the cached fields), ease
+  out/in `func_0014FAF8`/`func_0014FB68` (registers), string pad `func_001503D0` and the sprintf
+  loop `func_001507C8` (default case store kept apart from the plain-character store).
