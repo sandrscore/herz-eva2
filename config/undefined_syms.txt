@@ -33,3 +33,6 @@ strcmp = 0x001BE594; /* libc, called by the builtin strcmp */
 D_001FEE10 = 0x001FEE10; /* "../hahig/hhfile.c", from C, used by asm func_00114C88 */
 D_001FEF70 = 0x001FEF70; /* "buf != NULL", from C, used by asm func_00114C88 */
 D_001FEF90 = 0x001FEF90; /* "メモリが確保できません", from C, used by asm func_00114C88 */
+memset = 0x001BD148; /* func_001BD148; gcc 2.96 calls it by name to clear aggregate initializers ("= { 0 }") */
+D_00203490 = 0x00203490; /* camera-position initializer {0,1,2,1}, from C, used by asm func_0013DDC0 */
+D_00203348 = 0x00203348; /* "chara/penpen.har", from C, used by asm func_0013D958 */
