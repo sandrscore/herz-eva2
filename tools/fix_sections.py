@@ -12,8 +12,9 @@ access in a noreorder region, which keeps our old gas from swapping it into the 
 for the last instruction of a multi-instruction macro (la, absolute-address loads and stores)."""
 import re, sys
 # Multi-instruction macros the original assembler never split across a delay slot: la with a
-# symbol, and loads/stores at a constant address too large for one instruction.
-MACRO = re.compile(r"^\s*(la\s+\$\w+,\s*[A-Za-z_.$]|(lb|lbu|lh|lhu|lw|lwu|ld|sb|sh|sw|sd|l\.s|s\.s)\s+\$\w+,\s*-?\d{5,}\s*$)")
+# symbol, loads/stores at a constant address too large for one instruction, and the unaligned
+# load/store macros (uld/usd etc., from packed fields).
+MACRO = re.compile(r"^\s*(la\s+\$\w+,\s*[A-Za-z_.$]|(lb|lbu|lh|lhu|lw|lwu|ld|sb|sh|sw|sd|l\.s|s\.s)\s+\$\w+,\s*-?\d{5,}\s*$|(uld|usd|ulw|usw|ulh|ulhu|ush)\s)")
 noreorder = False
 SEC = re.compile(r"^\s*(\.text|\.data|\.rdata|\.sdata|\.sbss|\.bss|\.section\s+\S+.*?)\s*$")
 out, believed, in_block = [], ".text", False

@@ -31,9 +31,10 @@ extern void hhModelAlphaDoubleDisable(HHObject *obj, int v);
 extern float func_0011A390(HHObject *obj);                     /* model sort depth */
 extern int func_001C0FC8(char *buf, const char *fmt, hh_va_list ap); /* vsprintf */
 extern int func_001433A8(const char *fmt, ...);                 /* printf */
-extern void func_001341D8(HHObject *self);
-extern void func_00134150();
-extern void func_001341D0();
+extern HHObject *func_001214A8(HHObject *self, int id);        /* object by ID */
+void func_001341D8(HHObject *self);
+HHObject *func_00134698(int prio);
+void hhDrawLinkAdd(HHObject *self, HHObject *obj);
 void func_00134288(HHObject *self, HHDrawLink *dld);
 extern void func_00109148(void);
 extern void func_00109130(void);
@@ -49,6 +50,54 @@ static inline int hh_object_can_draw(HHObject *obj)
     return (flags & (0x30ULL << 32)) == (0x10ULL << 32);
 }
 void func_001348A8(HHObject *self);
+
+/* Class messages: 0x2E links the object with the given ID, 0x10001 creates a draw link. */
+int func_00134150(HHObject *self, int msg, short *param)
+{
+    int ret = 0;
+    HHObject *obj;
+
+    switch (msg) {
+    case 0x10001:
+        ret = (int)func_00134698(0x80);
+        break;
+    case 0x2E:
+        obj = func_001214A8(self, param[0] | (param[1] << 16));
+        if (obj != NULL)
+            hhDrawLinkAdd(self, obj);
+        break;
+    }
+    return ret;
+}
+
+void *func_001341D0(int msg)
+{
+    return NULL;
+}
+
+/* Sort the linked objects by draw priority, highest first. */
+void func_001341D8(HHObject *self)
+{
+    HHDrawLink *dld = self->work;
+    int i, j;
+
+    for (i = 0; i < dld->objcount - 1; i++) {
+        for (j = i + 1; j < dld->objcount; j++) {
+            int pi = dld->obj[i]->drawprio;
+            int pj = dld->obj[j]->drawprio;
+
+            if (pi < pj) {
+                HHObject *o = dld->obj[i];
+                void *f = dld->drawfunc[i];
+
+                dld->obj[i] = dld->obj[j];
+                dld->drawfunc[i] = dld->drawfunc[j];
+                dld->obj[j] = o;
+                dld->drawfunc[j] = f;
+            }
+        }
+    }
+}
 
 void func_00134288(HHObject *self, HHDrawLink *dld)
 {
