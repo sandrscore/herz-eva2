@@ -20,4 +20,5 @@ unk_205238     00205238      00148ee8    ee-gcc2.96 # handle polling list D_002C
 unk_2052f0     002052f0      001490b8    ee-gcc2.96 # rectangle/colour setters 0x1490b8..0x1491a0; header-only rodata; malloc starts at 0x149258
 unk_2053a8     002053a8      00149258    ee-gcc2.96 # HahiG sample: menu, window, sprite and bind tests 0x149258..0x14A1A8 (shares a span with malloc.c)
 malloc         00205988      0014a268    ee-gcc2.96 # malloc.c: its first string is the block dump format of 0x14a7f8 (an inline emitted out of line)
-unk_14b218     -             0014b218    ee-gcc2.96 # sprite slot table D_002CAAD8 (512 entries) 0x14b218..0x14be58; no rodata; malloc.c ends with its named allocators
+ezsprite       00205ba0      0014b218    ee-gcc2.96 # EzSprite: sprite slot table D_002CAAD8 (512 entries); its one string is EzSpriteChildRectGet's (0x14be90)
+unk_14c008     -             0014c008    ee-gcc2.96 # message windows D_002CB2D8/D_002CB2DC 0x14c008..0x14c9b8; no rodata

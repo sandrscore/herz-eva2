@@ -1,4 +1,3 @@
-#define EVA2_NO_HEADER_STRINGS /* this TU has no rodata */
 #include "common.h"
 
 
@@ -8,7 +7,7 @@
 #define NULL 0
 #endif
 
-/* Sprite slots: up to 512 2D sprites addressed by slot number (-1 = none), with an offset
+/* EzSprite: up to 512 2D sprites addressed by slot number (-1 = none), with an offset
  * added to the position and the size of the sprite's texture part. */
 typedef struct SprSlot {
     HHObject *obj;                  /* +0x0 */
@@ -399,3 +398,15 @@ void *func_0014BE58(int no)
         return SPRMAT(tbl[no]->obj)->tex;
     return NULL;
 }
+
+INCLUDE_ASM("asm/nonmatchings/ezsprite", func_0014BE90);
+
+INCLUDE_ASM("asm/nonmatchings/ezsprite", func_0014BF30);
+
+INCLUDE_ASM("asm/nonmatchings/ezsprite", func_0014BF50);
+
+INCLUDE_ASM("asm/nonmatchings/ezsprite", func_0014BF68);
+
+INCLUDE_ASM("asm/nonmatchings/ezsprite", func_0014BF98);
+
+INCLUDE_ASM("asm/nonmatchings/ezsprite", func_0014BFE0);
