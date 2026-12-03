@@ -30,3 +30,6 @@ D_00215824 = 0x00215824; /* stick value */
 sqrtf = 0x001B5390; /* libm, called by the builtin sqrtf NaN fallback */
 strcpy = 0x001BE6D8; /* libc, called by the builtin strcpy with a non-constant source */
 strcmp = 0x001BE594; /* libc, called by the builtin strcmp */
+D_001FEE10 = 0x001FEE10; /* "../hahig/hhfile.c", from C, used by asm func_00114C88 */
+D_001FEF70 = 0x001FEF70; /* "buf != NULL", from C, used by asm func_00114C88 */
+D_001FEF90 = 0x001FEF90; /* "メモリが確保できません", from C, used by asm func_00114C88 */
