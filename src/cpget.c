@@ -26,7 +26,7 @@ typedef struct Mem {
 typedef struct Chara {
     unsigned char stat[0x20];       /* +0x000 */
     unsigned char hist[10];         /* +0x020 last ten events */
-    char pad2A;
+    unsigned char epos;             /* +0x02A next stat slot (emotion ring) */
     unsigned char nhist;            /* +0x02B */
     unsigned char b2C;              /* +0x02C */
     char pad2D[0x1F0 - 0x2D];
@@ -188,9 +188,29 @@ extern void hhFileLoadByName(const char *name, void *dst);
 extern void func_001523B0(Mem *m, int pct, int rate);
 extern signed char D_001DA4C8[], D_001DA508[], D_001DA548[];    /* kind weights */
 extern signed char D_001DA5C8[], D_001DA608[];
-extern int func_001585A8(int cid);                              /* short-term capacity */
-extern int func_00158600(int cid);                              /* middle-term capacity */
-extern int func_00158658(int cid);                              /* long-term capacity */
+
+/* cpconst.c: per-character constants. */
+typedef struct CpConst {
+    short x0;                       /* +0x0 */
+    signed char team;               /* +0x2 */
+    signed char b3;                 /* +0x3 */
+    short kind;                     /* +0x4 */
+    short mem_s;                    /* +0x6 short-term memory capacity */
+    short mem_m;                    /* +0x8 middle-term */
+    short mem_l;                    /* +0xA long-term */
+    short xC;                       /* +0xC */
+    short xE;                       /* +0xE */
+} CpConst;
+
+extern CpConst D_001DBC88[];
+extern int (*D_001DBD98[])(int a, int b);
+extern int func_00165700(void);
+extern int func_00164CA0(int flag);
+extern int func_00166C10(int cid);
+extern int func_00158AB8(int cid, int *id, int n);
+int func_001585A8(int cid);
+int func_00158600(int cid);
+int func_00158658(int cid);
 void func_00153D80(int cid);
 void func_00153F60(RelWork *w);
 void func_00154850(RelWork *w);
@@ -1464,57 +1484,200 @@ int func_00158178(int cid)
     return func_00158108(cid) * sizeof(Mem);
 }
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001581A0);
+void func_001581A0(int cid)
+{
+    do {
+        func_001581C0(cid, 1, 1);
+    } while (0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001581C0);
+/* Push an emotion n times into the status ring. */
+void func_001581C0(int cid, int emo, int n)
+{
+    Chara *c;
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158250);
+    if (emo < 1 || emo > 7) {
+        func_001433A8("[ERROR] 感情番号 %d は無茶な値です。「普通」に差し替えます\n", emo);
+        emo = 1;
+    }
+    c = func_001596F8(cid);
+    for (i = 0; i < n; i++) {
+        c->stat[c->epos] = emo;
+        c->epos = (c->epos + 1) & 31;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001582A8);
+int func_00158250(int cid, int emo)
+{
+    Chara *c = func_001596F8(cid);
+    int cnt = 0;
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001582F0);
+    for (i = 0; i < 32; i++) {
+        if (c->stat[i] == emo)
+            cnt++;
+    }
+    return cnt;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001583A0);
+int func_001582A8(int cid, int emo)
+{
+    return func_00158250(cid, emo) * 100 / 32;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001583F8);
+/* The most frequent emotion. */
+int func_001582F0(int cid)
+{
+    int cnt[8];
+    Chara *c;
+    int i;
+    int best;
+
+    for (i = 0; i < 8; i++)
+        cnt[i] = 0;
+    c = func_001596F8(cid);
+    for (i = 0; i < 32; i++)
+        cnt[c->stat[i]]++;
+    best = 1;
+    for (i = 2; i < 8; i++) {
+        if (cnt[best] < cnt[i])
+            best = i;
+    }
+    return best;
+}
+
+int func_001583A0(int cid)
+{
+#line 48 "cpconst.c"
+    ASSERT(cid >= PID_BEGIN && cid < PID_MAX);
+    return D_001DBC88[cid].team;
+}
+
+int func_001583F8(int cid)
+{
+#line 61 "cpconst.c"
+    ASSERT(cid >= PID_BEGIN && cid < PID_MAX);
+    return D_001DBC88[cid].x0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00158450);
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001584F8);
+int func_001584F8(void)
+{
+    return 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158500);
+int func_00158500(void)
+{
+    return 1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158508);
+int func_00158508(void)
+{
+    return 2;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158510);
+int func_00158510(void)
+{
+    return 3;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158518);
+int func_00158518(void)
+{
+    return 4;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158520);
+int func_00158520(void)
+{
+    return func_00164CA0(0xA09) ? 1 : 4;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158550);
+int func_00158550(int cid)
+{
+    return func_001585A8(cid) + func_00158600(cid) + func_00158658(cid);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001585A8);
+int func_001585A8(int cid)
+{
+#line 187 "cpconst.c"
+    ASSERT(cid >= PID_BEGIN && cid < PID_MAX);
+    return D_001DBC88[cid].mem_s;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158600);
+int func_00158600(int cid)
+{
+#line 199 "cpconst.c"
+    ASSERT(cid >= PID_BEGIN && cid < PID_MAX);
+    return D_001DBC88[cid].mem_m;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158658);
+int func_00158658(int cid)
+{
+#line 211 "cpconst.c"
+    ASSERT(cid >= PID_BEGIN && cid < PID_MAX);
+    return D_001DBC88[cid].mem_l;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001586B0);
+int func_001586B0(int cid)
+{
+    return D_001DBC88[cid].b3;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001586C8);
+int func_001586C8(int cid)
+{
+    return D_001DBC88[cid].xC;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001586E0);
+int func_001586E0(int cid)
+{
+    int v = D_001DBC88[cid].xE;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158740);
+    if (cid == 1) {
+        if (func_00165700() == 0)
+            v = 3;
+    }
+    return func_0015C830() < 4 ? v : 34;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158770);
+int func_00158740(int a, int b, int k)
+{
+    return D_001DBD98[k](a, b);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001587D8);
+/* List the characters present; returns the count. */
+int func_00158770(int unused, int *id)
+{
+    int cid;
+    int n = 0;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158818);
+    for (cid = 1; cid < PID_MAX; cid++) {
+        if (func_00166C10(cid)) {
+            *id++ = cid;
+            n++;
+        }
+    }
+    return n;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00158858);
+int func_001587D8(int cid, int *id)
+{
+    return func_00158AB8(cid, id, func_00158770(cid, id));
+}
+
+int func_00158818(int cid, int *id)
+{
+    int n = func_00158770(cid, id);
+
+    return func_00158AB8(func_00159D20(), id, n);
+}
+
+int func_00158858(int cid, int *id)
+{
+    int n = func_00158AB8(cid, id, func_00158770(cid, id));
+
+    return func_00158AB8(func_00159D20(), id, n);
+}
 
 INCLUDE_ASM("asm/nonmatchings/cpget", func_001588B0);
 
@@ -1587,8 +1750,9 @@ INCLUDE_ASM("asm/nonmatchings/cpget", func_001591C0);
 
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00159230);
 
-INCLUDE_RODATA("asm/nonmatchings/cpget", D_00206A00);
 
+/* The C string "cpconst.c" ends at 0x206A0A; the jump table is 8-aligned. */
+__asm__("# EVA2-ASM-BEGIN\n.section .rodata\n.balign 8\n# EVA2-ASM-END\n");
 INCLUDE_RODATA("asm/nonmatchings/cpget", D_00206A10);
 
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00159268);

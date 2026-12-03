@@ -44,3 +44,4 @@ D_00215280 = 0x00215280; /* newlib _ctype_: ctype macros index (_ctype_ + 1)[c] 
 D_002068F8 = 0x002068F8; /* "cpparams.c", from C, used by asm cpparams functions */
 D_00206908 = 0x00206908; /* "cid >= PID_BEGIN && cid < PID_MAX", from C, shared by asm cpconst and gmchara */
 D_00206938 = 0x00206938; /* "cprel.c", from C, used by asm cprel functions */
+D_00206A00 = 0x00206A00; /* "cpconst.c", first user func_001583A0 in C */
