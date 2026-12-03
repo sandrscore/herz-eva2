@@ -76,3 +76,4 @@ unk_2064a8 text
 unk_206560 text
 gmmemory text
 unk_206778 text
+gmsave text
