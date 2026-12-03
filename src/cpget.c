@@ -33,7 +33,12 @@ typedef struct Chara {
     unsigned char epos;             /* +0x02A next stat slot (emotion ring) */
     unsigned char nhist;            /* +0x02B */
     unsigned char b2C;              /* +0x02C */
-    char pad2D[0x124 - 0x2D];
+    char pad2D[0x60 - 0x2D];
+    struct { int v[3]; } x60;       /* +0x060 kept by func_00159BA0 */
+    int x6C;                        /* +0x06C kept */
+    char pad70[0x84 - 0x70];
+    struct { int v[5]; } x84;       /* +0x084 kept by func_00159BA0 */
+    char pad98[0x124 - 0x98];
     RelVal rel[17];                 /* +0x124 toward each character */
     unsigned char param0;           /* +0x1F0 */
     unsigned char param1;           /* +0x1F1 */
@@ -272,6 +277,21 @@ typedef struct GmArea {
 } GmArea;
 
 extern GmArea D_00333E78;
+/* The saved record of character 3; the union makes it 8-aligned (its copy needs no
+ * alignment test). */
+typedef union CharaSave {
+    Chara c;
+    long long align;
+} CharaSave;
+
+extern CharaSave D_00336278;
+extern int D_003846C8;                          /* player */
+extern int func_00167848(int cid);
+extern void func_00167868(int cid, int v);
+extern int func_00114A30(const char *name);     /* file size */
+extern void *func_0014A420(int size);           /* debug alloc */
+extern void func_0014A530(void *p);             /* debug free */
+extern void func_00159DA8(void *data);
 extern int func_00180300(int cid, int k);
 extern void func_00180388(int cid, int k, int v);
 extern void func_001803D8(int cid, int k, int v);
@@ -2294,12 +2314,55 @@ void func_00159AB8(int cid, int v)
     func_001803D8(cid, 5, v);
 }
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159AD8);
+void func_00159AD8(void)
+{
+    Chara *c = func_001596F8(3);
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159BA0);
+    D_00336278.c = *c;
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159D20);
+/* Restore character 3's saved record, keeping two blocks of the current one. */
+void func_00159BA0(void)
+{
+    CharaSave tmp;
+    Chara *c;
+    int k;
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159D30);
+    k = func_00167848(3);
+    c = func_001596F8(3);
+    tmp = D_00336278;
+    tmp.c.x60 = c->x60;
+    tmp.c.x6C = c->x6C;
+    tmp.c.x84 = c->x84;
+    *c = tmp.c;
+    func_00158018();
+    func_00167868(3, k);
+}
 
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00159D40);
+int func_00159D20(void)
+{
+    return D_003846C8;
+}
+
+void func_00159D30(int cid)
+{
+    D_003846C8 = cid;
+}
+
+void func_00159D40(const char *name)
+{
+    int size;
+    void *p;
+
+    size = func_00114A30(name);
+    if (size > 0) {
+        p = func_0014A420(size);
+        if (p != NULL) {
+            hhFileLoadByName(name, p);
+            func_00159DA8(p);
+            do {
+                func_0014A530(p);
+            } while (0);
+        }
+    }
+}
