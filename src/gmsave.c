@@ -34,8 +34,23 @@ typedef struct SaveChunk {
 
 /* A date, as the save stores it. */
 typedef struct GmDate {
-    int year, month, day, hour, min, sec;
+    int year;                       /* +0x00 */
+    int month;                      /* +0x04 1..12 */
+    int day;                        /* +0x08 1.. */
+    int hour;                       /* +0x0C */
+    int min;                        /* +0x10 */
+    int wday;                       /* +0x14 */
 } GmDate;
+
+/* Timers run off the game clock (minutes). */
+typedef struct GmTimer {
+    unsigned short kind;            /* +0x00 0 free, 1 periodic, 2 once */
+    short pad;
+    unsigned int mask;              /* +0x04 runs while (mask & D_003176DC) */
+    void (*fn)(void);               /* +0x08 */
+    unsigned int start;             /* +0x0C */
+    unsigned int period;            /* +0x10 for kind 2: the time to run at */
+} GmTimer;
 
 typedef struct GmFlag8 {
     unsigned char b[4];
@@ -51,10 +66,6 @@ typedef struct Blk12 {
     int w[3];
 } Blk12;
 
-typedef struct GmSlot {
-    short s;
-    char pad[18];
-} GmSlot;
 
 extern void (*D_001DBE00[43])(SaveChunk *chank);
 extern char D_00333A78[0x66EA0];
@@ -65,12 +76,14 @@ typedef struct GmSave {
 
 extern GmSave D_00333A30;
 extern short D_001DBEB0[];                                      /* days before each month */
+extern signed char D_001DBED0[];                                /* month lengths from March */
+extern short D_001DBEDE[];                                      /* days before each month */
 extern int D_003846C4;                                          /* minutes per tick */
 extern int D_003846C8;                                          /* stat player */
 extern int D_003176D8;                                          /* clock stopped */
 extern int D_003176DC;
 extern int D_003176E0;                                          /* frames this minute */
-extern GmSlot D_003176E8[64];
+extern GmTimer D_003176E8[64];
 
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
 extern void func_001433A8(const char *fmt, ...);                /* debug print */
@@ -134,14 +147,10 @@ void func_0015AB40(int n);
 unsigned int func_0015ABD0(void);
 void func_0015ABB8(void);
 void func_0015AC18(int *hm, unsigned int t);
-
-static __inline__ int gm_date_minutes(GmDate *d)
-{
-    int y = d->year - 1600;
-
-    return (d->day + D_001DBEB0[d->month] + y * 365 + y / 4 - y / 100 + y / 400) * 1440
-         + d->hour * 60 + d->min;
-}
+void func_0015ACB0(GmDate *d, unsigned int t);
+void func_0015AE90(GmDate *d);
+void func_0015B0B0(GmTimer *t, int n);
+GmTimer *func_0015B270(void);
 
 int func_00159D20(void)
 {
@@ -273,18 +282,26 @@ void func_0015A0C8(SaveChunk *ch)
         func_00167170(ch->header.cid, k, ch->d.b[k - 1]);
 }
 
-#ifdef NON_MATCHING /* registers and the order of the day-count sum differ */
+#ifdef NON_MATCHING /* only the zero store to d.wday is scheduled later */
 void func_0015A128(SaveChunk *ch)
 {
     GmDate d;
+    int y, n;
 
+    d.wday = 0;
     d.year = ch->d.s[0];
     d.month = ch->d.s[1];
     d.day = ch->d.s[2];
     d.hour = ch->d.s[3];
     d.min = ch->d.s[4];
-    d.sec = 0;
-    func_0015AAB8(gm_date_minutes(&d));
+    y = d.year - 1600;
+    n = d.day;
+    n += D_001DBEB0[d.month];
+    n += y * 365;
+    n += y / 4;
+    n -= y / 100;
+    n += y / 400;
+    func_0015AAB8(n * 1440 + d.hour * 60 + d.min);
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015A128);
@@ -582,7 +599,7 @@ void func_0015AA50(void)
     D_003176DC = -1;
     D_003176E0 = 0;
     for (i = 0; i < 64; i++)
-        D_003176E8[i].s = 0;
+        D_003176E8[i].kind = 0;
 }
 
 void func_0015AAB0(void)
@@ -658,42 +675,235 @@ void func_0015AC18(int *hm, unsigned int t)
     hm[0] = t / 60 % 24;
 }
 
-INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015AC50);
+/* Compare two times of day (year first); 0 when equal. */
+int func_0015AC50(GmDate *a, GmDate *b)
+{
+    if (a->year != b->year)
+        return a->year - b->year;
+    if (a->month != b->month)
+        return a->month - b->month;
+    if (a->day != b->day)
+        return a->day - b->day;
+    if (a->hour != b->hour)
+        return a->hour - b->hour;
+    if (a->min != b->min)
+        return a->min - b->min;
+    return 0;
+}
 
+#ifdef NON_MATCHING /* registers in the weekday part: the year copy lands in t5 rather than t2 */
+/* Minutes since 1600-03-01 to a date (Gregorian, years starting in March). */
+void func_0015ACB0(GmDate *d, unsigned int t)
+{
+    int days;
+    int q400, q100, q4, q1;
+    int y, m;
+
+    d->min = t % 60;
+    d->hour = t / 60 % 24;
+    days = t / 1440;
+    d->month = 0;
+    q400 = days / 146097;
+    days -= q400 * 146097;
+    q100 = days / 36524;
+    days -= q100 * 36524;
+    q4 = days / 1461;
+    days -= q4 * 1461;
+    q1 = days / 365;
+    days -= q1 * 365;
+    d->year = q400 * 400 + q100 * 100 + q4 * 4 + q1;
+    d->day = days;
+    while (d->day >= D_001DBED0[d->month]) {
+        d->day -= D_001DBED0[d->month];
+        d->month++;
+    }
+    d->month++;
+    d->day++;
+    y = d->year;
+    m = d->month;
+    if (m < 3) {
+        m += 12;
+        y--;
+    }
+    d->year += 1600;
+    d->wday = (y + y / 4 - y / 100 + y / 400 + (13 * m + 8) / 5 + d->day) % 7;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015ACB0);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015AE90);
+void func_0015AE90(GmDate *d)
+{
+    GM_NO_SIBCALL(d);
+    func_0015ACB0(d, func_0015ABD0());
+}
 
-INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015AEC0);
+/* Set the clock to a date. */
+void func_0015AEC0(GmDate *d)
+{
+    int y = d->year - 1600;
+    int n;
 
-INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015AF80);
+    GM_NO_SIBCALL(d);
+    n = d->day - 1;
+    n += D_001DBEDE[d->month];
+    n += y * 365;
+    n += y / 4;
+    n -= y / 100;
+    n += y / 400;
+    func_0015CAE8(n * 1440 + d->hour * 60 + d->min);
+}
 
-INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015AFB0);
+unsigned int func_0015AF80(void)
+{
+    return func_0015ABD0() % 1440;
+}
 
-INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015AFC0);
+int func_0015AFB0(void)
+{
+    return D_003176E0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015AFE0);
+int func_0015AFC0(void)
+{
+    int hm[2];
 
-INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015B000);
+    func_0015ABE8(hm);
+    return hm[1];
+}
 
-INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015B020);
+int func_0015AFE0(void)
+{
+    int hm[2];
 
-INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015B040);
+    func_0015ABE8(hm);
+    return hm[0];
+}
 
-INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015B060);
+int func_0015B000(void)
+{
+    GmDate d;
 
-INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015B080);
+    func_0015AE90(&d);
+    return d.day;
+}
 
-INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015B0B0);
+int func_0015B020(void)
+{
+    GmDate d;
 
-INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015B198);
+    func_0015AE90(&d);
+    return d.wday;
+}
 
+int func_0015B040(void)
+{
+    GmDate d;
+
+    func_0015AE90(&d);
+    return d.month;
+}
+
+int func_0015B060(void)
+{
+    GmDate d;
+
+    func_0015AE90(&d);
+    return d.year;
+}
+
+/* A minute passed: run the timers. */
+void func_0015B080(void)
+{
+    GmDate d;
+
+    func_0015B0B0(D_003176E8, 64);
+    func_0015AE90(&d);
+}
+
+void func_0015B0B0(GmTimer *t, int n)
+{
+    int i;
+
+    for (i = 0; i < n; i++) {
+        if (t[i].kind != 0 && (t[i].mask & D_003176DC)) {
+            if (t[i].kind == 2) {
+                if (func_0015ABD0() < t[i].period)
+                    continue;
+            } else if ((func_0015ABD0() - t[i].start) % t[i].period != 0) {
+                continue;
+            }
+            t[i].fn();
+            if (t[i].kind == 2)
+                t[i].kind = 0;
+        }
+    }
+}
+
+/* Run fn every period minutes from start. 0 on success. */
+int func_0015B198(void (*fn)(void), unsigned int period, unsigned int start, unsigned int mask)
+{
+    GmTimer *t = func_0015B270();
+
+    if (t != NULL) {
+        t->kind = 1;
+        t->mask = mask;
+        t->fn = fn;
+        t->start = start;
+        t->period = period;
+        return 0;
+    }
+    return 1;
+}
+
+#ifdef NON_MATCHING /* the result lives in a0 and t in v1, swapped */
+/* Run fn once at a time. 0 on success. */
+int func_0015B208(void (*fn)(void), unsigned int at, unsigned int mask)
+{
+    GmTimer *t = func_0015B270();
+
+    if (t != NULL) {
+        t->kind = 2;
+        t->mask = mask;
+        t->fn = fn;
+        t->start = 0;
+        t->period = at;
+        return 0;
+    }
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015B208);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015B270);
+GmTimer *func_0015B270(void)
+{
+    GmTimer *t = D_003176E8;
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015B2B0);
+    for (i = 0; i < 64; i++, t++) {
+        if (t->kind == 0)
+            return t;
+    }
+    return NULL;
+}
 
-INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015B2F0);
+void func_0015B2B0(unsigned int mask)
+{
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015B310);
+    for (i = 0; i < 64; i++) {
+        if (D_003176E8[i].mask >= mask)
+            D_003176E8[i].kind = 0;
+    }
+}
+
+void func_0015B2F0(int mask)
+{
+    D_003176DC &= ~mask;
+}
+
+void func_0015B310(int mask)
+{
+    D_003176DC |= mask;
+}
