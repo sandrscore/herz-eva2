@@ -64,3 +64,4 @@ unk_2053a8 text
 malloc text
 ezsprite text
 unk_14c008 text
+unk_205c98 text
