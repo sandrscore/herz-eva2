@@ -37,3 +37,5 @@ memset = 0x001BD148; /* func_001BD148; gcc 2.96 calls it by name to clear aggreg
 D_00203490 = 0x00203490; /* camera-position initializer {0,1,2,1}, from C, used by asm func_0013DDC0 */
 D_00203348 = 0x00203348; /* "chara/penpen.har", from C, used by asm func_0013D958 */
 D_002036B8 = 0x002036B8; /* "game/game0.hmt", from C, used by asm func_0013E3A0 and func_0013E8D0 */
+D_00203F78 = 0x00203F78; /* "memcard.c", from C, used by asm func_001410F0 */
+D_00203F88 = 0x00203F88; /* "ret==0", from C, used by asm func_001410F0 */

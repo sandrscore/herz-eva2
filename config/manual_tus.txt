@@ -12,3 +12,4 @@ hahig/hhtask   00202668      001354b8    ee-gcc2.96 # MotionLink class callbacks
 unk_2039a0     002039a0      0013ed08    ee-gcc2.96 # HahiG sample "2D object parent/child" (menu entry func_0013ed08); its rodata ends before the "gsprim.c" string
 gsprim         00203ac0      0013eeb0    ee-gcc2.96 # GS register packet helpers; "gsprim.c" opens this rodata
 eeusb          00203d70      001402d0    ee-gcc2.96 # EE side of a USB host link ("[EEUSB]" messages); the RPC bind error string opens this rodata
+memcard        00203ec0      00140b10    ee-gcc2.96 # the port/slot/mode accessors 0x140b10..0x140b60 use memcard's state D_002C9850

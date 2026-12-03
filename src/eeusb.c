@@ -21,7 +21,6 @@ typedef struct SemaParam {          /* libkernel SemaParam */
 extern int D_002C9840;                                          /* main thread */
 extern int D_002C9844;                                          /* semaphore */
 extern int D_002C9848;                                          /* interrupt handler id */
-extern int D_002C9850, D_002C9854, D_002C9858;
 extern int func_0019A2A0(SemaParam *p);                         /* CreateSema */
 extern int func_0019A2B0(int sema);                             /* DeleteSema */
 extern int func_0019A2D0(int sema);                             /* iSignalSema */
@@ -284,34 +283,4 @@ int func_00140AB8(int cause)
         func_0019A2D0(D_002C9844);
     __asm__ volatile("sync.l\n\tei");
     return -1;
-}
-
-int func_00140B10(void)
-{
-    return D_002C9850;
-}
-
-void func_00140B20(int v)
-{
-    D_002C9850 = v;
-}
-
-int func_00140B30(void)
-{
-    return D_002C9854;
-}
-
-void func_00140B40(int v)
-{
-    D_002C9854 = v;
-}
-
-int func_00140B50(void)
-{
-    return D_002C9858;
-}
-
-void func_00140B60(int v)
-{
-    D_002C9858 = v;
 }

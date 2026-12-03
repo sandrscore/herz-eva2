@@ -101,7 +101,7 @@ segments:
       - [0x03F228, c, gsenv]
       - [0x040048, c, unk_203c60]
       - [0x0402D0, c, eeusb]
-      - [0x040B70, c, memcard]
+      - [0x040B10, c, memcard]
       - [0x041700, asm, adpcm]
       - [0x042A18, asm, unk_2040b0]
       - [0x0438C8, asm, inrecv]
