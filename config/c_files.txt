@@ -27,3 +27,4 @@ hahig/hhdrawlk text
 hahig/hhprim3d text
 hahig/hhfade text
 hahig/hhtask text
+hahig/hhfile text
