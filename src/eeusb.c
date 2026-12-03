@@ -1,6 +1,42 @@
 #define EVA2_NO_HEADER_STRINGS /* this TU has no header block */
 #include "common.h"
 
+/* Overlay loader: a 1 MB code area at 0x1F00000 (the symbols give the address and the size). */
+extern void func_1F00000(int arg);                              /* overlay entry */
+extern char func_00100000[];                                    /* address 0x100000: the area size */
+extern int D_001D3910;                                          /* debug flags */
+extern void func_001088D0(const char *name, void *dst);         /* load from the host */
+extern void func_00146FA8(const char *name, void *dst);         /* load from disc */
+extern void func_0019A520(int mode);
+extern void *func_001BD148(void *p, int c, int n);              /* memset */
+/* VSync semaphore (an interrupt handler signals it). */
+typedef struct SemaParam {          /* libkernel SemaParam */
+    int currentCount;
+    int maxCount;
+    int initCount;
+    int numWaitThreads;
+    unsigned int attr;
+    unsigned int option;
+} SemaParam;
+extern int D_002C9840;                                          /* main thread */
+extern int D_002C9844;                                          /* semaphore */
+extern int D_002C9848;                                          /* interrupt handler id */
+extern int D_002C9850, D_002C9854, D_002C9858;
+extern int func_0019A2A0(SemaParam *p);                         /* CreateSema */
+extern int func_0019A2B0(int sema);                             /* DeleteSema */
+extern int func_0019A2D0(int sema);                             /* iSignalSema */
+extern int func_0019A2E0(int sema);                             /* WaitSema */
+extern int func_0019A320(int sema, SemaParam *p);               /* iReferSemaStatus */
+extern int func_0019A190(void);                                 /* GetThreadId */
+extern int func_0019A130(int thid, int prio);                   /* ChangeThreadPriority */
+extern void func_00197A10(int a);
+extern int func_00199F80(int cause, int (*handler)(int), int next); /* AddIntcHandler */
+extern int func_00199FA0(int cause, int id);                    /* RemoveIntcHandler */
+extern int func_0019ADE8(int cause);                            /* EnableIntc */
+extern int func_0019AD80(int cause);                            /* DisableIntc */
+extern void func_00106EC0(void);
+int func_00140AB8(int cause);
+
 #ifndef NULL
 #define NULL 0
 #endif
@@ -181,28 +217,101 @@ int func_001407E0(void *buf, int size)
 void func_001408A8(void) {
 }
 
-INCLUDE_ASM("asm/nonmatchings/eeusb", func_001408B0);
+int func_001408B0(const char *name)
+{
+    func_001BD148(func_1F00000, 0, (int)func_00100000);
+    if (D_001D3910 & 0x10) {
+        func_001088D0(name, func_1F00000);
+        return 0;
+    }
+    func_00146FA8(name, func_1F00000);
+    return 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/eeusb", func_00140928);
+int func_00140928(void *src, int size)
+{
+    func_001BD148(func_1F00000, 0, (int)func_00100000);
+    func_001BCF94(func_1F00000, src, size);
+    return 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/eeusb", func_00140990);
+void func_00140990(int arg)
+{
+    func_0019A520(0);
+    func_0019A520(2);
+    do {                        /* the original does not tail-call */
+        func_1F00000(arg);
+    } while (0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/eeusb", func_001409C8);
+void func_001409C8(void)
+{
+    SemaParam sp;
 
-INCLUDE_ASM("asm/nonmatchings/eeusb", func_00140A40);
+    sp.maxCount = 1;
+    sp.initCount = 0;
+    sp.option = 0;
+    D_002C9844 = func_0019A2A0(&sp);
+    D_002C9840 = func_0019A190();
+    func_0019A130(D_002C9840, 1);
+    func_00197A10(0);
+    D_002C9848 = func_00199F80(2, func_00140AB8, 0);
+    func_0019ADE8(2);
+}
 
-INCLUDE_ASM("asm/nonmatchings/eeusb", func_00140A78);
+void func_00140A40(void)
+{
+    func_0019AD80(2);
+    func_00199FA0(2, D_002C9848);
+    func_0019A2B0(D_002C9844);
+}
 
-INCLUDE_ASM("asm/nonmatchings/eeusb", func_00140AB8);
+/* Wait for the next VSync; returns the GS CSR FIELD bit. */
+int func_00140A78(void)
+{
+    func_0019A2E0(D_002C9844);
+    return (int)(*(volatile long *)0x12001000 >> 13) & 1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/eeusb", func_00140B10);
+/* VSync interrupt: signal the semaphore unless a signal is already pending. */
+int func_00140AB8(int cause)
+{
+    SemaParam sp;
 
-INCLUDE_ASM("asm/nonmatchings/eeusb", func_00140B20);
+    func_00106EC0();
+    func_0019A320(D_002C9844, &sp);
+    if (sp.currentCount == 0)
+        func_0019A2D0(D_002C9844);
+    __asm__ volatile("sync.l\n\tei");
+    return -1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/eeusb", func_00140B30);
+int func_00140B10(void)
+{
+    return D_002C9850;
+}
 
-INCLUDE_ASM("asm/nonmatchings/eeusb", func_00140B40);
+void func_00140B20(int v)
+{
+    D_002C9850 = v;
+}
 
-INCLUDE_ASM("asm/nonmatchings/eeusb", func_00140B50);
+int func_00140B30(void)
+{
+    return D_002C9854;
+}
 
-INCLUDE_ASM("asm/nonmatchings/eeusb", func_00140B60);
+void func_00140B40(int v)
+{
+    D_002C9854 = v;
+}
+
+int func_00140B50(void)
+{
+    return D_002C9858;
+}
+
+void func_00140B60(int v)
+{
+    D_002C9858 = v;
+}
