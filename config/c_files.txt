@@ -82,3 +82,4 @@ gmmain text
 gmbattle text
 unk_208a38 text
 memstr text
+memfind text
