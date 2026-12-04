@@ -763,3 +763,32 @@ setup/teardown). Progress 1652/3773 (43.78%), 194928/556196 bytes.
   the full build.
 - **Still open:** gmbattle's event-callback copy `func_0015D880` (the copy's last `sw` lands in
   the jr delay slot; the original assembler kept it out; no other evidence for a rule yet).
+
+## memstr and memfind (session 8, continued)
+
+- **Implicit int and the permuter.** The permuter cannot parse a definition with no return
+  type. An explicit `int` with no `return` compiles to the same code, so write that before
+  running permute_setup.py.
+- **Default, then override** gives movn/movz: `cat = dflt; if (tbl) cat = x; if (c) cat = y;`
+  (memstr word categories). if/else chains gave branches.
+- **Old-as bug in a game unit:** memstr `func_0015E700` needed `__asm__(".align 3");` (a lui
+  assembled as lb at 0x15E772, full build only).
+- **Asserts stringize the whole expression.** `ASSERT((p = alloc())!=NULL)` matches in match.py
+  (string addresses are masked) but emits a different string and shifts every later string in
+  the unit; the original string "memlist!=NULL" means the assignment is a separate statement.
+  Read the strings with tools/strs.sh and set `#line` so `__LINE__` falls on the assert.
+- **Boolean returns:** `return !(a < b);` and `return (a < b) == 0;` gave `xori v0,v0,1`;
+  the original's `sltiu v0,v0,1` came from `if (a < b) return 0; return 1;` (memfind
+  predicates). A two-compare window needed the bounds in named locals in source order
+  (`from = today - 1440; to = today - 1;`).
+- **Switch predicates:** a `switch` whose out-of-range path returns 0 directly (`beq; nop` to a
+  shared `jr ra; li v0,0`) wanted `default: return 0;` written first and no return after the
+  switch.
+- **Wrapper argument order:** the wrappers `func_0015F670`/`func_0015F688` showed which
+  argument each inserts (a NULL out pointer last, a 0 `who` second) by the register moves.
+- **Statement order shows in scheduling:** in the person ranking the `score[i] = rel[i] * r`
+  store came before `order[i] = i` (the `i*4` was computed first); in the copy loop
+  `for (j = 0, i = 1; ...)` versus `for (i = 1, j = 0; ...)` changed the init order.
+- **Still open:** memstr `func_0015E260` (registers hold `&range[1]` and the table base) and
+  `func_0015E7A8` (the word-index address is summed in a different order; a 10-minute permuter
+  run got no closer than score 50).
