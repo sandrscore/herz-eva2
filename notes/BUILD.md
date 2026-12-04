@@ -792,3 +792,31 @@ setup/teardown). Progress 1652/3773 (43.78%), 194928/556196 bytes.
 - **Still open:** memstr `func_0015E260` (registers hold `&range[1]` and the table base) and
   `func_0015E7A8` (the word-index address is summed in a different order; a 10-minute permuter
   run got no closer than score 50).
+
+## Card manager, message window, faces (session 8, continued)
+
+- **Pad reads through a cast.** `D_00215800` declared as an array or a struct did not match the
+  card check; only `((unsigned short *)&D_00215800)[n]` did (the `PAD_TRG`/`PAD_HOLD` macros in
+  unk_209240.c and unk_209790.c).
+- **Rodata padding at unit edges.** unk_209790 and face end their rodata on a 16-byte boundary,
+  and face's first jump table (blink) starts on one too. A unit that comes up 8 bytes short
+  (the next unit's `%lo` fields are off by 8) needs
+  `__asm__("# EVA2-ASM-BEGIN\n.section .rodata\n.balign 16\n# EVA2-ASM-END\n");` at the end of
+  the file, or before the function whose jump table starts late. splat shows such padding as
+  `.asciz ""` entries after the header block.
+- **A sibcall at the end of a guarded body:** `if (p != NULL) { ...; f(); }` tail-calls `f`
+  where an early `return` before the body did not (unk_209790).
+- **Compare chain vs jump table:** gcc used a jump table for a dense `switch` over `$a/$b/$c/$n/$m`
+  name codes; the original compares one by one, so write an if/else chain.
+- **Do/while(0) inside a switch case** stops the tail call of a case's last call (face blink),
+  the same trick as at the end of a function.
+- **Struct layout from the callback argument:** the per-frame task gets one pointer, and its
+  callee reaches both animation tracks from it (`+0x0C`, `+0x28`), so the task id, parts sheet,
+  flags and both tracks form one struct (`FaceParts`). With two separate structs the parts
+  load and free kept an extra base register.
+- **The permuter cannot set up files with Shift-JIS strings** (unk_209240: the generated
+  prototypes are mangled). Its 15-minute run on unk_209790 `func_00162210` got to score 440;
+  not used.
+- **Still open:** unk_209240 `func_00161070`; unk_209790 `func_00161E10`, `func_00162210`;
+  face `func_00163098` (the face address `&my.face[sno]` is summed as `(work + 0x14) + sno*0x54`
+  in different registers; a local `faces = w->face` came closest at 3 instructions).
