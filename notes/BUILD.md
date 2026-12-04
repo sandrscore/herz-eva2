@@ -727,3 +727,39 @@ cprel, cpdesire, cpconst and gmchara), gmsave (now 0x159d20) and fcimfunc (0x15b
     one-shot timer `func_0015B208` (registers).
   - gmdebug: the number-change callback `func_0015C280`.
   - cpget: see the guard notes in src/cpget.c.
+
+## gmmain, gmbattle, game setup (2026-12-03, session 8, continued)
+
+Units: gmmain (0x15c348, the mode loop), gmbattle (0x15ccc0), unk_208a38 (0x15d960, game
+setup/teardown). Progress 1652/3773 (43.78%), 194928/556196 bytes.
+
+- **Large offsets from a base register are assembler macros.** gcc writes a field far into a
+  big struct as `sd $3,330928($5)`; the assembler expands it to `lui $at; addu $at,$at,$5; sd`.
+  The original never put that last store in a delay slot. tools/fix_sections.py now treats any
+  load or store whose offset does not fit in 16 bits as a macro (the clean full build stayed
+  byte-identical).
+- **Loop test copied to the top or not.** gmmain's mode loop jumps to its test at the bottom.
+  `while ((name = tbl[mode = cur]) != NULL)` and the for/while variants all had gcc copy the
+  test to the top; writing the exit code inside the loop
+  (`while (1) { ...; if (name == NULL) { exit code; break; } ... }`) gave the original layout.
+- **Volatile per unit.** The frame counter D_001D3A38 is volatile in malloc.c but not in gmmain
+  (its read sits in a jal delay slot there). Declare it per unit from the evidence.
+- **One struct or separate globals.** Fields reached as `sym+const` from one base in a register
+  (`lui 5; addu; lw 0x0C9C`) belong to one struct (gmmain's view of the game state at
+  D_00333A30). A block addressed by several unrelated symbols (D_00384738, D_0038473C,
+  D_00384B1C) was separate globals: with one struct gcc keeps a common base in a saved register.
+- **A callee's return type changes register allocation.** A call whose int result is unused
+  still ties up v0 in the caller's allocation: the compare before a loop branch moved between v0
+  and v1 (bnel vs bne) depending on whether the debug print (gmbattle `func_0015D400`) or the
+  texture release (unk_208a38 `func_0015DA08`) was declared int or void. Each unit declares
+  them its own way.
+- **Ranges:** `if (uid >= 6 || uid <= 0)` folds into one unsigned range test; the original's
+  two separate compares came from `if (uid >= 6) goto bad; if (uid <= 0) { bad: ... }`
+  (gmbattle `func_0015D338`).
+- **Constant hoisting:** in gmbattle's slot reset the -1 is loaded before the loop counter;
+  that needs a local assigned first (`int none = -1;`), a permuter result.
+- **batch_match.py** reported gmbattle `func_0015D020` as matching when match.py said DIFF
+  (second time, after session 7). Check new units with match.py per function and always run
+  the full build.
+- **Still open:** gmbattle's event-callback copy `func_0015D880` (the copy's last `sw` lands in
+  the jr delay slot; the original assembler kept it out; no other evidence for a rule yet).
