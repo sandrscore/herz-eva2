@@ -40,7 +40,7 @@ typedef struct GmBattleEvent {
     int (*fn2)(void);
 } GmBattleEvent;
 
-extern void func_001433A8(const char *fmt, ...);                /* debug print */
+extern int func_001433A8(const char *fmt, ...);                 /* debug print */
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
 extern const char *func_001697A8(int cid);
 extern int func_00167FA0(void);
@@ -386,7 +386,6 @@ int func_0015D390(int cid)
     return r;
 }
 
-#ifdef NON_MATCHING /* the loop test uses v0 instead of v1, so reorg fills the branch delay slot differently (bnel) */
 void func_0015D400(void)
 {
     UnitData *ud = D_0038473C;
@@ -406,9 +405,6 @@ void func_0015D400(void)
         ud++;
     } while (i < 5);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/gmbattle", func_0015D400);
-#endif
 
 /* Synchro level 1..4 from the percentage. */
 int func_0015D530(void)
