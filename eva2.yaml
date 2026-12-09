@@ -47,7 +47,7 @@ segments:
       # BEGIN TU text (tools/split.py)
       - [0x000000, asm, crt0]
       - [0x0001D8, c, unk_1f6300]
-      - [0x0004D0, asm, unk_1f6410]
+      - [0x0004D0, c, unk_1f6410]
       - [0x0014C8, asm, unk_1f6ac0]
       - [0x001B28, asm, unk_1f6ea0]
       - [0x004178, asm, kanoh]
@@ -205,7 +205,7 @@ segments:
       - [0x0F62F0, data, cod/eh_frame]      # .eh_frame
       # BEGIN TU rodata (tools/split.py)
       - [0x0F6300, .rodata, unk_1f6300]
-      - [0x0F6410, rodata, unk_1f6410]
+      - [0x0F6410, .rodata, unk_1f6410]
       - [0x0F6AC0, rodata, unk_1f6ac0]
       - [0x0F6EA0, rodata, unk_1f6ea0]
       - [0x0F88F0, rodata, kanoh]
