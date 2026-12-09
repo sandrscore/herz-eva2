@@ -124,3 +124,4 @@ unk_211220 text
 gmaround text
 unk_211480 text
 daysdisp text
+unk_211668 text
