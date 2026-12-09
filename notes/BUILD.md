@@ -888,3 +888,22 @@ setup/teardown). Progress 1652/3773 (43.78%), 194928/556196 bytes.
 - **Two-case cross-jumping (unk_20c498 `func_001680F8`, guarded):** the last case's flag test
   becomes `sltu`; the original branches and shares case 13's `return 0`. A permuter run (best
   120) found nothing.
+- **Store order from register choice:** when only the order of a run of stores differs,
+  brute-force permutations with `tools/tryv.py` (window `func_0016B308`: 120 orders, one
+  matched; evseq `func_00170318`: the byte store last among the -1 stores).
+- **Char arrays initialised from a literal** (`char room[] = "Ａ";`) are copied where they are
+  declared: declare them inside the `case` that uses them (evseq `func_0016F318`).
+- **Short `strcpy` of a literal** (`__builtin_strcpy(buf, "a")`) becomes `lhu`/`sh` of the
+  string; each such string sits 8-aligned in rodata.
+- **Debug print stubs:** the original passes a string to an empty function. Written as
+  `void f(const char *, ...) {}` the varargs prologue saves a1-a3 (+0x3C bytes, the full
+  build fails); `void f() {}` (unprototyped) matches.
+- **`x & 1` on an unsigned char field** gives `andi 1; andi 0xff` (evseq step flag); a
+  `static inline unsigned char` getter gives the same in one function but changes register
+  allocation in another, so write the test inline.
+- **`(u8)` parameters:** a callee parameter declared `unsigned char` makes the caller mask;
+  a caller parameter declared `unsigned short` is masked once on entry (evseq `func_0016F780`).
+- **Strings an asm function still needs** after its first user became C: add
+  `D_xxx = 0x...;` lines to config/undefined_syms.txt (evseq "a"/"e"/"n" for func_00170390).
+- **Float constants:** gcc 2.96 rounds some decimal literals differently: `0.6666666f` gave
+  0x3F2AAAA9; `0.66666666f` gives the original 0x3F2AAAAA.
