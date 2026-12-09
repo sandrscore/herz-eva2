@@ -519,23 +519,15 @@ int func_00152228(Person *p, int bit, Mem **list, int max)
     return cnt;
 }
 
-#ifdef NON_MATCHING /* the original keeps the last sdr out of the jr delay slot */
 void func_00152370(MemClock *d)
 {
     *d = D_001DA348;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/gmmemory", func_00152370);
-#endif
 
-#ifdef NON_MATCHING /* the original keeps the last sdr out of the jr delay slot */
 void func_00152390(MemClock *s)
 {
     D_001DA348 = *s;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/gmmemory", func_00152390);
-#endif
 
 void func_001523B0(Mem *m, int pct, int rate)
 {
