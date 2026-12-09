@@ -10,7 +10,7 @@ Relocations against section symbols (.rodata literals, jump tables) or
 unknown names cannot be resolved; those fields are masked and reported as
 "fuzzy" so a match is never claimed silently.
 
-usage: match.py FILE.c FUNC [--cc ee-gcc2.96] [--flags "-O2 -G0"] [-v]
+usage: match.py FILE.c FUNC [--cc CC] [--flags "-O2 -G0"] [-v]
 FUNC must be named like name_00123456 or be listed in config/symbols.txt.
 """
 import argparse, os, re, struct, subprocess, sys, tempfile
@@ -215,11 +215,23 @@ def match(src, func, cc, flags, verbose):
     return status
 
 
+def unit_cc(src):
+    """The compiler config/manual_tus.txt gives a source file, else ee-gcc2.96 (as configure.py)."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    rel = os.path.relpath(os.path.abspath(src), root)
+    for line in open(os.path.join(root, "config", "manual_tus.txt")):
+        p = line.split("#")[0].split()
+        if len(p) >= 4 and rel == f"src/{p[0]}.c":
+            return p[3]
+    return "ee-gcc2.96"
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("src"); ap.add_argument("func")
-    ap.add_argument("--cc", default=os.environ.get("EVA_CC", "ee-gcc2.96"))
+    ap.add_argument("--cc", default=os.environ.get("EVA_CC"))
     ap.add_argument("--flags", default=os.environ.get("EVA_CFLAGS", "-O2 -G0"))
     ap.add_argument("-v", action="store_true")
     a = ap.parse_args()
+    a.cc = a.cc or unit_cc(a.src)
     sys.exit(0 if match(a.src, a.func, a.cc, a.flags, a.v).startswith(("MATCH", "SHAPE")) else 1)

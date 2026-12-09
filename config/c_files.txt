@@ -126,3 +126,5 @@ unk_211480 text
 daysdisp text
 unk_211668 text
 unk_211b08 text
+unk_212260 text
+unk_212380 text

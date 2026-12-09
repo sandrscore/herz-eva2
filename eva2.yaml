@@ -193,7 +193,8 @@ segments:
       - [0x0855A0, c, unk_211b08]
       - [0x085E90, c, chara]
       - [0x086768, c, unk_211d50]
-      - [0x0892A0, asm, unk_212260]
+      - [0x0892A0, c, unk_212260]
+      - [0x089968, c, unk_212380]
       - [0x089998, c, lib/hig]
       - [0x090078, asm, sdk]
       # END TU text
@@ -371,7 +372,8 @@ segments:
       - [0x111BC0, .rodata, chara]
       - [0x111D50, .rodata, unk_211d50]
       - [0x1121A8, rodata, unk_2121a8]
-      - [0x112260, rodata, unk_212260]
+      - [0x112260, .rodata, unk_212260]
+      - [0x112380, .rodata, unk_212380]
       - [0x1123C8, .rodata, lib/hig]
       - [0x1132A0, rodata, sdk]
       # END TU rodata

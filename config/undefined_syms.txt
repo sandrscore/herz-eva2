@@ -54,3 +54,4 @@ dptoli = 0x001BA550; /* r5900 libgcc soft double */
 D_0020DCA8 = 0x0020DCA8; /* evseq "a" (func_0016F318), used by func_00170390 */
 D_0020DCB0 = 0x0020DCB0; /* evseq "e" */
 D_0020DCB8 = 0x0020DCB8; /* evseq "n" */
+printf = 0x001433A8; /* the game printf (func_001433A8), called by common.h's eva2_event_callback_warn inline */
