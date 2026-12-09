@@ -94,10 +94,10 @@ typedef struct SaveWork {
     int free;                       /* +0x8EC free space, KB */
     char unk8F0[8];
     int scenario;                   /* +0x8F8 saving adds a scenario to the title screen */
-    char unk8FC[4];
+    int back;                       /* +0x8FC background sheet */
     int sheet;                      /* +0x900 slot frames */
     int charas;                     /* +0x904 slot pictures */
-    char unk908[4];
+    int tile;                       /* +0x908 background tile sprite */
     char *buf;                      /* +0x90C message and path buffer */
     char unk910[0x14];
     int flags;                      /* +0x924 game flags to save */
@@ -122,6 +122,17 @@ extern struct PadWork D_00215800;
 #define PAD_TRG (((unsigned short *)&D_00215800)[2])
 extern unsigned short D_00215814;                               /* pad: repeat */
 extern const char *D_001DE720[];
+extern const char *D_001DE6E8[2];                               /* background sheet: load, save */
+
+/* A card error message window. */
+typedef struct SaveMsg {
+    int cols, rows;
+    const char *msg;
+} SaveMsg;
+extern SaveMsg D_001DE6F0[4];                                   /* by ports with an unusable card */
+extern int D_0031F0A8;                                          /* a save was loaded */
+extern int D_0031F160;                                          /* a card holds a save */
+extern unsigned short D_0031F0D6;
 extern signed char D_001DEB00[40];                              /* arrow bob */                                /* captions of empty slots by mode */                                       /* "save01" */
 
 
@@ -158,6 +169,13 @@ extern int func_0010FBB0(int se);                               /* play a sound 
 extern int func_00145498(void (*func)(void), void *arg);        /* per-frame callback */
 extern void func_00145530(int i);
 extern void func_0014BF50(int sheet);
+extern void func_00147CC8(int i);
+extern void func_00147D70(int i);
+extern void func_0016AAC0(int sheet, int prio);
+extern void func_0016AAF0(void);
+extern void func_0016AB18(int part);
+extern void func_0014CD10(int win);                             /* fade in */
+extern void func_0014CD38(int win);                             /* wait for the fade */
 extern int func_0014B898(const char *name, int x, int y, int prio);  /* sprite create */
 extern void func_0014B458(int spr);                             /* hide */
 extern void func_0014B5A0(int spr, int x, int y);               /* move */
@@ -219,6 +237,7 @@ void func_0017E210(int from, int to);
 int func_0017E680(void);
 int func_0017EA40(int no);
 int func_0017EF98(int k);
+void func_0017F410(int loaded);
 
 INCLUDE_RODATA("asm/nonmatchings/saveload", D_0020FDB8);
 
@@ -1483,19 +1502,164 @@ int func_0017EF98(int k)
 INCLUDE_ASM("asm/nonmatchings/saveload", func_0017EF98);
 #endif
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017F0C0);
+/* Loads the save/load screen's sheets and starts its background. */
+void func_0017F0C0(void)
+{
+    D_0031E7C0.back = func_0014BF30(D_001DE6E8[D_0031E7C0.saving]);
+    D_0031E7C0.sheet = func_0014BF30(D_002101A0);
+    D_0031E7C0.charas = func_0014BF30("save02");
+    D_0031E7C0.tile = func_0014B898("tile01", 0, 0, 0x64);
+    func_0017E508();
+    func_00147CC8(1);
+    func_0016AAC0(D_0031E7C0.back, 0x30);
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017F158);
+void func_0017F158(void)
+{
+    func_0016AAF0();
+    func_00147D70(1);
+    func_0017E590();
+    func_0014B988(D_0031E7C0.tile);
+    func_0014BF50(D_0031E7C0.charas);
+    func_0014BF50(D_0031E7C0.sheet);
+    func_0014BF50(D_0031E7C0.back);
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017F1B0);
+/* The load screen; returns 1 when a save was loaded. */
+int func_0017F1B0(void)
+{
+    int port = 0;
+    int done = 0;
+    int k, r;
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017F2D0);
+    func_0017D2A8();
+    func_0017F0C0();
+    while (!done) {
+        func_0016AB18(2);
+        port = func_0017DBB0(port);
+        if (port < 0)
+            break;
+        func_0016AB18(port + 3);
+        func_0017CE30();
+        func_0017E3D0();
+        func_0017CFC0();
+        k = func_0017E680();
+        func_0017CFE8();
+        if (k >= 0) {
+            func_0017C9F0();
+            r = func_0017E950(k);
+            func_0017CAF8(r);
+            if (r == 0) {
+                done = 1;
+                func_0017CA08();
+                func_0017F410(1);
+            }
+        }
+        if (k == -2)
+            func_0017CAF8(5);
+        func_0017E410();
+    }
+    func_0017F158();
+    func_0017D328();
+    return done;
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017F400);
+/* The save screen; returns 1 when the game was saved. */
+int func_0017F2D0(void)
+{
+    int port = D_0031F140.port;
+    int done = 0;
+    int k, r;
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017F410);
+    func_0017D260();
+    func_0017F0C0();
+    func_0017C9B8();
+    while (!done) {
+        func_0016AB18(2);
+        port = func_0017DBB0(port);
+        func_0016AB18(port + 3);
+        if (port < 0) {
+            if (func_0017C928())
+                continue;
+            break;
+        }
+        func_0017E3D0();
+        func_0017CFC0();
+        k = func_0017E680();
+        func_0017CFE8();
+        if (k >= 0) {
+            r = func_0017EF98(k);
+            if (r == 0) {
+                done = 1;
+                func_0017E450();
+                D_0031F160 = 1;
+            }
+            func_0017CAF8(r);
+        }
+        if (k == -2)
+            func_0017CAF8(5);
+        func_0017E410();
+    }
+    func_0017F158();
+    func_0017D2E8();
+    return done;
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017F420);
+int func_0017F400(void)
+{
+    return D_0031F0A8;
+}
+
+void func_0017F410(int loaded)
+{
+    D_0031F0A8 = loaded;
+}
+
+/* Start-up card check: asks again while no port has a usable card. */
+void func_0017F420(void)
+{
+    char str[16];
+    int shown = 0;
+    int ok;
+    int bad, i, r, win, again;
+
+    func_0017D260();
+retry:
+    ok = 0;
+    bad = 0;
+    for (i = 0; i < 2; i++) {
+        r = func_0017D9C0(i);
+        if (r == 0) {
+            ok |= 1 << i;
+            D_0031F160 = 1;
+        }
+        if (r == 2)
+            ok |= 1 << i;
+        if (r == 3)
+            bad |= 1 << i;
+    }
+    if (ok)
+        goto done;
+    if (!shown) {
+        shown = 1;
+        func_00147CC8(1);
+    }
+    func_001507C8(str, "%D", func_0017CA28());
+    win = func_0014C5D0(0x4000, 0x4000, D_001DE6F0[bad].cols, D_001DE6F0[bad].rows + 1, -1);
+    func_0014CD10(win);
+    func_0014CD38(win);
+    func_0014C6B0(win, D_001DE6F0[bad].msg, str);
+    again = func_0014C9F8(win, 1, 1);
+    func_0014C610(win);
+    if (again)
+        goto retry;
+done:
+    if (shown)
+        func_00147D70(1);
+    if (D_0031F0D6)
+        func_0017CA08();
+    func_0017D2E8();
+}
 
 INCLUDE_ASM("asm/nonmatchings/saveload", func_0017F5C0);
 
