@@ -134,18 +134,18 @@ extern int D_0031F0A8;                                          /* a save was lo
 extern int D_0031F160;                                          /* a card holds a save */
 extern unsigned short D_0031F0D6;
 
-/* A save picture: size and pixels. */
-typedef struct SaveImage {
+/* A battle map: size and one byte per cell (see gmbtlmap.c). */
+typedef struct BtlMap {
     short w, h;
-    void *data;
-} SaveImage;
-extern SaveImage D_001E6000[2];                                 /* the defaults */
-extern SaveImage D_001E6010[2];                                 /* the game's */
+    void *cell;
+} BtlMap;
+extern BtlMap D_001E6000[2];                                    /* the maps as built */
+extern BtlMap D_001E6010[2];                                    /* the maps in play */
 
 typedef struct GmWorld {
     char unk0[0x7944];
-    int unk7944;
-    int unk7948;
+    int broken;                     /* +0x7944 buildings destroyed */
+    int repair;                     /* +0x7948 buildings repaired */
 } GmWorld;
 extern GmWorld D_00384738;
 extern signed char D_001DEB00[40];                              /* arrow bob */                                /* captions of empty slots by mode */                                       /* "save01" */
@@ -1751,28 +1751,28 @@ int func_0017F748(void)
 }
 
 #ifdef NON_MATCHING /* the original reads both data pointers before storing the size (direct array indexing gives that order, but then gcc strength-reduces the loop) */
-/* Restores the default save pictures. */
+/* Rebuilds the city: restores the battle maps and clears the damage counts. */
 void func_0017F758(void)
 {
     int i;
 
     for (i = 0; i < 2; i++) {
-        SaveImage *s = &D_001E6000[i];
-        SaveImage *d = &D_001E6010[i];
+        BtlMap *s = &D_001E6000[i];
+        BtlMap *d = &D_001E6010[i];
 
         d->w = s->w;
         d->h = s->h;
-        func_0010CF78(d->data, s->data, s->w * s->h);
+        func_0010CF78(d->cell, s->cell, s->w * s->h);
     }
-    D_00384738.unk7944 = 0;
-    D_00384738.unk7948 = 0;
+    D_00384738.broken = 0;
+    D_00384738.repair = 0;
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/saveload", func_0017F758);
 #endif
 
-/* Picture n: bit 1 picks the defaults. */
-SaveImage *func_0017F800(int n)
+/* Battle map n; bit 1 picks the maps as built. */
+BtlMap *func_0017F800(int n)
 {
     if (n & 2)
         return &D_001E6000[n & 1];
