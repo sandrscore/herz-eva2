@@ -132,7 +132,7 @@ void func_00186168(Viewer *c)
     if (c->motionCount > 0) {
         func_001433A8("%08x\n", c->motion[c->motionNo]);
         c->i30 = 0;
-        c->ended = 0;
+        c->count = 0;
         func_00127710(c->model);
         func_00127490(c->model, c->motion[c->motionNo] & 0xFFFFFF);
         func_001151E0(c->motion[c->motionNo], c->motionName, 0x100);
@@ -197,9 +197,9 @@ int func_001863D0(Viewer *c)
     int frame = func_001272F0(c->model);
 
     if (frame < last)
-        c->ended = 0;
+        c->count = 0;
     c->frame = frame;
-    return c->ended;
+    return c->count;
 }
 
 int func_00186418(Viewer *c)

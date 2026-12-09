@@ -7,6 +7,8 @@
 typedef struct HHLight HHLight;
 typedef struct ViewVec { float v[4]; } ViewVec;                 /* word-aligned copy */
 
+typedef struct ViewSeq { int rate, i4, i8; } ViewSeq;
+
 typedef struct Viewer {
     HHObject *camera;               /* +0x000 */
     HHObject *root;                 /* +0x004 */
@@ -17,11 +19,15 @@ typedef struct Viewer {
     int *motion;                    /* +0x018 the archive's motion IDs */
     int motionCount;                /* +0x01C */
     int motionNo;                   /* +0x020 */
-    int ended;                      /* +0x024 */
+    int count;                      /* +0x024 frames since the motion looped */
     int frame;                      /* +0x028 last motion frame seen */
     int i2C;                        /* +0x02C */
-    int i30;                        /* +0x030 */
-    char pad34[0xA4 - 0x34];
+    int i30;                        /* +0x030 interpolated sequence playing */
+    int i34;                        /* +0x034 its length */
+    int i38;                        /* +0x038 its current step */
+    int i3C;                        /* +0x03C */
+    ViewSeq seq[8];                 /* +0x040 */
+    int iA0;
     int paused;                     /* +0x0A4 */
     int iA8;                        /* +0x0A8 */
     int iAC;                        /* +0x0AC */

@@ -102,6 +102,33 @@ extern void hhPrimAddFLines(HHObject *prim, short *pts, unsigned int col, int n)
 extern void func_00122A40(HHObject *self, int layer);
 HHObject *func_001882D0(void);
 void func_00188490(HHObject *obj);
+extern HHObject *D_00323DAC;                                    /* guide grid */
+extern void *func_001BD148(void *p, int c, int n);              /* memset */
+extern void hhPrimAddFLine(HHObject *prim, int x0, int y0, int x1, int y1, unsigned int col);
+extern HHObject *func_00132968(void *font, int cols, int rows, int prio); /* text create */
+extern void *func_00113968(void);                               /* debug font */
+extern void func_00132BC8(HHObject *self, int v);
+extern void func_00112DA0(HHObject *camera, HHObject *target);  /* camera target */
+extern void hhTextCls(HHObject *self);
+extern void hhTextPrintf(HHObject *self, const char *fmt, ...);
+extern Viewer *D_00323DB0;                                      /* the running viewer */
+extern int func_00127308(HHObject *self);                       /* interpolation step */
+extern void func_00106D80(int a, int b, int c, int d);
+extern int func_001BE594(const char *a, const char *b);         /* strcmp */
+extern void func_0014C868(int win);                             /* window show */
+extern void func_0014C8C0(int win);                             /* window hide */
+extern void func_001855A0(Viewer *v);                           /* viewer create */
+extern void func_00185728(Viewer *v);                           /* viewer delete */
+extern void func_00185E90(Viewer *c, const char *name);         /* character load */
+extern void func_001860C8(Viewer *c);                           /* character unload */
+extern int func_001863D0(Viewer *c);
+extern int func_00186418(Viewer *c);
+void func_00186CE8(Viewer *c);
+void func_00186E80(Viewer *c);
+void func_00186F40(Viewer *c);
+func_00187050(Viewer *c);
+void func_001870C0(Viewer *c);
+int func_001870C8(Viewer *c);
 
 static inline void view_scale_set(HHObject *obj, float x, float y, float z)
 {
@@ -240,7 +267,7 @@ func_00187050(Viewer *c)
     }
 }
 
-void func_001870C0(void) {
+void func_001870C0(Viewer *c) {
 }
 
 /* Opens the main menu; returns 1 when "end" (item 3) was picked. */
@@ -676,21 +703,275 @@ void func_00188490(HHObject *obj)
     hhObjectDestroy(obj);
 }
 
-INCLUDE_ASM("asm/nonmatchings/unk_211d50", func_001884A8);
+/* The info window: slot, frame and motion. */
+void func_001884A8(int win, Viewer *c, int slot)
+{
+    int n;
 
-INCLUDE_RODATA("asm/nonmatchings/unk_211d50", D_00212130);
+    GM_NO_SIBCALL(n);
 
-INCLUDE_ASM("asm/nonmatchings/unk_211d50", func_00188600);
+    func_0014C760(win);
+    func_0014C6B0(win, "スロット：%2d\n", slot);
+    if (c->loaded) {
+        if (c->i30 && c->i34 > 0) {
+            n = func_00127308(c->model);
+            if (n) {
+                ViewSeq *seq = &c->seq[c->i38];
+                int t = n * seq->rate / 65536;
 
-INCLUDE_ASM("asm/nonmatchings/unk_211d50", func_00188950);
+                func_0014C6B0(win, "Inter :%5d", t);
+            } else
+                func_0014C6B0(win, "Frame :%5d", func_001272F0(c->model) / 65536);
+            func_0014C6B0(win, "\nMotion:%2dx%2d", c->motionNo, c->i3C);
+        } else {
+            func_0014C6B0(win, "Frame :%5d\nMotion:%2d/%2d", func_001272F0(c->model) / 65536,
+                          c->motionNo, c->motionCount);
+        }
+    }
+}
 
+
+/* A debug print compiled out of the release build; its strings stay in rodata. */
+static inline void view_dprint(const char *fmt) {}
+
+/* The character viewer: shows chara/NAME.har until "end" is picked from the menu. */
+void func_00188600(const char *name)
+{
+    sceVu0FVECTOR pos = { 0.0f, -5.0f, -12.0f, 0.0f };
+    sceVu0FVECTOR dir;
+    Viewer v;
+    int win, frame;
+
+    func_001855A0(&v);
+    func_00106D80(0, 0x800, 0x20, 0x40);
+    D_00323DB0 = &v;
+    v.i130 = 0;
+    v.use[0] = 1;
+    v.use[1] = 0;
+    v.use[2] = 1;
+    v.use[3] = 1;
+    dir[0] = -0.49843f;
+    dir[1] = -0.50562f;
+    dir[2] = -0.70421f;
+    hhLightDirectionSet(v.light[0], dir);
+    dir[0] = -0.21566f;
+    dir[1] = 0.10429f;
+    dir[2] = -0.97088f;
+    hhLightDirectionSet(v.light[1], dir);
+    dir[0] = -0.73172f;
+    dir[1] = 0.62752f;
+    dir[2] = 0.26608f;
+    hhLightDirectionSet(v.light[2], dir);
+    v.color[0].v[2] = v.color[0].v[1] = v.color[0].v[0] = 0.45f;
+    v.color[1].v[2] = v.color[1].v[1] = v.color[1].v[0] = 0.1f;
+    v.color[2].v[0] = 0.0f;
+    v.color[2].v[1] = 0.15f;
+    v.color[2].v[2] = 0.25f;
+    v.color[3].v[0] = func_001BE594(name, "eva00") ? 0.07f : 0.19f;
+    v.color[3].v[1] = func_001BE594(name, "eva00") ? 0.1f : 0.13f;
+    v.color[3].v[2] = func_001BE594(name, "eva00") ? 0.23f : 0.16f;
+    func_00185930(&v);
+    func_00189190(&v, 0x20, 0x20, 0x20);
+    func_00185E90(&v, name);
+    view_pos_set(v.base, (ViewVec *)pos);
+    win = func_0014C5D0(20, 20, 6, 2, -1);
+    for (;;) {
+        func_0014C760(win);
+        frame = func_001863D0(&v);
+        func_0014C6B0(win, "Frame: %5d\nMtn  : %5d\n", frame, func_00186418(&v));
+        func_0012A358(0);
+        func_00186F40(&v);
+        func_00186CE8(&v);
+        func_00186E80(&v);
+        func_00187050(&v);
+        func_001870C0(&v);
+        func_0014C8C0(win);
+        if (func_001870C8(&v))
+            break;
+        func_0014C868(win);
+        v.count++;
+        hhTaskTrans();
+    }
+    view_dprint("\n");
+    func_0014C610(win);
+    func_001860C8(&v);
+    func_00185728(&v);
+}
+
+/* Preset: three white-ish lights from the front and an ambient light. */
+void func_00188950(Viewer *c)
+{
+    float dir[4];
+
+    dir[0] = 0.81460f;
+    dir[1] = -0.33172f;
+    dir[2] = -0.47581f;
+    hhLightDirectionSet(c->light[0], dir);
+    dir[0] = -0.93648f;
+    dir[1] = -0.15667f;
+    dir[2] = -0.31377f;
+    hhLightDirectionSet(c->light[1], dir);
+    dir[0] = 0.70877f;
+    dir[1] = -0.34419f;
+    dir[2] = -0.61578f;
+    hhLightDirectionSet(c->light[2], dir);
+    c->color[0].v[0] = 0.2f;
+    c->color[0].v[1] = 0.2f;
+    c->color[0].v[2] = 0.2f;
+    c->color[1].v[0] = 0.2f;
+    c->color[1].v[1] = 0.2f;
+    c->color[1].v[2] = 0.2f;
+    c->color[2].v[0] = 0.4f;
+    c->color[2].v[1] = 0.4f;
+    c->color[2].v[2] = 0.4f;
+    c->color[3].v[0] = 0.7f;
+    c->color[3].v[1] = 0.7f;
+    c->color[3].v[2] = 0.7f;
+    c->use[0] = 1;
+    c->use[1] = 1;
+    c->use[2] = 1;
+    c->use[3] = 1;
+    func_00185930(c);
+}
+
+/* The rectangle template below is 8-aligned; the C version of func_00188A98 aligns it itself. */
+#ifndef NON_MATCHING
+__asm__("# EVA2-ASM-BEGIN\n.section .rodata\n.align 3\n# EVA2-ASM-END\n");
+#endif
 INCLUDE_RODATA("asm/nonmatchings/unk_211d50", D_00212168);
 
 INCLUDE_RODATA("asm/nonmatchings/unk_211d50", D_00212170);
 
-INCLUDE_ASM("asm/nonmatchings/unk_211d50", func_00188A98);
+#ifdef NON_MATCHING /* loop.c hoists the angle offset 0x8000 (shared by the two angle conversions) where the original keeps it an immediate and hoists the format string's %hi instead */
+/* Free camera: the pad moves and turns it until L1/R1 (0x600); START-like 0x100 resets it. */
+void func_00188A98(Viewer *c)
+{
+    ViewVecA pos;
+    int rot[4];
+    HHObject *cam, *text, *bg;
+    int pad, ang, move;
 
-INCLUDE_ASM("asm/nonmatchings/unk_211d50", func_00188F68);
+    func_001BD148(&pos, 0, sizeof(pos));
+    pos.v[1] = 1.0f;
+    func_001BD148(rot, 0, sizeof(rot));
+    cam = c->camera;
+    {
+    short rect[4] = { 0, 0, 200, 40 };
+
+    pos = *(ViewVecA *)cam->pos;
+    func_001218B0(cam, rot);
+    func_00112DA0(cam, NULL);
+    text = func_00132968(func_00113968(), 25, 2, 10);
+    text->pos[0] = 300.0f;
+    text->pos[1] = 20.0f;
+    text->flags |= 0x440000;
+    func_00132BC8(text, -1);
+    func_001213D8(text, 1);
+    bg = hhPrimCreate(11);
+    bg->pos[0] = 290.0f;
+    bg->pos[1] = 15.0f;
+    bg->flags |= 0x440000;
+    func_0012B7A0(bg);
+    hhPrimAddFRect(bg, rect, 0x50202020);
+    func_0012B4A8(bg);
+    func_001213D8(bg, 1);
+    while (!(func_0012A390(0) & 0x600) && !((pad = func_0012A390(0)) & 0x600)) {
+        if (pad & 1)
+            pos.v[1] += 0.05f;
+        if (pad & 2)
+            pos.v[1] -= 0.05f;
+        move = 0;
+        ang = 0;
+        if (pad & 0x1000) {
+            move = 0x80;
+            ang = 0;
+        }
+        if (pad & 0x4000) {
+            move = 0x80;
+            ang = 0x8000;
+        }
+        if (pad & 0x2000) {
+            move = 0x80;
+            ang = 0xC000;
+        }
+        if (pad & 0x8000) {
+            move = 0x80;
+            ang = 0x4000;
+        }
+        if (move > 0) {
+            pos.v[0] += func_001B51E8(ANG2RAD(rot[1] + ang)) * 0.05f;
+            pos.v[2] += func_001B5010(ANG2RAD(rot[1] + ang)) * 0.05f;
+        }
+        if (pad & 0x20)
+            rot[1] -= 0xB6;
+        if (pad & 0x80)
+            rot[1] += 0xB6;
+        if (pad & 0x10)
+            rot[0] -= 0xB6;
+        if (pad & 0x40)
+            rot[0] += 0xB6;
+        if (pad & 0x100) {
+            static const ViewVecA home = { { 0.0f, 0.0f, 3.0f, 1.0f } };
+
+            pos = home;
+            rot[1] = 0x8000;
+            rot[0] = 0;
+            rot[2] = 0;
+        }
+        view_pos_set(cam, (ViewVec *)&pos);
+        hhObjectEulerSet(cam, rot[0], rot[1], rot[2]);
+        hhTextCls(text);
+        hhTextPrintf(text, "Pos (%5d,%5d,%5d)\nRot (%5d,%5d,%5d)\n",
+                     (int)-func_001B5110(-(pos.v[0] * 100.0f)),
+                     (int)-func_001B5110(-(pos.v[1] * 100.0f)),
+                     (int)-func_001B5110(-(pos.v[2] * 100.0f)),
+                     (unsigned short)rot[0] * 360 / 65536,
+                     (unsigned short)rot[1] * 360 / 65536,
+                     (unsigned short)rot[2] * 360 / 65536);
+        hhTaskTrans();
+    }
+    hhObjectDestroy(text);
+    hhObjectDestroy(bg);
+    }
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/unk_211d50", func_00188A98);
+#endif
+
+/* Toggles a guide grid over the screen. */
+void func_00188F68(Viewer *c)
+{
+    unsigned int col;
+    int i;
+
+    if (D_00323DAC == NULL) {
+        D_00323DAC = hhPrimCreate(1);
+        func_0012B7A0(D_00323DAC);
+        for (i = 0; i < 0x200; i += 20) {
+            col = 0x20FF0000;
+            if (i % 100 == 0)
+                col = 0x40FF0000;
+            hhPrimAddFLine(D_00323DAC, i, 0, i, 0x1C0, col);
+        }
+        for (i = 0; i < 0x1E0; i += 20) {
+            col = 0x20FF0000;
+            if (i % 100 == 0)
+                col = 0x40FF0000;
+            hhPrimAddFLine(D_00323DAC, 0, i, 0x200, i, col);
+        }
+        hhPrimAddFLine(D_00323DAC, 0, 0xE0, 0x200, 0xE0, 0x400000FF);
+        hhPrimAddFLine(D_00323DAC, 0x100, 0, 0x100, 0x1C0, 0x400000FF);
+        hhPrimAddFLine(D_00323DAC, 0x10, 0x10, 0x10, 0x1B0, 0x400000FF);
+        hhPrimAddFLine(D_00323DAC, 0x10, 0x1B0, 0x1F0, 0x1B0, 0x400000FF);
+        hhPrimAddFLine(D_00323DAC, 0x1F0, 0x1B0, 0x1F0, 0x10, 0x400000FF);
+        hhPrimAddFLine(D_00323DAC, 0x1F0, 0x10, 0x10, 0x10, 0x400000FF);
+        func_0012B4A8(D_00323DAC);
+        func_001213D8(D_00323DAC, 1);
+    } else {
+        hhObjectDestroy(D_00323DAC);
+        D_00323DAC = NULL;
+    }
+}
 
 void func_00189160(Viewer *c)
 {
