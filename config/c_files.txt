@@ -144,3 +144,4 @@ dbbuf text
 texture text
 gsmem text
 gsbuf text
+misc text
