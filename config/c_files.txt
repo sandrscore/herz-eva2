@@ -116,3 +116,4 @@ unk_20fa10 text
 saveload text
 gmbtlmap text
 ending text
+cprecord text
