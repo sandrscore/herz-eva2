@@ -134,3 +134,4 @@ unk_1f6ac0 text
 unk_1f6ea0 text
 kanoh text
 debug text
+pad text
