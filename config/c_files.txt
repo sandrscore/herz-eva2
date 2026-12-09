@@ -94,3 +94,4 @@ cpskill text
 cpitem text
 cpstate text
 cpmyster text
+cpmess text
