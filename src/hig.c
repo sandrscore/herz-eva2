@@ -2,20 +2,7 @@
  * double-buffered DMA packet chain each frame's drawing is added to. */
 #include "common.h"
 
-/* A DMA tag with its two trailing words (VIF codes). */
-typedef struct DmaTag {             /* sceDmaTag */
-    unsigned short qwc;
-    unsigned char mark;
-    unsigned char id;               /* 0x20 next, 0x50 call, 0x70 end */
-    struct DmaTag *next;
-    unsigned int p[2];
-} DmaTag;
-
-typedef struct PktBuf {
-    DmaTag *start;
-    DmaTag *cur;
-    int count;                      /* tags left in this chunk */
-} PktBuf;
+#include "game/higdma.h"
 
 extern void *D_00231B88;                                        /* HiG work memory */
 extern int *D_00231B8C;
@@ -63,7 +50,6 @@ extern void func_0019A550(int v);
 extern void func_00199A98(int *ch, DmaTag *tag);               /* sceDmaSend */
 extern void func_001052C8(DmaTag *tag);
 extern int func_0018D938(int a, DmaTag **addr);
-extern DmaTag *func_0010A0F8(int size);
 extern void func_001095A8(const DmaTag *pkt, int qwc);
 extern void func_00197120(void);
 extern void func_00142090(void);
@@ -226,14 +212,6 @@ void func_00109278(void)
     D_00231B90->cur = p;
     D_00231B90->count = 0x80;
     func_00109DA8();
-}
-
-static inline void dma_tag(DmaTag **pp, int qwc, int id, DmaTag *next)
-{
-    (*pp)->id = id;
-    (*pp)->next = next;
-    (*pp)->qwc = qwc;
-    (*pp)++;
 }
 
 void func_001092B8(void)
