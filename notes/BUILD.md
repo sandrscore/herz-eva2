@@ -820,3 +820,38 @@ setup/teardown). Progress 1652/3773 (43.78%), 194928/556196 bytes.
 - **Still open:** unk_209240 `func_00161070`; unk_209790 `func_00161E10`, `func_00162210`;
   face `func_00163098` (the face address `&my.face[sno]` is summed as `(work + 0x14) + sno*0x54`
   in different registers; a local `faces = w->face` came closest at 3 instructions).
+
+## faceplt (session 8, continued)
+
+- **Strict aliasing shows in store order.** gcc 2.96 `-O2` uses type-based aliasing, so a load
+  from one struct may move above a store to another only when the types differ. In the plate
+  open, `self->kao` had to be `int` while `lpparam->kao` stays `enum FaceExp` (its asserts
+  compare unsigned), and both `pos` fields had to be an enum: the original moved exactly those
+  loads above `self->used = 1`. If a store refuses to move, look for a type that aliases it.
+- **Unsigned compares from enums:** `sltiu` where `slti` was expected means an enum or unsigned
+  field (`state` is `unsigned int`; an enum type broke the aliasing order above).
+- **Switch shape from the index type:** an enum `pos` with cases 0..2 gives the compare chain
+  `==1, ==0, ==2` with no range test; `case 0: default:` sharing one body placed `x = 0` in the
+  right delay slot. A switch that the original compiles to a jump table over 0..6 needs every
+  case listed (`case 0: case 1: case 5: case 6: break;`); the table's case blocks also reload
+  fields that a compare chain would keep in registers.
+- **Float conversion register:** `t = self->timer; t /= self->dur;` loads the timer straight into
+  the saved register; `t = (float)a / (float)b` used a scratch register first.
+- **A value computed before a call lands in its delay slot:** the zoom-in squares `t` before the
+  sine call (`s = t * k; t = t * t; s = sinf(s);`).
+- **Stack vectors that alias everything:** the shake loop's vector is a union
+  (`union { float f[4]; int i[4]; }`) passed as `float *` to an inline helper
+  (`hhObjectTransAdd`); only that combination ordered the `flags |= 0x440000` access between the
+  float loads and stores like the original.
+- **Hoisted column base:** `(shake + 1)[k]` gave the original's separate `shake + 1` base
+  register; `shake[k + 1]` and `shake[i][1]` folded the 1 into the load offset.
+- **Empty do/while after a call** also stops a tail call: `f(); do { } while (0);` (a permuter
+  find for the flag counters, where wrapping the call itself put the argument moves in the
+  wrong order).
+- **Guarding a function that owns the file name:** the guarded per-frame task emits
+  "faceplt.c"; in the default build its INCLUDE_RODATA blocks sit around its INCLUDE_ASM and the
+  later asserts use `FP_ASSERT`, which passes the symbol instead of `__FILE__`. The key tables
+  are non-static `const` so the assembly can use them.
+- **Still open:** `func_00163CE0` (the zoom-in's 146.0f and 255.0f constants get $f3/$f2 swapped;
+  statement order, variable reuse, inline helpers and a 25-minute permuter run did not move
+  them) and `func_00164978` (one store pair).
