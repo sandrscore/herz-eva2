@@ -855,3 +855,36 @@ setup/teardown). Progress 1652/3773 (43.78%), 194928/556196 bytes.
 - **Still open:** `func_00163CE0` (the zoom-in's 146.0f and 255.0f constants get $f3/$f2 swapped;
   statement order, variable reuse, inline helpers and a 25-minute permuter run did not move
   them) and `func_00164978` (one store pair).
+
+## Session 9 (2026-12-08): cp* person units, im, soft doubles
+
+- **Units converted:** cpskill, cpitem, cpstate, cpmyster, cpmess, cpflag, cpreport,
+  unk_20c2e8 (salaries), unk_20c3e0 (game counters), unk_20c498 (person predicates), bumpu
+  (weighted random pick), im (inner-monologue events) and unk_20c8b0 (memory strengths).
+  Header-only rodata blocks gave the text starts for unk_20c3e0, unk_20c498 and bumpu
+  (config/manual_tus.txt).
+- **Soft-float doubles:** the EE has single-float hardware only; `double` arithmetic calls the
+  r5900 libgcc helpers by their own names: `fptodp` (float to double), `litodp` (int to
+  double), `dpmul`, `dpsub`, `dpcmp`, `dptoli` (double to int). `pow` is newlib's wrapper at
+  0x1B5348. All are in config/undefined_syms.txt. Negation compiles to `dpsub(0, x)`, and
+  `if (d < 0) d = -d;` gives the original's dpcmp/bgez/dpsub sequence. `li.d` places the
+  constant in .rodata itself (the curve's 1000.0 at D_0020C968).
+- **Moves before a branch (fix_sections.py):** gcc leaves a call or branch in reorder mode when
+  the instruction before it reads the previous call's result or sets an argument. Our gas then
+  moves a `move` into the slot; the original never did (every soft-double helper call is
+  `jal; nop`). fix_sections.py wraps a `move` in a noreorder region only when the next
+  instruction is a reorder-mode branch or jump. Wrapping every `move` broke cpget through the
+  old-as lui bug (the extra regions shift the assembler's internal layout), so keep the rule
+  narrow. This unguarded cpget's `func_00153CC8`, which then needed `.align 3` before
+  `func_00159668`.
+- **Old-as lui bug, more:** one fix tends to move the bug to the next function in a run of
+  small table getters. Check with `cmp -l` after each `.align 3`; put it on the definition,
+  not a prototype.
+- **batch_match.py regex:** it skipped any function that followed an empty body (`{ }`); 64
+  functions were never checked (all were fine). Fixed.
+- **Unused static inline varargs:** a static inline that a file never calls still emits its
+  strings (gcc compiles the body to RTL first). im.c's "%s(" and ")\n" come from the script
+  trace helper every opcode file includes.
+- **Two-case cross-jumping (unk_20c498 `func_001680F8`, guarded):** the last case's flag test
+  becomes `sltu`; the original branches and shares case 13's `return 0`. A permuter run (best
+  120) found nothing.

@@ -57,4 +57,24 @@ for line in open(sys.argv[1], encoding="latin-1"):
         if m:
             believed = m.group(1)
     out.append(line)
-open(sys.argv[2], "w", encoding="latin-1").writelines(out)
+# A register move (gas expands "move" as a macro) right before a branch or jump: the original
+# assembler left the slot empty (soft-double helper calls in unk_20c8b0 and cpget). Only
+# moves directly before a branch are wrapped, so the rest of the file assembles as before.
+BRANCH = re.compile(r"^\s*(j|jal|jalr|b|beq|bne|beql|bnel|blez|bgtz|bltz|bgez|beqz|bnez|bc1t|bc1f)\s")
+MOVE = re.compile(r"^\s*move\s")
+final, nore = [], False
+for i, line in enumerate(out):
+    s = line.strip()
+    if s in (".set\tnoreorder", ".set noreorder"):
+        nore = True
+    elif s in (".set\treorder", ".set reorder"):
+        nore = False
+    elif not nore and MOVE.match(line):
+        j = i + 1
+        while j < len(out) and (not out[j].strip() or out[j].strip().startswith("#")):
+            j += 1
+        if j < len(out) and BRANCH.match(out[j]):
+            final += ["\t.set\tnoreorder\n", line, "\t.set\treorder\n"]
+            continue
+    final.append(line)
+open(sys.argv[2], "w", encoding="latin-1").writelines(final)

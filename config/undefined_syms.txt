@@ -44,3 +44,10 @@ D_00215280 = 0x00215280; /* newlib _ctype_: ctype macros index (_ctype_ + 1)[c] 
 D_002068F8 = 0x002068F8; /* "cpparams.c", from C, used by asm cpparams functions */
 D_00206908 = 0x00206908; /* "cid >= PID_BEGIN && cid < PID_MAX", from C, shared by asm cpconst and gmchara */
 D_00206938 = 0x00206938; /* "cprel.c", from C, used by asm cprel functions */
+pow = 0x001B5348; /* libm wrapper, called by unk_20c8b0 */
+fptodp = 0x001B9D20; /* r5900 libgcc soft double */
+dpsub = 0x001BA018; /* r5900 libgcc soft double */
+dpmul = 0x001BA080; /* r5900 libgcc soft double */
+dpcmp = 0x001BA448; /* r5900 libgcc soft double */
+litodp = 0x001BA498; /* r5900 libgcc soft double */
+dptoli = 0x001BA550; /* r5900 libgcc soft double */

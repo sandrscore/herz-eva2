@@ -578,7 +578,6 @@ unsigned char func_00153C98(int cid, int v)
     return old;
 }
 
-#ifdef NON_MATCHING /* the original leaves the call delay slots after li.d and a nop unfilled */
 void func_00153CC8(void)
 {
     int i;
@@ -586,13 +585,6 @@ void func_00153CC8(void)
     for (i = 0; i < 300; i++)
         D_00316D50[i] = pow((i + 50) * 0.8f, -2.0) * 80000.0 * 0.5;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00153CC8);
-#endif
-
-/* The double 80000.0 is 8-aligned after the C strings. */
-__asm__("# EVA2-ASM-BEGIN\n.section .rodata\n.balign 8\n# EVA2-ASM-END\n");
-INCLUDE_RODATA("asm/nonmatchings/cpget", D_00206930);
 
 /* Derive a character's relations from its memories. */
 void func_00153D80(int cid)
@@ -2410,6 +2402,7 @@ int func_00159650(int kind)
     return D_001DA488[kind];
 }
 
+__asm__(".align 3");             /* old-as bug: keeps a lui below from becoming lb */
 int func_00159668(int kind)
 {
     return D_001DA4C8[kind];
