@@ -98,3 +98,6 @@ cpmess text
 cpflag text
 cpreport text
 unk_20c2e8 text
+bumpu text
+unk_20c3e0 text
+unk_20c498 text

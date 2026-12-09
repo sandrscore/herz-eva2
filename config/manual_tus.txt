@@ -34,3 +34,6 @@ unk_2064a8     002064a8      001509a0    ee-gcc2.96 # header-only: archive slots
 unk_206778     00206778      001523d8    ee-gcc2.96 # header-only: utilities (clamp, interpolation, digits) and game-state accessors
 gmsave         00206ae8      00159d20    ee-gcc2.96 # 0x159d20/0x159d30 get and set the stat player D_003846C8 (next to gmsave's D_003846C4); gmsave's handler 0x15a2d8 only matches with 0x159d30 defined earlier in the file (beq, not beql)
 unk_164ec8     -             00164ec8    ee-gcc2.96 # item table and effects (D_001DCD00); no rodata; the script-trace unit unk_209e88 ends with its out-of-line trace 0x164e48
+unk_20c3e0     0020c3e0      00167ec0    ee-gcc2.96 # game counters D_0038C088 (0x167ec0..0x167f58, with empty init/term); header-only rodata after the salary unit's strings
+unk_20c498     0020c498      00167fa0    ee-gcc2.96 # person predicates 0x167fa0..0x168300 over cpstate/cpflag; header-only rodata
+bumpu          0020c550      00168350    ee-gcc2.96 # 0x168350 (remove) and 0x1683c8 (clear) use bumpu's table, which its assert calls "my"
