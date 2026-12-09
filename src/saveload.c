@@ -16,10 +16,21 @@ typedef struct SaveInfo {
     int time;                       /* +0x1C minutes of the day */
 } SaveInfo;
 
+/* A memory card date (sceMcStDateTime). */
+typedef struct McDate {
+    unsigned char resv;
+    unsigned char sec;              /* +1 */
+    unsigned char min;              /* +2 */
+    unsigned char hour;             /* +3 */
+    unsigned char day;              /* +4 */
+    unsigned char month;            /* +5 */
+    unsigned short year;            /* +6 */
+} McDate;
+
 /* A memory card directory entry (sceMcTblGetDir). */
 typedef struct McDir {
-    char created[8];                /* +0x00 */
-    char modified[8];               /* +0x08 */
+    McDate created;                 /* +0x00 */
+    McDate modified;                /* +0x08 */
     unsigned int size;              /* +0x10 bytes */
     unsigned short attr;            /* +0x14 */
     unsigned short reserve1;
@@ -28,22 +39,47 @@ typedef struct McDir {
     char name[32];                  /* +0x20 */
 } McDir;
 
+/* One of the 10 save slots shown in the list. */
+typedef struct SaveSlot {
+    int unk0;
+    int file;                       /* +0x04 index into list[], -1 when empty */
+    char unk8[0x5C];
+} SaveSlot;
+
+/* A list cursor. */
+typedef struct SaveCursor {
+    int port;                       /* +0x0 */
+    int pos;                        /* +0x4 */
+    int cur;                        /* +0x8 row on screen */
+    int top;                        /* +0xC first row shown */
+} SaveCursor;
+
 typedef struct SaveWork {
-    char unk0[0x2C0];
+    McDir list[11];                 /* +0x000 the card's save directories */
     McDir dir[8];                   /* +0x2C0 the save's files */
-    char unk4C0[0x8EC - 0x4C0];
+    SaveSlot slot[10];              /* +0x4C0 */
+    char unk8A8[0x24];
+    int unk8CC;                     /* +0x8CC */
+    char unk8D0[0x10];
+    int mcres;                      /* +0x8E0 result of the last card call */
+    int saving;                     /* +0x8E4 1 saving, 0 loading */
+    char unk8E8[4];
     int free;                       /* +0x8EC free space, KB */
-    char unk8F0[0x90C - 0x8F0];
-    char *buf;                      /* +0x90C message buffer */
-    char unk910[0x95C - 0x910];
+    char unk8F0[8];
+    int scenario;                   /* +0x8F8 saving adds a scenario to the title screen */
+    char unk8FC[0x10];
+    char *buf;                      /* +0x90C message and path buffer */
+    char unk910[0x14];
+    int flags;                      /* +0x924 game flags to save */
+    char unk928[0x34];
     int win;                        /* +0x95C banner window */
     int spr;                        /* +0x960 banner sprite */
 } SaveWork;
 
 extern SaveWork D_0031E7C0;
-extern int D_0031F0B8;
-extern int D_0031F0E4;
-extern int D_0031F0A4;                                          /* 1 saving, 0 loading */
+extern SaveCursor D_0031F140;                                   /* list cursors */
+extern SaveCursor D_0031F150;
+
 extern char D_002101A0[];                                       /* "save01" */
 
 typedef struct GmGame {
@@ -68,6 +104,15 @@ extern void func_0014C670(int win, const char *s);
 extern int func_0014C9F8(int win, int a, int b);                /* yes/no: 0 is yes */
 extern void func_0014C610(int win);                             /* window delete */
 extern void hhTaskTrans(void);
+extern int func_00140B10(void);                                 /* card port */
+extern void func_00140B60(int mode);
+extern int func_00140BE0(int *result);                          /* card sync */
+extern int func_00140D80(void);                                 /* close */
+extern int func_001410F0(int *type, int *free, int *format);    /* card info */
+extern int func_001412A0(const char *path, int mode);           /* open */
+extern int func_00141330(void *buf, int size);                  /* read */
+extern int func_00141648(const void *buf, int size);            /* write */
+extern void func_0014FEB8(int i, int value);
 extern int func_0015CAF8(void);
 extern unsigned int func_0015CAD8(void);
 extern void func_0015AC18(int *hm, unsigned int t);
@@ -188,18 +233,18 @@ int func_0017C928(void)
 
 void func_0017C9B8(void)
 {
-    if (D_0031F0B8)
+    if (D_0031E7C0.scenario)
         func_0014FC38("ここでデータをセーブすることによって、\nタイトル画面に新たなシナリオが追加されます。");
 }
 
 void func_0017C9F0(void)
 {
-    D_0031F0E4 = D_00333A30.flags;
+    D_0031E7C0.flags = D_00333A30.flags;
 }
 
 void func_0017CA08(void)
 {
-    D_00333A30.flags |= D_0031F0E4;
+    D_00333A30.flags |= D_0031E7C0.flags;
 }
 
 int func_0017CA28(void)
@@ -288,7 +333,7 @@ void func_0017CAF8(int code)
         se = 0x4C;
         break;
     case 0:
-        if (!D_0031F0A4)
+        if (!D_0031E7C0.saving)
             msg = "ロードが完了しました。";
         else
             msg = "セーブが完了しました。";
@@ -299,27 +344,149 @@ void func_0017CAF8(int code)
         func_0014FCB8(msg, se, 0xFF);
 }
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017CC70);
+/* Compares two card dates: -1 when a is later, 1 when b is later. */
+int func_0017CC70(McDate *a, McDate *b)
+{
+    if (a->year > b->year)
+        return -1;
+    if (a->year < b->year)
+        return 1;
+    if (a->month > b->month)
+        return -1;
+    if (a->month < b->month)
+        return 1;
+    if (a->day > b->day)
+        return -1;
+    if (a->day < b->day)
+        return 1;
+    if (a->hour > b->hour)
+        return -1;
+    if (a->hour < b->hour)
+        return 1;
+    if (a->min > b->min)
+        return -1;
+    if (a->min < b->min)
+        return 1;
+    if (a->sec > b->sec)
+        return -1;
+    if (a->sec < b->sec)
+        return 1;
+    return 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017CD38);
+int func_0017CD38(int a, int b)
+{
+    return func_0017CC70(&D_0031E7C0.list[a].modified, &D_0031E7C0.list[b].modified);
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017CD68);
+void func_0017CD68(int pos)
+{
+    D_0031F140.port = func_00140B10();
+    D_0031F140.pos = pos;
+    if (pos >= 0) {
+        if (pos < 9) {
+            D_0031F140.cur = pos;
+            D_0031F140.top = 0;
+        } else {
+            D_0031F140.cur = 8;
+            D_0031F140.top = pos - 8;
+        }
+    } else {
+        D_0031F140.cur = 0;
+        D_0031F140.top = 0;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017CDD0);
+/* Forgets the cursors of the current port. */
+void func_0017CDD0(void)
+{
+    int port = func_00140B10();
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017CE30);
+    if (port == D_0031F140.port) {
+        D_0031F140.pos = 0;
+        D_0031F140.cur = 0;
+        D_0031F140.top = 0;
+    }
+    if (port == D_0031F150.port) {
+        D_0031F150.pos = 0;
+        D_0031F150.cur = 0;
+        D_0031F150.top = 0;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017CEE0);
+/* Puts the cursor on the newest save. The loop reads one entry past the 10 slots. */
+void func_0017CE30(void)
+{
+    int i, best = -1;
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017CF40);
+    for (i = 0; i < 11; i++) {
+        if (D_0031E7C0.slot[i].file >= 0) {
+            if (best == -1)
+                best = i;
+            else if (func_0017CD38(D_0031E7C0.slot[best].file, D_0031E7C0.slot[i].file) > 0)
+                best = i;
+        }
+    }
+    func_0017CD68(best);
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017CFC0);
+int func_0017CEE0(const char *path, void *buf, int size)
+{
+    int r;
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017CFE8);
+    if ((r = func_001412A0(path, 1)) < 0)
+        return r;
+    r = func_00141330(buf, size);
+    if (r < 0)
+        return r;
+    func_00140D80();
+    return r;
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D010);
+int func_0017CF40(const char *path, const void *buf, int size)
+{
+    int r = func_001412A0(path, 2);
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D068);
+    if (r == -4)
+        r = func_001412A0(D_0031E7C0.buf, 0x202);
+    if (r < 0)
+        return r;
+    if ((r = func_00141648(buf, size)) != size)
+        return r;
+    func_00140D80();
+    return 0;
+}
+
+void func_0017CFC0(void)
+{
+    func_00140B60(1);
+    func_001410F0(0, 0, 0);
+}
+
+void func_0017CFE8(void)
+{
+    func_00140B60(2);
+    func_00140BE0(&D_0031E7C0.mcres);
+}
+
+int func_0017D010(void)
+{
+    int r = func_00140BE0(&D_0031E7C0.mcres);
+
+    if (r != 1)
+        return 0;
+    if (D_0031E7C0.mcres == 0) {
+        func_001410F0(0, 0, 0);
+        return 0;
+    }
+    return r;
+}
+
+void func_0017D068(int i)
+{
+    if (func_0017D010())
+        func_0014FEB8(i, -2);
+}
 
 
 
