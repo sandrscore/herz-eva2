@@ -9,12 +9,6 @@
 /* Taking an address stops gcc 2.96 from turning the last call into a sibling call. */
 #define GM_NO_SIBCALL(v) { void *no_sibcall_ = &(v); }
 
-typedef struct TexSlot {
-    TexInfo *tex;
-    short n;
-    short pad;
-} TexSlot;
-
 extern GsMem D_001D3C30[2];                                     /* head and tail */
 extern TexSlot D_00282218[0x60];
 extern int D_00282210;

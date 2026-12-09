@@ -90,6 +90,13 @@ typedef struct GsMem {              /* a block of GS memory (gsmem.c) */
 #define TEXSTAT_MFREE   0x10        /* free the main-memory copies */
 #define TEXSTAT_USE     0x40
 
+/* One 2 KB slot of the GS texture area at 0xD0000 (gsmem.c, gsbuf.c); a texture spans n slots. */
+typedef struct TexSlot {
+    struct TexInfo *tex;
+    unsigned short n;
+    unsigned short lock;                  /* in use this frame */
+} TexSlot;
+
 typedef struct TexInfo {            /* 0xA0 */
     GifTag tag;                     /* A+D: TEX0, TEX1, MIPTBP1, MIPTBP2 */
     union { GsTex0 b; u_long v; } tex0;
@@ -118,7 +125,7 @@ typedef struct TexInfo {            /* 0xA0 */
     short pktsize;                  /* +0x7C */
     short mipofs[6];                /* +0x7E */
     char mipbw[6];                  /* +0x8A */
-    int pad90;
+    TexSlot *slot;                  /* +0x90 GS texture slot (gsbuf.c) */
     int size;                       /* +0x94 */
     int gsize;                      /* +0x98 */
     int pad9C;
