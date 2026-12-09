@@ -74,6 +74,7 @@ typedef struct SaveWork {
     char unk928[0x34];
     int win;                        /* +0x95C banner window */
     int spr;                        /* +0x960 banner sprite */
+    char unk964[0x1C];
 } SaveWork;
 
 extern SaveWork D_0031E7C0;
@@ -82,9 +83,17 @@ extern SaveCursor D_0031F150;
 
 extern char D_002101A0[];                                       /* "save01" */
 
-typedef struct GmGame {
-    char unk0[0xC];
+/* The head of the game state (gmmain.c's GmGame). */
+typedef struct GmHead {
+    int unk0[3];
     int flags;                      /* +0xC */
+    int unk10[13];
+} GmHead;
+
+typedef struct GmGame {
+    GmHead head;                    /* +0x00 */
+    int unk44;
+    long unk48;
 } GmGame;
 extern GmGame D_00333A30;
 
@@ -104,6 +113,13 @@ extern void func_0014C670(int win, const char *s);
 extern int func_0014C9F8(int win, int a, int b);                /* yes/no: 0 is yes */
 extern void func_0014C610(int win);                             /* window delete */
 extern void hhTaskTrans(void);
+extern void *func_001BD148(void *p, int c, int n);              /* memset */
+extern char *func_0016DA78(void);                               /* message buffer */
+extern void func_0016DA90(char *buf);                           /* release it */
+extern void func_00140B20(int port);                            /* memory card port */
+extern unsigned char func_0017B428(void);
+int func_0017F700(void);
+void func_0017F710(int n);
 extern int func_00140B10(void);                                 /* card port */
 extern void func_00140B60(int mode);
 extern int func_00140BE0(int *result);                          /* card sync */
@@ -239,12 +255,12 @@ void func_0017C9B8(void)
 
 void func_0017C9F0(void)
 {
-    D_0031E7C0.flags = D_00333A30.flags;
+    D_0031E7C0.flags = D_00333A30.head.flags;
 }
 
 void func_0017CA08(void)
 {
-    D_00333A30.flags |= D_0031E7C0.flags;
+    D_00333A30.head.flags |= D_0031E7C0.flags;
 }
 
 int func_0017CA28(void)
@@ -503,24 +519,94 @@ void func_0017D068(int i)
 
 /* The original starts this function's jump table on a 16-byte boundary. */
 __asm__("# EVA2-ASM-BEGIN\n.section .rodata\n.balign 16\n# EVA2-ASM-END\n");
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D0A8);
+/* Unlocks the scenarios the cleared episode opens; notes whether any was new. */
+void func_0017D0A8(void)
+{
+    int n[2];
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D180);
+    n[0] = func_0017F700();
+    func_0017F710(1);
+    switch (func_0017B428()) {
+    case 1:
+        func_0017F710(2);
+        func_0017F710(3);
+        func_0017F710(4);
+        break;
+    case 2:
+    case 3:
+    case 4:
+        func_0017F710(5);
+        func_0017F710(6);
+        func_0017F710(7);
+        func_0017F710(8);
+        break;
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+        func_0017F710(9);
+        func_0017F710(10);
+        func_0017F710(11);
+        break;
+    }
+    n[1] = func_0017F700();
+    if (n[0] != n[1])
+        D_0031E7C0.scenario = 1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D208);
+/* Clears the game state but keeps its flags. */
+void func_0017D180(void)
+{
+    GmGame save;
+
+    __builtin_memcpy(&save, &D_00333A30, sizeof(GmHead));
+    func_001BD148(&D_00333A30, 0, sizeof(GmHead));
+    D_00333A30.head.flags = save.head.flags;
+}
+
+void func_0017D208(void)
+{
+    func_001BD148(&D_0031E7C0, 0, sizeof(D_0031E7C0));
+    func_001BD148(&D_0031F140, 0, sizeof(D_0031F140));
+    func_001BD148(&D_0031F150, 0, sizeof(D_0031F150));
+}
 
 void func_0017D258(void) {
 }
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D260);
+void func_0017D260(void)
+{
+    func_001BD148(&D_0031E7C0, 0, sizeof(D_0031E7C0));
+    D_0031E7C0.saving = 1;
+    D_0031E7C0.buf = func_0016DA78();
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D2A8);
+void func_0017D2A8(void)
+{
+    func_001BD148(&D_0031E7C0, 0, sizeof(D_0031E7C0));
+    D_0031E7C0.saving = 0;
+    D_0031E7C0.buf = func_0016DA78();
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D2E8);
+void func_0017D2E8(void)
+{
+    func_0016DA90(D_0031E7C0.buf);
+    func_00140B20(0);
+    func_001BD148(&D_0031E7C0, 0, sizeof(D_0031E7C0));
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D328);
+void func_0017D328(void)
+{
+    func_0016DA90(D_0031E7C0.buf);
+    func_00140B20(0);
+    func_001BD148(&D_0031E7C0, 0, sizeof(D_0031E7C0));
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D368);
+/* The file number in a save directory name ("BISLPS-25299-01"), from 0. */
+int func_0017D368(const char *name)
+{
+    return (name[13] - '0') * 10 + (name[14] - '0') - 1;
+}
 
 INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D388);
 
