@@ -146,3 +146,4 @@ gsmem text
 gsbuf text
 misc text
 sound text
+soundbgm text
