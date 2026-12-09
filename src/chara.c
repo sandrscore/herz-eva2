@@ -41,7 +41,7 @@ extern int func_001277C8(HHObject *self);
 extern void func_00127828(HHObject *self, float speed);         /* motion speed */
 extern void func_001892A0(Viewer *v);
 extern void func_00189308(Viewer *v);
-extern ViewVec D_001F1540;                                      /* shadow position */
+extern ViewVec D_001F1540;                                      /* base position */
 
 void func_00185EE8(Viewer *c, const char *path);
 void func_001860C0(void);
@@ -92,10 +92,10 @@ void func_00185EE8(Viewer *c, const char *path)
     func_00186430(c);
     func_00186168(c);
     func_00122D00(c->model, func_001860C0, 0);
-    c->shadow = hhObjectCreate();
-    c->shadow->id = 0x22B8;
-    func_001214E0(c->model, c->shadow);
-    view_pos_set(c->shadow, &D_001F1540);
+    c->base = hhObjectCreate();
+    c->base->id = 0x22B8;
+    func_001214E0(c->model, c->base);
+    view_pos_set(c->base, &D_001F1540);
     func_001892A0(c);
     c->loaded = 1;
 }
@@ -108,7 +108,7 @@ void func_001860C8(Viewer *c)
     if (c->loaded) {
         func_00189308(c);
         c->loaded = 0;
-        hhObjectDestroy(c->shadow);
+        hhObjectDestroy(c->base);
         func_001213D8(c->model, 0);
         hhObjectDestroy(c->model);
         func_00114F88(c->arc);
@@ -209,14 +209,14 @@ int func_00186418(Viewer *c)
 
 void func_00186430(Viewer *c)
 {
-    c->iB4 = 0;
-    c->iB8 = 0;
-    c->iBC = 0;
+    c->rot[0] = 0;
+    c->rot[1] = 0;
+    c->rot[2] = 0;
 }
 
 void func_00186440(Viewer *c)
 {
-    view_pos_set(c->shadow, &D_001F1540);
+    view_pos_set(c->base, &D_001F1540);
 }
 
 /* Motion note track callback. */

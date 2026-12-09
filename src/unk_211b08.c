@@ -72,15 +72,15 @@ void func_001855A0(Viewer *v)
     v->root = hhObjectCreate();
     v->obj8 = func_0011DDA0();
     v->model = func_0011DDA0();
-    v->sel[0] = 0;
-    v->sel[1] = 0;
+    v->bgColor[0] = 0;
+    v->bgColor[1] = 0;
     v->cur = -1;
-    v->sel[2] = 0;
+    v->bgColor[2] = 0;
     v->motionName[0] = 0;
     v->motionNo = 0;
     v->motionCount = 0;
     v->i2C = 0;
-    v->iA4 = 0;
+    v->paused = 0;
     view_pos_set(v->camera, &D_001F1510);
     view_pos_set(v->root, &D_001F1500);
     v->motion = 0;
@@ -157,8 +157,8 @@ void func_00185930(Viewer *v)
         func_00139138()->light[i] = light;
         func_00185CA0(v, i);
     }
-    if (v->ambientOn)
-        hhLightColorRGBSet(func_00139138()->ambient, v->ambient.v[0], v->ambient.v[1], v->ambient.v[2]);
+    if (v->use[3])
+        hhLightColorRGBSet(func_00139138()->ambient, v->color[3].v[0], v->color[3].v[1], v->color[3].v[2]);
     else
         hhLightColorRGBSet(func_00139138()->ambient, 0.0f, 0.0f, 0.0f);
 }
@@ -176,8 +176,8 @@ void func_00185A60(Viewer *v)
 
 void func_00185B20(Viewer *v)
 {
-    v->ambientOn = 1;
-    v->ambient = D_001F14F0;
+    v->use[3] = 1;
+    v->color[3] = D_001F14F0;
 }
 
 void func_00185B58(Viewer *v)
