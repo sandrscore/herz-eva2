@@ -1,46 +1,16 @@
 #include "common.h"
+#include "game/viewer.h"
 
 /* Model viewer: a camera, a root, two models and three lights, each light marked by an arrow
  * (a small triangle). Its rodata holds only common-header strings. */
 
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
 
-/* A model viewer (0x234 bytes): camera, root, two models and three lights. */
-typedef struct HHLight HHLight;
-typedef struct ViewVec { float v[4]; } ViewVec;                 /* word-aligned copy */
-
+/* A default light. */
 typedef struct ViewLight {
     ViewVec dir;
     ViewVec color;
 } ViewLight;
-
-typedef struct Viewer {
-    HHObject *camera;               /* +0x000 */
-    HHObject *root;                 /* +0x004 */
-    HHObject *model[2];             /* +0x008 */
-    int i10, i14;
-    float f18;                      /* +0x018 (not int: the clear schedules as another type) */
-    int i1C;                        /* +0x01C */
-    int i20;                        /* +0x020 */
-    int i24, i28;
-    int i2C;                        /* +0x02C */
-    char pad30[0xA4 - 0x30];
-    int iA4;                        /* +0x0A4 */
-    int iA8;                        /* +0x0A8 */
-    int iAC;                        /* +0x0AC */
-    char padB0[0x10];
-    char sel[3];                    /* +0x0C0 */
-    char cur;                       /* +0x0C3 */
-    char use[3];                    /* +0x0C4 light in use */
-    char ambientOn;                 /* +0x0C7 */
-    ViewVec color[3];               /* +0x0C8 */
-    ViewVec ambient;                /* +0x0F8 */
-    HHLight *light[3];              /* +0x108 */
-    HHObject *arrow[3];             /* +0x114 */
-    char pad120[0x14];
-    char b134;                      /* +0x134 */
-    char pad135[0x234 - 0x135];
-} Viewer;
 
 /* The scene's lights. */
 typedef struct HHScene {
@@ -83,12 +53,6 @@ extern void func_00189178(Viewer *v);
 extern void func_001892A0(Viewer *v);
 extern void func_00189308(Viewer *v);
 
-static inline void view_pos_set(HHObject *obj, ViewVec *pos)
-{
-    *(ViewVec *)obj->pos = *pos;
-    obj->flags |= 0x440000;
-}
-
 void func_00185930(Viewer *v);
 void func_00185A60(Viewer *v);
 void func_00185B20(Viewer *v);
@@ -106,20 +70,20 @@ void func_001855A0(Viewer *v)
     func_001BD148(v, 0, sizeof(Viewer));
     v->camera = func_00112B20();
     v->root = hhObjectCreate();
-    v->model[0] = func_0011DDA0();
-    v->model[1] = func_0011DDA0();
+    v->obj8 = func_0011DDA0();
+    v->model = func_0011DDA0();
     v->sel[0] = 0;
     v->sel[1] = 0;
     v->cur = -1;
     v->sel[2] = 0;
-    v->b134 = 0;
-    v->i20 = 0;
-    v->i1C = 0;
+    v->motionName[0] = 0;
+    v->motionNo = 0;
+    v->motionCount = 0;
     v->i2C = 0;
     v->iA4 = 0;
     view_pos_set(v->camera, &D_001F1510);
     view_pos_set(v->root, &D_001F1500);
-    v->f18 = 0.0f;
+    v->motion = 0;
     hhObjectEulerSet(v->camera, 0, 0x8000, 0);
     func_00112CB8(v->camera, 0x1E8E);
     v->iA8 = -1;
@@ -142,8 +106,8 @@ void func_00185728(Viewer *v)
     func_00189178(v);
     hhObjectDestroy(v->camera);
     hhObjectDestroy(v->root);
-    hhObjectDestroy(v->model[0]);
-    hhObjectDestroy(v->model[1]);
+    hhObjectDestroy(v->obj8);
+    hhObjectDestroy(v->model);
     for (i = 0; i < 3; i++)
         hhObjectDestroy((HHObject *)v->light[i]);
     func_00185BB0(v);
@@ -154,8 +118,8 @@ void func_001857A0(Viewer *src, Viewer *dst)
 {
     *dst = *src;
     dst->root = hhObjectCreate();
-    dst->model[0] = func_0011DDA0();
-    dst->model[1] = func_0011DDA0();
+    dst->obj8 = func_0011DDA0();
+    dst->model = func_0011DDA0();
     func_001892A0(dst);
 }
 
@@ -163,8 +127,8 @@ void func_001858B0(Viewer *v)
 {
     func_00189308(v);
     hhObjectDestroy(v->root);
-    hhObjectDestroy(v->model[0]);
-    hhObjectDestroy(v->model[1]);
+    hhObjectDestroy(v->obj8);
+    hhObjectDestroy(v->model);
 }
 
 /* Points the camera at the root and makes it the scene's camera. */
