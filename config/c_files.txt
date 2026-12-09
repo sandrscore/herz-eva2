@@ -95,3 +95,4 @@ cpitem text
 cpstate text
 cpmyster text
 cpmess text
+cpflag text
