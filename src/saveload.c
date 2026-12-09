@@ -7,14 +7,7 @@ typedef struct WinRect {
     int x, y, w, h;
 } WinRect;
 
-/* The caption of one save slot. */
-typedef struct SaveInfo {
-    char unk0[0x10];
-    int kind;                       /* +0x10 1 playing, 2 episode cleared, 3 scenario cleared */
-    int episode;                    /* +0x14 */
-    int day;                        /* +0x18 */
-    int time;                       /* +0x1C minutes of the day */
-} SaveInfo;
+
 
 /* A memory card date (sceMcStDateTime). */
 typedef struct McDate {
@@ -39,11 +32,25 @@ typedef struct McDir {
     char name[32];                  /* +0x20 */
 } McDir;
 
-/* One of the 10 save slots shown in the list. */
+/* The head of a save file, also the caption of its slot. */
+typedef struct SaveInfo {
+    int magic;                      /* +0x00 0x20030729 */
+    char unk4[0xC];
+    int kind;                       /* +0x10 1 playing, 2 episode cleared, 3 scenario cleared */
+    int episode;                    /* +0x14 */
+    int day;                        /* +0x18 */
+    int time;                       /* +0x1C minutes of the day */
+    char unk20[0x24];
+} SaveInfo;
+
+/* One of the 11 save slots shown in the list. */
 typedef struct SaveSlot {
-    int unk0;
-    int file;                       /* +0x04 index into list[], -1 when empty */
-    char unk8[0x5C];
+    SaveInfo info;                  /* +0x00 */
+    int file;                       /* +0x44 index into list[], -1 when empty */
+    int press;                      /* +0x48 1 saved, 2 no room, 3 room, 4 room to replace */
+    int exist;                      /* +0x4C 1 good save, 2 broken */
+    int mode;                       /* +0x50 0 good, 1 load list, 2 or 3 save list, 4 broken */
+    char unk54[0x10];
 } SaveSlot;
 
 /* A list cursor. */
@@ -56,9 +63,8 @@ typedef struct SaveCursor {
 
 typedef struct SaveWork {
     McDir list[11];                 /* +0x000 the card's save directories */
-    McDir dir[8];                   /* +0x2C0 the save's files */
-    SaveSlot slot[10];              /* +0x4C0 */
-    char unk8A8[0x24];
+    McDir dir[7];                   /* +0x2C0 the save's files */
+    SaveSlot slot[11];              /* +0x480 */
     int unk8CC;                     /* +0x8CC */
     char unk8D0[0x10];
     int mcres;                      /* +0x8E0 result of the last card call */
@@ -112,6 +118,15 @@ extern void func_0014C6B0(int win, const char *fmt, ...);       /* window printf
 extern void func_0014C670(int win, const char *s);
 extern int func_0014C9F8(int win, int a, int b);                /* yes/no: 0 is yes */
 extern void func_0014C610(int win);                             /* window delete */
+extern void func_0014C7A0(int win);                             /* wait for a key */
+extern int func_0014FDB0(int x, int y, int w, int h, int prio);
+extern void func_0014FE78(int i, const char *s);
+extern void func_0014FEE8(int i, void (*func)(int i));
+extern int func_0014FF10(int i, int sel, int value);
+extern void func_00150168(int i);
+extern int func_001433A8(const char *fmt, ...);                 /* debug print */
+extern int func_001BE248(char *buf, const char *fmt, ...);      /* sprintf */
+extern int func_00140FD0(const char *name, unsigned mode, int maxent, void *table);  /* getdir */
 extern void hhTaskTrans(void);
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
 extern char *func_0016DA78(void);                               /* message buffer */
@@ -430,7 +445,7 @@ void func_0017CDD0(void)
     }
 }
 
-/* Puts the cursor on the newest save. The loop reads one entry past the 10 slots. */
+/* Puts the cursor on the newest save. */
 void func_0017CE30(void)
 {
     int i, best = -1;
@@ -608,23 +623,122 @@ int func_0017D368(const char *name)
     return (name[13] - '0') * 10 + (name[14] - '0') - 1;
 }
 
+#ifdef NON_MATCHING /* registers and addressing: the original re-derives each slot field's address from several bases (D+8, D+0xC, D+0x20) */
+/* Reads the card's save directories into the 11 slots; returns the number of good saves. */
+int func_0017D388(void)
+{
+    int i, r;
+    int cnt[2];
+    int press = 0, mode;
+    McDir *ent;
+
+    if (!D_0031E7C0.saving) {
+        mode = 1;
+    } else if (D_0031E7C0.free < func_0017CA28()) {
+        press = 2;
+        mode = 2;
+    } else {
+        press = 3;
+        mode = 3;
+    }
+    for (i = 0; i < 11; i++) {
+        D_0031E7C0.slot[i].file = -1;
+        D_0031E7C0.slot[i].press = press;
+        D_0031E7C0.slot[i].mode = mode;
+        D_0031E7C0.slot[i].exist = 0;
+    }
+    r = func_00140FD0("/BISLPS-25299*", 0, 11, D_0031E7C0.list);
+    if (r < 0)
+        return r;
+    cnt[0] = r;
+    cnt[1] = 0;
+    for (i = 0, ent = D_0031E7C0.list; i < cnt[0]; i++, ent++) {
+        int k = func_0017D368(ent->name);
+        SaveInfo *info = &D_0031E7C0.slot[k].info;
+
+        func_001BE248(D_0031E7C0.buf, "/%s/*", ent->name);
+        r = func_00140FD0(D_0031E7C0.buf, 0, 7, D_0031E7C0.dir);
+        if (r == -6)
+            goto broken;
+        if (r < 0)
+            return r;
+        if (func_0017CA30(r)) {
+            D_0031E7C0.slot[k].mode = 4;
+            D_0031E7C0.slot[k].exist = 2;
+            if (D_0031E7C0.saving == 1) {
+                if (func_0017CA78(r))
+                    D_0031E7C0.slot[k].press = 4;
+                else
+                    D_0031E7C0.slot[k].press = 2;
+            }
+            continue;
+        }
+        func_001BE248(D_0031E7C0.buf, "/%s/%s", ent->name, ent->name);
+        r = func_0017CEE0(D_0031E7C0.buf, info, sizeof(SaveInfo));
+        if (r < 0)
+            return r;
+        if (r != sizeof(SaveInfo) || info->magic != 0x20030729) {
+        broken:
+            D_0031E7C0.slot[k].mode = 4;
+            D_0031E7C0.slot[k].exist = 2;
+            continue;
+        }
+        D_0031E7C0.slot[k].file = i;
+        D_0031E7C0.slot[k].press = 1;
+        cnt[1]++;
+        D_0031E7C0.slot[k].mode = 0;
+        D_0031E7C0.slot[k].exist = 1;
+    }
+    func_001433A8("port:(%d) files:(%d) count:(%d) free:(%d)\n", func_00140B10(), cnt[0], cnt[1], D_0031E7C0.free);
+    for (i = 0; i < 11; i++)
+        func_001433A8("[%2d] index:(%2d) press:(%d) exist:(%d)\n", i, D_0031E7C0.slot[i].file,
+                      D_0031E7C0.slot[i].press, D_0031E7C0.slot[i].exist);
+    return cnt[1];
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D388);
-
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D6A0);
-
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D720);
-
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D7A8);
-
 INCLUDE_RODATA("asm/nonmatchings/saveload", D_002105C0);
-
 INCLUDE_RODATA("asm/nonmatchings/saveload", D_002105C8);
-
 INCLUDE_RODATA("asm/nonmatchings/saveload", D_002105D0);
-
 INCLUDE_RODATA("asm/nonmatchings/saveload", D_00210600);
+#endif
 
-INCLUDE_RODATA("asm/nonmatchings/saveload", D_00210630);
+int func_0017D6A0(void)
+{
+    int i = func_0014FDB0(0x4000, 0x4000, 0xF, 3, 0xA);
+    int r;
+
+    func_0014FEE8(i, func_0017D068);
+    func_0014FE78(i, "このファイルでよろしいですか？");
+    r = func_0014FF10(i, 0, 1);
+    func_00150168(i);
+    return r;
+}
+
+int func_0017D720(void)
+{
+    int win;
+
+    func_001507C8(D_0031E7C0.buf, "メモリーカード（ＰＳ２）の空き容量が不足しています。\n新世紀エヴァンゲリオン２のデータをセーブするには\n%DＫＢ以上の空き容量が必要です。", func_0017CA28());
+    win = func_0014C5D0(0x4000, 0x4000, 0x1A, 3, 0xA);
+    func_0014C670(win, D_0031E7C0.buf);
+    func_0014C7A0(win);
+    func_0014C610(win);
+    hhTaskTrans();
+    return 1;
+}
+
+int func_0017D7A8(void)
+{
+    int i = func_0014FDB0(0x4000, 0x4000, 0xF, 3, 0xA);
+    int r;
+
+    func_0014FEE8(i, func_0017D068);
+    func_0014FE78(i, "このファイルでよろしいですか？");
+    r = func_0014FF10(i, 0, 1);
+    func_00150168(i);
+    return r;
+}
 
 INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D828);
 

@@ -54,4 +54,3 @@ dptoli = 0x001BA550; /* r5900 libgcc soft double */
 D_0020DCA8 = 0x0020DCA8; /* evseq "a" (func_0016F318), used by func_00170390 */
 D_0020DCB0 = 0x0020DCB0; /* evseq "e" */
 D_0020DCB8 = 0x0020DCB8; /* evseq "n" */
-D_002102A8 = 0x002102A8; /* saveload no-space message, also used by asm func_0017D720 */
