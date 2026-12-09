@@ -907,3 +907,53 @@ setup/teardown). Progress 1652/3773 (43.78%), 194928/556196 bytes.
   `D_xxx = 0x...;` lines to config/undefined_syms.txt (evseq "a"/"e"/"n" for func_00170390).
 - **Float constants:** gcc 2.96 rounds some decimal literals differently: `0.6666666f` gave
   0x3F2AAAA9; `0.66666666f` gives the original 0x3F2AAAAA.
+
+## Session 10 (2026-12-09): sound tables, saveload, battle map, status bars, eye-catch, days
+
+- **Units converted:** unk_20e900 (sound-effect tables, scene sound), unk_20f7f8 (shake, fades),
+  unk_20f8d8 (now loading), unk_20fa10 (Angel arrival), saveload (all C or guarded), gmbtlmap,
+  ending, cprecord, cpsatis, unk_210f00 (battle status bars), unk_2110a0 (tutorial window),
+  unk_211220 (eye-catch, day step), gmaround, unk_211480 (bobbing sprites), daysdisp. The next
+  asm unit is unk_211668 (0x183948, 51 functions, a stream player).
+- **fix_sections.py, unaligned stores:** an `sdr` that follows `sdl` never sits in a `jr` delay
+  slot in the original; the rule unguarded gmmemory's clock copies.
+- **tools/cc.sh:** `KEEP_S=1 .venv/bin/ninja build/src/X.o` keeps the compiler output as
+  build/src/X.o.raw.s (and the fixed copy) for reading.
+- **tools/permute_setup.py:** escapes both bytes of each Shift-JIS character (lead byte
+  0x81-0x9F or 0xE0-0xFC); the permuter's C parser broke on them before.
+- **Open pattern, base plus offset at run time:** the original sometimes keeps a table's base
+  address in a register and adds a field offset to it at run time (`&D + 4` then the slot
+  offset in saveload's slot helpers; `i*4 + 0x180` then the base in unk_211480
+  `func_001830A0`). gcc 2.96 folds the offset into the symbol (`%lo(D+0x180)`) for every source
+  form tried so far: struct fields, a pointer local, casts. Permuter runs reached 415 and 310.
+- **Field reads before stores:** gcc 2.96 at -O2 uses strict aliasing. A store through `int *`
+  forces later `int` fields to be reloaded, but not pointer fields. When the original reuses
+  an int field across such stores, read it into a local first (daysdisp `func_001838A0`,
+  ending `func_0017FDA0`).
+- **Argument order sets evaluation order:** the EABI puts float arguments in $f12/$f13 whatever
+  their position. A helper declared `(float from, float to, int t, int n)` gives the original's
+  order of setup at its call sites; the same helper declared `(int t, int n, float, float)`
+  does not (unk_211220 `func_00182500`).
+- **Helper return types:** declaring a copy helper `void` instead of `void *` fixed a caller's
+  scheduling (saveload `func_0017F758`, a permuter result). An undeclared `hhTaskTrans` is
+  implicit `int` and changes which register the following loop test uses. Declare it `void`.
+- **Implicit-int and guarded callees:** a guarded (asm) callee changes the caller's beq/beql and
+  switch layout. Guarded functions need prototypes, or their callers get implicit
+  declarations.
+- **`goto` loops** keep gcc from hoisting constants and strength-reducing (saveload card check).
+- **Counted loops:** `for (; n != 0; n--) f();` gives the original's `beqz; addiu -1; jal;
+  bnel n` loop. `while (n--)` compares against -1 instead.
+- **`?:` with constants:** `x < 20 ? 17 : 13` and `x >= 20 ? 13 : 17` differ (movz vs movn).
+  `if (n < 1) n = 1;` gave `slt 0<n; movn`, but `n > 0 ? n : 1` did not.
+- **pi:** gcc 2.96 reads `3.1415925f` as 0x40490FD9. Write `3.1415926f` for the original's
+  0x40490FDA.
+- **Old-as lui bug:** it moves with the layout. After any change near a `.align 3`, check
+  `cmp -l`; removing an old align is sometimes the fix (saveload). gmaround `func_00183020`
+  needed a new one.
+- **Asserts in game files:** `#include "game_assert.h"` and use `#line N` to set `__LINE__`.
+  When the message is Shift-JIS or names an enum that cannot be spelled in C ("cid==chr_レイ"),
+  write the statement form with the string.
+- **Guarded this session:** saveload D388, D9C0, DEC8, DF38, DFB0, E028, E0D0, E160, E210,
+  E680, EA40, EF98; gmbtlmap FC20 (switch range check after the 0x10 case); unk_20e900 one
+  function (mode tests); unk_211480 `func_001830A0`; daysdisp `func_00183378`
+  (the -1 fill value is loaded before the loop counter).
