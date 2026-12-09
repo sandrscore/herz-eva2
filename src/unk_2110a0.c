@@ -11,7 +11,6 @@ typedef struct Tutorial {
 extern Tutorial D_0031F650;
 extern int D_0031F660[5];
 
-typedef struct HHObject HHObject;
 typedef struct HHTask HHTask;
 
 /* The intro sequence's state (unk_211220.c). */
