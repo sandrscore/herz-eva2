@@ -145,3 +145,4 @@ texture text
 gsmem text
 gsbuf text
 misc text
+sound text
