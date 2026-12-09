@@ -1,4 +1,5 @@
 #include "common.h"
+#include "game_assert.h"
 
 /* Save and load: the memory card screens, the save file (icon files and the game data), and
  * the slot list. */
@@ -42,8 +43,20 @@ typedef struct SaveInfo {
     int episode;                    /* +0x14 */
     int day;                        /* +0x18 */
     int time;                       /* +0x1C minutes of the day */
-    char unk20[0x24];
+    char unk20[0x1C];
+    int saves;                      /* +0x3C times saved */
+    int size;                       /* +0x40 size of the save */
 } SaveInfo;
+
+/* The card icon description (icon.sys). */
+typedef struct IconSys {
+    char head[4];
+    unsigned short reserve;
+    unsigned short offs;            /* +0x06 start of the title's second line */
+    char unk8[0xB8];
+    char title[68];                 /* +0xC0 */
+    char unk104[0x2C0];
+} IconSys;
 
 /* One of the 11 save slots shown in the list. */
 typedef struct SaveSlot {
@@ -62,8 +75,8 @@ typedef struct SaveSlot {
 typedef struct SaveCursor {
     int port;                       /* +0x0 */
     int pos;                        /* +0x4 */
-    int cur;                        /* +0x8 row on screen */
-    int top;                        /* +0xC first row shown */
+    int top;                        /* +0x8 first slot shown */
+    int row;                        /* +0xC row of the cursor on screen */
 } SaveCursor;
 
 typedef struct SaveWork {
@@ -99,6 +112,15 @@ extern SaveCursor D_0031F140;                                   /* list cursors 
 extern SaveCursor D_0031F150;
 
 extern char D_002101A0[];
+extern char D_002105C8[];
+extern char D_00210888[];                                       /* "/%s-%02d/%s-%02d" */
+extern char D_002108A0[];                                       /* "BISLPS-25299" */
+extern char D_00210900[];                                       /* "/%s-%02d/icon.sys" */
+extern char D_00210960[];                                       /* "/%s-%02d" */
+extern IconSys D_001DE738;                                       /* "/%s/%s", emitted with func_0017D388 */
+extern struct PadWork D_00215800;
+#define PAD_TRG (((unsigned short *)&D_00215800)[2])
+extern unsigned short D_00215814;                               /* pad: repeat */
 extern const char *D_001DE720[];
 extern signed char D_001DEB00[40];                              /* arrow bob */                                /* captions of empty slots by mode */                                       /* "save01" */
 
@@ -132,6 +154,7 @@ extern void func_0014FE78(int i, const char *s);
 extern void func_0014FEE8(int i, void (*func)(int i));
 extern int func_0014FF10(int i, int sel, int value);
 extern void func_00150168(int i);
+extern int func_0010FBB0(int se);                               /* play a sound effect */
 extern int func_00145498(void (*func)(void), void *arg);        /* per-frame callback */
 extern void func_00145530(int i);
 extern void func_0014BF50(int sheet);
@@ -156,6 +179,13 @@ extern int func_001BE248(char *buf, const char *fmt, ...);      /* sprintf */
 extern int func_00140FD0(const char *name, unsigned mode, int maxent, void *table);  /* getdir */
 extern void hhTaskTrans(void);
 extern int func_00140F48(void);                                 /* format */
+extern int func_00140E20(const char *path);                     /* delete */
+extern int func_00141478(int offset, int origin);               /* seek */
+extern int func_00141218(const char *path);                     /* mkdir */
+extern int func_00150AE0(int i, const char *name);              /* file size */
+extern void func_00150B10(int i, const char *name, void *dst, int size); /* file read */
+extern void *func_0014A420(int size);                           /* malloc */
+extern void func_0014A530(void *p);                             /* free */
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
 extern char *func_0016DA78(void);                               /* message buffer */
 extern void func_0016DA90(char *buf);                           /* release it */
@@ -184,7 +214,11 @@ void func_0017DF38(int i);
 void func_0017DFB0(int i);
 void func_0017E028(int i, int x, int y);
 void func_0017E0D0(int i, int z);
-void func_0017E160(int top, int cur);
+void func_0017E160(int top, int row);
+void func_0017E210(int from, int to);
+int func_0017E680(void);
+int func_0017EA40(int no);
+int func_0017EF98(int k);
 
 INCLUDE_RODATA("asm/nonmatchings/saveload", D_0020FDB8);
 
@@ -454,15 +488,15 @@ void func_0017CD68(int pos)
     D_0031F140.pos = pos;
     if (pos >= 0) {
         if (pos < 9) {
-            D_0031F140.cur = pos;
-            D_0031F140.top = 0;
+            D_0031F140.top = pos;
+            D_0031F140.row = 0;
         } else {
-            D_0031F140.cur = 8;
-            D_0031F140.top = pos - 8;
+            D_0031F140.top = 8;
+            D_0031F140.row = pos - 8;
         }
     } else {
-        D_0031F140.cur = 0;
         D_0031F140.top = 0;
+        D_0031F140.row = 0;
     }
 }
 
@@ -473,13 +507,13 @@ void func_0017CDD0(void)
 
     if (port == D_0031F140.port) {
         D_0031F140.pos = 0;
-        D_0031F140.cur = 0;
         D_0031F140.top = 0;
+        D_0031F140.row = 0;
     }
     if (port == D_0031F150.port) {
         D_0031F150.pos = 0;
-        D_0031F150.cur = 0;
         D_0031F150.top = 0;
+        D_0031F150.row = 0;
     }
 }
 
@@ -1002,8 +1036,8 @@ INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E0D0);
 #endif
 
 #ifdef NON_MATCHING /* matches once func_0017DFB0 is C (with the callee in asm the first loop's branch becomes bnezl) */
-/* Shows three slots from top, the one at cur in front. */
-void func_0017E160(int top, int cur)
+/* Shows three slots from top, the one at row in front. */
+void func_0017E160(int top, int row)
 {
     int i;
 
@@ -1014,7 +1048,7 @@ void func_0017E160(int top, int cur)
         func_0017E028(top + i, 0x20, 0x50 + i * 0x78);
         func_0017E0D0(top + i, 0x40);
     }
-    func_0017E0D0(top + cur, 0x80);
+    func_0017E0D0(top + row, 0x80);
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E160);
@@ -1081,9 +1115,10 @@ void func_0017E450(void)
 {
     func_0017E410();
     func_0017E3D0();
-    func_0017E160(D_0031F150.cur, D_0031F150.top);
+    func_0017E160(D_0031F150.top, D_0031F150.row);
 }
 
+__asm__(".align 3");
 void func_0017E488(void)
 {
     int y = D_001DEB00[D_0031E7C0.anim++ % 40];
@@ -1128,27 +1163,325 @@ void func_0017E600(int top)
         func_0014B458(D_0031E7C0.down);
 }
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E680);
+#ifdef NON_MATCHING /* body matches; gcc hoists the work struct's address out of the loop, so the port spills to the stack */
+/* Lets the player pick a slot; returns its number, -1 on cancel, -2 when the card changed. */
+int func_0017E680(void)
+{
+    int top = 0, otop = 0, orow = 0, row = 0;
+    int port = func_00140B10();
+    SaveCursor *c;
+    int r, k;
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E950);
+    if (D_0031E7C0.saving)
+        c = &D_0031F150;
+    else
+        c = &D_0031F140;
+    if (port == c->port) {
+        row = c->row;
+        top = c->top;
+        orow = row;
+        otop = top;
+    }
+    func_0017E160(top, row);
+    func_0017E600(top);
+    for (;;) {
+        hhTaskTrans();
+        if (func_0017D010()) {
+            r = -2;
+            break;
+        }
+        if (PAD_TRG & 0x43) {
+            func_0010FBB0(0x4F);
+            r = -1;
+            break;
+        }
+        if (PAD_TRG & 0x2C) {
+            k = top + row;
+            if (D_0031E7C0.slot[k].press) {
+                func_0017E5D0();
+                if (!D_0031E7C0.saving) {
+                    func_0010FBB0(0x3D);
+                    r = func_0017D6A0();
+                } else {
+                    switch (D_0031E7C0.slot[k].press) {
+                    case 2:
+                        func_0010FBB0(0x3E);
+                        r = func_0017D720();
+                        break;
+                    case 3:
+                        func_0010FBB0(0x3D);
+                        r = func_0017D7A8();
+                        break;
+                    default:
+                        func_0010FBB0(0x3D);
+                        r = func_0017D828();
+                        break;
+                    }
+                }
+                if (r == -2)
+                    break;
+                if (r == 0) {
+                    r = k;
+                    break;
+                }
+                func_0017E600(top);
+            } else {
+                func_0010FBB0(0x3E);
+            }
+        }
+        if (D_00215814 & 0x1000) {
+            if (orow > 0)
+                row = orow - 1;
+            else if (otop > 0)
+                top = otop - 1;
+        }
+        if (D_00215814 & 0x4000) {
+            if (orow < 2)
+                row = orow + 1;
+            else if (otop < 8)
+                top = otop + 1;
+        }
+        if (otop != top) {
+            func_0017E600(top);
+            func_0017E210(otop, top);
+            otop = top;
+            func_0010FBB0(0x3F);
+        }
+        if (orow != row) {
+            func_0017E160(top, row);
+            func_0010FBB0(0x3F);
+            orow = row;
+        }
+    }
+    func_0017E5D0();
+    if (r >= 0) {
+        D_0031F150.row = row;
+        D_0031F150.port = port;
+        D_0031F150.pos = top + row;
+        D_0031F150.top = top;
+    }
+    return r;
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E680);
+#endif
+
+/* Loads the save in slot k into the game state; returns a func_0017CAF8 code. */
+int func_0017E950(int k)
+{
+    char *name = D_0031E7C0.list[D_0031E7C0.slot[k].file].name;
+    int r;
+    int size = 0x66EE8;                 /* the whole game state */
+
+    func_001BE248(D_0031E7C0.buf, D_002105C8, name, name);
+    func_0017C838("データをロードしています。\nメモリーカード（ＰＳ２）を抜かないでください。");
+    r = func_0017CEE0(D_0031E7C0.buf, &D_00333A30, size);
+    func_0017C8F8();
+    if (r < -10)
+        return 5;
+    if (r != size)
+        return 7;
+    if (D_00333A30.head.magic != 0x20030729)
+        return 11;
+    if (D_00333A30.head.size != r)
+        return 12;
+    func_0017CD68(k);
+    return 0;
+}
 
 INCLUDE_RODATA("asm/nonmatchings/saveload", D_00210888);
 
 INCLUDE_RODATA("asm/nonmatchings/saveload", D_002108A0);
 
-INCLUDE_RODATA("asm/nonmatchings/saveload", D_002108B0);
+#ifdef NON_MATCHING /* matches in match.py; with the directory scan func_0017D388 in asm one branch becomes branch-likely */
+/* Writes the game state and the icon description as save number no. */
+int func_0017EA40(int no)
+{
+    int size = 0x66EE8;
+    int r;
 
+    func_001BE248(D_0031E7C0.buf, D_00210888, D_002108A0, no, D_002108A0, no);
+    /* the original asserts &savefile==(SAVEFILE *)&savefile.info.version (always true) */
+    if (!(&D_00333A30 == (GmGame *)&D_00333A30.head.magic)) {
+        func_001051D0(__FILE__, __LINE__, "&savefile==(SAVEFILE *)&savefile.info.version");
+    }
+    D_00333A30.head.magic = 0;
+    D_00333A30.head.saves++;
+    r = func_001412A0(D_0031E7C0.buf, 2);
+    if (r == -4)
+        r = func_001412A0(D_0031E7C0.buf, 0x202);
+    if (r < 0)
+        return r;
+    r = func_00141648(&D_00333A30, 0x66EE8);
+    if (r != size)
+        return r;
+    r = func_00141478(0, 0);
+    if (r < 0)
+        return r;
+    D_00333A30.head.magic = 0x20030729;
+    size = 4;
+    r = func_00141648(&D_00333A30, 4);
+    if (r != size)
+        return r;
+    func_00140D80();
+    func_001507C8(D_001DE738.title + D_001DE738.offs, "ＦＩＬＥ%02D", no);
+    func_001BE248(D_0031E7C0.buf, D_00210900, D_002108A0, no);
+    r = func_0017CF40(D_0031E7C0.buf, &D_001DE738, sizeof(IconSys));
+    if (r < 0)
+        return r;
+    r = func_001410F0(0, &D_0031E7C0.free, 0);
+    if (r < 0)
+        return r;
+    r = func_0017D388();
+    if (r < 0)
+        return r;
+    return 0;
+}
+#else
+INCLUDE_RODATA("asm/nonmatchings/saveload", D_002108B0);
 INCLUDE_ASM("asm/nonmatchings/saveload", func_0017EA40);
+#endif
+
+/* The file name string is emitted by func_0017EA40's first assert. */
+#ifdef NON_MATCHING
+#define SL_FILE __FILE__
+#else
+extern char D_002108B0[];                                       /* "saveload.c" */
+#define SL_FILE D_002108B0
+#endif
+#define SL_ASSERT(e) ((e) ? (void)0 : func_001051D0(SL_FILE, __LINE__, #e))
 
 INCLUDE_RODATA("asm/nonmatchings/saveload", D_00210900);
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017EBD8);
+/* Deletes save number no. */
+int func_0017EBD8(int no)
+{
+    int r;
+
+    func_001BE248(D_0031E7C0.buf, D_00210888, D_002108A0, no, D_002108A0, no);
+    if ((r = func_00140E20(D_0031E7C0.buf)) < -10)
+        return r;
+    func_001BE248(D_0031E7C0.buf, "/%s-%02d/icon1.ico", D_002108A0, no);
+    if ((r = func_00140E20(D_0031E7C0.buf)) < -10)
+        return r;
+    func_001BE248(D_0031E7C0.buf, "/%s-%02d/icon2.ico", D_002108A0, no);
+    if ((r = func_00140E20(D_0031E7C0.buf)) < -10)
+        return r;
+    func_001BE248(D_0031E7C0.buf, "/%s-%02d/icon3.ico", D_002108A0, no);
+    if ((r = func_00140E20(D_0031E7C0.buf)) < -10)
+        return r;
+    func_001BE248(D_0031E7C0.buf, D_00210900, D_002108A0, no);
+    if ((r = func_00140E20(D_0031E7C0.buf)) < -10)
+        return r;
+    func_001BE248(D_0031E7C0.buf, D_00210960, D_002108A0, no);
+    if ((r = func_00140E20(D_0031E7C0.buf)) < -10)
+        return r;
+    return 0;
+}
 
 INCLUDE_RODATA("asm/nonmatchings/saveload", D_00210960);
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017ED10);
+#define ICON1_ICO 0x17420
+#define ICON2_ICO 0x174A0
+#define ICON3_ICO 0x1736C
 
+/* Makes the save directory for save number no and copies the three card icons into it. */
+int func_0017ED10(int no)
+{
+    const char *name;
+    int filesize;
+    void *p;
+    int r;
+
+    func_001BE248(D_0031E7C0.buf, D_00210960, D_002108A0, no);
+    r = func_00141218(D_0031E7C0.buf);
+    if (r != -4 && r != 0)
+        return r;
+
+    name = "icon1.ico";
+    filesize = func_00150AE0(0, name);
+#line 2688
+    SL_ASSERT(filesize==ICON1_ICO);
+    p = func_0014A420(filesize);
+    func_00150B10(0, name, p, filesize);
+    func_001BE248(D_0031E7C0.buf, "/%s-%02d/%s", D_002108A0, no, name);
+    r = func_0017CF40(D_0031E7C0.buf, p, filesize);
+    func_0014A530(p);
+    if (r < 0)
+        return r;
+
+    name = "icon2.ico";
+    filesize = func_00150AE0(0, name);
+#line 2703
+    SL_ASSERT(filesize==ICON2_ICO);
+    p = func_0014A420(filesize);
+    func_00150B10(0, name, p, filesize);
+    func_001BE248(D_0031E7C0.buf, "/%s-%02d/%s", D_002108A0, no, name);
+    r = func_0017CF40(D_0031E7C0.buf, p, filesize);
+    func_0014A530(p);
+    if (r < 0)
+        return r;
+
+    name = "icon3.ico";
+    filesize = func_00150AE0(0, name);
+#line 2718
+    SL_ASSERT(filesize==ICON3_ICO);
+    p = func_0014A420(filesize);
+    func_00150B10(0, name, p, filesize);
+    func_001BE248(D_0031E7C0.buf, "/%s-%02d/%s", D_002108A0, no, name);
+    r = func_0017CF40(D_0031E7C0.buf, p, filesize);
+    func_0014A530(p);
+    if (r < 0)
+        return r;
+    return 0;
+}
+
+#ifdef NON_MATCHING /* matches in match.py; needs func_0017EA40 in C (with it in asm the switch's branches change) */
+/* Saves into slot k: writes a new save, or deletes and rewrites an old one. Returns a func_0017CAF8 code. */
+int func_0017EF98(int k)
+{
+    int no;
+    int r;
+
+    func_0017C838("データをセーブしています。\nメモリーカード（ＰＳ２）を抜かないでください。");
+    switch (D_0031E7C0.slot[k].exist) {
+    case 2:
+        no = k + 1;
+        r = func_0017EBD8(no);
+        if (r == 0)
+            goto make;
+        break;
+    case 0:
+        no = k + 1;
+    make:
+        r = func_0017ED10(no);
+        if (r)
+            break;
+        goto write;
+    case 1:
+        no = k + 1;
+    write:
+        r = func_0017EA40(no);
+        break;
+    default:
+#line 2785
+        SL_ASSERT(0);
+        r = -99;
+        break;
+    }
+    func_0017C8F8();
+    if (r < -10)
+        return 9;
+    if (r == -3)
+        return 10;
+    if (r)
+        return 8;
+    func_0017CD68(k);
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/saveload", func_0017EF98);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/saveload", func_0017F0C0);
 

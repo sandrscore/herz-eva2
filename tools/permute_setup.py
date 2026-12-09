@@ -55,7 +55,19 @@ def main():
                           f"-I{ROOT}/build/esc/src", name], check=True, capture_output=True,
                          cwd=f"{ROOT}/build/esc/src", env=env).stdout
     # raw Shift-JIS bytes -> octal escapes (the permuter only compares code, and parses UTF-8)
-    pre = "".join(ch if ord(ch) < 0x80 else "\\%03o" % ord(ch) for ch in pre.decode("latin-1"))
+    # a Shift-JIS trail byte can be '\\', '{' or '}': escape both bytes of each character
+    out, i = [], 0
+    while i < len(pre):
+        b = pre[i]
+        if 0x81 <= b <= 0x9F or 0xE0 <= b <= 0xFC:
+            out.append("\\%03o" % b)
+            if i + 1 < len(pre):
+                out.append("\\%03o" % pre[i + 1])
+            i += 2
+            continue
+        out.append(chr(b) if b < 0x80 else "\\%03o" % b)
+        i += 1
+    pre = "".join(out)
     pre = re.sub(r"\bFUN_([0-9a-fA-F]{8})\b", lambda m: "func_" + m.group(1).upper(), pre)
     if a.name_in_src:
         pre = re.sub(rf"\b{re.escape(a.name_in_src)}\b", a.func, pre)
