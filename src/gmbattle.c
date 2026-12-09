@@ -517,14 +517,10 @@ void func_0015D858(void)
     func_001BD148(&D_0031BB38, 0, sizeof(D_0031BB38));
 }
 
-#ifdef NON_MATCHING /* the copy's last sw moves into the jr delay slot; the original assembler kept it out */
 void func_0015D880(GmBattleEvent *ev)
 {
     D_0031BB38 = *ev;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/gmbattle", func_0015D880);
-#endif
 
 void func_0015D8A8(void)
 {

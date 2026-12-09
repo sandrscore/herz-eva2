@@ -62,6 +62,11 @@ for line in open(sys.argv[1], encoding="latin-1"):
 # moves directly before a branch are wrapped, so the rest of the file assembles as before.
 BRANCH = re.compile(r"^\s*(j|jal|jalr|b|beq|bne|beql|bnel|blez|bgtz|bltz|bgez|beqz|bnez|bc1t|bc1f)\s")
 MOVE = re.compile(r"^\s*move\s")
+# An instruction that follows an unaligned store (the sdl/sdr of a struct copy) and comes
+# right before a branch: the original assembler left the branch's slot empty
+# (gmbattle func_0015D880, unk_20fa10 func_0017B448: "sdr; sw; jr; nop").
+USTORE = re.compile(r"^\s*(sdl|sdr|swl|swr)\s")
+INSN = re.compile(r"^\s*[a-z]")
 final, nore = [], False
 for i, line in enumerate(out):
     s = line.strip()
@@ -74,6 +79,16 @@ for i, line in enumerate(out):
         while j < len(out) and (not out[j].strip() or out[j].strip().startswith("#")):
             j += 1
         if j < len(out) and BRANCH.match(out[j]):
+            final += ["\t.set\tnoreorder\n", line, "\t.set\treorder\n"]
+            continue
+    elif not nore and INSN.match(line) and not BRANCH.match(line):
+        j = i + 1
+        while j < len(out) and (not out[j].strip() or out[j].strip().startswith("#")):
+            j += 1
+        k = i - 1
+        while k >= 0 and (not out[k].strip() or out[k].strip().startswith("#")):
+            k -= 1
+        if j < len(out) and BRANCH.match(out[j]) and k >= 0 and USTORE.match(out[k]):
             final += ["\t.set\tnoreorder\n", line, "\t.set\treorder\n"]
             continue
     final.append(line)
