@@ -55,15 +55,20 @@ typedef struct PlateObj {
     unsigned int flags;             /* +0x104 */
 } PlateObj;
 
-/* A textured rectangle object (texture area u..u2, v..v2 drawn at x..x2, y..y2). */
-typedef struct Plate {
-    PlateObj *obj;                  /* +0x00 NULL: unused */
-    short u, v, u2, v2;             /* +0x04 */
-    short x, y, x2, y2;             /* +0x0C */
+/* A draw request for func_00163AF8: texture area and screen rectangle (faceplt.c). */
+typedef struct PlateDraw {
+    PlateObj *obj;                  /* +0x00 */
+    short u, v, u2, v2;             /* +0x04 0: the whole texture */
+    short x, y, x2, y2;             /* +0x0C x2/y2 0: texture size */
     int blend;                      /* +0x14 */
-    unsigned int color;             /* +0x18 */
-    char pad[0x28];
-} Plate;
+    unsigned int color;             /* +0x18 alpha << 24 | rgb */
+} PlateDraw;
+
+/* A battle face plate (faceplt.c). */
+typedef struct FacePlt {
+    int used;                       /* +0x00 */
+    char pad[0x40];
+} FacePlt;
 
 extern int func_0010CC00(int n);                                /* random below n */
 extern int func_00130DE8(void *tex, int cell);                  /* cell width */
@@ -105,7 +110,7 @@ extern int func_001625E8(int slot, int chara, int expr);
 extern void func_00162640(int slot);
 
 extern FaceWork D_0031BC88;
-extern Plate D_0031BE00[4];
+extern FacePlt D_0031BE00[4];
 extern int D_001DCCD8[10];              /* blink intervals */
 extern int D_001D3910;                  /* debug flags */
 
@@ -675,15 +680,15 @@ int func_00163A90(int slot, int chara)
     return 1;
 }
 
-Plate *func_00163AC0(unsigned int i)
+FacePlt *func_00163AC0(unsigned int i)
 {
-    if (i >= 4 || D_0031BE00[i].obj == NULL)
+    if (i >= 4 || D_0031BE00[i].used == 0)
         return NULL;
     return &D_0031BE00[i];
 }
 
 /* Set up and show a plate. */
-void func_00163AF8(Plate *p)
+void func_00163AF8(PlateDraw *p)
 {
     PlateObj *obj = p->obj;
     void *tex = (*obj->mat)->tex;
