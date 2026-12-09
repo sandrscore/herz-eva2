@@ -64,3 +64,5 @@ D_001F7A98 = 0x001F7A98; /* unk_1f6ea0 "時間帯　：%s" */
 D_001F7AA8 = 0x001F7AA8; /* unk_1f6ea0 "実行方法：%s" */
 D_001F7AB8 = 0x001F7AB8; /* unk_1f6ea0 "エンディング行き\n" */
 D_001F80C0 = 0x001F80C0; /* unk_1f6ea0 "参加機体：%s" */
+__fixunssfdi = 0x001B9A70; /* libgcc float to u_long (texture.c bitfields); asm callers name it func_001B9A70 */
+D_001FD3C8 = 0x001FD3C8; /* "texture.c"           texture.c */
