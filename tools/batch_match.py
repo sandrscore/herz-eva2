@@ -9,7 +9,9 @@ ap = argparse.ArgumentParser(); ap.add_argument("src"); ap.add_argument("--cc", 
 a = ap.parse_args()
 src = open(a.src, encoding="utf-8").read()
 names = []
-for m in re.finditer(r"^[A-Za-z_][^;\n{]*?\b(\w+)\s*\([^;]*$", src, re.M):
+# The parameter list may span lines but not cross a brace, or a definition after an empty
+# function body would be swallowed; an empty body may close the definition line.
+for m in re.finditer(r"^[A-Za-z_][^;\n{]*?\b(\w+)\s*\([^;{}]*(\{\s*\}[ \t]*)?$", src, re.M):
     n = m.group(1)
     if re.search(r"_[0-9A-F]{8}$", n) or re.match(r"(hh|hh_|func_)", n):
         if n not in names:
