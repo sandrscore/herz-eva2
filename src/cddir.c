@@ -163,10 +163,10 @@ void func_00107FA0(CdDir *d, unsigned char *buf, int base)
     }
 }
 
-#ifdef NON_MATCHING /* the loop index and the directory/file pointer swap s0 and s1 */
 CdFileEnt *func_00108228(const char *path)
 {
     int i;
+    int j;
     int sep;
     unsigned int len;
     unsigned int n;
@@ -203,7 +203,7 @@ CdFileEnt *func_00108228(const char *path)
         return NULL;
     }
     d = D_00219840;
-    for (i = 0; i < dir_max; i++, d++) {
+    for (j = 0; j < dir_max; j++, d++) {
         n = func_001BE7EC(d->name);
         if (n == sep - 1 && func_001BEBB0(d->name, path + 1, n) == 0) {
             goto found;
@@ -239,9 +239,6 @@ hit:
     }
     return f;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/cddir", func_00108228);
-#endif
 
 int func_00108448(CdFile *file, const char *name)
 {
