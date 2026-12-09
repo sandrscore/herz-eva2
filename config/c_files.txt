@@ -135,3 +135,4 @@ unk_1f6ea0 text
 kanoh text
 debug text
 pad text
+cdfile text
