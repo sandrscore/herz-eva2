@@ -136,3 +136,4 @@ kanoh text
 debug text
 pad text
 cdfile text
+cddir text
