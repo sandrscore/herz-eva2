@@ -195,7 +195,7 @@ extern void func_001063F8(int mode);
 extern int func_0015C928(void);
 extern int func_00159D20(void);
 extern int func_0015C948(void);
-extern void *func_0010CF78(void *dst, const void *src, int n);  /* memcpy */
+extern void func_0010CF78(void *dst, const void *src, int n);   /* copy */
 extern void func_0014CD10(int win);                             /* fade in */
 extern void func_0014CD38(int win);                             /* wait for the fade */
 extern int func_0014B898(const char *name, int x, int y, int prio);  /* sprite create */
@@ -1160,7 +1160,6 @@ void func_0017E450(void)
     func_0017E160(D_0031F150.top, D_0031F150.row);
 }
 
-__asm__(".align 3");
 void func_0017E488(void)
 {
     int y = D_001DEB00[D_0031E7C0.anim++ % 40];
@@ -1750,7 +1749,6 @@ int func_0017F748(void)
     return D_0031F160;
 }
 
-#ifdef NON_MATCHING /* the original reads both data pointers before storing the size (direct array indexing gives that order, but then gcc strength-reduces the loop) */
 /* Rebuilds the city: restores the battle maps and clears the damage counts. */
 void func_0017F758(void)
 {
@@ -1767,9 +1765,6 @@ void func_0017F758(void)
     D_00384738.broken = 0;
     D_00384738.repair = 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017F758);
-#endif
 
 /* Battle map n; bit 1 picks the maps as built. */
 BtlMap *func_0017F800(int n)
