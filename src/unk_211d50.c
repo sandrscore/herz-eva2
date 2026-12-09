@@ -111,6 +111,23 @@ extern void func_00132BC8(HHObject *self, int v);
 extern void func_00112DA0(HHObject *camera, HHObject *target);  /* camera target */
 extern void hhTextCls(HHObject *self);
 extern void hhTextPrintf(HHObject *self, const char *fmt, ...);
+extern unsigned char D_001D3914;                                /* whose debug output */
+extern int D_001D8140;                                          /* motion interpolation: spline or linear */
+extern int D_001D7DA8;
+extern struct PadWork D_00215800;
+#define PAD_TRG (((unsigned short *)&D_00215800)[2])
+extern void func_001137C8(int a, int line, const char *fmt, ...); /* debug print at line */
+extern int func_0015B610(const char **names, int x, int y);    /* pick from a list */
+extern void func_00144188(void (*func)(void *buf, int size));   /* start the host receiver */
+extern int hhFileArchiveLoad(const char *path);
+extern void hhTaskSleep(int frames);
+extern void func_001857A0(Viewer *src, Viewer *dst);            /* viewer copy */
+extern void func_001858E8(Viewer *v);                           /* viewer select */
+extern void func_00185EE8(Viewer *c, const char *path);         /* character load from a file */
+extern void func_00186508(Viewer *v);                           /* draw the slots */
+void func_00186BD8(void *data, int size);
+void func_001884A8(int win, Viewer *c, int slot);
+void func_00188950(Viewer *c);
 extern Viewer *D_00323DB0;                                      /* the running viewer */
 extern int func_00127308(HHObject *self);                       /* interpolation step */
 extern void func_00106D80(int a, int b, int c, int d);
@@ -151,7 +168,136 @@ void func_00189190(Viewer *c, unsigned char r, unsigned char g, unsigned char b)
 void func_00189200(Viewer *c, unsigned int color);
 void func_00189268(Viewer *c);
 
-INCLUDE_ASM("asm/nonmatchings/unk_211d50", func_00186768);
+/* The character viewer's debug mode: sixteen character slots. With the select button (0x40)
+ * held, left/right pick a slot and circle jumps to the next loaded one. A character sent over
+ * the host link replaces the current slot. */
+void func_00186768(void)
+{
+    Viewer v[16];
+    Viewer *cur;
+    int host, slot, pad, trig, win, changed, found, i, k, sel;
+
+    if (D_001D3914 == 3 || D_001D3914 == 5)
+        host = 0;
+    else
+        host = 1;
+    D_001D8140 = 1;
+    hhTaskTrans();
+    func_001855A0(v);
+    for (i = 1; i < 16; i++)
+        func_001857A0(v, &v[i]);
+    D_00323DA8 = v;
+    cur = v;
+    func_001858E8(v);
+    slot = 0;
+    func_00106D80(0, 0x800, 0x20, 0x40);
+    if (host)
+        func_00144188(func_00186BD8);
+    D_00323DB0 = v;
+    v[0].i130 = 0;
+    hhFileArchiveLoad("chara/kage.har");
+    v[0].loaded = 0;
+    D_001D7DA8 = 0;
+    if (D_001D3914 != 0 && D_001D3914 != 2 && D_001D3914 != 1) {
+        if (D_001D3914 == 3) {
+            const char *names[] = {
+                "dev/shinji00.har", "dev/asuka00.har", "dev/rei00.har", "dev/misato00.har",
+                "dev/gendo01.har", "dev/rituko01.har", "dev/penpen00.har", "dev/aoba01.har", NULL,
+            };
+
+            do {
+                sel = func_0015B610(names, 10, 10);
+            } while (sel < 0);
+            func_00185EE8(cur, names[sel]);
+        } else {
+            func_00185EE8(v, "dev/asuka00.har");
+        }
+    }
+    func_00189190(cur, 0x80, 0x80, 0x80);
+    func_00188950(cur);
+    func_00185BF8(cur, 0);
+    for (;;) {
+        win = func_0014C5D0(20, 20, 6, 3, -1);
+        for (;;) {
+            func_00186BF8(cur);
+            func_001884A8(win, cur, slot);
+            pad = func_0012A390(0);
+            trig = func_0012A358(0);
+            if (cur->loaded && !(pad & 0x40)) {
+                func_00186F40(cur);
+                func_00186CE8(cur);
+                func_00186E80(cur);
+                func_00187050(cur);
+                func_00187000(cur);
+            }
+            func_00186508(v);
+            func_0014C8C0(win);
+            func_001870C8(cur);
+            func_0014C868(win);
+            if (cur->i130)
+                break;
+            if (D_001D3914 == 2) {
+                if (PAD_TRG & 0x400)
+                    D_001D8140 = !D_001D8140;
+                if (D_001D8140)
+                    func_001137C8(1, 25, "Spline");
+                else
+                    func_001137C8(1, 25, "Liner");
+            }
+            func_001137C8(1, 26, cur->motionName);
+            cur->count++;
+            if (pad & 0x40) {
+                changed = 0;
+                if (trig & 0x2000) {
+                    slot++;
+                    changed = 1;
+                    if (slot >= 16)
+                        slot = 0;
+                }
+                if (trig & 0x8000) {
+                    slot--;
+                    changed = 1;
+                    if (slot < 0)
+                        slot = 15;
+                }
+                if (trig & 0x100) {
+                    found = -1;
+                    for (i = 1; i < 16; i++) {
+                        k = (slot + i) % 16;
+                        if (v[k].loaded) {
+                            found = k;
+                            break;
+                        }
+                    }
+                    if (found >= 0) {
+                        func_001860C8(cur);
+                        slot = found;
+                        changed = 1;
+                    }
+                }
+                if (changed) {
+                    cur = &v[slot];
+                    func_001858E8(cur);
+                    D_00323DB0 = cur;
+                }
+            }
+            hhTaskTrans();
+        }
+        cur->i130 = 0;
+        func_0014C610(win);
+        func_001860C8(cur);
+        hhTaskSleep(60);
+        func_00185E90(cur, NULL);
+    }
+}
+
+/* Host link callback: a character file arrived. */
+void func_00186BD8(void *data, int size)
+{
+    D_00323DB0->harData = data;
+    D_00323DB0->harSize = size;
+    D_00323DB0->i130 = 1;
+}
 
 /* START pauses and resumes the motion; while paused, R1/L1 (0x20/0x40) step a frame. */
 void func_00186BF8(Viewer *c)
@@ -282,28 +428,6 @@ int func_001870C8(Viewer *c)
         D_001F1590[i](c);
     return i == 3;
 }
-
-INCLUDE_RODATA("asm/nonmatchings/unk_211d50", D_00211E18);
-
-INCLUDE_RODATA("asm/nonmatchings/unk_211d50", D_00211E30);
-
-INCLUDE_RODATA("asm/nonmatchings/unk_211d50", D_00211E40);
-
-INCLUDE_RODATA("asm/nonmatchings/unk_211d50", D_00211E50);
-
-INCLUDE_RODATA("asm/nonmatchings/unk_211d50", D_00211E68);
-
-INCLUDE_RODATA("asm/nonmatchings/unk_211d50", D_00211E78);
-
-INCLUDE_RODATA("asm/nonmatchings/unk_211d50", D_00211E90);
-
-INCLUDE_RODATA("asm/nonmatchings/unk_211d50", D_00211EA8);
-
-INCLUDE_RODATA("asm/nonmatchings/unk_211d50", D_00211EB8);
-
-INCLUDE_RODATA("asm/nonmatchings/unk_211d50", D_00211EE0);
-
-INCLUDE_RODATA("asm/nonmatchings/unk_211d50", D_00211EE8);
 
 INCLUDE_RODATA("asm/nonmatchings/unk_211d50", D_00211EF0);
 

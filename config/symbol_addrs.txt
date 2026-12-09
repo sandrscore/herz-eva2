@@ -144,3 +144,4 @@ func_001116E0 = 0x001116E0; // type:func  camera destroy callback, only referenc
 hhMemInit = 0x00119D08; // type:func  assert-derived (sizeof asserts)
 hhObjectGetByID = 0x001222D0; // type:func  assert-derived (hhtex.c 0x130a98 has its own copy)
 func_001440B0 = 0x001440B0; // type:func  thread start after inrecv's endless loop (no ELF symbol)
+func_00186BD8 = 0x00186BD8; // type:func  viewer host-link callback after the endless main loop (only referenced by pointer)
