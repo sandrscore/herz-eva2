@@ -131,3 +131,4 @@ unk_212380 text
 unk_1f6300 text
 unk_1f6410 text
 unk_1f6ac0 text
+unk_1f6ea0 text
