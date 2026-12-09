@@ -70,8 +70,11 @@ typedef struct SaveWork {
     McDir list[11];                 /* +0x000 the card's save directories */
     McDir dir[7];                   /* +0x2C0 the save's files */
     SaveSlot slot[11];              /* +0x480 */
-    int unk8CC;                     /* +0x8CC */
-    char unk8D0[0x10];
+    int sheet01;                    /* +0x8CC "window01" */
+    int up;                         /* +0x8D0 scroll arrows */
+    int down;                       /* +0x8D4 */
+    int anim;                       /* +0x8D8 */
+    int task;                       /* +0x8DC arrow animation */
     int mcres;                      /* +0x8E0 result of the last card call */
     int saving;                     /* +0x8E4 1 saving, 0 loading */
     char unk8E8[4];
@@ -96,7 +99,8 @@ extern SaveCursor D_0031F140;                                   /* list cursors 
 extern SaveCursor D_0031F150;
 
 extern char D_002101A0[];
-extern const char *D_001DE720[];                                /* captions of empty slots by mode */                                       /* "save01" */
+extern const char *D_001DE720[];
+extern signed char D_001DEB00[40];                              /* arrow bob */                                /* captions of empty slots by mode */                                       /* "save01" */
 
 
 /* The game state (gmmain.c). */
@@ -128,6 +132,9 @@ extern void func_0014FE78(int i, const char *s);
 extern void func_0014FEE8(int i, void (*func)(int i));
 extern int func_0014FF10(int i, int sel, int value);
 extern void func_00150168(int i);
+extern int func_00145498(void (*func)(void), void *arg);        /* per-frame callback */
+extern void func_00145530(int i);
+extern void func_0014BF50(int sheet);
 extern int func_0014B898(const char *name, int x, int y, int prio);  /* sprite create */
 extern void func_0014B458(int spr);                             /* hide */
 extern void func_0014B5A0(int spr, int x, int y);               /* move */
@@ -177,6 +184,7 @@ void func_0017DF38(int i);
 void func_0017DFB0(int i);
 void func_0017E028(int i, int x, int y);
 void func_0017E0D0(int i, int z);
+void func_0017E160(int top, int cur);
 
 INCLUDE_RODATA("asm/nonmatchings/saveload", D_0020FDB8);
 
@@ -1012,23 +1020,113 @@ void func_0017E160(int top, int cur)
 INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E160);
 #endif
 
+#ifdef NON_MATCHING /* matches once the slot helpers it calls are C (with them in asm two loop branches become branch-likely) */
+/* Scrolls the list from showing slots from..from+2 to to..to+2 (one row). */
+void func_0017E210(int from, int to)
+{
+    int i, t;
+
+    if (from < to) {
+        for (t = 0; t < 4; t++) {
+            func_0017DF38(from + t);
+            func_0017E0D0(from + t, 0x40);
+        }
+        for (t = 1; t < 13; t++) {
+            for (i = 0; i < 4; i++)
+                func_0017E028(from + i, 0x20, 0x50 - t * 10 + i * 0x78);
+            if (t != 12)
+                hhTaskTrans();
+        }
+        func_0017DFB0(from);
+        func_0017E0D0(from + 3, 0x80);
+    }
+    if (to < from) {
+        for (t = 0; t < 4; t++) {
+            func_0017DF38(to + t);
+            func_0017E0D0(to + t, 0x40);
+        }
+        for (t = 1; t < 13; t++) {
+            for (i = 0; i < 4; i++)
+                func_0017E028(to + i, 0x20, t * 10 - 0x28 + i * 0x78);
+            if (t != 12)
+                hhTaskTrans();
+        }
+        func_0017DFB0(to + 3);
+        func_0017E0D0(to, 0x80);
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E210);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E3D0);
+void func_0017E3D0(void)
+{
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E410);
+    for (i = 0; i < 11; i++) {
+        func_0017DD70(i);
+        func_0017DFB0(i);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E450);
+void func_0017E410(void)
+{
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E488);
+    for (i = 0; i < 11; i++)
+        func_0017DEC8(i);
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E508);
+void func_0017E450(void)
+{
+    func_0017E410();
+    func_0017E3D0();
+    func_0017E160(D_0031F150.cur, D_0031F150.top);
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E590);
+void func_0017E488(void)
+{
+    int y = D_001DEB00[D_0031E7C0.anim++ % 40];
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E5D0);
+    func_0014B5A0(D_0031E7C0.up, 0x1E0, 0x40 - y);
+    func_0014B5A0(D_0031E7C0.down, 0x1E0, y + 0x188);
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E600);
+void func_0017E508(void)
+{
+    D_0031E7C0.sheet01 = func_0014BF30("window01");
+    D_0031E7C0.up = func_0014BB88(D_0031E7C0.sheet01, 0xA, 0, 0, 0x30);
+    D_0031E7C0.down = func_0014BB88(D_0031E7C0.sheet01, 0xB, 0, 0, 0x30);
+    D_0031E7C0.anim = 0;
+    D_0031E7C0.task = func_00145498(func_0017E488, 0);
+}
+
+void func_0017E590(void)
+{
+    func_00145530(D_0031E7C0.task);
+    func_0014BCF8(D_0031E7C0.down);
+    func_0014BCF8(D_0031E7C0.up);
+    func_0014BF50(D_0031E7C0.sheet01);
+}
+
+void func_0017E5D0(void)
+{
+    func_0014B458(D_0031E7C0.up);
+    func_0014B458(D_0031E7C0.down);
+}
+
+/* Shows the arrows that can scroll from top row. */
+void func_0017E600(int top)
+{
+    if (top > 0)
+        func_0014B410(D_0031E7C0.up);
+    else
+        func_0014B458(D_0031E7C0.up);
+    if (top < 8)
+        func_0014B410(D_0031E7C0.down);
+    else
+        func_0014B458(D_0031E7C0.down);
+}
 
 INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E680);
 
