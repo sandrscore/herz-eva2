@@ -35,7 +35,8 @@ typedef struct McDir {
 /* The head of the game state: the head of a save file and the caption of its slot. */
 typedef struct SaveInfo {
     int magic;                      /* +0x00 0x20030729 */
-    int unk4[2];
+    int chara;                      /* +0x04 slot picture, 1..12 */
+    int face;                       /* +0x08 face picture, 1..16 */
     int flags;                      /* +0x0C */
     int kind;                       /* +0x10 1 playing, 2 episode cleared, 3 scenario cleared */
     int episode;                    /* +0x14 */
@@ -51,7 +52,10 @@ typedef struct SaveSlot {
     int press;                      /* +0x48 1 saved, 2 no room, 3 room, 4 room to replace */
     int exist;                      /* +0x4C 1 good save, 2 broken */
     int mode;                       /* +0x50 0 good, 1 load list, 2 or 3 save list, 4 broken */
-    char unk54[0x10];
+    int frame;                      /* +0x54 sprites */
+    int chara;                      /* +0x58 */
+    int face;                       /* +0x5C */
+    int text;                       /* +0x60 caption window */
 } SaveSlot;
 
 /* A list cursor. */
@@ -74,7 +78,10 @@ typedef struct SaveWork {
     int free;                       /* +0x8EC free space, KB */
     char unk8F0[8];
     int scenario;                   /* +0x8F8 saving adds a scenario to the title screen */
-    char unk8FC[0x10];
+    char unk8FC[4];
+    int sheet;                      /* +0x900 slot frames */
+    int charas;                     /* +0x904 slot pictures */
+    char unk908[4];
     char *buf;                      /* +0x90C message and path buffer */
     char unk910[0x14];
     int flags;                      /* +0x924 game flags to save */
@@ -88,7 +95,8 @@ extern SaveWork D_0031E7C0;
 extern SaveCursor D_0031F140;                                   /* list cursors */
 extern SaveCursor D_0031F150;
 
-extern char D_002101A0[];                                       /* "save01" */
+extern char D_002101A0[];
+extern const char *D_001DE720[];                                /* captions of empty slots by mode */                                       /* "save01" */
 
 
 /* The game state (gmmain.c). */
@@ -120,6 +128,18 @@ extern void func_0014FE78(int i, const char *s);
 extern void func_0014FEE8(int i, void (*func)(int i));
 extern int func_0014FF10(int i, int sel, int value);
 extern void func_00150168(int i);
+extern int func_0014B898(const char *name, int x, int y, int prio);  /* sprite create */
+extern void func_0014B458(int spr);                             /* hide */
+extern void func_0014B5A0(int spr, int x, int y);               /* move */
+extern void func_0014B838(int spr, int z);
+extern int func_0016B728(int x, int y, int w, int h, int title, int prio);  /* text box */
+extern void func_0016B740(int box);
+extern void func_0016B7F0(int box, const char *s);
+extern void func_0016B8A0(int box);
+extern void func_0016B930(int box);
+extern void func_0016B9C0(int box, int z);
+extern void func_0016BA68(int box, int x, int y);
+extern void func_0016BEC0(int box, int prio);
 extern int func_0014DAB0(int x, int y, int cols, int rows, int color);  /* menu create */
 extern void func_0014DCB0(int menu, const char *item);          /* menu item add */
 extern int func_0014DDF8(int menu, int start);                  /* menu run: item or < 0 */
@@ -150,6 +170,13 @@ extern unsigned int func_0015CAD8(void);
 extern void func_0015AC18(int *hm, unsigned int t);
 extern void func_0015ABE8(int *hm);
 int func_0017F688(void);
+int func_0017D388(void);
+int func_0017D9C0(int port);
+void func_0017DEC8(int i);
+void func_0017DF38(int i);
+void func_0017DFB0(int i);
+void func_0017E028(int i, int x, int y);
+void func_0017E0D0(int i, int z);
 
 INCLUDE_RODATA("asm/nonmatchings/saveload", D_0020FDB8);
 
@@ -305,6 +332,8 @@ int func_0017CA78(int n)
         kb += (D_0031E7C0.dir[i].size + 1023) >> 10;
     return kb >= need;
 }
+
+__asm__(".align 3");  /* the old assembler otherwise turns a lui below into a lw */
 
 /* Shows the message for a memory card result. */
 void func_0017CAF8(int code)
@@ -883,19 +912,105 @@ int func_0017DBB0(int port)
     return port;
 }
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017DD70);
+/* Creates the sprites and caption of slot i. */
+void func_0017DD70(int i)
+{
+    SaveSlot *s = &D_0031E7C0.slot[i];
 
+    s->frame = func_0014BB88(D_0031E7C0.sheet, i + 1, 0, 0, 0x32);
+    s->text = func_0016B728(0, 0, 0x1C, 4, s->frame, 0x32);
+    func_0016BEC0(s->text, 0x35);
+    if (s->file >= 0) {
+        s->chara = func_0014BB88(D_0031E7C0.charas, func_0014FBD0(s->info.chara, 1, 12), 0, 0, 0x33);
+        func_001BE248(D_0031E7C0.buf, "facesv%02d", func_0014FBD0(s->info.face, 1, 16));
+        s->face = func_0014B898(D_0031E7C0.buf, 0, 0, 0x34);
+        func_0017C610(D_0031E7C0.buf, &s->info);
+        func_0016B7F0(s->text, D_0031E7C0.buf);
+    } else {
+        s->chara = -1;
+        s->face = -1;
+        func_0016B7F0(s->text, D_001DE720[s->mode]);
+    }
+}
+
+#ifdef NON_MATCHING /* address order: the original keeps &D_0031E7C0 + 4 in a register and adds the slot offset to it (open pattern, notes) */
+void func_0017DEC8(int i)
+{
+    func_0016B740(D_0031E7C0.slot[i].text);
+    func_0014BCF8(D_0031E7C0.slot[i].face);
+    func_0014BCF8(D_0031E7C0.slot[i].chara);
+    func_0014BCF8(D_0031E7C0.slot[i].frame);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/saveload", func_0017DEC8);
+#endif
 
+#ifdef NON_MATCHING /* address order: the original keeps &D_0031E7C0 + 4 in a register and adds the slot offset to it (open pattern, notes) */
+void func_0017DF38(int i)
+{
+    func_0014B410(D_0031E7C0.slot[i].frame);
+    func_0014B410(D_0031E7C0.slot[i].chara);
+    func_0014B410(D_0031E7C0.slot[i].face);
+    func_0016B8A0(D_0031E7C0.slot[i].text);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/saveload", func_0017DF38);
+#endif
 
+#ifdef NON_MATCHING /* address order: the original keeps &D_0031E7C0 + 4 in a register and adds the slot offset to it (open pattern, notes) */
+void func_0017DFB0(int i)
+{
+    func_0014B458(D_0031E7C0.slot[i].frame);
+    func_0014B458(D_0031E7C0.slot[i].chara);
+    func_0014B458(D_0031E7C0.slot[i].face);
+    func_0016B930(D_0031E7C0.slot[i].text);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/saveload", func_0017DFB0);
+#endif
 
+#ifdef NON_MATCHING /* address order: the original keeps &D_0031E7C0 + 4 in a register and adds the slot offset to it (open pattern, notes) */
+void func_0017E028(int i, int x, int y)
+{
+    func_0014B5A0(D_0031E7C0.slot[i].frame, x, y);
+    func_0014B5A0(D_0031E7C0.slot[i].chara, x, y);
+    func_0014B5A0(D_0031E7C0.slot[i].face, x + 0xF8, y - 8);
+    func_0016BA68(D_0031E7C0.slot[i].text, x, y);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E028);
+#endif
 
+#ifdef NON_MATCHING /* address order: the original keeps &D_0031E7C0 + 4 in a register and adds the slot offset to it (open pattern, notes) */
+void func_0017E0D0(int i, int z)
+{
+    func_0014B838(D_0031E7C0.slot[i].frame, z);
+    func_0014B838(D_0031E7C0.slot[i].chara, z);
+    func_0014B838(D_0031E7C0.slot[i].face, z);
+    func_0016B9C0(D_0031E7C0.slot[i].text, z);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E0D0);
+#endif
 
+#ifdef NON_MATCHING /* matches once func_0017DFB0 is C (with the callee in asm the first loop's branch becomes bnezl) */
+/* Shows three slots from top, the one at cur in front. */
+void func_0017E160(int top, int cur)
+{
+    int i;
+
+    for (i = 0; i < 11; i++)
+        func_0017DFB0(i);
+    for (i = 0; i < 3; i++) {
+        func_0017DF38(top + i);
+        func_0017E028(top + i, 0x20, 0x50 + i * 0x78);
+        func_0017E0D0(top + i, 0x40);
+    }
+    func_0017E0D0(top + cur, 0x80);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E160);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E210);
 
