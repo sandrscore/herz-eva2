@@ -106,3 +106,4 @@ unk_20c8b0 text
 unk_20c970 text
 unk_20d3c8 text
 unk_20d4a0 text
+window text
