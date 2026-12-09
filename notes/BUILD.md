@@ -957,3 +957,61 @@ setup/teardown). Progress 1652/3773 (43.78%), 194928/556196 bytes.
   E680, EA40, EF98; gmbtlmap FC20 (switch range check after the 0x10 case); unk_20e900 one
   function (mode tests); unk_211480 `func_001830A0`; daysdisp `func_00183378`
   (the -1 fill value is loaded before the loop counter).
+
+## Session 11 (2026-12-09): stream player, model and character viewers, sequence editor
+
+- **Units converted:** unk_211668 (movie player, MPEG/IPU callbacks, CD/host file layer),
+  unk_211b08 (model viewer, split out of unk_211668 with a config/manual_tus.txt line: its
+  rodata is a header-only block), chara, unk_211d50 (character viewer: main loop, menus,
+  info window, presets, guide grid), unk_212260 (motion sequence editor) and unk_212380 (one
+  stage-table lookup). Every game unit from hahig onward is now C or mixed. Still assembly:
+  the low engine block 0x1001d8..0x110d08 (unk_1f6300.., kanoh, debug, pad, cdfile, cddir,
+  pcfile, hig, higdma, dbbuf, texture, gsmem, gsbuf, misc, sound, soundbgm, soundstr) and
+  hhprim.
+- **Compiler per function:** `lui; addiu %lo; addu idx; lw 0` table indexing is ee-gcc
+  2.9-991111 output; gcc 2.96 always emits the `lw $3,D($4)` macro form (tested: arrays,
+  pointer locals, casts, inline helpers). unk_212380 (`func_00189968` and its table) is such a
+  unit between 2.96 code and lib/hig. match.py and batch_match.py now take the compiler from
+  config/manual_tus.txt (`--cc` or EVA_CC still override).
+- **loop.c hoisting decides register choice.** loop.c moves an invariant (constant, `%hi`,
+  address) only when `threshold * savings * lifetime >= loop insns`; identical constants in
+  the loop are merged and their lifetimes summed, and CSE sharing one constant between two
+  uses lengthens its lifetime. Read the decisions with
+  `KEEP_S=1 tools/cc.sh ee-gcc2.96 "-O2 -G0 -dL" src/X.c build/tmp.o`, then
+  build/esc/src/X.c.09.loop ("moved to" / "not desirable" per insn; `-dG` gives the gcse dump).
+  - A conditional assignment is not hoisted: `col = 0x20FF0000; if (i % 100 == 0) col =
+    0x40FF0000;` reloads the constant inside the loop as the original does (guide grid).
+  - `c++; c--;` in one switch case (a permuter find) makes `c` set in the loop, so the add
+    case's `&c->i34` stays in the loop (unk_212260 `func_00189310`).
+  - Unsolved: the free camera `func_00188A98` hoists the angle offset 0x8000 (shared by its
+    sin and cos conversions) where the original hoists the format string's `%hi` instead.
+- **Entry pointers:** `ViewSeq *s = &c->seq[i]; f(s->rate)` gives the original's `addu v0,
+  s0, off` (base first); `c->seq[i].rate` gives `off + base` (info window, note callback).
+  With the result in a local first it also stopped the format string load being hoisted above
+  the branch.
+- **Local aggregates:** an initialised local array is copied at its declaration. When the
+  original copies the template after other code, declare it in an inner block there (free
+  camera rectangle). A `static const` local is emitted in .rodata before the function's
+  strings; float pool constants follow them.
+- **Unreferenced strings from compiled-out prints:** `static inline void view_dprint(const
+  char *fmt) {}` called with a literal keeps the literal in .rodata (the viewer entry's
+  `"\n"`). gcc 2.96 emits a literal when it expands the call.
+- **Float literals** are truncated, not rounded: five significant digits from the hex value
+  reproduce the constant (light directions). The EE's largest float comes from
+  `6.805647e38f` (0x7FFFFFFF).
+- **Store order:** try every order with tryv (720 orders of six stores took ~18 minutes). The
+  natural element-by-element order matched for the viewer entry and the light preset after
+  chained-assignment orders failed.
+- **Tail calls:** `GM_NO_SIBCALL(var)` (an address-of) kept the original argument order where
+  `do { } while (0)` changed it (`func_001877B8`, `func_001884A8`).
+- **Callbacks after an endless function:** an `alabel` that splat leaves inside the previous
+  function needs a `type:func` line in config/symbol_addrs.txt *and* an INCLUDE_ASM line in
+  the C file before splat writes its asm file (`func_00186BD8`).
+- **printf:** common.h's `eva2_event_callback_warn` calls `printf`; config/undefined_syms.txt
+  now binds it to `func_001433A8`. The note-callback setter is written as an inline around it
+  (unk_212260 `view_note_set`).
+- **Guarded this session:** unk_211668 `func_00184710` (GetPicture error block moved before the
+  loop body), `func_00185038` (read buffer address rebuilt from `%hi` at each use);
+  unk_211d50 `func_00186CE8`, `func_00186F40`, `func_00188A98`.
+- **Permuter results adopted:** unk_211d50 `func_001884A8` (entry pointer and a local for the
+  product), unk_212260 `func_00189310` (`c++; c--;`).
