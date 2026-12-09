@@ -141,3 +141,4 @@ pcfile text
 hig text
 higdma text
 dbbuf text
+texture text
