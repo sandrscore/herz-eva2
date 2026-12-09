@@ -3,6 +3,7 @@
  * result. Also the SPU and IOP bank loaders, the SPU clear and the SE slot set-up. */
 #include "common.h"
 #include "game_assert.h"
+#include "game/sound.h"
 
 #define NULL 0
 
@@ -53,37 +54,12 @@ typedef union SdArg {
     int w[5];
 } SdArg;
 
-typedef struct SdCmd {                  /* 0x1C */
+struct SdCmd {                  /* 0x1C */
     int cmd;                            /* 0 when free or done */
     int ret;
     SdArg a;
-} SdCmd;
+};
 
-/* A loaded sound bank: SPU wave data (bd), IOP header (hd) and sequence (sq). */
-typedef struct SdInfo {                 /* 0x4C */
-    int bd_addr;
-    int bd_size;
-    int hd_addr;
-    int hd_size;
-    int sq_addr;
-    int sq_size;
-    int sq_id;                          /* +0x18 */
-    int hdbd_id;
-    int track_id;
-    int track;                          /* +0x24 */
-    int type;                           /* +0x28 sequence type: 0/1 midi, 2 sesq, 10 song */
-    signed char vol;                    /* +0x2C */
-    signed char pan;
-    signed char state;
-    char pad2F;
-    void *buf;                          /* +0x30 */
-    int rsv_bd_addr;                    /* +0x34 reserved areas, -1 if none */
-    int rsv_bd_size;
-    int rsv_hd_addr;
-    int rsv_hd_size;
-    int rsv_sq_addr;
-    int rsv_sq_size;
-} SdInfo;
 
 #define CLEAR_SIZE 0x8000
 #define strlen func_001BE7EC
@@ -201,11 +177,9 @@ int func_0010ED30(int a0, int a4);
 int func_0010ED88(int a2);
 int func_0010EE70(int f);
 int func_0010EEB8(void);
-void func_0010F070(int err, const char *file, int line);
 void func_0010F278(void);
 int func_0010F448(int cmd, int *a);
 
-#define SK_CHECK(r) func_0010F070((r), __FILE__, __LINE__)
 
 /* Clears SPU memory from 0x1C0000. */
 void func_0010D118(void)
