@@ -87,3 +87,5 @@ unk_209240 text
 unk_209790 text
 face text
 faceplt text
+unk_209e88 text
+unk_164ec8 text

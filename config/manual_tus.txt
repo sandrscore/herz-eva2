@@ -33,3 +33,4 @@ unk_2063f0     002063f0      00150388    ee-gcc2.96 # header-only: sprintf with 
 unk_2064a8     002064a8      001509a0    ee-gcc2.96 # header-only: archive slots (D_00314E88)
 unk_206778     00206778      001523d8    ee-gcc2.96 # header-only: utilities (clamp, interpolation, digits) and game-state accessors
 gmsave         00206ae8      00159d20    ee-gcc2.96 # 0x159d20/0x159d30 get and set the stat player D_003846C8 (next to gmsave's D_003846C4); gmsave's handler 0x15a2d8 only matches with 0x159d30 defined earlier in the file (beq, not beql)
+unk_164ec8     -             00164ec8    ee-gcc2.96 # item table and effects (D_001DCD00); no rodata; the script-trace unit unk_209e88 ends with its out-of-line trace 0x164e48
