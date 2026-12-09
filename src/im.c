@@ -342,18 +342,17 @@ int func_00168C10(Im *im, int key)
     return 0;
 }
 
-#ifdef NON_MATCHING /* the original computes a + (b << 8) before testing on; ours computes it after */
+/* A message key: a, plus b and c in the next bytes when on. */
 int func_00168CA8(int on, int a, int b, int c)
 {
     int r = a;
 
-    if (on)
-        r = a + (b << 8) + (c << 16);
+    if (on) {
+        r = 16;                     /* permuter find: the shift count through r hoists a + (b << 8) */
+        r = a + (b << 8) + (c << r);
+    }
     return r;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/im", func_00168CA8);
-#endif
 
 #ifdef NON_MATCHING /* register allocation: the original keeps the text handle and the speaker in other saved registers */
 /* Show message key as person's line. */
