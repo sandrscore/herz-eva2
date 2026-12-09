@@ -1,42 +1,13 @@
 /* Debug support: the command-line user switch, the debug print, the assert handler, a DMA
  * chain dump and a memory dump; then the pad ports (open and the controller state machine). */
 #include "common.h"
+#include "game/pad.h"
 
 #ifndef NULL
 #define NULL 0
 #endif
 
 typedef __builtin_va_list hh_va_list;
-
-/* One controller port: the DMA buffer, then the state machine and the read values. */
-typedef struct PadState {
-    unsigned char dma[0x106];       /* +0x000 */
-    unsigned char act[2];           /* +0x106 actuator alignment */
-    unsigned char act2[4];          /* +0x108 */
-    char pad10C[4];
-    int state;                      /* +0x110 */
-    int phase;                      /* +0x114 */
-    int port;                       /* +0x118 */
-    int slot;                       /* +0x11C */
-    int id;                         /* +0x120 */
-    int last;                       /* +0x124 */
-    unsigned char press[16];        /* +0x128 */
-    unsigned char level[16];        /* +0x138 */
-    unsigned short held;            /* +0x148 */
-    unsigned short trig;            /* +0x14A */
-    unsigned short rel;             /* +0x14C */
-    unsigned short rep;             /* +0x14E */
-    unsigned short cnt;             /* +0x150 */
-    short pad152;
-    int stick[2];                   /* +0x154 */
-    float sx;                       /* +0x15C */
-    int sxi;                        /* +0x160 */
-    int stick2[2];                  /* +0x164 */
-    float sy;                       /* +0x16C */
-    int syi;                        /* +0x170 */
-    char pad174[0x0C];
-} PadState;
-
 
 extern int D_001D3910;                                          /* debug flags */
 extern unsigned char D_001D3914;                                /* whose debug output */
@@ -57,7 +28,6 @@ extern float D_00215818;
 extern int D_0021581C;
 extern unsigned short D_00215820;
 extern int D_00215824;
-extern PadState D_00215BC0[2];
 extern short func_0018B508[];                                   /* read as code: lui/addiu immediates */
 
 extern int func_001433A8(const char *fmt, ...);                 /* printf */
@@ -81,7 +51,7 @@ extern int func_001946A0(int port, int slot, int term, int offs); /* scePadInfoM
 extern int func_001947D8(int port, int slot, int offs, int lock); /* scePadSetMainMode */
 extern int func_00194950(int port, int slot, const unsigned char *data); /* scePadSetActAlign */
 extern int PaddataRead(PadState *p);
-extern void func_001060C0(int *stick, int x, int y);
+extern void func_001060C0(PadStick *s, unsigned char x, unsigned char y);
 
 /* The original names, for the assert text. */
 #define strlen(s) func_001BE7EC(s)
@@ -356,10 +326,10 @@ void func_00105868(void)
     D_00215808 = D_00215BC0[0].held;
     D_00215804 = D_00215BC0[0].trig;
     D_00215814 = D_00215BC0[0].rep;
-    D_00215818 = D_00215BC0[0].sx;
-    D_00215824 = D_00215BC0[0].sxi;
-    D_00215810 = D_00215BC0[0].sy;
-    D_0021581C = D_00215BC0[0].syi;
+    D_00215818 = D_00215BC0[0].l.angle;
+    D_00215824 = D_00215BC0[0].l.dist;
+    D_00215810 = D_00215BC0[0].r.angle;
+    D_0021581C = D_00215BC0[0].r.dist;
     D_0021580A = D_00215BC0[1].held;
     D_00215816 = D_00215BC0[1].trig;
 }
@@ -432,12 +402,12 @@ void func_00105930(PadState *p)
         if (func_00194460(p->port, p->slot, -1, 0) == 0) {
             p->phase = 99;
         }
-        p->act[0] = 0;
-        p->act[1] = 1;
-        for (id = 0; id < 4; id++) {
-            p->act2[id] = 0xFF;
+        p->align[0] = 0;
+        p->align[1] = 1;
+        for (id = 2; id < 6; id++) {
+            p->align[id] = 0xFF;
         }
-        if (func_00194950(p->port, p->slot, p->act) != 0) {
+        if (func_00194950(p->port, p->slot, p->align) != 0) {
             p->phase++;
         }
         break;
@@ -479,11 +449,11 @@ void func_00105C28(PadState *p)
         p->level[i] = 0;
         p->press[i] = 0;
     }
-    p->cnt = 0;
+    p->old = 0;
     p->rep = 0;
     p->rel = 0;
     p->trig = 0;
     p->held = 0;
-    func_001060C0(p->stick, 0x80, 0x80);
-    func_001060C0(p->stick2, 0x80, 0x80);
+    func_001060C0(&p->l, 0x80, 0x80);
+    func_001060C0(&p->r, 0x80, 0x80);
 }

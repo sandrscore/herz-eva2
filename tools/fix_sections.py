@@ -62,6 +62,10 @@ for line in open(sys.argv[1], encoding="latin-1"):
 # moves directly before a branch are wrapped, so the rest of the file assembles as before.
 BRANCH = re.compile(r"^\s*(j|jal|jalr|b|beq|bne|beql|bnel|blez|bgtz|bltz|bgez|beqz|bnez|bc1t|bc1f)\s")
 MOVE = re.compile(r"^\s*move\s")
+# A coprocessor-1 conversion or move right before a branch or jump: no cvt/trunc/mtc1/mfc1
+# sits in any delay slot of the original binary, so its assembler never moved one there
+# (pad func_001060C0: "cvt.s.w $f13; jal atan2f; nop").
+FPMOVE = re.compile(r"^\s*(cvt\.\w+\.\w+|trunc\.\w+\.\w+|mtc1|mfc1|ctc1|cfc1)\s")
 # An instruction that follows an unaligned store (the sdl/sdr of a struct copy) and comes
 # right before a branch: the original assembler left the branch's slot empty
 # (gmbattle func_0015D880, unk_20fa10 func_0017B448: "sdr; sw; jr; nop").
@@ -74,7 +78,7 @@ for i, line in enumerate(out):
         nore = True
     elif s in (".set\treorder", ".set reorder"):
         nore = False
-    elif not nore and MOVE.match(line):
+    elif not nore and (MOVE.match(line) or FPMOVE.match(line)):
         j = i + 1
         while j < len(out) and (not out[j].strip() or out[j].strip().startswith("#")):
             j += 1
