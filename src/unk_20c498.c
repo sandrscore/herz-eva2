@@ -67,7 +67,7 @@ int func_001680D8(int cid)
     return func_00168090(cid) == 0;
 }
 
-#ifdef NON_MATCHING /* gcc cross-jumps the two flag-check cases into one call; the original keeps them apart */
+#ifdef NON_MATCHING /* the last case's flag test becomes sltu; the original branches and shares case 13's return 0 */
 int func_001680F8(int cid)
 {
     switch (cid) {
@@ -78,7 +78,7 @@ int func_001680F8(int cid)
     case 13:
         if (func_00164CA0(0xA09))
             return 1;
-        return 0;
+        break;
     case 15:
         if (func_00164CA0(0xA0A))
             return 1;
