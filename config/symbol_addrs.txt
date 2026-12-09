@@ -154,3 +154,5 @@ func_001016D0 = 0x001016D0; // type:func  debug program (D_001D2928[5]) after an
 func_001017E0 = 0x001017E0; // type:func  debug program (D_001D2928[9]) after an endless loop
 func_001018B8 = 0x001018B8; // type:func  debug program (D_001D2928[10]) after an endless loop
 func_00101AC8 = 0x00101AC8; // type:func  game main task (D_001D2780 entry) after an endless loop
+func_001085D0 = 0x001085D0; // type:func size:0x138  CD_Test: its endless loop is padded with nops (short-loop erratum)
+func_00108708 = 0x00108708; // type:func  CD table dump after CD_Test's endless loop
