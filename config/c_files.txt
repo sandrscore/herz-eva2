@@ -110,3 +110,4 @@ window text
 unk_20d7b0 text
 evseq text
 unk_20e900 text
+unk_20f7f8 text
