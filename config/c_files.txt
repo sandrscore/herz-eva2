@@ -142,3 +142,4 @@ hig text
 higdma text
 dbbuf text
 texture text
+gsmem text
