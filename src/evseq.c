@@ -46,16 +46,21 @@ typedef struct Event {
 typedef struct EvSeq {
     Event *ev;                      /* +0x00 */
     int unk4;
-    int unk8;                       /* +0x08 */
-    int unkC[2];
+    int arc;                        /* +0x08 script archive, -1 when none */
+    void *buf;                      /* +0x0C */
+    int unk10;
     int count;                      /* +0x14 steps */
     int unk18;
     HHObject *obj;                  /* +0x1C */
     int pos;                        /* +0x20 */
     int unk24;
-    int unk28, unk2C, unk30, unk34, unk38;
+    int unk28;                      /* +0x28 */
+    int spr;                        /* +0x2C background sprite */
+    int unk30, unk34, unk38;
     int stop;                       /* +0x3C */
-    int unk40[9];
+    int unk40;
+    HHObject *model;                /* +0x44 */
+    int unk48[7];
     unsigned char flags;            /* +0x64 1 debug stepping */
     unsigned char unk65;
     unsigned char unk66;            /* +0x66 */
@@ -125,6 +130,20 @@ extern void func_0016D9D8(void);
 extern void hhTaskTrans(void);
 extern void hhTaskSleep(int n);
 extern void func_0016E120(void);
+extern void func_0017A9B0(int n);
+extern void func_0016E7A0(int a);
+extern void func_0016E8E0(void);
+extern void func_001172A0(HHObject *self);
+extern int func_00163900(void);
+extern int func_0016DB68(void);
+extern int func_0014FAA0(int from, int to, int t, int n);       /* interpolate */
+extern void func_0014B6C8(int no, int v);
+extern void func_0016E958(void);
+extern void func_0017A260(void);
+extern void func_00114F88(int arc);                             /* archive free */
+extern void func_0014A530(void *p);                             /* debug free */
+void func_0016FDC8();
+void func_00170888(void);
 extern int func_001713D8(unsigned int op);
 int func_0016FA48(void);
 int func_0016FC48(void);
@@ -133,7 +152,7 @@ int func_0016F708(void);
 int func_0016FBA8(int who);
 int func_00170390(Event *ev, void *a, void *b);
 int func_001708D0(void);
-int func_00170680(void);
+void func_00170680(void);
 void func_00170958(void);
 void func_00170A28(void);
 int func_00171388(unsigned int op);
@@ -467,7 +486,8 @@ int func_0016FDB0(void)
     return func_0016FD00(4);
 }
 
-void func_0016FDC8(void)
+/* Debug print, compiled out (an empty unprototyped stub). */
+void func_0016FDC8()
 {
 }
 
@@ -513,9 +533,9 @@ INCLUDE_ASM("asm/nonmatchings/evseq", func_00170288);
 void func_00170318(int flags, unsigned char x)
 {
     func_001BD148(D_001DE41C, 0, sizeof(EvSeq));
-    D_001DE41C->unk8 = -1;
+    D_001DE41C->arc = -1;
     D_001DE41C->unk28 = -1;
-    D_001DE41C->unk2C = -1;
+    D_001DE41C->spr = -1;
     D_001DE41C->unk30 = -1;
     D_001DE41C->unk34 = -1;
     D_001DE41C->unk38 = -1;
@@ -534,7 +554,50 @@ void func_00170668(void)
     func_00170680();
 }
 
+#ifdef NON_MATCHING /* one bltz comes out as bltzl (reorg sees the &D_001DE41C copy as live on the fall-through) */
+/* Ends the sequence: fades out and frees what it loaded. */
+void func_00170680(void)
+{
+    int n, i;
+
+    func_0016FDC8("Destroy");
+    if (D_001DE41C->unk38 >= 0 || D_001DE41C->unk28 >= 0 || D_001DE41C->unk24 || D_001DE41C->model) {
+        func_0017A9B0(0x30);
+        func_0016E7A0(0);
+        func_0016E8E0();
+        if (D_001DE41C->model) {
+            func_001172A0(D_001DE41C->model);
+            hhTaskSleep(2);
+        }
+        hhTaskTrans();
+        func_00138838(0x1F);
+    } else {
+        func_0016E7A0(func_00163900());
+        if (D_001DE41C->spr >= 0) {
+            n = func_0016DB68() ? 4 : 0x30;
+            for (i = 1; i <= n; i++) {
+                func_00138758(0x5F, (n - i) * 0xA0 / n, 0xFF000000);
+                func_0014B6C8(D_001DE41C->spr, func_0014FAA0(0x80, 0, i, 0x30));
+                hhTaskTrans();
+            }
+            hhTaskTrans();
+            func_0016E958();
+        }
+    }
+    func_00170888();
+    if (D_001DE41C->buf) {
+        func_0014A530(D_001DE41C->buf);
+        D_001DE41C->buf = NULL;
+    }
+    if (D_001DE41C->arc >= 0) {
+        func_00114F88(D_001DE41C->arc);
+        D_001DE41C->arc = -1;
+    }
+    func_0017A260();
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/evseq", func_00170680);
+#endif
 
 void func_00170850(void)
 {
