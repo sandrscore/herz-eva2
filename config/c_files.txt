@@ -117,3 +117,4 @@ saveload text
 gmbtlmap text
 ending text
 cprecord text
+cpsatis text
