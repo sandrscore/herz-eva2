@@ -93,3 +93,4 @@ unk_209fa0 text
 cpskill text
 cpitem text
 cpstate text
+cpmyster text
