@@ -32,10 +32,11 @@ typedef struct McDir {
     char name[32];                  /* +0x20 */
 } McDir;
 
-/* The head of a save file, also the caption of its slot. */
+/* The head of the game state: the head of a save file and the caption of its slot. */
 typedef struct SaveInfo {
     int magic;                      /* +0x00 0x20030729 */
-    char unk4[0xC];
+    int unk4[2];
+    int flags;                      /* +0x0C */
     int kind;                       /* +0x10 1 playing, 2 episode cleared, 3 scenario cleared */
     int episode;                    /* +0x14 */
     int day;                        /* +0x18 */
@@ -89,15 +90,10 @@ extern SaveCursor D_0031F150;
 
 extern char D_002101A0[];                                       /* "save01" */
 
-/* The head of the game state (gmmain.c's GmGame). */
-typedef struct GmHead {
-    int unk0[3];
-    int flags;                      /* +0xC */
-    int unk10[13];
-} GmHead;
 
+/* The game state (gmmain.c). */
 typedef struct GmGame {
-    GmHead head;                    /* +0x00 */
+    SaveInfo head;                  /* +0x00 */
     int unk44;
     long unk48;
 } GmGame;
@@ -124,10 +120,15 @@ extern void func_0014FE78(int i, const char *s);
 extern void func_0014FEE8(int i, void (*func)(int i));
 extern int func_0014FF10(int i, int sel, int value);
 extern void func_00150168(int i);
+extern int func_0014DAB0(int x, int y, int cols, int rows, int color);  /* menu create */
+extern void func_0014DCB0(int menu, const char *item);          /* menu item add */
+extern int func_0014DDF8(int menu, int start);                  /* menu run: item or < 0 */
+extern void func_0014DC50(int menu);                            /* menu delete */
 extern int func_001433A8(const char *fmt, ...);                 /* debug print */
 extern int func_001BE248(char *buf, const char *fmt, ...);      /* sprintf */
 extern int func_00140FD0(const char *name, unsigned mode, int maxent, void *table);  /* getdir */
 extern void hhTaskTrans(void);
+extern int func_00140F48(void);                                 /* format */
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
 extern char *func_0016DA78(void);                               /* message buffer */
 extern void func_0016DA90(char *buf);                           /* release it */
@@ -574,8 +575,8 @@ void func_0017D180(void)
 {
     GmGame save;
 
-    __builtin_memcpy(&save, &D_00333A30, sizeof(GmHead));
-    func_001BD148(&D_00333A30, 0, sizeof(GmHead));
+    __builtin_memcpy(&save, &D_00333A30, sizeof(SaveInfo));
+    func_001BD148(&D_00333A30, 0, sizeof(SaveInfo));
     D_00333A30.head.flags = save.head.flags;
 }
 
@@ -740,17 +741,147 @@ int func_0017D7A8(void)
     return r;
 }
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D828);
+int func_0017D828(void)
+{
+    int i = func_0014FDB0(0x4000, 0x4000, 0x15, 3, 0xA);
+    int r;
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D8A8);
+    func_0014FEE8(i, func_0017D068);
+    func_0014FE78(i, "このファイルに上書きしてもよろしいですか？");
+    r = func_0014FF10(i, 1, 1);
+    func_00150168(i);
+    return r;
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D938);
+int func_0017D8A8(void)
+{
+    int i, r;
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D978);
+    func_0017CFC0();
+    i = func_0014FDB0(0x4000, 0x4000, 0x1B, 3, 0xA);
+    func_0014FEE8(i, func_0017D068);
+    func_0014FE78(i, "メモリーカード（ＰＳ２）がフォーマットされていません。\nフォーマットしてよろしいですか？");
+    r = func_0014FF10(i, 1, 1);
+    func_00150168(i);
+    func_0017CFE8();
+    return r;
+}
 
+int func_0017D938(void)
+{
+    int r;
+
+    func_0017C838("メモリーカード（ＰＳ２）をフォーマットしています。\nメモリーカード（ＰＳ２）を抜かないでください。");
+    r = func_00140F48();
+    func_0017C8F8();
+    return r;
+}
+
+/* Adds the flags of every save on the card to the game's. */
+void func_0017D978(void)
+{
+    int i;
+
+    for (i = 0; i < 11; i++) {
+        if (D_0031E7C0.slot[i].file >= 0)
+            D_00333A30.head.flags |= D_0031E7C0.slot[i].info.flags;
+    }
+}
+
+#ifdef NON_MATCHING /* the original keeps the compare constants 2 and 1 in v0 and returns them (bnel/beql); gcc loads them separately */
+/* Checks the card in a port and lists it (debug); returns a func_0017CAF8 code, 0 when
+ * the slots are read. */
+int func_0017D9C0(int port)
+{
+    McDir root[18];
+    McDir sub[18];
+    char path[32];
+    int type, format;
+    int i, j, n, m, r;
+
+    func_00140B20(port);
+    r = func_001410F0(&type, &D_0031E7C0.free, &format);
+    func_001433A8("free:(%d)\n", D_0031E7C0.free);
+    n = func_00140FD0("/*", 0, 18, root);
+    for (i = 0; i < n; i++) {
+        func_001433A8("|\n+---[%6d] (%16s)\n", root[i].size, root[i].name);
+        func_001BE248(path, "/%s/*", root[i].name);
+        m = func_00140FD0(path, 0, 18, sub);
+        for (j = 0; j < m; j++)
+            func_001433A8("| +-[%6d] (%16s)\n", sub[j].size, sub[j].name);
+    }
+    if (r)
+        func_0017CDD0();
+    if (type != 2)
+        return 1;
+    if (format == 0)
+        return 2;
+    if (format != 1)
+        return 1;
+    r = func_0017D388();
+    if (r < -10)
+        return 5;
+    if (r < 0)
+        return 6;
+    if (r > 0) {
+        func_0017D978();
+        return 0;
+    }
+    if (!D_0031E7C0.saving)
+        return 4;
+    if (D_0031E7C0.free < func_0017CA28())
+        return 3;
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D9C0);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017DBB0);
+/* Lets the player pick a card port until its card can be used; returns the port or < 0. */
+int func_0017DBB0(int port)
+{
+    int menu = func_0014DAB0(0x28, 0x40, 0xB, 2, -1);
+    int r, f;
+
+    func_0014DCB0(menu, "メモリーカード差込口１");
+    func_0014DCB0(menu, "メモリーカード差込口２");
+    while ((port = func_0014DDF8(menu, port)) >= 0) {
+    retry:
+        func_0017C838("メモリーカード（ＰＳ２）をチェックしています。\nメモリーカード（ＰＳ２）を抜かないでください。");
+        r = func_0017D9C0(port);
+        func_0017C8F8();
+        if (r == 0)
+            break;
+        if (r == 1)
+            func_0017CAF8(1);
+        if (r == 2) {
+            if (!D_0031E7C0.saving) {
+                func_0017CAF8(4);
+            } else {
+                f = func_0017D8A8();
+                if (f == -2)
+                    func_0017CAF8(5);
+                if (f == 0) {
+                    if (func_0017D938() == 0) {
+                        func_0017CAF8(13);
+                        goto retry;
+                    }
+                    func_0017CAF8(5);
+                }
+            }
+        }
+        if (r == 3)
+            func_0017CAF8(3);
+        if (r == 4)
+            func_0017CAF8(4);
+        if (r == 5)
+            func_0017CAF8(5);
+        if (r == 6)
+            func_0017CAF8(6);
+    }
+    func_0014DC50(menu);
+    return port;
+}
 
 INCLUDE_ASM("asm/nonmatchings/saveload", func_0017DD70);
 
