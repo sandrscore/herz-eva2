@@ -1276,7 +1276,7 @@ INCLUDE_RODATA("asm/nonmatchings/kanoh", D_001FC2C8);
 
 INCLUDE_RODATA("asm/nonmatchings/kanoh", D_001FC2D0);
 
-#ifdef NON_MATCHING /* the position lookup moves into the memset delay slot; the assert strings' %hi parts use v0/v1 */
+#ifdef NON_MATCHING /* the assert strings' %hi parts go to v0/v1, not a0/a2 (the do-while is a permuter find) */
 /* Face plate test: pick a character, an expression and a position, then show it. */
 void func_00104B30(void)
 {
@@ -1316,6 +1316,7 @@ void func_00104B30(void)
             continue;
         }
         pos = D_001D38F8[pos].value;
+        do { } while (0);
         func_001BD148(&param, 0, sizeof(param));
         param.pos = pos;
         param.cid = cid;
