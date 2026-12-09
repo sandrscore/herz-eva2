@@ -133,6 +133,21 @@ extern SaveMsg D_001DE6F0[4];                                   /* by ports with
 extern int D_0031F0A8;                                          /* a save was loaded */
 extern int D_0031F160;                                          /* a card holds a save */
 extern unsigned short D_0031F0D6;
+
+/* A save picture: size and pixels. */
+typedef struct SaveImage {
+    short w, h;
+    void *data;
+} SaveImage;
+extern SaveImage D_001E6000[2];                                 /* the defaults */
+extern SaveImage D_001E6010[2];                                 /* the game's */
+
+typedef struct GmWorld {
+    char unk0[0x7944];
+    int unk7944;
+    int unk7948;
+} GmWorld;
+extern GmWorld D_00384738;
 extern signed char D_001DEB00[40];                              /* arrow bob */                                /* captions of empty slots by mode */                                       /* "save01" */
 
 
@@ -174,6 +189,13 @@ extern void func_00147D70(int i);
 extern void func_0016AAC0(int sheet, int prio);
 extern void func_0016AAF0(void);
 extern void func_0016AB18(int part);
+extern void *func_001509E0(const char *name);                   /* archive load */
+extern void func_00150A50(void *har);                           /* archive free */
+extern void func_001063F8(int mode);
+extern int func_0015C928(void);
+extern int func_00159D20(void);
+extern int func_0015C948(void);
+extern void *func_0010CF78(void *dst, const void *src, int n);  /* memcpy */
 extern void func_0014CD10(int win);                             /* fade in */
 extern void func_0014CD38(int win);                             /* wait for the fade */
 extern int func_0014B898(const char *name, int x, int y, int prio);  /* sprite create */
@@ -238,6 +260,7 @@ int func_0017E680(void);
 int func_0017EA40(int no);
 int func_0017EF98(int k);
 void func_0017F410(int loaded);
+void func_0017F698(int kind);
 
 INCLUDE_RODATA("asm/nonmatchings/saveload", D_0020FDB8);
 
@@ -1661,26 +1684,98 @@ done:
     func_0017D2E8();
 }
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017F5C0);
+void func_0017F5C0(void)
+{
+    void *har = func_001509E0("game/save.har");
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017F610);
+    func_0017F698(2);
+    func_001063F8(9);
+    func_0017F2D0();
+    func_001063F8(0);
+    func_00150A50(har);
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017F630);
+void func_0017F610(void)
+{
+    func_0017F698(1);
+    func_0017F2D0();
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017F688);
+void func_0017F630(void)
+{
+    void *har = func_001509E0("game/save.har");
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017F698);
+    func_0017D0A8();
+    func_0017F698(3);
+    func_001063F8(9);
+    func_0017F2D0();
+    func_001063F8(0);
+    func_00150A50(har);
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017F700);
+int func_0017F688(void)
+{
+    return D_00333A30.head.kind;
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017F710);
+/* Fills in the save header shown in the slot list. */
+void func_0017F698(int kind)
+{
+    D_00333A30.head.chara = func_0015C928();
+    D_00333A30.head.face = func_00159D20();
+    D_00333A30.head.kind = kind;
+    D_00333A30.head.episode = func_0015C948();
+    D_00333A30.head.day = func_0017C780();
+    D_00333A30.head.time = func_0017C800();
+    D_00333A30.head.size = 0x66EE8;
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017F730);
+int func_0017F700(void)
+{
+    return D_00333A30.head.flags;
+}
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017F748);
+void func_0017F710(int bit)
+{
+    D_00333A30.head.flags |= 1 << bit;
+}
 
+int func_0017F730(int bit)
+{
+    return (D_00333A30.head.flags >> bit) & 1;
+}
+
+int func_0017F748(void)
+{
+    return D_0031F160;
+}
+
+#ifdef NON_MATCHING /* the original reads both data pointers before storing the size (direct array indexing gives that order, but then gcc strength-reduces the loop) */
+/* Restores the default save pictures. */
+void func_0017F758(void)
+{
+    int i;
+
+    for (i = 0; i < 2; i++) {
+        SaveImage *s = &D_001E6000[i];
+        SaveImage *d = &D_001E6010[i];
+
+        d->w = s->w;
+        d->h = s->h;
+        func_0010CF78(d->data, s->data, s->w * s->h);
+    }
+    D_00384738.unk7944 = 0;
+    D_00384738.unk7948 = 0;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/saveload", func_0017F758);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017F800);
+/* Picture n: bit 1 picks the defaults. */
+SaveImage *func_0017F800(int n)
+{
+    if (n & 2)
+        return &D_001E6000[n & 1];
+    return &D_001E6010[n];
+}
 
-INCLUDE_RODATA("asm/nonmatchings/saveload", D_00210A68);
