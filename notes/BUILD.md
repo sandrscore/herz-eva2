@@ -1015,3 +1015,64 @@ setup/teardown). Progress 1652/3773 (43.78%), 194928/556196 bytes.
   unk_211d50 `func_00186CE8`, `func_00186F40`, `func_00188A98`.
 - **Permuter results adopted:** unk_211d50 `func_001884A8` (entry pointer and a local for the
   product), unk_212260 `func_00189310` (`c++; c--;`).
+
+## Low engine block: entry, sample menu, debug programs, event tests (2026-12-09, session 12)
+
+Converted unk_1f6300 (main, restart), unk_1f6410 (the sample/test menu), unk_1f6ac0 (debug
+programs and the game's main task) and unk_1f6ea0 (event test menus).
+
+- **Functions hidden after endless loops:** splat folds a function that follows an endless
+  loop (`b .L; nop` with no `jr ra`) into the previous one. The debug program table
+  D_001D2928 and the user-main table D_001D2780 point at several of them. Look for code after
+  the final `b` of a function whose last block never returns, give each a `type:func` line in
+  config/symbol_addrs.txt and an INCLUDE_ASM line, then split. Symptom when missed: the C
+  unit is shorter than the original although match.py says MATCH.
+- **Frame then tail call:** `addiu sp; sd ra; ld ra; j f; addiu sp` is just `void g(void) {
+  f(); }` (gcc 2.96 sets up the frame before it turns the call into a sibcall).
+- **No tail call into a noreturn function:** an empty `do { } while (0);` after the call
+  (`longjmp` in the restart function).
+- **Frame size from an unused local:** a function with a frame and no use for it had an
+  unused `GmDate` local (copied from its neighbour; func_00101720).
+- **Unaligned rodata tables:** a local copy of a `{const char *, int}[4]` or a `const char
+  *[5]` template from .rodata is an `ldl/ldr/sdl/sdr` copy; keep the template as
+  INCLUDE_RODATA and copy from an extern struct of the right size. A 16-byte-vector table
+  needs `.balign 16` before its INCLUDE_RODATA.
+- **Unit-end padding:** a jump table at the end of a unit followed by zero words needs the
+  `.balign 16` asm block at the end of the C file.
+- **Unreferenced string in the header block:** emit it from a top-level asm block
+  (`.section .rodata`, `.align 3`, `.asciz "..."`) after the include. A file-scope `const
+  char x[] = "..."` works only while every function is asm: gcc 2.96 writes it after the
+  first C function's strings.
+- **Unused static inline helpers** emit their string literals at the definition, as the
+  common.h header block does. Delete a helper that no variant uses any more ("○"/"×" moved
+  the whole unit's rodata by 0x10).
+- **Data-table strings before a function's strings:** move the INCLUDE_RODATA block for
+  strings referenced only from .data to just before the first C function whose own strings
+  follow them in the original.
+- **Switch body order:** gcc lays out case bodies in source order; read the jump table
+  targets' addresses to get the original order (event test: 1, 2, 3, 4, 5, 8, 7, 6, 0).
+- **`id == 7 || id == 8 || ...`:** gcc folds adjacent constants into a range test. Nest the
+  rest (`id == 7 || (id == 8 || (id == 11 || id == 5))`) to keep a plain compare chain; a
+  `switch` gives a decision tree instead.
+- **Conditional keep:** `int p = ev.place; if (id == 2) p = 7; ev.place = p;` gives the
+  original's `movz` on the loaded value; the ternary gives the inverted `movn`.
+- **`while (1)` vs `for (;;)`:** the ending test only matched with `while (1)` (the `for` form
+  rotated the loop).
+- **One variable, two roles:** when two values share an s-register in the original
+  (the event index and the number-input result), they were one variable.
+- **Float literals (again):** an exact decimal expansion of the float can still come out one
+  ulp low; a value a quarter of the way to the next float up always truncates to the right
+  bits.
+- **Spilled locals' stack slots** follow declaration order (`int a, b, saved, cid` put `a`
+  first).
+- **Guarded functions that use shared strings:** when a C function becomes the first user of
+  a string that a later guarded function still references, bind the string in
+  config/undefined_syms.txt; when the guarded function was the first user, keep its
+  INCLUDE_RODATA and make the C users refer to the symbol (unk_1f6ea0 `D_001F7F70`, "%s").
+- **Old-as lui/lw bug** hit a jump-table `lui` in unk_1f6ea0 `func_001026C8` (two bytes in the
+  full build); `.align 3` before the function fixed it.
+- **match.py on a copy:** `tools/match.py /path/to/copy/unk_X.c FUNC` works when the copy keeps
+  the unit's file name, so variants can be tried while tryv.py edits the real file.
+- **Guarded this session:** unk_1f6410 `func_00100F48` (permuter best 1010 of 1725),
+  unk_1f6ac0 `func_001018C8`, unk_1f6ea0 `func_00102338`, `func_00102FF0`, `func_00103888`.
+- **Permuter results adopted:** none.
