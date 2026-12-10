@@ -26,8 +26,17 @@ for c in glob.glob(f"{ROOT}/src/**/*.c", recursive=True):
         continue          # spike scratch files are not part of the build
     src = open(c, encoding="utf-8").read()
     still_asm |= set(re.findall(r'INCLUDE_ASM\("[^"]+", (\w+)\);', src))
-    for m in re.finditer(r"^[A-Za-z_][^;\n{]*?\b(\w+)\s*\([^;]*$", src, re.M):
+    for m in re.finditer(r"^(?:[A-Za-z_][^;\n{(]*?(?:\(\*)?\b)?(\w+)\s*\((?=[^;{]*\{)", src, re.M):
         defined.add(m.group(1))
+# The scan names functions func_XXXXXXXX; sources use the names in config/symbol_addrs.txt.
+by_addr = {v[0]: n for n, v in funcs.items()}
+alias = {}
+for m in re.finditer(r"^(\w+) = 0x([0-9A-Fa-f]+);", open(f"{ROOT}/config/symbol_addrs.txt").read(), re.M):
+    a = int(m.group(2), 16)
+    if a in by_addr and m.group(1) not in funcs:
+        alias[m.group(1)] = by_addr[a]
+defined = {alias.get(n, n) for n in defined}
+still_asm = {alias.get(n, n) for n in still_asm}
 c_funcs = {n for n in defined - still_asm if n in funcs}
 
 for label, lo, hi in (("game", 0, GAME_END), ("libs", GAME_END, 1 << 32)):
