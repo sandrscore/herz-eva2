@@ -212,19 +212,103 @@ void func_00135C80(HHObject *self, int on)
     self->flags = (self->flags & ~0x1000) | ((on & 1) << 12);
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_00135D28);
+/* Inflate (deflate decoder): func_00135E80 decodes one block, func_00136410 builds a Huffman
+ * table, func_00136A40 decodes literal/length codes. Input is read 16 bits at a time. */
+typedef struct InfState {
+    unsigned long *bb;          /* bit buffer */
+    int *bk;                    /* bits in the buffer */
+    int *n;
+    unsigned short **in;
+    char **out;
+} InfState;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_00135DC8);
+extern unsigned long D_002C1048;                                /* bit buffer */
+extern int D_002C1050;                                          /* bits in the buffer */
+extern char *D_002C1054;                                        /* output */
+extern unsigned short *D_002C1058;                              /* input */
+extern char *D_002C105C;                                        /* table heap */
+extern char D_002C1060[];
+extern int D_001D8384;
+extern int D_001D8388;                                          /* tables built in this block */
+extern struct HHTask *D_001D838C;                               /* current task */
+int func_00135E80(void);
+int func_00136A28(void *t);
+int func_00136EB0(InfState *st);
+void hhTaskTrans(void);
+
+int func_00135D28(unsigned short *src, char *dst)
+{
+    D_002C1048 = 0;
+    D_002C1050 = 0;
+    D_001D8384 = 0;
+    D_001D8388 = 0;
+    D_002C105C = D_002C1060;
+    D_002C1058 = src;
+    D_002C1054 = dst;
+    while (!func_00135E80())
+        D_001D8388 = 0;
+    return D_002C1054 - dst + D_001D8384;
+}
+
+int func_00135DC8(unsigned short *src, char *dst)
+{
+    InfState st;
+    unsigned long bb;
+    int bk;
+    int n;
+    char *out;
+    unsigned short *in;
+
+    st.bb = &bb;
+    st.bk = &bk;
+    st.n = &n;
+    st.out = &out;
+    st.in = &in;
+    in = src;
+    bb = 0;
+    bk = 0;
+    n = 0;
+    out = dst;
+    if (D_001D838C)
+        hhTaskTrans();
+    while (!func_00136EB0(&st)) {
+        if (D_001D838C)
+            hhTaskTrans();
+    }
+    return out - dst + n;
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_00135E80);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_00136410);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_00136A28);
+int func_00136A28(void *t)
+{
+    D_002C105C = D_002C1060;
+    return 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_00136A40);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_00136EB0);
+int func_00136EB0(InfState *st)
+{
+    int r;
+
+    D_002C1048 = *st->bb;
+    D_002C1050 = *st->bk;
+    D_001D8384 = *st->n;
+    D_002C1058 = *st->in;
+    D_002C1054 = *st->out;
+    D_001D8388 = 0;
+    D_002C105C = D_002C1060;
+    r = func_00135E80();
+    *st->bb = D_002C1048;
+    *st->bk = D_002C1050;
+    *st->n = D_001D8384;
+    *st->in = D_002C1058;
+    *st->out = D_002C1054;
+    return r;
+}
 
 /* Cooperative tasks: each has a saved context (func_0013C0D4/func_0013C18C, setjmp and longjmp),
  * its own stack with a check word at the top, a priority and a sleep count. */
