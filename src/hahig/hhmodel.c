@@ -226,17 +226,16 @@ static inline short *hh_model_motion_seek(HHMoMotion *motion, short **cur, int s
 {
     HHKeyCursor *cursor = (HHKeyCursor *)cur;
     short *key = cursor->s;
-    int frame = motion->frame.part.whole;
     int next, f;
 
-    if (frame < key[0]) {
+    if (motion->frame.part.whole < key[0]) {
         short *p;
         short *k = key;
 
         do {
             p = k - stride;
             k = p;
-        } while (frame < p[0]);
+        } while (motion->frame.part.whole < p[0]);
         key = p;
         cursor->s = key;
     }

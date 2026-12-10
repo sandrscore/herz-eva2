@@ -1269,3 +1269,29 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   slots and order (func_00125760 94 to 61, func_00125A28 154 to 88). Plain packed-struct
   reads give `lwl`/`lwr` + `mtc1`; packed-struct locals or by-value arguments get 16-byte
   aligned slots; a union with a float gives the slots but an extra copy.
+
+## Session 16
+
+- **hhprim draw callback (func_0012A8B8) matches.** Its steps were function-scope `w` and `r`
+  (the original keeps them in f20/f21 across every branch), block-local radius in the 2D
+  branch, `if (x < 0) r = -x; else r = x;` then the explicit max, the 2D offsets as
+  `unsigned short` locals, a single temporary in the colour-scale loop (gcc separates
+  `c->r`/`c->g` by base+offset, so no locals), `if (blend == 2) goto add; if (blend == 3)
+  { add: ... }` (no range fold), and, from the permuter, the DMA send `func_001095A8`
+  declared as returning `int` (as texture.c has it).
+- **hhprim packet writers:** FTri, TRect, GTRect and DivTRect are hl* inlines in C (each emits
+  its GIF tag and two names, so the asm callers use config/undefined_syms.txt); the wrappers
+  are guarded drafts (packet store scheduling).
+- **Branch prediction comes from REG_BR_PROB notes.** This gcc runs predict.c's heuristics:
+  `-db`/`-dR`/`-dd` dumps (`KEEP_S=1 tools/cc.sh ee-gcc2.96 "-O2 -G0 -DNON_MATCHING -dR -dd"
+  src/X.c build/tmp.o`, output in build/esc/src/) show 3999 for EQ jumps, 6001 for NE, 5000
+  for compares of two non-constants. Reorg's mostly_true_jump reads the note: 5000 or more
+  counts as likely, so it tries to fill the delay slot from the target first (`beql`). The
+  key-seek's seek-back skip is a GE compare, so it gets 5000 and `beql`, while the original
+  filled from the fall-through (`beq` with `k = key` in the slot), as if its note were below
+  5000. `if (back)` on a flag, `key[0] > frame` and `key[0] - frame > 0` all fold to the same
+  compare. A `beql` can also come from a fall-through that cannot be moved, so check which
+  side the original's slot came from before blaming the prediction.
+- **Key seek, frame copy:** reading the frame inside the back loop's test
+  (`while (motion->frame.part.whole < p[0])`) lets loop.c hoist it into a copied register,
+  as in the original (hhmodel func_0011A800 28 to 25).
