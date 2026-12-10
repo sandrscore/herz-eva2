@@ -577,7 +577,52 @@ void func_0012DCC0(HHObject *self)
     pd->size += func_0013F7E8(pd->prim + pd->size) * 4;
 }
 
+extern void func_001051D0(const char *file, int line, const char *expr);  /* assert failure */
+extern const u_long D_002019D0[2];                              /* hlgtrif.h GIF tag: GS PRIM */
+extern const u_long D_002019E0[2];                              /* hlgtrif.h GIF tag: vertices (NLOOP set) */
+extern const char D_002019F0[];                                 /* "../hahig/ps2/hlgtrif.h" */
+extern const char D_00201A08[];                                 /* "hhPrimAddGTrifan" */
+extern const char D_00201770[];                                 /* "n>=3 && \"頂点数が足りない\"" */
+
+#ifdef NON_MATCHING /* registers: the original walks the vertices with a copy of p, and the assert's stores are scheduled around the call */
+/* Gouraud triangle fan of n vertices (the hlgtrif.h inline; its tags and strings stay asm
+ * rodata). */
+void hhPrimAddGTrifan(HHObject *self, short *pts, int *col, int n)
+{
+    HHPrim *pd;
+    u_long *p;
+    int i;
+
+    if (!(n >= 3))
+        func_001051D0(D_002019F0, 60, D_00201770);
+    pd = self->work;
+    if (!(((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR)) {
+        D_00215848 = "((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR";
+        D_00215844 = D_00201A08;
+        D_0021583C = D_002019F0;
+        D_00215840 = 64;
+        func_00134B58("Beginを実行せずにプリミティブ追加を行いました。");
+    }
+    p = (u_long *)(pd->prim + pd->size);
+    pd->size += 12;
+    p[0] = D_002019D0[0];
+    p[1] = D_002019D0[1];
+    p[4] = (D_002019E0[0] & ~0x7FFFUL) | (n & 0x7FFF);
+    p[5] = D_002019E0[1];
+    for (i = 0; i < n; i++) {
+        p[6] = (u_int)*col++;
+        pd->col[pd->colcount++] = pd->size;
+        pd->size += 2;
+        p[7] = (u_int)((((unsigned short)pts[0] << 4) & 0xFFFF) | (((unsigned short)pts[1] << 20) & 0xFFFF0000)) | ((u_long)(u_int)pd->z << 32);
+        pd->pos[pd->poscount++] = pd->size;
+        pd->size += 2;
+        pts += 2;
+        p += 2;
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddGTrifan);
+#endif
 
 /* GIF DMA end handler: records the timer when the chain ends (tag ID end or refe). */
 int func_0012DF70(void)
