@@ -547,7 +547,52 @@ void func_0012CBF0(HHObject *self, short x0, short y0, short x1, short y1, int c
     func_0012C9F8(self, p, col, 2);
 }
 
+extern const u_long D_002018F0[2];                              /* hlflines.h GIF tag: A+D colour */
+extern const u_long D_00201900[2];                              /* hlflines.h GIF tag: positions (NLOOP set) */
+extern const char D_00201910[];                                 /* "../hahig/ps2/hlflines.h" */
+extern const char D_00201928[];                                 /* "n>=2 && \"\"" */
+extern const char D_00201938[];                                 /* "hhPrimAddFLines" */
+
+#ifdef NON_MATCHING /* register numbering (the original uses one more temporary) and the NLOOP tag store comes after the size store */
+/* Flat line strip of n vertices (the hlflines.h inline): one colour, then a position a
+ * vertex, padded to a quadword. */
+void hhPrimAddFLines(HHObject *self, short *pts, int col, int n)
+{
+    HHPrim *pd;
+    u_long *p;
+    int i;
+
+    if (!(n >= 2))
+        func_001051D0(D_00201910, 58, D_00201928);
+    pd = self->work;
+    if (!(((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR)) {
+        D_00215848 = "((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR";
+        D_00215844 = D_00201938;
+        D_0021583C = D_00201910;
+        D_00215840 = 62;
+        func_00134B58("Beginを実行せずにプリミティブ追加を行いました。");
+    }
+    p = (u_long *)(pd->prim + pd->size);
+    p[0] = D_002018F0[0];
+    p[1] = D_002018F0[1];
+    p[2] = (u_int)col;
+    pd->col[pd->colcount++] = pd->size + 4;
+    p[3] = 1;
+    p[4] = (D_00201900[0] & ~0x7FFFUL) | (n & 0x7FFF);
+    p[5] = D_00201900[1];
+    pd->size += 12;
+    for (i = 0; i < n; i++) {
+        p[6 + i] = (u_int)((((unsigned short)pts[0] << 4) & 0xFFFF) | (((unsigned short)pts[1] << 20) & 0xFFFF0000)) | ((u_long)(u_int)pd->z << 32);
+        pd->pos[pd->poscount++] = pd->size;
+        pd->size += 2;
+        pts += 2;
+    }
+    if (n & 1)
+        pd->size += 2;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddFLines);
+#endif
 
 #ifdef NON_MATCHING /* one more saved register and different packet store scheduling */
 void hhPrimAddFLine(HHObject *self, int x0, int y0, int x1, int y1, int col)
