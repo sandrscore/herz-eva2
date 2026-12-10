@@ -1238,6 +1238,8 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
 - **Return through goto:** an early `*d = 0; return;` whose branch jumps to the shared
   `end: *d = 0;` with the store in the delay slot was a `goto end` (epilogue order changes
   otherwise).
+- **A second pointer for floats:** stores through `p + 1` computed before a call (hhpartic
+  func_0013B1D8, func_0013B450) came from a separate `float *f = (float *)p; *f++ = ...;`.
 - **Indexed vs pointer stores:** separate pointer registers for `p`, `p + 1`, `p + 2` in a loop
   mean the source indexed the array (`nor[i * 4 + 1]`); one pointer with offsets means
   `p[1]` on an incremented pointer.

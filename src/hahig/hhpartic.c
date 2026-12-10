@@ -198,9 +198,56 @@ void *func_0013B1B8(int msg)
     return NULL;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013B1D8);
+void func_0013B1D8(HHObject *self, void *work)
+{
+    HHParticle *pd = self->work;
+    unsigned int *p;
 
-#ifdef NON_MATCHING /* registers: the packet pointer and the texture swap s0/s1, and the second float is stored through a hoisted p+1 */
+#line 1057
+    HHPA_ASSERT(pd != NULL, D_00202D68);
+    HHPA_ASSERT(self->objtype == HHPA_OBJTYPE, D_00202D78);
+    func_0012E410(D_00202D98);
+    p = (unsigned int *)pd->pktbuf[D_00215828];
+    p += 4;
+    hhVu0UnitMatrix((void *)p);
+    p += 16;
+    hhVu0CopyMatrix((void *)p, func_00111B20(func_00139138()->camera));
+    p += 16;
+    hhVu0CopyMatrix((void *)p, func_00111B38(func_00139138()->camera));
+    p += 28;
+    ((float *)p)[0] = 255.0f;
+    ((float *)p)[1] = 0;
+    ((float *)p)[2] = 0;
+    ((float *)p)[3] = 128.0f;
+    p += 12;
+    {
+        float *f = (float *)p;
+
+        *f++ = func_00112FF8(func_00139138()->camera);
+        *f++ = func_00112FF8(func_00139138()->camera);
+        p = (unsigned int *)f;
+    }
+    *p++ = pd->len + 1;
+    *p = 0;
+    func_001099D8();
+    if (((HHMaterial *)pd->mat)->blend == 2)
+        func_0013F9C8(D_00333870, 0, 2, 0, 1, 0);
+    else
+        func_0013F9C8(D_00333870, 0, 1, 0, 1, 0);
+    func_0013FC20(D_00333870, 0xA8, 0x30, 1);
+    func_0013FAD8(D_00333870, 1, 6, 0, 0, 0, 0, 1, 2);
+    func_00109130();
+    func_001099D8();
+    func_00109490((unsigned int *)pd->pktbuf[D_00215828]);
+    func_001099D8();
+    if (((HHMaterial *)pd->mat)->blend == 2)
+        func_0013F9C8(D_00333870, 0, 1, 0, 1, 0);
+    func_0013FC20(D_00333870, 0xA8, 0x30, 0);
+    func_00109130();
+    func_001099D8();
+    func_0012E5E0(D_00202D98);
+}
+
 void func_0013B450(HHObject *self, void *work)
 {
     HHParticle *pd = self->work;
@@ -231,8 +278,12 @@ void func_0013B450(HHObject *self, void *work)
         *p++ = tex->img->reg[3][0];
         *p++ = tex->img->reg[3][1];
     }
-    *(float *)p++ = func_00112FF8(func_00139138()->camera);
-    *(float *)p = func_00112FF8(func_00139138()->camera);
+    {
+        float *f = (float *)p;
+
+        *f++ = func_00112FF8(func_00139138()->camera);
+        *f = func_00112FF8(func_00139138()->camera);
+    }
     func_001099D8();
     if (((HHMaterial *)pd->mat)->blend == 2)
         func_0013F9C8(D_00333870, 0, 2, 0, 1, 0);
@@ -251,9 +302,6 @@ void func_0013B450(HHObject *self, void *work)
     func_001099D8();
     func_0012E5E0(D_00202D98);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013B450);
-#endif
 
 void func_0013B710(HHObject *self)
 {
