@@ -374,19 +374,17 @@ void func_0014ABA0(void)
     }
 }
 
-#ifdef NON_MATCHING /* scheduling: the original zeroes the large-block total in the delay slot before the loop */
 void func_0014AF30(MemStat *st)
 {
     MemBlk *b;
     int count;
-    unsigned int maxfree, used, free, large;
+    unsigned int maxfree, free, used, large;
 
     count = 0;
     maxfree = 0;
     used = 0;
-    large = 0;
     free = 0;
-    for (b = my.heapadrs, b = NEXTBLK(b); b->next != NULL; b = NEXTBLK(b)) {
+    large = 0;    for (b = my.heapadrs, b = NEXTBLK(b); b->next != NULL; b = NEXTBLK(b)) {
         if (b->next == USED) {
             count++;
             used += b->size;
@@ -404,9 +402,6 @@ void func_0014AF30(MemStat *st)
     st->large = large;
     st->count = count;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/malloc", func_0014AF30);
-#endif
 
 unsigned int func_0014AFD0(void)
 {

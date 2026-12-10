@@ -355,15 +355,18 @@ void func_00147DE8(int i)
     }
 }
 
-#ifdef NON_MATCHING /* scheduling: the original stores w and h before restoring ra */
+#ifdef NON_MATCHING /* matches in match.py; needs func_00147B78 in C (with it in asm v0/v1 swap here) */
 void func_00147E38(TextRect *r, const char *s)
 {
     int w, h;
+    int z = 0;                  /* (permuter) a once-only loop keeps the stores after ra's restore */
 
     func_00147960(&w, &h, s);
     func_00147B78(r, 0x4000, 0x4000, w, h);
-    r->w = w;
-    r->h = h;
+    do {
+        r->w = w;
+        r->h = h;
+    } while (z);
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/text", func_00147E38);
