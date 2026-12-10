@@ -758,7 +758,7 @@ void func_0011F0A8(HHMesh *m);
 void func_0011F128(HHMesh *m);
 unsigned int *hh_model_mesh_packet_create(HHModel *self);
 
-#ifdef NON_MATCHING /* equivalent; original does not tail-call the packet builder, register assignment differs */
+#ifdef NON_MATCHING /* equivalent; register assignment differs (the do-while keeps the last call from being a tail call) */
 /* Load a mesh into the model: data pointers, materials, packets. */
 void func_0011C098(HHModel *self, int fh)
 {
@@ -812,7 +812,9 @@ void func_0011C098(HHModel *self, int fh)
             func_00133F08(w->mat[i], tex[mm->tex]);
         mm++;
     }
-    hh_model_mesh_packet_create(self);
+    do {
+        hh_model_mesh_packet_create(self);
+    } while (0);
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011C098);
