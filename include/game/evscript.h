@@ -12,7 +12,13 @@ typedef struct MsgArg {
 
 typedef struct EvClass {
     void (*msg)(MsgArg *m);         /* +0x00 */
-    char pad4[0x1C];
+    int (*f4)();                    /* +0x04 */
+    int (*f8)();                    /* +0x08 */
+    void (*fC)();                   /* +0x0C */
+    int (*f10)();                   /* +0x10 */
+    void (*f14)();                  /* +0x14 */
+    int f18;
+    int (*f1C)();                   /* +0x1C */
     int (*f20)();                   /* +0x20 */
     void (*f24)();                  /* +0x24 */
     char pad28[4];

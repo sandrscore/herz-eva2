@@ -58,8 +58,8 @@ extern int func_0016DBF8(void);
 extern int func_0016DC20(void);
 extern int func_0016DC48(void);
 extern int func_0016F940(int who);
-extern int func_00175DF8(int a, void *p);
-extern int func_00175EB8(int a, void *p);
+extern int func_00175DF8(int flags, char *s);
+extern int func_00175EB8(int flags, char *s);
 extern int func_00176710(int a);
 extern int func_00176748(int a);
 extern int func_00152BC8();
@@ -117,6 +117,33 @@ extern int func_00176C78();
 extern void func_00176CF0();
 extern void func_00176D98();
 extern void func_0017B120();
+extern int func_0016DB68(void);
+extern void func_0016E7A0(int fade);
+extern void func_0016E8E0(void);
+extern void func_0016EA40();                                    /* (col), (col, n) */
+extern void func_0016EA58(unsigned int col, int in);
+extern void func_00169BE0(const char *by, int id, int time);
+extern void func_00169C48(int id, int time);
+extern void func_0015AEC0();
+extern void func_00170888();
+extern void func_00175B18();
+extern void func_0017A618();
+extern void func_0017A7C8();
+extern void func_0017A840();
+extern void func_0017A928();
+extern void func_00181C38();
+extern const char D_0020DC80[];                                 /* data directory */
+extern int D_001DE420;                                          /* telop file toggle */
+extern int func_00152B40();
+extern void func_001213D8();
+extern void hhObjectDestroy();
+extern int func_001BE7EC(const char *s);                        /* strlen */
+extern int func_001BE248(char *d, const char *fmt, ...);        /* sprintf */
+extern int func_0017A5D0(const char *name);
+extern int func_0016EBD0(int flags, char *name);
+extern int func_0016EE90(int flags, char *name);
+extern int func_0016F098(int flags, char *name);
+extern void func_0016F318(const char *s, const char *end, char *d, int size);
 
 void func_001715D8(int a, int b, int wait);
 void func_001716B0(int chara, int flags, int nid, unsigned char *text);
@@ -749,12 +776,12 @@ int func_001725C8(unsigned int n, int a, int b)
             if (r == 0) {
                 if (func_0016DBD0()) {
                     e = func_0016DAA8();
-                    r = func_00175DF8(e->arg, e + 1);
+                    r = func_00175DF8(e->arg, (char *)(e + 1));
                 }
                 if (r == 0) {
                     if (func_0016DBF8()) {
                         e = func_0016DAA8();
-                        r = func_00175EB8(e->arg, e + 1);
+                        r = func_00175EB8(e->arg, (char *)(e + 1));
                     }
                     if (r == 0) {
                         if (func_0016DC20()) {
@@ -2222,25 +2249,264 @@ int func_00175638(void)
     return 1;
 }
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00175660);
+/* Screen effects, scene changes and endings. */
+int func_00175660(int op)
+{
+    int tm[8];
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00175B18);
+    switch (op) {
+    case 1:
+        if (D_001DE41C->obj->f4C != NULL) {
+            D_001DE41C->obj->f4C(D_001DE41C->obj->a50);
+        }
+        break;
+    case 0x12D:
+        func_0016E7A0(0);
+        func_0016E8E0();
+        func_00175B18(4);
+        break;
+    case 0x12E:
+        func_0016E7A0(0);
+        func_0016E8E0();
+        func_00175B18(5);
+        break;
+    case 0x12F:
+        func_0016E7A0(0);
+        func_0016E8E0();
+        func_00175B18(2);
+        break;
+    case 0x130:
+        func_0016E7A0(0);
+        func_0016E8E0();
+        func_00175B18(3);
+        break;
+    case 0x1F5:
+        func_0016EA40(0xFF000000);
+        break;
+    case 0x1F6:
+        func_0016EA40(0xFFFFFFFF);
+        break;
+    case 0x1F7:
+        func_0016EA40(0xFF0000FF, 0x1F);
+        break;
+    case 0x1F8:
+        func_0017A840(0xFFFFFFFF, 0x1F, 0x30);
+        break;
+    case 0x1F9:
+        func_0017A840(0xFF0000FF, 0x1F, 0x30);
+        break;
+    case 0x1FA:
+        func_0016EA40(0xFFFFFFFF);
+        break;
+    case 0x1FB:
+        func_0016EA58(0xFFFFFFFF, 1);
+        break;
+    case 0x1FC:
+        func_0017A618();
+        break;
+    case 0x1FD:
+        func_0017A7C8(0, 0x2D);
+        break;
+    case 0x1FE:
+        func_0017A928(0xFFFFFFFF, 0x1F, 0x30);
+        break;
+    case 0x1FF:
+        func_0017A928(0xFF0000FF, 0x1F, 0x30);
+        break;
+    case 0x200:
+        func_0017A7C8(1, 0xF);
+        break;
+    case 0x201:
+        func_0016E7A0(0);
+        func_0016E8E0();
+        func_00181C38();
+        break;
+    case 0x259:
+        D_001DE41C->res->f18 = 1;
+        break;
+    case 0x25A:
+        D_001DE41C->res->kind = 0xE;
+        D_001DE41C->skip = 1;
+        break;
+    case 0x25C:
+        func_00164C18(0xA18, 1);
+        break;
+    case 0x25D:
+        func_00169C48(4, func_0016DB68() ? 4 : 0x30);
+        func_0016E7A0(0);
+        func_0016E8E0();
+        func_00170888();
+        func_0015AE90(tm);
+        tm[3] = 0xF;
+        tm[4] = 0;
+        func_0015AEC0(tm);
+        func_0016DEB0(func_00159D20(), 0x15);
+        func_00169BE0("OnEffect", 4, func_0016DB68() ? 4 : 0x30);
+        D_001DE41C->skip = 1;
+        break;
+    case 0x25E:
+        D_001DE41C->res->kind = 7;
+        D_001DE41C->skip = 1;
+        break;
+    case 0x25F:
+        func_00169C48(0x46, func_0016DB68() ? 4 : 0x30);
+        break;
+    case 0x260:
+        func_00169C48(4, func_0016DB68() ? 4 : 0x30);
+        break;
+    case 0x261:
+        D_001DE41C->res->kind = 8;
+        D_001DE41C->skip = 1;
+        break;
+    case 0x262:
+        D_001DE41C->res->kind = 9;
+        D_001DE41C->skip = 1;
+        break;
+    case 0x263:
+        D_001DE41C->res->kind = 0xA;
+        D_001DE41C->skip = 1;
+        break;
+    case 0x264:
+        D_001DE41C->res->kind = 0xB;
+        D_001DE41C->skip = 1;
+        break;
+    }
+    D_001DE41C->pc++;
+    return 1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00175BB8);
+/* Run the class's scene change with a fade primitive up. */
+void func_00175B18(int n)
+{
+    struct HHObject *h;
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00175C70);
+    if (D_001DE41C->obj->cls->f1C != NULL) {
+        h = (struct HHObject *)func_00152B40(1, 0x3C);
+        func_001213D8(h, 1);
+        D_001DE41C->obj->cls->f1C(n, D_001DE41C);
+        hhObjectDestroy(h);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00175CD8);
+/* Class callbacks with a position. */
+int func_00175BB8(int a, int x, int y, int z, int p, int q, int r)
+{
+    float v[4];
+    int w[4];
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00175D80);
+    v[0] = x;
+    v[1] = y;
+    v[2] = z;
+    v[3] = 1.0f;
+    w[0] = p;
+    w[1] = q;
+    w[2] = r;
+    w[3] = 1;
+    if (D_001DE41C->obj->cls->f4 != NULL) {
+        if (D_001DE41C->obj->cls->f4(a, v, w) == 1) {
+            return 0;
+        }
+    }
+    D_001DE41C->pc++;
+    return 1;
+}
 
-INCLUDE_RODATA("asm/nonmatchings/unk_20e0a0", D_0020E7C0);
+int func_00175C70(int a, int b)
+{
+    if (D_001DE41C->obj->cls->f8 != NULL) {
+        if (D_001DE41C->obj->cls->f8(a, b) == 1) {
+            return 0;
+        }
+    }
+    D_001DE41C->pc++;
+    return 1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00175DF8);
+int func_00175CD8(int a, int x, int y, int z, int p, int q)
+{
+    float v[4];
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00175EB8);
+    v[0] = x;
+    v[1] = y;
+    v[2] = z;
+    v[3] = 1.0f;
+    if (D_001DE41C->obj->cls->f10 != NULL) {
+        if (D_001DE41C->obj->cls->f10(a, v, p, q) == 1) {
+            return 0;
+        }
+    }
+    D_001DE41C->pc++;
+    return 1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00175F78);
+int func_00175D80(void)
+{
+    if (D_001DE41C->obj->cls->f14 != NULL) {
+        D_001DE41C->obj->cls->f14();
+    }
+    if (D_001DE41C->obj->cls->fC != NULL) {
+        D_001DE41C->obj->cls->fC();
+    }
+    D_001DE41C->pc++;
+    return 1;
+}
+
+/* Background, picture and caption loaders: "key=value" names a file. */
+int func_00175DF8(int flags, char *s)
+{
+    char buf[0x80];
+
+    if (*s == 0) {
+        func_0016EBD0(flags, 0);
+    } else {
+        func_0016F318(s, s + func_001BE7EC(s) + 1, buf, 0x80);
+        if (!func_0017A5D0(buf)) {
+            func_001BE248(buf, "%s%s", D_0020DC80, "mybg.zpt");
+        }
+        func_0016EBD0(flags, buf);
+    }
+    D_001DE41C->pc++;
+    return 1;
+}
+
+int func_00175EB8(int flags, char *s)
+{
+    char buf[0x40];
+
+    if (*s == 0) {
+        func_0016EE90(flags, 0);
+    } else {
+        func_0016F318(s, s + func_001BE7EC(s) + 1, buf, 0x40);
+        if (!func_0017A5D0(buf)) {
+            func_001BE248(buf, "%s%s", D_0020DC80, "mypic.zpt");
+        }
+        func_0016EE90(flags, buf);
+    }
+    D_001DE41C->pc++;
+    return 1;
+}
+
+int func_00175F78(int flags, char *s)
+{
+    char buf[0x80];
+
+    if (*s == 0) {
+        func_0016F098(flags, 0);
+    } else {
+        func_0016F318(s, s + func_001BE7EC(s) + 1, buf, 0x80);
+        if (!func_0017A5D0(buf)) {
+            D_001DE420 = !D_001DE420;
+            if (D_001DE420) {
+                func_001BE248(buf, "%s%s", D_0020DC80, "mytelop1.zpt");
+            } else {
+                func_001BE248(buf, "%s%s", D_0020DC80, "mytelop2.zpt");
+            }
+        }
+        func_0016F098(flags, buf);
+    }
+    D_001DE41C->pc++;
+    return 1;
+}
 
 INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176078);
 
