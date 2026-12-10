@@ -14,7 +14,8 @@ typedef struct EvClass {
     void (*msg)(MsgArg *m);         /* +0x00 */
     char pad4[0x1C];
     int (*f20)();                   /* +0x20 */
-    char pad24[8];
+    void (*f24)();                  /* +0x24 */
+    char pad28[4];
     int (*f2C)();                   /* +0x2C */
     void (*f30)();                  /* +0x30 */
     void (*f34)();                  /* +0x34 */
@@ -53,12 +54,13 @@ typedef struct EvCmd {
 } EvCmd;
 
 typedef struct EvResult {
-    int kind;                       /* +0x00 */
-    int f4;
-    int f8;                         /* +0x08 */
+    enum EvResKind { EV_RES_NONE } kind;  /* +0x00 an enum: stores reorder past int stores */
+    short a4;                       /* +0x04 */
+    short a6;                       /* +0x06 */
+    enum EvResSel { EV_SEL_NONE } f8;     /* +0x08 (enum, as kind) */
     int fC;                         /* +0x0C */
-    int f10;
-    int f14;
+    int f10;                        /* +0x10 */
+    int f14;                        /* +0x14 */
     int f18;                        /* +0x18 */
 } EvResult;
 
