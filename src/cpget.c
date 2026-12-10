@@ -122,6 +122,7 @@ extern int func_001523D8(int v, int lo, int hi);                /* clamp */
 extern int D_001DA648[3][2];                                    /* relation scale: same team, other */
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
 extern int func_00152CB0(int id, int i);
+extern int func_00167AF8(unsigned int i);                       /* cpreport.c */
 extern unsigned int func_0015ABD0(void);                        /* now */
 extern int func_001586C8(int cid);
 extern int func_00159880(int cid);
@@ -617,7 +618,96 @@ void func_00153D80(int cid)
     } while (0);
 }
 
+/* Add a memory to the relation work list, keyed by its power plus the power curve. */
+#define REL_GATHER(w, m)                                                \
+    do {                                                                \
+        if ((m)->type) {                                                \
+            unsigned int p = (m)->power;                                \
+                                                                        \
+            w->list[w->out.n] = (m);                                    \
+            w->key[w->out.n] = p;                                       \
+            if (p < 300)                                                \
+                w->key[w->out.n] += D_00316D50[p];                      \
+            w->out.n++;                                                 \
+        }                                                               \
+    } while (0)
+
+/* Count a memory naming character j toward the j's per-kind totals. */
+#define REL_COUNT(x, m, bit)                                            \
+    do {                                                                \
+        if ((m)->type && (((m)->who | (m)->what) & (bit))) {            \
+            int k = (m)->kind;                                          \
+                                                                        \
+            (x)->a += D_001DA4C8[k] != 0;                               \
+            (x)->b += D_001DA508[k] != 0;                               \
+            (x)->c += D_001DA548[k] != 0;                               \
+        }                                                               \
+    } while (0)
+
+#ifdef NON_MATCHING /* registers: the original keeps the count on the stack and the slot index in s8 */
+/* Gather a person's memories eight slots at a time, count them per character and
+ * kind, and set from the counts how many each relation may use. */
+void func_00153F60(RelWork *w)
+{
+    Chara *c;
+    int n;
+    int i;
+    int j;
+    int k;
+    Mem *m[8];
+    int lo;
+    int hi;
+    int div;
+    int mul;
+
+    c = func_001596F8(w->cid);
+    n = func_00158108(w->cid);
+    for (i = 0; i < n; i += 8) {
+        m[0] = &c->mem[i + 0];
+        m[1] = &c->mem[i + 1];
+        m[2] = &c->mem[i + 2];
+        m[3] = &c->mem[i + 3];
+        m[4] = &c->mem[i + 4];
+        m[5] = &c->mem[i + 5];
+        m[6] = &c->mem[i + 6];
+        m[7] = &c->mem[i + 7];
+        REL_GATHER(w, m[0]);
+        REL_GATHER(w, m[1]);
+        REL_GATHER(w, m[2]);
+        REL_GATHER(w, m[3]);
+        REL_GATHER(w, m[4]);
+        REL_GATHER(w, m[5]);
+        REL_GATHER(w, m[6]);
+        REL_GATHER(w, m[7]);
+        for (j = 1; j < PID_MAX; j++) {
+            int bit = 1 << j;
+            RelVal *x = &w->out.x4[j];
+
+            REL_COUNT(x, m[0], bit);
+            REL_COUNT(x, m[1], bit);
+            REL_COUNT(x, m[2], bit);
+            REL_COUNT(x, m[3], bit);
+            REL_COUNT(x, m[4], bit);
+            REL_COUNT(x, m[5], bit);
+            REL_COUNT(x, m[6], bit);
+            REL_COUNT(x, m[7], bit);
+        }
+    }
+    lo = func_00167AF8(0);
+    hi = func_00167AF8(1);
+    div = func_00167AF8(2);
+    mul = func_00167AF8(3);
+    for (j = 1; j < PID_MAX; j++) {
+        int *x = &w->out.x4[j].a;
+        int *l = &w->out.lim[j].a;
+
+        for (k = 0; k < 3; k++)
+            l[k] = x[k] * (100 - func_001523D8(x[k] / div * mul, lo, hi)) / 100;
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00153F60);
+#endif
 
 #ifdef NON_MATCHING /* loops: the original indexes c->rel and cnt with one j*12 offset; gcc here keeps separate pointers */
 /* Relations from memories: each memory moves the relation to everyone it names,
