@@ -133,10 +133,10 @@ void func_0012F550(HHObject *self, HHSpriteWork *w)
 }
 
 
-#ifdef NON_MATCHING /* the zero third argument is scheduled before the param load in the original (2 instructions) */
 /* Class message handler: 0x10001 create, 0x20 texture by ID, 0x27 origin. */
 HHObject *func_0012F700(HHObject *self, int msg, short *param)
 {
+    short *p;
     HHObject *o = 0;
 
     switch (msg) {
@@ -144,17 +144,16 @@ HHObject *func_0012F700(HHObject *self, int msg, short *param)
         o = func_0012FB68(1);
         break;
     case 0x20:
-        func_0012FC30(self, (param[1] << 16) | param[0], 0);
+        p = param;      /* permuter: the copies give the original load order */
+        func_0012FC30(self, param[0] | (p[1] << 16), 0);
         break;
     case 0x27:
-        func_0012FA80(self, param[0], param[1]);
+        p = param;
+        func_0012FA80(self, p[0], p[1]);
         break;
     }
     return o;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhsprite", func_0012F700);
-#endif
 
 /* Motion track handlers: 0x21 texture cell, 0x44 UV rectangle. */
 void *func_0012F7A0(int type)

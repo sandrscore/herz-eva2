@@ -789,7 +789,6 @@ int func_0016E378(int id)
     return id + D_001DE41C->obj->face - 3;
 }
 
-#ifdef NON_MATCHING /* the epilogue restores s0 before s1 */
 /* Expand "$x" codes in a message (a full-width comma pair becomes "$n"). */
 void func_0016E398(unsigned char *s, char *d, int size)
 {
@@ -814,10 +813,8 @@ void func_0016E398(unsigned char *s, char *d, int size)
                 }
                 size -= 2;
                 d++;
-                if (size == 0) {
-                    *d = 0;
-                    return;
-                }
+                if (size == 0)
+                    goto end;
             } else if (c == '$') {
                 key[0] = c;
                 key[1] = *s++;
@@ -843,9 +840,6 @@ void func_0016E398(unsigned char *s, char *d, int size)
 end:
     *d = 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016E398);
-#endif
 
 /* Show a face: a face plate for characters 0x1F..0x29, else a portrait window. */
 void func_0016E4F8(int cid, int kao, int pos, int x, int y, int fade, int *h)
@@ -1049,7 +1043,7 @@ extern int func_0014B898(int name, int a, int b, int c);
 extern int func_00163900(void);
 extern void func_0017A9B0(int n);
 extern void func_0017A968(int n);
-extern void func_0017A9F8(int n);
+extern int func_0017A9F8(int n);
 extern void func_0014B410(int spr);                             /* show */
 extern void func_0014B4A0(int spr, int x);
 extern void func_0014B520(int spr, int y);
@@ -1219,7 +1213,6 @@ int func_0016F048(int flags)
     return (flags & 0x20) ? 0x60 : 0x30;
 }
 
-#ifdef NON_MATCHING /* one context reload uses v0 where the original uses v1 */
 /* Cut-in command (0x8000: show for a while and remove). */
 int func_0016F098(int flags, int name)
 {
@@ -1289,9 +1282,6 @@ int func_0016F098(int flags, int name)
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016F098);
-#endif
 
 /* Centre a picture: x centred, y centred above the message window when it fits. */
 void func_0016F2A0(int spr)

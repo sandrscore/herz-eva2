@@ -100,7 +100,7 @@ extern void func_0019A2E0(int sema);                            /* WaitSema */
 extern void func_00197AA8(int a, int b);                        /* GS path sync */
 extern void *func_00199768(int ch);                             /* sceDmaGetChan */
 extern void func_00199A98(void *ch, void *tag);                 /* DMA send (chain) */
-extern void func_00199D38(void *ch, int mode, int timeout);     /* DMA sync */
+extern int func_00199D38(void *ch, int mode, int timeout);     /* DMA sync */
 extern int func_00109FC0(void);
 extern void func_001098F8(void *p, int qwc);
 extern void func_00109E58(void);
@@ -206,7 +206,6 @@ void func_00142BC8(void)
     func_00109370();
 }
 
-#ifdef NON_MATCHING /* argument order of the first DMA sync (a0 is set in the delay slot) */
 void func_00142C08(void)
 {
     func_00199A98(func_00199768(1), D_001D9680);
@@ -215,9 +214,6 @@ void func_00142C08(void)
     func_00109EA0();
     func_001093E0();
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_2040b0", func_00142C08);
-#endif
 
 void func_00142C70(void)
 {
