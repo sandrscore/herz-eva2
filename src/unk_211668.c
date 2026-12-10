@@ -187,11 +187,11 @@ extern void func_00197120(void);                                /* sceGsResetPat
 extern void func_00197238(GsDispEnv *e, int psm, int w, int h, int dx, int dy); /* sceGsSetDefDispEnv */
 extern void func_001975B0(GsDispEnv *e);                        /* sceGsPutDispEnv */
 extern int func_00197A10(int a);                                /* sceGsSyncV */
-extern void func_00197AA8(int a, int b);                        /* sceGsSyncPath */
+extern int func_00197AA8(int a, int b);                        /* sceGsSyncPath */
 extern void func_001A4610(void);                                /* sceMpegInit */
 extern void func_001A46C0(Mpeg *mp, void *buf, int size);       /* sceMpegCreate */
 extern void func_001A3DA8(Mpeg *mp, int type, int ch, void *cb, void *data); /* sceMpegAddStrCallback */
-extern void func_001A4B10(Mpeg *mp, int type, void *cb, void *data);  /* sceMpegAddCallback */
+extern int func_001A4B10(Mpeg *mp, int type, void *cb, void *data);  /* sceMpegAddCallback */
 extern int func_001A4918(Mpeg *mp, void *rgb32, int mbcount);   /* sceMpegGetPicture */
 extern int func_001A4A40(Mpeg *mp);                             /* sceMpegIsEnd */
 extern void func_001A4A60(Mpeg *mp);                            /* sceMpegReset */
