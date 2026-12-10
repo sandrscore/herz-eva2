@@ -148,3 +148,4 @@ misc text
 sound text
 soundbgm text
 soundstr text
+hahig/hhprim text
