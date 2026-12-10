@@ -59,7 +59,7 @@ extern void func_0013FC00(struct GsEnvCtx *env, int ofx, int ofy);
 extern void func_0013FE70(struct GsEnvCtx *env, int fbp, int unused, int fbw, int psm, int fbmsk);
 extern void func_0018DFB0(void);
 extern void func_0018F160(void);
-extern void func_00190950(void *buf);
+extern int func_00190950(void *buf);   /* int: declared void, its result register is free and func_001426F8 loads %hi into v0 */
 extern void func_00190F88(void *buf, int x, int y, int w, int h, int c);
 extern void func_00191770(void *buf, int a, int b, int c, int d, int e);
 extern void func_001917E0(void *buf, int a, int b, int c);
@@ -208,7 +208,6 @@ void func_00142668(int fbmsk)
         func_0013FE70(&D_00333870, 0x118, 0x118, 8, 1, fbmsk);
 }
 
-#ifdef NON_MATCHING /* the original loads %hi of the flag into v1, not v0 */
 void func_001426F8(void)
 {
     if (func_00139138()->fade == 0 && func_00139138()->blur == 0.0f) {
@@ -221,9 +220,6 @@ void func_001426F8(void)
         D_001D84F0 = 1;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_142090", func_001426F8);
-#endif
 
 void func_001427B0(void)
 {

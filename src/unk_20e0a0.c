@@ -192,7 +192,7 @@ extern void func_0014B988();
 extern int func_001171F8();
 extern void func_001172A0();
 extern void hhTaskSleep(unsigned short n);
-extern void func_001BD148(void *d, int c, int n);               /* memset */
+extern void *func_001BD148(void *d, int c, int n);              /* memset */
 extern void func_001109B0(int vol);
 extern int func_0017A2B8();
 extern void func_0017A300();
@@ -2693,7 +2693,6 @@ void func_00176428(void *task, EvAlert *p)
     }
 }
 
-#ifdef NON_MATCHING /* the sprite-reset loop uses different registers */
 int func_001764D0(int mode)
 {
     EvAlert *p;
@@ -2726,9 +2725,6 @@ int func_001764D0(int mode)
     func_001433A8("OnAlert()alertparm:%p,hsprite[0]:%d,hsprite[1]:%d\n", p, p->spr[0], p->spr[1]);
     return 1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001764D0);
-#endif
 
 /* Waits, in milliseconds. */
 int func_00176660(int ms)
