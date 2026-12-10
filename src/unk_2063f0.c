@@ -140,7 +140,6 @@ unsigned char *func_00150650(unsigned char *d, int v, int flags, int width)
     return d;
 }
 
-#ifdef NON_MATCHING /* the original keeps the default case's store separate from the plain-character store (ours shares the tail) */
 char *func_001507C8(char *d, const unsigned char *fmt, ...)
 {
     hh_va_list ap;
@@ -186,7 +185,6 @@ char *func_001507C8(char *d, const unsigned char *fmt, ...)
                 *d++ = *fmt++;
                 break;
             }
-            fmt++;
         } else {
             *d++ = *fmt++;
         }
@@ -194,7 +192,4 @@ char *func_001507C8(char *d, const unsigned char *fmt, ...)
     *d = '\0';
     return d;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_2063f0", func_001507C8);
-#endif
 
