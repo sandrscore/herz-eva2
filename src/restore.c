@@ -51,7 +51,7 @@ typedef struct EvCtx {
     int *ofs;                       /* +0x18 */
     int pad1C;
     unsigned int pc;                /* +0x20 */
-    int prim;                       /* +0x24 fade primitive */
+    struct HHObject *prim;          /* +0x24 fade primitive */
     int pic;                        /* +0x28 */
     int bg;                         /* +0x2C */
     int voice[2];                   /* +0x30 */
@@ -110,6 +110,48 @@ extern void func_00164B18(int win);
 extern void func_00162F38(int win);
 extern void func_00162F68(int win);
 int func_0016E790(int face);
+typedef struct FacePltParam {
+    int cid;                        /* +0x00 */
+    int kao;                        /* +0x04 */
+    int pos;                        /* +0x08 */
+    int noarc;                      /* +0x0C parts already loaded */
+    int side;                       /* +0x10 */
+} FacePltParam;
+extern void *func_001BD148(void *p, int c, unsigned int n);    /* memset */
+extern int func_00164B50(int i);
+extern int func_00164B70(int i, int cid);
+extern int func_00164BB0(int i, int cid, int kao);
+extern int func_00164978(int i, FacePltParam *param, int n);
+extern void func_00164910(int i, int n);
+extern void func_00164758(int i);
+extern int func_001646E0(FacePltParam *param);                  /* face plate open */
+extern void func_00164790(int i, int n);
+extern int func_001647E0(int i);
+extern void func_00164890(int i, int n);
+extern int func_001648E0(int i);
+extern void func_00171020(int slot, int n);
+extern int func_00162628(int slot, int chara, int expr);
+extern int func_001710F0(int slot, int chara, int expr, int x, int y, int type, int n);
+extern void func_0014B988(int spr);                             /* delete */
+extern void func_00138758(int id, int lev, unsigned int color);
+extern void func_001387A8(int id, int n, unsigned int color);
+extern void func_001387F0(int id, int n, unsigned int color);
+extern void func_00138838(int id);
+extern struct HHObject *hhPrimCreate(int prio);
+extern void hhObjectDestroy(struct HHObject *obj);
+extern void func_0012B7A0(struct HHObject *prim);               /* primitive begin */
+extern void func_0012B4A8(struct HHObject *prim);               /* primitive end */
+extern void hhPrimAddFRect(struct HHObject *prim, short *rect, unsigned int col);
+extern void func_001213D8(struct HHObject *obj, int show);
+extern void func_0017A5B8(short *p, short a, short b, short c, short d);
+int func_0016E378(int id);
+void func_0016E870(int fade);
+void func_0016E8A8(int fade);
+void func_0016E910(void);
+void func_0016E958(void);
+void func_0016E9B0(void);
+void func_0016E9F8(void);
+void func_0016EA58(unsigned int col, int in);
 
 void func_0016D5E8(void);
 void func_0016D778(void);
@@ -675,43 +717,229 @@ INCLUDE_ASM("asm/nonmatchings/restore", func_0016E120);
 
 INCLUDE_ASM("asm/nonmatchings/restore", func_0016E280);
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016E330);
+/* Face IDs 0x10000/0x10001 are the player's face (two expressions). */
+int func_0016E330(int id)
+{
+    int r;
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016E378);
+    switch (id) {
+    case 0x10000:
+        r = func_0016E378(0x7482);
+        break;
+    case 0x10001:
+        r = func_0016E378(0x74A4);
+        break;
+    default:
+        r = id;
+        break;
+    }
+    return r;
+}
+
+int func_0016E378(int id)
+{
+    return id + D_001DE41C->obj->face - 3;
+}
 
 INCLUDE_ASM("asm/nonmatchings/restore", func_0016E398);
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016E4F8);
+/* Show a face: a face plate for characters 0x1F..0x29, else a portrait window. */
+void func_0016E4F8(int cid, int kao, int pos, int x, int y, int fade, int *h)
+{
+    FacePltParam prm;
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016E720);
+    if (func_0016DB68()) {
+        fade = 4;
+    }
+    if (func_0016E790(kao)) {
+        if (*h >= 0 && !func_00164B50(*h)) {
+            func_00171020(*h, fade);
+            *h = -1;
+        }
+        func_001BD148(&prm, 0, sizeof(prm));
+        prm.cid = cid;
+        prm.kao = kao;
+        if (pos < 0) {
+            prm.pos = 1;
+        } else if (pos > 0) {
+            prm.pos = 2;
+        } else {
+            prm.pos = 0;
+        }
+        if (D_001DE41C->obj->type == 9) {
+            prm.noarc = 1;
+            prm.side = 1;
+        }
+        if (!func_00164BB0(*h, cid, kao)) {
+            if (func_00164B70(*h, prm.cid)) {
+                *h = func_00164978(*h, &prm, fade);
+            } else {
+                func_00164910(*h, fade);
+                func_00164758(*h);
+                *h = func_001646E0(&prm);
+                func_00164790(*h, fade);
+                while (func_001647E0(*h) && !func_0016DE80()) {
+                    hhTaskTrans();
+                }
+            }
+        }
+    } else {
+        if (func_00164B50(*h)) {
+            func_00164910(*h, fade);
+            func_00164758(*h);
+            *h = -1;
+        }
+        if (!func_00162628(*h, cid, kao)) {
+            *h = func_001710F0(*h, cid, kao, pos, x, y, fade);
+        }
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016E758);
+int func_0016E720(int cid, int kao, int pos, int x, int y, int fade)
+{
+    func_0016E4F8(cid, kao, pos, x, y, fade, &D_001DE41C->voice[0]);
+    return D_001DE41C->voice[0];
+}
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016E790);
+int func_0016E758(int cid, int kao, int pos, int x, int y, int fade)
+{
+    func_0016E4F8(cid, kao, pos, x, y, fade, &D_001DE41C->voice[1]);
+    return D_001DE41C->voice[1];
+}
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016E7A0);
+int func_0016E790(int kao)
+{
+    return (unsigned int)(kao - 0x1F) < 0xB;
+}
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016E7C8);
+void func_0016E7A0(int fade)
+{
+    func_0016E870(fade);
+    func_0016E8A8(fade);
+}
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016E870);
+/* Close a face. */
+void func_0016E7C8(int fade, int *h)
+{
+    if (func_0016DB68()) {
+        fade = 4;
+    }
+    if (func_00164B50(*h)) {
+        func_00164890(*h, fade);
+        while (func_001648E0(*h) && !func_0016DE80()) {
+            hhTaskTrans();
+        }
+        func_00164758(*h);
+    } else {
+        func_00171020(*h, fade);
+    }
+    *h = -1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016E8A8);
+void func_0016E870(int fade)
+{
+    if (D_001DE41C->voice[0] >= 0) {
+        func_0016E7C8(fade, &D_001DE41C->voice[0]);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016E8E0);
+void func_0016E8A8(int fade)
+{
+    if (D_001DE41C->voice[1] >= 0) {
+        func_0016E7C8(fade, &D_001DE41C->voice[1]);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016E910);
+void func_0016E8E0(void)
+{
+    func_0016E910();
+    func_0016E958();
+    func_0016E9B0();
+    func_0016E9F8();
+}
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016E958);
+void func_0016E910(void)
+{
+    if (D_001DE41C->cutin >= 0) {
+        func_0014B988(D_001DE41C->cutin);
+        D_001DE41C->cutin = -1;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016E9B0);
+void func_0016E958(void)
+{
+    if (D_001DE41C->bg >= 0) {
+        func_00138838(0x5F);
+        func_0014B988(D_001DE41C->bg);
+        D_001DE41C->bg = -1;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016E9F8);
+void func_0016E9B0(void)
+{
+    if (D_001DE41C->pic >= 0) {
+        func_0014B988(D_001DE41C->pic);
+        D_001DE41C->pic = -1;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016EA40);
+void func_0016E9F8(void)
+{
+    if (D_001DE41C->prim != NULL) {
+        hhObjectDestroy(D_001DE41C->prim);
+        D_001DE41C->prim = NULL;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016EA58);
+void func_0016EA40(unsigned int col)
+{
+    func_0016EA58(col, 0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016EB70);
+/* Screen fade: out to a color (a full-screen rectangle), or back in. */
+void func_0016EA58(unsigned int col, int in)
+{
+    short rect[4];
+    int n;
+
+    n = 0x60;
+    if (func_0016DB68()) {
+        n = 4;
+    }
+    if (in) {
+        func_0016E7A0(0);
+        func_0016E8E0();
+        func_00138758(0x46, 0xFF, col);
+        func_001387F0(0x46, n, col);
+        func_00138838(0x46);
+        return;
+    }
+    func_001387A8(0x46, n, col);
+    func_0016E7A0(0);
+    func_0016E8E0();
+    D_001DE41C->prim = hhPrimCreate(0x46);
+    func_0012B7A0(D_001DE41C->prim);
+    func_0017A5B8(rect, 0, 0, 0x200, 0x1C0);
+    hhPrimAddFRect(D_001DE41C->prim, rect, col);
+    func_0012B4A8(D_001DE41C->prim);
+    func_001213D8(D_001DE41C->prim, 1);
+    func_00138838(0x46);
+}
+
+/* Fade length from the command flags. */
+int func_0016EB70(int f)
+{
+    if (func_0016DB68()) {
+        return 4;
+    }
+    if (f & 0x40) {
+        return 6;
+    }
+    if (f & 0x10) {
+        return 0x18;
+    }
+    return (f & 0x20) ? 0x60 : 0x30;
+}
 
 extern int func_0014B898(int name, int a, int b, int c);
 extern int func_0016ED58(int flags, int id);
