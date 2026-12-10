@@ -1602,7 +1602,6 @@ void hhModelAlphaSet(HHModel *self, int i, int alpha)
         hhObjectDrawPrioSet(self, 0x80);
 }
 
-#ifdef NON_MATCHING /* only the last store: the original leaves the return's delay slot empty */
 void func_0011E710(HHModel *self, int i, void *light, int x)
 {
     HHModel *o;
@@ -1618,17 +1617,17 @@ void func_0011E710(HHModel *self, int i, void *light, int x)
             }
             o = o->next;
         } while (o != self);
-    } else if (self->objtype == HHMO_OBJTYPE) {
+    } else {
+        if (self->objtype != HHMO_OBJTYPE)
+            goto end;
         w = self->work;
         w->light[i] = light ? light : D_002A92C4;
         w->lightx[i] = x;
     }
+end:                            /* keeps the store out of the return's delay slot */
+    return;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011E710);
-#endif
 
-#ifdef NON_MATCHING /* only the last store: the original leaves the return's delay slot empty (also in the full build) */
 void func_0011E7C0(HHModel *self, int i, float wgt)
 {
     HHModel *o;
@@ -1643,14 +1642,15 @@ void func_0011E7C0(HHModel *self, int i, float wgt)
             }
             o = o->next;
         } while (o != self);
-    } else if (self->objtype == HHMO_OBJTYPE) {
+    } else {
+        if (self->objtype != HHMO_OBJTYPE)
+            goto end;
         w = self->work;
         w->lightw[i] = wgt;
     }
+end:                            /* keeps the store out of the return's delay slot */
+    return;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011E7C0);
-#endif
 
 extern void func_00133F08(HHMaterial *mat, int tex); /* material texture set */
 void hhModelMaterialTextureChange(HHModel *self, int i, int t)
