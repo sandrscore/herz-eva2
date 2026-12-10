@@ -278,24 +278,27 @@ int func_00161D38(const unsigned char *s)
     return n;
 }
 
-#ifdef NON_MATCHING /* the original loads each digit twice (lb for the test, lbu for the copy); gcc loads once and sign-extends */
 /* Copy one control code (`%%` or `%` digits and a letter) to d. */
 const char *func_00161E10(const char *s, char *d)
 {
+    unsigned char ch;
+
     if (*s == '%') {
         *d++ = *s++;
+        ch = *s;
         if (*s != '%') {
-            while (*s != 0 && isdigit(*s))
-                *d++ = *s++;
+            while (*s != 0 && isdigit(*s)) {
+                *d++ = ch;
+                s++;
+                ch = *s;
+            }
         }
-        *d++ = *s++;
+        *d++ = ch;
+        s++;
     }
     *d = 0;
     return s;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_209790", func_00161E10);
-#endif
 
 /* Type a page in time with its voice (fade it in when there is no voice), then wait. */
 void func_00161E88(const unsigned char *s, int voice, int talk)
