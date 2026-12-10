@@ -41,3 +41,4 @@ bumpu          0020c550      00168350    ee-gcc2.96 # 0x168350 (remove) and 0x16
 unk_211668     00211668      00183698    ee-gcc2.96          # movie audio decoder: create/reset/fill 0x183698..0x1838a0 share its 0x60-byte state with 0x183948 (audio header print); no strings until 0x183948
 unk_211b08     00211b08      001855a0    ee-gcc2.96 # model viewer 0x1855a0..0x185e90 (camera, root, models, three lights with arrows, D_001F1490..); its rodata is a header-only block of hhmodel.h strings
 unk_212380     00212380      00189968    ee-gcc2.9-991111-01 # stage table lookup before lib/hig: its la/addu/lw 0 indexing is 2.9-991111 output (the viewer code before it is 2.96)
+evseq          0020dbb0      0016d9a8    ee-gcc2.96 # 0x16d9a8.. (load counter, script helpers) belong here: func_00170680 matches only with func_0016DB68 compiled earlier in the file (its call then carries a nothrow REG_EH_REGION note); bss D_0031D700, D_0031D708, D_0031E710 is contiguous
