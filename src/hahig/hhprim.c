@@ -82,6 +82,13 @@ void func_0012C9F8(HHObject *self, short *pts, int *col, int n);
 typedef unsigned int uint32;
 typedef unsigned long u_long;       /* EE: 64-bit */
 typedef unsigned int u_int;
+typedef struct {
+    u_long NLOOP:15; u_long EOP:1; u_long pad16:16; u_long id:14; u_long PRE:1;
+    u_long PRIM:11; u_long FLG:2; u_long NREG:4; u_long REGS0:4; u_long REGS1:4;
+    u_long REGS2:4; u_long REGS3:4; u_long REGS4:4; u_long REGS5:4; u_long REGS6:4;
+    u_long REGS7:4; u_long REGS8:4; u_long REGS9:4; u_long REGS10:4; u_long REGS11:4;
+    u_long REGS12:4; u_long REGS13:4; u_long REGS14:4; u_long REGS15:4;
+} sceGifTag;
 
 #define MAXPRIMBUF 0x10000
 #define MAXPOSCOUNT 0x800
@@ -519,7 +526,7 @@ extern const u_long D_00201950[2];                              /* hlftris.h GIF
 extern const u_long D_00201960[2];                              /* hlftris.h GIF tag: positions (NLOOP set) */
 extern const char D_00201970[];                                 /* "../hahig/ps2/hlftris.h" */
 
-#ifdef NON_MATCHING /* as hhPrimAddFLines: register numbering and the NLOOP tag store after the size store */
+#ifdef NON_MATCHING /* as hhPrimAddFLines: register numbering only */
 /* Flat triangle fan of n vertices (the hlftrif.h inline; its assert names hhPrimAddFTrifan). */
 void func_0012C318(HHObject *self, short *pts, int col, int n)
 {
@@ -543,9 +550,10 @@ void func_0012C318(HHObject *self, short *pts, int col, int n)
     p[2] = (u_int)col;
     pd->col[pd->colcount++] = pd->size + 4;
     p[3] = 1;
-    p[4] = (D_002019A0[0] & ~0x7FFFUL) | (n & 0x7FFF);
+    p[4] = D_002019A0[0];
     p[5] = D_002019A0[1];
     pd->size += 12;
+    ((sceGifTag *)&p[4])->NLOOP = n;
     for (i = 0; i < n; i++) {
         p[6 + i] = (u_int)((((unsigned short)pts[0] << 4) & 0xFFFF) | (((unsigned short)pts[1] << 20) & 0xFFFF0000)) | ((u_long)(u_int)pd->z << 32);
         pd->pos[pd->poscount++] = pd->size;
@@ -561,7 +569,7 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", func_0012C318);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", func_0012C528);
 
-#ifdef NON_MATCHING /* as hhPrimAddFLines: register numbering and the NLOOP tag store after the size store */
+#ifdef NON_MATCHING /* as hhPrimAddFLines: register numbering only */
 /* Flat triangles, n vertices (the hlftris.h inline, copied from the fan). */
 void func_0012C7E8(HHObject *self, short *pts, int col, int n)
 {
@@ -585,9 +593,10 @@ void func_0012C7E8(HHObject *self, short *pts, int col, int n)
     p[2] = (u_int)col;
     pd->col[pd->colcount++] = pd->size + 4;
     p[3] = 1;
-    p[4] = (D_00201960[0] & ~0x7FFFUL) | (n & 0x7FFF);
+    p[4] = D_00201960[0];
     p[5] = D_00201960[1];
     pd->size += 12;
+    ((sceGifTag *)&p[4])->NLOOP = n;
     for (i = 0; i < n; i++) {
         p[6 + i] = (u_int)((((unsigned short)pts[0] << 4) & 0xFFFF) | (((unsigned short)pts[1] << 20) & 0xFFFF0000)) | ((u_long)(u_int)pd->z << 32);
         pd->pos[pd->poscount++] = pd->size;
@@ -629,8 +638,9 @@ void func_0012C9F8(HHObject *self, short *pts, int *col, int n)
     pd->size += 12;
     p[0] = D_00201890[0];
     p[1] = D_00201890[1];
-    p[4] = (D_002018A0[0] & ~0x7FFFUL) | (n & 0x7FFF);
+    p[4] = D_002018A0[0];
     p[5] = D_002018A0[1];
+    ((sceGifTag *)&p[4])->NLOOP = n;
     for (i = 0; i < n; i++) {
         p[6] = (u_int)*col++;
         pd->col[pd->colcount++] = pd->size;
@@ -667,7 +677,7 @@ extern const char D_00201910[];                                 /* "../hahig/ps2
 extern const char D_00201928[];                                 /* "n>=2 && \"\"" */
 extern const char D_00201938[];                                 /* "hhPrimAddFLines" */
 
-#ifdef NON_MATCHING /* register numbering (the original uses one more temporary) and the NLOOP tag store comes after the size store */
+#ifdef NON_MATCHING /* register numbering only: the original allocates one more temporary before the packet pointer */
 /* Flat line strip of n vertices (the hlflines.h inline): one colour, then a position a
  * vertex, padded to a quadword. */
 void hhPrimAddFLines(HHObject *self, short *pts, int col, int n)
@@ -692,9 +702,10 @@ void hhPrimAddFLines(HHObject *self, short *pts, int col, int n)
     p[2] = (u_int)col;
     pd->col[pd->colcount++] = pd->size + 4;
     p[3] = 1;
-    p[4] = (D_00201900[0] & ~0x7FFFUL) | (n & 0x7FFF);
+    p[4] = D_00201900[0];
     p[5] = D_00201900[1];
     pd->size += 12;
+    ((sceGifTag *)&p[4])->NLOOP = n;
     for (i = 0; i < n; i++) {
         p[6 + i] = (u_int)((((unsigned short)pts[0] << 4) & 0xFFFF) | (((unsigned short)pts[1] << 20) & 0xFFFF0000)) | ((u_long)(u_int)pd->z << 32);
         pd->pos[pd->poscount++] = pd->size;
@@ -809,8 +820,9 @@ void hhPrimAddGTrifan(HHObject *self, short *pts, int *col, int n)
     pd->size += 12;
     p[0] = D_002019D0[0];
     p[1] = D_002019D0[1];
-    p[4] = (D_002019E0[0] & ~0x7FFFUL) | (n & 0x7FFF);
+    p[4] = D_002019E0[0];
     p[5] = D_002019E0[1];
+    ((sceGifTag *)&p[4])->NLOOP = n;
     for (i = 0; i < n; i++) {
         p[6] = (u_int)*col++;
         pd->col[pd->colcount++] = pd->size;
