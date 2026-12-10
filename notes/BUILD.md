@@ -183,7 +183,11 @@ func_0011F820. Other bundled assemblers (2.12-ee, 991111) lay out code different
   0xF6/0xF7, update chain 0xF8 (updateprio asc), notemask 0xFC, notepend 0xFE, flags 0x104, name 0x110.
   Pool blocks of 64 (block header at 0x4C00); Work {freecount, block, root} at 0x2bf2e0.
 - **A callee defined earlier in the same TU changes the caller's code** (reorg picks beq vs beql;
-  any C definition, even an empty one, flips it). match.py compiles with -DNON_MATCHING, so it
+  any C definition, even an empty one, flips it). The mechanism (session 16): once gcc has
+  compiled a function it marks it nothrow, and every later call to it gets a
+  `REG_EH_REGION 0` note (visible in a `-dR` dump). That note changes reorg's delay-slot
+  fill around the call. `__attribute__((const))` or `((pure))` has the same effect;
+  `nothrow` is not an attribute in 2.96. match.py compiles with -DNON_MATCHING, so it
   sees every guarded draft as C; the default build sees asm. A caller can therefore MATCH in
   match.py and still fail the full build: func_00121DD0 matches only once hh_object_free is C.
   Always run the full build (rm build/eva2.ok first; a stale OK file hides failures).
@@ -1377,3 +1381,13 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   default: if (g(slot, n, 1, 4)) f(); else h(); }` gets the 1 and 4 into a2/a3 before the
   tests, as the original (evseq `func_00170F30`, still one reload of a3 apart).
 - The permuter cannot parse files with implicit-int declarations (soundstr).
+- **TU boundaries from nothrow calls:** evseq `func_00170680` (a bltzl that should be a bltz
+  right before a call to func_0016DB68) matched only with func_0016DB68 compiled earlier in the
+  file. A `pure` declaration also matched it, but broke callers in unk_20e0a0 and unk_20f7f8,
+  so the original had the definition. The string-less functions 0x16D9A8..0x16F318 (load
+  counter, script helpers) moved from restore.c to the top of evseq.c (config/manual_tus.txt).
+  The bss D_0031D700, D_0031D708 and D_0031E710 is contiguous, which supports the move. The
+  rodata between them (unk_20daf0) holds only a header block: a unit with no text. When a
+  lone beq/beql or delay-slot difference sits right before a call, test a stub definition of
+  the callee earlier in the file; if it fixes the caller, look for a TU boundary that is in
+  the wrong place.
