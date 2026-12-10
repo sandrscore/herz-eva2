@@ -1387,39 +1387,34 @@ int func_0016F708(void)
     return 1;
 }
 
-#ifdef NON_MATCHING /* prologue scheduling and the count register (s4 vs v0) differ */
 /* Splits s at each character sep into up to n strings of size bytes. */
 int func_0016F780(const char *s, unsigned short sep, char **dst, int size, int n, int flags)
 {
-    int i = 0;
+    int i;
     const char *e;
     int len;
 
-    for (; i < n; dst++) {
+    for (i = 0; i < n; i++) {
         e = func_0017A550(s, sep);
         if (e == NULL)
             e = s + func_001BE7EC(s);
         if (flags & 2) {
-            func_0016F318(s, e, *dst, size);
+            func_0016F318(s, e, dst[i], size);
         } else {
             len = e - s;
             if (len >= size)
                 len = size - 1;
-            func_001BED68(*dst, s, len);
-            (*dst)[len] = 0;
+            func_001BED68(dst[i], s, len);
+            dst[i][len] = 0;
         }
-        i++;
         if (*e == 0)
-            return i;
+            return i + 1;
         s = func_0017A500(e);
         if ((flags & 1) && func_0017A528(s) == '\n')
             s = func_0017A500(s);
     }
     return n;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/evseq", func_0016F780);
-#endif
 
 /* Splits s at "、" into out's eight names. */
 void func_0016F8D8(const char *s, NameList *out)
