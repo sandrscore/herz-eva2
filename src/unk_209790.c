@@ -375,7 +375,7 @@ void func_00162198(const unsigned char *s, int voice, int talk)
     }
 }
 
-#ifdef NON_MATCHING /* the loop test loads the character with lb; the original tests the lbu copy */
+#ifdef NON_MATCHING /* only the first loop test differs: the original loads into a0 and copies it to v0 */
 /* Show a message: `$a`, `$b`, `$c` insert the names a, b, c; `$n` and `$m` end a page. */
 void func_00162210(int person, int a, int b, int c, const char *fmt, int voice)
 {
@@ -383,15 +383,17 @@ void func_00162210(int person, int a, int b, int c, const char *fmt, int voice)
     char *d;
     const char *p;
     int who;
+    unsigned char ch;
 
     if (msg.text == -1)
         return;
     p = fmt;
     who = person;
     d = buf;
-    while (*p != 0) {
-        if (*p != '$') {
-            *d = *p;
+    while ((ch = *p) != 0) {
+        ch = *p;                /* (permuter) read again for the copy */
+        if ((char)ch != '$') {
+            *d = ch;
         } else if (p[1] == 'a') {
             p += 2;
             d += func_001BE248(d, func_001695D8(who, a));
@@ -422,7 +424,7 @@ void func_00162210(int person, int a, int b, int c, const char *fmt, int voice)
             d = buf;
             continue;
         } else {
-            *d = *p;
+            *d = ch;
         }
         d++;
         p++;
