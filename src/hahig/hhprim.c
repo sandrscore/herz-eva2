@@ -513,7 +513,7 @@ typedef struct HHRGBA { unsigned char r, g, b, a; } HHRGBA;
 
 extern void func_0010A500(void *img);                           /* texture upload */
 extern u_int *func_0010A070(int size);                          /* DMA packet space */
-extern void func_001095A8(u_int *p, int qwc);                   /* DMA kick */
+extern int func_001095A8(u_int *p, int qwc);                    /* DMA kick */
 extern void func_00109130(void);
 extern void func_00109148(void);
 extern void func_0013F9C8(void *gs, int a, int b, int c, int d, int e);
@@ -533,7 +533,6 @@ static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { fun
 static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { func_001988F8(m0, m1, m2); }
 static inline void hhVu0MulVector(float *v0, float *v1, float *v2) { func_00198B18(v0, v1, v2); }
 
-#ifdef NON_MATCHING /* registers in the last blend test (mat and blend in one register in the original) */
 /* Draw callback: copy the packet out, move its vertices to the screen (screen-space, 2D or
  * projected through the camera, with bounding-circle culling), scale the colours by the
  * material colour, then kick it (with the additive passes). */
@@ -708,9 +707,6 @@ void func_0012A8B8(HHObject *self, HHPrim *pd)
             func_00109148();
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", func_0012A8B8);
-#endif
 
 void func_0012B410(HHObject *self, HHPrim *pd)
 {
