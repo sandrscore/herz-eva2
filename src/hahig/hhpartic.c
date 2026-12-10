@@ -147,7 +147,7 @@ extern char D_001C9420[];                                       /* VU1 microprog
     ((e) ? 0 : (D_00215848 = #e, D_00215844 = fn, D_0021583C = __FILE__, \
                 D_00215840 = __LINE__, func_00134B58 msg))
 
-#ifdef NON_MATCHING /* loop.c hoists the assert's addresses and two packet constants that the original reloads in the loop */
+#ifdef NON_MATCHING /* only loop.c hoisting differs: the assert addresses and two packet constants are reloaded in the loop in the original */
 /* Build the quad packet for both frame buffers: matrices, texture registers, then the trail
  * points in blocks of 52, four quadwords each (the point records are found again through
  * pt0/pt1). */
@@ -155,6 +155,7 @@ void func_00139280(HHObject *self)
 {
     HHParticle *pd = self->work;
     unsigned int *dp;
+    float *fp;
     int i1, j, k, m, num;
     int blk;
     float c = 255.0f;
@@ -205,16 +206,17 @@ void func_00139280(HHObject *self)
             dp += 4;
             if (num > 0) {
                 do {
-                    dp[0] = 0;
-                    dp[1] = 0;
-                    dp[2] = 0;
-                    dp[3] = 0;
-                    ((float *)dp)[4] = 0.05f;
-                    ((float *)dp)[5] = 0.05f;
-                    dp[6] = 0;
-                    dp[7] = 0;
-                    pd->emit[k / (pd->len + 1)].pt0[i1 * 8 + k % (pd->len + 1)] = (float *)dp;
+                    fp = (float *)dp;
+                    pd->emit[k / (pd->len + 1)].pt0[i1 * 8 + k % (pd->len + 1)] = fp;
                     k++;
+                    fp[0] = 0;
+                    fp[1] = 0;
+                    fp[2] = 0;
+                    fp[3] = 0;
+                    fp[4] = 0.0499999970f;
+                    fp[5] = 0.0499999970f;
+                    fp[6] = 0;
+                    fp[7] = 0;
                     dp += 8;
                     *dp++ = 0;
                     *dp++ = 0;
@@ -247,7 +249,98 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhpartic", D_00202CF0);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhpartic", D_00202D08);
 
+extern unsigned int D_001D83C0[4];                              /* A+D GIF tag (lines) */
+extern sceGifTag D_001D83D0;                                    /* line vertex GIF tag */
+extern char D_001D1030[];                                       /* VU1 microprogram DMA chain (lines) */
+
+#ifdef NON_MATCHING /* loop.c hoists a different set of addresses into s-registers (assert globals, GIF tag) */
+/* The line version: blocks hold whole trails (at most 122 points), two quadwords a point. */
+void hh_particle_line_packet_create(HHObject *self)
+{
+    HHParticle *pd = self->work;
+    unsigned int *dp;
+    float *fp;
+    int i1, j, k, m, num;
+    int blk;
+    float c = 255.0f;
+
+    blk = 0x7A / (pd->len + 1) * (pd->len + 1);
+    for (i1 = 0; i1 < 2; i1++) {
+        dp = (unsigned int *)pd->pktbuf[i1];
+        *dp++ = 0x10000013;
+        *dp++ = 0;
+        *dp++ = 0x03000018;
+        *dp++ = 0x6C130000;
+        dp += 48;               /* world, world-to-screen and clip matrices (filled by the draw) */
+        *dp++ = 0;
+        *dp++ = 0;
+        *dp++ = 0;
+        *dp++ = 0x18;
+        ((float *)dp)[0] = 1.0f;
+        ((float *)dp)[1] = 1.0f;
+        dp += 2;
+        *dp++ = 1;
+        *dp++ = 0xF6;
+        __builtin_memcpy(dp, D_001D83C0, 16);
+        dp += 4;
+        ((float *)dp)[0] = c;
+        ((float *)dp)[1] = c;
+        ((float *)dp)[2] = c;
+        ((float *)dp)[3] = 128.0f;
+        dp += 14;
+        *dp += pd->len + 1;
+        dp += 2;
+        *dp++ = 0x50000000;
+        *dp++ = (unsigned int)D_001D1030;
+        *dp++ = 0;
+        *dp++ = 0;
+        *dp++ = 0x10000000;
+        *dp++ = 0;
+        *dp++ = 0x020001F4;
+        *dp++ = 0x14000000;
+        k = 0;
+        for (j = 0; j < (pd->num * (pd->len + 1) + blk - 1) / blk; j++) {
+            num = pd->len * pd->num + pd->num - j * blk;
+            if (num > blk)
+                num = blk;
+            *dp++ = 0x10000000 | (num * 2 + 1);
+            *dp++ = 0;
+            *dp++ = 0;
+            *dp++ = ((num * 2 + 1) << 16) | 0x6C008000;
+            D_001D83D0.NLOOP = num;
+            __builtin_memcpy(dp, &D_001D83D0, 16);
+            dp += 4;
+            if (num > 0) {
+                do {
+                    fp = (float *)dp;
+                    pd->emit[k / (pd->len + 1)].pt0[i1 * 8 + k % (pd->len + 1)] = fp;
+                    k++;
+                    fp[0] = 0;
+                    fp[1] = 0;
+                    fp[2] = 0;
+                    fp[3] = 0;
+                    fp[4] = 255.0f;
+                    fp[5] = 255.0f;
+                    fp[6] = 255.0f;
+                    fp[7] = 128.0f;
+                    dp += 8;
+                } while (--num);
+            }
+            if (j == (pd->num * (pd->len + 1) + 0x79) / 0x7A - 1)
+                *dp++ = 0x60000000;
+            else
+                *dp++ = 0x10000000;
+            *dp++ = 0;
+            *dp++ = 0;
+            *dp++ = 0x17000000;
+        }
+#line 475
+        HH_ASSERTMSG(i1==1 || dp==pd->pktbuf[1], ("確保されたパケットバッファのサイズが違います"));
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", hh_particle_line_packet_create);
+#endif
 
 extern int func_00127708(HHObject *self);                       /* motion flags */
 void func_0013BA60(HHObject *self);
