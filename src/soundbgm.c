@@ -158,22 +158,28 @@ int func_00110B78(void)
     return bgm_stat != 4;
 }
 
-#ifdef NON_MATCHING /* the status byte and volume are addressed through base registers in the original (address CSE), and the early test uses bnel */
+#ifdef NON_MATCHING /* registers only: the status pointer and the %hi of the volume are swapped (a2/a3) */
 /* Steps the fade; stops the BGM when it reaches silence. */
 void func_00110B90(void)
 {
     int going;
+    int tgt;
+    signed char *st = (signed char *)&bgm_stat;
 
-    if (bgm_stat == 4) {
-        D_002883C4 += D_002883CC;
+    if (*st == 4) {
+        int *lv = &D_002883C4;
+
+        *lv += D_002883CC;
         if (D_002883CC >= 0) {
-            going = D_002883C4 < D_002883C8;
+            tgt = D_002883C8;
+            going = D_002883C4 < tgt;
         } else {
-            going = D_002883C8 < D_002883C4;
+            tgt = D_002883C8;
+            going = tgt < D_002883C4;
         }
         if (!going) {
-            D_002883C4 = D_002883C8;
-            bgm_stat = 2;
+            *lv = tgt;
+            *st = 2;
         }
         if (D_002883C4 == 0) {
             func_00110848();
