@@ -2396,7 +2396,60 @@ void func_00125760(HHObject *self, int track, short **cursor)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00125760);
 #endif
 
+/* Bezier position key (38 bytes): frame, position, incoming and outgoing control points. */
+typedef struct HHBezKey {
+    short frame;
+    HHVec3P pos;
+    HHVec3P in;
+    HHVec3P out;
+} HHBezKey;
+
+#ifdef NON_MATCHING /* linear branch: the original copies each unaligned float to a stack temporary (as in func_00125760); the Bezier branch lines up */
+/* Bezier position track: cubic through key.pos, key.out, next.in and next.pos; linear when
+ * the outgoing control point sits on the key. */
+void func_00125A28(HHObject *self, int track, short **cursor)
+{
+    HHMotionData *motion = self->motion;
+    HHBezKey *key = (HHBezKey *)hh_object_motion_seek(motion, cursor, 19);
+    sceVu0FVECTOR p0, p1, p2, p3;
+    float t, s, b0, b1, b2, b3;
+
+    if (key[0].frame == key[1].frame)
+        t = key[0].frame;
+    else
+        t = (motion->frame.fixed * (1.0f / 65536.0f) - key[0].frame) / (key[1].frame - key[0].frame);
+    *(HHVec3P *)p0 = key[0].pos;
+    *(HHVec3P *)p1 = key[0].out;
+    *(HHVec3P *)p2 = key[1].in;
+    *(HHVec3P *)p3 = key[1].pos;
+    if (p0[0] == p1[0] && p0[1] == p1[1] && p0[2] == p1[2]) {
+        float a, b;
+
+        a = key[0].pos.x; b = key[1].pos.x;
+        self->pos[0] = t * (b - a) + a;
+        a = key[0].pos.y; b = key[1].pos.y;
+        self->pos[1] = t * (b - a) + a;
+        a = key[0].pos.z; b = key[1].pos.z;
+        self->pos[2] = t * (b - a) + a;
+    } else if (p0[0] == p3[0] && p0[1] == p3[1] && p0[2] == p3[2]) {
+        self->pos[0] = p0[0];
+        self->pos[1] = p0[1];
+        self->pos[2] = p0[2];
+    } else {
+        s = 1.0f - t;
+        b0 = s * s * s;
+        b1 = 3.0f * t * s * s;
+        b2 = 3.0f * t * t * s;
+        b3 = t * t * t;
+        self->pos[0] = b0 * p0[0] + b1 * p1[0] + b2 * p2[0] + b3 * p3[0];
+        self->pos[1] = b0 * p0[1] + b1 * p1[1] + b2 * p2[1] + b3 * p3[1];
+        self->pos[2] = b0 * p0[2] + b1 * p1[2] + b2 * p2[2] + b3 * p3[2];
+    }
+    self->flags |= 0x440000;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00125A28);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00125D90);
 
