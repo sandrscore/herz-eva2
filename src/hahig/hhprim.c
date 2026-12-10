@@ -681,7 +681,63 @@ void func_0012C318(HHObject *self, short *pts, int col, int n)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", func_0012C318);
 #endif
 
+extern const u_long D_00201750[2];                              /* hlPrimAddGTristrip GIF tag: GS PRIM */
+extern const u_long D_00201760[2];                              /* hlPrimAddGTristrip GIF tag: vertices (NLOOP set) */
+extern const char D_002017A8[];                                 /* "hlPrimAddGTristrip" */
+
+#ifdef NON_MATCHING /* register numbering; the Begin assert loads its string addresses before the globals' lui */
+/* Gouraud strip of n vertices (the hlprim.h hlPrimAddGTristrip inline; its Begin assert
+ * names hhPrimAddFTrifan). */
+void func_0012C528(HHObject *self, short *pts, int *col, int n)
+{
+    HHPrim *pd;
+    u_long *p;
+    int i;
+
+    if (!(n >= 3))
+        func_001051D0("../hahig/ps2/hlprim.h", 659, D_00201770);
+    pd = self->work;
+    if (!(((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR)) {
+        D_00215848 = "((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR";
+        D_00215844 = D_00201790;
+        D_0021583C = "../hahig/ps2/hlprim.h";
+        D_00215840 = 663;
+        func_00134B58("Beginを実行せずにプリミティブ追加を行いました。");
+    }
+    p = (u_long *)(pd->prim + pd->size);
+    pd->size += 12;
+    p[0] = D_00201750[0];
+    p[1] = D_00201750[1];
+    p[4] = (D_00201760[0] & ~0x7FFFUL) | (n & 0x7FFF);
+    p[5] = D_00201760[1];
+    for (i = 0; i < n; i++) {
+        p[6] = (u_int)*col++;
+        pd->col[pd->colcount++] = pd->size;
+        pd->size += 2;
+        p[7] = (u_int)((((unsigned short)pts[0] << 4) & 0xFFFF) | (((unsigned short)pts[1] << 20) & 0xFFFF0000)) | ((u_long)(u_int)pd->z << 32);
+        pd->pos[pd->poscount++] = pd->size;
+        pd->size += 2;
+        pts += 2;
+        p += 2;
+    }
+    if (!(pd->size * sizeof(uint32) < MAXPRIMBUF)) {
+        D_00215848 = "pd->size*sizeof( uint32 ) < MAXPRIMBUF";
+        D_00215844 = D_002017A8;
+        D_0021583C = "../hahig/ps2/hlprim.h";
+        D_00215840 = 689;
+        func_00134B58("プリミティブバッファの空きが無くなりました。");
+    }
+    if (!(pd->colcount < MAXPOSCOUNT)) {
+        D_00215848 = "pd->colcount < MAXPOSCOUNT";
+        D_00215844 = D_002017A8;
+        D_0021583C = "../hahig/ps2/hlprim.h";
+        D_00215840 = 691;
+        func_00134B58("座標バッファの空きが無くなりました。");
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", func_0012C528);
+#endif
 
 #ifdef NON_MATCHING /* as hhPrimAddFLines: register numbering only */
 /* Flat triangles, n vertices (the hlftris.h inline, copied from the fan). */
