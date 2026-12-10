@@ -183,14 +183,41 @@ static inline void hlPrimAddFRect(HHPrim *pd, short *r, unsigned int col)
 #line 523
     HL_ASSERT(pd->colcount < MAXPOSCOUNT, ("座標バッファの空きが無くなりました。"));
 }
+
+#line 550
+/* Flat triangle. */
+static inline void hlPrimAddFTri(HHPrim *pd, short *v, unsigned int col)
+{
+    static const u_long giftag[2] __attribute__((aligned(16))) = {
+        0x5400000000008001, 0x0000000000055510
+    };
+    u_long *p;
+    u_long z;
+
+#line 563
+    HL_ASSERT_FN(((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR, "hhPrimAddFTri", ("Beginを実行せずにプリミティブ追加を行いました。"));
+    p = (u_long *)(pd->prim + pd->size);
+    z = (u_long)(u_int)pd->z << 32;
+    p[0] = giftag[0];
+    p[1] = giftag[1];
+    p[2] = 0x43;
+    p[3] = col;
+    p[4] = HL_XY((unsigned short)v[0], (unsigned short)v[1]) | z;
+    p[5] = HL_XY((unsigned short)v[2], (unsigned short)v[3]) | z;
+    p[6] = HL_XY((unsigned short)v[4], (unsigned short)v[5]) | z;
+    p[7] = 0;
+    pd->pos[pd->poscount++] = pd->size + 8;
+    pd->pos[pd->poscount++] = pd->size + 10;
+    pd->pos[pd->poscount++] = pd->size + 12;
+    pd->col[pd->colcount++] = pd->size + 6;
+    pd->size += 16;
+#line 601
+    HL_ASSERT(pd->size*sizeof( uint32 ) < MAXPRIMBUF, ("プリミティブバッファの空きが無くなりました。"));
+#line 603
+    HL_ASSERT(pd->colcount < MAXPOSCOUNT, ("座標バッファの空きが無くなりました。"));
+}
 #line 207 "hhprim.c"
 
-__asm__(".section .rodata\n\t.align 4\n\t.previous");
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201720);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201730);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201740);
 
 __asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201750);
@@ -514,7 +541,14 @@ void hhPrimAddFRect(HHObject *self, short *rect, unsigned int col)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddFRect);
 #endif
 
+#ifdef NON_MATCHING /* as hhPrimAddFRect: packet stores scheduled differently, one saved register fewer */
+void hhPrimAddFTri(HHObject *self, short *v, unsigned int col)
+{
+    hlPrimAddFTri(self->work, v, col);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddFTri);
+#endif
 
 extern void func_001051D0(const char *file, int line, const char *expr);  /* assert failure */
 extern const char D_00201790[];                                 /* "hhPrimAddFTrifan" (copied code) */
