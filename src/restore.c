@@ -1149,7 +1149,6 @@ int func_0016EE40(int flags)
     return (flags & 0x20) ? 0x60 : 0x30;
 }
 
-#ifdef NON_MATCHING /* the flag test before the fade loop is laid out the other way round, with n and noeff in swapped registers */
 /* Background command (a picture behind a fading screen tint). */
 int func_0016EE90(int flags, int name)
 {
@@ -1182,10 +1181,16 @@ int func_0016EE90(int flags, int name)
     if (noeff || (flags & 0x40)) {
         func_00138758(0x5F, 0xA0, 0xFF000000);
     } else {
-        for (i = 1, k = 0xA0; i <= n; i++, k += 0xA0) {
-            func_00138758(0x5F, k / n, 0xFF000000);
-            func_0014B6C8(D_001DE41C->bg, func_0014FAA0(0, 0x80, i, n));
-            hhTaskTrans();
+        i = 1;
+        if (n > 0) {
+            k = 0xA0;
+            do {
+                func_00138758(0x5F, k / n, 0xFF000000);
+                func_0014B6C8(D_001DE41C->bg, func_0014FAA0(0, 0x80, i, n));
+                hhTaskTrans();
+                i++;
+                k += 0xA0;
+            } while (i <= n);
         }
         hhTaskTrans();
     }
@@ -1198,9 +1203,6 @@ int func_0016EE90(int flags, int name)
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016EE90);
-#endif
 
 int func_0016F048(int flags)
 {
