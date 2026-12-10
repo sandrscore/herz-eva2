@@ -187,17 +187,18 @@ void func_00142430(void)
 INCLUDE_ASM("asm/nonmatchings/unk_142090", func_00142430);
 #endif
 
-#ifdef NON_MATCHING /* the original loads the fade as a word and stores the byte through the packet base */
 void func_00142608(void)
 {
     if (D_001D84F0 && func_00139138()->fade) {
-        ((unsigned char *)&D_001D87A0.q[12])[3] = -0x80 - func_00139138()->fade;
-        func_001095A8(&D_001D87A0, 19);
+        do {                    /* no tail call; the packet base stays in a register */
+            int fade = func_00139138()->fade;
+            GsPacket19 *pk = &D_001D87A0;
+
+            ((unsigned char *)&pk->q[12])[3] = -0x80 - fade;
+            func_001095A8(pk, 19);
+        } while (0);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_142090", func_00142608);
-#endif
 
 void func_00142668(int fbmsk)
 {
