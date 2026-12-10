@@ -261,15 +261,10 @@ int *func_001479F8(void)
     return &fonts.slot[fonts.cur].cw;
 }
 
-#ifdef NON_MATCHING /* address order: the original adds the scaled index to the table base, then copies it */
 void func_00147A20(int i, int w, int h)
 {
     fonts.slot[i].cw = w;
-    fonts.slot[i].ch = h;
-}
-#else
-INCLUDE_ASM("asm/nonmatchings/text", func_00147A20);
-#endif
+    (&fonts.slot[i].cw)[1] = h;}
 
 int *func_00147A48(void)
 {
