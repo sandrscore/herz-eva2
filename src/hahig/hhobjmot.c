@@ -1857,4 +1857,50 @@ void func_0012A5C8(HHObject *self)
         work[7] = 0;
 }
 
+#ifdef NON_MATCHING /* the original reads D_00215780 gp-relative (small data), which -G0 and the old assembler cannot express */
+typedef struct HHPrimBound {
+    char pad0[0xC];
+    short (*pt)[2];                 /* +0x0C points (x, y in 1/16 pixel) */
+    float x, y;                     /* +0x10 centre */
+    float r;                        /* +0x18 radius */
+    char pad1C[4];
+    int n;                          /* +0x20 indices */
+    char pad24[4];
+    unsigned short *idx;            /* +0x28 */
+} HHPrimBound;
+
+extern float D_00215780;                                        /* pixel aspect */
+
+/* Bounding circle of a primitive's points: the centre of their box and half its larger side. */
+void func_0012A5F0(HHObject *self)
+{
+    HHPrimBound *pd = self->work;
+    unsigned short *idx = pd->idx;
+    short (*pt)[2] = pd->pt;
+    int x0, y0, x1, y1;
+    int w, h;
+    int i;
+
+    x0 = x1 = pt[idx[0]][0];
+    y0 = y1 = pt[idx[0]][1];
+    for (i = 0; i < pd->n; i++) {
+        int x = pt[idx[i]][0];
+        int y = pt[idx[i]][1];
+        if (x < x0)
+            x0 = x;
+        if (y < y0)
+            y0 = y;
+        if (x1 < x)
+            x1 = x;
+        if (y1 < y)
+            y1 = y;
+    }
+    w = x1 - x0;
+    h = y1 - y0;
+    pd->r = (h < w ? (float)w : (float)h) * D_00215780 * 0.5f * (1.0f / 16);
+    pd->x = (w / 2 + x0) / 16;
+    pd->y = (h / 2 + y0) / 16;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_0012A5F0);
+#endif
