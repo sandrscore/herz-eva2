@@ -67,7 +67,6 @@ D_001F80C0 = 0x001F80C0; /* unk_1f6ea0 "参加機体：%s" */
 __fixunssfdi = 0x001B9A70; /* libgcc float to u_long (texture.c bitfields); asm callers name it func_001B9A70 */
 D_001FD3C8 = 0x001FD3C8; /* "texture.c"           texture.c */
 __divdi3 = 0x001B8148; /* libgcc 64-bit division (misc.c atan2); asm callers name it func_001B8148 */
-D_00201AB0 = 0x00201AB0; /* "hhprim.c", emitted by hhPrimAddPrim (C), used by asm func_0012DC08/0012DCC0 */
 D_00201570 = 0x00201570; /* hhprim: emitted by the hlPrimAddGRect inline (C) */
 D_00201580 = 0x00201580; /* hhprim: emitted by the hlPrimAddGRect inline (C) */
 D_002015E0 = 0x002015E0; /* hhprim: emitted by the hlPrimAddGRect inline (C) */

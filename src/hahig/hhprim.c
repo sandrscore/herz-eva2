@@ -543,9 +543,39 @@ void func_0012DBF0(HHObject *self, int z)
     pd->prio = self->drawprio;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", func_0012DC08);
+extern int func_0013F768(void *p);                              /* GS environment changes into a packet */
+extern int func_0013F7E8(void *p);                              /* GS environment reset into a packet */
+extern const char D_00201830[];                                 /* "hhPrimAddDivTRect" (asm rodata) */
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", func_0012DCC0);
+/* The range assert of these two names hhPrimAddDivTRect (copied code). */
+#define HHPR_ASSERT_DIV(e, msg)                                                                   \
+    if (!(e)) {                                                                                   \
+        D_00215848 = #e;                                                                          \
+        D_00215844 = D_00201830;                                                                  \
+        D_0021583C = "hhprim.c";                                                                  \
+        D_00215840 = __LINE__;                                                                    \
+        func_00134B58 msg;                                                                        \
+    }
+
+/* Appends the pending GS environment changes to the open packet. */
+void func_0012DC08(HHObject *self)
+{
+    HHPrim *pd = self->work;
+
+#line 1265
+    HHPR_ASSERT_DIV(((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR, ("Beginを実行せずにプリミティブ追加を行いました。"));
+    pd->size += func_0013F768(pd->prim + pd->size) * 4;
+}
+
+/* Appends the GS environment reset to the open packet. */
+void func_0012DCC0(HHObject *self)
+{
+    HHPrim *pd = self->work;
+
+#line 1277
+    HHPR_ASSERT_DIV(((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR, ("Beginを実行せずにプリミティブ追加を行いました。"));
+    pd->size += func_0013F7E8(pd->prim + pd->size) * 4;
+}
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddGTrifan);
 

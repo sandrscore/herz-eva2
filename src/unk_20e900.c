@@ -94,7 +94,7 @@ int func_00178510(int id)
     return se;
 }
 
-#ifdef NON_MATCHING /* the original tests mode < 7 and mode != 0 separately and places the lookup after the return */
+#ifdef NON_MATCHING /* the lookup result is built in a1 and copied, where the original loads it into v0 */
 /* Sound IDs 2000..2001 in modes 1..6. */
 int func_00178538(int id)
 {
@@ -102,15 +102,16 @@ int func_00178538(int id)
     int se;
 
     if (D_0031E750.mode < 7) {
-        if (D_0031E750.mode != 0) {
-            se = -1;
-            id -= 2000;
-            if ((unsigned int)id < 2)
-                se = tbl[id];
-            return se;
-        }
+        if (D_0031E750.mode != 0)
+            goto found;
     }
     return -1;
+found:
+    se = -1;
+    id -= 2000;
+    if ((unsigned int)id < 2)
+        se = tbl[id];
+    return se;
 }
 #else
 __asm__("# EVA2-ASM-BEGIN\n.section .rodata\n.balign 8\n# EVA2-ASM-END\n");
