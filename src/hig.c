@@ -36,7 +36,7 @@ extern void func_00190B00(void *g, int a);
 extern void func_00190B10(void *g, int a);
 extern void func_001922E8(void *g, int r, int gr, int b);
 extern void func_00191DE8(void *g, int a, int b, int c, int d, int e);
-extern void func_00191D20();
+extern int func_00191D20();            /* int: a void declaration moves the stack argument's load first */
 extern void func_00191C68(void *g, int a, int b, int c, int d, int e, int f);
 extern void func_001923C8(void *g, int a, int b, int c);
 extern void func_001919F0(void *g, int a, int b, int c, int d, int e, int f, int h);
@@ -77,7 +77,6 @@ void func_00109278(void);
 void func_001092B8(void);
 int func_00109490(DmaTag *addr);
 
-#ifdef NON_MATCHING /* the ZTST stack argument (2) is loaded first, not after the register arguments */
 void func_00108E58(void)
 {
     D_00231B88 = func_0014A790(0x40, 0x1000);
@@ -107,9 +106,6 @@ void func_00108E58(void)
     func_00142090();
     D_00231B8C = func_0018DFB0();
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hig", func_00108E58);
-#endif
 
 void func_001090A8(void)
 {
