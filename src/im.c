@@ -475,7 +475,8 @@ void func_00169070(Im *im)
 INCLUDE_ASM("asm/nonmatchings/im", func_00169070);
 #endif
 
-void func_00169160(int a, int b, Im *im, ImMemParam *p)
+/* The other persons of the event (pas and the two extra ones) as a bit mask. */
+static inline int ImOthers(Im *im)
 {
     int what = 0;
     int b1 = im->pas;
@@ -488,38 +489,34 @@ void func_00169160(int a, int b, Im *im, ImMemParam *p)
         what |= 1 << b2;
     if (b3)
         what |= 1 << b3;
-    func_001579A8(a, -1, 0, 1 << im->act, what, im->number, p->kind, p->power);
-    do { } while (0);
+    return what;
 }
 
-#ifdef NON_MATCHING /* the mood is divided into the argument register and the two outer shifts are computed before their tests */
+void func_00169160(int a, int b, Im *im, ImMemParam *p)
+{
+    func_001579A8(a, -1, 0, 1 << im->act, ImOthers(im), im->number, p->kind, p->power);
+    { void *no_sibcall_ = &im; }
+}
+
+#ifdef NON_MATCHING /* the original divides the mood straight into the argument register t3 (here s0, then a copy) */
 void func_001691E0(int a, int b, Im *im, ImMoodParam *p)
 {
-    int v1, v2, v3, v, what, b1, b2, b3;
+    int v1, v2, v3, v, what;
     unsigned char kind;
 
     v1 = func_00169300(func_00152C08(a, b)) * p->w[0];
     v2 = func_00169300(func_00152C40(a, b)) * p->w[1];
     v3 = func_00169300(func_00152C78(a, b)) * p->w[2];
     v = (v1 + v2 + v3) / 100;
-    what = 0;
     if (v > 0) {
         kind = p->pos;
     } else {
         kind = p->neg;
         v = -v;
     }
-    b1 = im->pas;
-    b2 = im->x56;
-    b3 = im->x57;
-    if (b1)
-        what = 1 << b1;
-    if (b2)
-        what |= 1 << b2;
-    if (b3)
-        what |= 1 << b3;
+    what = ImOthers(im);
     func_001579A8(a, -1, 0, 1 << im->act, what, im->number, kind, v);
-    do { } while (0);
+    { void *no_sibcall_ = &im; }
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/im", func_001691E0);
