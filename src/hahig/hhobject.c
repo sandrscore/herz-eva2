@@ -1352,21 +1352,21 @@ int func_00122B68(HHObject *self)
     return n;
 }
 
-#ifdef NON_MATCHING /* a2 holds a dead value in the original (3rd argument?) */
 /* Node "abcN" / "abNN": three or two name characters and a decimal number. */
 HHObject *func_00122BA0(HHObject *self, const unsigned char *name, int n)
 {
     int id;
 
-    if (n < 10)
-        id = ((n + '0') << 24) | name[0] | ((name[1] << 8) | (name[2] << 16));
-    else
-        id = (((n % 10) + '0') << 24) | name[0] | ((name[1] << 8) | ((unsigned char)(n / 10 + '0') << 16));
+    /* (permuter) the id is built in two steps */
+    if (n < 10) {
+        id = ((n + '0') << 24) | name[0];
+        id |= (name[1] << 8) | (name[2] << 16);
+    } else {
+        id = (((n % 10) + '0') << 24) | name[0];
+        id |= (name[1] << 8) | ((unsigned char)(n / 10 + '0') << 16);
+    }
     return func_001214A8(self, id);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00122BA0);
-#endif
 
 void func_00122C40(HHObject *self, int mask, int arg)
 {
