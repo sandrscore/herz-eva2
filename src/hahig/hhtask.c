@@ -59,7 +59,72 @@ void func_001354B8(void) {
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_001354C0);
 
+#ifdef NON_MATCHING /* key seek as in hhobject; the original keeps the 6-byte stride in a register */
+extern int func_00127708(HHObject *self);                       /* motion flags */
+
+/* Motion-ID key: frame, then the motion ID (unaligned). */
+typedef struct HHLinkKey {
+    short frame;
+    unsigned char id[4];
+} HHLinkKey;
+typedef union HHLinkKeyCursor { HHLinkKey *k; void *v; } HHLinkKeyCursor;
+
+static inline HHLinkKey *hh_link_seek_fwd(HHLinkKeyCursor *cursor, HHLinkKey *key, int f,
+                                          HHMotionClip *clip, HHMotionLink *w)
+{
+    HHLinkKey *k;
+    int next;
+
+    do {
+        w->id = -1;
+        next = key[2].frame;
+        k = key;
+        key = k + 1;
+        cursor->k = key;
+    } while (f >= next && next != clip->end);
+    return key;
+}
+
+/* Track: the carried object's motion by ID (set again when the key's ID changes). */
+void func_001356C8(HHObject *self, int track, HHLinkKey **keyp)
+{
+    HHLinkKeyCursor *cursor = (HHLinkKeyCursor *)keyp;
+    HHMotionData *m = self->motion;
+    HHMotionLink *w = self->work;
+    HHLinkKey *k = cursor->k;
+    int next, f;
+    int id;
+
+    if (m->frame.part.whole < k->frame) {
+        HHLinkKey *p;
+        HHLinkKey *q = k;
+
+        do {
+            p = q - 1;
+            q = p;
+            w->id = -1;
+        } while (m->frame.part.whole < p->frame);
+        k = p;
+        cursor->k = k;
+    }
+    next = k[1].frame;
+    f = ((short *)&m->frame)[1];
+    if (f >= next) {
+        HHMotionClip *clip = m->clip;
+        if (next != clip->end)
+            k = hh_link_seek_fwd(cursor, k, f, clip, w);
+    }
+    __builtin_memcpy(&id, k->id, 4);
+    if (w->id != id) {
+        func_00127490(w->obj, id);
+        w->id = id;
+        if (func_00127708(self) & 1)
+            func_00127648(w->obj);
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_001356C8);
+#endif
 
 /* Class messages. */
 int func_001357F8(HHObject *self, int msg, unsigned short *param)
