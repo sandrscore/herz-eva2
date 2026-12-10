@@ -26,32 +26,28 @@ int func_00150388(int v)
     return n;
 }
 
-#ifdef NON_MATCHING /* registers: the original keeps len in s3 and pad in s2, and uses beq where we use beql */
 char *func_001503D0(char *d, const char *s, int flags, int width)
 {
     int len = func_001BE7EC(s);
-    int pad = width - len;
+    int pad;
 
-    if (width == 0 || pad <= 0) {
-        func_001BE6D8(d, s);
-        return d + len;
+    if (width != 0 && (pad = width - len) > 0) {
+        if (flags & 2) {
+            func_001BCF94(d, s, len);
+            d += len;
+            func_001BD148(d, ' ', pad);
+            d += pad;
+        } else {
+            func_001BD148(d, ' ', pad);
+            d += pad;
+            func_001BCF94(d, s, len);
+            d += len;
+        }
+        return d;
     }
-    if (flags & 2) {
-        func_001BCF94(d, s, len);
-        d += len;
-        func_001BD148(d, ' ', pad);
-        d += pad;
-    } else {
-        func_001BD148(d, ' ', pad);
-        d += pad;
-        func_001BCF94(d, s, len);
-        d += len;
-    }
-    return d;
+    func_001BE6D8(d, s);
+    return d + len;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_2063f0", func_001503D0);
-#endif
 
 char *func_001504C0(char *d, int v, int flags, int width)
 {
