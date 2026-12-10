@@ -1418,3 +1418,13 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   the draft; the original does the shift and the `* 16` in the branch that uses it (the
   rounding itself is still hoisted by the scheduler). The two assignments in that branch
   also had to swap.
+- **The `&sym + N` base split (open):** several guards (saveload's slot helpers,
+  unk_2050c8 `func_00148D98`, unk_205238 `func_00148FD0`, unk_204670) keep `&sym + 4` or
+  `+ 8` in a register and index from it, where our build folds `%lo(sym+8)`. Experiments:
+  extern vs static vs array, 16-byte alignment, inlines and the other compilers all fold.
+  It does appear when the struct's address comes from a pointer local set after a call
+  (`m = &my; t = &m->tbl; cb = &t->cb[i];`, unk_2050c8 then differs only in register
+  order) and in a `goto` loop that loop.c does not optimize (unk_205238: `&my.ent` + 4 is
+  kept and `used[i]` is addressed as ent + 128 + i * 4). The original unk_205238 loop is also
+  neither strength-reduced nor hoisted, but is laid out as a rotated loop entered in the
+  middle; no source shape for that yet.
