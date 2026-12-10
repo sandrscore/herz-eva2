@@ -11,8 +11,13 @@ extern void (*D_002BFBB0)(int);
 extern int D_002BFBB4;
 extern char *func_001BED68(char *d, const char *s, int n);     /* strncpy */
 extern void func_00133318(float *angles, float *quat);        /* quaternion to Euler angles */
-/* The original never tail-calls func_00133318 (cause unknown; also hhmodel's mesh load). */
-static inline void hhQuatToEuler(float *angles, float *quat) { func_00133318(angles, quat); }
+/* The original never tail-calls func_00133318: taking an address (here of the wrapper's
+ * argument) turns sibling calls off, as GM_NO_SIBCALL does elsewhere. */
+static inline void hhQuatToEuler(float *angles, float *quat)
+{
+    func_00133318(angles, quat);
+    { void *no_sibcall_ = &angles; }
+}
 extern void func_00198B88(sceVu0FMATRIX m0, sceVu0FMATRIX m1); /* sceVu0CopyMatrix */
 extern void func_00129A68(HHObject *obj);                       /* draw layer refresh */
 extern void func_00128F98(void);
@@ -880,14 +885,10 @@ void hhObjectQuatSet(HHObject *self, HHQuat *quat)
     self->flags |= 0x440000;
 }
 
-#ifdef NON_MATCHING /* the original never tail-calls func_00133318; cause unknown (also hhmodel's mesh load) */
 int func_00121888(HHObject *self, float *angles)
 {
     hhQuatToEuler(angles, self->quat);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00121888);
-#endif
 
 /* Rotation as 16-bit angles (0x8000 = pi). */
 void func_001218B0(HHObject *self, int *ang)

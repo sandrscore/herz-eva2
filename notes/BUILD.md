@@ -1306,11 +1306,10 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   `vel[0] * t * speed` to all three coordinates; that is the original's behaviour, so keep it.
   Both updates are left at register allocation (the original keeps a second copy of the
   emitter pointer, from `e = &pd->emit[i]` after the free test).
-- **hhobject func_00121888 (no tail call to func_00133318):** still unexplained. Callee
-  return types `int`, `float`, `float *` and `long`, an `__asm__`-renamed second declaration,
-  and an implicit-int caller (hhmodel's mesh load) all still tail-call. (An earlier note
-  said the renamed declaration worked: that was a compile error that the scoring script
-  counted as a zero; the script now prints ERR.)
+- **hhobject func_00121888 (no tail call to func_00133318):** solved in session 16. Taking an
+  address inside the `hhQuatToEuler` wrapper (`{ void *no_sibcall_ = &angles; }`, the
+  GM_NO_SIBCALL idiom) turns the sibling call off; callee return types, renamed declarations
+  and implicit-int callers had not.
 - **Near misses tried without success:** text `func_00147A20` (permuter best 20), unk_209790
   `func_00162210` (the loop test reads the `lbu` copy; permuter best 260), unk_20c498
   `func_001680F8` (shared `return 0`).
