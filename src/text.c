@@ -305,18 +305,15 @@ void func_00147B08(void)
     func_00147A98(fonts.cur, fonts.slot[fonts.cur].font);
 }
 
-#ifdef NON_MATCHING /* the original keeps &fonts.slot[0].ch in a3 for the second half */
 void func_00147B78(TextRect *r, int x, int y, int cols, int rows)
 {
     r->w = (fonts.slot[fonts.cur].sx + fonts.slot[fonts.cur].cw) * cols;
     r->x = func_0014FBE8(x, r->w);
-    r->h = (fonts.slot[fonts.cur].sy + fonts.slot[fonts.cur].ch) * rows;
-    r->h -= fonts.slot[fonts.cur].ch;
+    /* ch read as the second of the cw/ch pair (func_001479F8 hands the pair out) */
+    r->h = (fonts.slot[fonts.cur].sy + (&fonts.slot[fonts.cur].cw)[1]) * rows;
+    r->h -= (&fonts.slot[fonts.cur].cw)[1];
     r->y = func_0014FC10(y, r->h);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/text", func_00147B78);
-#endif
 
 int func_00147C58(void)
 {
@@ -355,7 +352,6 @@ void func_00147DE8(int i)
     }
 }
 
-#ifdef NON_MATCHING /* matches in match.py; needs func_00147B78 in C (with it in asm v0/v1 swap here) */
 void func_00147E38(TextRect *r, const char *s)
 {
     int w, h;
@@ -368,9 +364,6 @@ void func_00147E38(TextRect *r, const char *s)
         r->h = h;
     } while (z);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/text", func_00147E38);
-#endif
 
 int func_00147E90(void)
 {
@@ -383,6 +376,7 @@ int func_00147E90(void)
     return -1;
 }
 
+__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
 void func_00147ED8(int i)
 {
     struct MsgState *st = &msgs.slot[i]->st;
