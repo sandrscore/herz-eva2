@@ -87,7 +87,6 @@ static inline void gs_reg_put(GsRegPacket *pk, u_long data)
     }
 }
 
-#ifdef NON_MATCHING /* the original copies the packet-state address into a second register for the full-tag and store part */
 /* Add a register write (reg < 14: the REGS field holds 4-bit descriptors). */
 void func_0013EF70(int reg, u_long data)
 {
@@ -95,14 +94,11 @@ void func_0013EF70(int reg, u_long data)
 
 #line 111
     ASSERT(reg<0x0e);
+    gs_reg_put(&D_002C77B8, data);
     pk = &D_002C77B8;
-    gs_reg_put(pk, data);
     pk->tag->hi |= (u_long)reg << (pk->nreg * 4);
     pk->nreg++;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/gsprim", func_0013EF70);
-#endif
 
 void func_0013F070(void)
 {
