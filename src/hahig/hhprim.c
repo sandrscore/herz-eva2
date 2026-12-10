@@ -261,12 +261,46 @@ static inline void hlPrimAddFLine(HHPrim *pd, int x0, int y0, int x1, int y1, in
     HL_ASSERT(pd->colcount < MAXPOSCOUNT, ("座標バッファの空きが無くなりました。"));
 }
 
-__asm__(".section .rodata\n\t.align 4\n\t.previous");
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002017F0);
+extern void func_00133F68(void *mat, int uvset);               /* material UV set select */
+extern void func_00134048(void *mat, short *uv);                /* material UV rectangle */
 
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201800);
+#line 800
+/* Textured rectangle: a sprite with the material's UV rectangle (texel centres). */
+static inline void hlPrimAddTRect(HHPrim *pd, int uvset, short *r, unsigned int col)
+{
+    static const u_long giftag[2] __attribute__((aligned(16))) = {
+        0x6400000000008001, 0x0000000000535310
+    };
+    u_long *p;
+    u_long z;
+    short uv[4];
+    int u, v;
 
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201810);
+#line 811
+    HL_ASSERT_FN(((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR, "hhPrimAddTRect", ("Beginを実行せずにプリミティブ追加を行いました。"));
+    func_00133F68(pd->mat, uvset);
+    func_00134048(pd->mat, uv);
+    p = (u_long *)(pd->prim + pd->size);
+    z = (u_long)(u_int)pd->z << 32;
+    u = (uv[0] << 4) + 8;
+    v = (uv[1] << 4) + 8;
+    p[0] = giftag[0];
+    p[1] = giftag[1];
+    p[2] = 0x156;
+    p[3] = col;
+    p[4] = (u_long)u | ((u_long)v << 16);
+    p[5] = HL_XY((unsigned short)r[0], (unsigned short)r[1]) | z;
+    p[6] = (u_long)(u + (uv[2] << 4)) | ((u_long)(v + (uv[3] << 4)) << 16);
+    p[7] = HL_XY((unsigned short)r[2], (unsigned short)r[3]) | z;
+    pd->pos[pd->poscount++] = pd->size + 10;
+    pd->pos[pd->poscount++] = pd->size + 14;
+    pd->col[pd->colcount++] = pd->size + 6;
+    pd->size += 16;
+#line 880
+    HL_ASSERT(pd->size*sizeof( uint32 ) < MAXPRIMBUF, ("プリミティブバッファの空きが無くなりました。"));
+#line 882
+    HL_ASSERT(pd->colcount < MAXPOSCOUNT, ("座標バッファの空きが無くなりました。"));
+}
 
 __asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201820);
@@ -762,7 +796,14 @@ void hhPrimAddFLine(HHObject *self, int x0, int y0, int x1, int y1, int col)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddFLine);
 #endif
 
+#ifdef NON_MATCHING /* packet stores scheduled differently; the original spills &pd->colcount across the material calls */
+void hhPrimAddTRect(HHObject *self, int uvset, short *rect, unsigned int col)
+{
+    hlPrimAddTRect(self->work, uvset, rect, col);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddTRect);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddGTRect);
 
