@@ -962,7 +962,7 @@ void func_00170E98(int slot, int n)
     func_0016D9D8();
 }
 
-#ifdef NON_MATCHING /* the original sets the arguments of func_0016DB08 before the type tests */
+#ifdef NON_MATCHING /* with the switch the arguments are set before the type tests; the original does not reload a3 = 4 for func_0016DB08 */
 /* Shows a face and fades it in; returns its slot. */
 int func_00170F30(int chara, int expr, int x, int y, int type, int n)
 {
@@ -971,10 +971,18 @@ int func_00170F30(int chara, int expr, int x, int y, int type, int n)
     if (slot != -1) {
         func_00171278(slot, x, y, type);
         func_00163448(slot);
-        if (D_001DE41C->ev->type == 1 || D_001DE41C->ev->type == 4 || func_0016DB08(slot, n, 1, 4))
+        switch (D_001DE41C->ev->type) {
+        case 1:
+        case 4:
             func_00170C88(slot, n);
-        else
-            func_00170DF8(slot, n);
+            break;
+        default:
+            if (func_0016DB08(slot, n, 1, 4))
+                func_00170C88(slot, n);
+            else
+                func_00170DF8(slot, n);
+            break;
+        }
         func_00162E38(slot);
         func_00162E98(slot);
     }
@@ -984,17 +992,25 @@ int func_00170F30(int chara, int expr, int x, int y, int type, int n)
 INCLUDE_ASM("asm/nonmatchings/evseq", func_00170F30);
 #endif
 
-#ifdef NON_MATCHING /* the original sets the arguments of func_0016DB08 before the type tests */
+#ifdef NON_MATCHING /* as func_00170F30 (switch form); scheduling around the func_0016DB08 call still differs */
 /* Fades face slot out and closes it. */
 void func_00171020(int slot, int n)
 {
     if (slot != -1) {
         func_00162E68(slot);
         func_00162EC8(slot);
-        if (D_001DE41C->ev->type == 1 || D_001DE41C->ev->type == 4 || func_0016DB08(slot, n, 1, 4))
+        switch (D_001DE41C->ev->type) {
+        case 1:
+        case 4:
             func_00170D48(slot, n);
-        else
-            func_00170E98(slot, n);
+            break;
+        default:
+            if (func_0016DB08(slot, n, 1, 4))
+                func_00170D48(slot, n);
+            else
+                func_00170E98(slot, n);
+            break;
+        }
         func_00163488(slot);
         func_001631F0(slot);
         hhTaskSleep(2);
