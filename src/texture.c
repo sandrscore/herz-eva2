@@ -605,7 +605,14 @@ void func_0010B698(void)
 {
 }
 
-#ifdef NON_MATCHING /* the upload loop: the n*16 shift and the counter increment are scheduled after the second call */
+/* The GIF tag templates are 16-byte aligned; the original pads after the jump table. */
+__asm__(".section .rodata\n\t.align 4\n\t.previous");
+INCLUDE_RODATA("asm/nonmatchings/texture", D_001FD760);
+
+INCLUDE_RODATA("asm/nonmatchings/texture", D_001FD770);
+
+INCLUDE_RODATA("asm/nonmatchings/texture", D_001FD780);
+
 void func_0010B6A0(unsigned int addr, int w, int h, int psm, void *data)
 {
     int qsize;
@@ -640,9 +647,10 @@ void func_0010B6A0(unsigned int addr, int w, int h, int psm, void *data)
             *q = D_001FD780;
             q->NLOOP = n;
             qsize -= n;
-            func_001095A8(q++, 1);
-            i++;
+            func_001095A8(q, 1);
+            q++;
             func_001095A8(data, n);
+            i++;
             data = (char *)data + n * 16;
         } while (qsize != 0);
     }
@@ -651,9 +659,7 @@ void func_0010B6A0(unsigned int addr, int w, int h, int psm, void *data)
     func_00109178();
     D_001D3C1C++;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/texture", func_0010B6A0);
-#endif
+
 
 void func_0010B8B0(TexInfo *info)
 {
@@ -668,16 +674,6 @@ void func_0010B8B0(TexInfo *info)
         }
     }
 }
-
-/* The GIF tag templates are 16-byte aligned; the original pads after the jump table. */
-__asm__(".section .rodata\n\t.align 4\n\t.previous");
-INCLUDE_RODATA("asm/nonmatchings/texture", D_001FD760);
-
-INCLUDE_RODATA("asm/nonmatchings/texture", D_001FD770);
-
-INCLUDE_RODATA("asm/nonmatchings/texture", D_001FD780);
-
-INCLUDE_RODATA("asm/nonmatchings/texture", D_001FD790);
 
 void func_0010B910(TexInfo *info)
 {
@@ -742,7 +738,6 @@ void func_0010BC38(TexInfo *info, int tfx)
     info->tex0.b.TFX = tfx;
 }
 
-#ifdef NON_MATCHING /* the upload loop: the n*16 shift and the counter increment are scheduled after the second call */
 void func_0010BC68(unsigned int addr, int w, int h, int psm, void *data)
 {
     int qsize;
@@ -776,9 +771,10 @@ void func_0010BC68(unsigned int addr, int w, int h, int psm, void *data)
             *q = D_001FD860;
             q->NLOOP = n;
             qsize -= n;
-            func_001095A8(q++, 1);
-            i++;
+            func_001095A8(q, 1);
+            q++;
             func_001095A8(data, n);
+            i++;
             data = (char *)data + n * 16;
         } while (qsize != 0);
     }
@@ -787,9 +783,6 @@ void func_0010BC68(unsigned int addr, int w, int h, int psm, void *data)
     func_00109178();
     D_001D3C1C++;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/texture", func_0010BC68);
-#endif
 
 __asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/texture", D_001FD850);
