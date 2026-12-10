@@ -251,7 +251,6 @@ void func_00110FF0(SoundStr *s)
     func_0010F650(s->track_id, a, s->mode);
 }
 
-#ifdef NON_MATCHING /* the -1 and 0xEB3 constants swap registers (a1/a3) */
 void func_001110D0(StrAttr *a, int ch, StrVol *vol)
 {
     StrChan *c;
@@ -267,10 +266,10 @@ void func_001110D0(StrAttr *a, int ch, StrVol *vol)
     c->c7 = 0x1F;
     c->c4 = 0;
     b = &a->buf[ch];
-    c->pitch = 0xEB3;
     spu2_addr = cfg->spu_addr;
     c->vol_l = vol->l;
     c->vol_r = vol->r;
+    c->pitch = 0xEB3;           /* permuter: this store after the volumes orders the constants */
     c->adsr1 = 0xFF;
     c->adsr2 = 0xDFCA;
     if (spu2_addr == -1) {
@@ -315,9 +314,6 @@ retry:
     b->size = 0x4000;
     b->fill = 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/soundstr", func_001110D0);
-#endif
 
 void func_00111290(SoundStr *s)
 {
