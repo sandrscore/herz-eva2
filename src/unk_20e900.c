@@ -94,14 +94,15 @@ int func_00178510(int id)
     return se;
 }
 
-#ifdef NON_MATCHING /* the lookup result is built in a1 and copied, where the original loads it into v0 */
 /* Sound IDs 2000..2001 in modes 1..6. */
 int func_00178538(int id)
 {
     static const int tbl[2] = { -1, 0x9072 };
     int se;
+    unsigned int u;          /* one register for both tests (permuter) */
 
-    if (D_0031E750.mode < 7) {
+    u = D_0031E750.mode;
+    if (u < 7) {
         if (D_0031E750.mode != 0)
             goto found;
     }
@@ -109,16 +110,11 @@ int func_00178538(int id)
 found:
     se = -1;
     id -= 2000;
-    if ((unsigned int)id < 2)
+    u = (unsigned int)id < 2;
+    if (u)
         se = tbl[id];
     return se;
 }
-#else
-__asm__("# EVA2-ASM-BEGIN\n.section .rodata\n.balign 8\n# EVA2-ASM-END\n");
-INCLUDE_RODATA("asm/nonmatchings/unk_20e900", D_0020EA18);
-
-INCLUDE_ASM("asm/nonmatchings/unk_20e900", func_00178538);
-#endif
 
 /* _SidToSeFree1 */
 int func_00178588(unsigned int id)
