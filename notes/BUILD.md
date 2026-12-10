@@ -1356,3 +1356,24 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
 - **Once-only loop around final stores:** `int z = 0; do { r->w = w; r->h = h; } while (z);`
   (a permuter find) keeps the stores after `ra`'s restore (text `func_00147E38`); a literal
   `while (0)` is folded too early.
+- **Shared `return 1` label (no store-flag):** `case 15: if (f()) return 1; return 0;` becomes
+  an `sltu`. When the original branches (`bne v0` with `v0 = 1` in the slot), put a label on
+  the switch's `return 1` and `goto` it from the flag cases (unk_20c498 `func_001680F8`).
+- **Constant reused as the return value:** when `type != 2` returns 1 and `format == 0`
+  returns 2 with the 2 still in v0 (bnel/beql), nest the tests:
+  `if (type == 2) { if (format == 0) return 2; if (format == 1) { ... } } return 1;`
+  (saveload `func_0017D9C0`).
+- **Free-list loops:** `for (i = 0; i < N; i++) { t = &tbl[i]; t->next = head; head = t; }`
+  matched where `t++` in the for header swapped the registers (hhtask `func_001375A0`).
+- **Loop test copied to the top (the other direction):** when the original has `blez n`
+  before a rotated loop and gcc jumps to the bottom test instead, write a guarded do-while
+  with the counter set before the guard: `i = 1; if (n > 0) { k = 0xA0; do { ... } while
+  (i <= n); }` (restore `func_0016EE90`).
+- **Byte store from a word load:** gcc narrows `pk[195] = -0x80 - fade` to `lbu`; reading
+  `fade` into an `int` local first and taking the packet into a pointer local keeps the
+  `lw` and the base register (unk_142090 `func_00142608`, in a `do { } while (0)` for the
+  missing tail call).
+- **Call arguments set before `||` tests:** `switch (type) { case 1: case 4: f(); break;
+  default: if (g(slot, n, 1, 4)) f(); else h(); }` gets the 1 and 4 into a2/a3 before the
+  tests, as the original (evseq `func_00170F30`, still one reload of a3 apart).
+- The permuter cannot parse files with implicit-int declarations (soundstr).
