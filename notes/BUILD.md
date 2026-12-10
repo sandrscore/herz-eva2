@@ -1336,3 +1336,15 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   the loop from a local lets loop.c hoist the frame like the original. The `-1` the original
   copies into a register inside the back loop is still unexplained (loop.c moves the local's
   invariant set out of the loop).
+- **Key-seek back loop = loop.c `load_mems`.** The original's back loop keeps `-1` in a
+  register, copies it into another register each iteration, and stores `cursor` and `w->id`
+  after the loop. That is gcc 2.96 `load_mems` shadowing loop-invariant MEMs in registers
+  (stores emitted after the loop, in reverse order of discovery). It fires in hhtask
+  `func_001356C8` when the loop stores through the plain cursor (`*keyp = k;`, not the union)
+  and `w->id = -1;`, and the loop test reads the frame as `((short *)&m->frame)[1]` (an `int`
+  store may alias the `frame` union, which blocks it). Best so far (42):
+  `if (F < k->frame) { long one = 1; do { k -= (int)one; *keyp = k; w->id = -1; } while
+  (F < k->frame); }` with F that short read. Still different: the original stores the cursor
+  first (so `w->id` must be found first), yet when `w->id = -1` comes first in the body the
+  `-1` copy leaves the loop; the original also keeps `p`/`q` as two registers and loads the
+  cursor before `m`.
