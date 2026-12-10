@@ -2,8 +2,20 @@
  * flag commands built on restore's helpers. */
 #include "common.h"
 #include "game/evscript.h"
+#include "game/sndmgr.h"
 
 #define NULL 0
+
+typedef struct EvXY {
+    int x;
+    int y;
+} EvXY;
+
+typedef struct EvOpCmd {            /* a command's arguments */
+    unsigned short op;
+    short pad2;
+    int a[7];                       /* +0x04 */
+} EvOpCmd;
 
 typedef struct EvOp {
     unsigned int mask;              /* debug filter */
@@ -52,6 +64,27 @@ extern void func_00182F78(void);
 extern void func_00182FA8(void);
 extern int func_00182FC0(int nid);
 extern int func_001713B8();
+extern int func_00176888();
+extern int func_00176998();
+extern int func_0016F780(const char *s, unsigned short sep, char **dst, int size, int n, int flags);
+extern void func_00161070(void);
+extern int func_00161198(int slot, int value, const char *text);
+extern int func_00161348(void);
+extern void func_001614C8(void);
+extern int func_0015C830(void);
+extern int func_001586E0(int cid);
+extern void func_00180330(int cid, int k, int v);
+extern void func_00180388(int cid, int k, int v);
+extern int func_001509E0(const char *name);
+extern void func_00150A50(int arc);
+extern int *func_00183338(int day, int prio);
+extern void func_00183528(int *spr);
+extern void func_00183588(int *spr);
+extern void func_00138758(int id, int lev, unsigned int color);
+extern void func_00138838(int id);
+extern void func_0017A9B0(int n);
+extern int func_00167FF0(int cid);
+extern void func_0010FEE0(int id);
 extern int func_0010CC00(int n);                                /* random below n */
 extern int func_0016DBD0(void);
 extern int func_0016DBF8(void);
@@ -72,7 +105,7 @@ extern int func_001655D8();
 extern int func_001656E0();
 extern int func_00165A38();
 extern int func_00167140();
-extern int func_001680F8();
+extern int func_001680F8(int who);
 extern int func_0016DD00();
 extern int func_0016FA48();
 extern int func_0016FBA8();
@@ -144,6 +177,30 @@ extern int func_0016EBD0(int flags, char *name);
 extern int func_0016EE90(int flags, char *name);
 extern int func_0016F098(int flags, char *name);
 extern void func_0016F318(const char *s, const char *end, char *d, int size);
+extern int D_001DE428[];                                        /* alert flash rectangle */
+extern int D_001DE430;                                          /* alert free count */
+extern void func_0012B458();
+extern void func_0012B4A8();
+extern void func_0012B7A0();
+extern void hhPrimAddFRect();
+extern struct HHObject *hhPrimCreate();
+extern void func_0014B410();
+extern void func_0014B458();
+extern void func_0014B6C8();
+extern int func_0014B898();
+extern void func_0014B988();
+extern int func_001171F8();
+extern void func_001172A0();
+extern void hhTaskSleep(unsigned short n);
+extern void func_001BD148(void *d, int c, int n);               /* memset */
+extern void func_001109B0(int vol);
+extern int func_0017A2B8();
+extern void func_0017A300();
+extern void func_0017A418();
+extern void func_0017A488();
+extern void func_0017A4B0();
+extern void func_0017A4D8();
+extern void func_0017A968();
 
 void func_001715D8(int a, int b, int wait);
 void func_001716B0(int chara, int flags, int nid, unsigned char *text);
@@ -1591,7 +1648,7 @@ int func_00174200(int t, int e)
     return 1;
 }
 
-int func_00174238(int d)
+int func_00174238(int d, int unused)
 {
     D_001DE41C->pc += d;
     return 1;
@@ -1607,7 +1664,7 @@ int func_00174258(int t, int e)
     return 1;
 }
 
-int func_00174290(int d)
+int func_00174290(int d, int unused)
 {
     D_001DE41C->pc += d;
     return 1;
@@ -1863,7 +1920,7 @@ int func_00174AA0(int a, int b)
     return 1;
 }
 
-int func_00174AF8(void)
+int func_00174AF8(int unused0, int unused1)
 {
     func_00157F58();
     D_001DE41C->pc++;
@@ -1884,7 +1941,7 @@ int func_00174B78(int a)
     return 1;
 }
 
-int func_00174BC0(void)
+int func_00174BC0(int unused)
 {
     func_00165670();
     D_001DE41C->pc++;
@@ -2508,366 +2565,1479 @@ int func_00175F78(int flags, char *s)
     return 1;
 }
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176078);
+/* Alert overlay: two blinking sprites and a red flash. */
+func_00176078(void *task, EvAlert *p)
+{
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001760F0);
+    for (i = 0; i < 2; i++) {
+        if (p->spr[i] >= 0) {
+            func_0014B458(p->spr[i]);
+        }
+    }
+    if (p->prim != NULL) {
+        func_001213D8(p->prim, 0);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176248);
+func_001760F0(void *task, EvAlert *p)
+{
+    int a[2];
+    int t[2];
+    int k;
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176350);
+    t[0] = p->timer % 90;
+    t[1] = (p->timer + 45) % 90;
+    for (k = 0; k < 2; k++) {
+        if (t[k] < 15) {
+            a[k] = 127 - t[k] * 127 / 15;
+        } else if (t[k] < 45) {
+            a[k] = 0;
+        } else if (t[k] < 60) {
+            a[k] = (t[k] * 127 - 45 * 127) / 15;
+        } else {
+            a[k] = 127;
+        }
+    }
+    func_0014B6C8(p->spr[0], a[0]);
+    func_0014B6C8(p->spr[1], a[1]);
+    for (i = 0; i < 2; i++) {
+        if (p->spr[i] >= 0) {
+            func_0014B410(p->spr[i]);
+        }
+    }
+    if (p->prim != NULL) {
+        func_001213D8(p->prim, 0);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176428);
+func_00176248(void *task, EvAlert *p)
+{
+    int a;
+    int i;
 
+    if (p->timer < 40) {
+        a = (p->timer << 5) / 40 + 16;
+    } else if (p->timer < 60) {
+        a = ((60 - p->timer) << 5) / 20 + 16;
+    } else {
+        p->timer = 0;
+        a = 16;
+    }
+    func_0012B458(p->prim);
+    func_0012B7A0(p->prim);
+    hhPrimAddFRect(p->prim, D_001DE428, (a << 24) | 0xC0);
+    func_0012B4A8(p->prim);
+    for (i = 0; i < 2; i++) {
+        if (p->spr[i] >= 0) {
+            func_0014B458(p->spr[i]);
+        }
+    }
+    if (p->prim != NULL) {
+        func_001213D8(p->prim, 1);
+    }
+}
+
+void func_00176350(void *task, EvAlert *p)
+{
+    p->timer++;
+    switch (p->mode) {
+    case 0:
+    default:
+        if (D_001DE41C->cutin < 0) {
+            p->timer = 0;
+            p->mode = 2;
+        }
+        break;
+    case 1:
+        if (D_001DE41C->pic >= 0) {
+            p->timer = 0;
+            p->mode = 2;
+        }
+        break;
+    case 2:
+        break;
+    }
+    if (D_001DE41C->cutin >= 0) {
+        p->mode = 0;
+        p->timer = 0;
+    }
+    switch (p->mode) {
+    case 0:
+    default:
+        func_00176078(task, p);
+        break;
+    case 1:
+        func_001760F0(task, p);
+        break;
+    case 2:
+        do {
+            func_00176248(task, p);
+        } while (0);
+        break;
+    }
+}
+
+void func_00176428(void *task, EvAlert *p)
+{
+    int i;
+
+    D_001DE430++;
+    func_001433A8("AlertFree(%p,%p)time:%d\n", task, p, D_001DE430);
+    func_001433A8("hsprite[0]:%d,hsprite[1]:%d\n", p->spr[0], p->spr[1]);
+    if (p->prim != NULL) {
+        hhObjectDestroy(p->prim);
+    }
+    for (i = 0; i < 2; i++) {
+        if (p->spr[i] >= 0) {
+            func_0014B988(p->spr[i]);
+        }
+    }
+}
+
+#ifdef NON_MATCHING /* the sprite-reset loop uses different registers */
+int func_001764D0(int mode)
+{
+    EvAlert *p;
+    int i;
+
+    if (D_001DE41C->alerttask != 0) {
+        func_001172A0(D_001DE41C->alerttask);
+        D_001DE41C->alerttask = 0;
+        hhTaskSleep(2);
+    }
+    if (mode == 0) {
+        D_001DE41C->pc++;
+        return 1;
+    }
+    func_001BD148(&D_001DE41C->alert, 0, sizeof(EvAlert));
+    for (i = 0; i < 2; i++) {
+        D_001DE41C->alert.spr[i] = -1;
+    }
+    D_001DE41C->alert.spr[0] = func_0014B898("ev099_01.zpt", 0, 0, 0x63);
+    D_001DE41C->alert.spr[1] = func_0014B898("ev099_02.zpt", 0, 0, 0x63);
+    D_001DE41C->alert.prim = hhPrimCreate(0x63);
+    D_001DE41C->alert.mode = mode;
+    D_001DE41C->alerttask = func_001171F8(func_00176350, func_00176428, &D_001DE41C->alert);
+    if (mode == 1 && D_001DE41C->pic < 0) {
+        func_0017A968(0x30);
+    }
+    func_00176350((void *)D_001DE41C->alerttask, &D_001DE41C->alert);
+    D_001DE41C->pc++;
+    p = &D_001DE41C->alert;
+    func_001433A8("OnAlert()alertparm:%p,hsprite[0]:%d,hsprite[1]:%d\n", p, p->spr[0], p->spr[1]);
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001764D0);
+#endif
+
+/* Waits, in milliseconds. */
+int func_00176660(int ms)
+{
+    func_0017A9F8((unsigned int)(ms * 60) / 1000);
+    D_001DE41C->pc++;
+    return 1;
+}
+
+int func_001766B8(int ms)
+{
+    hhTaskSleep((unsigned int)(ms * 60) / 1000);
+    D_001DE41C->pc++;
+    return 1;
+}
+
+int func_00176710(int a)
+{
+    func_0017A418();
+    D_001DE41C->pc++;
+    return 1;
+}
+
+int func_00176748(int a)
+{
+    if (!func_0016DB68()) {
+        func_0017A300(a);
+        D_001DE41C->pc++;
+    } else {
+        func_0017A2B8(a);
+        D_001DE41C->pc++;
+    }
+    return 1;
+}
+
+int func_001767B8(int a)
+{
+    if (a > 0) {
+        func_0017A4D8();
+    } else {
+        func_0017A4B0();
+    }
+    D_001DE41C->pc++;
+    return 1;
+}
+
+/* BGM volume: 0x8000 is the default, 0x8001 full. */
+int func_00176808(int v, int unused)
+{
+    if (v == 0x8000) {
+        v = 0x40;
+    }
+    if (v == 0x8001) {
+        v = 0x7F;
+    }
+    func_001109B0(v);
+    D_001DE41C->pc++;
+    return 1;
+}
+
+int func_00176850(int unused)
+{
+    func_0017A488();
+    D_001DE41C->pc++;
+    return 1;
+}
+
+/* Shows a choice list: the names in s, separated by "~". */
+int func_00176888(const char *s)
+{
+    int k = 4;
+    int len = 0x20;
+    int n;
+    int i;
+
+    {
+        char name[k][len];
+        char *p[k];
+
+        for (i = 0; i < 4; i++) {
+            p[i] = name[i];
+        }
+        n = func_0016F780(s, 0x815E, p, len, k, 0);
+        func_00161070();
+        for (i = 0; i < n; i++) {
+            func_00161198(-1, i, name[i]);
+        }
+        D_001DE41C->f5C = func_00161348();
+        func_001614C8();
+        D_001DE41C->pc++;
+    }
+    return 1;
+}
+
+int func_00176998(void)
+{
+    D_001DE41C->nowait = 1;
+    D_001DE41C->pc++;
+    return 1;
+}
+
+/* Starts a day: every available character gets its state and full stats. */
+void func_001769C0(int day)
+{
+    int i;
+
+    for (i = 1; i < 17; i++) {
+        if (func_0016F940(i)) {
+            func_00176A38(i);
+            func_00176B30(i, 100);
+        }
+    }
+    if (day > 0) {
+        func_001748E0(day);
+    }
+}
+
+void func_00176A38(int who)
+{
+    if (func_0015C830() < 4) {
+        switch (who) {
+        case 1:
+            func_0016DEB0(who, func_001586E0(who));
+            break;
+        case 2:
+            func_0016DEB0(who, 5);
+            break;
+        case 3:
+            func_0016DEB0(who, 0x13);
+            break;
+        case 4:
+            func_0016DEB0(who, 6);
+            break;
+        case 16:
+            func_0016DEB0(who, 2);
+            break;
+        default:
+            func_0016DEB0(who, 0x1F);
+            break;
+        }
+    } else {
+        func_0016DEB0(who, 0x20);
+    }
+}
+
+void func_00176B30(int who, int v)
+{
+    func_00180330(who, 1, v);
+    func_00180330(who, 2, v);
+    func_00180330(who, 3, v);
+    func_00180330(who, 4, v);
+    func_00180330(who, 5, v);
+}
+
+void func_00176BA8(int who, int v)
+{
+    func_00180388(who, 1, v);
+    func_00180388(who, 2, v);
+    func_00180388(who, 3, v);
+    func_00180388(who, 4, v);
+    func_00180388(who, 5, v);
+}
+
+void func_00176C20(void)
+{
+    int i;
+
+    for (i = 1; i < 17; i++) {
+        if (func_0016F940(i) && func_00176C78(i)) {
+            func_00176BA8(i, 10);
+        }
+    }
+}
+
+int func_00176C78(int who)
+{
+    switch (who) {
+    case 12:
+    case 14:
+    case 16:
+        return 0;
+    case 13:
+        return func_001680F8(who);
+    }
+    return 1;
+}
+
+/* Shows the subtitle card for a day. */
+void func_00176CF0(int day)
+{
+    int arc = func_001509E0("game/subtitle.har");
+    int *spr;
+
+    func_0016E7A0(0);
+    func_0016E8E0();
+    spr = func_00183338(day, 0x58);
+    func_00183528(spr);
+    func_00138758(0x5A, 0xFF, 0xFF000000);
+    func_0017A968(0x30);
+    func_0017A9F8(0x78);
+    func_0017A9B0(0x30);
+    func_00183588(spr);
+    func_00138838(0x1F);
+    func_00138838(0x5A);
+    func_00150A50(arc);
+}
+
+void func_00176D98(int who)
+{
+    if (func_00167FF0(who)) {
+        func_0016DEB0(who, 0x1F);
+        func_00166BA0(who, 2);
+        func_00166BE8(who, 2);
+    }
+}
+
+void func_00176DF8(void)
+{
+    EvMsgCmd *c = (EvMsgCmd *)func_0016DAA8();
+    EvMsgHead *h = &c->h;
+
+    func_00171438(h->chara, h->flags, h->nid, c->text);
+}
+
+void func_00176E28(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00171F10(c->a[0]);
+}
+
+void func_00176E48(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00171F30(c->a[0]);
+}
+
+void func_00176E68(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00171F50(c->a[0]);
+}
+
+void func_00176E88(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_001720B8(c->a[0]);
+}
+
+void func_00176EA8(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_001720E0(c->a[0]);
+}
+
+void func_00176EC8(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00172290(c->a[0]);
+}
+
+void func_00176EE8(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_001722B8(c->a[0]);
+}
+
+void func_00176F08(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_001722E0(c->a[0]);
+}
+
+void func_00176F28(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_001725C8(c->a[0], c->a[1], c->a[2]);
+}
+
+void func_00176F50(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00172770(c->a[0]);
+}
+
+void func_00176F70(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00172808(c->a[0]);
+}
+
+void func_00176F90(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00172848(c->a[0]);
+}
+
+void func_00176FB0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00172878(c->a[0]);
+}
+
+void func_00176FD0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_001728A8(c->a[0]);
+}
+
+void func_00176FF0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_001729E0(c->a[0], c->a[1]);
+}
+
+void func_00177018(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00172538(c->a[0]);
+}
+
+void func_00177038(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00172560(c->a[0]);
+}
+
+void func_00177058(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_001725A0(c->a[0]);
+}
+
+void func_00177078(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00172A28(c->a[0]);
+}
+
+void func_00177098(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00172A48(c->a[0], c->a[1], c->a[2]);
+}
+
+void func_001770C0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00172BA8(c->a[0], c->a[1], c->a[2]);
+}
+
+void func_001770E8(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00172C08(c->a[0], c->a[1], c->a[2]);
+}
+
+void func_00177110(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00172D78(c->a[0], c->a[1], c->a[2]);
+}
+
+void func_00177138(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00172DA8(c->a[0], c->a[1]);
+}
+
+void func_00177160(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00172E28(c->a[0], c->a[1]);
+}
+
+void func_00177188(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00172E88(c->a[0], c->a[1]);
+}
+
+void func_001771B0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00172EE8(c->a[0], c->a[1]);
+}
+
+void func_001771D8(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00172F48(c->a[0], c->a[1]);
+}
+
+void func_00177200(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00172FA8(c->a[0], c->a[1]);
+}
+
+void func_00177228(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00173008(c->a[0], c->a[1]);
+}
+
+void func_00177250(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00173068(c->a[0], c->a[1], c->a[2], c->a[3]);
+}
+
+void func_00177280(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00173160(c->a[0], c->a[1], c->a[2], c->a[3]);
+}
+
+void func_001772B0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00173230(c->a[0], c->a[1]);
+}
+
+void func_001772D8(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00173270(c->a[0], c->a[1]);
+}
+
+void func_00177300(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_001732F0(c->a[0], c->a[1]);
+}
+
+void func_00177328(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00173370(c->a[0], c->a[1], c->a[2]);
+}
+
+void func_00177350(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_001733D8(c->a[0], c->a[1], c->a[2], c->a[3]);
+}
+
+void func_00177380(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00173460(c->a[0], c->a[1], c->a[2], c->a[3]);
+}
+
+void func_001773B0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_001734E0(c->a[0], c->a[1], c->a[2]);
+}
+
+void func_001773D8(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00173558(c->a[0], c->a[1], c->a[2], c->a[3]);
+}
+
+void func_00177408(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_001735E8(c->a[0], c->a[1], c->a[2], c->a[3]);
+}
+
+void func_00177438(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00173678(c->a[0], c->a[1], c->a[2]);
+}
+
+void func_00177460(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_001736F0(c->a[0], c->a[1], c->a[2], c->a[3]);
+}
+
+void func_00177490(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00173760(c->a[0], c->a[1], c->a[2]);
+}
+
+void func_001774B8(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_001738A0(c->a[0], c->a[1], c->a[2]);
+}
+
+void func_001774E0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00173910(c->a[0], c->a[1]);
+}
+
+void func_00177508(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00173978(c->a[0], c->a[1]);
+}
+
+void func_00177530(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_001739E0(c->a[0], c->a[1]);
+}
+
+void func_00177558(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00173A48(c->a[0], c->a[1]);
+}
+
+void func_00177580(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00173AB0(c->a[0], c->a[1], c->a[2]);
+}
+
+void func_001775A8(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00173AE0(c->a[0], c->a[1], c->a[2]);
+}
+
+void func_001775D0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00173B40(c->a[0], c->a[1], c->a[2]);
+}
+
+void func_001775F8(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00173BE0(c->a[0], c->a[1], c->a[2]);
+}
+
+void func_00177620(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00173C10(c->a[0], c->a[1], c->a[2]);
+}
+
+void func_00177648(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00173C40(c->a[0], c->a[1], c->a[2], c->a[3]);
+}
+
+void func_00177678(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+
+    func_00173CE8(c->a[0], c->a[1], c->a[2]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176660);
+void func_001776A0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001766B8);
+    func_00173D40(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176710);
+void func_001776C8(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176748);
+    func_00173D78(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001767B8);
+void func_001776F0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176808);
+    func_00173DB0(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176850);
+void func_00177718(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176888);
+    func_00173E40(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176998);
+void func_00177740(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001769C0);
+    func_00173E78(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176A38);
+void func_00177768(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176B30);
+    func_00173EB0(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176BA8);
+void func_00177790(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176C20);
+    func_00173EE8(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176C78);
+void func_001777B8(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176CF0);
+    func_00173F20(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176D98);
+void func_001777E0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176DF8);
+    func_00173F58(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176E28);
+void func_00177808(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176E48);
+    func_00173FB0(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176E68);
+void func_00177830(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176E88);
+    func_00174008(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176EA8);
+void func_00177858(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176EC8);
+    func_00174040(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176EE8);
+void func_00177880(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176F08);
+    func_00174078(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176F28);
+void func_001778A8(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176F50);
+    func_001740B0(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176F70);
+void func_001778D0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176F90);
+    func_001740E8(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176FB0);
+void func_001778F8(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176FD0);
+    func_00174120(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00176FF0);
+void func_00177920(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177018);
+    func_00174158(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177038);
+void func_00177948(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177058);
+    func_00174190(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177078);
+void func_00177970(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177098);
+    func_001741C8(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001770C0);
+void func_00177998(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001770E8);
+    func_00174200(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177110);
+void func_001779C0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177138);
+    func_00174238(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177160);
+void func_001779E8(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177188);
+    func_00174258(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001771B0);
+void func_00177A10(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001771D8);
+    func_00174290(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177200);
+void func_00177A38(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177228);
+    func_001742B0(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177250);
+void func_00177A60(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177280);
+    func_001742E8(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001772B0);
+void func_00177A88(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001772D8);
+    func_00174348(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177300);
+void func_00177AB0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177328);
+    func_00174380(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177350);
+void func_00177AD8(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177380);
+    func_001743E0(c->a[0], c->a[1], c->a[2]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001773B0);
+void func_00177B00(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+    EvXY *q = (EvXY *)c->a;
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001773D8);
+    func_001744D8(q->x, q->y);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177408);
+void func_00177B28(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+    EvXY *q = (EvXY *)c->a;
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177438);
+    func_00174508(q->x, q->y);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177460);
+void func_00177B50(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+    EvXY *q = (EvXY *)c->a;
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177490);
+    func_00174540(q->x, q->y);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001774B8);
+void func_00177B78(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+    EvXY *q = (EvXY *)c->a;
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001774E0);
+    func_00174578(q->x, q->y);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177508);
+void func_00177BA0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177530);
+    func_001745B0(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177558);
+void func_00177BC0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177580);
+    func_00174600(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001775A8);
+void func_00177BE0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001775D0);
+    func_00174658(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001775F8);
+void func_00177C00(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177620);
+    func_00174690(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177648);
+void func_00177C20(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177678);
+    func_001746C8(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001776A0);
+void func_00177C40(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001776C8);
+    func_00174700(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001776F0);
+void func_00177C60(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177718);
+    func_00174758(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177740);
+void func_00177C80(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177768);
+    func_001747B0(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177790);
+void func_00177CA0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001777B8);
+    func_00174808(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001777E0);
+void func_00177CC0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177808);
+    func_001748E0(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177830);
+void func_00177CE0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177858);
+    func_001749D0(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177880);
+void func_00177D00(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001778A8);
+    func_00174A68(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001778D0);
+void func_00177D20(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001778F8);
+    func_00174AA0(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177920);
+void func_00177D48(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177948);
+    func_00174AF8(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177970);
+void func_00177D70(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177998);
+    func_00174B30(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001779C0);
+void func_00177D90(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001779E8);
+    func_00174B78(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177A10);
+void func_00177DB0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177A38);
+    func_00174BC0(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177A60);
+void func_00177DD0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177A88);
+    func_00174BF8(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177AB0);
+void func_00177DF0(void)
+{
+    func_00174C50();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177AD8);
+void func_00177E08(void)
+{
+    func_00174CC0();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177B00);
+void func_00177E20(void)
+{
+    func_00174DC0();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177B28);
+void func_00177E38(void)
+{
+    func_00174E08();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177B50);
+void func_00177E50(void)
+{
+    func_00174EA0();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177B78);
+void func_00177E68(void)
+{
+    func_00174ED8();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177BA0);
+void func_00177E80(void)
+{
+    func_00174F10();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177BC0);
+void func_00177E98(void)
+{
+    func_00174F80();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177BE0);
+void func_00177EB0(void)
+{
+    func_00175008();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177C00);
+void func_00177EC8(void)
+{
+    func_00175060();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177C20);
+void func_00177EE0(void)
+{
+    func_001750B8();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177C40);
+void func_00177EF8(void)
+{
+    func_00175100();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177C60);
+void func_00177F10(void)
+{
+    func_00175138();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177C80);
+void func_00177F28(void)
+{
+    func_001751E0();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177CA0);
+void func_00177F40(void)
+{
+    func_00175218();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177CC0);
+void func_00177F58(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+    EvXY *q = (EvXY *)c->a;
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177CE0);
+    func_00175258(q->x, q->y);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177D00);
+void func_00177F80(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177D20);
+    func_00175290(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177D48);
+void func_00177FA0(void)
+{
+    func_00174C88();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177D70);
+void func_00177FB8(void)
+{
+    func_00174F48();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177D90);
+void func_00177FD0(void)
+{
+    func_001752C0();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177DB0);
+void func_00177FE8(void)
+{
+    func_001752E0();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177DD0);
+void func_00178000(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177DF0);
+    func_00175338(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177E08);
+void func_00178020(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177E20);
+    func_00175468(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177E38);
+void func_00178040(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177E50);
+    func_001754C8(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177E68);
+void func_00178060(void)
+{
+    func_001754F8();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177E80);
+void func_00178078(void)
+{
+    func_00175520();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177E98);
+void func_00178090(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177EB0);
+    func_00175548(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177EC8);
+void func_001780B0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177EE0);
+    func_00175578(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177EF8);
+void func_001780D0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177F10);
+    func_001755A8(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177F28);
+void func_001780F0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177F40);
+    func_001755D8(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177F58);
+void func_00178110(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177F80);
+    func_00175608(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177FA0);
+void func_00178130(void)
+{
+    func_00175638();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177FB8);
+void func_00178148(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177FD0);
+    func_00175660(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00177FE8);
+void func_00178168(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00178000);
+    func_00175BB8(c->a[0], c->a[1], c->a[2], c->a[3], c->a[4], c->a[5], c->a[6]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00178020);
+void func_001781A0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00178040);
+    func_00175C70(c->a[0], c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00178060);
+void func_001781C8(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00178078);
+    func_00175CD8(c->a[0], c->a[1], c->a[2], c->a[3], c->a[4], c->a[5]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00178090);
+void func_00178200(void)
+{
+    func_00175D80();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001780B0);
+void func_00178218(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001780D0);
+    func_00175DF8(c->a[0], (char *)&c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001780F0);
+void func_00178240(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00178110);
+    func_00175EB8(c->a[0], (char *)&c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00178130);
+void func_00178268(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00178148);
+    func_00175F78(c->a[0], (char *)&c->a[1]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00178168);
+void func_00178290(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001781A0);
+    func_001764D0(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001781C8);
+void func_001782B0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00178200);
+    func_00176660(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00178218);
+void func_001782D0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00178240);
+    func_00176710(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00178268);
+void func_001782F0(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00178290);
+    func_00176748(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001782B0);
+void func_00178310(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001782D0);
+    func_001767B8(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001782F0);
+void func_00178330(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
+    EvXY *q = (EvXY *)c->a;
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00178310);
+    func_00176808(q->x, q->y);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00178330);
+void func_00178358(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00178358);
+    func_00176850(c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00178378);
+void func_00178378(void)
+{
+    EvOpCmd *c = (EvOpCmd *)func_0016DAA8();
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00178398);
+    func_00176888((char *)&c->a[0]);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001783B0);
+void func_00178398(void)
+{
+    func_00176998();
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001783F8);
+/* Remember a playing sound effect in a free slot. */
+void func_001783B0(int handle, int sid)
+{
+    int i;
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00178478);
+    for (i = 0; i < 4; i++) {
+        if (D_0031E750.slot[i].handle == -1) {
+            D_0031E750.slot[i].handle = handle;
+            D_0031E750.slot[i].sid = sid;
+            return;
+        }
+    }
+}
+
+/* Stop the sound effect started with this handle. */
+void func_001783F8(int handle)
+{
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        if (D_0031E750.slot[i].handle == handle) {
+            func_0010FEE0(D_0031E750.slot[i].sid);
+            D_0031E750.slot[i].handle = -1;
+            D_0031E750.slot[i].sid = 0;
+            break;
+        }
+    }
+}
+
+/* Stop every remembered sound effect. */
+void func_00178478(void)
+{
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        if (D_0031E750.slot[i].handle != -1) {
+            func_0010FEE0(D_0031E750.slot[i].sid);
+            D_0031E750.slot[i].handle = -1;
+            D_0031E750.slot[i].sid = 0;
+        }
+    }
+}

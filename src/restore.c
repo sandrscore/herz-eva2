@@ -429,7 +429,7 @@ int func_0016DB08(void)
     if (c->cutin >= 0) {
         return 1;
     }
-    if (c->f44 != 0 && c->f48 == 1) {
+    if (c->alerttask != 0 && c->alert.mode == 1) {
         return 1;
     }
     return 0;
@@ -669,14 +669,6 @@ void func_0016E090(int win, int face, int open)
         f(win);
     }
 }
-
-typedef struct MsgArg {
-    int win;                        /* +0x00 */
-    char *text;                     /* +0x04 */
-    int speed;                      /* +0x08 */
-    int facewin;                    /* +0x0C */
-    int kao;                        /* +0x10 */
-} MsgArg;
 
 typedef struct MsgLines {
     int n;

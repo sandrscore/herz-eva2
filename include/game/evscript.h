@@ -70,6 +70,13 @@ typedef struct EvResult {
     int f18;                        /* +0x18 */
 } EvResult;
 
+typedef struct EvAlert {
+    int mode;                       /* +0x00 0 idle, 1 blink, 2 flash */
+    int timer;                      /* +0x04 */
+    int spr[2];                     /* +0x08 */
+    struct HHObject *prim;          /* +0x10 */
+} EvAlert;
+
 typedef struct EvCtx {
     EvObj *obj;                     /* +0x00 */
     int pad4[2];
@@ -86,12 +93,8 @@ typedef struct EvCtx {
     int cutin;                      /* +0x38 */
     int skip;                       /* +0x3C */
     EvResult *res;                 /* +0x40 */
-    int f44;                        /* +0x44 */
-    int f48;                        /* +0x48 */
-    int f4C;                        /* +0x4C */
-    int f50;                        /* +0x50 */
-    int f54;                        /* +0x54 */
-    int f58;                        /* +0x58 */
+    int alerttask;                  /* +0x44 alert overlay task */
+    EvAlert alert;                  /* +0x48 */
     int f5C;                        /* +0x5C */
     int nowait;                     /* +0x60 */
     unsigned char debug;            /* +0x64 */
