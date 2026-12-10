@@ -382,24 +382,26 @@ void func_00143188(void)
     func_001BD148(&my, 0, sizeof(my));
 }
 
-#ifdef NON_MATCHING /* loop layout: the original advances the pointer in the latch delay slot and tests the size at the top */
+#ifdef NON_MATCHING /* prologue only: the original saves s0 after the lui of the state address */
 /* Send n bytes to the host. */
 void func_00143210(void *buf, int n)
 {
     int flags;
     char *p;
     int ret;
+    int size;
 
     if (my.connected) {
         p = buf;
         while (n > 0) {
-            ret = func_001B2BB0(my.ctl, my.rpcbuf, my.cid, p, n <= 0x800 ? n : 0x800, &flags, -1);
-            n -= ret;
+            size = n <= 0x800 ? n : 0x800;
+            ret = func_001B2BB0(my.ctl, my.rpcbuf, my.cid, p, size, &flags, -1);
             if (ret < 0) {
                 my.connected = 0;
                 D_001D3910 &= ~4;
                 break;
             }
+            n -= ret;
             p += ret;
         }
         my.tick = 0;
