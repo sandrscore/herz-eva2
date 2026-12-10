@@ -67,28 +67,25 @@ int func_001680D8(int cid)
     return func_00168090(cid) == 0;
 }
 
-#ifdef NON_MATCHING /* the last case's flag test becomes sltu; the original branches and shares case 13's return 0 */
 int func_001680F8(int cid)
 {
     switch (cid) {
     case 1:
     case 2:
     case 3:
+    one:                        /* the flag cases branch here (no store-flag sltu) */
         return 1;
     case 13:
         if (func_00164CA0(0xA09))
-            return 1;
+            goto one;
         break;
     case 15:
         if (func_00164CA0(0xA0A))
-            return 1;
-        return 0;
+            goto one;
+        break;
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_20c498", func_001680F8);
-#endif
 
 int func_00168178(int a, int b)
 {
