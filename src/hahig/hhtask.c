@@ -278,9 +278,283 @@ int func_00135DC8(unsigned short *src, char *dst)
     return out - dst + n;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_00135E80);
+typedef struct Huft {
+    unsigned char e;            /* extra bits or operation */
+    unsigned char b;            /* bits in this code */
+    union {
+        unsigned short n;       /* literal, length base or distance base */
+        struct Huft *t;         /* next table */
+    } v;
+} Huft;
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_00136410);
+extern unsigned int D_002C06D8[];                               /* code lengths */
+extern const unsigned char D_001D8240[];                        /* border: code length order */
+extern const unsigned short D_001D8258[];                       /* cplens */
+extern const unsigned short D_001D8298[];                       /* cplext */
+extern const unsigned short D_001D82D8[];                       /* cpdist */
+extern const unsigned short D_001D8318[];                       /* cpdext */
+extern const unsigned short D_001D8358[];                       /* mask_bits */
+extern int D_001D837C;                                          /* lbits */
+extern int D_001D8380;                                          /* dbits */
+int func_00136410(unsigned int *b, unsigned int n, unsigned int s, const unsigned short *d,
+                  const unsigned short *e, Huft **t, int *m);
+int func_00136A40(Huft *tl, Huft *td, int bl, int bd);
+
+#define NEEDBITS(n) { if (k < (n)) { b |= ((unsigned long)*D_002C1058++) << k; k += 16; } }
+#define DUMPBITS(n) { b >>= (n); k -= (n); }
+
+/* One block: the last-block bit, a (dynamic) block type, the code length code, the literal and
+ * distance code lengths, then the data. Returns the last-block bit. */
+int func_00135E80(void)
+{
+    int i;
+    unsigned int j;
+    unsigned int l;
+    unsigned int m;
+    unsigned int n;
+    Huft *tl;
+    Huft *td;
+    int bl;
+    int bd;
+    unsigned int nb;
+    unsigned int nl;
+    unsigned int nd;
+    unsigned long b;
+    unsigned int k;
+    int e;
+
+    b = D_002C1048;
+    k = D_002C1050;
+    NEEDBITS(1)
+    e = b & 1;
+    DUMPBITS(1)
+    NEEDBITS(2)
+    DUMPBITS(2)
+    NEEDBITS(5)
+    nl = 257 + ((unsigned int)b & 0x1f);
+    DUMPBITS(5)
+    NEEDBITS(5)
+    nd = 1 + ((unsigned int)b & 0x1f);
+    DUMPBITS(5)
+    NEEDBITS(4)
+    nb = 4 + ((unsigned int)b & 0xf);
+    DUMPBITS(4)
+    for (j = 0; j < nb; j++) {
+        NEEDBITS(3)
+        D_002C06D8[D_001D8240[j]] = (unsigned int)b & 7;
+        DUMPBITS(3)
+    }
+    for (; j < 19; j++)
+        D_002C06D8[D_001D8240[j]] = 0;
+    bl = 7;
+    func_00136410(D_002C06D8, 19, 19, NULL, NULL, &tl, &bl);
+    n = nl + nd;
+    m = D_001D8358[bl];
+    i = l = 0;
+    while ((unsigned int)i < n) {
+        NEEDBITS((unsigned int)bl)
+        j = (td = tl + ((unsigned int)b & m))->b;
+        DUMPBITS(j)
+        j = td->v.n;
+        if (j < 16) {
+            D_002C06D8[i++] = l = j;
+        } else if (j == 16) {
+            NEEDBITS(2)
+            j = 3 + ((unsigned int)b & 3);
+            DUMPBITS(2)
+            while (j--)
+                D_002C06D8[i++] = l;
+        } else if (j == 17) {
+            NEEDBITS(3)
+            j = 3 + ((unsigned int)b & 7);
+            DUMPBITS(3)
+            while (j--)
+                D_002C06D8[i++] = 0;
+            l = 0;
+        } else {
+            NEEDBITS(7)
+            j = 11 + ((unsigned int)b & 0x7f);
+            DUMPBITS(7)
+            while (j--)
+                D_002C06D8[i++] = 0;
+            l = 0;
+        }
+    }
+    func_00136A28(tl);
+    D_002C1048 = b;
+    D_002C1050 = k;
+    bl = D_001D837C;
+    func_00136410(D_002C06D8, nl, 257, D_001D8258, D_001D8298, &tl, &bl);
+    bd = D_001D8380;
+    func_00136410(D_002C06D8 + nl, nd, 0, D_001D82D8, D_001D8318, &td, &bd);
+    func_00136A40(tl, td, bl, bd);
+    func_00136A28(tl);
+    func_00136A28(td);
+    return e;
+}
+
+#define BMAX 16                 /* maximum bit length of any code */
+#define N_MAX 288               /* maximum number of codes in any set */
+extern unsigned int D_002C0BC8[N_MAX];                         /* values in order of bit length */
+
+static inline void memzero(void *dst, int size)
+{
+    unsigned int *q = dst;
+    int n = size / 4;
+
+    do {
+        *q++ = 0;
+    } while (--n);
+}
+
+static inline Huft *huft_alloc(unsigned int n)
+{
+    Huft *p = (Huft *)D_002C105C;
+
+    D_002C105C = (char *)(p + n);
+    return p;
+}
+
+/* Builds the decoding tables for the n code lengths b[] (gzip's huft_build; tables come from the
+ * heap at D_002C105C and there are no error returns). Returns 1 for an incomplete code. */
+int func_00136410(unsigned int *b, unsigned int n, unsigned int s, const unsigned short *d,
+                  const unsigned short *e, Huft **t, int *m)
+{
+    unsigned int x[BMAX + 1];   /* bit offsets, then code stack */
+    unsigned int c[BMAX + 1];   /* bit length count table */
+    Huft r;                     /* table entry for structure assignment */
+    Huft *u[BMAX];              /* table stack */
+    unsigned int a;             /* counter for codes of length k */
+    unsigned int f;             /* i repeats in table every f entries */
+    int g;                      /* maximum code length */
+    int h;                      /* table level */
+    unsigned int i;             /* counter, current code */
+    unsigned int j;             /* counter */
+    int k;                      /* number of bits in current code */
+    int l;                      /* bits per table (returned in m) */
+    unsigned int *p;            /* pointer into c[], b[], or v[] */
+    Huft *q;                    /* points to current table */
+    int w;                      /* bits before this table == (l * h) */
+    unsigned int *xp;           /* pointer into x */
+    int y;                      /* number of dummy codes added */
+    unsigned int z;             /* number of entries in current table */
+
+    memzero(c, sizeof(c));
+    p = b;
+    i = n;
+    do {
+        c[*p]++;
+        p++;
+    } while (--i);
+    if (c[0] == n) {
+        *t = NULL;
+        *m = 0;
+        return 0;
+    }
+
+    l = *m;
+    for (j = 1; j <= BMAX; j++)
+        if (c[j])
+            break;
+    k = j;
+    if ((unsigned int)l < j)
+        l = j;
+    for (i = BMAX; i; i--)
+        if (c[i])
+            break;
+    g = i;
+    if ((unsigned int)l > i)
+        l = i;
+    *m = l;
+
+    for (y = 1 << j; j < i; j++, y <<= 1)
+        y -= c[j];
+    y -= c[i];
+    c[i] += y;
+
+    x[1] = j = 0;
+    p = c + 1;
+    xp = x + 2;
+    while (--i)
+        *xp++ = (j += *p++);
+
+    p = b;
+    i = 0;
+    do {
+        if ((j = *p++) != 0)
+            D_002C0BC8[x[j]++] = i;
+    } while (++i < n);
+
+    x[0] = i = 0;
+    p = D_002C0BC8;
+    h = -1;
+    w = -l;
+    u[0] = NULL;
+    q = NULL;
+    z = 0;
+
+    for (; k <= g; k++) {
+        a = c[k];
+        while (a--) {
+            while (k > w + l) {
+                h++;
+                w += l;
+                z = (z = g - w) > (unsigned int)l ? l : z;
+                if ((f = 1 << (j = k - w)) > a + 1) {
+                    f -= a + 1;
+                    xp = c + k;
+                    while (++j < z) {
+                        if ((f <<= 1) <= *++xp)
+                            break;
+                        f -= *xp;
+                    }
+                }
+                z = 1 << j;
+
+                q = huft_alloc(z + 1);
+                D_001D8388 += z + 1;
+                *t = q + 1;
+                *(t = &(q->v.t)) = NULL;
+                u[h] = ++q;
+
+                if (h) {
+                    x[h] = i;
+                    r.b = (unsigned char)l;
+                    r.e = (unsigned char)(16 + j);
+                    r.v.t = q;
+                    j = i >> (w - l);
+                    u[h - 1][j] = r;
+                }
+            }
+
+            r.b = (unsigned char)(k - w);
+            if (p >= D_002C0BC8 + n) {
+                r.e = 99;
+            } else if (*p < s) {
+                r.e = (unsigned char)(*p < 256 ? 16 : 15);
+                r.v.n = (unsigned short)(*p);
+                p++;
+            } else {
+                r.e = (unsigned char)e[*p - s];
+                r.v.n = d[*p++ - s];
+            }
+
+            f = 1 << (k - w);
+            for (j = i >> w; j < z; j += f)
+                q[j] = r;
+
+            for (j = 1 << (k - 1); i & j; j >>= 1)
+                i ^= j;
+            i ^= j;
+
+            while ((i & ((1 << w) - 1)) != x[h]) {
+                h--;
+                w -= l;
+            }
+        }
+    }
+    return y != 0 && g != 1;
+}
 
 int func_00136A28(void *t)
 {
@@ -288,7 +562,99 @@ int func_00136A28(void *t)
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_00136A40);
+#define WSIZE 0x8000
+
+/* The output is linear: a full window moves the output pointer on, so a copy from before the
+ * window start reads the previous window. */
+static inline void flush_output(unsigned int w)
+{
+    D_001D8384 = w;
+    D_002C1054 += w;
+}
+
+static inline void inf_copy(char *dst, char *src, unsigned int n)
+{
+    while (n) {
+        *dst++ = *src++;
+        n--;
+    }
+}
+
+/* Decodes literals and length/distance pairs until the end-of-block code (gzip's
+ * inflate_codes without the invalid-code checks). */
+int func_00136A40(Huft *tl, Huft *td, int bl, int bd)
+{
+    unsigned int e;             /* table entry flag/number of extra bits */
+    unsigned int n, d;          /* length and index for copy */
+    unsigned int w;             /* current window position */
+    Huft *t;                    /* pointer to table entry */
+    unsigned int ml, md;        /* masks for bl and bd bits */
+    unsigned long b;            /* bit buffer */
+    unsigned int k;             /* number of bits in bit buffer */
+
+    b = D_002C1048;
+    k = D_002C1050;
+    w = D_001D8384;
+    ml = D_001D8358[bl];
+    md = D_001D8358[bd];
+    for (;;) {
+        NEEDBITS((unsigned int)bl)
+        if ((e = (t = tl + ((unsigned int)b & ml))->e) > 16)
+            do {
+                DUMPBITS(t->b)
+                e -= 16;
+                NEEDBITS(e)
+            } while ((e = (t = t->v.t + ((unsigned int)b & D_001D8358[e]))->e) > 16);
+        DUMPBITS(t->b)
+        if (e == 16) {
+            D_002C1054[w++] = (unsigned char)t->v.n;
+            if (w == WSIZE) {
+                flush_output(w);
+                w = 0;
+            }
+        } else {
+            if (e == 15)
+                break;
+            NEEDBITS(e)
+            n = t->v.n + ((unsigned int)b & D_001D8358[e]);
+            DUMPBITS(e)
+            NEEDBITS((unsigned int)bd)
+            if ((e = (t = td + ((unsigned int)b & md))->e) > 16)
+                do {
+                    DUMPBITS(t->b)
+                    e -= 16;
+                    NEEDBITS(e)
+                } while ((e = (t = t->v.t + ((unsigned int)b & D_001D8358[e]))->e) > 16);
+            DUMPBITS(t->b)
+            NEEDBITS(e)
+            d = w - t->v.n - ((unsigned int)b & D_001D8358[e]);
+            DUMPBITS(e)
+            do {
+                n -= (e = (e = WSIZE - ((d &= WSIZE - 1) > w ? d : w)) > n ? n : e);
+                if (w - d >= e) {
+                    if ((int)(w - d) >= 0)
+                        inf_copy(D_002C1054 + w, D_002C1054 + d, e);
+                    else
+                        inf_copy(D_002C1054 + w, D_002C1054 + d - WSIZE, e);
+                    w += e;
+                    d += e;
+                } else {
+                    do {
+                        D_002C1054[w++] = D_002C1054[d++];
+                    } while (--e);
+                }
+                if (w == WSIZE) {
+                    flush_output(w);
+                    w = 0;
+                }
+            } while (n);
+        }
+    }
+    D_001D8384 = w;
+    D_002C1048 = b;
+    D_002C1050 = k;
+    return 0;
+}
 
 int func_00136EB0(InfState *st)
 {
