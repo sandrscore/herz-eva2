@@ -202,7 +202,7 @@ extern void func_0017A4B0();
 extern void func_0017A4D8();
 extern void func_0017A968();
 
-void func_001715D8(int a, int b, int wait);
+void func_001715D8(int a, int b, int wait, unsigned char *text);
 void func_001716B0(int chara, int flags, int nid, unsigned char *text);
 void func_00171950(int *pchara, int *pflags);
 int func_00171AF8(int chara, int flags);
@@ -226,7 +226,6 @@ void func_001713D8(int op)
 
 INCLUDE_RODATA("asm/nonmatchings/unk_20e0a0", D_0020E158);
 
-#ifdef NON_MATCHING /* two saved registers (the text pointer and the context address) swapped */
 /* Message command. */
 int func_00171438(int chara, int flags, int nid, unsigned char *text)
 {
@@ -243,7 +242,7 @@ int func_00171438(int chara, int flags, int nid, unsigned char *text)
     }
     func_00171950(&chara, &flags);
     if (D_001DE41C->obj->type == 9) {
-        func_001715D8(chara, flags, no);
+        func_001715D8(chara, flags, no, text);
     } else {
         func_001716B0(chara, flags, no, text);
     }
@@ -262,11 +261,9 @@ int func_00171438(int chara, int flags, int nid, unsigned char *text)
     D_001DE41C->pc++;
     return 1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00171438);
-#endif
 
-void func_001715D8(int a, int b, int wait)
+/* text is unused; the message command passes it to both speakers. */
+void func_001715D8(int a, int b, int wait, unsigned char *text)
 {
     int v[3];
     int h;
