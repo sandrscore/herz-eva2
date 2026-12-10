@@ -782,7 +782,143 @@ void func_00154850(RelWork *w)
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00154850);
 #endif
 
+#ifdef NON_MATCHING /* register allocation: the original spills c and now and keeps the count table base in two registers */
+extern unsigned char D_001D3914;                                /* scenario */
+
+/* Relations from memories (second rule set): each kind adds to a total by sign, up to the
+ * per-character limit; each signed total is averaged over at least five memories, and the
+ * counts of every positive and negative memory give a bonus of up to 300. */
+void func_00154DA8(RelWork *w)
+{
+    RelVal sum[PID_MAX][3];
+    int cnt[PID_MAX][3][3];
+    int all[PID_MAX][3][3];
+    Rel r;
+    Chara *c;
+    unsigned int now;
+    int i;
+    int j;
+    Mem *m;
+    int k;
+    int v;
+    int x;
+    int d;
+    int n;
+
+    func_00155680(w->cid, &r);
+    c = func_001596F8(w->cid);
+    now = func_0015ABD0();
+    func_001BD148(c->rel, 0, sizeof(c->rel));
+    func_001BD148(sum, 0, sizeof(sum));
+    func_001BD148(cnt, 0, sizeof(cnt));
+    func_001BD148(all, 0, sizeof(all));
+    for (i = w->out.n - 1; i >= 0; i--) {
+        m = w->list[i];
+        k = m->kind;
+        v = w->key[i] * D_001DA470[2][cp_rank(now - m->time)];
+        if (D_001DA4C8[k]) {
+            for (j = 1; j < PID_MAX; j++) {
+                if ((m->who | m->what) & (1 << j)) {
+                    if (cnt[j][0][0] + cnt[j][0][1] + cnt[j][0][2] < w->out.lim[j].a) {
+                        sum[j][D_001DA4C8[k] + 1].a += v * r.link[0][D_001DA4C8[k]][j] / 10;
+                        cnt[j][0][D_001DA4C8[k] + 1]++;
+                    }
+                    all[j][0][D_001DA4C8[k] + 1]++;
+                }
+            }
+        }
+        if (D_001DA508[k]) {
+            for (j = 1; j < PID_MAX; j++) {
+                if ((m->who | m->what) & (1 << j)) {
+                    if (cnt[j][1][0] + cnt[j][1][1] + cnt[j][1][2] < w->out.lim[j].b) {
+                        sum[j][D_001DA508[k] + 1].b += v * r.link[1][D_001DA508[k]][j] / 10;
+                        cnt[j][1][D_001DA508[k] + 1]++;
+                    }
+                    all[j][1][D_001DA508[k] + 1]++;
+                }
+            }
+        }
+        if (D_001DA548[k]) {
+            for (j = 1; j < PID_MAX; j++) {
+                if ((m->who | m->what) & (1 << j)) {
+                    if (cnt[j][2][0] + cnt[j][2][1] + cnt[j][2][2] < w->out.lim[j].c) {
+                        sum[j][D_001DA548[k] + 1].c += v * r.link[2][D_001DA548[k]][j] / 10;
+                        cnt[j][2][D_001DA548[k] + 1]++;
+                    }
+                    all[j][2][D_001DA548[k] + 1]++;
+                }
+            }
+        }
+    }
+    for (j = 1; j < PID_MAX; j++) {
+        x = func_001583A0(w->cid) ^ func_001583A0(j);
+        d = 0;
+        if (cnt[j][0][0] > 0) {
+            n = cnt[j][0][0];
+            if (n < 5)
+                n = 5;
+            c->rel[j].a += sum[j][0].a / n;
+            d = all[j][0][0] * -7;
+        }
+        if (cnt[j][0][2] > 0) {
+            n = cnt[j][0][2];
+            if (n < 5)
+                n = 5;
+            c->rel[j].a += sum[j][2].a / n;
+            d += all[j][0][2] * 7;
+        }
+        c->rel[j].a /= 10;
+        c->rel[j].a = c->rel[j].a * D_001DA648[0][x] / 100;
+        c->rel[j].a += func_001523D8(d, -300, 300);
+        c->rel[j].a = func_001523D8(c->rel[j].a, -1000, 1000);
+        d = 0;
+        if (cnt[j][1][0] > 0) {
+            n = cnt[j][1][0];
+            if (n < 5)
+                n = 5;
+            c->rel[j].b += sum[j][0].b / n;
+            d = all[j][1][0] * -7;
+        }
+        if (cnt[j][1][2] > 0) {
+            n = cnt[j][1][2];
+            if (n < 5)
+                n = 5;
+            c->rel[j].b += sum[j][2].b / n;
+            d += all[j][1][2] * 7;
+        }
+        c->rel[j].b /= 10;
+        c->rel[j].b = c->rel[j].b * D_001DA648[1][x] / 100;
+        c->rel[j].b += func_001523D8(d, -300, 300);
+        c->rel[j].b = func_001523D8(c->rel[j].b, -1000, 1000);
+        d = 0;
+        if (cnt[j][2][0] > 0) {
+            n = cnt[j][2][0];
+            if (n < 5)
+                n = 5;
+            c->rel[j].c += sum[j][0].c / n;
+            d = all[j][2][0] * -7;
+        }
+        if (cnt[j][2][2] > 0) {
+            n = cnt[j][2][2];
+            if (n < 5)
+                n = 5;
+            c->rel[j].c += sum[j][2].c / n;
+            d += all[j][2][2] * 7;
+        }
+        c->rel[j].c /= 10;
+        c->rel[j].c = c->rel[j].c * D_001DA648[2][x] / 100;
+        c->rel[j].c += func_001523D8(d, -300, 300);
+        c->rel[j].c = func_001523D8(c->rel[j].c, -1000, 1000);
+        if (D_001D3914 == 5) {
+            c->rel[j].c = 1000;
+            c->rel[j].a = 1000;
+            c->rel[j].b = 1000;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00154DA8);
+#endif
 
 /* Reset a relation record, then let the current scene adjust it. */
 void func_00155680(int cid, Rel *r)
