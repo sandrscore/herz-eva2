@@ -244,24 +244,27 @@ void func_00137D80(int id, int mode, unsigned int color)
     fwk->mode = mode;
 }
 
-#ifdef NON_MATCHING /* the original computes the reached test in both arms and branches once; this duplicates the done block (and adds an andi 0xff) */
 void func_00137DB8(HHObject *self, void *work)
 {
     HHFadeWork *fwk = self->work;
+    unsigned int f = fwk->flags;
 
-    if (fwk->flags & 1) {
+    if (f & 1) {
+        int busy;
+
         fwk->level += fwk->step;
-        if (fwk->step >= 0 ? fwk->level >= fwk->target : fwk->level <= fwk->target) {
+        if (fwk->step < 0)
+            busy = fwk->target < fwk->level;
+        else
+            busy = fwk->level < fwk->target;
+        if (!busy) {
             fwk->level = fwk->target;
-            fwk->flags &= ~1;
+            fwk->flags = f & ~1;
         }
     }
     if ((fwk->level >> 12) == 0)
         func_001381B8(fwk->id);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfade", func_00137DB8);
-#endif
 
 void hh_fade_draw_func(HHObject *self, HHFadeWork *fwk)
 {
