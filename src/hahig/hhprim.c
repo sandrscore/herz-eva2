@@ -74,49 +74,98 @@ void hhPrimAddGRect(HHObject *self, short *rect, int *col);
 void hhPrimAddFLine(HHObject *self, short x0, short y0, short x1, short y1, int col);
 void hhPrimAddFLines(HHObject *self, short *pts, int col, int n);
 void func_0012C9F8(HHObject *self, short *pts, int *col, int n);
-extern const char D_00201608[];     /* "Beginを実行せずにプリミティブ追加を行いました。" (first used by the hlprim.h inlines) */
 
 #define PRIM_START_ADR D_001D81F0
 #define PRIM_END_ADR (D_001D81F0 + 0x10000)
 #define PRIM_POS_ADR (D_001D81F0 + 0x10000)
 #define PRIM_COL_ADR (D_001D81F0 + 0x11000)
 typedef unsigned int uint32;
+typedef unsigned long u_long;       /* EE: 64-bit */
+typedef unsigned int u_int;
+
+#define MAXPRIMBUF 0x10000
+#define MAXPOSCOUNT 0x800
+/* GS XYZ2: 12.4 fixed point x/y, z in the high word. */
+#define HL_XY(x, y) ((u_int)((((x) << 4) & 0xFFFF) | ((((y) << 4) & 0xFFFF) << 16)))
+
+/* hl*.h asserts: the range check names the hh function, the rest their own inline. */
+#define HL_ASSERT_FN(e, fn, msg)                                                                  \
+    if (!(e)) {                                                                                   \
+        D_00215848 = #e;                                                                          \
+        D_00215844 = fn;                                                                          \
+        D_0021583C = __FILE__;                                                                    \
+        D_00215840 = __LINE__;                                                                    \
+        func_00134B58 msg;                                                                        \
+    }
+/* Defined directly so that #e keeps MAXPRIMBUF and MAXPOSCOUNT unexpanded. */
+#define HL_ASSERT(e, msg)                                                                         \
+    if (!(e)) {                                                                                   \
+        D_00215848 = #e;                                                                          \
+        D_00215844 = __FUNCTION__;                                                                \
+        D_0021583C = __FILE__;                                                                    \
+        D_00215840 = __LINE__;                                                                    \
+        func_00134B58 msg;                                                                        \
+    }
+
+#line 380 "../hahig/ps2/hlprim.h"
+/* Gradient rectangle: a 4-vertex Gouraud strip. */
+static inline void hlPrimAddGRect(HHPrim *pd, short *r, int *col)
+{
+    static const u_long giftag[2] __attribute__((aligned(16))) = {
+        0x9400000000008001, 0x0000000515151510
+    };
+    u_long *p;
+    u_long z;
+
+#line 406
+    HL_ASSERT_FN(((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR, "hhPrimAddGRect", ("Beginを実行せずにプリミティブ追加を行いました。"));
+    p = (u_long *)(pd->prim + pd->size);
+    z = (u_long)(u_int)pd->z << 32;
+    p[0] = giftag[0];
+    p[1] = giftag[1];
+    p[2] = 0x4C;
+    p[3] = (u_int)col[0];
+    p[4] = HL_XY(r[0], r[1]) | z;
+    p[5] = (u_int)col[1];
+    p[6] = HL_XY(r[2], r[1]) | z;
+    p[7] = (u_int)col[2];
+    p[8] = HL_XY(r[0], r[3]) | z;
+    p[9] = (u_int)col[3];
+    p[10] = HL_XY(r[2], r[3]) | z;
+    pd->pos[pd->poscount++] = pd->size + 8;
+    pd->pos[pd->poscount++] = pd->size + 12;
+    pd->pos[pd->poscount++] = pd->size + 16;
+    pd->pos[pd->poscount++] = pd->size + 20;
+    pd->col[pd->colcount++] = pd->size + 6;
+    pd->col[pd->colcount++] = pd->size + 10;
+    pd->col[pd->colcount++] = pd->size + 14;
+    pd->col[pd->colcount++] = pd->size + 18;
+    pd->size += 24;
+#line 448
+    HL_ASSERT(pd->size*sizeof( uint32 ) < MAXPRIMBUF, ("プリミティブバッファの空きが無くなりました。"));
+#line 450
+    HL_ASSERT(pd->colcount < MAXPOSCOUNT, ("座標バッファの空きが無くなりました。"));
+}
+#line 200 "hhprim.c"
 
 __asm__(".section .rodata\n\t.align 4\n\t.previous");
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201570);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201580);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002015E0);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002015F0);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201608);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201638);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201660);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201670);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002016A0);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002016C0);
-
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002016F0);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201700);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201710);
 
+__asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201720);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201730);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201740);
 
+__asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201750);
 
+__asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201760);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201770);
@@ -125,40 +174,48 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201790);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002017A8);
 
+__asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002017C0);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002017D0);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002017E0);
 
+__asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002017F0);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201800);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201810);
 
+__asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201820);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201830);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201848);
 
+__asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201860);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201870);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201880);
 
+__asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201890);
 
+__asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002018A0);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002018B0);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002018C8);
 
+__asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002018F0);
 
+__asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201900);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201910);
@@ -167,20 +224,26 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201928);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201938);
 
+__asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201950);
 
+__asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201960);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201970);
 
+__asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201990);
 
+__asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002019A0);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002019B0);
 
+__asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002019D0);
 
+__asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002019E0);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002019F0);
@@ -291,7 +354,7 @@ void hhPrimAddPrim(HHObject *self, HHObject *src)
     int i, n, base;
 
 #line 556
-    HHPR_ASSERT_STMT(((uint32)spd->prim >= (uint32)PRIM_START_ADR ) && (uint32)spd->prim < (uint32)PRIM_END_ADR, (D_00201608));
+    HHPR_ASSERT_STMT(((uint32)spd->prim >= (uint32)PRIM_START_ADR ) && (uint32)spd->prim < (uint32)PRIM_END_ADR, ("Beginを実行せずにプリミティブ追加を行いました。"));
     func_001BCF94((void *)(spd->size * 4 + (uint32)spd->prim), pd->prim, pd->size * 4);
     func_001BCF94((void *)(spd->poscount * 2 + (uint32)spd->pos), pd->pos, pd->poscount * 2);
     func_001BCF94((void *)(spd->colcount * 2 + (uint32)spd->col), pd->col, pd->colcount * 2);
@@ -380,7 +443,14 @@ void func_0012B9B0(HHObject *self, short *r, int col)
     hhPrimAddFLines(self, p, col, 5);
 }
 
+#ifdef NON_MATCHING /* packet stores and registers scheduled differently (the index writes match) */
+void hhPrimAddGRect(HHObject *self, short *rect, int *col)
+{
+    hlPrimAddGRect(self->work, rect, col);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddGRect);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddFRect);
 
