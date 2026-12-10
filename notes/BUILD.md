@@ -1312,3 +1312,19 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   `func_001680F8` (shared `return 0`).
 - **match.py artifact:** cpget `func_001576A8` shows a `lui` assembled as `lw` in match.py
   only; it is C and matches in the full build.
+- **Switch trees with range checks:** gcc 2.96 omits the `index < low` test before a node's
+  single right child (emit_case_nodes, "costs too much space"). When the original tests
+  `c < 0x11` after `c == 0x10`, or `c < 81` after `c == 0x50`, it had more case labels on the
+  empty arm: gmbtlmap `func_0017FC20` lists all eight values of `c & 0x70` (0x00, 0x10, 0x60
+  and 0x70 just `break`).
+- **Return delay slot left empty:** a used label right before the closing `return;`
+  (`if (x != T) goto end; ...; end: return;`) keeps reorg from moving the last store into the
+  `jr ra` slot (hhmodel light setters `func_0011E710`/`func_0011E7C0`). Reorg will not fill a
+  slot from a thread that starts with a label shared by other jumps.
+- **An argument register set but never read:** if the original loads a 4th argument before a
+  call (unk_20e0a0 `func_00171438` passing `text` to `func_001715D8`), the callee took that
+  parameter and ignored it. Adding it does not change the callee's code.
+- **Smaller patterns this round:** a bitfield flag read once into an `unsigned int` local and
+  stored back from it (hhfade `func_00137DB8`); a computed temporary assigned inside the
+  `if` condition (`(pad = width - len) > 0`, unk_2063f0 `func_001503D0`); an inline that
+  takes `&global` directly instead of a local pointer to it (gsprim `func_0013EF70`).
