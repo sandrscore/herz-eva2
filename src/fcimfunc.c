@@ -841,17 +841,19 @@ int func_0015C168(GmNumParam *p, int *out)
     return 0;
 }
 
-#ifdef NON_MATCHING /* value is copied to a3 up front; the original copies it to a2 in the branch delay slot */
+/* Number input change: pass the signed value and the raw one to the caller's function. */
 void func_0015C280(int value, void *arg)
 {
     GmNumWork *w = arg;
+    int sign;
 
-    if (w->p->fn != NULL)
-        w->p->fn(value * w->sign, w->p->arg, value);
+    if (w->p->fn != NULL) {
+        do {                    /* (permuter) keeps value in a2, as the original */
+            sign = w->sign;
+        } while (0);
+        w->p->fn(value * sign, w->p->arg, value);
+    }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/fcimfunc", func_0015C280);
-#endif
 
 INCLUDE_RODATA("asm/nonmatchings/fcimfunc", D_00207F48);
 
