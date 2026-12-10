@@ -112,6 +112,7 @@ extern SaveCursor D_0031F140;                                   /* list cursors 
 extern SaveCursor D_0031F150;
 
 extern char D_002101A0[];
+extern char D_002105C0[];                                       /* "/%s/*" (first user func_0017D388) */
 extern char D_002105C8[];
 extern char D_00210888[];                                       /* "/%s-%02d/%s-%02d" */
 extern char D_002108A0[];                                       /* "BISLPS-25299" */
@@ -901,7 +902,6 @@ void func_0017D978(void)
     }
 }
 
-#ifdef NON_MATCHING /* the original keeps the compare constants 2 and 1 in v0 and returns them (bnel/beql); gcc loads them separately */
 /* Checks the card in a port and lists it (debug); returns a func_0017CAF8 code, 0 when
  * the slots are read. */
 int func_0017D9C0(int port)
@@ -918,37 +918,35 @@ int func_0017D9C0(int port)
     n = func_00140FD0("/*", 0, 18, root);
     for (i = 0; i < n; i++) {
         func_001433A8("|\n+---[%6d] (%16s)\n", root[i].size, root[i].name);
-        func_001BE248(path, "/%s/*", root[i].name);
+        func_001BE248(path, D_002105C0, root[i].name);
         m = func_00140FD0(path, 0, 18, sub);
         for (j = 0; j < m; j++)
             func_001433A8("| +-[%6d] (%16s)\n", sub[j].size, sub[j].name);
     }
     if (r)
         func_0017CDD0();
-    if (type != 2)
-        return 1;
-    if (format == 0)
-        return 2;
-    if (format != 1)
-        return 1;
-    r = func_0017D388();
-    if (r < -10)
-        return 5;
-    if (r < 0)
-        return 6;
-    if (r > 0) {
-        func_0017D978();
-        return 0;
+    if (type == 2) {
+        if (format == 0)
+            return 2;
+        if (format == 1) {
+            r = func_0017D388();
+            if (r < -10)
+                return 5;
+            if (r < 0)
+                return 6;
+            if (r > 0) {
+                func_0017D978();
+                return 0;
+            }
+            if (!D_0031E7C0.saving)
+                return 4;
+            if (D_0031E7C0.free < func_0017CA28())
+                return 3;
+            return 0;
+        }
     }
-    if (!D_0031E7C0.saving)
-        return 4;
-    if (D_0031E7C0.free < func_0017CA28())
-        return 3;
-    return 0;
+    return 1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D9C0);
-#endif
 
 /* Lets the player pick a card port until its card can be used; returns the port or < 0. */
 int func_0017DBB0(int port)
