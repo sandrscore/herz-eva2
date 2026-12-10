@@ -1211,3 +1211,38 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   struct (`EvXY`) or the message header.
 - Permuter result adopted: `func_001713D8` (unk_20e0a0, session 14). Not adopted:
   `func_001764D0` (best 5, only by adding a temporary).
+
+### Session 14, third part: inflate, matrix inverses, permuter lanes
+
+- **hhtask's inflate** (func_00135D28..func_00136EB0) is gzip's inflate.c: `inflate_dynamic`
+  with the block header inlined (func_00135E80), `huft_build` (func_00136410) and
+  `inflate_codes` (func_00136A40). Changes from gzip: 16-bit NEEDBITS, no error returns, tables
+  from a bump heap (D_002C105C), `v[]` as a global, output written linearly with a 32K flush
+  that moves the output pointer. Two static inlines were needed in huft_build: a zeroing loop
+  with its own counter (`memzero`) and an allocator taking an entry count (`huft_alloc(z + 1)`:
+  the original computes `(z + 1) * 8`, not `z * 8 + 8`). inflate_codes' copy is a byte loop
+  `while (n) { *d++ = *s++; n--; }` (not `while (n--)`, which compares with -1).
+- **Matrix inverse** (hhmodel func_0011C440 "MatrixInv", func_0011C590): Gauss-Jordan without
+  pivoting. The unrolled one matched when written on `m[i][j]` directly: flow deletes the
+  overwritten stores, which is why every element is stored once.
+- **Rodata after a new C string:** a GIF tag after "MatrixInv" needs the 16-byte align line.
+- **Permuter limits:** the permuter ignores branch targets (a removed `return` scored 0 in
+  restore func_0016E398, the real fix was `goto end`), and its base file lacks the earlier C
+  definitions of the unit (unk_142090 func_001426F8 scored 0 but does not match in the file).
+  Always confirm with match.py, and look at the whole-file token diff: a 0 can come from a
+  declaration (restore func_0016F098 and unk_2040b0 func_00142C08: a callee returns `int`).
+- **String order is source order:** cdfile func_00107300 matched in match.py with a barrier,
+  but the full build had its two print strings swapped. The success print is inside the retry
+  loop (`while (1) { id = load(); if (id >= 0) { print; break; } ... }`), which matches with
+  no barrier.
+- **Return through goto:** an early `*d = 0; return;` whose branch jumps to the shared
+  `end: *d = 0;` with the store in the delay slot was a `goto end` (epilogue order changes
+  otherwise).
+- **Indexed vs pointer stores:** separate pointer registers for `p`, `p + 1`, `p + 2` in a loop
+  mean the source indexed the array (`nor[i * 4 + 1]`); one pointer with offsets means
+  `p[1]` on an incremented pointer.
+- **Permuter results adopted:** hhsprite `func_0012F700` (pointer copies give the load order),
+  hhobject `hhObjectGroupMasterSet` (`first++; first--;`). Rejected: face `func_00163098`
+  (stores an uninitialized pointer), text `func_00147E38` (64-bit locals change the frame).
+- **Permuter lanes:** `tools/permlanes.sh LIST SECONDS` runs the permuter over a list of guarded
+  functions in turn (run two at once; each uses -j2). Results are leads only (limits above).

@@ -1046,4 +1046,42 @@ void func_00115BF8(HHOpenFileInfo *pinfo)
     func_0014A910();
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfile", func_00115C88);
+/* hhfont's font set (hhfont.c), freed here three calls after its release. */
+typedef struct HHFontSetF {
+    void *fchar;                /* +0x00 */
+    void *tex[2];               /* +0x04 */
+    int aC[2];
+    int i14;
+    int nchar;
+    void *chardata;
+    void *info;                 /* +0x20 */
+    int age;                    /* +0x24 */
+    int count;
+    void *glyphs;               /* +0x2C */
+} HHFontSetF;
+extern void hhMemFreePtr(void *pp);
+extern void func_00130728(void *tex);                           /* texture release */
+extern void func_001166A0(HHFontSetF *font);                   /* glyph images release */
+extern void func_001172A0(void *self);                          /* font object end */
+
+void func_00115C88(void *self, HHFontSetF *font)
+{
+    int i;
+
+    if (++font->age < 3)
+        return;
+    if (font->fchar)
+        hhMemFreePtr(&font->fchar);
+    if (font->info)
+        hhMemFreePtr(&font->info);
+    for (i = 0; i < 2; i++) {
+        if (font->tex[i])
+            func_00130728(font->tex[i]);
+    }
+    if (font->glyphs) {
+        func_001166A0(font);
+        hhMemFreePtr(&font->glyphs);
+    }
+    func_0014A530(font);
+    func_001172A0(self);
+}

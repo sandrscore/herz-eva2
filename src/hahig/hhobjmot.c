@@ -637,8 +637,6 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhobjmot", D_00201270);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobjmot", D_002012A0);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127920);
-
 /* Motion key builder in scratchpad: tracks are appended as (type, data) runs. */
 typedef struct HHMotKeyBuf {
     int count;          /* +0x00 tracks */
@@ -651,6 +649,48 @@ typedef struct HHMotKeyBuf {
 } HHMotKeyBuf;
 
 #define HHMOT_KEYBUF ((HHMotKeyBuf *)0x70000000)
+
+#ifdef NON_MATCHING /* register assignment differs (clip, size and the 0x1000 constant), and the loop reloads the track count */
+/* Close the key builder: copy the tracks into a new clip and give the object a motion that plays
+ * it. */
+void func_00127920(HHObject *self)
+{
+    int size = (int)HHMOT_KEYBUF->wp - (int)HHMOT_KEYBUF->data;
+    HHMotionClip *clip;
+    HHMotionData *m;
+    char *data;
+    int i;
+
+    clip = func_001191C0(0, HHMOT_KEYBUF->count * 8 + size + 0x1C);
+    hhMemCommentSet(clip, "Motion Header");
+    data = (char *)clip + HHMOT_KEYBUF->count * 8 + 0x1C;
+    func_001BCF94(data, HHMOT_KEYBUF->data, size);
+    clip->end = HHMOT_KEYBUF->maxframe;
+    clip->track_count = HHMOT_KEYBUF->count;
+    clip->base_step = 0x1000;
+    func_001191C0((void **)&self->motion, HHMOT_KEYBUF->count * 8 + 0x98);
+    hhMemCommentSet(self->motion, D_00201228);
+    m = self->motion;
+    m->step = 0x1000;
+    m->blend_step = 0;
+    m->clip = clip;
+    m->frame.part.whole = 0;
+    m->frame.part.fraction = 0;
+    m->blend = 0;
+    for (i = 0; i < HHMOT_KEYBUF->count; i++) {
+        int type = HHMOT_KEYBUF->types[i];
+
+        if (type < 0x20)
+            self->motion->tracks[i].i0 = (int)D_001D8150[type];
+        self->motion->clip->track_offset[i] = (HHMOT_KEYBUF->count + i) * 2 + 0xE;
+        self->motion->tracks[i].key = data + HHMOT_KEYBUF->offset[i];
+        *((char *)clip + 0x10 + self->motion->clip->track_offset[i]) = type;
+    }
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127920);
+#endif
+
 
 #define HHMOT_KEY_TRACK(t)                                                                       \
     if (HHMOT_KEYBUF->type != (t)) {                                                             \

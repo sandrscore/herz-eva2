@@ -1055,14 +1055,16 @@ func_00171278(int slot, int x, int y, int type)
     }
 }
 
-#ifdef NON_MATCHING /* the original does not tail-call func_001713D8 */
 int func_00171388(unsigned int op)
 {
-    return op < 0x9D ? func_001713D8(op) : 0;
+    int r;
+
+    if (op < 0x9D)
+        r = func_001713D8(op);
+    else
+        r = 0;
+    return r;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/evseq", func_00171388);
-#endif
 
 int func_001713B8(void)
 {

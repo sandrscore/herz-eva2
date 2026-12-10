@@ -1362,7 +1362,79 @@ void func_0011E130(HHModel *self, int i, void *light)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011E130);
 #endif
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelBoxCreate);
+extern const char D_00200140[];                                 /* "メモリが確保できません。" */
+extern const char D_00200160[];                                 /* "ModelMaterial" */
+extern int D_001D8098[8][3];                              /* box corners */
+extern int D_001D80F8[16];                                /* box vertex corners (a strip) */
+
+/* Replace the model's mesh with a box of the given size and colour. */
+void hhModelBoxCreate(HHModel *self, unsigned int col, float size)
+{
+    HHModelWork *md = self->work;
+    HHMesh *m;
+    short *ver;
+    unsigned char *nor;
+    unsigned short *rgba;
+    int i;
+
+    if (md->mesh)
+        func_0014A530(md->mesh);
+    md->mesh = func_0014A420(0x850);
+#line 3842
+    HH_ASSERT_S(md->mesh != NULL, "md->mesh != NULL", D_00200140);
+    m = md->mesh;
+    m->materialcount = 1;
+    m->n6 = 1;
+    m->texturecount = 0;
+    m->local = 0;
+    m->blk[1] = 0x50;
+    m->nver = 16;
+    m->blk[0] = 0x40;
+    m->scale = size * 0.5f;
+    m->ofs[1] = 0;
+    m->ofs[2] = 0;
+    m->ofs[0] = 0;
+    {
+        char *blk = (char *)md->mesh + m->blk[0];
+
+        *blk = 0;
+        *(short *)(blk + 4) = 16;
+        *(short *)(blk + 2) = 0;
+    }
+    md->mat = func_001191C0(0, 16);
+    hhMemCommentSet(md->mat, D_00200160);
+    md->bonemtx = 0;
+    md->mat[0] = func_00133C10();
+    func_00134038(md->mat[0], col);
+    m = md->mesh;
+    {
+        int nv = m->nver;
+        int off = m->blk[m->n6];
+
+        md->ver = (char *)m + off;
+        off += ((nv + 1) >> 1) * 16;
+        md->nor = (char *)m + off;
+        off += ((nv + 3) >> 2) * 16;
+        md->uv = (char *)m + off;
+        off += ((nv + 1) >> 1) * 16;
+        md->col = (char *)m + off;
+    }
+    ver = md->ver;
+    nor = md->nor;
+    rgba = md->col;
+    for (i = 0; i < m->nver; i++) {
+        ver[i * 4 + 3] = 0;
+        ver[i * 4 + 0] = D_001D8098[D_001D80F8[i]][0];
+        ver[i * 4 + 1] = D_001D8098[D_001D80F8[i]][1];
+        ver[i * 4 + 2] = D_001D8098[D_001D80F8[i]][2];
+        nor[i * 4 + 0] = D_001D8098[D_001D80F8[i]][0] * 73.3234406f;
+        nor[i * 4 + 1] = D_001D8098[D_001D80F8[i]][1] * 73.3234406f;
+        nor[i * 4 + 2] = D_001D8098[D_001D80F8[i]][2] * 73.3234406f;
+        nor[i * 4 + 3] = 0;
+        rgba[i] = ((col & 0xFF) >> 3) | ((col >> 6) & 0x3E0) | ((col >> 9) & 0x7C00) | 0x8000;
+    }
+    hh_model_mesh_packet_create(self);
+}
 
 extern void func_00134100(HHMaterial *mat, int alpha);       /* material alpha */
 void hhModelAlphaSet(HHModel *self, int i, int alpha)
