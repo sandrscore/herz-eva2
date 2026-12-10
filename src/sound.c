@@ -1180,7 +1180,6 @@ const char *func_0010F210(int type)
     return "????";
 }
 
-#ifdef NON_MATCHING /* two loop-invariant constants (0x7FFFFFFF and 'o') are loaded in the other order */
 void func_0010F278(void)
 {
     SpuBlk *b;
@@ -1189,6 +1188,7 @@ void func_0010F278(void)
     int free;
     int maxfree;
     int used;
+    int addr;
 
     nl = 2;
     b = D_002876B8;
@@ -1210,7 +1210,8 @@ void func_0010F278(void)
             }
             used = (b->u.w >> 31) ^ 1;
             nl = 1;
-            func_001433A8("%c[%08x-%08x:%08x]\n", used ? 'o' : 'x', b->u.f.addr, b->u.f.addr + b->size, b->size);
+            addr = b->u.f.addr;
+            func_001433A8("%c[%08x-%08x:%08x]\n", used ? 'o' : 'x', addr, addr + b->size, b->size);
             if (used) {
                 use += b->size;
             } else {
@@ -1225,9 +1226,7 @@ void func_0010F278(void)
     func_001433A8("use:%08x(%d%%),free:%08x(%d%%),maxfree:%08x\n", use, use * 100 / D_002876B0, free,
                   free * 100 / D_002876B0, maxfree);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/sound", func_0010F278);
-#endif
+
 int func_0010F448(int cmd, int *a)
 {
     int ret;
