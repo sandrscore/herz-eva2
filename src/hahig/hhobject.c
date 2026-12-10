@@ -1989,7 +1989,29 @@ void func_00124128(HHObject *self, int track, short **cursor)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00124128);
 #endif
 
+#ifdef NON_MATCHING /* key-seek registers (the original copies frame for the seek-back loop) and interpolation scheduling */
+/* Position track: linear keys {frame, x, y, z}; the result is scaled by the clip's scale
+ * (+0xC) and offset by its origin (+0x0). */
+void func_00124298(HHObject *self, int track, short **cursor)
+{
+    HHMotionData *motion = self->motion;
+    short *key = hh_object_motion_seek(motion, cursor, 4);
+    float *base;
+    float t;
+
+    if (key[0] == key[4])
+        t = key[0];
+    else
+        t = (motion->frame.fixed * (1.0f / 65536.0f) - key[0]) / (key[4] - key[0]);
+    base = (float *)motion->clip->initial_values;
+    self->flags |= 0x440000;
+    self->pos[0] = (t * (key[5] - key[1]) + key[1]) * base[3] + base[0];
+    self->pos[1] = (t * (key[6] - key[2]) + key[2]) * base[3] + base[0];
+    self->pos[2] = (t * (key[7] - key[3]) + key[3]) * base[3] + base[0];
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00124298);
+#endif
 
 typedef struct HHMotionKeyData12 {
     short words[6];
@@ -2023,9 +2045,140 @@ void func_00124518(HHObject *self, int track, short **cursor)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00124518);
 #endif
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001245C8);
+extern float func_001331F0(float *a, float *b);                /* 4-component dot product */
+extern void func_001337F0(void *out, void *a, void *b, void *c); /* squad control point */
 
+#define HHOB_MQ(self) ((float (*)[4])(self)->motion)               /* motion +0x00.. quaternions */
+
+/* Rotation spline setup for a type-4 track: keys are {frame, x, y, z, w} with components
+ * scaled by 32000. Loads the previous, current, next and following keys' quaternions,
+ * flips each into its neighbour's hemisphere, and stores the squad control points at
+ * motion +0x20 and +0x30. */
+void func_001245C8(HHObject *self, short **cursor)
+{
+    float next2[4];
+    float prev[4];
+
+    prev[0] = (*cursor)[-4] / 32000.0f;
+    prev[1] = (*cursor)[-3] / 32000.0f;
+    prev[2] = (*cursor)[-2] / 32000.0f;
+    prev[3] = (*cursor)[-1] / 32000.0f;
+    HHOB_MQ(self)[0][0] = (*cursor)[1] / 32000.0f;
+    HHOB_MQ(self)[0][1] = (*cursor)[2] / 32000.0f;
+    HHOB_MQ(self)[0][2] = (*cursor)[3] / 32000.0f;
+    HHOB_MQ(self)[0][3] = (*cursor)[4] / 32000.0f;
+    if (func_001331F0(prev, HHOB_MQ(self)[0]) < 0.0f) {
+        HHOB_MQ(self)[0][0] = -HHOB_MQ(self)[0][0];
+        HHOB_MQ(self)[0][1] = -HHOB_MQ(self)[0][1];
+        HHOB_MQ(self)[0][2] = -HHOB_MQ(self)[0][2];
+        HHOB_MQ(self)[0][3] = -HHOB_MQ(self)[0][3];
+    }
+    HHOB_MQ(self)[1][0] = (*cursor)[6] / 32000.0f;
+    HHOB_MQ(self)[1][1] = (*cursor)[7] / 32000.0f;
+    HHOB_MQ(self)[1][2] = (*cursor)[8] / 32000.0f;
+    HHOB_MQ(self)[1][3] = (*cursor)[9] / 32000.0f;
+    if (func_001331F0(HHOB_MQ(self)[0], HHOB_MQ(self)[1]) < 0.0f) {
+        HHOB_MQ(self)[1][0] = -HHOB_MQ(self)[1][0];
+        HHOB_MQ(self)[1][1] = -HHOB_MQ(self)[1][1];
+        HHOB_MQ(self)[1][2] = -HHOB_MQ(self)[1][2];
+        HHOB_MQ(self)[1][3] = -HHOB_MQ(self)[1][3];
+    }
+    next2[0] = (*cursor)[11] / 32000.0f;
+    next2[1] = (*cursor)[12] / 32000.0f;
+    next2[2] = (*cursor)[13] / 32000.0f;
+    next2[3] = (*cursor)[14] / 32000.0f;
+    if (func_001331F0(HHOB_MQ(self)[1], next2) < 0.0f) {
+        next2[0] = -next2[0];
+        next2[1] = -next2[1];
+        next2[2] = -next2[2];
+        next2[3] = -next2[3];
+    }
+    func_001337F0(HHOB_MQ(self)[2], prev, HHOB_MQ(self)[0], HHOB_MQ(self)[1]);
+    func_001337F0(HHOB_MQ(self)[3], HHOB_MQ(self)[0], HHOB_MQ(self)[1], next2);
+}
+
+extern void func_00198B78(float *v0, float *v1);                /* sceVu0CopyVector */
+extern void func_001331C8(float *out, float *q0, float *q1, float t); /* quaternion slerp */
+extern void func_00133840(float *out, float *q0, float *q1, float *a, float *b, float t); /* squad */
+static inline void hhVu0CopyVector(float *v0, float *v1) { func_00198B78(v0, v1); }
+
+#ifdef NON_MATCHING /* key-seek only: the original keeps the 10-byte stride in a register and copies f and clip before the forward loop */
+/* Rotation track (type 4): keys {frame, x, y, z, w}, components scaled by 32000. When the
+ * key changes the spline points are rebuilt; flag 4 selects squad, otherwise slerp. */
+void func_001248F8(HHObject *self, int track, short **cursor)
+{
+    HHMotionData *motion = self->motion;
+    HHKeyCursor *cur = (HHKeyCursor *)cursor;
+    short *key = cur->s;
+    int frame = motion->frame.part.whole;
+    int moved = 0;
+    int next, f;
+    float t;
+
+    if (frame < key[0]) {
+        short *p;
+        short *k = key;
+
+        do {
+            p = k - 5;
+            k = p;
+            moved = 1;
+        } while (frame < p[0]);
+        key = p;
+        cur->s = key;
+    }
+    next = key[5];
+    f = ((short *)&motion->frame)[1];
+    if (f >= next) {
+        HHMotionClip *clip = motion->clip;
+        if (next != clip->end) {
+            do {
+                next = key[10];
+                key = key + 5;
+                moved = 1;
+                cur->s = key;
+            } while (f >= next && next != clip->end);
+        }
+    }
+    if (moved)
+        func_001245C8(self, cursor);
+
+    key = *cursor;
+    if (key[0] == key[5])
+        t = key[0];
+    else
+        t = (self->motion->frame.fixed * (1.0f / 65536.0f) - key[0]) / (key[5] - key[0]);
+
+    if (self->flags & 4) {
+        if (t == 0.0f)
+            hhVu0CopyVector(self->quat, HHOB_MQ(self)[0]);
+        else
+            func_00133840(self->quat, HHOB_MQ(self)[0], HHOB_MQ(self)[1], HHOB_MQ(self)[2],
+                          HHOB_MQ(self)[3], t);
+    } else if (t == 0.0f) {
+        self->quat[0] = key[1] / 32000.0f;
+        self->quat[1] = key[2] / 32000.0f;
+        self->quat[2] = key[3] / 32000.0f;
+        self->quat[3] = key[4] / 32000.0f;
+    } else {
+        float q0[4];
+        float q1[4];
+
+        q0[0] = key[1] / 32000.0f;
+        q0[1] = key[2] / 32000.0f;
+        q0[2] = key[3] / 32000.0f;
+        q0[3] = key[4] / 32000.0f;
+        q1[0] = key[6] / 32000.0f;
+        q1[1] = key[7] / 32000.0f;
+        q1[2] = key[8] / 32000.0f;
+        q1[3] = key[9] / 32000.0f;
+        func_001331C8(self->quat, q0, q1, t);
+    }
+    self->flags |= 0x440000;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001248F8);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00124C20);
 
