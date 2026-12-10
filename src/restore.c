@@ -17,52 +17,9 @@ typedef struct Gauges {
     Gauge b;                        /* +0x0C */
 } Gauges;
 
-typedef struct EvClass {
-    char pad0[0x20];
-    int (*f20)();                   /* +0x20 */
-    char pad24[8];
-    int (*f2C)();                   /* +0x2C */
-    void (*f30)();                  /* +0x30 */
-    void (*f34)();                  /* +0x34 */
-} EvClass;
+#include "game/evscript.h"
 
-typedef struct EvObj {
-    int type;                       /* +0x00 9: skippable */
-    char pad4[8];
-    EvClass *cls;                   /* +0x0C */
-    char pad10[0x1C];
-    int face;                       /* +0x2C */
-    char pad30[0x24];
-    int autoskip;                   /* +0x54 */
-} EvObj;
 
-typedef struct EvCmd {
-    unsigned short op;
-    short pad2;
-    int arg;                        /* +0x04 */
-} EvCmd;
-
-typedef struct EvCtx {
-    EvObj *obj;                     /* +0x00 */
-    int pad4[2];
-    char *code;                     /* +0x0C */
-    int pad10;
-    unsigned int n;                 /* +0x14 */
-    int *ofs;                       /* +0x18 */
-    int pad1C;
-    unsigned int pc;                /* +0x20 */
-    struct HHObject *prim;          /* +0x24 fade primitive */
-    int pic;                        /* +0x28 */
-    int bg;                         /* +0x2C */
-    int voice[2];                   /* +0x30 */
-    int cutin;                      /* +0x38 */
-    int skip;                       /* +0x3C */
-    int pad40;
-    int f44;                        /* +0x44 */
-    int f48;                        /* +0x48 */
-} EvCtx;
-
-extern EvCtx *D_001DE41C;
 extern int D_0031E710;
 extern struct PadWork D_00215800;
 #define PAD_TRIG_B (((unsigned char *)&D_00215800)[4])
