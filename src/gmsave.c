@@ -691,18 +691,25 @@ int func_0015AC50(GmDate *a, GmDate *b)
     return 0;
 }
 
-#ifdef NON_MATCHING /* registers in the weekday part: the year copy lands in t5 rather than t2 */
+/* Day of the week (Zeller-style, 0 = Sunday) of a date with the year counted from 1600. */
+static inline int GmWeekday(int y, int m, int day)
+{
+    if (m < 3) {
+        m += 12;
+        y--;
+    }
+    return (y + y / 4 - y / 100 + y / 400 + (13 * m + 8) / 5 + day) % 7;
+}
+
 /* Minutes since 1600-03-01 to a date (Gregorian, years starting in March). */
 void func_0015ACB0(GmDate *d, unsigned int t)
 {
     int days;
     int q400, q100, q4, q1;
-    int y, m;
 
     d->min = t % 60;
     d->hour = t / 60 % 24;
     days = t / 1440;
-    d->month = 0;
     q400 = days / 146097;
     days -= q400 * 146097;
     q100 = days / 36524;
@@ -713,24 +720,16 @@ void func_0015ACB0(GmDate *d, unsigned int t)
     days -= q1 * 365;
     d->year = q400 * 400 + q100 * 100 + q4 * 4 + q1;
     d->day = days;
+    d->month = 0;
     while (d->day >= D_001DBED0[d->month]) {
         d->day -= D_001DBED0[d->month];
         d->month++;
     }
     d->month++;
     d->day++;
-    y = d->year;
-    m = d->month;
-    if (m < 3) {
-        m += 12;
-        y--;
-    }
+    d->wday = GmWeekday(d->year, d->month, d->day);
     d->year += 1600;
-    d->wday = (y + y / 4 - y / 100 + y / 400 + (13 * m + 8) / 5 + d->day) % 7;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015ACB0);
-#endif
 
 void func_0015AE90(GmDate *d)
 {
