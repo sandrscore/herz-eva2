@@ -71,7 +71,7 @@ void func_0012B458(HHObject *self);
 void func_0012B4A8(HHObject *self);
 void func_0012B7A0(HHObject *self);
 void hhPrimAddGRect(HHObject *self, short *rect, int *col);
-void hhPrimAddFLine(HHObject *self, short x0, short y0, short x1, short y1, int col);
+void hhPrimAddFLine(HHObject *self, int x0, int y0, int x1, int y1, int col);
 void hhPrimAddFLines(HHObject *self, short *pts, int col, int n);
 void func_0012C9F8(HHObject *self, short *pts, int *col, int n);
 
@@ -174,12 +174,35 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201790);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002017A8);
 
-__asm__(".section .rodata\n\t.align 4\n\t.previous");
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002017C0);
+#line 720 "../hahig/ps2/hlprim.h"
+/* Flat line. */
+static inline void hlPrimAddFLine(HHPrim *pd, int x0, int y0, int x1, int y1, int col)
+{
+    static const u_long giftag[2] __attribute__((aligned(16))) = {
+        0x4400000000008001, 0x0000000000005510
+    };
+    u_long *p;
+    u_long z;
 
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002017D0);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002017E0);
+#line 735
+    HL_ASSERT_FN(((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR, "hhPrimAddFLine", ("Beginを実行せずにプリミティブ追加を行いました。"));
+    p = (u_long *)(pd->prim + pd->size);
+    z = (u_long)(u_int)pd->z << 32;
+    p[0] = giftag[0];
+    p[1] = giftag[1];
+    p[2] = 0x41;
+    p[3] = (u_int)col;
+    p[4] = HL_XY(x0, y0) | z;
+    p[5] = HL_XY(x1, y1) | z;
+    pd->pos[pd->poscount++] = pd->size + 8;
+    pd->pos[pd->poscount++] = pd->size + 10;
+    pd->col[pd->colcount++] = pd->size + 6;
+    pd->size += 12;
+#line 767
+    HL_ASSERT(pd->size*sizeof( uint32 ) < MAXPRIMBUF, ("プリミティブバッファの空きが無くなりました。"));
+#line 769
+    HL_ASSERT(pd->colcount < MAXPOSCOUNT, ("座標バッファの空きが無くなりました。"));
+}
 
 __asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002017F0);
@@ -481,7 +504,14 @@ void func_0012CBF0(HHObject *self, short x0, short y0, short x1, short y1, int c
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddFLines);
 
+#ifdef NON_MATCHING /* one more saved register and different packet store scheduling */
+void hhPrimAddFLine(HHObject *self, int x0, int y0, int x1, int y1, int col)
+{
+    hlPrimAddFLine(self->work, x0, y0, x1, y1, col);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddFLine);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddTRect);
 

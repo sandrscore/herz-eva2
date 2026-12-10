@@ -78,3 +78,6 @@ D_00201660 = 0x00201660; /* hhprim: emitted by the hlPrimAddGRect inline (C) */
 D_00201670 = 0x00201670; /* hhprim: emitted by the hlPrimAddGRect inline (C) */
 D_002016A0 = 0x002016A0; /* hhprim: emitted by the hlPrimAddGRect inline (C) */
 D_002016C0 = 0x002016C0; /* hhprim: emitted by the hlPrimAddGRect inline (C) */
+D_002017C0 = 0x002017C0; /* hhprim: emitted by the hlPrimAddFLine inline (C) */
+D_002017D0 = 0x002017D0; /* hhprim: emitted by the hlPrimAddFLine inline (C) */
+D_002017E0 = 0x002017E0; /* hhprim: emitted by the hlPrimAddFLine inline (C) */
