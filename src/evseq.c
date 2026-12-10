@@ -19,7 +19,7 @@ typedef struct GmDate {
 
 /* The event being run (0x74 bytes, copied by value). */
 typedef struct Event {
-    int type;                       /* +0x00 0 free event */
+    enum EvType { EV_FREE } type;   /* +0x00 0 free event */
     int id;                         /* +0x04 */
     int unk8;
     void (**cb)(void);              /* +0x0C */
@@ -42,6 +42,30 @@ typedef struct Event {
     int name64;                     /* +0x64 */
     int unk68[3];
 } Event;
+
+/* What a finished script asks for (0x1C bytes). */
+typedef struct EvRes {
+    int kind;                       /* +0x00 12: go on with another event */
+    int unk4;
+    unsigned int type;              /* +0x08 the next event */
+    int id;                         /* +0x0C */
+    int unk10[3];
+} EvRes;
+
+/* A follow-up event allowed after an exit (D_0020DDD8). */
+typedef struct EvJump {
+    unsigned int type;
+    int id;
+    unsigned int next;
+    int nextid;
+} EvJump;
+
+/* State kept while an event (and its follow-ups) runs. */
+typedef struct EvRun {
+    int arc;                        /* +0x00 faces archive, -1 when none */
+    int n;                          /* +0x04 follow-up count */
+    int pad[14];
+} EvRun;
 
 typedef struct EvSeq {
     Event *ev;                      /* +0x00 */
@@ -74,6 +98,12 @@ typedef struct NameList {
 } NameList;
 
 extern EvSeq *D_001DE41C;
+extern EvRun D_0031E710;
+extern const EvJump D_0020DDD8[8];
+extern const char D_0020DE58[];                                 /* "イベント終了" banner */
+extern int func_00168018(int cid);
+extern void func_00155B40(int cid);
+extern int func_0010CC00(int n);                                /* random below n */
 extern const int D_0020DC68[];                                  /* partner candidates */
 
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
@@ -143,6 +173,14 @@ extern void func_0017A260(void);
 extern void func_00114F88(int arc);                             /* archive free */
 extern void func_0014A530(void *p);                             /* debug free */
 void func_0016FDC8();
+extern void func_0017A120(unsigned int mode, int scene);
+extern int func_0017A5D0(const char *name);
+extern int hhFileArchiveLoad(const char *name);
+extern int func_00114A30(const char *name);                     /* file size */
+extern void *func_0014A420(int size);                           /* malloc */
+extern void hhFileLoadByName(const char *name, void *dst);
+extern int func_001BCF00(const void *a, const void *b, int n);  /* memcmp */
+void func_00170850(void);
 void func_00170888(void);
 extern int func_001713D8(unsigned int op);
 int func_0016FA48(void);
@@ -496,7 +534,8 @@ void func_0016FDD0(void)
     D_001DE41C->stop = 1;
 }
 
-int func_0016FE28(Event *ev, void *a, int flags);
+int func_0016FE28(Event *ev0, EvRes *res, int flags);
+int func_00170288(Event *ev, void *a, void *b, int flags, unsigned char x);
 
 int func_0016FDE8(Event *ev, void *a)
 {
@@ -506,7 +545,62 @@ int func_0016FDE8(Event *ev, void *a)
     return r;
 }
 
-INCLUDE_ASM("asm/nonmatchings/evseq", func_0016FE28);
+/* Runs an event; a script that ends with an exit to a listed follow-up event (the
+ * jump table D_0020DDD8) runs that event next with the same settings. */
+int func_0016FE28(Event *ev0, EvRes *res, int flags)
+{
+    Event ev;
+    Event prev;
+    int i;
+    int k;
+    int r;
+
+    ev = *ev0;
+    func_001BD148(&prev, 0, sizeof(Event));
+    func_001BD148(&D_0031E710, 0, sizeof(EvRun));
+    D_0031E710.arc = -1;
+    D_0031E710.n = 0;
+    switch (ev0->type) {
+    case 0:
+    case 1:
+    case 6:
+    case 7:
+    case 8:
+        D_0031E710.arc = hhFileArchiveLoad("game/faces.har");
+        break;
+    }
+    for (i = 1; i < 17; i++) {
+        if (func_00167FF0(i) || func_00168018(i))
+            func_00155B40(i);
+    }
+    while ((r = func_00170288(&ev, res, &prev, flags, D_0031E710.n)) == 0) {
+        if (res->kind != 12)
+            goto end;
+        for (k = 0; k < 8; k++) {
+            if (ev.type == D_0020DDD8[k].type && ev.id == D_0020DDD8[k].id &&
+                res->type == D_0020DDD8[k].next && res->id == D_0020DDD8[k].nextid)
+                break;
+            if (ev.type == 0 && ev.id == 0 &&
+                res->type == D_0020DDD8[k].next && res->id == D_0020DDD8[k].nextid)
+                break;
+        }
+        if (k >= 8)
+            break;
+        __builtin_memcpy(&prev, &ev, sizeof(Event));
+        ev = *ev0;
+        ev.type = res->type;
+        ev.id = res->id;
+        if (ev.type == 5 && ev.id == 13)
+            ev.partner = func_0010CC00(2) ? 0x12 : 6;
+        func_001BD148(res, 0, sizeof(EvRes));
+        D_0031E710.n++;
+    }
+end:
+    if (D_0031E710.arc != -1)
+        func_00114F88(D_0031E710.arc);
+    func_001433A8(D_0020DE58);
+    return r;
+}
 
 void func_00170318(int flags, unsigned char x);
 
@@ -547,7 +641,99 @@ INCLUDE_RODATA("asm/nonmatchings/evseq", D_0020DDD8);
 
 INCLUDE_RODATA("asm/nonmatchings/evseq", D_0020DE58);
 
+#ifdef NON_MATCHING /* the per-case sprintf calls cross-jump into case 8's call instead of case 9's */
+/* Loads the event's script: event/<prefix><id>.har (not for types 2 and 9) and
+ * <prefix><id>.evs, which starts with ".EVS", the step count and the steps. */
+int func_00170390(Event *ev, void *a, void *b)
+{
+    char name[16];
+    char path[48];
+    int size;
+    void *buf;
+    int *h;
+
+    D_001DE41C->unk4 = (int)b;
+    D_001DE41C->ev = ev;
+    func_0017A120(ev->type, ev->id);
+    switch (ev->type) {
+    default:
+        goto fail;
+    case 0:
+        func_001BE248(name, "%s%3.3d", "f", ev->id);
+        break;
+    case 1:
+        func_001BE248(name, "%s%3.3d", "bs", ev->id);
+        break;
+    case 2:
+        func_001BE248(name, "%s%3.3d", "ba", ev->id);
+        break;
+    case 3:
+        func_001BE248(name, "%s%3.3d", "bb", ev->id);
+        break;
+    case 4:
+        func_001BE248(name, "%s%3.3d", "bk", ev->id);
+        break;
+    case 5:
+        func_001BE248(name, "%s%3.3d", "n", ev->id);
+        break;
+    case 6:
+        func_001BE248(name, "%s%3.3d", "a", ev->id);
+        break;
+    case 7:
+        func_001BE248(name, "%s%3.3d", "s", ev->id);
+        break;
+    case 8:
+        func_001BE248(name, "%s%3.3d", "e", ev->id);
+        break;
+    case 9:
+        func_001BE248(name, "%s%3.3d", "d", ev->id);
+        break;
+    }
+    func_001BE248(path, "%s%s.har", "event/", name);
+    if (ev->type != 2 && ev->type != 9) {
+        if (!func_0017A5D0(path))
+            goto fail;
+        D_001DE41C->arc = hhFileArchiveLoad(path);
+    }
+    func_001BE248(path, "%s.evs", name);
+    size = func_00114A30(path);
+    D_001DE41C->unk10 = size;
+    if (size <= 0)
+        goto fail;
+    buf = func_0014A420(size);
+    D_001DE41C->buf = buf;
+    if (buf == NULL)
+        goto fail;
+    hhFileLoadByName(path, buf);
+    h = D_001DE41C->buf;
+    if (func_001BCF00(h, ".EVS", 4) != 0) {
+fail:
+        func_00170680();
+        return 0;
+    }
+    switch (ev->type) {
+    case 1:
+        if (ev->id != 0x62)
+            break;
+    default:
+        func_00170850();
+        break;
+    case 2:
+    case 3:
+    case 4:
+    case 9:
+        break;
+    }
+    D_001DE41C->unk40 = (int)a;
+    D_001DE41C->count = h[1];
+    D_001DE41C->unk18 = (int)(h + 2);
+    D_001DE41C->pos = 0;
+    func_0016FDC8("Create", h + 2);
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/evseq", func_00170390);
+#endif
 
 void func_00170668(void)
 {
