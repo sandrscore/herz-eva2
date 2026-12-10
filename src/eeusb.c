@@ -83,18 +83,15 @@ int func_001402D0(void)
     return 0;
 }
 
-#ifdef NON_MATCHING /* scheduling: the -1 return value and the message address swap around the status test */
 int func_00140350(void)
 {
     func_0019CEB8(&D_002C7800, 0, 0, D_002C7800.sbuf, 0x10, D_002C7800.rbuf, 0x10, NULL, NULL);
-    if (D_002C7800.rbuf[0] != 3)
-        return -1;
-    func_001433A8("[EEUSB] device open successes.\n");
-    return 0;
+    if (D_002C7800.rbuf[0] == 3) {
+        func_001433A8("[EEUSB] device open successes.\n");
+        return 0;
+    }
+    return -1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/eeusb", func_00140350);
-#endif
 
 int func_001403C8(void)
 {

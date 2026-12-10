@@ -72,7 +72,6 @@ char *func_001469B8(int sno, int n)
     return NULL;
 }
 
-#ifdef NON_MATCHING /* scheduling: the original loads the header pointer after the name store (in the call's delay slot) */
 int func_00146A10(const char *filename)
 {
     int sno;
@@ -88,6 +87,8 @@ int func_00146A10(const char *filename)
         my.slot[sno]->hdr = my.slot[sno]->data = func_0014A420(0x800);
         my.slot[sno]->name = func_0014A420(EXTENDSIZE);
         func_00147058(filename, my.slot[sno]->hdr, 0, 0x800);
+        do {                        /* an empty (debug) statement: a scheduling barrier */
+        } while (0);
         size = my.slot[sno]->hdr->size;
         rest = size - 0x800;
         if (rest > 0) {
@@ -98,9 +99,6 @@ int func_00146A10(const char *filename)
     }
     return sno;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/bind", func_00146A10);
-#endif
 
 /* Read entry n from the host into dst. */
 void func_00146B30(int sno, int n, void *dst)
