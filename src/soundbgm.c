@@ -158,7 +158,6 @@ int func_00110B78(void)
     return bgm_stat != 4;
 }
 
-#ifdef NON_MATCHING /* registers only: the status pointer and the %hi of the volume are swapped (a2/a3) */
 /* Steps the fade; stops the BGM when it reaches silence. */
 void func_00110B90(void)
 {
@@ -177,6 +176,8 @@ void func_00110B90(void)
             tgt = D_002883C8;
             going = tgt < D_002883C4;
         }
+        st++;                   /* (permuter) no-op pair: keeps st in its own register */
+        st--;
         if (!going) {
             *lv = tgt;
             *st = 2;
@@ -188,9 +189,6 @@ void func_00110B90(void)
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/soundbgm", func_00110B90);
-#endif
 /* Nonzero if the BGM number is out of range or a streamed piece. */
 int func_00110C38(int no)
 {
