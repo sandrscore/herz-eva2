@@ -542,7 +542,115 @@ void func_00139C88(HHObject *self, void *work)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_00139C88);
 #endif
 
+#ifdef NON_MATCHING /* register allocation (loop index, trail index and emitter copy) and the angle constant hoisting */
+extern sceVu0FMATRIX D_002C5E50;
+
+/* Update (lines): as the quad update, without scale or texture coordinates; the colour alpha
+ * is word 7 of a vertex, and a new particle's whole trail starts at its head. */
+void func_0013A600(HHObject *self, void *work)
+{
+    int parity = D_00215828;
+    HHParticle *pd = self->work;
+    HHPaTex *tex = ((HHMaterial *)func_0013BB10(self))->tex;
+    HHPaCell cell;
+    float fade, speed, v;
+    HHParticleEmitter *e;
+    int i, n;
+    short a, b;
+
+    for (i = 0; i <= pd->i04; i++) {
+        if (pd->emit[i].iF0 == 0)
+            continue;
+        e = &pd->emit[i];
+        fade = (float)e->iF0 / (float)e->iF4;
+        func_00130FC0(tex, &cell, (1.0f - fade) * tex->ncells);
+        if (pd->i4C == 0)
+            fade = 1.0f;
+        for (n = pd->len; n > 0; n--) {
+            e->pos[n] = e->pos[n - 1];
+            e->trail[n] = e->trail[n - 1];
+            hhVu0CopyVector(e->pt0[parity * 8 + n], e->pos[n].v);
+            e->pt0[parity * 8 + n][7] = fade * (pd->len - n + 1) / (pd->len + 1) * e->trail[n] * 128.0f;
+        }
+        hhVu0AddVector(pd->emit[i].pos[0].v, pd->emit[i].pos[0].v, e->vel);
+        e->vel[1] -= pd->f30;
+        hhVu0CopyVector(e->pt0[parity * 8], e->pos[0].v);
+        e->pt0[parity * 8][7] = fade * e->trail[0] * 128.0f;
+        if (--e->iF0 == 0) {
+            for (n = 0; n < pd->len + 1; n++) {
+                e->trail[n] = 0;
+                e->pt0[n][3] = 0;
+                e->pt1[n][3] = 0;
+            }
+            if (i < pd->i08)
+                pd->i08 = i;
+            pd->i38--;
+        }
+    }
+    if (pd->i40 > 0) {
+        func_00130FC0(tex, &cell, 0);
+        func_001239F8(self, D_002C5E50);
+        pd->f2C += pd->f28;
+        while (pd->f2C >= 1.0f) {
+            pd->f2C -= 1.0f;
+            for (i = pd->i08; i < pd->num; i++) {
+                if (pd->emit[i].iF0 != 0)
+                    continue;
+                e = &pd->emit[i];
+                hhVu0CopyVector(e->pos[0].v, D_002C5E50[3]);
+                e->trail[0] = 1;
+                n = func_0013BFA8(2000);
+                e->iF0 = e->iF4 = pd->i0C * (1.0 - pd->f10 + n * pd->f10 / 1000.0f);
+                a = func_0013BFA8(pd->i50) - pd->i50 / 2;
+                b = func_0013BFA8(pd->i50) - pd->i50 / 2;
+                n = func_0013BFA8(2000);
+                speed = pd->f14 * (1.0 - pd->f18 + n * pd->f18 / 1000.0f);
+                {
+                    float ah = a * 3.1415927f / 32768.0f;
+                    float av = b * 3.1415927f / 32768.0f;
+
+                    e->vel[0] = func_001B51E8(ah);
+                    e->vel[1] = func_001B5010(ah) * func_001B51E8(av);
+                    e->vel[2] = func_001B5010(ah) * func_001B5010(av);
+                    e->vel[3] = 0;
+                }
+                hhVu0ApplyMatrix(e->vel, D_002C5E50, e->vel);
+                e->vel[1] -= pd->f30 * func_0013BFA8(1000) / 1000.0f;
+                n = func_0013BFA8(2000);
+                v = pd->f44 * (1.0 - pd->f48 + n * pd->f48 / 1000.0f);
+                {
+                    float t = func_0013BFA8(1000) / 1000.0;
+
+                    e->pos[0].v[0] += e->vel[0] * v + e->vel[0] * t * speed;
+                    e->pos[0].v[1] += e->vel[1] * v + e->vel[0] * t * speed;
+                    e->pos[0].v[2] += e->vel[2] * v + e->vel[0] * t * speed;
+                }
+                e->vel[0] *= speed;
+                e->vel[1] *= speed;
+                e->vel[2] *= speed;
+                hhVu0CopyVector(e->pt0[parity * 8], e->pos[0].v);
+                e->pos[0].v[3] = 0;
+                for (n = pd->len; n > 0; n--) {
+                    hhVu0CopyVector(e->pt0[n], e->pos[0].v);
+                    hhVu0CopyVector(e->pt1[n], e->pos[0].v);
+                    hhVu0CopyVector(e->pos[n].v, e->pos[0].v);
+                }
+                e->trail[0] = 1;
+                e->pos[0].v[3] = 1.0f;
+                pd->i08 = i;
+                if (pd->i04 < i)
+                    pd->i04 = i;
+                pd->i38++;
+                break;
+            }
+        }
+    }
+    if (pd->i3C > 0)
+        pd->i40--;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013A600);
+#endif
 
 extern int D_002C5E90;                                          /* material colour for the next init */
 extern int D_002C5E94;                                          /* draw mode for the next init */
