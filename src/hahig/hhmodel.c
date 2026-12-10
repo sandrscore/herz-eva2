@@ -718,9 +718,81 @@ void func_0011C2F8(HHModel *self, HHModelWork *work)
     self->work = 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011C440);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011C590);
+extern void func_0012E410(const char *name);                   /* profile begin */
+extern void func_0012E5E0(const char *name);                   /* profile end */
+
+/* m = inverse of src (Gauss-Jordan in place, no pivoting). */
+void func_0011C440(sceVu0FMATRIX m, sceVu0FMATRIX src)
+{
+    int i, j, k;
+    float p, d;
+
+    func_0012E410("MatrixInv");
+    hhVu0CopyMatrix(m, src);
+    for (i = 0; i < 4; i++) {
+        p = m[i][i];
+        for (k = 0; k < 4; k++)
+            m[i][k] /= p;
+        m[i][i] = 1.0f / p;
+        for (j = 0; j < 4; j++) {
+            if (j == i)
+                continue;
+            d = m[j][i];
+            for (k = 0; k < 4; k++) {
+                if (k != i)
+                    m[j][k] -= m[i][k] * d;
+                else
+                    m[j][k] = -d / p;
+            }
+        }
+    }
+    func_0012E5E0("MatrixInv");
+}
+
+/* m = inverse of src: func_0011C440's elimination unrolled, without the profile marks. */
+void func_0011C590(sceVu0FMATRIX m, sceVu0FMATRIX src)
+{
+    float p, d;
+
+    hhVu0CopyMatrix(m, src);
+    p = m[0][0];
+    m[0][1] /= p; m[0][2] /= p; m[0][3] /= p;
+    m[0][0] = 1.0f / p;
+    d = m[1][0];
+    m[1][0] = -d / p; m[1][1] -= m[0][1] * d; m[1][2] -= m[0][2] * d; m[1][3] -= m[0][3] * d;
+    d = m[2][0];
+    m[2][0] = -d / p; m[2][1] -= m[0][1] * d; m[2][2] -= m[0][2] * d; m[2][3] -= m[0][3] * d;
+    d = m[3][0];
+    m[3][0] = -d / p; m[3][1] -= m[0][1] * d; m[3][2] -= m[0][2] * d; m[3][3] -= m[0][3] * d;
+    p = m[1][1];
+    m[1][0] /= p; m[1][2] /= p; m[1][3] /= p;
+    m[1][1] = 1.0f / p;
+    d = m[0][1];
+    m[0][0] -= m[1][0] * d; m[0][1] = -d / p; m[0][2] -= m[1][2] * d; m[0][3] -= m[1][3] * d;
+    d = m[2][1];
+    m[2][0] -= m[1][0] * d; m[2][1] = -d / p; m[2][2] -= m[1][2] * d; m[2][3] -= m[1][3] * d;
+    d = m[3][1];
+    m[3][0] -= m[1][0] * d; m[3][1] = -d / p; m[3][2] -= m[1][2] * d; m[3][3] -= m[1][3] * d;
+    p = m[2][2];
+    m[2][0] /= p; m[2][1] /= p; m[2][3] /= p;
+    m[2][2] = 1.0f / p;
+    d = m[0][2];
+    m[0][0] -= m[2][0] * d; m[0][1] -= m[2][1] * d; m[0][2] = -d / p; m[0][3] -= m[2][3] * d;
+    d = m[1][2];
+    m[1][0] -= m[2][0] * d; m[1][1] -= m[2][1] * d; m[1][2] = -d / p; m[1][3] -= m[2][3] * d;
+    d = m[3][2];
+    m[3][0] -= m[2][0] * d; m[3][1] -= m[2][1] * d; m[3][2] = -d / p; m[3][3] -= m[2][3] * d;
+    p = m[3][3];
+    m[3][0] /= p; m[3][1] /= p; m[3][2] /= p;
+    m[3][3] = 1.0f / p;
+    d = m[0][3];
+    m[0][0] -= m[3][0] * d; m[0][1] -= m[3][1] * d; m[0][2] -= m[3][2] * d; m[0][3] = -d / p;
+    d = m[1][3];
+    m[1][0] -= m[3][0] * d; m[1][1] -= m[3][1] * d; m[1][2] -= m[3][2] * d; m[1][3] = -d / p;
+    d = m[2][3];
+    m[2][0] -= m[3][0] * d; m[2][1] -= m[3][1] * d; m[2][2] -= m[3][2] * d; m[2][3] = -d / p;
+}
 
 /* GS sprite packet: GIF tag, PRIM, RGBAQ, two XYZ2 corners (offset 0x700 / 0xe40). */
 extern const unsigned long D_002001B0[2];                     /* GIF tag (still emitted by asm) */
@@ -761,6 +833,7 @@ void func_0011C990(void)
     func_00109130();
 }
 
+__asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_002001B0);
 
 #ifdef NON_MATCHING /* draft */
@@ -771,8 +844,6 @@ typedef struct HHVec8 { float f[4]; } __attribute__((aligned(8))) HHVec8;
 extern unsigned int func_00134040(HHMaterial *mat);            /* material RGBA (alpha in bits 24..31) */
 extern float (*func_00111B38(void *camera))[4];                /* camera world->clip matrix */
 extern float func_00112FF8(void *camera);                      /* camera projection scale */
-extern void func_0012E410(const char *name);                   /* profile begin */
-extern void func_0012E5E0(const char *name);                   /* profile end */
 extern void func_00117E30(void *light, float *dir);            /* directional light: direction */
 extern void func_00118060(void *light, float *dir, HHModel *obj); /* point light: direction to obj */
 extern void func_00117EF8(void *light, float *col, HHModel *obj, float w); /* point light: colour */
