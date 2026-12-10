@@ -713,9 +713,108 @@ void func_0016E090(int win, int face, int open)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016E120);
+typedef struct MsgArg {
+    int win;                        /* +0x00 */
+    char *text;                     /* +0x04 */
+    int speed;                      /* +0x08 */
+    int facewin;                    /* +0x0C */
+    int kao;                        /* +0x10 */
+} MsgArg;
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016E280);
+typedef struct MsgLines {
+    int n;
+    char line[1][0x100];
+} MsgLines;
+
+extern MsgLines D_0031D708;
+extern void func_00161830(int win);
+extern void func_00161928(void);
+extern void func_00161BD0(void);
+extern void func_00161C08(int speed);
+extern void func_00162210(int win, int a, int b, int c, char *s, int speed);
+extern void func_00162528(void (*wait)(int));
+extern void func_00162548(int win, void (*open)(int), void (*close)(int));
+extern int func_0017C548(int type);                             /* option setting */
+extern int func_00142B08(int c);                                /* Shift-JIS lead byte */
+extern void func_0016F318(const char *s, const char *end, char *d, int size);
+MsgLines *func_0016E280(char *s);
+
+/* Message command: print the text a line at a time ("$n" breaks lines). */
+void func_0016E120(MsgArg *m)
+{
+    MsgLines *l;
+    int win;
+    int speed;
+    int fw;
+    int kao;
+    int i;
+
+    win = m->win;
+    speed = m->speed;
+    fw = m->facewin;
+    kao = m->kao;
+    l = func_0016E280(m->text);
+    if (func_0017C548(3) == 1) {
+        speed = 0;
+    }
+    func_00161830(win);
+    func_00162528(func_0016DFA0);
+    if (fw != -1 && speed > 0) {
+        if (func_0016E790(kao & 0xFF)) {
+            func_00162548(fw, func_0016E030, func_0016E048);
+        } else {
+            func_00162548(fw, func_0016E060, func_0016E078);
+        }
+    } else {
+        func_00162548(-1, NULL, NULL);
+    }
+    if (!func_0016DB68()) {
+        func_00161C08(speed);
+    }
+    for (i = 0; i < l->n; i++) {
+        func_00161BD0();
+        func_00162210(win, 0, 0, 0, l->line[i], func_0016DB68() ? 0 : speed);
+        speed += speed > 0;
+    }
+    func_00161928();
+}
+
+MsgLines *func_0016E280(char *s)
+{
+    char *d;
+    char c;
+    char c2;
+    MsgLines *l = &D_0031D708;
+
+    l->n = 0;
+    d = l->line[0];
+    c = *s++;
+    while (c != 0) {
+        if (c == '$') {
+            c2 = *s++;
+            if (c2 == 'n') {
+                *d = 0;
+                l->n++;
+                d = l->line[l->n];
+                if (*s == '\n') {
+                    s++;
+                }
+            } else {
+                *d = c;
+                d++;
+                *d = c2;
+                d++;
+            }
+        } else {
+            *d = c;
+            d++;
+        }
+        c = *s++;
+    }
+    *d = 0;
+    l->n++;
+    return l;
+}
 
 /* Face IDs 0x10000/0x10001 are the player's face (two expressions). */
 int func_0016E330(int id)
@@ -741,7 +840,63 @@ int func_0016E378(int id)
     return id + D_001DE41C->obj->face - 3;
 }
 
+#ifdef NON_MATCHING /* the epilogue restores s0 before s1 */
+/* Expand "$x" codes in a message (a full-width comma pair becomes "$n"). */
+void func_0016E398(unsigned char *s, char *d, int size)
+{
+    unsigned int c;
+    unsigned int c2;
+    char key[3];
+    char buf[0x80];
+    char *p;
+
+    size--;
+    c = *s++;
+    if (c != 0) {
+        do {
+            if (func_00142B08(c)) {
+                c2 = *s++;
+                if (((c << 8) | c2) == 0x81A4) {
+                    *d++ = '$';
+                    *d = 'n';
+                } else {
+                    *d++ = c;
+                    *d = c2;
+                }
+                size -= 2;
+                d++;
+                if (size == 0) {
+                    *d = 0;
+                    return;
+                }
+            } else if (c == '$') {
+                key[0] = c;
+                key[1] = *s++;
+                key[2] = 0;
+                func_0016F318(key, key + 3, buf, 0x80);
+                for (p = buf; *p != 0; ) {
+                    size--;
+                    *d++ = *p++;
+                    if (size == 0) {
+                        goto end;
+                    }
+                }
+            } else {
+                size--;
+                *d++ = c;
+                if (size == 0) {
+                    goto end;
+                }
+            }
+            c = *s++;
+        } while (c != 0);
+    }
+end:
+    *d = 0;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/restore", func_0016E398);
+#endif
 
 /* Show a face: a face plate for characters 0x1F..0x29, else a portrait window. */
 void func_0016E4F8(int cid, int kao, int pos, int x, int y, int fade, int *h)
@@ -942,9 +1097,28 @@ int func_0016EB70(int f)
 }
 
 extern int func_0014B898(int name, int a, int b, int c);
-extern int func_0016ED58(int flags, int id);
-extern int func_0016EC40(int flags, int id);   /* static in the original; still asm */
+extern int func_00163900(void);
+extern void func_0017A9B0(int n);
+extern void func_0017A968(int n);
+extern void func_0017A9F8(int n);
+extern void func_0014B410(int spr);                             /* show */
+extern void func_0014B4A0(int spr, int x);
+extern void func_0014B520(int spr, int y);
+extern int func_0014BA18(int spr);                              /* height */
+extern void func_0014B668(int spr, int prio);
+extern void func_0014B6C8(int spr, int a);                      /* alpha */
+extern void func_0014B738(int spr, int frames);                 /* fade in */
+extern void func_0014B7B8(int spr, int frames);                 /* fade out */
+extern int func_0014FAA0(int from, int to, int t, int n);       /* interpolate */
+extern void func_00170850(void);
+extern void func_00170888(void);
+int func_0016EC40(int flags, int pic);
+int func_0016ED58(int flags, int pic);
+int func_0016EE40(int flags);
+int func_0016F048(int flags);
+void func_0016F2A0(int spr);
 
+/* Picture command: show a picture, replacing or cross-fading the current one. */
 int func_0016EBD0(int flags, int name)
 {
     int id = -1;
@@ -955,16 +1129,234 @@ int func_0016EBD0(int flags, int name)
     return func_0016EC40(flags, id);
 }
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016EC40);
+int func_0016EC40(int flags, int pic)
+{
+    int noeff;
+    int n;
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016ED58);
+    noeff = flags & 2;
+    n = func_0016EB70(flags);
+    if (noeff != 0) {
+        goto clear;
+    }
+    if (func_0016DB08()) {
+        func_0017A9B0(n);
+clear:
+        func_0016E7A0(0);
+    } else {
+        func_0016E7A0(func_00163900());
+    }
+    func_0016E8E0();
+    func_00138838(0x1F);
+    D_001DE41C->pic = pic;
+    if (pic < 0) {
+        return 0;
+    }
+    func_0016F2A0(pic);
+    if (noeff == 0) {
+        func_0017A968(n);
+    }
+    if (!(flags & 4)) {
+        D_001DE41C->pc++;
+        if (!func_0016DC70()) {
+            func_0017A9F8(1);
+        }
+        D_001DE41C->pc--;
+    }
+    return 1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016EE40);
+int func_0016ED58(int flags, int pic)
+{
+    int n;
 
+    n = func_0016EB70(flags);
+    if (D_001DE41C->pic >= 0) {
+        func_0014B668(D_001DE41C->pic, 0x65);
+    }
+    if (pic < 0) {
+        return 0;
+    }
+    func_0016F2A0(pic);
+    if (!(flags & 2)) {
+        func_0014B738(pic, n);
+    }
+    if (D_001DE41C->pic >= 0) {
+        func_0014B988(D_001DE41C->pic);
+    }
+    D_001DE41C->pic = pic;
+    if (!(flags & 4)) {
+        D_001DE41C->pc++;
+        if (!func_0016DC70()) {
+            func_0017A9F8(1);
+        }
+        D_001DE41C->pc--;
+    }
+    return 1;
+}
+
+int func_0016EE40(int flags)
+{
+    if (func_0016DB68()) {
+        return 4;
+    }
+    if (flags & 0x10) {
+        return 0x18;
+    }
+    return (flags & 0x20) ? 0x60 : 0x30;
+}
+
+#ifdef NON_MATCHING /* the flag test before the fade loop is laid out the other way round, with n and noeff in swapped registers */
+/* Background command (a picture behind a fading screen tint). */
+int func_0016EE90(int flags, int name)
+{
+    int pic;
+    int n;
+    int noeff;
+    int i;
+    int k;
+
+    pic = -1;
+    n = func_0016EE40(flags);
+    if (name) {
+        pic = func_0014B898(name, 0, 0, 0x5E);
+    }
+    noeff = flags & 2;
+    if (noeff) {
+        func_0016E7A0(0);
+        func_0016E958();
+    } else {
+        func_0016E7A0(func_00163900());
+        if (D_001DE41C->bg >= 0) {
+            func_0016E958();
+        }
+    }
+    D_001DE41C->bg = pic;
+    if (pic < 0) {
+        return 0;
+    }
+    func_0016F2A0(pic);
+    if (noeff || (flags & 0x40)) {
+        func_00138758(0x5F, 0xA0, 0xFF000000);
+    } else {
+        for (i = 1, k = 0xA0; i <= n; i++, k += 0xA0) {
+            func_00138758(0x5F, k / n, 0xFF000000);
+            func_0014B6C8(D_001DE41C->bg, func_0014FAA0(0, 0x80, i, n));
+            hhTaskTrans();
+        }
+        hhTaskTrans();
+    }
+    if (!(flags & 4)) {
+        D_001DE41C->pc++;
+        if (!func_0016DC70()) {
+            func_0017A9F8(1);
+        }
+        D_001DE41C->pc--;
+    }
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/restore", func_0016EE90);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016F048);
+int func_0016F048(int flags)
+{
+    if (func_0016DB68()) {
+        return 4;
+    }
+    if (flags & 0x10) {
+        return 0x18;
+    }
+    return (flags & 0x20) ? 0x60 : 0x30;
+}
 
+#ifdef NON_MATCHING /* one context reload uses v0 where the original uses v1 */
+/* Cut-in command (0x8000: show for a while and remove). */
+int func_0016F098(int flags, int name)
+{
+    int pic;
+    int n;
+    int once;
+
+    pic = -1;
+    n = func_0016F048(flags);
+    if (name) {
+        pic = func_0014B898(name, 0, 0, 0x5C);
+    }
+    once = flags & 0x8000;
+    if (once) {
+        func_0016E910();
+    } else {
+        if (flags & 2) {
+            if (func_0016DB08()) {
+                func_0017A9B0(n);
+                func_0016E7A0(0);
+            } else {
+                func_0016E7A0(func_00163900());
+            }
+        } else {
+            func_0016E7A0(0);
+        }
+        func_0016E8E0();
+    }
+    func_00138838(0x1F);
+    D_001DE41C->cutin = pic;
+    if (pic < 0) {
+        if (flags & 0x40) {
+            func_00170850();
+        }
+        return 0;
+    }
+    func_0016F2A0(pic);
+    if (once) {
+        if (flags & 0x40) {
+            func_00170888();
+        }
+        if (flags & 2) {
+            func_0014B738(D_001DE41C->cutin, n);
+            func_0017A9F8(0x78);
+            func_0014B7B8(D_001DE41C->cutin, n);
+        } else {
+            func_0017A9F8(0x78);
+        }
+        func_0016E910();
+        if (flags & 0x40) {
+            func_00170850();
+        }
+    } else {
+        if (flags & 0x40) {
+            func_00170888();
+        }
+        if (flags & 2) {
+            func_0017A968(n);
+        }
+        if (!(flags & 4)) {
+            D_001DE41C->pc++;
+            if (!func_0016DC70()) {
+                func_0017A9F8(0x78);
+            }
+            D_001DE41C->pc--;
+        }
+    }
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/restore", func_0016F098);
+#endif
 
-INCLUDE_ASM("asm/nonmatchings/restore", func_0016F2A0);
+/* Centre a picture: x centred, y centred above the message window when it fits. */
+void func_0016F2A0(int spr)
+{
+    int h;
+    int y;
+
+    h = func_0014BA18(spr);
+    if (h < 0x101) {
+        y = (0x1C0 - h) / 2 - 0x18;
+    } else {
+        y = 0x4000;
+    }
+    func_0014B4A0(spr, 0x4000);
+    func_0014B520(spr, y);
+    func_0014B410(spr);
+}
