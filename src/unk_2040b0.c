@@ -110,7 +110,7 @@ extern void func_001093E0(void);
 extern void func_00192CA8(int a);
 /* network library */
 extern int func_001B32F0(int *ctl, int bufsize, int stack, int prio);   /* initialize */
-extern void func_001B33C8(int *ctl);                                    /* terminate */
+extern int func_001B33C8(int *ctl);                                    /* terminate */
 extern int func_001B3448(int *ctl, void *buf);
 extern int func_001B3BC8(int *ctl, void *buf, const char *file, const char *name, int a);
 extern int func_001B3880(int *ctl, void *buf, int *ids, int n, int *a, int b);
@@ -370,7 +370,6 @@ void func_00143138(void)
     }
 }
 
-#ifdef NON_MATCHING /* the log pointer is loaded into v1, not v0 */
 void func_00143188(void)
 {
     func_00143010();
@@ -382,9 +381,6 @@ void func_00143188(void)
         func_0014A530(my.rpcbuf);
     func_001BD148(&my, 0, sizeof(my));
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_2040b0", func_00143188);
-#endif
 
 #ifdef NON_MATCHING /* loop layout: the original advances the pointer in the latch delay slot and tests the size at the top */
 /* Send n bytes to the host. */
@@ -413,19 +409,21 @@ void func_00143210(void *buf, int n)
 INCLUDE_ASM("asm/nonmatchings/unk_2040b0", func_00143210);
 #endif
 
-#ifdef NON_MATCHING /* the size limit and the client address are in s4 and s3, swapped */
+#ifdef NON_MATCHING /* the original copies buf before the second register save (prologue order only) */
 /* Receive n bytes from the host. */
 void func_001432F8(void *buf, int n)
 {
     int flags;
     char *p;
     int ret;
+    int size;
 
     if (my.connected) {
         p = buf;
         while (n > 0) {
             flags = 0;
-            ret = func_001B29D8(my.ctl, my.rpcbuf, my.cid, p, n <= 0x800 ? n : 0x800, &flags, -1);
+            size = n <= 0x800 ? n : 0x800;
+            ret = func_001B29D8(my.ctl, my.rpcbuf, my.cid, p, size, &flags, -1);
             if (ret >= 0) {
                 p += ret;
                 n -= ret;
