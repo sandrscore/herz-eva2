@@ -146,7 +146,6 @@ void func_0017FA00(int id, int per, int kind)
     func_0014A530(order);
 }
 
-#ifdef NON_MATCHING /* the switch tree: the original checks c < 0x11 after the 0x10 case, which this source does not produce */
 /* Counts map id's buildings and the ones standing. */
 void func_0017FC20(int id, int *all, int *live)
 {
@@ -158,7 +157,10 @@ void func_0017FC20(int id, int *all, int *live)
     for (i = 0; i < n; i++) {
         c = map->cell[i];
         switch (c & 0x70) {
+        case 0x00:
         case 0x10:
+        case 0x60:
+        case 0x70:
             break;
         case 0x20:
         case 0x30:
@@ -173,9 +175,6 @@ void func_0017FC20(int id, int *all, int *live)
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/gmbtlmap", func_0017FC20);
-#endif
 
 int *func_0017FD60(void)
 {
