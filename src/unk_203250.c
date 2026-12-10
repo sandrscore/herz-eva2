@@ -66,7 +66,6 @@ void func_0013D850(void)
     } while (0);
 }
 
-#ifdef NON_MATCHING /* scheduling: the show-call argument and the position copy registers differ around the first position set */
 /* The same model playing motion 0x4030. */
 void func_0013D958(void)
 {
@@ -85,13 +84,9 @@ void func_0013D958(void)
     func_0013D798(NULL);
     hhObjectDestroy(camera);
     hhObjectDestroy(model);
-    do {                        /* the original does not tail-call */
-        func_00114F88(arc);
-    } while (0);
+    func_00114F88(arc);
+    { void *no_sibcall_ = &arc; }    /* the original does not tail-call */
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_203250", func_0013D958);
-#endif
 
 
 

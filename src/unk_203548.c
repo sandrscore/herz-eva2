@@ -216,7 +216,6 @@ void func_0013E3A0(void)
 INCLUDE_ASM("asm/nonmatchings/unk_203548", func_0013E3A0);
 #endif
 
-#ifdef NON_MATCHING /* prologue scheduling: the file-name address and the f20 save sit in different slots */
 /* A texture can be released as soon as a sprite holds it. */
 void func_0013E780(void)
 {
@@ -242,13 +241,9 @@ void func_0013E780(void)
     func_001213D8(spr, 1);
     hh_sample_pos_set(spr, 50.0f, 50.0f);
     func_0013D798("開放可能だったりします。");
-    do {                        /* the original does not tail-call */
-        hhObjectDestroy(spr);
-    } while (0);
+    hhObjectDestroy(spr);
+    { void *no_sibcall_ = &tex; }    /* the original does not tail-call */
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_203548", func_0013E780);
-#endif
 
 #ifdef NON_MATCHING /* the scale inline's flag bit: the original sets 0/1 through a bc1f/bc1t pair and stores the flags before masking */
 /* A child sprite follows its parent's moves and scale. */
