@@ -24,8 +24,8 @@ typedef struct HHPrim {             /* 0x34, object work */
     int i04;
     int size;                       /* +0x08 packet words */
     unsigned int *prim;             /* +0x0C packet (the work buffer while open) */
-    int i10, i14;
-    int i18;
+    float x, y;                     /* +0x10 bounding circle centre (object space) */
+    float r;                        /* +0x18 bounding radius; 0: computed on demand */
     int z;                          /* +0x1C */
     int poscount;                   /* +0x20 */
     int colcount;                   /* +0x24 */
@@ -499,7 +499,218 @@ int func_0012A8B0(void)
     return 0;
 }
 
+typedef struct HHPrimTex { void *img; } HHPrimTex;
+typedef struct HHPrimMat {
+    char pad0[0x134];
+    HHPrimTex *tex;                 /* +0x134 */
+    int blend;                      /* +0x138 2, 3: additive passes */
+} HHPrimMat;
+typedef struct HHVec8 { float f[4]; } __attribute__((aligned(8))) HHVec8;
+typedef struct HHRGBA { unsigned char r, g, b, a; } HHRGBA;
+#define HH_ABS(x) ((x) < 0.0f ? -(x) : (x))
+#define HH_MAX(a, b) ((a) < (b) ? (b) : (a))
+#define HHPR_XY(buf, i) ((short *)((buf) + pd->pos[i]))
+
+extern void func_0010A500(void *img);                           /* texture upload */
+extern u_int *func_0010A070(int size);                          /* DMA packet space */
+extern void func_001095A8(u_int *p, int qwc);                   /* DMA kick */
+extern void func_00109130(void);
+extern void func_00109148(void);
+extern void func_0013F9C8(void *gs, int a, int b, int c, int d, int e);
+extern char D_00333870[];
+extern int func_00122AA0(HHObject *self);                       /* flags */
+extern float (*func_00121C00(void *obj))[4];                    /* object world matrix */
+extern HHObject *func_001234C8(HHObject *self);                 /* parent */
+extern void func_001239C0(HHObject *self, sceVu0FMATRIX m);     /* object world matrix (copy) */
+extern float (*func_00111B20(HHObject *camera))[4];             /* camera world-to-screen matrix */
+extern float func_00112FF8(HHObject *camera);                   /* camera projection scale */
+extern HHObject **func_00139138(void);                          /* scene: camera first */
+extern unsigned int func_00134040(void *mat);                   /* material RGBA */
+extern void func_001988C8(float *v0, sceVu0FMATRIX m, float *v1); /* sceVu0ApplyMatrix */
+extern void func_001988F8(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2); /* sceVu0MulMatrix */
+extern void func_00198B18(float *v0, float *v1, float *v2);     /* sceVu0MulVector */
+static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { func_001988C8(v0, m, v1); }
+static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { func_001988F8(m0, m1, m2); }
+static inline void hhVu0MulVector(float *v0, float *v1, float *v2) { func_00198B18(v0, v1, v2); }
+
+#ifdef NON_MATCHING /* registers in the last blend test (mat and blend in one register in the original) */
+/* Draw callback: copy the packet out, move its vertices to the screen (screen-space, 2D or
+ * projected through the camera, with bounding-circle culling), scale the colours by the
+ * material colour, then kick it (with the additive passes). */
+void func_0012A8B8(HHObject *self, HHPrim *pd)
+{
+    sceVu0FMATRIX m;
+    sceVu0FVECTOR out;
+    sceVu0FVECTOR in;
+    HHVec8 sv;
+    HHRGBA col;
+    u_int *buf;
+    int size;
+    int i;
+    float w, r;
+
+    if (pd->prim == NULL)
+        return;
+    if (((HHPrimMat *)pd->mat)->tex != NULL)
+        func_0010A500(((HHPrimMat *)pd->mat)->tex->img);
+    size = (pd->size * 4 + 15) & ~15;
+    buf = func_0010A070(size);
+    if (pd->prio != self->drawprio) {
+        func_0012A5C8(self);
+        pd->prio = self->drawprio;
+        for (i = 0; i < pd->poscount; i++)
+            pd->prim[pd->pos[i] + 1] = pd->z;
+    }
+    func_001BCF94(buf, pd->prim, size);
+    if ((func_00122AA0(self) & 0x140) == 0x140) {
+        hhVu0MulMatrix(m, func_00111B20(*func_00139138()), self->world);
+        if (*func_00139138() != NULL) {
+            u_int off;
+
+            w = 1.0f / m[3][3];
+            off = ((u_int)(m[3][0] * w * 16.0f) & 0xFFFF) | ((u_int)(m[3][1] * w * 16.0f) << 16);
+
+            for (i = 0; i < pd->poscount; i++)
+                buf[pd->pos[i]] += off;
+        }
+    } else if (func_00122AA0(self) & 0x100) {
+        float (*wm)[4] = func_00121C00(self);
+
+        out[0] = wm[3][0];
+        out[1] = wm[3][1];
+        if (wm[0][0] == 1.0f && wm[1][1] == 1.0f && wm[1][0] == 0.0f && wm[0][1] == 0.0f) {
+            u_int off;
+
+            if ((self->flags >> 1) & 1) {
+                float rr = pd->r;
+
+                if (out[0] < -rr || rr + 512.0f < out[0] || out[1] < -rr * 512.0f / 448.0f ||
+                    rr * 512.0f / 448.0f + 448.0f < out[1])
+                    return;
+            }
+            off = ((u_int)(out[0] * 16.0f + 28672.0f) & 0xFFFF) | ((u_int)(out[1] * 16.0f + 29184.0f) << 16);
+            for (i = 0; i < pd->poscount; i++)
+                buf[pd->pos[i]] += off;
+        } else {
+            unsigned short ox = (int)(out[0] * 16.0f) + 0x7000;
+            unsigned short oy = (int)(out[1] * 16.0f) + 0x7200;
+
+            for (i = 0; i < pd->poscount; i++) {
+                float x = HHPR_XY(buf, i)[0];
+                float y = HHPR_XY(buf, i)[1];
+
+                HHPR_XY(buf, i)[0] = ox + x * wm[0][0] + y * wm[1][0];
+                HHPR_XY(buf, i)[1] = oy + (y * wm[1][1] + x * wm[0][1]);
+            }
+        }
+    } else {
+        float (*ws)[4] = func_00111B20(*func_00139138());
+
+        func_001239C0(self, m);
+        hhVu0MulMatrix(m, ws, m);
+        if ((self->flags >> 1) & 1) {
+            float rad;
+
+            if (pd->r == 0.0f)
+                func_0012A5F0(self);
+            in[0] = pd->x;
+            in[1] = pd->y;
+            in[3] = 1.0f;
+            in[2] = 0.0f;
+            hhVu0ApplyMatrix(out, m, in);
+            w = 1.0f / out[3];
+            out[0] = out[0] * w - 2048.0f + 256.0f;
+            out[1] = out[1] * w - 2048.0f + 224.0f;
+            if (self->parent != NULL && self->parent->objtype == 0x5053)
+                sv = *(HHVec8 *)self->parent->scale;
+            else {
+                sv = *(HHVec8 *)self->scale;
+                if (func_001234C8(self) != NULL)
+                    hhVu0MulVector(sv.f, sv.f, func_001234C8(self)->scale);
+            }
+            if (sv.f[0] < 0.0f)
+                r = -sv.f[0];
+            else
+                r = sv.f[0];
+            if (sv.f[1] < 0.0f) {
+                if (r < -sv.f[1])
+                    r = -sv.f[1];
+            } else if (r < sv.f[1])
+                r = sv.f[1];
+            if (w < 0.0f)
+                w = -w;
+            rad = pd->r * r * w * func_00112FF8(*func_00139138());
+            if (out[0] < -rad || rad + 512.0f < out[0] || out[1] < -rad * 448.0f * (1.0f / 512.0f) ||
+                rad * 448.0f * (1.0f / 512.0f) + 448.0f < out[1] || out[3] < -pd->r * r)
+                return;
+        }
+        if (*func_00139138() != NULL) {
+            in[2] = 0.0f;
+            in[3] = 1.0f;
+            if (self->drawprio == 0x80) {
+                for (i = 0; i < pd->poscount; i++) {
+                    short *s = HHPR_XY(buf, i);
+
+                    in[0] = (short)((unsigned short *)s)[0] >> 4;
+                    in[1] = (short)((unsigned short *)s)[1] >> 4;
+                    hhVu0ApplyMatrix(out, m, in);
+                    w = 1.0f / out[3];
+                    s[0] = out[0] * w * 16.0f;
+                    s[1] = out[1] * w * 16.0f;
+                    ((u_int *)s)[1] = out[2] * w;
+                }
+            } else {
+                for (i = 0; i < pd->poscount; i++) {
+                    short *s = HHPR_XY(buf, i);
+
+                    in[0] = (short)((unsigned short *)s)[0] >> 4;
+                    in[1] = (short)((unsigned short *)s)[1] >> 4;
+                    hhVu0ApplyMatrix(out, m, in);
+                    w = 1.0f / out[3];
+                    s[0] = out[0] * w * 16.0f;
+                    s[1] = out[1] * w * 16.0f;
+                }
+            }
+        }
+    }
+    if (func_00134040(pd->mat) != 0x80808080) {
+        *(u_int *)&col = func_00134040(pd->mat);
+        for (i = 0; i < pd->colcount; i++) {
+            HHRGBA *c = (HHRGBA *)(buf + pd->col[i]);
+            int k;
+
+            k = c->r * col.r >> 7;
+            c->r = k < 256 ? k : 255;
+            k = c->g * col.g >> 7;
+            c->g = k < 256 ? k : 255;
+            k = c->b * col.b >> 7;
+            c->b = k < 256 ? k : 255;
+            k = c->a * col.a >> 7;
+            c->a = k < 256 ? k : 255;
+        }
+    }
+    if (((HHPrimMat *)pd->mat)->blend == 2) {
+        func_0013F9C8(D_00333870, 0, 2, 0, 1, 0);
+        func_00109130();
+    } else if (((HHPrimMat *)pd->mat)->blend == 3) {
+        func_0013F9C8(D_00333870, 2, 0, 0, 1, 0);
+        func_00109130();
+    }
+    func_001095A8(buf, size >> 4);
+    if (((HHPrimMat *)pd->mat)->blend == 2)
+        goto add;
+    if (((HHPrimMat *)pd->mat)->blend == 3) {
+    add:
+        if (self->drawprio == 0x80) {
+            func_0013F9C8(D_00333870, 0, 1, 0, 1, 0);
+            func_00109130();
+        } else
+            func_00109148();
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", func_0012A8B8);
+#endif
 
 void func_0012B410(HHObject *self, HHPrim *pd)
 {
@@ -617,7 +828,7 @@ HHObject *hhPrimCreate(int prio)
     pd->pos = NULL;
     pd->col = NULL;
     pd->mat = func_00133C10();
-    pd->i18 = 0;
+    pd->r = 0;
     pd->prio = -1;
     func_00122A40(self, 0x700);
     func_001236D8(self, "Primitive");
