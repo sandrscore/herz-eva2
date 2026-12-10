@@ -355,7 +355,7 @@ int func_0016DAD0(void)
     return r;
 }
 
-int func_0016DB08()                     /* evseq passes four arguments it ignores */
+int func_0016DB08()                     /* takes no arguments: a2 = 1 and a3 = 4 at its evseq calls are the switch constants */
 {
     EvCtx *c = D_001DE41C;
 
@@ -2006,7 +2006,6 @@ void func_00170E98(int slot, int n)
     func_0016D9D8();
 }
 
-#ifdef NON_MATCHING /* with the switch the arguments are set before the type tests; the original does not reload a3 = 4 for func_0016DB08 */
 /* Shows a face and fades it in; returns its slot. */
 int func_00170F30(int chara, int expr, int x, int y, int type, int n)
 {
@@ -2021,7 +2020,7 @@ int func_00170F30(int chara, int expr, int x, int y, int type, int n)
             func_00170C88(slot, n);
             break;
         default:
-            if (func_0016DB08(slot, n, 1, 4))
+            if (func_0016DB08())
                 func_00170C88(slot, n);
             else
                 func_00170DF8(slot, n);
@@ -2032,11 +2031,7 @@ int func_00170F30(int chara, int expr, int x, int y, int type, int n)
     }
     return slot;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/evseq", func_00170F30);
-#endif
 
-#ifdef NON_MATCHING /* as func_00170F30 (switch form); scheduling around the func_0016DB08 call still differs */
 /* Fades face slot out and closes it. */
 void func_00171020(int slot, int n)
 {
@@ -2049,7 +2044,7 @@ void func_00171020(int slot, int n)
             func_00170D48(slot, n);
             break;
         default:
-            if (func_0016DB08(slot, n, 1, 4))
+            if (func_0016DB08())
                 func_00170D48(slot, n);
             else
                 func_00170E98(slot, n);
@@ -2060,9 +2055,6 @@ void func_00171020(int slot, int n)
         hhTaskSleep(2);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/evseq", func_00171020);
-#endif
 
 /* Cross-fades face slot to chara/expr; returns the new slot. */
 int func_001710F0(int slot, int chara, int expr, int x, int y, int type, int n)
