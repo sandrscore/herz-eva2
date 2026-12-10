@@ -1328,3 +1328,11 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   stored back from it (hhfade `func_00137DB8`); a computed temporary assigned inside the
   `if` condition (`(pad = width - len) > 0`, unk_2063f0 `func_001503D0`); an inline that
   takes `&global` directly instead of a local pointer to it (gsprim `func_0013EF70`).
+- **Constants gcc does not fold (`long` locals):** CSE does not fold the truncation of a
+  `long` local, so `long zero = 0; ... if (r > (int)zero)` keeps the zero in a saved register
+  as cpget `func_00156560` does (a permuter find). The same trick in the key seek
+  (`long one = 1; p = q - (int)one;`) produces the original's `addiu t2,zero,6` / `subu` back
+  step with the 6-byte stride in a register (hhtask `func_001356C8`), and storing `w->id` after
+  the loop from a local lets loop.c hoist the frame like the original. The `-1` the original
+  copies into a register inside the back loop is still unexplained (loop.c moves the local's
+  invariant set out of the loop).
