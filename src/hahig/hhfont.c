@@ -763,7 +763,84 @@ void func_001173B8(HHObject *self, int type, HHColKey **keyp)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001173B8);
 #endif
 
+#ifdef NON_MATCHING /* key seek: seek-back branch prediction and register copies differ, as in hhobject */
+typedef union HHKeyCursor { short *s; void *v; } HHKeyCursor;
+
+static inline short *hh_font_motion_seek_fwd(HHKeyCursor *cursor, short *key, int f,
+                                             HHMotionClip *clip, int stride)
+{
+    short *k;
+    int next;
+
+    do {
+        next = key[stride * 2];
+        k = key;
+        key = k + stride;
+        cursor->s = key;
+    } while (f >= next && next != clip->end);
+    return key;
+}
+
+/* hhobject's key seek (hh_object_motion_seek). */
+static inline short *hh_font_motion_seek(HHMotionData *motion, short **cur, int stride)
+{
+    HHKeyCursor *cursor = (HHKeyCursor *)cur;
+    short *key = cursor->s;
+    int frame = motion->frame.part.whole;
+    int next, f;
+
+    if (frame < key[0]) {
+        short *p;
+        short *k = key;
+
+        do {
+            p = k - stride;
+            k = p;
+        } while (frame < p[0]);
+        key = p;
+        cursor->s = key;
+    }
+    next = key[stride];
+    f = ((short *)&motion->frame)[1];
+    if (f >= next) {
+        HHMotionClip *clip = motion->clip;
+        if (next != clip->end)
+            key = hh_font_motion_seek_fwd(cursor, key, f, clip, stride);
+    }
+    return key;
+}
+
+/* Track 0x48: light colour, four unaligned floats per key, interpolated. */
+void func_001174D0(HHObject *self, int type, void *keyp)
+{
+    short **cursor = keyp;
+    HHMotionData *m = self->motion;
+    short *key = hh_font_motion_seek(m, cursor, 9);
+    float col[4];
+    float a0, b0, a1, b1, a2, b2, a3, b3;
+    float t;
+
+    if (key[0] == key[9])
+        t = key[0];
+    else
+        t = (m->frame.fixed * (1.0f / 65536.0f) - key[0]) / (key[9] - key[0]);
+    __builtin_memcpy(&a0, (char *)key + 2, 4);
+    __builtin_memcpy(&b0, (char *)*cursor + 0x14, 4);
+    col[0] = t * (b0 - a0) + a0;
+    __builtin_memcpy(&a1, (char *)*cursor + 6, 4);
+    __builtin_memcpy(&b1, (char *)*cursor + 0x18, 4);
+    col[1] = t * (b1 - a1) + a1;
+    __builtin_memcpy(&a2, (char *)*cursor + 10, 4);
+    __builtin_memcpy(&b2, (char *)*cursor + 0x1C, 4);
+    col[2] = t * (b2 - a2) + a2;
+    __builtin_memcpy(&a3, (char *)*cursor + 14, 4);
+    __builtin_memcpy(&b3, (char *)*cursor + 0x20, 4);
+    col[3] = t * (b3 - a3) + a3;
+    hhLightColorSet(self, col);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001174D0);
+#endif
 
 typedef struct HHVec4P {
     float v[4];
