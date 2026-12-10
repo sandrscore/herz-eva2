@@ -485,7 +485,52 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", func_0012C528);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", func_0012C7E8);
 
+extern void func_001051D0(const char *file, int line, const char *expr);  /* assert failure */
+extern const u_long D_00201890[2];                              /* hlglines.h GIF tag: GS PRIM */
+extern const u_long D_002018A0[2];                              /* hlglines.h GIF tag: vertices (NLOOP set) */
+extern const char D_002018B0[];                                 /* "../hahig/ps2/hlglines.h" */
+extern const char D_00201790[];                                 /* "hhPrimAddFTrifan" (copied code) */
+extern const char D_002018C8[];                                 /* "n>=2 && \"頂点数が足りない\"" */
+
+#ifdef NON_MATCHING /* registers as in hhPrimAddGTrifan: the vertex loop uses a copy of p, and the assert stores are scheduled around the call */
+/* Gouraud line strip of n vertices (the hlglines.h inline; its tags and strings stay asm
+ * rodata). */
+void func_0012C9F8(HHObject *self, short *pts, int *col, int n)
+{
+    HHPrim *pd;
+    u_long *p;
+    int i;
+
+    if (!(n >= 2))
+        func_001051D0(D_002018B0, 58, D_002018C8);
+    pd = self->work;
+    if (!(((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR)) {
+        D_00215848 = "((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR";
+        D_00215844 = D_00201790;
+        D_0021583C = D_002018B0;
+        D_00215840 = 62;
+        func_00134B58("Beginを実行せずにプリミティブ追加を行いました。");
+    }
+    p = (u_long *)(pd->prim + pd->size);
+    pd->size += 12;
+    p[0] = D_00201890[0];
+    p[1] = D_00201890[1];
+    p[4] = (D_002018A0[0] & ~0x7FFFUL) | (n & 0x7FFF);
+    p[5] = D_002018A0[1];
+    for (i = 0; i < n; i++) {
+        p[6] = (u_int)*col++;
+        pd->col[pd->colcount++] = pd->size;
+        pd->size += 2;
+        p[7] = (u_int)((((unsigned short)pts[0] << 4) & 0xFFFF) | (((unsigned short)pts[1] << 20) & 0xFFFF0000)) | ((u_long)(u_int)pd->z << 32);
+        pd->pos[pd->poscount++] = pd->size;
+        pd->size += 2;
+        pts += 2;
+        p += 2;
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", func_0012C9F8);
+#endif
 
 /* Gradient line. */
 void func_0012CBF0(HHObject *self, short x0, short y0, short x1, short y1, int c0, int c1)
@@ -577,7 +622,6 @@ void func_0012DCC0(HHObject *self)
     pd->size += func_0013F7E8(pd->prim + pd->size) * 4;
 }
 
-extern void func_001051D0(const char *file, int line, const char *expr);  /* assert failure */
 extern const u_long D_002019D0[2];                              /* hlgtrif.h GIF tag: GS PRIM */
 extern const u_long D_002019E0[2];                              /* hlgtrif.h GIF tag: vertices (NLOOP set) */
 extern const char D_002019F0[];                                 /* "../hahig/ps2/hlgtrif.h" */
