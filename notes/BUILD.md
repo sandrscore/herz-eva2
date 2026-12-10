@@ -1390,3 +1390,8 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   lone beq/beql or delay-slot difference sits right before a call, test a stub definition of
   the callee earlier in the file; if it fixes the caller, look for a TU boundary that is in
   the wrong place.
+- **No tail call without loop notes:** `do { f(); } while (0)` stops a sibling call but also
+  changes scheduling around it (loop notes). Taking an address instead
+  (`{ void *no_sibcall_ = &local; }`, GM_NO_SIBCALL) stops the sibling call and leaves the
+  rest alone: hhprofil `func_0012E208` and hhobject `func_00121888` matched that way. Try it
+  wherever a guard says "not a tail call".

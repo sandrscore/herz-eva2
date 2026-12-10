@@ -145,7 +145,6 @@ static inline void hhProfilPosSet(HHObject *o, float x, float y)
     o->flags |= 0x440000;
 }
 
-#ifdef NON_MATCHING /* non-tail final call: the 1 argument is scheduled before the 30.0f load in the original (3 instructions) */
 /* Create the on-screen meter: a frame, four pairs of bars and a text line. */
 void func_0012E208(void)
 {
@@ -169,14 +168,10 @@ void func_0012E208(void)
     func_001214E0(D_002C0278, D_002C024C);
     hhProfilPosSet(D_002C0278, 0.0f, 12.0f);
     hhObjectGroupMasterSet(D_002C0278, D_002C024C);
-    do {
-        hhProfilPosSet(D_002C024C, 30.0f, 20.0f);
-        func_001213D8(D_002C024C, 1);   /* not a tail call in the original */
-    } while (0);
+    hhProfilPosSet(D_002C024C, 30.0f, 20.0f);
+    func_001213D8(D_002C024C, 1);
+    { void *no_sibcall_ = &i; }     /* not a tail call in the original */
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhprofil", func_0012E208);
-#endif
 
 void func_0012E3C0(void)
 {
