@@ -1602,43 +1602,50 @@ void hhModelAlphaSet(HHModel *self, int i, int alpha)
         hhObjectDrawPrioSet(self, 0x80);
 }
 
-#ifdef NON_MATCHING /* equivalent; register choice and store order differ in the slot write */
+#ifdef NON_MATCHING /* only the last store: the original leaves the return's delay slot empty */
 void func_0011E710(HHModel *self, int i, void *light, int x)
 {
     HHModel *o;
+    HHModelWork *w;
 
     if (HHMO_GROUPED(self)) {
         o = self;
         do {
             if (o->objtype == HHMO_OBJTYPE) {
-                o->work->light[i] = light ? light : D_002A92C4;
-                o->work->lightx[i] = x;
+                w = o->work;
+                w->light[i] = light ? light : D_002A92C4;
+                w->lightx[i] = x;
             }
             o = o->next;
         } while (o != self);
     } else if (self->objtype == HHMO_OBJTYPE) {
-        self->work->light[i] = light ? light : D_002A92C4;
-        self->work->lightx[i] = x;
+        w = self->work;
+        w->light[i] = light ? light : D_002A92C4;
+        w->lightx[i] = x;
     }
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011E710);
 #endif
 
-#ifdef NON_MATCHING /* equivalent; register choice and store order differ in the slot write */
+#ifdef NON_MATCHING /* only the last store: the original leaves the return's delay slot empty (also in the full build) */
 void func_0011E7C0(HHModel *self, int i, float wgt)
 {
     HHModel *o;
+    HHModelWork *w;
 
     if (HHMO_GROUPED(self)) {
         o = self;
         do {
-            if (o->objtype == HHMO_OBJTYPE)
-                o->work->lightw[i] = wgt;
+            if (o->objtype == HHMO_OBJTYPE) {
+                w = o->work;
+                w->lightw[i] = wgt;
+            }
             o = o->next;
         } while (o != self);
     } else if (self->objtype == HHMO_OBJTYPE) {
-        self->work->lightw[i] = wgt;
+        w = self->work;
+        w->lightw[i] = wgt;
     }
 }
 #else
