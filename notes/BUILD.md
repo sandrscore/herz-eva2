@@ -1400,7 +1400,13 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
 - **Unused callee results:** soundstr `func_00111488` matched once the host file read
   `func_00147058` was declared `void` there: an `int` result kept v0 live across the next
   load and moved it to v1. Worth a try where one register in a function's middle differs
-  just after a call whose result is ignored.
+  just after a call whose result is ignored. The reverse also happens: hig `func_00108E58`
+  (func_00191D20), unk_142090 `func_001426F8` (func_00190950) and unk_20e0a0
+  `func_001764D0` (memset, `void *` as everywhere else) matched once a callee declared
+  `void` returned `int`. A `void` callee frees v0, which changes register choice and even
+  the order of argument setup (the stack argument). Flipping each callee's declared return
+  type one at a time over all guards found these; prefer the type the callee really has
+  (the SDK's, or what other files declare).
 - **Indexed pointers in counting loops:** evseq `func_0016F780` copied its `dst` argument
   into a saved register only after the `n > 0` test. That is loop strength reduction giving
   `&dst[i]` a preheader copy: write `for (i = 0; i < n; i++) ... dst[i]` rather than
