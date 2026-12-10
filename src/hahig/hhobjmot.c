@@ -428,11 +428,12 @@ int func_00127308(HHObject *self)
 
 int func_00128458(HHObject *self);
 
-#ifdef NON_MATCHING /* same logic; the original fills each clamp store with a branch-likely (beql/bgezl) where this emits bne plus nop */
+#ifdef NON_MATCHING /* matches in match.py, but taking &motion makes gcc split D_002C0230's address in func_0012A508 later in the default build */
 /* Set the motion frame (16.16): wrap when looping, clamp otherwise; also for the group. */
 void func_00127320(HHObject *self, int frame)
 {
     HHObject *o;
+    HHMotionData **mp;
     HHMotionData *motion;
 
     if (self->motion != 0) {
@@ -464,8 +465,10 @@ void func_00127320(HHObject *self, int frame)
                     motion->frame.part.whole = motion->clip->end;
             } else {
                 motion = o->motion;
-                if (motion->frame.fixed >= motion->clip->end << 16)
-                    motion->frame.part.whole = motion->clip->end;
+                if (motion->frame.fixed >= motion->clip->end << 16) {
+                    mp = &motion;   /* (permuter) the store through &motion fixes the beql fill */
+                    (*mp)->frame.part.whole = motion->clip->end;
+                }
                 if (motion->frame.fixed < 0)
                     motion->frame.part.whole = 0;
             }
