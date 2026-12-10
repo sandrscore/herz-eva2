@@ -1348,3 +1348,11 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   first (so `w->id` must be found first), yet when `w->id = -1` comes first in the body the
   `-1` copy leaves the loop; the original also keeps `p`/`q` as two registers and loads the
   cursor before `m`.
+- **Unfolded field address (`sym+16` in a register):** when the original adds the scaled
+  index to `&table[0].field` held in a register instead of folding the field offset into the
+  load, read the field through its neighbour: `(&fonts.slot[i].cw)[1]` for `ch` (text
+  `func_00147A20`, `func_00147B78`; the accessor `func_001479F8` returns `&slot.cw` as a size
+  pair). `(&fonts.slot[0].ch)[i * 6]` also matches but is less plausible.
+- **Once-only loop around final stores:** `int z = 0; do { r->w = w; r->h = h; } while (z);`
+  (a permuter find) keeps the stores after `ra`'s restore (text `func_00147E38`); a literal
+  `while (0)` is folded too early.
