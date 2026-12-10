@@ -33,7 +33,8 @@ typedef struct EvObj {
     int who1;                       /* +0x24 */
     int who0;                       /* +0x28 */
     int face;                       /* +0x2C */
-    char pad30[0x18];
+    int f30;                        /* +0x30 */
+    char pad34[0x14];
     int (*test)(int who);           /* +0x48 */
     void (*f4C)(int a);             /* +0x4C */
     int a50;                        /* +0x50 */
@@ -86,6 +87,8 @@ typedef struct EvCtx {
     int f5C;                        /* +0x5C */
     int nowait;                     /* +0x60 */
     unsigned char debug;            /* +0x64 */
+    unsigned char f65;
+    unsigned char f66;              /* +0x66 */
 } EvCtx;
 
 extern EvCtx *D_001DE41C;           /* the running script */
