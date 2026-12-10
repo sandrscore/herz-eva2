@@ -604,7 +604,6 @@ end:
 
 void func_00170318(int flags, unsigned char x);
 
-#ifdef NON_MATCHING /* one beq comes out as beql (file-order evidence: func_001708D0 known earlier?) */
 int func_00170288(Event *ev, void *a, void *b, int flags, unsigned char x)
 {
     int r;
@@ -613,16 +612,12 @@ int func_00170288(Event *ev, void *a, void *b, int flags, unsigned char x)
         *ev->cb = func_0016E120;
     ev->run = 1;
     func_00170318(flags, x);
-    if (func_00170390(ev, a, b)) {
-        r = func_001708D0();
-        func_00170680();
-        return r == 0;
-    }
-    return 1;
+    if (!func_00170390(ev, a, b))
+        return 1;
+    r = func_001708D0();
+    func_00170680();
+    return r == 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/evseq", func_00170288);
-#endif
 
 void func_00170318(int flags, unsigned char x)
 {
