@@ -1138,3 +1138,40 @@ Progress: 2927/3773 game functions in C (77.58%), 362140/556196 bytes (65.11%).
   FTri, the strips and fans, lines, TRect, GTRect, DivTRect twice, GTrifan) and 12D878.
 - **Permuter result adopted:** soundstr `func_001110D0` (the pitch store moved after the
   volume stores; marked in the source).
+
+## Sound effects, options and the event helpers (2026-12-09, session 14)
+
+soundse (26 of 26), option (17 of 18) and restore (73 of 76) are C. The only all-assembly game
+unit left is unk_20e0a0 (344 functions, 0x1713D8..0x178478): the event-script command
+handlers built on restore's helpers (`D_001DE41C` is the script context, `EvCtx` in
+src/restore.c).
+
+- **Padding in rodata:** an `__asm__(".section .rodata\n.align 4")` raises the alignment of
+  the unit's whole .rodata section, so the linker moves the unit. Pad with `.space N` instead.
+  Wrap such statements in `# EVA2-ASM-BEGIN` / `# EVA2-ASM-END` markers: fix_sections.py takes
+  an unmarked `.section` for gcc's own and puts the following functions in .rodata (soundse).
+- **Guarded owner of the file name:** option's constructor stays assembly and owns
+  "option.c"; keep `INCLUDE_RODATA(D_0020FC28)` with its INCLUDE_ASM and let the later asserts
+  pass the symbol in the default build (`OPT_ASSERT`, as faceplt's `FP_ASSERT`).
+- **Old-as lui/lw bug** again in option `func_0017C438` (an indirect call through a table):
+  `.align 3` before the function.
+- **Loops written upward:** restore's repair loops matched only as `for (i = 0; i < 5; i++)`;
+  gcc reverses them into a down-counting pointer loop itself, and a source that already counts
+  down gets other registers. A print loop over a global table matched only with the indexed
+  form (the pointer form let CSE share the table address between two loops).
+- **Shared tails:** a decision tree whose leaves all end in the same two stores
+  (`func_0016DDA8`) matched with `*x = v; *y = 0; return;` written out in every leaf.
+- **`A || B` layouts:** when the original runs the shared block first and the other branch at
+  the end, `if (!a) goto shared; if (b) { f(); shared: g(); } else { h(); }` reproduced it
+  (`func_0016EC40`); `if (a && b) { ... } else { ... }` put a -1 fallback at the end
+  (`func_0016E120`).
+- **Arguments passed through:** a wrapper that never sets $a0 before a call forwards its own
+  arguments; the registers it picks for locals ($a2, $a3) show how many (`func_0016DEB0` takes
+  two, `func_0016DF30` three).
+- **Register choice from a missing local:** restore `func_0016ED58` matched once the cached
+  `c = D_001DE41C` was dropped (the original reloads the global after each call); E280
+  matched with a `MsgLines *l = &D_0031D708` local (the line address is computed from it).
+- **Guarded:** option `func_0017B4C8` (two header stores), restore `func_0016EE90` (flag test
+  layout before the fade loop), `func_0016F098` (one reload register), `func_0016E398`
+  (epilogue order).
+- No permuter results adopted.
