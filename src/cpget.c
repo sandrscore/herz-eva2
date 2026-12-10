@@ -1322,7 +1322,6 @@ int func_001564B8(int cid, int v)
     return v;
 }
 
-#ifdef NON_MATCHING /* the original keeps the constant 0 of the r > 0 test in s5 */
 int func_00156560(int cid, int v)
 {
     int id[20];
@@ -1330,6 +1329,7 @@ int func_00156560(int cid, int v)
     int i;
     int r;
     int x;
+    long zero = 0;              /* (permuter) a long zero is hoisted into s5, as in the original */
 
     n = func_00159560(func_00159538(cid), id);
     r = 0;
@@ -1338,7 +1338,7 @@ int func_00156560(int cid, int v)
             func_00152C08(cid, id[i]);
             func_00152C40(cid, id[i]);
             r = func_00152C78(cid, id[i]);
-            if (r > 0)
+            if (r > (int)zero)
                 r = 0;
         }
     }
@@ -1360,9 +1360,6 @@ int func_00156560(int cid, int v)
     }
     return v;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00156560);
-#endif
 
 int func_001566D8(int cid, int v)
 {
@@ -2188,6 +2185,7 @@ int func_001586B0(int cid)
     return D_001DBC88[cid].b3;
 }
 
+__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
 int func_001586C8(int cid)
 {
     return D_001DBC88[cid].xC;
