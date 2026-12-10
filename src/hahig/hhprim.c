@@ -146,14 +146,37 @@ static inline void hlPrimAddGRect(HHPrim *pd, short *r, int *col)
 #line 450
     HL_ASSERT(pd->colcount < MAXPOSCOUNT, ("座標バッファの空きが無くなりました。"));
 }
-#line 200 "hhprim.c"
 
-__asm__(".section .rodata\n\t.align 4\n\t.previous");
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002016F0);
+#line 470 "../hahig/ps2/hlprim.h"
+/* Flat rectangle: a sprite. */
+static inline void hlPrimAddFRect(HHPrim *pd, short *r, unsigned int col)
+{
+    static const u_long giftag[2] __attribute__((aligned(16))) = {
+        0x4400000000008001, 0x0000000000005510
+    };
+    u_long *p;
+    u_long z;
 
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201700);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201710);
+#line 489
+    HL_ASSERT_FN(((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR, "hhPrimAddFRect", ("Beginを実行せずにプリミティブ追加を行いました。"));
+    p = (u_long *)(pd->prim + pd->size);
+    z = (u_long)(u_int)pd->z << 32;
+    p[0] = giftag[0];
+    p[1] = giftag[1];
+    p[2] = 0x46;
+    p[3] = col;
+    p[4] = HL_XY((unsigned short)r[0], (unsigned short)r[1]) | z;
+    p[5] = HL_XY((unsigned short)r[2], (unsigned short)r[3]) | z;
+    pd->pos[pd->poscount++] = pd->size + 8;
+    pd->pos[pd->poscount++] = pd->size + 10;
+    pd->col[pd->colcount++] = pd->size + 6;
+    pd->size += 12;
+#line 521
+    HL_ASSERT(pd->size*sizeof( uint32 ) < MAXPRIMBUF, ("プリミティブバッファの空きが無くなりました。"));
+#line 523
+    HL_ASSERT(pd->colcount < MAXPOSCOUNT, ("座標バッファの空きが無くなりました。"));
+}
+#line 207 "hhprim.c"
 
 __asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201720);
@@ -475,7 +498,14 @@ void hhPrimAddGRect(HHObject *self, short *rect, int *col)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddGRect);
 #endif
 
+#ifdef NON_MATCHING /* as hhPrimAddGRect: packet stores and registers scheduled differently */
+void hhPrimAddFRect(HHObject *self, short *rect, unsigned int col)
+{
+    hlPrimAddFRect(self->work, rect, col);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddFRect);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddFTri);
 
