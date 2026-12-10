@@ -1041,7 +1041,6 @@ void hhTaskKill(HHTask *t)
     HH_ASSERTMSG_STMT(0, (""));
 }
 
-#ifdef NON_MATCHING /* same loop; the original swaps the free-list value and task pointer registers (v0/a0) */
 void func_001375A0(void)
 {
     HHTask *t;
@@ -1051,14 +1050,12 @@ void func_001375A0(void)
     tasknow = NULL;
     D_002C5DD4 = 0;
     D_002C5DD0 = NULL;
-    for (t = D_002C3060, i = 0; i < HHTASK_NUM; i++, t++) {
+    for (i = 0; i < HHTASK_NUM; i++) {
+        t = &D_002C3060[i];
         t->next = D_002C5DD0;
         D_002C5DD0 = t;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_001375A0);
-#endif
 
 int func_00137600(HHTask *t)
 {
