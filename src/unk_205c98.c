@@ -172,24 +172,25 @@ void func_0014C2F0(int win, int x, int y)
     }
 }
 
-#ifdef NON_MATCHING /* registers: the original keeps w and h in a1/a2 instead of copying them to a3/v1 */
 /* Resize the frame; 0x8000 keeps a size. */
 void func_0014C408(int win, int w, int h)
 {
+    EzWin *p;
+
     if (win != -1) {
         if (w == 0x8000)
             w = my.slot[win]->rect.w;
         if (h == 0x8000)
             h = my.slot[win]->rect.h;
-        my.slot[win]->rect.w = w;
-        my.slot[win]->rect.h = h;
-        func_00150E90(my.slot[win]->frame, w, h);
+        do {                    /* (permuter) the slot pointer loaded after the tests */
+            p = my.slot[win];
+        } while (0);
+        p->rect.w = w;
+        p->rect.h = h;
+        func_00150E90(p->frame, w, h);
         func_00150CB0(my.slot[win]->frame);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_205c98", func_0014C408);
-#endif
 
 int func_0014C4A8(int x, int y, int cols, int rows, int flags, int color)
 {
@@ -238,6 +239,7 @@ void func_0014C670(int win, const char *s)
         func_0014D1F8(my.slot[win]->text, s);
 }
 
+__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
 void func_0014C6B0(int win, const char *fmt, ...)
 {
     hh_va_list ap;
@@ -304,6 +306,7 @@ void func_0014C990(int win, int v)
         my.slot[win]->user = v;
 }
 
+__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
 void func_0014C9B8(int win, WinRect *r)
 {
     if (win != -1)
