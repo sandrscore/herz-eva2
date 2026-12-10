@@ -1249,3 +1249,15 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   (stores an uninitialized pointer), text `func_00147E38` (64-bit locals change the frame).
 - **Permuter lanes:** `tools/permlanes.sh LIST SECONDS` runs the permuter over a list of guarded
   functions in turn (run two at once; each uses -j2). Results are leads only (limits above).
+- **Key-seek aliasing (hhobject track handlers):** the unit is built with strict aliasing
+  (hhobject batch: 80 matches, 76 with `-fno-strict-aliasing`), yet the original reloads
+  `clip->end` after every cursor store. gcc 2.96 gives an access made directly through a union
+  member alias set 0, so the cursor is stored through `union HHKeyCursor`. The second frame
+  read is spelled `((short *)&motion->frame)[1]`: written like the first, gcse merges it into
+  the branch delay slot (`lhu` + `sll`/`sra`), which the original does not do. Together these
+  cut the seek users from 37/54/50/53 to 20/34/30/46 aligned differences. What remains: the
+  original keeps the old and new key in separate registers (copies before the forward loop,
+  like inline parameters) and fills the seek-back branch's delay slot from the fall-through.
+- **Probe compiler flags:** `match.py --flags "-O2 -G0 -fno-strict-aliasing"` on a stuck
+  function shows whether the original's extra reloads are aliasing; then check the whole unit
+  with `EVA_CFLAGS=... tools/batch_match.py` before believing a flag change.

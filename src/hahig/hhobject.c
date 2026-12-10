@@ -1910,29 +1910,39 @@ void func_00124120(void) {
 }
 
 #ifdef NON_MATCHING
+/* A track's key cursor. Stored through a union (gcc 2.96 gives union accesses alias set 0), so
+ * clip->end is reloaded after each cursor store, as in the original. */
+typedef union HHKeyCursor { short *s; void *v; } HHKeyCursor;
+
 /* Move the cached cursor to the active key, stopping at the next end marker. */
-static inline short *hh_object_motion_seek(HHMotionData *motion, short **cursor, int stride)
+static inline short *hh_object_motion_seek(HHMotionData *motion, short **cur, int stride)
 {
-    short *key = *cursor;
+    HHKeyCursor *cursor = (HHKeyCursor *)cur;
+    short *key = cursor->s;
     int frame = motion->frame.part.whole;
-    int next;
+    int next, f;
 
     if (frame < key[0]) {
+        short *p;
+        short *k = key;
+
         do {
-            key -= stride;
-        } while (frame < key[0]);
-        *cursor = key;
+            p = k - stride;
+            k = p;
+        } while (frame < p[0]);
+        key = p;
+        cursor->s = key;
     }
     next = key[stride];
-    frame = motion->frame.part.whole;
-    if (frame >= next) {
+    f = ((short *)&motion->frame)[1];       /* the original reloads the frame here (no gcse merge) */
+    if (f >= next) {
         HHMotionClip *clip = motion->clip;
         if (next != clip->end) {
             do {
                 next = key[stride * 2];
-                key += stride;
-                *cursor = key;
-            } while (frame >= next && next != clip->end);
+                key = key + stride;
+                cursor->s = key;
+            } while (f >= next && next != clip->end);
         }
     }
     return key;
@@ -2015,7 +2025,26 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00124F50);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001251D8);
 
+#ifdef NON_MATCHING /* key-seek: the original keeps old and new key in separate registers and predicts the seek-back branch not taken */
+/* Parent track: keys {frame, id low, id high}; id -1 detaches. */
+void func_00125390(HHObject *self, int track, short **cursor)
+{
+    short *key = hh_object_motion_seek(self->motion, cursor, 3);
+    int id = key[1] | (key[2] << 16);
+
+    if (id == -1) {
+        if (func_001234C8(self) == NULL)
+            return;
+        func_001214E0(self, NULL);
+        return;
+    }
+    if (func_001234C8(self) != NULL && func_001234C8(self)->id == id)
+        return;
+    func_001214E0(self, func_001214A8(self, id));
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00125390);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001254D8);
 
