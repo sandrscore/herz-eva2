@@ -120,7 +120,7 @@ void hh_particle_line_packet_create(HHObject *self);
 void func_00139AD8(HHObject *self, int type, short **cursor);
 void func_00139C88(HHObject *self, void *work);                 /* update */
 void func_0013A600(HHObject *self, void *work);                 /* update (lines) */
-void func_0013ADF0();
+HHObject *func_0013ADF0(HHObject *self, int msg, short *param);
 void func_0013B1D8(HHObject *self, void *work);                 /* draw (lines) */
 void func_0013B450(HHObject *self, void *work);                 /* draw */
 void hh_particle_init(HHObject *self, int num, int len, int mode);
@@ -189,7 +189,99 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_00139C88);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013A600);
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013ADF0);
+extern int D_002C5E90;                                          /* material colour for the next init */
+extern int D_002C5E94;                                          /* draw mode for the next init */
+extern void func_00134060(void *mat, int a, int b);
+HHObject *func_0013B9C8(int num, int len, int mode);
+void func_0013BAF0(HHObject *self, float f);
+void func_0013BB00(HHObject *self, float f);
+void func_0013BB20(HHObject *self, float f);
+void func_0013BB30(HHObject *self, int v);
+void func_0013BB40(HHObject *self, float f);
+void func_0013BB50(HHObject *self, float f);
+void func_0013BB60(HHObject *self, float f);
+void func_0013BB70(HHObject *self, float f);
+void func_0013BB80(HHObject *self, int v);
+void func_0013BB90(HHObject *self, int v);
+void func_0013BBA0(HHObject *self, float f);
+void func_0013BBB0(HHObject *self, float f);
+void func_0013BBC0(HHObject *self, int v);
+void func_0013BCD0(HHObject *self, unsigned int color);
+
+/* Object messages: particle parameters from the motion and script commands. */
+HHObject *func_0013ADF0(HHObject *self, int msg, short *param)
+{
+    HHObject *o = NULL;
+    float f;
+
+    switch (msg) {
+    case 0x10001:
+        o = func_0013B9C8(0, 0, 0);
+        D_002C5E94 = 0;
+        D_002C5E90 = 0;
+        break;
+    case 0x20:
+        if (self->work == NULL) {
+            D_002C5E90 = (unsigned short)param[0] | ((unsigned short)param[1] << 16);
+        } else {
+            func_00134060(func_0013BB10(self), (unsigned short)param[0] | ((unsigned short)param[1] << 16), 0);
+            func_0013BB10(self);
+        }
+        break;
+    case 0x37:
+        hh_particle_init(self, param[0], param[1], D_002C5E94);
+        if (D_002C5E90 != 0) {
+            func_00134060(func_0013BB10(self), D_002C5E90, 0);
+            func_0013BB10(self);
+        }
+        break;
+    case 0x38:
+        __builtin_memcpy(&f, param, 4);
+        func_0013BB60(self, f);
+        func_0013BB70(self, param[2] / 4096.0f);
+        break;
+    case 0x3B:
+        __builtin_memcpy(&f, param, 4);
+        func_0013BB00(self, f);
+        func_0013BAF0(self, param[2] / 4096.0f);
+        break;
+    case 0x3C:
+        func_0013BB30(self, param[0]);
+        func_0013BB20(self, param[1] / 4096.0f);
+        break;
+    case 0x3D:
+        func_0013BB40(self, param[0] / 256.0f);
+        break;
+    case 0x3E:
+        __builtin_memcpy(&f, param, 4);
+        func_0013BB50(self, f);
+        break;
+    case 0x41:
+        func_0013BB90(self, param[0]);
+        break;
+    case 0x48:
+        if (param[0] == 0)
+            func_0013BB80(self, 0x10000);
+        else
+            func_0013BB80(self, (unsigned short)param[0]);
+        break;
+    case 0x49:
+        func_0013BBC0(self, param[0]);
+        break;
+    case 0x42:
+        func_0013BBA0(self, param[0] / 100.0f);
+        func_0013BBB0(self, param[1] / 4096.0f);
+        break;
+    case 0x4B:
+        D_002C5E94 = param[0];
+        break;
+    case 0x23:
+        if (D_002C5E94 == 1)
+            func_0013BCD0(self, (unsigned short)param[0] | ((unsigned short)param[1] << 16));
+        break;
+    }
+    return o;
+}
 
 void *func_0013B1B8(int msg)
 {
