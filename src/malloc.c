@@ -143,7 +143,7 @@ void func_0014A328(int small)
 INCLUDE_ASM("asm/nonmatchings/malloc", func_0014A328);
 #endif
 
-#ifdef NON_MATCHING /* registers: the original keeps a copy of n for the requested size and fills the whole-block branch with the frame load (bnel) */
+#ifdef NON_MATCHING /* registers: the original copies n twice at entry (size and request) and fills the whole-block branch with the frame load (bnel) */
 void *func_0014A420(unsigned int n)
 {
     unsigned int size;
@@ -163,13 +163,7 @@ void *func_0014A420(unsigned int n)
         next = b->next;
         if (b->size >= size) {
             rest = b->size - size;
-            if (rest < sizeof(MemBlk)) {
-                prev->next = next;
-                b->req = n;
-                b->next = USED;
-                b->ra = ra;
-                b->frame = D_001D3A38;
-            } else {
+            if (rest >= sizeof(MemBlk)) {
                 nb = (MemBlk *)((char *)b + size + sizeof(MemBlk));
                 nb->name[0] = 0;
                 nb->req = rest - sizeof(MemBlk);
@@ -183,6 +177,12 @@ void *func_0014A420(unsigned int n)
                 b->req = n;
                 b->frame = D_001D3A38;
                 b->ra = ra;
+            } else {
+                prev->next = next;
+                b->req = n;
+                b->next = USED;
+                b->ra = ra;
+                b->frame = D_001D3A38;
             }
             b->name[0] = 0;
             return b + 1;
