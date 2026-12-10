@@ -1166,7 +1166,6 @@ HHObject *hhObjectNodeFindByName(HHObject *self, const unsigned char *nodename)
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200CC0);
 
-#ifdef NON_MATCHING /* ring walk: first link loaded through o, not first (also func_00122FA0) */
 void hhObjectGroupMasterSet(HHObject *self, HHObject *master)
 {
     HHObject *o, *first;
@@ -1183,6 +1182,8 @@ void hhObjectGroupMasterSet(HHObject *self, HHObject *master)
     first = self->group;
     o = first;
     if (o != self) {
+        first++;    /* permuter: keeps first out of the walk's first load */
+        first--;
         while (o->group != self)
             o = o->group;
         o->group = first;
@@ -1194,9 +1195,6 @@ void hhObjectGroupMasterSet(HHObject *self, HHObject *master)
         master->group = self;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectGroupMasterSet);
-#endif
 
 static inline int hh_object_can_draw(HHObject *obj)
 {
