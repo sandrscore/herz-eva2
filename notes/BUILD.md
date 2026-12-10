@@ -1175,3 +1175,39 @@ src/restore.c).
   layout before the fade loop), `func_0016F098` (one reload register), `func_0016E398`
   (epilogue order).
 - No permuter results adopted.
+
+### unk_20e0a0: the event-script commands (session 14, continued)
+
+unk_20e0a0 is C except `func_00171438` and `func_001764D0` (both guarded). The shared types
+(`EvCtx`, `EvObj`, `EvClass`, `EvResult`, `EvAlert`) are in include/game/evscript.h; the scene
+sound manager `SndMgr` is in include/game/sndmgr.h.
+
+- **ninja does not track headers:** after editing a header, `touch` every source that includes
+  it before tools/ok.sh, or a stale object fails (or passes) the build. Check ok.sh's exit
+  status; `tools/ok.sh | tail -1 && git commit` commits after a failure.
+- **Strict aliasing:** gcc 2.96 -O2 lets stores to enum-typed fields move past `int` stores.
+  The result record's `kind` and `f8` matched only as enums (store and constant order).
+- **Argument counts from registers:** an argument register left unset forwards the caller's
+  own argument (`cls->f24(a)`, `func_00180330(who, 1, v)`); a register holding a leftover
+  value means the call has fewer arguments (`func_00176C20()`). A context value already in
+  $a1 is passed. Wrappers that load more fields than the callee uses: give the callee unused
+  parameters (`func_00176808(int v, int unused)`); its code does not change.
+- **void callees:** declaring a callee whose result is unused `void` changes $v0/$v1 choice
+  in the caller (and the reverse: `func_0017A2B8` returns int, `func_0017A300` is void).
+- **VLAs:** `int k = 4; { int pick[k]; ... }` gives the sp adjustment and frame pointer of
+  a block-scoped variable array. A row stride kept in a register means the row size is a
+  variable too (`char name[k][len]` in `func_00176888`). Where the original restores sp tells
+  where the block ends.
+- **Function-static tables:** a `static const int` table inside a function is emitted right
+  after that function's strings (`D_0020E768` in `func_00174E08`).
+- **Sparse switches:** gcc builds a binary decision tree; the case order in the source picks
+  the layout. `case 12: case 14: case 16: return 0; case 13: return f(who); } return 1;`
+  matched `func_00176C78`; other orders put the leaves elsewhere.
+- **Last call not a sibcall:** `do { f(); } while (0);` in one switch case kept its `jal`
+  (`func_00176350`), as documented for the sample units.
+- **Opcode wrappers:** 156 handlers of the form `f(c->a[0], c->a[1], ...)` on
+  `func_0016DAA8()`'s command were generated from the asm (the load offsets, including the
+  ones in the `jal` delay slot, give the arguments). A `+4` base register means a two-int
+  struct (`EvXY`) or the message header.
+- Permuter result adopted: `func_001713D8` (unk_20e0a0, session 14). Not adopted:
+  `func_001764D0` (best 5, only by adding a temporary).
