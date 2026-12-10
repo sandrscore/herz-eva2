@@ -202,7 +202,6 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhmem", hh_mem_alloc);
 
 /* Compaction step: slide the first movable block (one with an owner pointer) down into the
  * free gap before it, update the owner and notify the block's callback. */
-#ifdef NON_MATCHING /* equivalent; one register choice for prev->size */
 void func_00118D90(HHMemHeap *heap)
 {
     HHMemBlock *prev, *mb, *nb;
@@ -221,6 +220,8 @@ void func_00118D90(HHMemHeap *heap)
         *mb->adi = (char *)prev + prev->size + sizeof(HHMemBlock);
         if (mb->user != NULL)
             mb->user(2, mb + 1);
+        prev++;     /* permuter: a no-op that keeps prev's register */
+        prev--;
         fb = *(HHMemBlk *)((char *)prev + prev->size);
         src = (int *)mb;
         dst = (int *)((char *)prev + prev->size);
@@ -247,9 +248,6 @@ void func_00118D90(HHMemHeap *heap)
     }
     func_00119D60(heap);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmem", func_00118D90);
-#endif
 
 /* Heap create in `mem` (`size` bytes): free-list head/tail and used-list start/end sentinels
  * around one free block; registered in the first empty heap slot. */

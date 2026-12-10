@@ -1242,7 +1242,8 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   mean the source indexed the array (`nor[i * 4 + 1]`); one pointer with offsets means
   `p[1]` on an incremented pointer.
 - **Permuter results adopted:** hhsprite `func_0012F700` (pointer copies give the load order),
-  hhobject `hhObjectGroupMasterSet` (`first++; first--;`). Rejected: face `func_00163098`
+  hhobject `hhObjectGroupMasterSet` (`first++; first--;`), hhmem `func_00118D90` (heap
+  compaction: `prev++; prev--;` after the user callback). Rejected: face `func_00163098`
   (stores an uninitialized pointer), text `func_00147E38` (64-bit locals change the frame).
 - **Permuter lanes:** `tools/permlanes.sh LIST SECONDS` runs the permuter over a list of guarded
   functions in turn (run two at once; each uses -j2). Results are leads only (limits above).
