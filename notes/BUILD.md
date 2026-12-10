@@ -1376,9 +1376,11 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   `fade` into an `int` local first and taking the packet into a pointer local keeps the
   `lw` and the base register (unk_142090 `func_00142608`, in a `do { } while (0)` for the
   missing tail call).
-- **Call arguments set before `||` tests:** `switch (type) { case 1: case 4: f(); break;
-  default: if (g(slot, n, 1, 4)) f(); else h(); }` gets the 1 and 4 into a2/a3 before the
-  tests, as the original (evseq `func_00170F30`, still one reload of a3 apart).
+- **Leftover registers are not arguments:** evseq `func_00170F30`/`func_00171020` seemed to
+  pass a2 = 1 and a3 = 4 to func_0016DB08; those were the switch's case constants, which gcc
+  happened to put in a2/a3. The call takes no arguments (`func_0016DB08()`), and then both
+  match. When a guard reloads an argument register that the original leaves alone, try
+  dropping that argument.
 - The permuter cannot parse files with implicit-int declarations (soundstr).
 - **TU boundaries from nothrow calls:** evseq `func_00170680` (a bltzl that should be a bltz
   right before a call to func_0016DB68) matched only with func_0016DB68 compiled earlier in the
@@ -1395,3 +1397,11 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   (`{ void *no_sibcall_ = &local; }`, GM_NO_SIBCALL) stops the sibling call and leaves the
   rest alone: hhprofil `func_0012E208` and hhobject `func_00121888` matched that way. Try it
   wherever a guard says "not a tail call".
+- **Unused callee results:** soundstr `func_00111488` matched once the host file read
+  `func_00147058` was declared `void` there: an `int` result kept v0 live across the next
+  load and moved it to v1. Worth a try where one register in a function's middle differs
+  just after a call whose result is ignored.
+- **Indexed pointers in counting loops:** evseq `func_0016F780` copied its `dst` argument
+  into a saved register only after the `n > 0` test. That is loop strength reduction giving
+  `&dst[i]` a preheader copy: write `for (i = 0; i < n; i++) ... dst[i]` rather than
+  `dst++`, and `return i + 1` for the early exit.
