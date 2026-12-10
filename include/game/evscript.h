@@ -2,8 +2,17 @@
 #define GAME_EVSCRIPT_H
 /* Event-script interpreter state (restore.c helpers, unk_20e0a0 command handlers). */
 
+typedef struct MsgArg {
+    int win;                        /* +0x00 window type */
+    char *text;                     /* +0x04 */
+    int speed;                      /* +0x08 */
+    int facewin;                    /* +0x0C */
+    int kao;                        /* +0x10 */
+} MsgArg;
+
 typedef struct EvClass {
-    char pad0[0x20];
+    void (*msg)(MsgArg *m);         /* +0x00 */
+    char pad4[0x1C];
     int (*f20)();                   /* +0x20 */
     char pad24[8];
     int (*f2C)();                   /* +0x2C */
@@ -13,12 +22,20 @@ typedef struct EvClass {
 
 typedef struct EvObj {
     int type;                       /* +0x00 9: skippable */
-    char pad4[8];
+    int f4;
+    int sel;                        /* +0x08 fixed message, -1 none */
     EvClass *cls;                   /* +0x0C */
     char pad10[0x1C];
     int face;                       /* +0x2C */
-    char pad30[0x24];
+    char pad30[0x1C];
+    void (*f4C)(int a);             /* +0x4C */
+    int a50;                        /* +0x50 */
     int autoskip;                   /* +0x54 */
+    int f58;
+    int side;                       /* +0x5C */
+    int pick;                       /* +0x60 1-based, 0 random */
+    int f64;
+    int pilot[3];                   /* +0x68 */
 } EvObj;
 
 typedef struct EvCmd {

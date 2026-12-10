@@ -1,19 +1,131 @@
+/* Event-script commands: the handler table and the message, picture, sound, camera and
+ * flag commands built on restore's helpers. */
 #include "common.h"
+#include "game/evscript.h"
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001713D8);
+#define NULL 0
+
+typedef struct EvOp {
+    unsigned int mask;              /* debug filter */
+    int (*fn)();
+} EvOp;
+
+typedef struct EvMsgHead {
+    int chara;                      /* +0x00 */
+    int flags;                      /* +0x04 */
+    int nid;                        /* +0x08 */
+} EvMsgHead;
+
+typedef struct EvMsgCmd {           /* op 1 */
+    unsigned short op;
+    short pad2;
+    EvMsgHead h;                    /* +0x04 */
+    unsigned char text[1];          /* +0x10 */
+} EvMsgCmd;
+
+extern const EvOp D_0020E158[];
+
+extern int func_001433A8(const char *fmt, ...);                 /* debug print */
+extern int func_001507C8(char *d, const char *fmt, ...);        /* sprintf */
+extern int func_0014C5D0(int x, int y, int cols, int rows, int color);  /* window create */
+extern void func_0014C610(int win);
+extern void func_0014C6B0(int win, const char *fmt, ...);       /* window printf */
+extern int func_00159D20(void);
+extern int func_00163900(void);
+extern EvCmd *func_0016DAA8(void);
+extern int func_0016DBA8(void);
+extern int func_0016DC98(void);
+extern int func_0016DD70(void);
+extern int func_0016DD88(void);
+extern void func_0016DDA8(int f, int *type, int *x, int *y);
+extern void func_0016E090(int win, int face, int open);
+extern int func_0016E330(int id);
+extern void func_0016E398(unsigned char *s, char *d, int size);
+extern int func_0016E720(int cid, unsigned char kao, int pos, int x, int y, int fade);
+extern int func_0016E758(int cid, unsigned char kao, int pos, int x, int y, int fade);
+extern void func_0016E870(int fade);
+extern void func_0016E8A8(int fade);
+extern int func_0017A9F8(int n);
+extern int func_0017C548(int type);                             /* option setting */
+extern void func_00182F30(int n);
+extern void func_00182F78(void);
+extern void func_00182FA8(void);
+extern int func_00182FC0(int nid);
+extern int func_001713B8();
+extern int func_0010CC00(int n);                                /* random below n */
+extern int func_0016DBD0(void);
+extern int func_0016DBF8(void);
+extern int func_0016DC20(void);
+extern int func_0016DC48(void);
+extern int func_0016F940(int who);
+extern int func_00175DF8(int a, void *p);
+extern int func_00175EB8(int a, void *p);
+extern int func_00176710(int a);
+extern int func_00176748(int a);
+
+void func_001715D8(int a, int b, int wait);
+void func_001716B0(int chara, int flags, int nid, unsigned char *text);
+void func_00171950(int *pchara, int *pflags);
+int func_00171AF8(int chara, int flags);
+int func_00171C98(int chara);
+int func_00171DE8(unsigned int n, int mine, int other);
+
+/* Run command op (debug builds can filter commands by kind). */
+void func_001713D8(int op)
+{
+    int (*f)();
+    unsigned int mask;
+
+    /* permuter: fn loaded before mask, debug read twice */
+    f = D_0020E158[op].fn;
+    mask = D_0020E158[op].mask;
+    if (D_001DE41C->debug != 0 && !(D_001DE41C->debug & mask)) {
+        f = func_001713B8;
+    }
+    f();
+}
 
 INCLUDE_RODATA("asm/nonmatchings/unk_20e0a0", D_0020E158);
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00171438);
+#ifdef NON_MATCHING /* two saved registers (the text pointer and the context address) swapped */
+/* Message command. */
+int func_00171438(int chara, int flags, int nid, unsigned char *text)
+{
+    char buf[0x80];
+    int win;
+    int no;
 
-extern int  func_0017C548(int n);
-extern void func_00182F30(int n);
-extern void func_0016DDA8(int b, int *x, int *y, int *z);
-extern int  func_00163900(void);
-extern int  func_0016E720(int a, unsigned char b, int y, int z, int x, int t);
-extern void func_0016E090(int h, int b, int on);
-extern void func_00182FA8(void);
-extern void func_0016E870(int t);
+    win = -1;
+    no = func_0016E330(nid);
+    if (D_001DE41C->debug & 1 & 0xFF) {
+        win = func_0014C5D0(0x4000, 0x40, 0xC, 4, 2);
+        func_001507C8(buf, "場所　%3D\nナレ元番　%7D\nナレ番号　%7D", D_001DE41C->pc, nid, no);
+        func_0014C6B0(win, buf);
+    }
+    func_00171950(&chara, &flags);
+    if (D_001DE41C->obj->type == 9) {
+        func_001715D8(chara, flags, no);
+    } else {
+        func_001716B0(chara, flags, no, text);
+    }
+    if (D_001DE41C->debug & 1 & 0xFF) {
+        if (!(flags & 0x1000)) {
+            if (flags & 0x10000) {
+                func_0016E8A8(func_00163900());
+            } else {
+                func_0016E870(func_00163900());
+            }
+        }
+        if (win != -1) {
+            func_0014C610(win);
+        }
+    }
+    D_001DE41C->pc++;
+    return 1;
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00171438);
+#endif
 
 void func_001715D8(int a, int b, int wait)
 {
@@ -33,49 +145,606 @@ void func_001715D8(int a, int b, int wait)
     func_0016E870(func_00163900());
 }
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001716B0);
+void func_001716B0(int chara, int flags, int nid, unsigned char *text)
+{
+    MsgArg m;
+    char buf[0x200];
+    int pos[3];
+    int h;
+    int who;
+    int len;
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00171950);
+    h = -1;
+    who = func_00171C98(chara);
+    if (flags & 0x1000) {
+        if (flags & 0x10000) {
+            func_0016E8A8(func_00163900());
+        } else {
+            func_0016E870(func_00163900());
+        }
+    } else {
+        if (flags & 0x8000) {
+            if (flags & 0x10000) {
+                func_0016E8A8(func_00163900());
+            } else {
+                func_0016E870(func_00163900());
+            }
+        }
+        func_0016DDA8(flags, &pos[0], &pos[1], &pos[2]);
+        if (flags & 0x10000) {
+            h = func_0016E758(who, flags & 0xFF, pos[1], pos[2], pos[0], func_00163900());
+        } else {
+            h = func_0016E720(who, flags & 0xFF, pos[1], pos[2], pos[0], func_00163900());
+        }
+        if (flags & 0x80000) {
+            func_0017A9F8(0xF);
+        }
+    }
+    if ((flags & 0x6000) == 0x6000) {
+        return;
+    }
+    if (flags & 0x4000) {
+        nid = 0;
+    }
+    if (flags & 0x2000) {
+        if (nid > 0 && func_0017C548(3) == 0) {
+            len = func_00182FC0(nid);
+            if (len != 0) {
+                func_001433A8("gmVoicePlay(nid:%d)\n", nid);
+                func_0016E090(h, flags, 1);
+                func_00182F30(nid);
+                if (func_0017A9F8(len)) {
+                    func_00182F78();
+                } else {
+                    func_00182FA8();
+                }
+                func_0016E090(h, flags, 0);
+                return;
+            }
+        }
+        func_0017A9F8(0x96);
+        return;
+    }
+    if (D_001DE41C->nowait) {
+        chara = 0;
+    }
+    func_0016E398(text, buf, 0x200);
+    m.win = func_00171AF8(chara, flags);
+    m.text = buf;
+    m.facewin = h;
+    m.speed = nid;
+    m.kao = flags;
+    D_001DE41C->obj->cls->msg(&m);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00171AF8);
+/* Speaker and face fix-ups. */
+void func_00171950(int *pchara, int *pflags)
+{
+    int c;
+    int f;
+    int t;
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00171C98);
+    c = *pchara;
+    f = *pflags;
+    switch (c) {
+    case 0x3E8:
+    case 0x44C:
+        c = 0xD;
+        break;
+    case 0x7D0:
+    case 0x834:
+        c = 0xF;
+        break;
+    }
+    if ((unsigned int)c >= 0x48) {
+        c = 0;
+    }
+    if (!func_0016DD70()) {
+        if ((unsigned int)(c - 0x14) < 0x34) {
+            c = 0;
+        }
+    }
+    if (c == 0) {
+        f |= 0x1000;
+    }
+    if (c == 1 && func_0016DC98()) {
+        switch (f & 0xFF) {
+        case 0x22:
+            f = (f & ~0xFF) | 0x25;
+            break;
+        case 0x21:
+            f = (f & ~0xFF) | 0x24;
+            break;
+        }
+    }
+    t = D_001DE41C->obj->type;
+    if (t == 2) {
+        f |= 0x1000;
+    }
+    if (t == 9) {
+        f |= 0x2000;
+    }
+    if (f & 0x20000) {
+        f &= ~0xC00;
+        if (D_001DE41C->obj->side == 1) {
+            f |= 0x400;
+        } else if (D_001DE41C->obj->side == 2) {
+            f |= 0x800;
+        }
+    }
+    if (f & 0x40000) {
+        f &= ~0xC00;
+        if (D_001DE41C->obj->side == 1) {
+            f |= 0x800;
+        } else if (D_001DE41C->obj->side == 2) {
+            f |= 0x400;
+        }
+    }
+    *pchara = c;
+    *pflags = f;
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00171D10);
+/* Message window type for a speaker and face. */
+int func_00171AF8(int chara, int flags)
+{
+    int r = chara;
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00171DE8);
+    switch (flags & 0xFF) {
+    case 10:
+    case 11:
+        if (chara == 4) {
+            r = 0x34;
+        } else if (chara == 8) {
+            r = 0x38;
+        } else if (chara == 9) {
+            r = 0x39;
+        } else if (chara == 1) {
+            r = 0x3E;
+        } else if (chara == 2) {
+            r = 0x41;
+        } else if (chara == 3) {
+            r = 0x43;
+        } else if (chara == 0xD) {
+            r = 0x45;
+        } else if (chara == 0xF) {
+            r = 0x46;
+        }
+        break;
+    case 12:
+        if (chara == 8) {
+            r = 0x38;
+        } else if (chara == 3) {
+            r = 0x44;
+        } else if (chara == 2) {
+            r = 0x42;
+        }
+        break;
+    case 13:
+    case 14:
+        if (chara == 2) {
+            r = 0x42;
+        }
+        break;
+    case 15:
+        if (chara == 1) {
+            r = 0x3F;
+        }
+        break;
+    case 16:
+        if (chara == 1) {
+            r = 0x40;
+        }
+        break;
+    case 19:
+        if (chara == 7) {
+            r = 0x37;
+            break;
+        }
+    case 31:
+    case 32:
+    case 33:
+    case 34:
+    case 35:
+    case 38:
+    case 39:
+    case 40:
+    case 41:
+        if (chara == 1) {
+            r = func_0016DC98() ? 0x3F : 0x3E;
+        } else if (chara == 2) {
+            r = 0x41;
+        } else if (chara == 3) {
+            r = 0x43;
+        } else if (chara == 0xD) {
+            r = 0x45;
+        } else if (chara == 0xF) {
+            r = 0x46;
+        }
+        break;
+    case 36:
+    case 37:
+        r = (chara != 1) ? chara : 0x3F;
+        break;
+    }
+    return r;
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00171F10);
+/* Face for a speaker. */
+int func_00171C98(int chara)
+{
+    switch (chara) {
+    case 0x33:
+        return 1;
+    case 0x34:
+        return 4;
+    case 0x35:
+        return 5;
+    case 0x36:
+        return 6;
+    case 0x37:
+        return 7;
+    case 0x38:
+        return 8;
+    case 0x39:
+        return 9;
+    case 0x3A:
+        return 0xA;
+    case 0x3D:
+        return 0xE;
+    default:
+        return chara;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00171F30);
+/* Run the next n messages that belong to speaker nid. */
+int func_00171D10(unsigned int n, int nid)
+{
+    EvMsgCmd *c;
+    EvMsgHead *h;
+    int base;
+    unsigned int i;
+    int r;
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00171F50);
+    base = ++D_001DE41C->pc;
+    for (i = 0; i < n; i++) {
+        D_001DE41C->pc = base + i;
+        if (func_0016DBA8() && func_0016DD88() == nid) {
+            c = (EvMsgCmd *)func_0016DAA8();
+            h = &c->h;
+            r = func_00171438(h->chara, h->flags, h->nid, c->text);
+            if (r == 0) {
+                return r;
+            }
+        }
+    }
+    D_001DE41C->pc = base + n;
+    return 1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00171F70);
+/* The same, choosing by whether the speaker is the player. */
+int func_00171DE8(unsigned int n, int mine, int other)
+{
+    EvMsgCmd *c;
+    EvMsgHead *h;
+    int base;
+    unsigned int i;
+    int who;
+    int me;
+    int r;
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001720B8);
+    base = ++D_001DE41C->pc;
+    for (i = 0; i < n; i++) {
+        D_001DE41C->pc = base + i;
+        if (func_0016DBA8()) {
+            who = func_0016DD88();
+            me = who == func_00159D20();
+            if (func_0016F940(who) && ((mine && me) || (other && !me))) {
+                c = (EvMsgCmd *)func_0016DAA8();
+                h = &c->h;
+                r = func_00171438(h->chara, h->flags, h->nid, c->text);
+                if (r == 0) {
+                    return r;
+                }
+            }
+        }
+    }
+    D_001DE41C->pc = base + n;
+    return 1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001720E0);
+void func_00171F10(int n)
+{
+    func_00171DE8(n, 1, 0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00172108);
+void func_00171F30(int n)
+{
+    func_00171DE8(n, 0, 1);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00172290);
+void func_00171F50(int n)
+{
+    func_00171DE8(n, 1, 1);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001722B8);
+/* The same with a speaker test, stopping when the speaker changes. */
+int func_00171F70(unsigned int n, int mine, int other, int (*pred)(int))
+{
+    EvMsgCmd *c;
+    EvMsgHead *h;
+    int base;
+    unsigned int i;
+    int who;
+    int me;
+    int found;
+    int last;
+    int r;
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001722E0);
+    found = 0;
+    last = 0;
+    base = ++D_001DE41C->pc;
+    for (i = 0; i < n; i++) {
+        D_001DE41C->pc = base + i;
+        if (!func_0016DBA8()) {
+            continue;
+        }
+        who = func_0016DD88();
+        me = who == func_00159D20();
+        if (!pred(who)) {
+            continue;
+        }
+        if (!((mine && me) || (other && !me))) {
+            continue;
+        }
+        if (found && who != last) {
+            break;
+        }
+        c = (EvMsgCmd *)func_0016DAA8();
+        h = &c->h;
+        r = func_00171438(h->chara, h->flags, h->nid, c->text);
+        if (r == 0) {
+            return r;
+        }
+        last = who;
+        found = 1;
+    }
+    D_001DE41C->pc = base + n;
+    return 1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00172430);
+void func_001720B8(unsigned int n)
+{
+    func_00171F70(n, 1, 1, func_0016F940);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00172538);
+void func_001720E0(unsigned int n)
+{
+    func_00171F70(n, 0, 1, func_0016F940);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00172560);
+/* Find a message from a random start, then run that speaker's messages. */
+int func_00172108(unsigned int n, int mine, int other, int (*pred)(int))
+{
+    int base;
+    int start;
+    unsigned int i;
+    unsigned int j;
+    int who = 0;
+    int me;
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001725A0);
+    base = ++D_001DE41C->pc;
+    start = func_0010CC00(n);
+    for (i = 0; i < n; i++) {
+        j = start + i;
+        D_001DE41C->pc = j;
+        if (j >= n) {
+            D_001DE41C->pc = j - n;
+        }
+        D_001DE41C->pc += base;
+        if (!func_0016DBA8()) {
+            continue;
+        }
+        who = func_0016DD88();
+        me = who == func_00159D20();
+        if (!pred(who)) {
+            continue;
+        }
+        if ((mine && me) || (other && !me)) {
+            break;
+        }
+    }
+    if (i >= n) {
+        D_001DE41C->pc = base + n;
+        return 1;
+    }
+    D_001DE41C->pc = base - 1;
+    return func_00171D10(n, who);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_001725C8);
+void func_00172290(unsigned int n)
+{
+    func_00172108(n, 1, 1, func_0016F940);
+}
 
-INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00172770);
+void func_001722B8(unsigned int n)
+{
+    func_00172108(n, 0, 1, func_0016F940);
+}
+
+/* One message, chosen by the object or at random. */
+int func_001722E0(int n)
+{
+    EvMsgCmd *c;
+    EvMsgHead *h;
+    int base;
+    int start;
+    int sel;
+    unsigned int i;
+    unsigned int j;
+    int r;
+
+    base = ++D_001DE41C->pc;
+    sel = D_001DE41C->obj->pick;
+    if (sel == 0) {
+        start = func_0010CC00(n);
+        i = 0;
+    } else {
+        start = sel - 1;
+        if (start < 0) {
+            start = 0;
+        } else if (start >= n) {
+            start = n - 1;
+        }
+        i = 0;
+    }
+    while (i < n) {
+        j = start + i;
+        i++;
+        D_001DE41C->pc = j;
+        if (j >= n) {
+            D_001DE41C->pc = j - n;
+        }
+        D_001DE41C->pc += base;
+        if (func_0016DBA8() && func_0016F940(func_0016DD88())) {
+            c = (EvMsgCmd *)func_0016DAA8();
+            h = &c->h;
+            r = func_00171438(h->chara, h->flags, h->nid, c->text);
+            if (r == 0) {
+                return r;
+            }
+            break;
+        }
+    }
+    D_001DE41C->pc = base + n;
+    return 1;
+}
+
+/* Is the speaker one of the object's pilots? */
+int func_00172430(int who)
+{
+    int p;
+    int i;
+
+    switch (who) {
+    case 1:
+        p = 2;
+        break;
+    case 2:
+        p = 3;
+        break;
+    case 3:
+        p = 1;
+        break;
+    case 0xD:
+    case 0x44C:
+        p = 4;
+        break;
+    case 0xF:
+    case 0x834:
+        p = 5;
+        break;
+    default:
+        func_001433A8("変なＩＤ %d\n", who);
+        return 0;
+    }
+    for (i = 0; i < 3; i++) {
+        if (D_001DE41C->obj->pilot[i] != 0 && D_001DE41C->obj->pilot[i] == p) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+void func_00172538(unsigned int n)
+{
+    func_00172108(n, 1, 1, func_00172430);
+}
+
+void func_00172560(unsigned int n)
+{
+    func_001433A8("OnExtractImportantPilot 現在未実装\n");
+    func_00172108(n, 1, 1, func_00172430);
+}
+
+void func_001725A0(unsigned int n)
+{
+    func_00171F70(n, 1, 1, func_00172430);
+}
+
+/* Run n commands of any kind when both speakers are present. */
+int func_001725C8(unsigned int n, int a, int b)
+{
+    EvMsgCmd *c;
+    EvMsgHead *h;
+    EvCmd *e;
+    int base;
+    unsigned int i;
+    int r;
+
+    base = ++D_001DE41C->pc;
+    if (func_0016F940(a) && func_0016F940(b)) {
+        for (i = 0; i < n; i++) {
+            D_001DE41C->pc = base + i;
+            r = 0;
+            if (func_0016DBA8()) {
+                c = (EvMsgCmd *)func_0016DAA8();
+                h = &c->h;
+                r = func_00171438(h->chara, h->flags, h->nid, c->text);
+            }
+            if (r == 0) {
+                if (func_0016DBD0()) {
+                    e = func_0016DAA8();
+                    r = func_00175DF8(e->arg, e + 1);
+                }
+                if (r == 0) {
+                    if (func_0016DBF8()) {
+                        e = func_0016DAA8();
+                        r = func_00175EB8(e->arg, e + 1);
+                    }
+                    if (r == 0) {
+                        if (func_0016DC20()) {
+                            r = func_00176748(func_0016DAA8()->arg);
+                        }
+                        if (r == 0) {
+                            if (func_0016DC48()) {
+                                r = func_00176710(func_0016DAA8()->arg);
+                            }
+                            if (r == 0) {
+                                return 0;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    D_001DE41C->pc = base + n;
+    return 1;
+}
+
+/* The object's fixed message, if any. */
+int func_00172770(int n)
+{
+    EvMsgCmd *c;
+    EvMsgHead *h;
+    int base;
+    int k;
+    int r;
+
+    k = D_001DE41C->obj->sel;
+    base = ++D_001DE41C->pc;
+    if (k != -1) {
+        D_001DE41C->pc = base + k;
+        c = (EvMsgCmd *)func_0016DAA8();
+        h = &c->h;
+        r = func_00171438(h->chara, h->flags, h->nid, c->text);
+        if (r == 0) {
+            return r;
+        }
+    }
+    D_001DE41C->pc = base + n;
+    return 1;
+}
 
 INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00172808);
 
@@ -335,6 +1004,7 @@ INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00175608);
 
 INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00175638);
 
+__asm__("# EVA2-ASM-BEGIN\n.section .rodata\n\t.align 3\n# EVA2-ASM-END\n");
 INCLUDE_RODATA("asm/nonmatchings/unk_20e0a0", D_0020E768);
 
 INCLUDE_ASM("asm/nonmatchings/unk_20e0a0", func_00175660);
