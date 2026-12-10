@@ -856,25 +856,20 @@ int func_0015B198(void (*fn)(void), unsigned int period, unsigned int start, uns
     return 1;
 }
 
-#ifdef NON_MATCHING /* the result lives in a0 and t in v1, swapped */
 /* Run fn once at a time. 0 on success. */
 int func_0015B208(void (*fn)(void), unsigned int at, unsigned int mask)
 {
     GmTimer *t = func_0015B270();
 
-    if (t != NULL) {
-        t->kind = 2;
-        t->mask = mask;
-        t->fn = fn;
-        t->start = 0;
-        t->period = at;
-        return 0;
-    }
-    return 1;
+    if (t == NULL)
+        return 1;
+    t->kind = 2;
+    t->mask = mask;
+    t->fn = fn;
+    t->start = 0;
+    t->period = at;
+    return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015B208);
-#endif
 
 GmTimer *func_0015B270(void)
 {
