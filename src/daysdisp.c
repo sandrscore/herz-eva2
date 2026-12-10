@@ -55,7 +55,6 @@ int *func_00183338(int day, int prio)
 
 /* The sprites of "Day N"; kind 1 and 2 are special days. */
 #line 59
-#ifdef NON_MATCHING /* the -1 fill value is loaded before the loop counter */
 int *func_00183378(int day, int kind, int prio)
 {
     int d[2];
@@ -64,7 +63,7 @@ int *func_00183378(int day, int kind, int prio)
     int i, x;
 
     ASSERT(ret!=NULL);
-    for (i = 2; i >= 0; i--)
+    for (i = 0; i < 3; i++)
         ret[i] = -1;
     if (kind == 2) {
         ret[0] = func_0014B898("day12", 0x4000, 0xB4, prio);
@@ -86,9 +85,6 @@ int *func_00183378(int day, int kind, int prio)
     }
     return ret;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/daysdisp", func_00183378);
-#endif
 
 void func_00183528(int *spr)
 {
