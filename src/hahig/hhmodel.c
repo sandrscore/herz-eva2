@@ -72,11 +72,14 @@ typedef struct HHMeshMat { int id; unsigned char tex, b5, b6, flags; } HHMeshMat
 typedef struct HHModel {
     char pad0[196];
     struct HHModel *next;        /* +196 ring of grouped objects */
-    char pad1[212 - 200];
+    char pad1[204 - 200];
+    struct HHModel *owner;       /* +204 the model a node belongs to */
+    char pad1a[212 - 208];
     void (*free_func)();         /* +212 */
     char pad1b[228 - 216];
     HHModelWork *work;           /* +228 */
-    char pad2[244 - 232];
+    char pad2[240 - 232];
+    struct HHMoMotion *motion;   /* +240 */
     unsigned short objtype;      /* +244 'MO' */
     unsigned char drawprio;      /* +246 */
     char pad3[260 - 247];
@@ -189,13 +192,149 @@ float func_0011A390(HHModel *self)
     return v[2] / (1.0f / v[3]);
 }
 
+/* Motion data as the track handlers see it (hhobject.h's HHMotionData). */
+typedef struct HHMoMotionClip { char pad0[0x14]; unsigned short end; } HHMoMotionClip;
+typedef struct HHMoMotion {
+    char pad0[0x88];
+    union {
+        int fixed;                       /* +0x88 frame in 16.16 */
+        struct { unsigned short fraction; short whole; } part;
+    } frame;
+    int *refcount;
+    HHMoMotionClip *clip;                /* +0x90 */
+} HHMoMotion;
+
+/* The key-seek of hhobject.c's track handlers (see there). */
+typedef union HHKeyCursor { short *s; void *v; } HHKeyCursor;
+
+static inline short *hh_model_motion_seek_fwd(HHKeyCursor *cursor, short *key, int f,
+                                              HHMoMotionClip *clip, int stride)
+{
+    short *k;
+    int next;
+
+    do {
+        next = key[stride * 2];
+        k = key;
+        key = k + stride;
+        cursor->s = key;
+    } while (f >= next && next != clip->end);
+    return key;
+}
+
+static inline short *hh_model_motion_seek(HHMoMotion *motion, short **cur, int stride)
+{
+    HHKeyCursor *cursor = (HHKeyCursor *)cur;
+    short *key = cursor->s;
+    int frame = motion->frame.part.whole;
+    int next, f;
+
+    if (frame < key[0]) {
+        short *p;
+        short *k = key;
+
+        do {
+            p = k - stride;
+            k = p;
+        } while (frame < p[0]);
+        key = p;
+        cursor->s = key;
+    }
+    next = key[stride];
+    f = ((short *)&motion->frame)[1];
+    if (f >= next) {
+        HHMoMotionClip *clip = motion->clip;
+        if (next != clip->end)
+            key = hh_model_motion_seek_fwd(cursor, key, f, clip, stride);
+    }
+    return key;
+}
+
+/* Interpolation position between a key and the next (the key's own frame when they coincide). */
+#define HHMO_KEY_T(t, motion, key, stride)                                                       \
+    if ((key)[0] == (key)[stride])                                                                \
+        t = (key)[0];                                                                             \
+    else                                                                                          \
+        t = ((motion)->frame.fixed * (1.0f / 65536.0f) - (key)[0]) / ((key)[stride] - (key)[0])
+
+void func_0011F2A0(HHModel *self, int v);
+void func_0011F308(HHModel *self, float f);
+void func_0011F318(HHModel *self, int v);
+void hhModelUVOffsetSet(HHModel *self, int i, float u, float v);
+void hhModelMaterialTextureChange(HHModel *self, int i, int t);
+
+#ifdef NON_MATCHING /* key seek: seek-back branch and frame copy differ, as in hhobject */
+/* Motion track 0x4A: morph scale and target weights (1/4096), interpolated. */
+void func_0011A4A8(HHModel *self, int track, short **cursor)
+{
+    HHModelWork *w = self->work;
+    HHMoMotion *motion = self->motion;
+    short *key = hh_model_motion_seek(motion, cursor, 5);
+    float t;
+
+    HHMO_KEY_T(t, motion, key, 5);
+    w->morphscale = (t * (key[6] - key[1]) + key[1]) * (1.0f / 4096.0f);
+    w->morphw[0] = (t * (key[7] - key[2]) + key[2]) * (1.0f / 4096.0f);
+    w->morphw[1] = (t * (key[8] - key[3]) + key[3]) * (1.0f / 4096.0f);
+    w->morphw[2] = (t * (key[9] - key[4]) + key[4]) * (1.0f / 4096.0f);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011A4A8);
+#endif
 
+#ifdef NON_MATCHING /* key seek: seek-back branch and frame copy differ, as in hhobject */
+/* Motion track 0x3F: the 0x3F message's three parameters, the last two interpolated. */
+void func_0011A660(HHModel *self, int track, short **cursor)
+{
+    HHMoMotion *motion = self->motion;
+    short *key = hh_model_motion_seek(motion, cursor, 4);
+    float t;
+
+    HHMO_KEY_T(t, motion, key, 4);
+    func_0011F2A0(self, key[1]);
+    func_0011F308(self, (t * ((*cursor)[6] - (*cursor)[2]) + (*cursor)[2]) / 100.0f);
+    func_0011F318(self, t * ((*cursor)[7] - (*cursor)[3]) + (*cursor)[3]);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011A660);
+#endif
 
+#ifdef NON_MATCHING /* key seek: seek-back branch and frame copy differ, as in hhobject */
+/* Motion track 0x47: a material slot's UV offset (1/1024), interpolated. */
+void func_0011A800(HHModel *self, int track, short **cursor)
+{
+    HHMoMotion *motion = self->motion;
+    short *key = hh_model_motion_seek(motion, cursor, 4);
+    float t;
+
+    HHMO_KEY_T(t, motion, key, 4);
+    hhModelUVOffsetSet(self, key[1], (t * (key[6] - key[2]) + key[2]) * (1.0f / 1024.0f),
+                       (t * (key[7] - key[3]) + key[3]) * (1.0f / 1024.0f));
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011A800);
+#endif
 
+#ifdef NON_MATCHING /* key seek as in hhobject; the original steps the key loop by a negated stride register */
+/* Motion track 0x30: material texture changes; every key at the current frame applies. */
+void func_0011A968(HHModel *self, int track, short **cursor)
+{
+    HHMoMotion *motion = self->motion;
+    short *key = hh_model_motion_seek(motion, cursor, 2);
+    int i = 0, j = 0;
+
+    do {
+        unsigned char *p = (unsigned char *)&key[i] + 2;
+
+        i -= 2;
+        j -= 2;
+        hhModelMaterialTextureChange(self->owner, p[0], p[1]);
+        key = *cursor;
+    } while (key[0] == key[j]);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011A968);
+#endif
 
 void func_0011E130(HHModel *self, int i, void *light);
 void func_0011F1A0(HHModel *self, int v);
