@@ -2257,7 +2257,27 @@ void func_00124F50(HHObject *self, int track, short **cursor)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00124F50);
 #endif
 
+#ifdef NON_MATCHING /* key-seek registers only */
+/* 2D scale track: linear keys {frame, x, y} in 1/4096 units. */
+void func_001251D8(HHObject *self, int track, short **cursor)
+{
+    HHMotionData *motion = self->motion;
+    short *key = hh_object_motion_seek(motion, cursor, 3);
+    float t;
+
+    if (key[0] == key[3])
+        t = key[0];
+    else
+        t = (motion->frame.fixed * (1.0f / 65536.0f) - key[0]) / (key[3] - key[0]);
+    self->flags |= 0x440000;
+    self->scale[0] = (t * (key[4] - key[1]) + key[1]) * (1.0f / 4096.0f);
+    self->scale[1] = (t * (key[5] - key[2]) + key[2]) * (1.0f / 4096.0f);
+    self->flags = (self->flags & ~0x200000)
+                | ((self->scale[0] != 1.0f || self->scale[1] != 1.0f || self->scale[2] != 1.0f) << 21);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001251D8);
+#endif
 
 #ifdef NON_MATCHING /* key-seek: the original keeps old and new key in separate registers and predicts the seek-back branch not taken */
 /* Parent track: keys {frame, id low, id high}; id -1 detaches. */
@@ -2280,7 +2300,33 @@ void func_00125390(HHObject *self, int track, short **cursor)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00125390);
 #endif
 
+#ifdef NON_MATCHING /* key-seek only (two instructions shorter); the node lookup matches */
+/* Model-node parent track: keys {frame, id low, id high}; attaches to the node with that id
+ * in the parent model (falling back to this object's own id). */
+void func_001254D8(HHObject *self, int track, short **cursor)
+{
+    short *key = hh_object_motion_seek(self->motion, cursor, 3);
+    int nodeid = key[1] | (key[2] << 16);
+    HHObject *target;
+
+    if (func_001234C8(self) != NULL &&
+        func_001234C8(self)->objtype == HHOB_OBJTYPE_LM &&
+        *(HHObject **)func_001234C8(self)->work != NULL) {
+        target = func_001214A8(*(HHObject **)func_001234C8(self)->work, nodeid);
+        if (target == NULL) {
+            if (self->objtype == HHOB_OBJTYPE_LM && *(HHObject **)self->work != NULL)
+                target = func_001214A8(*(HHObject **)func_001234C8(self)->work,
+                                       (*(HHObject **)self->work)->id);
+            else
+                target = func_001214A8(*(HHObject **)func_001234C8(self)->work, self->id);
+        }
+        if (target != NULL)
+            func_001214E0(self, target);
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001254D8);
+#endif
 
 void func_00125690(void) {
 }
