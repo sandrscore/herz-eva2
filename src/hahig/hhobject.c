@@ -1914,6 +1914,21 @@ void func_00124120(void) {
  * clip->end is reloaded after each cursor store, as in the original. */
 typedef union HHKeyCursor { short *s; void *v; } HHKeyCursor;
 
+static inline short *hh_object_motion_seek_fwd(HHKeyCursor *cursor, short *key, int f,
+                                               HHMotionClip *clip, int stride)
+{
+    short *k;
+    int next;
+
+    do {
+        next = key[stride * 2];
+        k = key;
+        key = k + stride;
+        cursor->s = key;
+    } while (f >= next && next != clip->end);
+    return key;
+}
+
 /* Move the cached cursor to the active key, stopping at the next end marker. */
 static inline short *hh_object_motion_seek(HHMotionData *motion, short **cur, int stride)
 {
@@ -1937,13 +1952,8 @@ static inline short *hh_object_motion_seek(HHMotionData *motion, short **cur, in
     f = ((short *)&motion->frame)[1];       /* the original reloads the frame here (no gcse merge) */
     if (f >= next) {
         HHMotionClip *clip = motion->clip;
-        if (next != clip->end) {
-            do {
-                next = key[stride * 2];
-                key = key + stride;
-                cursor->s = key;
-            } while (f >= next && next != clip->end);
-        }
+        if (next != clip->end)
+            key = hh_object_motion_seek_fwd(cursor, key, f, clip, stride);
     }
     return key;
 }

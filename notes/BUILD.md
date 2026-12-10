@@ -1255,9 +1255,11 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   member alias set 0, so the cursor is stored through `union HHKeyCursor`. The second frame
   read is spelled `((short *)&motion->frame)[1]`: written like the first, gcse merges it into
   the branch delay slot (`lhu` + `sll`/`sra`), which the original does not do. Together these
-  cut the seek users from 37/54/50/53 to 20/34/30/46 aligned differences. What remains: the
-  original keeps the old and new key in separate registers (copies before the forward loop,
-  like inline parameters) and fills the seek-back branch's delay slot from the fall-through.
+  cut the seek users from 37/54/50/53 to 20/34/30/46 aligned differences. Writing the forward
+  loop as an inline function (`key = seek_fwd(cursor, key, f, clip)`, loop body
+  `k = key; key = k + 1;`) brings the parameter copies the original has before that loop
+  (hhobject total 154 to 137; hhfont func_001172E8 43 to 24). What remains: the original
+  fills the seek-back branch's delay slot from the fall-through (predicted not taken).
 - **Probe compiler flags:** `match.py --flags "-O2 -G0 -fno-strict-aliasing"` on a stuck
   function shows whether the original's extra reloads are aliasing; then check the whole unit
   with `EVA_CFLAGS=... tools/batch_match.py` before believing a flag change.

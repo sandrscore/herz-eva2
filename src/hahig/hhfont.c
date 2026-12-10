@@ -652,25 +652,51 @@ typedef struct HHColKey {
     unsigned char b;
 } HHColKey;
 
-#ifdef NON_MATCHING /* key-seek loop: the original keeps the previous key in a second register and reloads the frame once per phase (same as hhobject's key-seek drafts) */
+#ifdef NON_MATCHING /* key-seek: the original predicts the seek-back branch not taken and keeps f and clip in fresh registers for the forward loop */
+/* Cursor stored through a union, as in hhobject's hh_object_motion_seek (clip->end reloads). */
+typedef union HHDirKeyCursor { HHDirKey *k; void *v; } HHDirKeyCursor;
+
+static inline HHDirKey *hh_dirkey_seek_fwd(HHDirKeyCursor *cursor, HHDirKey *key, int f, HHMotionClip *clip)
+{
+    HHDirKey *k;
+    int next;
+
+    do {
+        next = key[2].frame;
+        k = key;
+        key = k + 1;
+        cursor->k = key;
+    } while (f >= next && next != clip->end);
+    return key;
+}
+
 /* Track 0x2D: light direction (step keys). */
 void func_001172E8(HHObject *self, int type, HHDirKey **keyp)
 {
-    HHDirKey *k = *keyp;
+    HHDirKeyCursor *cursor = (HHDirKeyCursor *)keyp;
     HHMotionData *m = self->motion;
+    HHDirKey *k = cursor->k;
+    int frame = m->frame.part.whole;
+    int next, f;
     HHVec3P dir;
 
-    if (*(short *)((char *)m + 0x8A) < k->frame) {
+    if (frame < k->frame) {
+        HHDirKey *p;
+        HHDirKey *q = k;
+
         do {
-            k--;
-        } while (*(short *)((char *)m + 0x8A) < k->frame);
-        *keyp = k;
+            p = q - 1;
+            q = p;
+        } while (frame < p->frame);
+        k = p;
+        cursor->k = k;
     }
-    if (!(*(short *)((char *)m + 0x8A) < k[1].frame) && k[1].frame != m->clip->end) {
-        do {
-            k++;
-            *keyp = k;
-        } while (!(*(short *)((char *)m + 0x8A) < k[1].frame) && k[1].frame != m->clip->end);
+    next = k[1].frame;
+    f = ((short *)&m->frame)[1];
+    if (f >= next) {
+        HHMotionClip *clip = m->clip;
+        if (next != clip->end)
+            k = hh_dirkey_seek_fwd(cursor, k, f, clip);
     }
     dir = k->dir;
     hhLightDirectionSet(self, (float *)&dir);
@@ -679,29 +705,58 @@ void func_001172E8(HHObject *self, int type, HHDirKey **keyp)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001172E8);
 #endif
 
-#ifdef NON_MATCHING /* key-seek loop: the original keeps the previous key in a second register and reloads the frame once per phase (same as hhobject's key-seek drafts) */
+#ifdef NON_MATCHING /* key-seek as in func_001172E8; the original reads r and g with one lhu through a pointer to key + 2 */
+typedef union HHColKeyCursor { HHColKey *k; void *v; } HHColKeyCursor;
+
+static inline HHColKey *hh_colkey_seek_fwd(HHColKeyCursor *cursor, HHColKey *key, int f, HHMotionClip *clip)
+{
+    HHColKey *k;
+    int next;
+
+    do {
+        next = key[2].frame;
+        k = key;
+        key = k + 1;
+        cursor->k = key;
+    } while (f >= next && next != clip->end);
+    return key;
+}
+
 /* Track 0x23: light colour (step keys, 8-bit channels). */
 void func_001173B8(HHObject *self, int type, HHColKey **keyp)
 {
-    HHColKey *k = *keyp;
+    HHColKeyCursor *cursor = (HHColKeyCursor *)keyp;
     HHMotionData *m = self->motion;
+    HHColKey *k = cursor->k;
+    int frame = m->frame.part.whole;
+    int next, f;
     float col[4];
 
-    if (((short *)&m->frame)[1] < k->frame) {
+    if (frame < k->frame) {
+        HHColKey *p;
+        HHColKey *q = k;
+
         do {
-            k--;
-        } while (((short *)&m->frame)[1] < k->frame);
-        *keyp = k;
+            p = q - 1;
+            q = p;
+        } while (frame < p->frame);
+        k = p;
+        cursor->k = k;
     }
-    if (!(((short *)&m->frame)[1] < k[1].frame) && k[1].frame != m->clip->end) {
-        do {
-            k++;
-            *keyp = k;
-        } while (!(((short *)&m->frame)[1] < k[1].frame) && k[1].frame != m->clip->end);
+    next = k[1].frame;
+    f = ((short *)&m->frame)[1];
+    if (f >= next) {
+        HHMotionClip *clip = m->clip;
+        if (next != clip->end)
+            k = hh_colkey_seek_fwd(cursor, k, f, clip);
     }
-    col[0] = k->r / 255.0f;
-    col[1] = k->g / 255.0f;
-    col[2] = k->b / 255.0f;
+    {
+        HHColVal c = *(HHColVal *)((char *)k + 2);
+
+        col[0] = c.r / 255.0f;
+        col[1] = c.g / 255.0f;
+        col[2] = c.b / 255.0f;
+    }
     hhLightColorSet(self, col);
 }
 #else
