@@ -117,7 +117,7 @@ static inline void hhVu0UnitMatrix(sceVu0FMATRIX m) { func_00198BF0(m); }
 
 void func_00139280(HHObject *self);                             /* quad packet create */
 void hh_particle_line_packet_create(HHObject *self);
-void func_00139AD8();
+void func_00139AD8(HHObject *self, int type, short **cursor);
 void func_00139C88(HHObject *self, void *work);                 /* update */
 void func_0013A600(HHObject *self, void *work);                 /* update (lines) */
 void func_0013ADF0();
@@ -136,7 +136,54 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhpartic", D_00202D08);
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", hh_particle_line_packet_create);
 
+extern int func_00127708(HHObject *self);                       /* motion flags */
+void func_0013BA60(HHObject *self);
+void func_0013BA70(HHObject *self, int n);
+
+#ifdef NON_MATCHING /* key-seek loop: the original keeps the 4-byte stride and a copy of the key pointer in registers */
+/* Emission track (0x3A): keys {frame, count}; 0x7FFF stops the emitter. */
+void func_00139AD8(HHObject *self, int type, short **cursor)
+{
+    HHParticle *pd = self->work;
+    HHMotionData *m = self->motion;
+    short *key = *cursor;
+    int moved = 0;
+    int frame = m->frame.part.whole;
+    int next;
+
+    if (frame < key[0]) {
+        moved = 1;
+        do {
+            key -= 2;
+        } while (frame < key[0]);
+        *cursor = key;
+    }
+    next = key[2];
+    frame = m->frame.part.whole;
+    if (frame >= next) {
+        HHMotionClip *clip = m->clip;
+
+        if (next != clip->end) {
+            moved = 1;
+            do {
+                key += 2;
+                next = key[2];
+                *cursor = key;
+            } while (frame >= next && next != clip->end);
+        }
+    }
+    if (key[1] == 0x7FFF || !(func_00127708(self) & 1)) {
+        func_0013BA60(self);
+        return;
+    }
+    if (!moved && pd->active)
+        return;
+    if ((func_00127708(self) & 1) || ((HHParticle *)self->work)->i38 == 0)
+        func_0013BA70(self, (*cursor)[1]);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_00139AD8);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_00139C88);
 
