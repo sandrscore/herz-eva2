@@ -291,23 +291,20 @@ void func_00141E40(void)
     }
 }
 
-#ifdef NON_MATCHING /* the original loads the divisor first and keeps the length in a2 through the rounding */
 /* Clip length (in frames). */
 int func_00141E98(int index)
 {
-    int n;
     int ret = 0;
 
     if (D_002C9C80.enabled && D_002C9C80.fd != -1) {
         ret = func_00146988(D_002C9C80.fd, index, 0);
         ret -= 0x40;
-        ret = (ret - ret / 16 * 2) * 4 / 1470;
+        ret -= ret / 16 * 2;
+        ret *= 4;
+        ret /= 1470;
     }
     return ret;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/adpcm", func_00141E98);
-#endif
 
 void func_00141F20(int vol)
 {
@@ -329,18 +326,15 @@ int func_00141F78(void)
     return func_00142038(0x80E0, 0);
 }
 
-#ifdef NON_MATCHING /* scheduling of the size rounding and the two command-bit tests */
 int func_00141F98(int command, int arg, int size)
 {
     void *send;
     int ssize;
-    int qwc = (size + 15) / 16;
     int rsize = (command & 0x8000) ? 0x40 : 0;
 
-
     if (command & eaST) {
+        ssize = (size + 15) / 16 * 16;
         send = (void *)arg;
-        ssize = qwc * 16;
     } else {
         send = D_002C9C80.buf;
         *D_002C9C80.buf = arg;
@@ -349,9 +343,6 @@ int func_00141F98(int command, int arg, int size)
     func_0019CEB8(&D_002C9C80, command, 0, send, ssize, D_002C9C80.buf, rsize, NULL, NULL);
     return *D_002C9C80.buf;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/adpcm", func_00141F98);
-#endif
 
 int func_00142038(int command, int arg)
 {

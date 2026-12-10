@@ -1411,3 +1411,10 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   into a saved register only after the `n > 0` test. That is loop strength reduction giving
   `&dst[i]` a preheader copy: write `for (i = 0; i < n; i++) ... dst[i]` rather than
   `dst++`, and `return i + 1` for the early exit.
+- **One statement per step:** adpcm `func_00141E98` matched once
+  `ret = (ret - ret / 16 * 2) * 4 / 1470;` became `ret -= ret / 16 * 2; ret *= 4;
+  ret /= 1470;` (the original keeps the value in one register through the rounding).
+- **Work inside its branch:** adpcm `func_00141F98` computed `(size + 15) / 16` up front in
+  the draft; the original does the shift and the `* 16` in the branch that uses it (the
+  rounding itself is still hoisted by the scheduler). The two assignments in that branch
+  also had to swap.
