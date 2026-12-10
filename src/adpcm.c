@@ -309,17 +309,14 @@ int func_00141E98(int index)
 INCLUDE_ASM("asm/nonmatchings/adpcm", func_00141E98);
 #endif
 
-#ifdef NON_MATCHING /* the original loads the command and the enabled flag (in a2) before the test */
 void func_00141F20(int vol)
 {
-    int v = vol & 0x3FFF;
+    if (D_002C9C80.enabled) {
+        int v = vol & 0x3FFF;  /* (permuter) masked inside the test */
 
-    if (D_002C9C80.enabled)
         func_00142038(0xB0, v | (v << 16));
+    }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/adpcm", func_00141F20);
-#endif
 
 int func_00141F68(void)
 {
