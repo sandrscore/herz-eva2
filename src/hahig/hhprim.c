@@ -302,12 +302,51 @@ static inline void hlPrimAddTRect(HHPrim *pd, int uvset, short *r, unsigned int 
     HL_ASSERT(pd->colcount < MAXPOSCOUNT, ("座標バッファの空きが無くなりました。"));
 }
 
-__asm__(".section .rodata\n\t.align 4\n\t.previous");
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201820);
+#line 916
+/* Textured rectangle as a 4-vertex fan (the sprite split for clipping). */
+static inline void hlPrimAddDivTRect(HHPrim *pd, int uvset, short *r, unsigned int col)
+{
+    static const u_long giftag[2] __attribute__((aligned(16))) = {
+        0xA400000000008001, 0x0000005353535310
+    };
+    u_long *p;
+    u_long z;
+    short uv[4];
+    int u0, v0, u1, v1;
 
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201830);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201848);
+#line 927
+    HL_ASSERT_FN(((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR, "hhPrimAddDivTRect", ("Beginを実行せずにプリミティブ追加を行いました。"));
+    func_00133F68(pd->mat, uvset);
+    func_00134048(pd->mat, uv);
+    p = (u_long *)(pd->prim + pd->size);
+    z = (u_long)(u_int)pd->z << 32;
+    u0 = (uv[0] << 4) + 8;
+    v0 = (uv[1] << 4) + 8;
+    u1 = u0 + (uv[2] << 4);
+    v1 = v0 + (uv[3] << 4);
+    p[0] = giftag[0];
+    p[1] = giftag[1];
+    p[2] = 0x155;
+    p[3] = col;
+    p[4] = (u_long)u0 | ((u_long)v0 << 16);
+    p[5] = HL_XY((unsigned short)r[0], (unsigned short)r[1]) | z;
+    p[6] = (u_long)u1 | ((u_long)v0 << 16);
+    p[7] = HL_XY((unsigned short)r[2], (unsigned short)r[1]) | z;
+    p[8] = (u_long)u1 | ((u_long)v1 << 16);
+    p[9] = HL_XY((unsigned short)r[2], (unsigned short)r[3]) | z;
+    p[10] = (u_long)u0 | ((u_long)v1 << 16);
+    p[11] = HL_XY((unsigned short)r[0], (unsigned short)r[3]) | z;
+    pd->pos[pd->poscount++] = pd->size + 10;
+    pd->pos[pd->poscount++] = pd->size + 14;
+    pd->pos[pd->poscount++] = pd->size + 18;
+    pd->pos[pd->poscount++] = pd->size + 22;
+    pd->col[pd->colcount++] = pd->size + 6;
+    pd->size += 24;
+#line 990
+    HL_ASSERT(pd->size*sizeof( uint32 ) < MAXPRIMBUF, ("プリミティブバッファの空きが無くなりました。"));
+#line 992
+    HL_ASSERT(pd->colcount < MAXPOSCOUNT, ("座標バッファの空きが無くなりました。"));
+}
 
 #line 1030
 /* Gouraud textured rectangle: a 4-vertex fan with one colour per corner. */
@@ -932,7 +971,14 @@ void func_0012D848(void)
     hhMemFreePtr(&D_001D81F0);
 }
 
+#ifdef NON_MATCHING /* as hhPrimAddTRect: packet stores and spills scheduled differently */
+void func_0012D878(HHObject *self, int uvset, short *rect, unsigned int col)
+{
+    hlPrimAddDivTRect(self->work, uvset, rect, col);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", func_0012D878);
+#endif
 
 void func_0012DBF0(HHObject *self, int z)
 {
