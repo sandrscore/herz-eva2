@@ -116,7 +116,7 @@ extern int func_001A0D40(unsigned int size);                    /* sceSifAllocIo
 extern void func_001A0EA8(int p);                               /* sceSifFreeIopHeap */
 extern void func_00107488(void);
 extern int func_00146D40(const char *name);                     /* host file size */
-extern int func_00147058(const char *name, void *dst, int offset, int size);  /* host file read */
+extern void func_00147058(const char *name, void *dst, int offset, int size);  /* host file read (declared void here: the result is unused, and an int result changes func_00111488's registers) */
 extern void func_0010F278(void);
 extern int func_0010EEB8(void);
 extern int func_0010F570(int w0, StrAttr *a);
@@ -384,7 +384,6 @@ void func_00111438(SoundStr *s)
     }
 }
 
-#ifdef NON_MATCHING /* the return value lives in v1 and is moved to v0 at the end */
 /* Refills a channel's buffer once the stream has taken it; sets the end flags at the end of the file. */
 int func_00111488(SoundStr *s, int ch)
 {
@@ -392,43 +391,39 @@ int func_00111488(SoundStr *s, int ch)
     StrBuf *b;
     char *buf;
     int i;
-    int ret;
 
     f = &s->file;
     b = &s->attr.buf[ch];
-    ret = 0;
-    if (b->fill == 0 && f->eof == 0) {
-        buf = b->buf;
-        func_00147058(f->name, buf, f->pos, 0x4000);
-        if (s->loop == 0) {
-            func_00111660(buf, 0);
-        }
-        f->pos += 0x4000;
-        if (f->pos >= f->size) {
-            f->loops++;
-            if (s->loop) {
-                f->pos = 0;
-            } else {
-                if (s->stereo) {
-                    for (i = 0; i < 2; i++) {
-                        b = &s->attr.buf[i];
-                        buf = b->buf;
-                        buf[0x3FF1] = 7;
-                    }
-                } else {
+    if (b->fill != 0)
+        return 0;
+    if (f->eof != 0)
+        return 0;
+    buf = b->buf;
+    func_00147058(f->name, buf, f->pos, 0x4000);
+    if (s->loop == 0) {
+        func_00111660(buf, 0);
+    }
+    f->pos += 0x4000;
+    if (f->pos >= f->size) {
+        f->loops++;
+        if (s->loop) {
+            f->pos = 0;
+        } else {
+            if (s->stereo) {
+                for (i = 0; i < 2; i++) {
+                    b = &s->attr.buf[i];
+                    buf = b->buf;
                     buf[0x3FF1] = 7;
                 }
-                f->eof = 1;
+            } else {
+                buf[0x3FF1] = 7;
             }
+            f->eof = 1;
         }
-        ret = 1;
-        b->fill = 0x4000;
     }
-    return ret;
+    b->fill = 0x4000;
+    return 1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/soundstr", func_00111488);
-#endif
 func_001115B0(SoundStr *s)
 {
     if (s->playing) {
