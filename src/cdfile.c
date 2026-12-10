@@ -731,7 +731,6 @@ void func_001072B0(void)
 }
 
 
-#ifdef NON_MATCHING /* the module pointer increment is scheduled before the last printf (v1 for v0 in the loop test) */
 void func_00107300(IopModule *m)
 {
     char buf[0x100];
@@ -751,19 +750,20 @@ void func_00107300(IopModule *m)
             args = buf;
             len = m[i].args(buf);
         }
-        while ((id = func_001A1C08(name, len, args)) < 0) {
+        while (1) {
+            id = func_001A1C08(name, len, args);
+            if (id >= 0) {
+                func_001433A8("[%2d] Load Module: (%s) len:(%d)\n", id, name, len);
+                break;
+            }
             if (!failed) {
                 failed = 1;
                 func_001071B0(buf, id);
                 func_001433A8("Can not load module: %s (%s)\n", name, buf);
             }
         }
-        func_001433A8("[%2d] Load Module: (%s) len:(%d)\n", id, name, len);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/cdfile", func_00107300);
-#endif
 
 void func_001073F8(void)
 {
