@@ -1263,3 +1263,9 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
 - **Probe compiler flags:** `match.py --flags "-O2 -G0 -fno-strict-aliasing"` on a stuck
   function shows whether the original's extra reloads are aliasing; then check the whole unit
   with `EVA_CFLAGS=... tools/batch_match.py` before believing a flag change.
+- **Unaligned floats through the stack (hhobject float tracks):** the original copies each
+  unaligned key float (`lwl`/`lwr`, `swl`/`swr`) into its own 4-byte stack slot and loads it
+  with `lwc1`. `__builtin_memcpy(&a, &key->v.x, 4)` into separate `float` locals gives the same
+  slots and order (func_00125760 94 to 61, func_00125A28 154 to 88). Plain packed-struct
+  reads give `lwl`/`lwr` + `mtc1`; packed-struct locals or by-value arguments get 16-byte
+  aligned slots; a union with a float gives the slots but an extra copy.

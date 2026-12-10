@@ -2356,7 +2356,7 @@ typedef struct HHPosKeyF {
 extern int D_001D8144;                                          /* spline position keys enabled */
 extern void func_00133898(float *out, float *p1, float *p2, float *p0, float *p3, float t); /* Catmull-Rom */
 
-#ifdef NON_MATCHING /* linear branch: the original copies each unaligned float to a stack temporary and reloads *cursor; the spline branch matches */
+#ifdef NON_MATCHING /* linear branch scheduling (floats read with memcpy as the original does); the spline branch matches */
 /* Float position track: keys {frame, x, y, z}; Catmull-Rom through the neighbouring keys when
  * the object asks for it (flag 0x80000) and splines are enabled, linear otherwise. */
 void func_00125760(HHObject *self, int track, short **cursor)
@@ -2381,14 +2381,14 @@ void func_00125760(HHObject *self, int track, short **cursor)
         *(HHVec3P *)p3 = key[2].v;
         func_00133898(self->pos, p1, p2, p0, p3, t);
     } else {
-        float a, b;
+        float ax, bx, ay, by, az, bz;
 
-        a = key[0].v.x; b = key[1].v.x;
-        self->pos[0] = t * (b - a) + a;
-        a = key[0].v.y; b = key[1].v.y;
-        self->pos[1] = t * (b - a) + a;
-        a = key[0].v.z; b = key[1].v.z;
-        self->pos[2] = t * (b - a) + a;
+        __builtin_memcpy(&ax, &(*(HHPosKeyF **)cursor)[0].v.x, 4); __builtin_memcpy(&bx, &(*(HHPosKeyF **)cursor)[1].v.x, 4);
+        self->pos[0] = t * (bx - ax) + ax;
+        __builtin_memcpy(&ay, &(*(HHPosKeyF **)cursor)[0].v.y, 4); __builtin_memcpy(&by, &(*(HHPosKeyF **)cursor)[1].v.y, 4);
+        self->pos[1] = t * (by - ay) + ay;
+        __builtin_memcpy(&az, &(*(HHPosKeyF **)cursor)[0].v.z, 4); __builtin_memcpy(&bz, &(*(HHPosKeyF **)cursor)[1].v.z, 4);
+        self->pos[2] = t * (bz - az) + az;
     }
     self->flags |= 0x440000;
 }
@@ -2404,7 +2404,7 @@ typedef struct HHBezKey {
     HHVec3P out;
 } HHBezKey;
 
-#ifdef NON_MATCHING /* linear branch: the original copies each unaligned float to a stack temporary (as in func_00125760); the Bezier branch lines up */
+#ifdef NON_MATCHING /* linear branch scheduling (floats read with memcpy, as in func_00125760); the Bezier branch lines up */
 /* Bezier position track: cubic through key.pos, key.out, next.in and next.pos; linear when
  * the outgoing control point sits on the key. */
 void func_00125A28(HHObject *self, int track, short **cursor)
@@ -2423,14 +2423,14 @@ void func_00125A28(HHObject *self, int track, short **cursor)
     *(HHVec3P *)p2 = key[1].in;
     *(HHVec3P *)p3 = key[1].pos;
     if (p0[0] == p1[0] && p0[1] == p1[1] && p0[2] == p1[2]) {
-        float a, b;
+        float ax, bx, ay, by, az, bz;
 
-        a = key[0].pos.x; b = key[1].pos.x;
-        self->pos[0] = t * (b - a) + a;
-        a = key[0].pos.y; b = key[1].pos.y;
-        self->pos[1] = t * (b - a) + a;
-        a = key[0].pos.z; b = key[1].pos.z;
-        self->pos[2] = t * (b - a) + a;
+        __builtin_memcpy(&ax, &(*(HHBezKey **)cursor)[0].pos.x, 4); __builtin_memcpy(&bx, &(*(HHBezKey **)cursor)[1].pos.x, 4);
+        self->pos[0] = t * (bx - ax) + ax;
+        __builtin_memcpy(&ay, &(*(HHBezKey **)cursor)[0].pos.y, 4); __builtin_memcpy(&by, &(*(HHBezKey **)cursor)[1].pos.y, 4);
+        self->pos[1] = t * (by - ay) + ay;
+        __builtin_memcpy(&az, &(*(HHBezKey **)cursor)[0].pos.z, 4); __builtin_memcpy(&bz, &(*(HHBezKey **)cursor)[1].pos.z, 4);
+        self->pos[2] = t * (bz - az) + az;
     } else if (p0[0] == p3[0] && p0[1] == p3[1] && p0[2] == p3[2]) {
         self->pos[0] = p0[0];
         self->pos[1] = p0[1];
@@ -2451,9 +2451,68 @@ void func_00125A28(HHObject *self, int track, short **cursor)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00125A28);
 #endif
 
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00125D90);
+typedef struct HHVec4P {
+    float x, y, z, w;
+} __attribute__((packed)) HHVec4P;
 
+/* Float rotation key (18 bytes, unaligned quaternion). */
+typedef struct HHRotKeyF {
+    short frame;
+    HHVec4P q;
+} HHRotKeyF;
+
+#ifdef NON_MATCHING /* key-seek only (one instruction shorter); the slerp body matches */
+/* Float rotation track: slerp between the quaternions of the two keys. */
+void func_00125D90(HHObject *self, int track, short **cursor)
+{
+    HHMotionData *motion = self->motion;
+    HHRotKeyF *key = (HHRotKeyF *)hh_object_motion_seek(motion, cursor, 9);
+    sceVu0FVECTOR q0, q1;
+    float t;
+
+    if (key[0].frame == key[1].frame)
+        t = key[0].frame;
+    else
+        t = (motion->frame.fixed * (1.0f / 65536.0f) - key[0].frame) / (key[1].frame - key[0].frame);
+    *(HHVec4P *)q0 = key[0].q;
+    *(HHVec4P *)q1 = key[1].q;
+    func_001331C8(self->quat, q0, q1, t);
+    self->flags |= 0x440000;
+}
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00125D90);
+#endif
+
+#ifdef NON_MATCHING /* key-seek and flag-update scheduling; floats read with memcpy into stack slots as the original does */
+/* Float scale track: linear keys {frame, x, y, z} (14 bytes); flag 0x200000 marks a scale
+ * other than 1. */
+void func_00125F08(HHObject *self, int track, short **cursor)
+{
+    HHMotionData *motion = self->motion;
+    HHPosKeyF *key = (HHPosKeyF *)hh_object_motion_seek(motion, cursor, 7);
+    float t;
+
+    if (key[0].frame == key[1].frame)
+        t = key[0].frame;
+    else
+        t = (motion->frame.fixed * (1.0f / 65536.0f) - key[0].frame) / (key[1].frame - key[0].frame);
+    {
+        float ax, bx, ay, by, az, bz;
+
+        __builtin_memcpy(&ax, &(*(HHPosKeyF **)cursor)[0].v.x, 4); __builtin_memcpy(&bx, &(*(HHPosKeyF **)cursor)[1].v.x, 4);
+        self->scale[0] = t * (bx - ax) + ax;
+        self->flags |= 0x440000;
+        __builtin_memcpy(&ay, &(*(HHPosKeyF **)cursor)[0].v.y, 4); __builtin_memcpy(&by, &(*(HHPosKeyF **)cursor)[1].v.y, 4);
+        self->scale[1] = t * (by - ay) + ay;
+        __builtin_memcpy(&az, &(*(HHPosKeyF **)cursor)[0].v.z, 4); __builtin_memcpy(&bz, &(*(HHPosKeyF **)cursor)[1].v.z, 4);
+        self->scale[2] = t * (bz - az) + az;
+    }
+    self->flags = (self->flags & ~0x200000)
+                | ((self->scale[0] != 1.0f || self->scale[1] != 1.0f || self->scale[2] != 1.0f) << 21);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00125F08);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00126110);
 
