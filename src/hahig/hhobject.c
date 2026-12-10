@@ -2343,7 +2343,58 @@ void func_00125698(HHObject *self, int track, short **cursor)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00125698);
 #endif
 
+typedef struct HHVec3P {
+    float x, y, z;
+} __attribute__((packed)) HHVec3P;
+
+/* Float position key (14 bytes, unaligned vector). */
+typedef struct HHPosKeyF {
+    short frame;
+    HHVec3P v;
+} HHPosKeyF;
+
+extern int D_001D8144;                                          /* spline position keys enabled */
+extern void func_00133898(float *out, float *p1, float *p2, float *p0, float *p3, float t); /* Catmull-Rom */
+
+#ifdef NON_MATCHING /* linear branch: the original copies each unaligned float to a stack temporary and reloads *cursor; the spline branch matches */
+/* Float position track: keys {frame, x, y, z}; Catmull-Rom through the neighbouring keys when
+ * the object asks for it (flag 0x80000) and splines are enabled, linear otherwise. */
+void func_00125760(HHObject *self, int track, short **cursor)
+{
+    HHMotionData *motion = self->motion;
+    HHPosKeyF *key = (HHPosKeyF *)hh_object_motion_seek(motion, cursor, 7);
+    float t;
+
+    if (key[0].frame == key[1].frame)
+        t = key[0].frame;
+    else
+        t = (motion->frame.fixed * (1.0f / 65536.0f) - key[0].frame) / (key[1].frame - key[0].frame);
+
+    if (t == 0.0f) {
+        *(HHVec3P *)self->pos = key->v;
+    } else if ((self->flags & 0x80000) && D_001D8144) {
+        sceVu0FVECTOR p0, p1, p2, p3;
+
+        *(HHVec3P *)p0 = key[-1].v;
+        *(HHVec3P *)p1 = key[0].v;
+        *(HHVec3P *)p2 = key[1].v;
+        *(HHVec3P *)p3 = key[2].v;
+        func_00133898(self->pos, p1, p2, p0, p3, t);
+    } else {
+        float a, b;
+
+        a = key[0].v.x; b = key[1].v.x;
+        self->pos[0] = t * (b - a) + a;
+        a = key[0].v.y; b = key[1].v.y;
+        self->pos[1] = t * (b - a) + a;
+        a = key[0].v.z; b = key[1].v.z;
+        self->pos[2] = t * (b - a) + a;
+    }
+    self->flags |= 0x440000;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00125760);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00125A28);
 
