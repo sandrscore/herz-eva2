@@ -1076,3 +1076,65 @@ programs and the game's main task) and unk_1f6ea0 (event test menus).
 - **Guarded this session:** unk_1f6410 `func_00100F48` (permuter best 1010 of 1725),
   unk_1f6ac0 `func_001018C8`, unk_1f6ea0 `func_00102338`, `func_00102FF0`, `func_00103888`.
 - **Permuter results adopted:** none.
+
+## Low engine block, second part: kanoh through soundstr, and hhprim (2026-12-09, session 13)
+
+Converted kanoh, debug, pad, cdfile, cddir, pcfile, hig, higdma, dbbuf, texture, gsmem,
+gsbuf, misc, sound, soundbgm and soundstr, and started hhprim. No game unit is assembly any
+more; what is left is guarded drafts and INCLUDE_ASM functions inside C units.
+Progress: 2927/3773 game functions in C (77.58%), 362140/556196 bytes (65.11%).
+
+- **List walks** need an explicit temporary (`tmp = prev->next; next = tmp; if (tmp == NULL)
+  return NULL;`, or `next = prev->next; m = next; while (next != NULL)`).
+- **Indexed loops** (`D_00282218[i].tex`) rather than pointer loops gave the original register
+  order in gsmem; declaration order does not change register allocation in gcc 2.96.
+- **A cosine through an inline** (`return isin(a + 0x400);`) gave the original register reuse.
+- **One-element arrays** (`sceSifDmaData tfr[1];`) give "tfr->data" assert text without a
+  pointer register.
+- **Block-scoped locals** per case (`SdArg *p` in each case) keep them out of s-registers;
+  one variable per allocation (soundstr's two `iop_addr` blocks) does the same.
+- **libgcc helpers** `__divdi3` (0x1B8148) and `__fixunssfdi` (0x1B9A70) are in
+  config/undefined_syms.txt.
+- **16-byte rodata** (GIF tags, vectors): `__asm__(".section .rodata\n\t.align 4\n\t.previous");`
+  before the INCLUDE_RODATA. When C now emits the string before a tag, the padding the asm
+  block used to carry is gone and the tag needs the align (hhprim has 18 of them).
+- **Switch decision trees:** gcc 2.96 picks the pivot from the case count. The original
+  soundbgm trees test case 1 first; an explicit `case 0:` beside the `default:` (and `case 4:`
+  with an empty body in the volume set) gives the same four-node tree. Read the tree before
+  blaming the compiler: 2.9-991111 and 3.2 were both worse here.
+- **Early return blocks sibling calls:** `if (x != 4) return;` before a tail call made gcc
+  2.96 use `jal`; wrapping the body in `if (x == 4) { ... }` brought the `j` back.
+- **Print arguments:** a nested call as a print argument (`printf("..%d", f(x))`) makes gcc
+  hold the string address in an s-register across the call; the original computed the
+  value into a temporary first. The print at 0x19BE00 is declared `void`.
+- **Loops without alignment:** when the original loop has no `.p2align` padding and is not
+  rotated, it was a `goto` loop (soundstr's stop wait and IOP retry). `KEEP_S=1 tools/cc.sh`
+  keeps the compiler's `.s` (look for `.p2align 3` before the loop label).
+- **Integer address arithmetic:** `(void *)(n * 4 + (uint32)p)` puts the scaled index first
+  in the `addu`, as hhPrimAddPrim needs.
+- **Strength reduction of a message pointer** went away when the message was indexed as a
+  short array (`p[i * 2 + 5]`) instead of a struct.
+- **Inline definitions emit their data:** gcc 2.96 writes a static inline's string literals and
+  static locals where the inline is defined, and a non-static `inline` function's code at the
+  end of the unit. That is why hhprim's rodata starts with every hl*.h writer's GIF tag and
+  assert strings. Write each writer as a static inline with `#line N "../hahig/ps2/hlprim.h"`;
+  the range check names the hh function with a literal, the other asserts use
+  `__FUNCTION__`. A macro that forwards `e` to another macro expands MAXPRIMBUF before `#e`
+  stringizes it: define such assert macros directly.
+- **hhprim.c's own asserts name "hhprim.c"**: it was built from the hahig directory. It is a
+  manual TU (config/manual_tus.txt) so that it lives in src/hahig.
+- **Store order:** when a struct's last store is hoisted to second place, the source ends
+  with the store the original shows second. `tools/movegen.py OUTDIR SRC FUNC "first line" N`
+  writes every one- and two-line move of a block for `tools/tryv.py` (it found soundstr's and
+  hhprim's store orders; thousands of variants take more than ten minutes).
+- **Permuter setup:** permute_setup.py leaves `static inline` declarations and implicit-int
+  prototypes that pycparser rejects. Delete the `static inline` lines and give implicit-int
+  declarations an `int` in base.c before running.
+- **Guarded:** cdfile 106950, 107300, 107A30; kanoh 1049A0, 104EB8, 104B30; debug 105930; hig
+  108E58, 109490; higdma's nine chunk functions (the chunk reload pattern is unsolved);
+  texture B6A0, BC68; gsbuf C8C8; sound DEC0, F278; soundbgm 110B90 (address registers);
+  soundstr 111488 (return value in v1); hhprim hhPrimAddGRect (packet store scheduling).
+- **Still assembly in hhprim:** the draw callback 12A8B8 and the other packet writers (FRect,
+  FTri, the strips and fans, lines, TRect, GTRect, DivTRect twice, GTrifan) and 12D878.
+- **Permuter result adopted:** soundstr `func_001110D0` (the pitch store moved after the
+  volume stores; marked in the source).
