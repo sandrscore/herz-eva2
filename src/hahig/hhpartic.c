@@ -128,7 +128,120 @@ void *func_0013BB10(HHObject *self);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhpartic", D_00202CB0);
 
+typedef unsigned long u_long;   /* EE: 64-bit */
+typedef struct {
+    u_long NLOOP:15; u_long EOP:1; u_long pad16:16; u_long id:14; u_long PRE:1;
+    u_long PRIM:11; u_long FLG:2; u_long NREG:4; u_long REGS0:4; u_long REGS1:4;
+    u_long REGS2:4; u_long REGS3:4; u_long REGS4:4; u_long REGS5:4; u_long REGS6:4;
+    u_long REGS7:4; u_long REGS8:4; u_long REGS9:4; u_long REGS10:4; u_long REGS11:4;
+    u_long REGS12:4; u_long REGS13:4; u_long REGS14:4; u_long REGS15:4;
+} sceGifTag;
+
+extern unsigned int D_001D83A0[4];                              /* A+D GIF tag (quads) */
+extern sceGifTag D_001D83B0;                                    /* quad vertex GIF tag */
+extern char D_001C9420[];                                       /* VU1 microprogram DMA chain */
+
+/* An assert in a function whose __FUNCTION__ differs from its C name (the original copied the
+ * mesh packet builder). */
+#define HH_ASSERTMSG_F(e, fn, msg) \
+    ((e) ? 0 : (D_00215848 = #e, D_00215844 = fn, D_0021583C = __FILE__, \
+                D_00215840 = __LINE__, func_00134B58 msg))
+
+#ifdef NON_MATCHING /* loop.c hoists the assert's addresses and two packet constants that the original reloads in the loop */
+/* Build the quad packet for both frame buffers: matrices, texture registers, then the trail
+ * points in blocks of 52, four quadwords each (the point records are found again through
+ * pt0/pt1). */
+void func_00139280(HHObject *self)
+{
+    HHParticle *pd = self->work;
+    unsigned int *dp;
+    int i1, j, k, m, num;
+    int blk;
+    float c = 255.0f;
+
+    for (i1 = 0; i1 < 2; i1++) {
+        dp = (unsigned int *)pd->pktbuf[i1];
+        *dp++ = 0x10000013;
+        *dp++ = 0;
+        *dp++ = 0x03000018;
+        *dp++ = 0x6C130000;
+        dp += 48;               /* world, world-to-screen and clip matrices (filled by the draw) */
+        *dp++ = 0;
+        *dp++ = 0;
+        *dp++ = 0;
+        *dp++ = 0x18;
+        ((float *)dp)[0] = 1.0f;
+        ((float *)dp)[1] = 1.0f;
+        dp += 2;
+        *dp++ = 1;
+        *dp++ = 0xD2;
+        __builtin_memcpy(dp, D_001D83A0, 16);
+        dp += 4;
+        ((float *)dp)[0] = c;
+        ((float *)dp)[1] = c;
+        ((float *)dp)[2] = c;
+        ((float *)dp)[3] = 128.0f;
+        dp += 16;               /* colour, then texture registers (filled by the draw) */
+        *dp++ = 0x50000000;
+        *dp++ = (unsigned int)D_001C9420;
+        *dp++ = 0;
+        *dp++ = 0;
+        *dp++ = 0x10000000;
+        *dp++ = 0;
+        *dp++ = 0x020001F4;
+        *dp++ = 0x14000000;
+        k = 0;
+        for (j = 0; j < (pd->num * (pd->len + 1) + 0x33) / 0x34; j++) {
+            blk = 0x34;
+            num = pd->len * pd->num + pd->num - j * 0x34;
+            if (num > 0x34)
+                num = blk;
+            *dp++ = 0x10000000 | (num * 4 + 1);
+            *dp++ = 0;
+            *dp++ = 0;
+            *dp++ = ((num * 4 + 1) << 16) | 0x6C008000;
+            D_001D83B0.NLOOP = num;
+            __builtin_memcpy(dp, &D_001D83B0, 16);
+            dp += 4;
+            if (num > 0) {
+                do {
+                    dp[0] = 0;
+                    dp[1] = 0;
+                    dp[2] = 0;
+                    dp[3] = 0;
+                    ((float *)dp)[4] = 0.05f;
+                    ((float *)dp)[5] = 0.05f;
+                    dp[6] = 0;
+                    dp[7] = 0;
+                    pd->emit[k / (pd->len + 1)].pt0[i1 * 8 + k % (pd->len + 1)] = (float *)dp;
+                    k++;
+                    dp += 8;
+                    *dp++ = 0;
+                    *dp++ = 0;
+                    *dp++ = 1;
+                    *dp++ = 0;
+                    *dp++ = 0x400;
+                    *dp++ = 0x400;
+                    *dp++ = 1;
+                    *dp++ = 0;
+                } while (--num);
+            }
+            if (j == (pd->num * (pd->len + 1) + 0x33) / blk - 1)
+                *dp++ = 0x60000000;
+            else
+                *dp++ = 0x10000000;
+            *dp++ = 0;
+            *dp++ = 0;
+            *dp++ = 0x17000000;
+        }
+#line 301
+        HH_ASSERTMSG_F(i1==1 || dp==pd->pktbuf[1], "hh_particle_mesh_packet_create",
+                       ("確保されたパケットバッファのサイズが違います"));
+    }
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_00139280);
+#endif
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhpartic", D_00202CF0);
 
@@ -423,11 +536,13 @@ void hh_particle_init(HHObject *self, int num, int len, int mode)
 
     self->objtype = HHPA_OBJTYPE;
     if (mode == 0) {
-        pksize = n * 64 + (n + 0x33) / 0x34 * 48;
+        pksize = n * 64;
+        pksize += (n + 0x33) / 0x34 * 48;
     } else {
         int per = 0x7A / pts * pts;
 
-        pksize = n * 32 + (n + per - 1) / per * 48;
+        pksize = n * 32;
+        pksize += (n + per - 1) / per * 48;
     }
     bufsize = pksize + 0x160;
     self->work = func_0014A420((num * 128 + bufsize) * 2 + 0x70);
