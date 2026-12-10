@@ -861,7 +861,7 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddGRect);
 #ifdef NON_MATCHING /* as hhPrimAddGRect: packet stores and registers scheduled differently */
 void hhPrimAddFRect(HHObject *self, short *rect, unsigned int col)
 {
-    hlPrimAddFRect(self->work, rect, col);
+    hlPrimAddFRect(self->work, rect, col);    { void *no_sibcall_ = &self; }    /* the original does not tail-call */
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddFRect);
