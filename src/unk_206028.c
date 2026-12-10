@@ -191,7 +191,7 @@ void func_0014F730(int i, void (*func)(int value, void *arg), void *arg)
     }
 }
 
-#ifdef NON_MATCHING /* registers: the original keeps x in s4 and y in s8 (locals assigned in a different order) */
+#ifdef NON_MATCHING /* registers: the original keeps &my.slot[i] in v1 and the slot in v0 (spilled to the stack) */
 /* Edit until decide (returns the value) or cancel (-1). */
 int func_0014F758(int i)
 {
@@ -205,12 +205,12 @@ int func_0014F758(int i)
 
     cell = func_00147A48();
     n = my.slot[i];
-    y = n->y;
     cursor = n->cursor;
     text = n->text;
     value = n->value;
     digit = n->digit;
     x = n->x;
+    y = n->y;
     do {
         if (redraw) {
             func_001BE248(buf, "%08d", value);
