@@ -298,13 +298,12 @@ void func_0014A7F8(unsigned int from, unsigned int to)
     blkprint('E', b);
 }
 
-#ifdef NON_MATCHING /* registers: the original swaps the registers of the block count and the small-block count */
 /* Print heap statistics. */
 void func_0014A910(void)
 {
     MemBlk *b;
-    unsigned int used = 0, free = 0, maxfree = 0;
-    unsigned int large = 0, count = 0, nlarge = 0, small = 0, nsmall = 0;
+    unsigned int used = 0, count = 0, free = 0, maxfree = 0;   /* (declaration order sets the registers) */
+    unsigned int large = 0, nlarge = 0, small = 0, nsmall = 0;
 
     for (b = my.heapadrs, b = NEXTBLK(b); b->next != NULL; b = NEXTBLK(b)) {
         if (b->next == USED) {
@@ -331,9 +330,6 @@ void func_0014A910(void)
     func_001433A8("max size  : %4d ( %2d%% ) %8d ( %2d%% )\n", nlarge, nlarge * 100 / count, large, large * 100 / used);
     func_001433A8("--------------------------------------------------\n");
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/malloc", func_0014A910);
-#endif
 
 /* Print the allocated blocks sorted by frame. */
 void func_0014ABA0(void)
