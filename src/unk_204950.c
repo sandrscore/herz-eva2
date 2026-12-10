@@ -32,17 +32,19 @@ typedef struct DbgDesc {
     int pri;                        /* +0x04 */
 } DbgDesc;
 
+typedef union ImgSizes {            /* image sizes, as wide as ImgHdr.type */
+    unsigned char b[1];
+    unsigned short h[1];
+    unsigned int w[1];
+} ImgSizes;
+
 typedef struct ImgHdr {
     int magic;                      /* +0x00 */
     unsigned short type;            /* +0x04 size width: 1, 2 or 4 bytes */
     unsigned short pad;
     int align;                      /* +0x08 */
     int base;                       /* +0x0C */
-    union {
-        unsigned char b[1];
-        unsigned short h[1];
-        unsigned int w[1];
-    } size;                         /* +0x10 */
+    ImgSizes size;                  /* +0x10 */
 } ImgHdr;
 
 typedef struct ImgEnt {
@@ -235,25 +237,25 @@ void func_001464D8(DbgDesc *d, int type, int pri)
     d->pri = pri;
 }
 
-#ifdef NON_MATCHING /* registers: the original keeps n in a1 and the header in a2 */
 /* Size of image n in archive i. */
 int func_001465A8(int i, int n)
 {
     ImgHdr *h = D_002CA798[i]->hdr;
+    ImgSizes *s;
 
     switch (h->type) {
     case 1:
-        return h->size.b[n];
+        s = &h->size;           /* (permuter) indexing through a pointer, as the original */
+        return s->b[n];
     case 2:
-        return h->size.h[n];
+        s = &h->size;
+        return s->h[n];
     case 4:
-        return h->size.w[n];
+        s = &h->size;
+        return s->w[n];
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_204950", func_001465A8);
-#endif
 
 #ifdef NON_MATCHING /* the original keeps the byte loop's index (no strength reduction) and copies n for the other two loops */
 /* Offset of image n: the base plus the aligned sizes before it. */

@@ -1450,7 +1450,6 @@ void func_00122F50(void)
     }
 }
 
-#ifdef NON_MATCHING /* ring walk loop shape */
 /* Move `obj` out of its group into self's group, under self's parent. */
 void func_00122FA0(HHObject *self, HHObject *obj)
 {
@@ -1465,12 +1464,10 @@ void func_00122FA0(HHObject *self, HHObject *obj)
         o->group = first;
         obj->group = NULL;
     }
-    obj->group = self->group;
+    o = self;                   /* (permuter) the original reads the ring through o */
+    obj->group = o->group;
     self->group = obj;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00122FA0);
-#endif
 
 /* Rotation as a quaternion built from the Euler angles. */
 void func_00123030(HHObject *self, float *quat, HHObject *src)
