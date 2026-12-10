@@ -623,7 +623,6 @@ float func_0013BC40(HHObject *self)
     return 1.0f / v[3];
 }
 
-#ifdef NON_MATCHING /* the inner loop's pointer setup differs (6 instructions) */
 /* Set the colour of every trail point (RGB bytes as floats), then the material colour. */
 void func_0013BCD0(HHObject *self, unsigned int color)
 {
@@ -631,26 +630,25 @@ void func_0013BCD0(HHObject *self, unsigned int color)
     float r = color & 0xFF;
     float g = (color >> 8) & 0xFF;
     float b = (color >> 16) & 0xFF;
+    HHParticleEmitter *e;
     int i, j;
 
     for (i = 0; i < pd->num; i++) {
+        e = &pd->emit[i];
         for (j = pd->len; j >= 0; j--) {
-            float *p0 = pd->emit[i].pt0[j];
-            float *p1 = pd->emit[i].pt1[j];
+            float *p0 = e->pt0[j];
+            float *p1 = e->pt1[j];
 
-            p0[6] = b;
             p0[4] = r;
             p0[5] = g;
-            p1[6] = b;
+            p0[6] = b;
             p1[4] = r;
             p1[5] = g;
+            p1[6] = b;
         }
     }
     func_00134038(func_0013BB10(self), color);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013BCD0);
-#endif
 
 /* Random numbers: Knuth's subtractive generator (55 lags, modulus 0x70000000). */
 #define HHRAND_MBIG 0x70000000
