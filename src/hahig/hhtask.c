@@ -57,7 +57,89 @@ typedef struct HHMotionLink {
 void func_001354B8(void) {
 }
 
+#ifdef NON_MATCHING /* key seek as in hhobject (seek-back branch prediction, register copies) */
+typedef union HHTaskKeyCursor { short *s; void *v; } HHTaskKeyCursor;
+
+static inline short *hh_task_seek_fwd(HHTaskKeyCursor *cursor, short *key, int f,
+                                      HHMotionClip *clip, int stride)
+{
+    short *k;
+    int next;
+
+    do {
+        next = key[stride * 2];
+        k = key;
+        key = k + stride;
+        cursor->s = key;
+    } while (f >= next && next != clip->end);
+    return key;
+}
+
+/* Track: play (0), stop (1) or follow (2) another object's motion, by ID; every key at the
+ * current frame applies. A MotionLink stands for the object it carries. */
+void func_001354C0(HHObject *self, int track, short **keyp)
+{
+    HHTaskKeyCursor *cursor = (HHTaskKeyCursor *)keyp;
+    HHMotionData *m = self->motion;
+    short *key = cursor->s;
+    int next, f;
+    int i;
+
+    if (m->frame.part.whole < key[0]) {
+        short *p;
+        short *k = key;
+
+        do {
+            p = k - 4;
+            k = p;
+        } while (m->frame.part.whole < p[0]);
+        key = p;
+        cursor->s = key;
+    }
+    next = key[4];
+    f = ((short *)&m->frame)[1];
+    if (f >= next) {
+        HHMotionClip *clip = m->clip;
+        if (next != clip->end)
+            key = hh_task_seek_fwd(cursor, key, f, clip, 4);
+    }
+    i = 0;
+    do {
+        HHObject *obj, *target;
+        int id;
+
+        __builtin_memcpy(&id, i + (char *)key + 4, 4);
+        obj = func_001214A8(self, id);
+        if (obj != NULL && obj->objtype == 0x4C4D)
+            target = ((HHMotionLink *)obj->work)->obj;
+        else
+            target = obj;
+        if (obj != NULL) {
+            switch (*(short *)((char *)*keyp + i + 2)) {
+            case 0:
+                if (!(target->flags & 1))
+                    func_00127648(target);
+                break;
+            case 1:
+                if (target->flags & 1)
+                    func_00127710(target);
+                break;
+            case 2:
+                if (target->flags & 1) {
+                    if (self->flags & 1)
+                        self->flags &= ~1;
+                } else if (!(self->flags & 1))
+                    self->flags |= 1;
+                break;
+            }
+        }
+        key = *keyp;
+        i += 8;
+    } while (*(short *)(i + (char *)key) == key[0]);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_001354C0);
+#endif
 
 #ifdef NON_MATCHING /* key seek as in hhobject; the original keeps the 6-byte stride in a register */
 extern int func_00127708(HHObject *self);                       /* motion flags */
