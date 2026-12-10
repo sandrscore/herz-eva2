@@ -321,7 +321,130 @@ void func_0012E820(void)
     }
 }
 
+#ifdef NON_MATCHING /* loop index and heap sum swap registers; float loads scheduled differently */
+#include "hahig/hhmem.h"
+
+typedef struct MemStat {
+    unsigned int used, free, total;
+    unsigned int maxfree;           /* +0x0C largest free block */
+    unsigned int large;
+    int count;
+} MemStat;
+
+typedef struct HHPfRect { short x0, y0, x1, y1; } HHPfRect;
+
+extern HHPfRect D_001D8210, D_001D8218, D_001D8220;             /* CPU, GPU and memory bars */
+extern HHPfRect D_001D8228;                                     /* background */
+extern void func_0014AF30(MemStat *st);                         /* malloc heap statistics */
+extern int func_0014AFD0(void);                                 /* malloc heap size */
+extern int func_0014AFE0(void);                                 /* malloc bytes allocated */
+extern void func_00119E48(HHMemStat *st);                       /* hh heap statistics */
+extern int func_00119D68(void);                                 /* hh heap count */
+extern void *func_00119DA0(int k);                              /* hh heap k */
+extern int func_00119DE8(void *heap);                           /* heap size */
+extern int func_00119DF0(void *heap);                           /* heap bytes used */
+extern void func_0012B458(HHObject *prim);                      /* primitive reset */
+extern void func_0012B7A0(HHObject *prim);                      /* primitive begin */
+extern void func_0012B4A8(HHObject *prim);                      /* primitive end */
+extern void hhPrimAddFRect(HHObject *prim, HHPfRect *rect, unsigned int col);
+extern void hhTextCls(HHObject *self);
+extern void hhTextPrintf(HHObject *self, const char *fmt, ...);
+
+#define HHPF_CLAMP(r) ((r).x1 = (r).x1 > 200 ? 200 : (r).x1)
+
+/* Meter: CPU and GPU time bars (200 pixels a frame, a block per extra frame), then memory: the
+ * malloc heap used, and a used/size segment per hh heap. */
+void func_0012EB78(void)
+{
+    MemStat ms;
+    HHMemStat hs;
+    HHPfRect r, r2, r3;
+    int i, n, cpu, gpu, alloc, size, sum, nheap, m, v;
+
+    if (D_002C024C == 0)
+        return;
+    func_0012B458(D_002C0250);
+    for (i = 0; i < 4; i++) {
+        func_0012B458(D_002C0258[i]);
+        func_0012B458(D_002C0268[i]);
+    }
+    if (!D_002C027C)
+        return;
+    func_0014AF30(&ms);
+    func_00119E48(&hs);
+    D_001D81FC = 9179.6865f;
+    cpu = (g_samples[0].fAccumulator - g_samples[0].fChildrenSampleTime) / (D_001D81FC - D_001D81F8) * 200.0f;
+    gpu = (g_samples[1].fAccumulator - g_samples[1].fChildrenSampleTime) / (D_001D81FC - D_001D81F8) * 200.0f;
+    alloc = func_0014AFE0() / 100;
+    size = func_0014AFD0() / 100;
+    nheap = func_00119D68();
+    sum = 0;
+    for (i = 0; i < nheap; i++)
+        sum += func_00119DE8(func_00119DA0(i)) / 100;
+    v = (alloc - sum) * 200 / (size - sum) * (size - sum) / size;
+
+    func_0012B7A0(D_002C0250);
+    hhPrimAddFRect(D_002C0250, &D_001D8210, 0xFF002000);
+    r = D_001D8210;
+    r.x1 = cpu;
+    HHPF_CLAMP(r);
+    n = cpu / 200;
+    hhPrimAddFRect(D_002C0250, &r, 0xFF00FF00);
+    r2 = D_001D8210;
+    for (i = 0; i < n; i++) {
+        r2.x0 = i * 15 + 203;
+        r2.x1 = i * 15 + 215;
+        hhPrimAddFRect(D_002C0250, &r2, 0xFF00FF00);
+    }
+    hhPrimAddFRect(D_002C0250, &D_001D8218, 0xFF400000);
+    r = D_001D8218;
+    r.x1 = gpu;
+    HHPF_CLAMP(r);
+    n = gpu / 200;
+    hhPrimAddFRect(D_002C0250, &r, 0xFFFF4000);
+    r3 = D_001D8218;
+    for (i = 0; i < n; i++) {
+        r3.x0 = i * 15 + 203;
+        r3.x1 = i * 15 + 215;
+        hhPrimAddFRect(D_002C0250, &r3, 0xFFFF4000);
+    }
+    r = D_001D8220;
+    m = (size - sum) * 200 / size;
+    r.x1 = m < 201 ? m : 200;
+    hhPrimAddFRect(D_002C0250, &r, 0xFF000020);
+    r.x1 = v;
+    HHPF_CLAMP(r);
+    hhPrimAddFRect(D_002C0250, &r, 0xFF0000FF);
+    hhPrimAddFRect(D_002C0250, &D_001D8228, 0x40202020);
+    func_0012B4A8(D_002C0250);
+
+    r = D_001D8220;
+    for (i = 0; i < nheap; i++) {
+        void *h = func_00119DA0(i);
+        int used = func_00119DF0(h) / 100;
+        int hsize = func_00119DE8(h) / 100;
+
+        r.x0 = m + 2;
+        r.x1 = m + used * 200 / size;
+        HHPF_CLAMP(r);
+        func_0012B7A0(D_002C0258[i]);
+        hhPrimAddFRect(D_002C0258[i], &r, 0xFF0000FF);
+        func_0012B4A8(D_002C0258[i]);
+        m += hsize * 200 / size;
+        r.x1 = m;
+        HHPF_CLAMP(r);
+        if (i == nheap - 1)
+            r.x1 = 200;
+        func_0012B7A0(D_002C0268[i]);
+        hhPrimAddFRect(D_002C0268[i], &r, 0xFF000020);
+        func_0012B4A8(D_002C0268[i]);
+    }
+    hhTextCls(D_002C0278);
+    hhTextPrintf(D_002C0278, "Ez %8d Hh %8d", ms.maxfree, hs.free.maxsize);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprofil", func_0012EB78);
+#endif
 
 /* StoreProfileInHistory */
 void func_0012F198(char *name, float percent)
