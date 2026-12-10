@@ -25,9 +25,16 @@ typedef struct EvObj {
     int f4;
     int sel;                        /* +0x08 fixed message, -1 none */
     EvClass *cls;                   /* +0x0C */
-    char pad10[0x1C];
+    int f10;
+    int chara;                      /* +0x14 */
+    int f18;                        /* +0x18 */
+    int f1C;                        /* +0x1C */
+    int f20;                        /* +0x20 */
+    int who1;                       /* +0x24 */
+    int who0;                       /* +0x28 */
     int face;                       /* +0x2C */
-    char pad30[0x1C];
+    char pad30[0x18];
+    int (*test)(int who);           /* +0x48 */
     void (*f4C)(int a);             /* +0x4C */
     int a50;                        /* +0x50 */
     int autoskip;                   /* +0x54 */
