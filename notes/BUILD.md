@@ -1295,3 +1295,12 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
 - **Key seek, frame copy:** reading the frame inside the back loop's test
   (`while (motion->frame.part.whole < p[0])`) lets loop.c hoist it into a copied register,
   as in the original (hhmodel func_0011A800 28 to 25).
+- **hhpartic updates:** an emitter is velocity, eight trail points (a 4-byte-aligned 16-byte
+  struct, so the shift copies with `ldl`/`ldr`), the vertex pointers for each frame buffer,
+  valid flags and life. Random ranges use soft doubles (`1.0 - f + n * f / 1000.0f`, with
+  fptodp, dpsub, dpadd, dpmul, dptoli, dptofp and dpdiv in libgcc). The spawn adds
+  `vel[0] * t * speed` to all three coordinates; that is the original's behaviour, so keep it.
+  Both updates are left at register allocation (the original keeps a second copy of the
+  emitter pointer, from `e = &pd->emit[i]` after the free test).
+- **match.py artifact:** cpget `func_001576A8` shows a `lui` assembled as `lw` in match.py
+  only; it is C and matches in the full build.
