@@ -19,13 +19,21 @@ extern const char D_00202CF0[];                                 /* "../hahig/hhp
     ((e) ? 0 : (D_00215848 = str, D_00215844 = __FUNCTION__, D_0021583C = D_00202CF0, \
                 D_00215840 = __LINE__, func_00134B58 msg))
 
+typedef struct HHPaVec {
+    float v[4];
+} HHPaVec;
+
+/* A particle: its velocity, then a trail of points (the head first) with their vertex records
+ * in each frame buffer's packet. */
 typedef struct HHParticleEmitter {
-    char pad0[0x90];
-    float *pt0[8];                  /* +0x90 vertices (colour at +0x10) */
+    float vel[4];                   /* +0x00 */
+    HHPaVec pos[8];                 /* +0x10 */
+    float *pt0[8];                  /* +0x90 vertices: xyz, alpha, size, size, -, -, uv0, uv1 */
     float *pt1[8];                  /* +0xB0 */
-    void *trail[8];                 /* +0xD0 */
-    int iF0;
-    int padF4[3];
+    int trail[8];                   /* +0xD0 point is valid */
+    int iF0;                        /* +0xF0 frames left (0: free) */
+    int iF4;                        /* +0xF4 life */
+    int padF8[2];
 } HHParticleEmitter;                /* 0x100 */
 
 typedef struct HHParticle {
@@ -36,7 +44,7 @@ typedef struct HHParticle {
     float f10, f14, f18, f1C, f20;
     int active;                     /* +0x24 */
     float f28;
-    int i2C;
+    float f2C;                      /* +0x2C emission accumulator */
     float f30;
     int len;                        /* +0x34 trail length */
     int i38;
@@ -391,7 +399,148 @@ void func_00139AD8(HHObject *self, int type, short **cursor)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_00139AD8);
 #endif
 
+#ifdef NON_MATCHING /* register allocation: the original spills the emitter pointer and hoists the angle constants */
+typedef struct HHPaCell { short x, y, w, h; } HHPaCell;
+typedef struct HHPaTex { char pad0[0x28]; int ncells; } HHPaTex;
+
+extern HHObject *func_001234C8(HHObject *self);                 /* parent */
+extern void func_001239F8(HHObject *self, sceVu0FMATRIX m);     /* world matrix */
+extern void func_00130FC0(void *tex, HHPaCell *r, int i);       /* texture cell */
+extern void func_00198B78(float *v0, float *v1);                /* sceVu0CopyVector */
+extern void func_00198AE8(float *v0, float *v1, float *v2);     /* sceVu0AddVector */
+extern float func_001B51E8(float x);                            /* sinf */
+extern float func_001B5010(float x);                            /* cosf */
+extern sceVu0FMATRIX D_002C5E10;
+static inline void hhVu0CopyVector(float *v0, float *v1) { func_00198B78(v0, v1); }
+static inline void hhVu0AddVector(float *v0, float *v1, float *v2) { func_00198AE8(v0, v1, v2); }
+
+#define HHPA_UV(p, c)                                                                             \
+    (((int *)(p))[8] = (c).x * 16 + 16, ((int *)(p))[9] = (c).y * 16 + 16,                       \
+     ((int *)(p))[12] = ((c).x + (c).w) * 16, ((int *)(p))[13] = ((c).y + (c).h) * 16)
+
+/* Update (quads): age every live particle (shift its trail, move the head, fade), then emit
+ * f28 new ones a frame in the object's world matrix, with random life, direction and speed. */
+void func_00139C88(HHObject *self, void *work)
+{
+    int parity = D_00215828;
+    HHParticle *pd = self->work;
+    HHPaTex *tex = ((HHMaterial *)func_0013BB10(self))->tex;
+    HHPaCell cell;
+    float scale = self->scale[0];
+    float fade, speed, v;
+    HHParticleEmitter *e;
+    float *p;
+    int i, n;
+    short a, b;
+
+    if (func_001234C8(self) != NULL)
+        scale *= func_001234C8(self)->scale[0];
+    for (i = 0, e = pd->emit; i <= pd->i04; i++, e++) {
+        if (e->iF0 == 0)
+            continue;
+        fade = (float)e->iF0 / (float)e->iF4;
+        func_00130FC0(tex, &cell, (1.0f - fade) * tex->ncells);
+        if (pd->i4C == 0)
+            fade = 1.0f;
+        for (n = pd->len; n > 0; n--) {
+            e->pos[n] = e->pos[n - 1];
+            e->trail[n] = e->trail[n - 1];
+            hhVu0CopyVector(e->pt0[parity * 8 + n], e->pos[n].v);
+            p = e->pt0[parity * 8 + n];
+            HHPA_UV(p, cell);
+            p[3] = fade * (pd->len - n + 1) / (pd->len + 1) * e->trail[n];
+        }
+        hhVu0AddVector(pd->emit[i].pos[0].v, pd->emit[i].pos[0].v, e->vel);
+        e->vel[1] -= pd->f30 * scale;
+        hhVu0CopyVector(e->pt0[parity * 8], e->pos[0].v);
+        p = e->pt0[parity * 8];
+        HHPA_UV(p, cell);
+        p[3] = fade * e->trail[0];
+        if (--e->iF0 == 0) {
+            for (n = 0; n < pd->len + 1; n++) {
+                e->trail[n] = 0;
+                e->pt0[n][3] = 0;
+                e->pt1[n][3] = 0;
+            }
+            if (i < pd->i08)
+                pd->i08 = i;
+            pd->i38--;
+        }
+    }
+    if (pd->i40 > 0) {
+        func_00130FC0(tex, &cell, 0);
+        func_001239F8(self, D_002C5E10);
+        pd->f2C += pd->f28;
+        while (pd->f2C >= 1.0f) {
+            pd->f2C -= 1.0f;
+            for (i = pd->i08; i < pd->num; i++) {
+                e = &pd->emit[i];
+                if (e->iF0 != 0)
+                    continue;
+                hhVu0CopyVector(e->pos[0].v, D_002C5E10[3]);
+                e->trail[0] = 1;
+                n = func_0013BFA8(2000);
+                e->iF0 = e->iF4 = pd->i0C * (1.0 - pd->f10 + n * pd->f10 / 1000.0f);
+                a = func_0013BFA8(pd->i50) - pd->i50 / 2;
+                b = func_0013BFA8(pd->i50) - pd->i50 / 2;
+                n = func_0013BFA8(2000);
+                speed = scale * pd->f14 * (1.0 - pd->f18 + n * pd->f18 / 1000.0f);
+                {
+                    float ah = a * 3.1415927f / 32768.0f;
+                    float av = b * 3.1415927f / 32768.0f;
+
+                    e->vel[0] = func_001B51E8(ah);
+                    e->vel[1] = func_001B5010(ah) * func_001B51E8(av);
+                    e->vel[2] = func_001B5010(ah) * func_001B5010(av);
+                    e->vel[3] = 0;
+                }
+                hhVu0ApplyMatrix(e->vel, D_002C5E10, e->vel);
+                e->vel[1] -= pd->f30 * func_0013BFA8(1000) / 1000.0f;
+                n = func_0013BFA8(2000);
+                v = pd->f44 * (1.0 - pd->f48 + n * pd->f48 / 1000.0f);
+                {
+                    float t = func_0013BFA8(1000) / 1000.0;
+
+                    e->pos[0].v[0] += e->vel[0] * v + e->vel[0] * t * speed;
+                    e->pos[0].v[1] += e->vel[1] * v + e->vel[0] * t * speed;
+                    e->pos[0].v[2] += e->vel[2] * v + e->vel[0] * t * speed;
+                }
+                e->vel[0] *= speed;
+                e->vel[1] *= speed;
+                e->vel[2] *= speed;
+                hhVu0CopyVector(e->pt0[parity * 8], e->pos[0].v);
+                n = func_0013BFA8(2000);
+                p = e->pt0[0];
+                p[4] = scale * pd->f1C * (1.0 - pd->f20 + n * pd->f20 / 1000.0f);
+                HHPA_UV(p, cell);
+                for (n = 0; n < pd->len + 1; n++) {
+                    e->pt0[n][4] = p[4];
+                    e->pt0[n][5] = p[4];
+                    e->pt1[n][4] = p[4];
+                    e->pt1[n][5] = p[4];
+                    e->pt0[n][8] = p[8];
+                    e->pt0[n][9] = p[9];
+                    e->pt0[n][12] = p[12];
+                    e->pt0[n][13] = p[13];
+                    e->pt1[n][8] = p[8];
+                    e->pt1[n][9] = p[9];
+                    e->pt1[n][12] = p[12];
+                    e->pt1[n][13] = p[13];
+                }
+                pd->i08 = i;
+                if (pd->i04 < i)
+                    pd->i04 = i;
+                pd->i38++;
+                break;
+            }
+        }
+    }
+    if (pd->i3C > 0)
+        pd->i40--;
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_00139C88);
+#endif
 
 INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_0013A600);
 
@@ -649,7 +798,7 @@ void hh_particle_init(HHObject *self, int num, int len, int mode)
     for (i = 0; i < num; i++) {
         pd->emit[i].iF0 = 0;
         for (j = 0; j < pts; j++)
-            pd->emit[i].trail[j] = NULL;
+            pd->emit[i].trail[j] = 0;
     }
     pd->num = num;
     pd->len = len;
@@ -666,7 +815,7 @@ void hh_particle_init(HHObject *self, int num, int len, int mode)
     pd->i3C = 0;
     pd->i40 = 0;
     pd->f44 = 0;
-    pd->i2C = 0;
+    pd->f2C = 0;
     pd->f48 = 0;
     pd->mode = mode;
     pd->i60 = 0;
