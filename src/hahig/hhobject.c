@@ -2514,7 +2514,37 @@ void func_00125F08(HHObject *self, int track, short **cursor)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00125F08);
 #endif
 
+#define HHOB_OBJTYPE_RP 0x5250 /* 'PR' */
+
+#ifdef NON_MATCHING /* key seek, and self/alpha in swapped saved registers */
+/* Alpha track: linear keys {frame, alpha} (0..128); sets the sprite, particle or model
+ * alpha and shows the object while alpha is non-zero. */
+void func_00126110(HHObject *self, int track, short **cursor)
+{
+    HHMotionData *motion = self->motion;
+    short *key = hh_object_motion_seek(motion, cursor, 2);
+    float t;
+    int alpha;
+
+    if (key[0] == key[2])
+        t = key[0];
+    else
+        t = (motion->frame.fixed * (1.0f / 65536.0f) - key[0]) / (key[2] - key[0]);
+    alpha = t * (key[3] - key[1]) + key[1];
+    if (self->objtype == HHOB_OBJTYPE_SP)
+        func_00134020(*(HHObject **)self->work, 255 - alpha * 255 / 128);
+    else if (self->objtype == HHOB_OBJTYPE_RP)
+        func_00134020(*(HHObject **)self->work, 255 - alpha * 255 / 128);
+    else if (self->objtype == HHMO_OBJTYPE)
+        hhModelAlphaSet(self, -1, alpha);
+    if (self->objtype == HHOB_OBJTYPE_LM)
+        func_00135BB0(self, (*cursor)[1] != 0);
+    else
+        func_00123280(self, alpha != 0);
+}
+#else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00126110);
+#endif
 
 #ifdef NON_MATCHING /* same size with different key-seek register allocation and delay slots */
 void func_00126350(HHObject *self, int track, short **cursor)
