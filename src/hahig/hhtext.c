@@ -398,7 +398,6 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", D_00202210);
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", D_00202218);
 
 
-#ifdef NON_MATCHING /* the record fill stores cell before pad6 (the original stores pad6 first) */
 /* Place the texture linked to the font as character `id` (drawn by its own primitive in the
  * background object). */
 void hhTextLinkTexAdd(HHObject *self, int id)
@@ -427,7 +426,7 @@ void hhTextLinkTexAdd(HHObject *self, int id)
     c->y = td->cur_y;
     c->cell = id;
     c->pad6 = 0;
-    *(int *)&c->r = td->col.i14;
+    *(int *)&c->r = *(int *)&td->col;
     c->tex = 1;
     td->slot[td->cur_y / td->size] += w;
     o = hhPrimCreate(self->drawprio);
@@ -439,9 +438,6 @@ void hhTextLinkTexAdd(HHObject *self, int id)
     td->fput_idx++;
     td->cur_x += w;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", hhTextLinkTexAdd);
-#endif
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", D_00202250);
 
