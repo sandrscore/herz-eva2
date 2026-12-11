@@ -391,9 +391,9 @@ void hhMemFreePtr(void **adi)
 }
 
 /* Shrink an allocation in place; the cut tail goes back on the free list. */
-#ifdef NON_MATCHING /* equivalent; *adi lands in a1 instead of v0 */
-void hhMemReduce(int *adi, unsigned int size)
+void hhMemReduce(int *adi_, unsigned int size)
 {
+    int *adi = adi_;    /* the block address is read through a copy of the argument (permuter) */
     HHMemBlock *mb;
     HHMemHeap *heap;
     unsigned int hsize;
@@ -414,9 +414,6 @@ void hhMemReduce(int *adi, unsigned int size)
         func_00119D60(heap);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmem", hhMemReduce);
-#endif
 
 void func_00119668(void **pp, void (*v)(int, void *))
 {
