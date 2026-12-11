@@ -826,7 +826,7 @@ HHObject *func_001214A8(HHObject *self, int id)
     return NULL;
 }
 
-#ifdef NON_MATCHING /* early-return layout and parent register */
+#ifdef NON_MATCHING /* no tail call (the empty do-while); only self->parent lands in v1, the original uses a0 */
 /* hhObjectParentSet */
 void func_001214E0(HHObject *self, HHObject *parent)
 {
@@ -862,6 +862,7 @@ void func_001214E0(HHObject *self, HHObject *parent)
     } else
         self->sibling = NULL;
     func_00129A68(self);
+    do { } while (0);
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001214E0);
