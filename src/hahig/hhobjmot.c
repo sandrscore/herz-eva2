@@ -1660,7 +1660,6 @@ int hhObjectMotionMarkerFrameGet(HHObject *self, int index)
     return -1;
 }
 
-#ifdef NON_MATCHING /* the original reloads the key pointer and current frame for the key loop (not CSE'd with the first test) */
 /* Number of marker keys at or before the current frame. */
 int hhObjectMotionMarkerCurrentIndexGet(HHObject *self)
 {
@@ -1684,21 +1683,17 @@ int hhObjectMotionMarkerCurrentIndexGet(HHObject *self)
             short *key = motion->tracks[i].key;
 
             n = 0;
-            if (motion->frame.part.whole < key[0])
-                break;
-            do {
-                key += 2;
-                n++;
-            } while (key[0] <= motion->frame.part.whole);
-            return n;
+            if (motion->frame.part.whole >= key[0]) {
+                do {
+                    n++;
+                } while (((short *)self->motion->tracks[i].key)[n * 2] <= self->motion->frame.part.whole);
+            }
+            break;
         }
         i++;
     }
     return n;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", hhObjectMotionMarkerCurrentIndexGet);
-#endif
 
 extern short D_002BFED8, D_002BFEDA, D_001D8148;
 
