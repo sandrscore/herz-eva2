@@ -58,6 +58,7 @@ void func_00123280(HHObject *self, int on);                     /* visibility */
 extern void func_00135BB0(HHObject *self, int on);
 extern void hhModelAlphaSet(HHObject *obj, int slot, int alpha);
 extern void func_00134020(HHObject *obj, int alpha);
+void func_00122C40(HHObject *self, int mask, int arg);           /* send a message to the user callback */
 
 /* Motion track handlers (the built-in table D_001D8150). */
 void func_00124120(void) {
@@ -112,13 +113,52 @@ static inline short *hh_object_motion_seek(HHMotionData *motion, short **cur, in
 int func_00127708(); /* motion flags (one caller passes no argument) */
 void *hhObjectNoteCurrentDataGet(HHObject *self, int index);
 
-#ifdef NON_MATCHING /* key-seek loop and frame-check delay slots differ */
+#ifdef NON_MATCHING /* the seek's f and motion registers are swapped against the original */
+/* The note track's seek: the older forward loop (no short temporary, no empty do-while). */
+static inline short *hh_object_motion_seek_n(HHMotionData *motion, short **cur, int stride)
+{
+    HHKeyCursor *cursor = (HHKeyCursor *)cur;
+    short *key = cursor->s;
+    int frame = motion->frame.part.whole;
+    short *p, *q;
+    int next, f;
+    short nx;
+
+    q = key;
+    if (frame < key[0]) {
+        do {
+            p = q - stride;
+            q = p;
+        } while (motion->frame.part.whole < p[0]);
+        cursor->s = p;
+        key = p;
+    }
+    {
+        short *s = key, *t;     /* the forward loop's own key copy, made before the tests */
+
+        next = key[stride];
+        f = ((short *)&motion->frame)[1];
+        if (f >= next) {
+            if (next != motion->clip->end) {
+                do {
+                    next = s[stride * 2];
+                    t = s + stride;
+                    s = t;
+                    *cur = t;
+                } while (((short *)&motion->frame)[1] >= next && next != motion->clip->end);
+                key = t;
+            }
+        }
+    }
+    return key;
+}
+
 void func_00124128(HHObject *self, int track, short **cursor)
 {
     short *key;
     int current, frame, count, i;
 
-    hh_object_motion_seek(self->motion, cursor, 2);
+    hh_object_motion_seek_n(self->motion, cursor, 2);
     if (!(func_00127708(self) & 1))
         return;
 
