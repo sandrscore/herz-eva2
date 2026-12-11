@@ -498,7 +498,6 @@ void func_00169160(int a, int b, Im *im, ImMemParam *p)
     { void *no_sibcall_ = &im; }
 }
 
-#ifdef NON_MATCHING /* the original divides the mood straight into the argument register t3 (here s0, then a copy) */
 void func_001691E0(int a, int b, Im *im, ImMoodParam *p)
 {
     int v1, v2, v3, v, what;
@@ -507,17 +506,18 @@ void func_001691E0(int a, int b, Im *im, ImMoodParam *p)
     v1 = func_00169300(func_00152C08(a, b)) * p->w[0];
     v2 = func_00169300(func_00152C40(a, b)) * p->w[1];
     v3 = func_00169300(func_00152C78(a, b)) * p->w[2];
-    v = (v1 + v2 + v3) / 100;
-    if (v > 0) {
-        kind = p->pos;
-    } else {
-        kind = p->neg;
-        v = -v;
+    {
+        int s = (v1 + v2 + v3) / 100;
+
+        if (s > 0) {
+            kind = p->pos;
+            v = s;
+        } else {
+            kind = p->neg;
+            v = -s;
+        }
     }
     what = ImOthers(im);
     func_001579A8(a, -1, 0, 1 << im->act, what, im->number, kind, v);
     { void *no_sibcall_ = &im; }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/im", func_001691E0);
-#endif
