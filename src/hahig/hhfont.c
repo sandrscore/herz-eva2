@@ -698,37 +698,22 @@ void func_001172E8(HHObject *self, int type, HHDirKey **keyp)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001172E8);
 #endif
 
-#ifdef NON_MATCHING /* key-seek as in func_001172E8; the original reads r and g with one lhu through a pointer to key + 2 */
+#ifdef NON_MATCHING /* the original reads r and g with one lhu through a pointer to key + 2 (green as (rg << 16) >> 24); key seek as in func_001172E8 */
 typedef union HHColKeyCursor { HHColKey *k; void *v; } HHColKeyCursor;
-
-static inline HHColKey *hh_colkey_seek_fwd(HHColKeyCursor *cursor, HHColKey *key, int f, HHMotionClip *clip)
-{
-    HHColKey *k;
-    int next;
-
-    do {
-        next = key[2].frame;
-        k = key;
-        key = k + 1;
-        cursor->k = key;
-    } while (f >= next && next != clip->end);
-    return key;
-}
 
 /* Track 0x23: light colour (step keys, 8-bit channels). */
 void func_001173B8(HHObject *self, int type, HHColKey **keyp)
 {
     HHColKeyCursor *cursor = (HHColKeyCursor *)keyp;
-    HHMotionData *m = self->motion;
     HHColKey *k = cursor->k;
+    HHMotionData *m = self->motion;
     int frame = m->frame.part.whole;
+    HHColKey *p, *q;
     int next, f;
     float col[4];
 
+    q = k;
     if (frame < k->frame) {
-        HHColKey *p;
-        HHColKey *q = k;
-
         do {
             p = q - 1;
             q = p;
@@ -736,12 +721,20 @@ void func_001173B8(HHObject *self, int type, HHColKey **keyp)
         k = p;
         cursor->k = k;
     }
+    q = k;
     next = k[1].frame;
     f = ((short *)&m->frame)[1];
     if (f >= next) {
         HHMotionClip *clip = m->clip;
-        if (next != clip->end)
-            k = hh_colkey_seek_fwd(cursor, k, f, clip);
+        if (next != clip->end) {
+            do {
+                next = q[2].frame;
+                p = q + 1;
+                q = p;
+                *keyp = p;
+            } while (((short *)&m->frame)[1] >= next && next != clip->end);
+            k = p;
+        }
     }
     {
         HHColVal c = *(HHColVal *)((char *)k + 2);
@@ -756,23 +749,8 @@ void func_001173B8(HHObject *self, int type, HHColKey **keyp)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001173B8);
 #endif
 
-#ifdef NON_MATCHING /* key seek: seek-back branch prediction and register copies differ, as in hhobject */
+#ifdef NON_MATCHING /* key seek: clip->end hoisted (the original copies clip and reloads the end), as in func_001172E8 */
 typedef union HHKeyCursor { short *s; void *v; } HHKeyCursor;
-
-static inline short *hh_font_motion_seek_fwd(HHKeyCursor *cursor, short *key, int f,
-                                             HHMotionClip *clip, int stride)
-{
-    short *k;
-    int next;
-
-    do {
-        next = key[stride * 2];
-        k = key;
-        key = k + stride;
-        cursor->s = key;
-    } while (f >= next && next != clip->end);
-    return key;
-}
 
 /* hhobject's key seek (hh_object_motion_seek). */
 static inline short *hh_font_motion_seek(HHMotionData *motion, short **cur, int stride)
@@ -780,25 +758,32 @@ static inline short *hh_font_motion_seek(HHMotionData *motion, short **cur, int 
     HHKeyCursor *cursor = (HHKeyCursor *)cur;
     short *key = cursor->s;
     int frame = motion->frame.part.whole;
+    short *p, *q;
     int next, f;
 
+    q = key;
     if (frame < key[0]) {
-        short *p;
-        short *k = key;
-
         do {
-            p = k - stride;
-            k = p;
-        } while (frame < p[0]);
+            p = q - stride;
+            q = p;
+        } while (motion->frame.part.whole < p[0]);
         key = p;
         cursor->s = key;
     }
+    q = key;
     next = key[stride];
     f = ((short *)&motion->frame)[1];
     if (f >= next) {
         HHMotionClip *clip = motion->clip;
-        if (next != clip->end)
-            key = hh_font_motion_seek_fwd(cursor, key, f, clip, stride);
+        if (next != clip->end) {
+            do {
+                next = q[stride * 2];
+                p = q + stride;
+                q = p;
+                *cur = p;
+            } while (((short *)&motion->frame)[1] >= next && next != clip->end);
+            key = p;
+        }
     }
     return key;
 }
