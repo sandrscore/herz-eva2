@@ -10,6 +10,7 @@ typedef struct HHSampleMenu {
     void (*func)(void);
 } HHSampleMenu;
 typedef struct HHSampleVec { float v[4]; } HHSampleVec;   /* word-aligned copy */
+typedef struct HHSampleVecA { sceVu0FVECTOR v; } HHSampleVecA;   /* aligned copy */
 typedef struct HHScene HHScene;
 
 extern short D_001D8440[];                                      /* rectangle */
@@ -93,10 +94,12 @@ void func_0013DAD8(void)
     } while (0);
 }
 
+static const sceVu0FVECTOR D_00203490 = { 0.0f, 1.0f, 2.0f, 1.0f };   /* camera position */
+
 /* A triangle in 3D, spinning until circle is pressed. */
 void func_0013DBF8(void)
 {
-    sceVu0FVECTOR campos = { 0.0f, 1.0f, 2.0f, 1.0f };
+    HHSampleVecA campos = *(HHSampleVecA *)D_00203490;
     sceVu0FVECTOR pos = { 0 };
     HHObject *prim, *camera;
     int rot = 0;
@@ -116,7 +119,7 @@ void func_0013DBF8(void)
     prim->flags = (prim->flags & ~0x200000) | 0x200000;
     camera = func_00112B20();
     func_00139158(func_00139138(), camera);
-    hh_sample_pos_set(camera, campos);
+    hh_sample_pos_set(camera, campos.v);
     func_00112DA0(camera, prim);
     func_001213D8(prim, 1);
     do {
@@ -129,16 +132,14 @@ void func_0013DBF8(void)
 }
 
 
-#ifdef NON_MATCHING /* registers: the camera-position initializer copy uses v1/a1/v0 instead of v0/v1/a1 */
 /* 2D objects (text, lines) parented to a 3D model follow it. */
 void func_0013DDC0(void)
 {
-    sceVu0FVECTOR pos = { 0 };
-    sceVu0FVECTOR campos = { 0.0f, 1.0f, 2.0f, 1.0f };
+    sceVu0FVECTOR pos = { 0, 0, 0, 1.0f };
+    HHSampleVecA campos = *(HHSampleVecA *)D_00203490;
     int kage, penpen, i;
     HHObject *root, *model, *camera, *target, *text, *prim;
 
-    pos[3] = 1.0f;
     func_0013D798("まずは３Ｄモデルを表示する。");
     kage = hhFileArchiveLoad("chara/kage.har");
     penpen = hhFileArchiveLoad("chara/penpen00.har");
@@ -148,7 +149,7 @@ void func_0013DDC0(void)
     func_001213D8(model, 1);
     camera = func_00112B20();
     func_00139158(func_00139138(), camera);
-    hh_sample_pos_set(camera, campos);
+    hh_sample_pos_set(camera, campos.v);
     target = hhObjectCreate();
     hh_sample_pos_set(root, pos);
     func_00112DA0(camera, target);
@@ -187,6 +188,3 @@ void func_0013DDC0(void)
         func_00114F88(kage);
     } while (0);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_203360", func_0013DDC0);
-#endif
