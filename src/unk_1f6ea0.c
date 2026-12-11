@@ -1076,8 +1076,8 @@ ask:
         }
         func_00159D30(cid, "dummyAppearTest");
         func_0014DC50(menu);
-        ev.type = 6;
         ev.tod = D_001F77D8[tod][2];
+        ev.type = 6;
         ev.name38 = b;
         ev.name34 = a;
         ev.partner = r;
@@ -1088,6 +1088,7 @@ ask:
         func_00110848();
         func_00110708();
         goto restart;
+
     }
     func_0015AEC0(&date);
     func_0014DC50(menu);

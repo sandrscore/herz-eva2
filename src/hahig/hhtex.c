@@ -348,7 +348,6 @@ int func_00130728(HHTex *t)
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhtex", D_002020A0);
 
-#ifdef NON_MATCHING /* scheduling of the extension check and two constant registers swapped */
 /* Load a texture file: the name gets ".hpt" unless it has an extension, then the .?pt/.?mt
  * and .z?t variants are tried in turn. */
 void hhTextureLoadFromFile(HHTex *t, const char *name)
@@ -356,6 +355,7 @@ void hhTextureLoadFromFile(HHTex *t, const char *name)
     char path[256];
     int len;
     int fh;
+    int line;
 
     func_00130678(name);
     func_001BE6D8(path, name);
@@ -375,20 +375,19 @@ void hhTextureLoadFromFile(HHTex *t, const char *name)
             path[len - 2] = 'p';
             path[len - 3] = 'z';
             fh = func_00114680(path);
+            line = 503;         /* the assert's line, set before the test (permuter) */
             if (fh == -1) {
                 path[len - 2] = 'm';
                 fh = func_00114680(path);
-#line 503
-                HHTEX_ASSERT_S(fh != -1, D_00202020, __FUNCTION__, ("指定したテクスチャ%sが見つかりません。", name));
+                ((fh != -1) ? 0 : (D_00215848 = D_00202020, D_00215844 = __FUNCTION__,
+                                   D_0021583C = D_00202008, D_00215840 = line,
+                                   func_00134B58("指定したテクスチャ%sが見つかりません。", name)));
             }
         }
     }
     func_0012FF90(t, fh);
     hhFileClose(fh);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtex", hhTextureLoadFromFile);
-#endif
 
 /* Texture system init. */
 void func_001308D0(void)

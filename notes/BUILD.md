@@ -1617,3 +1617,29 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   loop.c split its assert strings' `%hi` parts into separate registers. Ending the menu loop
   with `break` and moving the display after it matched. A `%hi` in an odd register near
   a call is worth checking for this.
+
+### Session 16, later: alias sets, loop weights, field offsets
+
+- **Same pointer type = the load waits.** hhmodel hhModelLightAssign copies three arrays per
+  light slot. The original walks from `lightw` (offsets -16, 0, +80) and loads `lightx`
+  only after the `light` and `lightw` stores. Writing the loop through a `float *` at
+  `&lightw[i]` and copying both other slots as `void *` matched: the `void *` load and
+  store share an alias set, so the scheduler cannot hoist the load. Look for this whenever
+  the original's load sits after stores of an apparently unrelated type.
+- **`do { } while (0)` weights the register allocator.** It emits loop notes, and flow.c
+  counts references inside them with the loop depth, so a constant used inside one wins
+  global allocation's priority (hhtex hhTextureLoadFromFile: 'm' takes s5 ahead of 'p').
+  The extra loop is needed there for an earlier `-1` placement. What matched (a permuter
+  find, once its base kept the inline strlen wrapper): the assert's line number set in a
+  variable after the third open, before the last test (`line = 503; if (fh == -1) {...
+  D_00215840 = line ...}`). `-dg` lists the allocation order and each pseudo's register.
+- **Field offsets come in 16-byte units on the EE.** gcc keeps DECL_FIELD_OFFSET in units of
+  BIGGEST_ALIGNMENT (128 bits), so `D_0031E7C0.slot[i].frame` (byte 0x4D4) expands as
+  `(i * 100 + 0x4D0) + (&D_0031E7C0 + 4)`. This is the source of the `&sym + 4` registers
+  ("`&sym + N` base split" above). The original then shares `&sym + 4` across statements and
+  folds 1232 into each load; ours shares `i * 100 + 1232` and folds the 4. No source
+  spelling found yet (saveload's slot helpers).
+- **permute_setup.py kept no inline bodies** before this session's fix (strip_other_fns made
+  every `static inline` a prototype, so base.c compiled wrappers such as hhStrlen or
+  dbgRgba as calls). Permuter runs on functions with inline helpers before 8fced7c searched
+  the wrong code and are worth repeating.
