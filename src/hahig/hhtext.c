@@ -1168,13 +1168,13 @@ void func_00133878(void *out, void *a, void *b)
         : : "r"(out), "r"(a), "r"(b) : "$2", "$3", "memory");
 }
 
-#ifdef NON_MATCHING /* float register allocation differs (14 instructions; statement order from the permuter) */
 /* Cubic Hermite interpolation between p1 and p2 at t, with Catmull-Rom tangents from the
  * neighbours p0 and p3 (x, y, z). */
 void func_00133898(float *out, float *p1, float *p2, float *p0, float *p3, float t)
 {
-    float t2, t3, h1, h2, h3, h4, m0, m1;
+    float t2, t3, h1, h2, h3, h4, m0, m1, d;
 
+    d = p2[0] - p1[0];
     t2 = t * t;
     t3 = t2 * t;
     h1 = t3 * 2 - t2 * 3 + 1.0f;
@@ -1182,8 +1182,7 @@ void func_00133898(float *out, float *p1, float *p2, float *p0, float *p3, float
     h4 = t3 - t2;
     m0 = (p1[0] - p0[0] + p2[0] - p1[0]) * 0.5f;
     h2 = t3 * -2.0f + t2 * 3;
-    m1 = p2[0] - p1[0];
-    m1 = (m1 + p3[0] - p2[0]) * 0.5f;
+    m1 = (d + p3[0] - p2[0]) * 0.5f;
     out[0] = h1 * p1[0] + h3 * m0 + h4 * m1 + h2 * p2[0];
     m0 = (p1[1] - p0[1] + p2[1] - p1[1]) * 0.5f;
     m1 = (p2[1] - p1[1] + p3[1] - p2[1]) * 0.5f;
@@ -1192,9 +1191,6 @@ void func_00133898(float *out, float *p1, float *p2, float *p0, float *p3, float
     m1 = (p2[2] - p1[2] + p3[2] - p2[2]) * 0.5f;
     out[2] = h1 * p1[2] + h3 * m0 + h4 * m1 + h2 * p2[2];
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00133898);
-#endif
 
 extern void func_00198B30(float *v0, float *v1, float t);      /* sceVu0ScaleVector */
 extern void func_001988C8(float *v0, float m[4][4], float *v1); /* sceVu0ApplyMatrix */
