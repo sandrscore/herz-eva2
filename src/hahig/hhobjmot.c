@@ -402,7 +402,12 @@ void func_00124E00(HHObject *self, int track, short **cursor)
 extern float func_001B5010(float x);                            /* cosf */
 extern float func_001B51E8(float x);                            /* sinf */
 
-#ifdef NON_MATCHING /* the angle wrap: the original adds 0x8000 (an assembler-expanded immediate) where gcc folds ours to -32768 */
+/* Angle (pi/32768 units, wrapped to 16 bits) in radians. */
+static inline float hh_angle_rad(int a)
+{
+    return (float)(((a + 0x8000) & 0xFFFF) - 0x8000) * 3.1415926f * (1.0f / 32768.0f);
+}
+
 /* 2D rotation track: keys {frame, angle} (angle in pi/32768 units); slerps between the
  * Z-axis quaternions of the two keys. */
 void func_00124F50(HHObject *self, int track, short **cursor)
@@ -419,18 +424,15 @@ void func_00124F50(HHObject *self, int track, short **cursor)
         t = (motion->frame.fixed * (1.0f / 65536.0f) - key[0]) / (key[2] - key[0]);
     q0[0] = 0.0f;
     q0[1] = 0.0f;
-    q0[2] = func_001B51E8((((unsigned short)(((*cursor)[1] / 2) + 0x8000)) - 0x8000) * 3.1415926f * (1.0f / 32768.0f));
-    q0[3] = func_001B5010((((unsigned short)(((*cursor)[1] / 2) + 0x8000)) - 0x8000) * 3.1415926f * (1.0f / 32768.0f));
+    q0[2] = func_001B51E8(hh_angle_rad(key[1] / 2));    /* *cursor is key here; later reads reload it */
+    q0[3] = func_001B5010(hh_angle_rad((*cursor)[1] / 2));
     q1[0] = 0.0f;
     q1[1] = 0.0f;
-    q1[2] = func_001B51E8((((unsigned short)(((*cursor)[3] / 2) + 0x8000)) - 0x8000) * 3.1415926f * (1.0f / 32768.0f));
-    q1[3] = func_001B5010((((unsigned short)(((*cursor)[3] / 2) + 0x8000)) - 0x8000) * 3.1415926f * (1.0f / 32768.0f));
+    q1[2] = func_001B51E8(hh_angle_rad((*cursor)[3] / 2));
+    q1[3] = func_001B5010(hh_angle_rad((*cursor)[3] / 2));
     func_001331C8(self->quat, q0, q1, t);
     self->flags |= 0x440000;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00124F50);
-#endif
 
 /* 2D scale track: linear keys {frame, x, y} in 1/4096 units. */
 void func_001251D8(HHObject *self, int track, short **cursor)
