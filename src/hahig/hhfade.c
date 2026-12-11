@@ -129,7 +129,6 @@ void *func_001378C0(int type)
     return NULL;
 }
 
-#ifdef NON_MATCHING /* key seek registers, as in hhsprite func_0012F7D8 */
 /* 'E' track (8-byte keys): fade kind, id and colour. */
 void func_001378F8(HHObject *self, int track, short **cursor)
 {
@@ -149,20 +148,25 @@ void func_001378F8(HHObject *self, int track, short **cursor)
         key = p;
         *cursor = key;
     }
-    q = key;
+    {
+        short *s = key, *t;        /* the forward loop's own key copy, made before the tests */
+
     next = key[4];
     f = ((short *)&motion->frame)[1];
     if (f >= next) {
         if (next != motion->clip->end) {
             do {
-                nx = q[8];
-                next = nx;
-                p = q + 4;
-                q = p;
-                *cursor = p;
+                nx = s[8];
+                do {                /* permuter: the empty loop orders the key copy before the store */
+                    next = nx;
+                    t = s + 4;
+                } while (0);
+                s = t;
+                *cursor = t;
             } while (((short *)&motion->frame)[1] >= next && next != motion->clip->end);
-            key = p;
+            key = t;
         }
+    }
     }
     {
         signed char *b = (signed char *)key + 2;
@@ -174,9 +178,6 @@ void func_001378F8(HHObject *self, int track, short **cursor)
         func_00138890(self, v);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfade", func_001378F8);
-#endif
 
 #ifdef NON_MATCHING /* key-seek loops: register use and reload order differ */
 /* 'F' track (10-byte keys): curve, duration, value and period; each key passed restarts the curve. */
@@ -638,7 +639,6 @@ void *func_001389F8(int type)
     return NULL;
 }
 
-#ifdef NON_MATCHING /* key seek registers, as in hhsprite func_0012F7D8 */
 void func_00138A18(HHObject *self, int track, short **cursor)
 {
     short *key = *cursor;
@@ -657,26 +657,28 @@ void func_00138A18(HHObject *self, int track, short **cursor)
         key = p;
         *cursor = key;
     }
-    q = key;
+    {
+        short *s = key, *t;        /* the forward loop's own key copy, made before the tests */
+
     next = key[2];
     f = ((short *)&motion->frame)[1];
     if (f >= next) {
         if (next != motion->clip->end) {
             do {
-                nx = q[4];
-                next = nx;
-                p = q + 2;
-                q = p;
-                *cursor = p;
+                nx = s[4];
+                do {                /* permuter: the empty loop orders the key copy before the store */
+                    next = nx;
+                    t = s + 2;
+                } while (0);
+                s = t;
+                *cursor = t;
             } while (((short *)&motion->frame)[1] >= next && next != motion->clip->end);
-            key = p;
+            key = t;
         }
+    }
     }
     func_00139178(self->work, key[1]);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfade", func_00138A18);
-#endif
 
 void func_00138AC8(void) {
 }

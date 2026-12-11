@@ -165,7 +165,6 @@ void *func_0012F7A0(int type)
     return 0;
 }
 
-#ifdef NON_MATCHING /* key seek: frame and key registers swapped in the back loop; the forward loop stores the cursor before q = p */
 void func_0012F7D8(HHObject *self, int track, short **cursor)
 {
     short *key = *cursor;
@@ -184,28 +183,29 @@ void func_0012F7D8(HHObject *self, int track, short **cursor)
         key = p;
         *cursor = key;
     }
-    q = key;
+    {
+        short *s = key, *t;        /* the forward loop's own key copy, made before the tests */
+
     next = key[2];
     f = ((short *)&motion->frame)[1];
     if (f >= next) {
         if (next != motion->clip->end) {
             do {
-                nx = q[4];
-                next = nx;
-                p = q + 2;
-                q = p;
-                *cursor = p;
+                nx = s[4];
+                do {                /* permuter: the empty loop orders the key copy before the store */
+                    next = nx;
+                    t = s + 2;
+                } while (0);
+                s = t;
+                *cursor = t;
             } while (((short *)&motion->frame)[1] >= next && next != motion->clip->end);
-            key = p;
+            key = t;
         }
+    }
     }
     func_0012FBB8(self, key[1]);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhsprite", func_0012F7D8);
-#endif
 
-#ifdef NON_MATCHING /* key seek registers, as in func_0012F7D8 */
 void func_0012F888(HHObject *self, int track, short **cursor)
 {
     short *key = *cursor;
@@ -224,27 +224,29 @@ void func_0012F888(HHObject *self, int track, short **cursor)
         key = p;
         *cursor = key;
     }
-    q = key;
+    {
+        short *s = key, *t;        /* the forward loop's own key copy, made before the tests */
+
     next = key[5];
     f = ((short *)&motion->frame)[1];
     if (f >= next) {
         if (next != motion->clip->end) {
             do {
-                nx = q[10];
-                next = nx;
-                p = q + 5;
-                q = p;
-                *cursor = p;
+                nx = s[10];
+                do {                /* permuter: the empty loop orders the key copy before the store */
+                    next = nx;
+                    t = s + 5;
+                } while (0);
+                s = t;
+                *cursor = t;
             } while (((short *)&motion->frame)[1] >= next && next != motion->clip->end);
-            key = p;
+            key = t;
         }
+    }
     }
     func_00133E10(((HHSpriteWork *)self->work)->mat, key[1], key[2], key[3], key[4]);
     func_0012F490(self);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhsprite", func_0012F888);
-#endif
 
 void func_0012F960(HHObject *self, void *work)
 {

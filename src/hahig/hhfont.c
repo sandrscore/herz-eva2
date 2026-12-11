@@ -652,7 +652,6 @@ typedef struct HHColKey {
     unsigned char b;
 } HHColKey;
 
-#ifdef NON_MATCHING /* the forward loop stores the cursor before copying the key (the original copies first, the store in the delay slot) */
 /* The seek-back store goes through a union; the forward store is plain, so loop.c can hoist the frame and clip loads (the copies before the loop). */
 typedef union HHDirKeyCursor { HHDirKey *k; void *v; } HHDirKeyCursor;
 
@@ -686,8 +685,10 @@ void func_001172E8(HHObject *self, int type, HHDirKey **keyp)
         if (next != m->clip->end) {
             do {
                 nx = s[2].frame;
-                next = nx;
-                t = s + 1;
+                do {                /* permuter: the empty loop orders the key copy before the store */
+                    next = nx;
+                    t = s + 1;
+                } while (0);
                 s = t;
                 *keyp = t;
             } while (((short *)&m->frame)[1] >= next && next != m->clip->end);
@@ -698,9 +699,6 @@ void func_001172E8(HHObject *self, int type, HHDirKey **keyp)
     dir = k->dir;
     hhLightDirectionSet(self, (float *)&dir);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001172E8);
-#endif
 
 #ifdef NON_MATCHING /* the original reads r and g with one lhu through a pointer to key + 2 (green as (rg << 16) >> 24); key seek as in func_001172E8 */
 typedef union HHColKeyCursor { HHColKey *k; void *v; } HHColKeyCursor;
