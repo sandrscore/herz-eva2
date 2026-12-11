@@ -1880,37 +1880,40 @@ void hhModelZTestEnableSet(HHModel *self, int on)
         self->work->zflags &= ~3;
 }
 
-#ifdef NON_MATCHING /* equivalent; copy loop based on lightx instead of lightw */
-/* Copy the light slots of `source` (first user of these three strings, so literals). */
+/* The asserts' strings, placed after the function's own name string:
+ * "selfにモデルオブジェクト以外が渡されました", "hhObjectTypeGet( source ) == HHMO_OBJTYPE",
+ * "sourceにモデルオブジェクト以外が渡されました". */
+extern const char D_002003F8[], D_00200428[], D_00200458[];
+
+/* Copy the light slots of `source`. */
 void hhModelLightAssign(HHModel *self, HHModel *source)
 {
     HHModelWork *d, *sw;
     int i;
 
 #line 4707
-    HH_ASSERT_S(self->objtype == HHMO_OBJTYPE, D_001FFFD8, "selfにモデルオブジェクト以外が渡されました");
+    HH_ASSERT_S(self->objtype == HHMO_OBJTYPE, D_001FFFD8, D_002003F8);
 #line 4709
-    HH_ASSERT_S(source->objtype == HHMO_OBJTYPE, "hhObjectTypeGet( source ) == HHMO_OBJTYPE", "sourceにモデルオブジェクト以外が渡されました");
+    HH_ASSERT_S(source->objtype == HHMO_OBJTYPE, D_00200428, D_00200458);
     d = self->work;
     sw = source->work;
+    /* Walked from the weight slot; the light and parameter slots are copied as pointers (one
+     * alias set), so the parameter load waits for the light store. */
     for (i = 0; i < 4; i++) {
-        d->light[i] = sw->light[i];
-        d->lightw[i] = sw->lightw[i];
-        d->lightx[i] = sw->lightx[i];
+        float *wd = &d->lightw[i], *ws = &sw->lightw[i];
+        ((void **)wd)[-4] = ((void **)ws)[-4];              /* light[i] */
+        *wd = *ws;
+        ((void **)wd)[20] = ((void **)ws)[20];              /* lightx[i] */
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hhModelLightAssign);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_002003F8);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_00200428);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_00200458);
-#endif
 
 /* Give self's materials the textures that source's materials use (matched by texture handle). */
-extern const char D_002003F8[], D_00200428[], D_00200458[];   /* emitted by hhModelLightAssign */
 void hhModelMaterialAssign(HHModel *self, HHModel *source)
 {
     HHModelWork *ws, *wsrc;
