@@ -434,7 +434,6 @@ void func_0015E700(MemStr *ms)
     ms->impress = func_0015E7A8(ms->words, cat, m->kind - 1);
 }
 
-#ifdef NON_MATCHING /* the word-index address is summed in a different order (idx*4 first) */
 /* A random choice from word category `cat`, list `idx`; NULL if the file has no such category. */
 char *func_0015E7A8(MwData *d, int cat, int idx)
 {
@@ -451,7 +450,8 @@ char *func_0015E7A8(MwData *d, int cat, int idx)
     }
     if (off < 0)
         return NULL;
-    s = d->data + d->text + *(int *)(d->data + e->off + d->index + idx * 4);
+    s = d->data + d->index + e->off;      /* the category's word list */
+    s = d->data + d->text + *(int *)(s + idx * 4);
     n = 1;
     pick = NULL;
     while (*s != 1 || s[1] != 0) {
@@ -461,9 +461,6 @@ char *func_0015E7A8(MwData *d, int cat, int idx)
     }
     return pick;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/memstr", func_0015E7A8);
-#endif
 
 void func_0015E888(MemStr *ms)
 {
