@@ -57,51 +57,50 @@ typedef struct HHMotionLink {
 void func_001354B8(void) {
 }
 
-#ifdef NON_MATCHING /* key seek as in hhobject (seek-back branch prediction, register copies) */
+#ifdef NON_MATCHING /* the key stays in a different register through the seek; the dispatch loop's first pass differs (the original adds i to the key) */
 typedef union HHTaskKeyCursor { short *s; void *v; } HHTaskKeyCursor;
-
-static inline short *hh_task_seek_fwd(HHTaskKeyCursor *cursor, short *key, int f,
-                                      HHMotionClip *clip, int stride)
-{
-    short *k;
-    int next;
-
-    do {
-        next = key[stride * 2];
-        k = key;
-        key = k + stride;
-        cursor->s = key;
-    } while (f >= next && next != clip->end);
-    return key;
-}
 
 /* Track: play (0), stop (1) or follow (2) another object's motion, by ID; every key at the
  * current frame applies. A MotionLink stands for the object it carries. */
 void func_001354C0(HHObject *self, int track, short **keyp)
 {
     HHTaskKeyCursor *cursor = (HHTaskKeyCursor *)keyp;
-    HHMotionData *m = self->motion;
     short *key = cursor->s;
+    HHMotionData *m = self->motion;
+    int frame = m->frame.part.whole;
+    short *p, *q;
     int next, f;
+    short nx;
     int i;
 
-    if (m->frame.part.whole < key[0]) {
-        short *p;
-        short *k = key;
-
+    q = key;
+    if (frame < key[0]) {
         do {
-            p = k - 4;
-            k = p;
-        } while (m->frame.part.whole < p[0]);
+            p = q - 4;
+            q = p;
+        } while (frame < p[0]);
         key = p;
         cursor->s = key;
     }
-    next = key[4];
-    f = ((short *)&m->frame)[1];
-    if (f >= next) {
-        HHMotionClip *clip = m->clip;
-        if (next != clip->end)
-            key = hh_task_seek_fwd(cursor, key, f, clip, 4);
+    {
+        short *s = key, *t;     /* the forward loop's own key copy, made before the tests */
+
+        next = key[4];
+        f = ((short *)&m->frame)[1];
+        if (f >= next) {
+            if (next != m->clip->end) {
+                do {
+                    nx = s[8];
+                    do {
+                        next = nx;
+                        t = s + 4;
+                    } while (0);
+                    s = t;
+                    *keyp = t;
+                } while (((short *)&m->frame)[1] >= next && next != m->clip->end);
+                key = t;
+            }
+        }
     }
     i = 0;
     do {
