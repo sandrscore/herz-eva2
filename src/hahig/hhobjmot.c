@@ -183,13 +183,13 @@ void func_00124458(HHObject *self, int track, short **cursor)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00124458);
 #endif
 
-#ifdef NON_MATCHING /* key-seek loop and unaligned-copy scheduling differ */
+#ifdef NON_MATCHING /* the original reloads motion->clip after the seek but keeps motion; ours reloads both */
 void func_00124518(HHObject *self, int track, short **cursor)
 {
     HHMotionData *motion = self->motion;
     short *key = hh_object_motion_seek(motion, cursor, 3);
 
-    *(HHMotionKeyData4 *)(motion->clip->initial_values + 0xC) = *(HHMotionKeyData4 *)(key + 1);
+    *(HHMotionKeyData4 *)(self->motion->clip->initial_values + 0xC) = *(HHMotionKeyData4 *)(key + 1);
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00124518);
