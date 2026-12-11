@@ -188,11 +188,11 @@ void func_00151198(Frame *f, int v)
         func_0014B6C8(f->part[i], v);
 }
 
-#ifdef NON_MATCHING /* registers: the original keeps the rectangle in a3 and builds each y in v0 */
 /* Bob the arrows and the icon. */
 void func_001511F0(Frame *f)
 {
     int d;
+    int v;
     int x;
 
     d = f->count++ % 40;
@@ -201,18 +201,18 @@ void func_001511F0(Frame *f)
         x = f->rect->x + (f->rect->w - f->w[FR_UP]) / 2;
     else
         x = f->rect->x + f->rect->w - f->w[FR_UP];
-    func_0014B5A0(f->part[FR_UP], x, f->rect->y - f->h[FR_UP] - d);
+    v = f->rect->y - f->h[FR_UP];
+    func_0014B5A0(f->part[FR_UP], x, v - d);
     if (f->right == 0)
         x = f->rect->x + (f->rect->w - f->w[FR_DOWN]) / 2;
     else
         x = f->rect->x + f->rect->w - f->w[FR_DOWN];
-    func_0014B5A0(f->part[FR_DOWN], x, f->rect->y + f->rect->h + d);
-    func_0014B5A0(f->part[FR_KEY], f->rect->x + f->rect->w - f->w[FR_KEY] / 3,
-                  f->rect->y + f->rect->h - f->h[FR_KEY] / 3 - d);
+    v = f->rect->y + f->rect->h;
+    func_0014B5A0(f->part[FR_DOWN], x, v + d);
+    x = f->rect->x + f->rect->w - f->w[FR_KEY] / 3;
+    v = f->rect->y + f->rect->h - f->h[FR_KEY] / 3;
+    func_0014B5A0(f->part[FR_KEY], x, v - d);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_206560", func_001511F0);
-#endif
 
 void func_00151360(Frame *f, int right)
 {
