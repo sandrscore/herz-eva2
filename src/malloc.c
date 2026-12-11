@@ -91,7 +91,7 @@ void func_0014A2B0(void)
 void func_0014A320(void) {
 }
 
-#ifdef NON_MATCHING /* scheduling: the original stores the header fields in another order and keeps the small-area size in a register */
+#ifdef NON_MATCHING /* header store order; typed stores (*(T *)&p->x, no in-struct flag) for the first size/ra/req and the small block's frame give 22 (lead) */
 void func_0014A328(int small)
 {
     MemBlk *p;
