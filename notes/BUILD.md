@@ -1665,3 +1665,22 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   incoming argument cannot point into the current frame, so stores to a local struct never
   wait for loads through an argument, whatever their alias sets (gmsave func_0015A128's
   early `d.wday` store is not that).
+- **Pointers stored as `int` alias every `int` load.** evseq func_00170390 stored its
+  arguments as `EVSEQ->unk4 = (int)b;`, an `int` store that may alias `ev->type`, so the
+  type was read after the stores; the original reads it first. Declaring the fields `void *`
+  (stores of another alias set) let the scheduler hoist the load as in the original. Look
+  for `= (int)ptr` stores in a guard when the original loads earlier than ours.
+- **A no-op global store moves cross-jumping and register choice (permuter, twice).**
+  `D_001DE41C = D_001DE41C;` after case 9's call made case 9 the shared tail of the other
+  cases' calls (evseq func_00170390); `D_002BF2E8 = D_002BF2E8;` picked the original's
+  register in hhobject func_001214E0. gcc deletes the store, but it splits a block first.
+- **Where the `&sym + 4` register comes from.** The `.00.rtl` dump (`tools/cc.sh ee-gcc2.96
+  "-O2 -G0 -DNON_MATCHING -dr" src/F.c build/x.o`, dump in build/esc/src) shows expand
+  putting `&sym + 4` in its own pseudo and adding `i * 100 + 1232` to it, as the original
+  does. Our cse then folds the 4 into the loads and shares `i * 100 + 1232`; the
+  original kept the sum. So the split is a cse address choice, not the expansion (saveload
+  slot helpers; no source lever found yet).
+- **Matching in match.py, failing in the full build: strings.** hhobject func_001214E0
+  matched in match.py but broke the build: its assert strings are first used by
+  `hh_object_free` and func_00120E50, which are still asm with INCLUDE_RODATA. The asserts
+  now name the strings by symbol (`D_00200900` for the function name).
