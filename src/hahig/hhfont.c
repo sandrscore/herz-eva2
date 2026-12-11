@@ -700,10 +700,18 @@ void func_001172E8(HHObject *self, int type, HHDirKey **keyp)
     hhLightDirectionSet(self, (float *)&dir);
 }
 
-#ifdef NON_MATCHING /* the original reads r and g with one lhu through a pointer to key + 2 (green as (rg << 16) >> 24); key seek as in func_001172E8 */
+#ifdef NON_MATCHING /* green is extracted as (x & 0xffff) >> 8; the original shifts (x << 16) >> 24 */
 typedef union HHColKeyCursor { HHColKey *k; void *v; } HHColKeyCursor;
 
 /* Track 0x23: light colour (step keys, 8-bit channels). */
+/* The red/green pair is passed by value (one halfword load). */
+static inline void hh_font_col_set(float *col, HHColRG rg, unsigned char b)
+{
+    col[0] = rg.r / 255.0f;
+    col[1] = rg.g / 255.0f;
+    col[2] = b / 255.0f;
+}
+
 void func_001173B8(HHObject *self, int type, HHColKey **keyp)
 {
     HHColKeyCursor *cursor = (HHColKeyCursor *)keyp;
@@ -724,27 +732,30 @@ void func_001173B8(HHObject *self, int type, HHColKey **keyp)
         k = p;
         cursor->k = k;
     }
-    q = k;
-    next = k[1].frame;
-    f = ((short *)&m->frame)[1];
-    if (f >= next) {
-        if (next != m->clip->end) {
-            do {
-                nx = q[2].frame;
-                next = nx;
-                p = q + 1;
-                q = p;
-                *keyp = p;
-            } while (((short *)&m->frame)[1] >= next && next != m->clip->end);
-            k = p;
+    {
+        HHColKey *s = k, *t;        /* the forward loop's own key copy, made before the tests */
+
+        next = k[1].frame;
+        f = ((short *)&m->frame)[1];
+        if (f >= next) {
+            if (next != m->clip->end) {
+                do {
+                    nx = s[2].frame;
+                    do {        /* the empty loop orders the key copy before the store */
+                        next = nx;
+                        t = s + 1;
+                    } while (0);
+                    s = t;
+                    *keyp = t;
+                } while (((short *)&m->frame)[1] >= next && next != m->clip->end);
+                k = t;
+            }
         }
     }
     {
-        HHColVal c = *(HHColVal *)((char *)k + 2);
+        HHColVal *c = (HHColVal *)((char *)k + 2);
 
-        col[0] = c.r / 255.0f;
-        col[1] = c.g / 255.0f;
-        col[2] = c.b / 255.0f;
+        hh_font_col_set(col, *(HHColRG *)c, c->b);
     }
     hhLightColorSet(self, col);
 }
