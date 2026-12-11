@@ -1493,3 +1493,14 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   `func_0014FAF8`) copy `to` and `from` into t0/t1 at entry. Writing the body as a
   `static inline` called with the arguments gives those copies (24 and 9 to 6); the result
   still goes through v1.
+- **Key-seek back loop, closer (hhtask `func_001356C8`, 43 to 35 aligned):** read the
+  cursor before `m` (`HHLinkKey *k = cursor->k;` declared first); test with the short read
+  `((short *)&m->frame)[1]` in both the `if` and the loop, and read `f` after the loop
+  through the union (`m->frame.part.whole`): the original reloads it with `lh` after the
+  shadow stores, which a union read (alias set 0) forces. The loop as a top-tested
+  `while (F < q->frame) { p = q - (int)one; q = p; *keyp = p; w->id = -1; }` (with
+  `long one = 1;`) gives load_mems' stores after the loop in the original order (cursor,
+  then id) and keeps the 6 in a register. Still different: the original keeps p and q in
+  two registers (`daddu a1,v1` in the delay slot) and copies `-1` into the id shadow inside
+  the loop (ours does it after the loop). With a do-while and the cursor store first the
+  copy stays inside but the stores come out reversed.

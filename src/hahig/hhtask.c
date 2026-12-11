@@ -141,7 +141,7 @@ void func_001354C0(HHObject *self, int track, short **keyp)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_001354C0);
 #endif
 
-#ifdef NON_MATCHING /* key seek as in hhobject; the original keeps the 6-byte stride in a register */
+#ifdef NON_MATCHING /* back loop: the original keeps p and q in two registers and copies -1 into the id shadow inside the loop; the forward loop differs as in hhobject */
 extern int func_00127708(HHObject *self);                       /* motion flags */
 
 /* Motion-ID key: frame, then the motion ID (unaligned). */
@@ -171,26 +171,27 @@ static inline HHLinkKey *hh_link_seek_fwd(HHLinkKeyCursor *cursor, HHLinkKey *ke
 void func_001356C8(HHObject *self, int track, HHLinkKey **keyp)
 {
     HHLinkKeyCursor *cursor = (HHLinkKeyCursor *)keyp;
+    HHLinkKey *k = cursor->k;
     HHMotionData *m = self->motion;
     HHMotionLink *w = self->work;
-    HHLinkKey *k = cursor->k;
     int next, f;
     int id;
 
-    if (m->frame.part.whole < k->frame) {
+    if (((short *)&m->frame)[1] < k->frame) {
         HHLinkKey *p;
         HHLinkKey *q = k;
+        long one = 1;
 
-        do {
-            p = q - 1;
+        while (((short *)&m->frame)[1] < q->frame) {
+            p = q - (int)one;
             q = p;
+            *keyp = p;
             w->id = -1;
-        } while (m->frame.part.whole < p->frame);
-        k = p;
-        cursor->k = k;
+        }
+        k = q;
     }
     next = k[1].frame;
-    f = ((short *)&m->frame)[1];
+    f = m->frame.part.whole;
     if (f >= next) {
         HHMotionClip *clip = m->clip;
         if (next != clip->end)
