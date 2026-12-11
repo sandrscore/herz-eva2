@@ -129,7 +129,7 @@ void *func_001378C0(int type)
     return NULL;
 }
 
-#ifdef NON_MATCHING /* key seek: clip->end hoisted (the original copies clip and reloads the end), as in hhsprite func_0012F7D8 */
+#ifdef NON_MATCHING /* key seek registers, as in hhsprite func_0012F7D8 */
 /* 'E' track (8-byte keys): fade kind, id and colour. */
 void func_001378F8(HHObject *self, int track, short **cursor)
 {
@@ -138,13 +138,14 @@ void func_001378F8(HHObject *self, int track, short **cursor)
     int frame = motion->frame.part.whole;
     short *p, *q;
     int next, f;
+    short nx;
 
     q = key;
     if (frame < key[0]) {
         do {
             p = q - 4;
             q = p;
-        } while (frame < p[0]);
+        } while (motion->frame.part.whole < p[0]);
         key = p;
         *cursor = key;
     }
@@ -152,14 +153,14 @@ void func_001378F8(HHObject *self, int track, short **cursor)
     next = key[4];
     f = ((short *)&motion->frame)[1];
     if (f >= next) {
-        HHMotionClip *clip = motion->clip;
-        if (next != clip->end) {
+        if (next != motion->clip->end) {
             do {
-                next = q[8];
+                nx = q[8];
+                next = nx;
                 p = q + 4;
                 q = p;
                 *cursor = p;
-            } while (((short *)&motion->frame)[1] >= next && next != clip->end);
+            } while (((short *)&motion->frame)[1] >= next && next != motion->clip->end);
             key = p;
         }
     }
@@ -637,7 +638,7 @@ void *func_001389F8(int type)
     return NULL;
 }
 
-#ifdef NON_MATCHING /* key seek: clip->end hoisted (the original copies clip and reloads the end), as in hhsprite func_0012F7D8 */
+#ifdef NON_MATCHING /* key seek registers, as in hhsprite func_0012F7D8 */
 void func_00138A18(HHObject *self, int track, short **cursor)
 {
     short *key = *cursor;
@@ -645,13 +646,14 @@ void func_00138A18(HHObject *self, int track, short **cursor)
     int frame = motion->frame.part.whole;
     short *p, *q;
     int next, f;
+    short nx;
 
     q = key;
     if (frame < key[0]) {
         do {
             p = q - 2;
             q = p;
-        } while (frame < p[0]);
+        } while (motion->frame.part.whole < p[0]);
         key = p;
         *cursor = key;
     }
@@ -659,14 +661,14 @@ void func_00138A18(HHObject *self, int track, short **cursor)
     next = key[2];
     f = ((short *)&motion->frame)[1];
     if (f >= next) {
-        HHMotionClip *clip = motion->clip;
-        if (next != clip->end) {
+        if (next != motion->clip->end) {
             do {
-                next = q[4];
+                nx = q[4];
+                next = nx;
                 p = q + 2;
                 q = p;
                 *cursor = p;
-            } while (((short *)&motion->frame)[1] >= next && next != clip->end);
+            } while (((short *)&motion->frame)[1] >= next && next != motion->clip->end);
             key = p;
         }
     }
