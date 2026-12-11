@@ -11,6 +11,12 @@
 #define GM_NO_SIBCALL(v) { void *no_sibcall_ = &(v); }
 #define ANG2RAD(a) ((float)((((a) + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f)
 
+/* ANG2RAD as a function: each use keeps its own 0x8000 (an immediate, as in the original). */
+static inline float view_ang2rad(int a)
+{
+    return ANG2RAD(a);
+}
+
 typedef struct ViewVecA { float v[4]; } __attribute__((aligned(16))) ViewVecA;
 
 extern int func_0012A358(int port);                             /* pad trigger bits */
@@ -966,7 +972,7 @@ INCLUDE_RODATA("asm/nonmatchings/unk_211d50", D_00212168);
 
 INCLUDE_RODATA("asm/nonmatchings/unk_211d50", D_00212170);
 
-#ifdef NON_MATCHING /* loop.c hoists the angle offset 0x8000 (shared by the two angle conversions) where the original keeps it an immediate and hoists the format string's %hi instead */
+#ifdef NON_MATCHING /* the original also hoists the format string's %hi out of the loop (into s6); ours stays "not desirable" to loop.c */
 /* Free camera: the pad moves and turns it until L1/R1 (0x600); START-like 0x100 resets it. */
 void func_00188A98(Viewer *c)
 {
@@ -1023,8 +1029,8 @@ void func_00188A98(Viewer *c)
             ang = 0x4000;
         }
         if (move > 0) {
-            pos.v[0] += func_001B51E8(ANG2RAD(rot[1] + ang)) * 0.05f;
-            pos.v[2] += func_001B5010(ANG2RAD(rot[1] + ang)) * 0.05f;
+            pos.v[0] += func_001B51E8(view_ang2rad(rot[1] + ang)) * 0.05f;
+            pos.v[2] += func_001B5010(view_ang2rad(rot[1] + ang)) * 0.05f;
         }
         if (pad & 0x20)
             rot[1] -= 0xB6;
