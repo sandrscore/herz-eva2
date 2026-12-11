@@ -457,23 +457,23 @@ int func_00169050(int n)
     return func_00168FB8(n)->x19;
 }
 
-#ifdef NON_MATCHING /* only the first test differs: the original loads pas for the first callback in its delay slot (beq, not beql) */
 /* Leave the event's memories with the acting and the acted-on person. */
 void func_00169070(Im *im)
 {
     ImInfo *info = func_00168FB8(im->number);
 
-    if (im->act >= 1 && im->act <= 16 && info->fa < 7 && D_001DD6D8[info->fa] != NULL)
-        D_001DD6D8[info->fa](im->act, im->pas, im, info->pa);
+    {
+        int pas = im->pas;
+
+        if (im->act >= 1 && im->act <= 16 && info->fa < 7 && D_001DD6D8[info->fa] != NULL)
+            D_001DD6D8[info->fa](im->act, pas, im, info->pa);
+    }
     if (im->pas >= 1 && im->pas <= 16 && info->fb < 7 && D_001DD6D8[info->fb] != NULL)
         D_001DD6D8[info->fb](im->pas, im->act, im, info->pb);
     if (info->emon)
         func_001581C0(im->act, info->emo, info->emon);
     { void *no_sibcall_ = &im; }    /* the original does not tail-call */
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/im", func_00169070);
-#endif
 
 /* The other persons of the event (pas and the two extra ones) as a bit mask. */
 static inline int ImOthers(Im *im)
