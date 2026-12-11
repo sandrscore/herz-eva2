@@ -1532,3 +1532,7 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   128 to 55). func_00124128 alone prefers the forward test on `f` (33 to 16 there, but
   2337 in total). Reading the back test through `((short *)&motion->frame)[1]` is much
   worse (2935): that test wants the union read.
+- **hhmodel's seek inline** takes the same fixes, with the forward test reading
+  `motion->clip->end` (the original's per-pass `clip->end` reload through a copied clip
+  pointer; loop.c moves the `motion->clip` load but not the load that depends on it). The
+  four guards go from 132 to 112 aligned. In hhobject that form is worse (2464 against 1957).
