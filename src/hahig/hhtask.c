@@ -141,7 +141,6 @@ void func_001354C0(HHObject *self, int track, short **keyp)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_001354C0);
 #endif
 
-#ifdef NON_MATCHING /* forward loop: the original reads the next frame through t + stride (the stride register) after the copy */
 extern int func_00127708(HHObject *self);                       /* motion flags */
 
 /* Motion-ID key: frame, then the motion ID (unaligned). */
@@ -183,14 +182,14 @@ void func_001356C8(HHObject *self, int track, HHLinkKey **keyp)
             if (next != m->clip->end) {
                 do {
                     w->id = -1;
-                    nx = s[2].frame;
-                    do {        /* the empty loop orders the key copy before the store */
-                        next = nx;
-                        t = s + (int)one;
-                    } while (0);
+                    t = s + (int)one;
+                    nx = t[(int)one].frame;
+                    next = nx;
                     s = t;
-                    *keyp = t;
-                } while (f >= next && next != m->clip->end);
+                    do {        /* the empty loop orders the cursor store after the key copy */
+                        *keyp = t;
+                    } while (0);
+                } while (((short *)&m->frame)[1] >= next && next != m->clip->end);
                 k = t;
             }
         }
@@ -203,9 +202,6 @@ void func_001356C8(HHObject *self, int track, HHLinkKey **keyp)
             func_00127648(w->obj);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_001356C8);
-#endif
 
 /* Class messages. */
 int func_001357F8(HHObject *self, int msg, unsigned short *param)

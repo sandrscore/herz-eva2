@@ -354,7 +354,7 @@ extern int func_00127708(HHObject *self);                       /* motion flags 
 void func_0013BA60(HHObject *self);
 void func_0013BA70(HHObject *self, int n);
 
-#ifdef NON_MATCHING /* the original loads the stride before moved = 1, and copies the key before the cursor store in the forward loop */
+#ifdef NON_MATCHING /* the original loads the stride before moved = 1 */
 /* Emission track (0x3A): keys {frame, count}; 0x7FFF stops the emitter. */
 void func_00139AD8(HHObject *self, int type, short **cursor)
 {
@@ -391,7 +391,9 @@ void func_00139AD8(HHObject *self, int type, short **cursor)
                     nx = t[(int)two];
                     next = nx;
                     s = t;
-                    *cursor = t;
+                    do {        /* the empty loop orders the cursor store after the key copy */
+                        *cursor = t;
+                    } while (0);
                 } while (((short *)&m->frame)[1] >= next && next != m->clip->end);
                 key = t;
             }
