@@ -1076,13 +1076,13 @@ ask:
         }
         func_00159D30(cid, "dummyAppearTest");
         func_0014DC50(menu);
-        ev.tod = D_001F77D8[tod][2];
-        ev.type = 6;
         ev.name38 = b;
+        ev.tod = D_001F77D8[tod][2];
         ev.name34 = a;
         ev.partner = r;
         ev.place = place;
         ev.id = id;
+        ev.type = 6;
         func_0016FE28(&ev, &res, func_00101B80());
         func_001BD148(&res, 0, sizeof(res));
         func_00110848();

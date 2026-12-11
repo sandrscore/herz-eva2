@@ -888,7 +888,6 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhpartic", D_00202D78);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhpartic", D_00202D98);
 
-#ifdef NON_MATCHING /* registers: the packet size accumulates in a1, and the callback stores are scheduled differently */
 void hh_particle_init(HHObject *self, int num, int len, int mode)
 {
     HHParticle *pd;
@@ -913,14 +912,18 @@ void hh_particle_init(HHObject *self, int num, int len, int mode)
 #line 1400
     HH_ASSERTMSG_S(self->work != NULL, "self->data != NULL", ("メモリが確保できません。"));
     hhObjectDrawPrioSet(self, 0x7D);
-    pd = self->work;
     self->free_func = (void *)func_0013B710;
+    pd = self->work;
     pd->pktbuf[0] = (char *)pd + num * 256 + 0x70;
     pd->pktbuf[1] = pd->pktbuf[0] + bufsize;
     for (i = 0; i < num; i++) {
         pd->emit[i].iF0 = 0;
-        for (j = 0; j < pts; j++)
-            pd->emit[i].trail[j] = 0;
+        {
+            int k = pts;        /* the copy is hoisted: the original tests it, not pts */
+
+            for (j = 0; j < k; j++)
+                pd->emit[i].trail[j] = 0;
+        }
     }
     pd->num = num;
     pd->len = len;
@@ -952,9 +955,6 @@ void hh_particle_init(HHObject *self, int num, int len, int mode)
     }
     func_00133E08(pd->mat, 2);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", hh_particle_init);
-#endif
 
 HHObject *func_0013B9C8(int num, int len, int mode)
 {
