@@ -1372,7 +1372,7 @@ void func_00104E18(void)
     func_00140990(&work);
 }
 
-#ifdef NON_MATCHING /* the step counter's zero-extension is scheduled first, not last */
+#ifdef NON_MATCHING /* the 0x3A/0x3B select: the condition lands in a0 and 59 in a1 (swapped against the original) */
 /* Move a character's AT toward a target in steps. */
 void func_00104EB8(int cid, int target)
 {
@@ -1386,7 +1386,8 @@ void func_00104EB8(int cid, int target)
         at -= target;
         if (at < 0) at = -at;
         if (at < 5) break;
-        func_001579C8(cid, -1, 0, cid, cid, n++, kind ? 0x3A : 0x3B, at * 5);
+        kind = kind ? 0x3A : 0x3B;
+        func_001579C8(cid, -1, 0, cid, cid, n++, kind, at * 5);
     }
 }
 #else
