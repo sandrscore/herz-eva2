@@ -826,16 +826,20 @@ HHObject *func_001214A8(HHObject *self, int id)
     return NULL;
 }
 
-#ifdef NON_MATCHING /* no tail call (the empty do-while); only self->parent lands in v1, the original uses a0 */
-/* hhObjectParentSet */
+/* hhObjectParentSet. The first users of its strings (hh_object_free, func_00120E50) are still
+ * asm, so the asserts name the strings by symbol; "obj != NULL" (D_00200A68) is its own. */
+extern const char D_00200848[], D_00200870[], D_00200900[], D_00200918[];
+#define HHOB_ASSERT_PS(e, estr, msg)                                                              \
+    ((e) ? 0 : (D_00215848 = estr, D_00215844 = D_00200900, D_0021583C = D_00200650,              \
+                D_00215840 = __LINE__, func_00134B58 msg))
 void func_001214E0(HHObject *self, HHObject *parent)
 {
     HHObject *obj;
 
 #line 1089
-    HHOB_ASSERT_FN(self != NULL, "hhObjectParentSet", ("ヌルオブジェクトが渡されました"));
+    HHOB_ASSERT_PS(self != NULL, D_00200728, (D_00200758));
 #line 1091
-    HHOB_ASSERT_FN(self->objtype != HHOB_INVALIDOBJTYPE, "hhObjectParentSet", ("無効なオブジェクトが渡されました"));
+    HHOB_ASSERT_PS(self->objtype != HHOB_INVALIDOBJTYPE, D_00200848, (D_00200870));
     if (self == parent || self->parent == parent)
         return;
     if (parent == NULL) {
@@ -843,6 +847,7 @@ void func_001214E0(HHObject *self, HHObject *parent)
         return;
     }
     if (self->parent != NULL) {
+        D_002BF2E8 = D_002BF2E8;    /* (permuter) a no-op store gcc deletes; it only shifts register choice */
         obj = self->parent->child;
         if (obj == self)
             self->parent->child = self->sibling;
@@ -850,7 +855,7 @@ void func_001214E0(HHObject *self, HHObject *parent)
             while (obj->sibling != self) {
                 obj = obj->sibling;
 #line 1127
-                HHOB_ASSERT_FN(obj != NULL, "hhObjectParentSet", ("オブジェクトのリンクが壊れています"));
+                HHOB_ASSERT_PS(obj != NULL, D_00200A68, (D_00200918));
             }
             obj->sibling = self->sibling;
         }
@@ -864,9 +869,6 @@ void func_001214E0(HHObject *self, HHObject *parent)
     func_00129A68(self);
     do { } while (0);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001214E0);
-#endif
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200A68);
 
