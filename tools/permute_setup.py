@@ -29,6 +29,28 @@ def target_asm(func):
     return '.include "macro.inc"\n.set noat\n.set noreorder\n.section .text, "ax"\n.align 3\n' + m.group(0)
 
 
+def strip_other_fns(source, keep):
+    """decomp-permuter's strip_other_fns, keeping inline functions' bodies."""
+    fn_re = re.compile(r"^.*\s+\**(\w+)\(.*\)\s*?{", re.M)
+    out, rest = [], source
+    while True:
+        m = fn_re.search(rest)
+        if m is None:
+            out.append(rest)
+            return "".join(out)
+        level, i = 1, m.end()
+        while level:
+            level += {"{": 1, "}": -1}.get(rest[i], 0)
+            i += 1
+        if m.group(1) == keep:
+            out.append("\n\n" + rest[:i] + "\n\n")
+        elif m.group(1).startswith("PERM") or re.search(r"\binline\b|__inline__", m.group(0)):
+            out.append(rest[:i])
+        else:
+            out.append(rest[:m.end() - 1].rstrip() + ";")
+        rest = rest[i:]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("src")
@@ -72,10 +94,9 @@ def main():
     if a.name_in_src:
         pre = re.sub(rf"\b{re.escape(a.name_in_src)}\b", a.func, pre)
     open(f"{d}/base.c", "w").write(pre)
-    # permuter diffs whole objects: keep only the target function's body (others become prototypes)
-    subprocess.run([f"{ROOT}/.venv/bin/python", f"{ROOT}/tools/decomp-permuter/strip_other_fns.py",
-                    f"{d}/base.c", a.func], check=True,
-                   env=dict(os.environ, PATH=f"{ROOT}/tools/shim:" + os.environ["PATH"]))
+    # permuter diffs whole objects: keep only the target function's body (others become
+    # prototypes), but keep inline helpers' bodies: as prototypes they compile as calls
+    open(f"{d}/base.c", "w").write(strip_other_fns(pre, a.func))
 
     open(f"{d}/compile.sh", "w").write(f"""#!/bin/bash
 # permuter calls: compile.sh input.c -o output.o
