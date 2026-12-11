@@ -1504,3 +1504,23 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   two registers (`daddu a1,v1` in the delay slot) and copies `-1` into the id shadow inside
   the loop (ours does it after the loop). With a do-while and the cursor store first the
   copy stays inside but the stores come out reversed.
+- **Key-seek back branch solved (it was never the prediction):** the original's `beq` slot
+  holds `q = k`, an instruction from before the branch that fill_simple_delay_slots moved in,
+  not one taken from the fall-through. Write the copy before the test:
+  `q = k; if (frame < k->frame) { do { p = q - 1; q = p; } while (frame < p->frame); k = p;
+  cursor->k = k; }`. hhfont `func_001172E8`'s back part then matches exactly, as does
+  hhtask `func_001356C8`'s (both the `q = k` and the in-loop `-1` copy). Prediction notes
+  are added in the life pass (`-da`, 13.life) by predict.c; `get_condition` looks through
+  the `slt`, so `if (a < b)` is always GE of two registers (5000, likely), whatever the
+  spelling. `__builtin_expect(c, 1)` changes the prediction but adds a `dsll32` (its
+  argument is `long`).
+- **Key-seek forward loop:** the original copies the key before the `f >= next` test (the
+  `bne` slot again) and copies `f` and `clip` into fresh registers after both tests. Those
+  copies are loop.c hoisting the loop test's loads (`((short *)&m->frame)[1]`, the clip
+  pointer); cse2 turns each hoisted load into a register copy. That needs a plain cursor
+  store (`*keyp = p`, not the union) so the loads are invariant. hhfont:
+  `q = k; ... do { next = q[2].frame; p = q + 1; q = p; *keyp = p; } while
+  (((short *)&m->frame)[1] >= next && next != clip->end); k = p;` (30 to 16 in match.py).
+  Still open: with `clip->end` the end value is hoisted (the original reloads it each pass
+  through a copied clip pointer); with `m->clip->end` it reloads but global alloc then
+  honours both copy preferences and the copies vanish.

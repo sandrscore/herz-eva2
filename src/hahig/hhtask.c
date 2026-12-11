@@ -141,7 +141,7 @@ void func_001354C0(HHObject *self, int track, short **keyp)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_001354C0);
 #endif
 
-#ifdef NON_MATCHING /* back loop: the original keeps p and q in two registers and copies -1 into the id shadow inside the loop; the forward loop differs as in hhobject */
+#ifdef NON_MATCHING /* forward loop: the original copies the key before the test and f and clip after both (fresh registers), as in hhfont func_001172E8 */
 extern int func_00127708(HHObject *self);                       /* motion flags */
 
 /* Motion-ID key: frame, then the motion ID (unaligned). */
@@ -174,21 +174,21 @@ void func_001356C8(HHObject *self, int track, HHLinkKey **keyp)
     HHLinkKey *k = cursor->k;
     HHMotionData *m = self->motion;
     HHMotionLink *w = self->work;
+    HHLinkKey *p, *q;
     int next, f;
     int id;
 
+    q = k;
     if (((short *)&m->frame)[1] < k->frame) {
-        HHLinkKey *p;
-        HHLinkKey *q = k;
         long one = 1;
 
-        while (((short *)&m->frame)[1] < q->frame) {
+        do {
             p = q - (int)one;
             q = p;
             *keyp = p;
             w->id = -1;
-        }
-        k = q;
+        } while (((short *)&m->frame)[1] < p->frame);
+        k = p;
     }
     next = k[1].frame;
     f = m->frame.part.whole;
