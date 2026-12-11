@@ -394,16 +394,12 @@ void func_00163028(void)
     func_001BD148(&my, 0, sizeof(FaceWork));
 }
 
-#ifdef NON_MATCHING /* the face address is summed as (work + 0x14) + slot * 0x54 in other registers */
 /* Load a face into a free slot; returns the slot or -1. */
 int func_00163098(int chara, int expr)
 {
     char path[32];
     char name[32];
     int sno, prio;
-    Face *f;
-    FaceWork *w;
-    Face *faces;
 
     if (D_001D3910 & 0x40)
         return -1;
@@ -412,25 +408,19 @@ int func_00163098(int chara, int expr)
         func_001BE248(name, "f%02d_%02d_1", chara, expr);
         func_001BE248(path, "face/f%02d_%02d_1.har", chara, expr);
         if (func_00146D40(path) < 0) {
-            func_001433A8("☆ 顔グラが見つかりません。(%s)\\n", path);
+            func_001433A8("☆ 顔グラが見つかりません。(%s)\n", path);
             return -1;
         }
         prio = func_00163940();
-        w = &my;
-        faces = w->face;
-        f = &faces[sno];
-        w->slot[sno] = f;
-        f->chara = chara;
-        f->expr = expr;
-        w->slot[sno]->arc = func_001509E0(path);
-        w->slot[sno]->pic = func_0014B898(name, 0x4000, 0, prio);
+        my.slot[sno] = &my.face[sno];
+        (&my.face[sno])->chara = chara;
+        (&my.face[sno])->expr = expr;
+        my.slot[sno]->arc = func_001509E0(path);
+        my.slot[sno]->pic = func_0014B898(name, 0x4000, 0, prio);
         func_001629F8(sno, chara, expr, prio - 1);
     }
     return sno;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/face", func_00163098);
-#endif
 
 void func_001631F0(int sno)
 {
