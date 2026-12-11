@@ -68,7 +68,6 @@ typedef struct MemClock {
 
 extern MemClock D_001DA348;                                     /* memory clock */
 
-#ifdef NON_MATCHING /* scheduling: the tag store goes before the p->last store in the original */
 /* Remember something: take a slot and fill it; the strength falls with each similar memory.
  * A memory too weak to keep restores the slot and returns NULL. */
 Mem *func_00151380(Person *p, unsigned int time, unsigned char sub, int who, int what,
@@ -83,12 +82,12 @@ Mem *func_00151380(Person *p, unsigned int time, unsigned char sub, int who, int
     old = *m;
     m->u.b.type = 1;
     m->u.b.sub = sub;
+    *(unsigned short *)&m->u.b.tag = tag;   /* not through the union (alias set 0): it may pass p->last */
     m->kind = kind;
     m->time = time;
     m->who = who;
     m->what = what;
     p->last = m - p->mem;
-    m->u.b.tag = tag;
     if (power < 0)
         power = -power;
     switch (D_001DA348.mode) {
@@ -114,9 +113,6 @@ Mem *func_00151380(Person *p, unsigned int time, unsigned char sub, int who, int
     func_0016DA90(buf);
     return m;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/gmmemory", func_00151380);
-#endif
 
 /* The slot for a new memory: the first empty one while short-term memory has room, else the
  * weakest (then oldest) short-term memory. */
