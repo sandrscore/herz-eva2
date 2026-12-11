@@ -1016,23 +1016,26 @@ void func_00155940(int cid, Rel *r)
     }
 }
 
-#ifdef NON_MATCHING /* registers: the original loads the id into v1 and the table address into v0 */
 void func_001559A0(int cid, Rel *r)
 {
     int id[20];
     int n;
+    int k;
 
     n = func_00158BC8(cid, id, 7, 0);
-    if (n > 0)
-        r->p0[id[0]] = D_001DA748[10];
-    if (n >= 2)
-        r->p0[id[1]] = D_001DA748[11];
-    if (n >= 3)
-        r->p0[id[2]] = D_001DA748[12];
+    if (n > 0) {
+        k = id[0];
+        r->p0[k] = D_001DA748[10];
+    }
+    if (n >= 2) {
+        k = id[1];
+        r->p0[k] = D_001DA748[11];
+    }
+    if (n >= 3) {
+        k = id[2];
+        r->p0[k] = D_001DA748[12];
+    }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001559A0);
-#endif
 
 void func_00155A28(int cid, Rel *r)
 {
