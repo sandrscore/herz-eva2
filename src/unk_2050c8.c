@@ -75,26 +75,21 @@ void func_00148D68(void)
     my.task = func_001171F8(func_00148C48, 0, 0);
 }
 
-#ifdef NON_MATCHING /* address order: the original keeps &D_002CA8F8.tbl in a register and adds the scaled index to it (as unk_204670 func_00145498) */
+/* Each field goes through (&my.tbl.cb[i])-> (a slot macro in the original, probably): that keeps
+ * &my.tbl in a register with the scaled index added to it. */
 int func_00148D98(void (*func)(void))
 {
     int i;
 
-    FrameCb *cb;
-
     i = func_00148C00();
-    cb = &my.tbl.cb[i];
     if (i != -1) {
-        my.tbl.used[i] = cb;
-        cb->func = func;
-        cb->paused = 0;
-        cb->arg = 0;
+        my.tbl.used[i] = &my.tbl.cb[i];
+        (&my.tbl.cb[i])->func = func;
+        (&my.tbl.cb[i])->arg = 0;
+        (&my.tbl.cb[i])->paused = 0;
     }
     return i;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_2050c8", func_00148D98);
-#endif
 
 void func_00148E00(int i)
 {
