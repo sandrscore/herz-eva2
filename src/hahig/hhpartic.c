@@ -354,7 +354,6 @@ extern int func_00127708(HHObject *self);                       /* motion flags 
 void func_0013BA60(HHObject *self);
 void func_0013BA70(HHObject *self, int n);
 
-#ifdef NON_MATCHING /* the original loads the stride before moved = 1 */
 /* Emission track (0x3A): keys {frame, count}; 0x7FFF stops the emitter. */
 void func_00139AD8(HHObject *self, int type, short **cursor)
 {
@@ -370,10 +369,10 @@ void func_00139AD8(HHObject *self, int type, short **cursor)
 
     q = key;
     if (frame < key[0]) {
-        moved = 1;
         do {
             p = q - (int)two;
             q = p;
+            moved = 1;
         } while (m->frame.part.whole < p[0]);
         key = p;
         *cursor = key;
@@ -413,9 +412,6 @@ void func_00139AD8(HHObject *self, int type, short **cursor)
         return;
     func_0013BA70(self, (*cursor)[1]);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_00139AD8);
-#endif
 
 #ifdef NON_MATCHING /* register allocation: the original spills the emitter pointer and hoists the angle constants */
 typedef struct HHPaCell { short x, y, w, h; } HHPaCell;
