@@ -1729,7 +1729,22 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
 - **Leads, not matched.** unk_211d50 func_00186CE8: `r = mag;` as its own statement, with
   `r * (1.0f / 128.0f) / 30.0f` written inside each product, puts the scaling after the
   cosf call as in the original (43 to 36 aligned, but 77 to 81 in match.py). Our
-  `0x8000 - ang` is still folded and computed before the call. hhfont func_00116068: a
+  `0x8000 - ang` is folded and computed before the call. With ANG2RAD moved into a
+  `static inline float` function as well, every angle instruction matches (see the next
+  item), but the original keeps `mag` in s0 and `ang` in s2 (ours a0/s1), and the counts
+  get worse (46 aligned, 95). hhfont func_00116068: a
   separate pointer for the code compares, with `map[i].index` read on the found path,
   gives the original's found code, and `goto range` helps (75 to 51 aligned). cse folds
   the first `r < D_001D7DB0 + 5` test, which the original runs.
+- **An inline function keeps each `+ 0x8000` as the original's `la`.** The original's
+  `ori $1,$0,0x8000; addu $2,$1,$2` is the assembler's expansion of `la $2,32768($2)`.
+  gcc emits that when combine folds a single-use 0x8000 into the add. Written inline in
+  an expression, cse shares one 0x8000 register between the uses (`li $17,32768`), and a
+  `(unsigned short)` cast folds the add to -32768. Written as `static inline float
+  hh_angle_rad(int a)`, each expansion keeps its own constant, which combine then folds.
+  `-x + 0x8000` written directly folds to `0x8000 - x` (`li; subu`); through the inline it
+  stays `negu; la` as in the original. This matched hhobjmot func_00124F50, together with
+  reading the first angle through `key` (the seek just stored it to `*cursor`; later reads
+  come after calls and reload `*cursor`). Test such forms by compiling a scratch file
+  directly to assembly (`COMPILER_PATH=tools/compilers/ee-gcc2.96/ee/bin
+  tools/compilers/ee-gcc2.96/bin/ee-gcc -S -O2 -G0 t.c`).
