@@ -1536,3 +1536,44 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   `motion->clip->end` (the original's per-pass `clip->end` reload through a copied clip
   pointer; loop.c moves the `motion->clip` load but not the load that depends on it). The
   four guards go from 132 to 112 aligned. In hhobject that form is worse (2464 against 1957).
+
+### Session 16, late: the key seek solved; hhobjmot's real start; cse's symbol hash
+
+- **Key seek (matching form).** hhfont, hhsprite, hhfade, hhobject, hhmodel, hhtask and
+  hhpartic now match with one shape (see `hh_object_motion_seek` in hhobjmot.c):
+  `q = key; if (frame < key[0]) { do { p = q - N; q = p; } while
+  (motion->frame.part.whole < p[0]); cursor->s = p; key = p; }`, then a block with the
+  forward loop's own key copy made before the tests: `{ short *s = key, *t; next =
+  key[N]; f = ((short *)&motion->frame)[1]; if (f >= next) { if (next !=
+  motion->clip->end) { do { nx = s[2 * N]; do { next = nx; t = s + N; } while (0); s = t;
+  *cur = t; } while (((short *)&motion->frame)[1] >= next && next != motion->clip->end);
+  key = t; } } }`. The pieces: `motion->clip->end` in both tests (the per-pass end reload
+  through a copied clip pointer); the next frame read into a `short nx` first; the
+  `do { } while (0)` (a permuter result on hhfont) orders the key copy before the cursor
+  store. Where the original keeps the stride in a register (hhtask's MotionLink, hhpartic),
+  use `long one = N; t = s + (int)one; nx = t[(int)one];` and put the cursor store alone in
+  a `do { } while (0)`. hhtask `func_001354C0` (the original copies `frame` for the back
+  loop: test the local `frame`) and hhmodel `func_0011A968` (a stride the original negates
+  once) are still guarded.
+- **A translation-unit boundary from nothrow.** The motion track handlers 0x124120..0x1264E8
+  sat at the end of hhobject.c, and three of them (func_00125390, func_001254D8,
+  func_00126350) differed only by a `beq` where the original has `beql` on the seek's end
+  test. Calling their hhobject.c callees through asm-label aliases
+  (`extern HHObject *f_x(HHObject *) __asm__("func_001234C8");`) made them match: in the
+  original the callees were not defined earlier in the same file. The handlers now open
+  hhobjmot.c (config/manual_tus.txt; they use no rodata). The alias trick is a quick test
+  for any lone branch-likely difference after calls.
+- **gcc 2.96's cse hashes a symbol by the address of its name string** (`canon_hash` adds
+  `XSTR (x, 0)`). Where a global's name is first seen in the file decides the hash, and
+  so, through cse's equivalence chains, whether a later function keeps an address in the
+  assembler's macro form (`sw $5,D_002BFEE0($4)`) or splits it into `lui`/`addiu`. Any
+  earlier change (one more INCLUDE_ASM string; a literal asm string did not) can flip it.
+  Fix: declare such globals at the top of the file, before the code that changes. That
+  fixed func_0012A340 after the handler move and let hhobjmot `func_00127320` (which used
+  to split D_002C0230 in func_0012A508) leave its guard. Worth trying wherever the full
+  build loses an unsplit absolute address that match.py keeps.
+- **Smaller:** hhfont `func_001173B8` passes the red/green pair by value to an inline
+  (`HHColRG`, one `lhu`); only the green extraction (`andi`/`srl` against `sll`/`srl`)
+  differs. hhpartic `func_00139AD8`: two separate tail calls at the end, and `moved = 1`
+  inside the back loop. hhtext `func_00133898`: the first tangent difference computed
+  first, in its own variable (permuter).
