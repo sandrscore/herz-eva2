@@ -139,7 +139,7 @@ void func_00124128(HHObject *self, int track, short **cursor)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00124128);
 #endif
 
-#ifdef NON_MATCHING /* key-seek registers (the original copies frame for the seek-back loop) and interpolation scheduling */
+#ifdef NON_MATCHING /* the original reloads motion->clip after the seek but keeps motion; ours reloads both (as func_00124518) */
 /* Position track: linear keys {frame, x, y, z}; the result is scaled by the clip's scale
  * (+0xC) and offset by its origin (+0x0). */
 void func_00124298(HHObject *self, int track, short **cursor)
@@ -153,7 +153,7 @@ void func_00124298(HHObject *self, int track, short **cursor)
         t = key[0];
     else
         t = (motion->frame.fixed * (1.0f / 65536.0f) - key[0]) / (key[4] - key[0]);
-    base = (float *)motion->clip->initial_values;
+    base = (float *)self->motion->clip->initial_values;
     self->flags |= 0x440000;
     self->pos[0] = (t * (key[5] - key[1]) + key[1]) * base[3] + base[0];
     self->pos[1] = (t * (key[6] - key[2]) + key[2]) * base[3] + base[0];
