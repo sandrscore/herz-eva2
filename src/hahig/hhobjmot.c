@@ -534,7 +534,6 @@ typedef struct HHBezKey {
     HHVec3P out;
 } HHBezKey;
 
-#ifdef NON_MATCHING /* linear branch scheduling (floats read with memcpy, as in func_00125760); the Bezier branch lines up */
 /* Bezier position track: cubic through key.pos, key.out, next.in and next.pos; linear when
  * the outgoing control point sits on the key. */
 void func_00125A28(HHObject *self, int track, short **cursor)
@@ -543,19 +542,22 @@ void func_00125A28(HHObject *self, int track, short **cursor)
     HHBezKey *key = (HHBezKey *)hh_object_motion_seek(motion, cursor, 19);
     sceVu0FVECTOR p0, p1, p2, p3;
     float t, s, b0, b1, b2, b3;
+    HHVec3P *pa, *pb;
 
     if (key[0].frame == key[1].frame)
         t = key[0].frame;
     else
         t = (motion->frame.fixed * (1.0f / 65536.0f) - key[0].frame) / (key[1].frame - key[0].frame);
-    *(HHVec3P *)p0 = key[0].pos;
+    pa = &key[0].pos;
+    pb = &key[1].pos;
+    *(HHVec3P *)p0 = *pa;
     *(HHVec3P *)p1 = key[0].out;
     *(HHVec3P *)p2 = key[1].in;
-    *(HHVec3P *)p3 = key[1].pos;
+    *(HHVec3P *)p3 = *pb;
     if (p0[0] == p1[0] && p0[1] == p1[1] && p0[2] == p1[2]) {
         float ax, bx, ay, by, az, bz;
 
-        __builtin_memcpy(&ax, &(*(HHBezKey **)cursor)[0].pos.x, 4); __builtin_memcpy(&bx, &(*(HHBezKey **)cursor)[1].pos.x, 4);
+        __builtin_memcpy(&ax, &pa->x, 4); __builtin_memcpy(&bx, &pb->x, 4);
         self->pos[0] = t * (bx - ax) + ax;
         __builtin_memcpy(&ay, &(*(HHBezKey **)cursor)[0].pos.y, 4); __builtin_memcpy(&by, &(*(HHBezKey **)cursor)[1].pos.y, 4);
         self->pos[1] = t * (by - ay) + ay;
@@ -577,9 +579,6 @@ void func_00125A28(HHObject *self, int track, short **cursor)
     }
     self->flags |= 0x440000;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00125A28);
-#endif
 
 typedef struct HHVec4P {
     float x, y, z, w;
