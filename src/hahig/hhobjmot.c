@@ -1333,7 +1333,7 @@ typedef struct HHMotKeyBuf {
 
 #define HHMOT_KEYBUF ((HHMotKeyBuf *)0x70000000)
 
-#ifdef NON_MATCHING /* register assignment differs (clip, size and the 0x1000 constant), and the loop reloads the track count */
+#ifdef NON_MATCHING /* the loop matches; KEYBUF and size/data take s1/s2 the other way round, and the header stores schedule differently */
 /* Close the key builder: copy the tracks into a new clip and give the object a motion that plays
  * it. */
 void func_00127920(HHObject *self)
@@ -1343,10 +1343,11 @@ void func_00127920(HHObject *self)
     HHMotionData *m;
     char *data;
     int i;
+    char *base;
 
     clip = func_001191C0(0, HHMOT_KEYBUF->count * 8 + size + 0x1C);
     hhMemCommentSet(clip, "Motion Header");
-    data = (char *)clip + HHMOT_KEYBUF->count * 8 + 0x1C;
+    data = (char *)(HHMOT_KEYBUF->count * 8 + (int)clip) + 0x1C;
     func_001BCF94(data, HHMOT_KEYBUF->data, size);
     clip->end = HHMOT_KEYBUF->maxframe;
     clip->track_count = HHMOT_KEYBUF->count;
@@ -1354,6 +1355,7 @@ void func_00127920(HHObject *self)
     func_001191C0((void **)&self->motion, HHMOT_KEYBUF->count * 8 + 0x98);
     hhMemCommentSet(self->motion, D_00201228);
     m = self->motion;
+    base = (char *)clip + 0x10;
     m->step = 0x1000;
     m->blend_step = 0;
     m->clip = clip;
@@ -1364,10 +1366,10 @@ void func_00127920(HHObject *self)
         int type = HHMOT_KEYBUF->types[i];
 
         if (type < 0x20)
-            self->motion->tracks[i].i0 = (int)D_001D8150[type];
-        self->motion->clip->track_offset[i] = (HHMOT_KEYBUF->count + i) * 2 + 0xE;
+            *(void (**)())&self->motion->tracks[i].i0 = (void (*)())D_001D8150[type];
         self->motion->tracks[i].key = data + HHMOT_KEYBUF->offset[i];
-        *((char *)clip + 0x10 + self->motion->clip->track_offset[i]) = type;
+        self->motion->clip->track_offset[i] = (HHMOT_KEYBUF->count + i) * 2 + 0xE;
+        base[self->motion->clip->track_offset[i]] = type;
     }
 }
 #else
