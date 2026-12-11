@@ -4,6 +4,7 @@
 /* Declared first: gcc 2.96's cse hashes a symbol by the address of its name, so where the name is
  * first seen decides whether func_0012A340's store keeps the assembler's address macro. */
 extern int D_002BFEE0[2];   /* enabled button mask per port */
+extern struct HHPadWork D_002C0230;  /* pad work (the type is below) */
 
 extern void func_00122910(HHObject *self, int flags);
 extern const char D_00201258[], D_00201320[], D_00201350[];
@@ -1070,7 +1071,6 @@ int func_00127308(HHObject *self)
 
 int func_00128458(HHObject *self);
 
-#ifdef NON_MATCHING /* matches in match.py, but taking &motion makes gcc split D_002C0230's address in func_0012A508 later in the default build */
 /* Set the motion frame (16.16): wrap when looping, clamp otherwise; also for the group. */
 void func_00127320(HHObject *self, int frame)
 {
@@ -1117,9 +1117,6 @@ void func_00127320(HHObject *self, int frame)
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127320);
-#endif
 
 
 #define HHMOT_ASSERT(e, estr, fname, msg)                                                         \
