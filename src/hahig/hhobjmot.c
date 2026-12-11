@@ -486,7 +486,7 @@ typedef struct HHPosKeyF {
 extern int D_001D8144;                                          /* spline position keys enabled */
 extern void func_00133898(float *out, float *p1, float *p2, float *p0, float *p3, float t); /* Catmull-Rom */
 
-#ifdef NON_MATCHING /* linear branch scheduling (floats read with memcpy as the original does); the spline branch matches */
+#ifdef NON_MATCHING /* the forward seek loop: the original copies the key inside the loop (the exit branch's slot), ours after it */
 /* Float position track: keys {frame, x, y, z}; Catmull-Rom through the neighbouring keys when
  * the object asks for it (flag 0x80000) and splines are enabled, linear otherwise. */
 void func_00125760(HHObject *self, int track, short **cursor)
@@ -513,7 +513,7 @@ void func_00125760(HHObject *self, int track, short **cursor)
     } else {
         float ax, bx, ay, by, az, bz;
 
-        __builtin_memcpy(&ax, &(*(HHPosKeyF **)cursor)[0].v.x, 4); __builtin_memcpy(&bx, &(*(HHPosKeyF **)cursor)[1].v.x, 4);
+        __builtin_memcpy(&ax, &key[0].v.x, 4); __builtin_memcpy(&bx, &(*(HHPosKeyF **)cursor)[1].v.x, 4);
         self->pos[0] = t * (bx - ax) + ax;
         __builtin_memcpy(&ay, &(*(HHPosKeyF **)cursor)[0].v.y, 4); __builtin_memcpy(&by, &(*(HHPosKeyF **)cursor)[1].v.y, 4);
         self->pos[1] = t * (by - ay) + ay;
