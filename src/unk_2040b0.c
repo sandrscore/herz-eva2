@@ -137,33 +137,32 @@ void func_00142A18(void)
     func_00197AA8(0, 0);
 }
 
-#ifdef NON_MATCHING /* registers match; the original addresses the stores from a pointer at q[27] (negative offsets) */
 /* Move the mode-1 display rectangles to (x, y). */
 void func_00142A80(int x, int y)
 {
     int x0 = (x + 0x700) << 4;
-    int x1 = (x + 0x900) << 4;
     GsPacket38 *p = D_001D8D90;
     int i;
+    GsQword *q20;       /* the two rectangle pointers give loop.c the original's base (permuter) */
+    GsXy16 *last;
 
     for (i = 0; i < 2; i++, p++) {
         ((GsXy16 *)&p->q[15])->x = x0;
         ((GsXy16 *)&p->q[15])->y = (y + 0x791) << 4;
-        ((GsXy16 *)&p->q[17])->x = x1;
+        ((GsXy16 *)&p->q[17])->x = (x + 0x900) << 4;
         ((GsXy16 *)&p->q[17])->y = (y + 0x871) << 4;
-        ((GsXy16 *)&p->q[20])->x = x0;
+        q20 = &p->q[20];
+        ((GsXy16 *)q20)->x = x0;
         ((GsXy16 *)&p->q[20])->y = (y + 0x790) << 4;
-        ((GsXy16 *)&p->q[22])->x = x1;
+        ((GsXy16 *)&p->q[22])->x = (x + 0x900) << 4;
         ((GsXy16 *)&p->q[22])->y = (y + 0x870) << 4;
+        last = (GsXy16 *)&p->q[27];
         ((GsXy16 *)&p->q[25])->x = x0;
         ((GsXy16 *)&p->q[25])->y = (y + 0x790) << 4;
-        ((GsXy16 *)&p->q[27])->x = x1;
-        ((GsXy16 *)&p->q[27])->y = (y + 0x870) << 4;
+        ((GsXy16 *)&p->q[27])->x = (x + 0x900) << 4;
+        last->y = (y + 0x870) << 4;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_2040b0", func_00142A80);
-#endif
 
 /* Shift-JIS lead byte? */
 int func_00142B08(int code)
