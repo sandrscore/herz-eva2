@@ -53,7 +53,7 @@ extern ScreenFx *func_00139138(void);
 extern void func_00197AA8(int a, int b);
 extern void func_001095A8(void *p, int qwc);                    /* send */
 extern void func_00109130(void);
-extern int func_001B9A70(float f);                              /* float to int */
+extern unsigned long func_001B9A70(float f);                    /* float to u_long (__fixunssfdi) */
 extern void func_0013F9C8(struct GsEnvCtx *env, int a, int b, int c, int d, int fix);
 extern void func_0013FC00(struct GsEnvCtx *env, int ofx, int ofy);
 extern void func_0013FE70(struct GsEnvCtx *env, int fbp, int unused, int fbw, int psm, int fbmsk);
@@ -151,7 +151,6 @@ void func_001423B8(int field)
     func_00197AA8(0, 0);
 }
 
-#ifdef NON_MATCHING /* the 0x3FFF and 0xC000FFFF masks are in s3 and s2, swapped */
 /* Blur: draw the previous frame over the screen, squeezed by the blur amount. */
 void func_00142430(void)
 {
@@ -183,9 +182,6 @@ void func_00142430(void)
         } while (0);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_142090", func_00142430);
-#endif
 
 void func_00142608(void)
 {

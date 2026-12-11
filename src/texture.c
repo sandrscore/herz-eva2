@@ -71,7 +71,7 @@ extern int func_001099D8(void);
 extern void func_00109EE8(void *addr, int qwc);
 extern void func_00109178(void);
 extern void func_00142B40(int v);
-extern int func_001B9A70(float f);
+extern unsigned long func_001B9A70(float f);    /* float to u_long (__fixunssfdi) */
 extern void hhDbgPrintBegin(const char *name);
 extern void func_001137C8(int x, int y, const char *fmt, ...);
 extern void func_00113620(void);
