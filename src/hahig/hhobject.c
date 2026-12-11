@@ -217,10 +217,11 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_0011F858);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200608);
 
+#define HHOB_OBJTYPE_SP 0x5053 /* 'SP' */
+
 #ifdef NON_MATCHING /* 566 vs. 632 instructions in the loader; stack layout and switch code differ */
 #define MAXLOADOBJ 512
 #define HHOB_LOAD_PENDING_MAX 16
-#define HHOB_OBJTYPE_SP 0x5053 /* 'SP' */
 
 typedef struct HHObjFileHeader {
     int i0;
@@ -1907,7 +1908,6 @@ void hhObjectDrawChainRefresh(HHObject *self)
 void func_00124120(void) {
 }
 
-#ifdef NON_MATCHING
 /* A track's key cursor. The seek-back store goes through a union (alias set 0); the forward
  * store is plain, so loop.c hoists the frame and clip loads (the original's copies). */
 typedef union HHKeyCursor { short *s; void *v; } HHKeyCursor;
@@ -1920,6 +1920,7 @@ static inline short *hh_object_motion_seek(HHMotionData *motion, short **cur, in
     int frame = motion->frame.part.whole;
     short *p, *q;
     int next, f;
+    short nx;
 
     q = key;
     if (frame < key[0]) {
@@ -1927,27 +1928,31 @@ static inline short *hh_object_motion_seek(HHMotionData *motion, short **cur, in
             p = q - stride;
             q = p;
         } while (motion->frame.part.whole < p[0]);
+        cursor->s = p;
         key = p;
-        cursor->s = key;
     }
-    q = key;
-    next = key[stride];
-    f = ((short *)&motion->frame)[1];
-    if (f >= next) {
-        HHMotionClip *clip = motion->clip;
-        if (next != clip->end) {
-            do {
-                next = q[stride * 2];
-                p = q + stride;
-                q = p;
-                *cur = p;
-            } while (((short *)&motion->frame)[1] >= next && next != clip->end);
-            key = p;
+    {
+        short *s = key, *t;     /* the forward loop's own key copy, made before the tests */
+
+        next = key[stride];
+        f = ((short *)&motion->frame)[1];
+        if (f >= next) {
+            if (next != motion->clip->end) {
+                do {
+                    nx = s[stride * 2];
+                    do {        /* the empty loop orders the key copy before the store */
+                        next = nx;
+                        t = s + stride;
+                    } while (0);
+                    s = t;
+                    *cur = t;
+                } while (((short *)&motion->frame)[1] >= next && next != motion->clip->end);
+                key = t;
+            }
         }
     }
     return key;
 }
-#endif
 
 extern int func_00127708(HHObject *self);                      /* motion flags */
 void *hhObjectNoteCurrentDataGet(HHObject *self, int index);
@@ -2170,7 +2175,6 @@ void func_001248F8(HHObject *self, int track, short **cursor)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001248F8);
 #endif
 
-#ifdef NON_MATCHING /* key-seek registers only (the original copies frame for the seek-back loop and f and clip for the forward loop) */
 /* Scale track: linear keys {frame, x, y, z} in 1/4096 units; flag 0x200000 marks a scale
  * other than 1. */
 void func_00124C20(HHObject *self, int track, short **cursor)
@@ -2190,11 +2194,7 @@ void func_00124C20(HHObject *self, int track, short **cursor)
     self->flags = (self->flags & ~0x200000)
                 | ((self->scale[0] != 1.0f || self->scale[1] != 1.0f || self->scale[2] != 1.0f) << 21);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00124C20);
-#endif
 
-#ifdef NON_MATCHING /* key-seek registers only */
 /* 2D position track: linear keys {frame, x, y}. */
 void func_00124E00(HHObject *self, int track, short **cursor)
 {
@@ -2210,9 +2210,6 @@ void func_00124E00(HHObject *self, int track, short **cursor)
     self->pos[0] = t * (key[4] - key[1]) + key[1];
     self->pos[1] = t * (key[5] - key[2]) + key[2];
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00124E00);
-#endif
 
 extern float func_001B5010(float x);                            /* cosf */
 extern float func_001B51E8(float x);                            /* sinf */
@@ -2247,7 +2244,6 @@ void func_00124F50(HHObject *self, int track, short **cursor)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00124F50);
 #endif
 
-#ifdef NON_MATCHING /* key-seek registers only */
 /* 2D scale track: linear keys {frame, x, y} in 1/4096 units. */
 void func_001251D8(HHObject *self, int track, short **cursor)
 {
@@ -2265,9 +2261,6 @@ void func_001251D8(HHObject *self, int track, short **cursor)
     self->flags = (self->flags & ~0x200000)
                 | ((self->scale[0] != 1.0f || self->scale[1] != 1.0f || self->scale[2] != 1.0f) << 21);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001251D8);
-#endif
 
 #ifdef NON_MATCHING /* key-seek: the original keeps old and new key in separate registers and predicts the seek-back branch not taken */
 /* Parent track: keys {frame, id low, id high}; id -1 detaches. */
@@ -2321,7 +2314,6 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001254D8);
 void func_00125690(void) {
 }
 
-#ifdef NON_MATCHING /* key-seek loop and register allocation differ */
 void func_00125698(HHObject *self, int track, short **cursor)
 {
     short *key = hh_object_motion_seek(self->motion, cursor, 2);
@@ -2329,9 +2321,6 @@ void func_00125698(HHObject *self, int track, short **cursor)
     if (self->drawprio != key[1])
         hhObjectDrawPrioSet(self, key[1]);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00125698);
-#endif
 
 typedef struct HHVec3P {
     float x, y, z;
@@ -2451,7 +2440,6 @@ typedef struct HHRotKeyF {
     HHVec4P q;
 } HHRotKeyF;
 
-#ifdef NON_MATCHING /* key-seek only (one instruction shorter); the slerp body matches */
 /* Float rotation track: slerp between the quaternions of the two keys. */
 void func_00125D90(HHObject *self, int track, short **cursor)
 {
@@ -2469,9 +2457,6 @@ void func_00125D90(HHObject *self, int track, short **cursor)
     func_001331C8(self->quat, q0, q1, t);
     self->flags |= 0x440000;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00125D90);
-#endif
 
 #ifdef NON_MATCHING /* key-seek and flag-update scheduling; floats read with memcpy into stack slots as the original does */
 /* Float scale track: linear keys {frame, x, y, z} (14 bytes); flag 0x200000 marks a scale
@@ -2506,7 +2491,6 @@ INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00125F08);
 
 #define HHOB_OBJTYPE_RP 0x5250 /* 'PR' */
 
-#ifdef NON_MATCHING /* key seek, and self/alpha in swapped saved registers */
 /* Alpha track: linear keys {frame, alpha} (0..128); sets the sprite, particle or model
  * alpha and shows the object while alpha is non-zero. */
 void func_00126110(HHObject *self, int track, short **cursor)
@@ -2532,9 +2516,6 @@ void func_00126110(HHObject *self, int track, short **cursor)
     else
         func_00123280(self, alpha != 0);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00126110);
-#endif
 
 #ifdef NON_MATCHING /* same size with different key-seek register allocation and delay slots */
 void func_00126350(HHObject *self, int track, short **cursor)
@@ -2547,7 +2528,6 @@ void func_00126350(HHObject *self, int track, short **cursor)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00126350);
 #endif
 
-#ifdef NON_MATCHING /* same size with different key-seek and node lookup scheduling */
 void func_00126400(HHObject *self, int track, short **cursor)
 {
     short *key = hh_object_motion_seek(self->motion, cursor, 3);
@@ -2560,6 +2540,3 @@ void func_00126400(HHObject *self, int track, short **cursor)
             self->ringCC = node;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00126400);
-#endif
