@@ -98,7 +98,8 @@ void func_0014A328(int small)
     unsigned int avail;
 
     p = my.heapadrs;
-    avail = my.size - sizeof(MemBlk);
+    avail = my.size;
+    avail -= sizeof(MemBlk);
     p->frame = D_001D3A38;
     p->name[0] = 0;
     p->size = 0;
