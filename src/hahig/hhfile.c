@@ -167,45 +167,42 @@ int func_00113D18(int id)
     return size;
 }
 
-#ifdef NON_MATCHING /* the original's dot search is not strength-reduced (indexes name+i each pass); mine walks a pointer */
 /* Is the extension compressed (first letter z)? */
 int func_00113D48(const char *name)
 {
-    int i;
+    int i = 0;
 
-    for (i = 0; name[i] != 0; i++) {
-        if (name[i] == '.') {
-            if (name[i + 1] == 'z' || name[i + 1] == 'Z')
-                return 1;
+    while (1) {
+        if (name[i] == 0)
+            return 0;
+        if (name[i] == '.')
             break;
-        }
+        i++;
     }
+    i++;
+    if (name[i] == 'z' || name[i] == 'Z')
+        return 1;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfile", func_00113D48);
-#endif
 
-#ifdef NON_MATCHING /* same unreduced index loop as func_00113D48 */
 /* The compressed name: the extension's first letter becomes z. */
 void func_00113DC0(char *dst, const char *src)
 {
-    int i;
+    int i = 0;
 
     func_001BE6D8(dst, src);
-    for (i = 0; dst[i] != 0; i++) {
-        if (dst[i] == '.') {
-            i++;
-            if (dst[i] == 0)
-                dst[i + 1] = 0;
-            dst[i] = 'z';
+    while (1) {
+        if (dst[i] == 0)
             return;
-        }
+        if (dst[i] == '.')
+            break;
+        i++;
     }
+    i++;
+    if (dst[i] == 0)
+        dst[i + 1] = 0;
+    dst[i] = 'z';
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfile", func_00113DC0);
-#endif
 
 /* Lower-case copy. The table pointer assignment inside the test keeps the lookup's lui in
  * the loop (permuter). */
