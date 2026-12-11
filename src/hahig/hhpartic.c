@@ -354,36 +354,43 @@ extern int func_00127708(HHObject *self);                       /* motion flags 
 void func_0013BA60(HHObject *self);
 void func_0013BA70(HHObject *self, int n);
 
-#ifdef NON_MATCHING /* key-seek loop: the original keeps the 4-byte stride and a copy of the key pointer in registers */
+#ifdef NON_MATCHING /* key seek: the original keeps the 4-byte stride in a register and copies f and clip for the forward loop */
 /* Emission track (0x3A): keys {frame, count}; 0x7FFF stops the emitter. */
 void func_00139AD8(HHObject *self, int type, short **cursor)
 {
     HHParticle *pd = self->work;
-    HHMotionData *m = self->motion;
     short *key = *cursor;
+    HHMotionData *m = self->motion;
     int moved = 0;
     int frame = m->frame.part.whole;
-    int next;
+    short *p, *q;
+    int next, f;
 
+    q = key;
     if (frame < key[0]) {
         moved = 1;
         do {
-            key -= 2;
-        } while (frame < key[0]);
+            p = q - 2;
+            q = p;
+        } while (m->frame.part.whole < p[0]);
+        key = p;
         *cursor = key;
     }
+    q = key;
     next = key[2];
-    frame = m->frame.part.whole;
-    if (frame >= next) {
+    f = ((short *)&m->frame)[1];
+    if (f >= next) {
         HHMotionClip *clip = m->clip;
 
         if (next != clip->end) {
             moved = 1;
             do {
-                key += 2;
-                next = key[2];
-                *cursor = key;
-            } while (frame >= next && next != clip->end);
+                p = q + 2;
+                next = p[2];
+                q = p;
+                *cursor = p;
+            } while (f >= next && next != clip->end);
+            key = p;
         }
     }
     if (key[1] == 0x7FFF || !(func_00127708(self) & 1)) {
