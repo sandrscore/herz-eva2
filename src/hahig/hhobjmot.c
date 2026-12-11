@@ -250,7 +250,7 @@ void func_001245C8(HHObject *self, short **cursor)
 extern void func_001331C8(float *out, float *q0, float *q1, float t); /* quaternion slerp */
 extern void func_00133840(float *out, float *q0, float *q1, float *a, float *b, float t); /* squad */
 
-#ifdef NON_MATCHING /* key-seek only: the original keeps the 10-byte stride in a register and copies f and clip before the forward loop */
+#ifdef NON_MATCHING /* key seek registers: the original keeps the key in the register it was loaded into, and copies f for the forward loop */
 /* Rotation track (type 4): keys {frame, x, y, z, w}, components scaled by 32000. When the
  * key changes the spline points are rebuilt; flag 4 selects squad, otherwise slerp. */
 void func_001248F8(HHObject *self, int track, short **cursor)
@@ -260,32 +260,38 @@ void func_001248F8(HHObject *self, int track, short **cursor)
     short *key = cur->s;
     int frame = motion->frame.part.whole;
     int moved = 0;
+    short *p, *q;
     int next, f;
+    long five = 5;              /* the stride, kept in a register */
+    short nx;
     float t;
 
+    q = key;
     if (frame < key[0]) {
-        short *p;
-        short *k = key;
-
         do {
-            p = k - 5;
-            k = p;
+            p = q - (int)five;
+            q = p;
             moved = 1;
-        } while (motion->frame.part.whole < p[0]);
+        } while (frame < p[0]);
+        *cursor = p;
         key = p;
-        cur->s = key;
     }
-    next = key[5];
-    f = ((short *)&motion->frame)[1];
-    if (f >= next) {
-        HHMotionClip *clip = motion->clip;
-        if (next != clip->end) {
-            do {
-                next = key[10];
-                key = key + 5;
+    {
+        short *s = key, *u;     /* the forward loop's own key copy, made before the tests */
+
+        next = key[5];
+        f = ((short *)&motion->frame)[1];
+        if (f >= next) {
+            if (next != motion->clip->end) {
                 moved = 1;
-                cur->s = key;
-            } while (f >= next && next != clip->end);
+                do {
+                    u = s + (int)five;
+                    next = u[(int)five];
+                    s = u;
+                    *cursor = u;
+                } while (f >= next && next != motion->clip->end);
+                key = u;
+            }
         }
     }
     if (moved)
