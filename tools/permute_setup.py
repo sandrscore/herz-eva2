@@ -47,7 +47,11 @@ def strip_other_fns(source, keep):
         elif m.group(1).startswith("PERM") or re.search(r"\binline\b|__inline__", m.group(0)):
             out.append(rest[:i])
         else:
-            out.append(rest[:m.end() - 1].rstrip() + ";")
+            proto = rest[:m.end() - 1].rstrip()
+            head = proto[:m.start(1)]
+            if not head[head.rfind("\n") + 1:].strip():    # implicit int: the parser needs a type
+                proto = head + "int " + proto[m.start(1):]
+            out.append(proto + ";")
         rest = rest[i:]
 
 
