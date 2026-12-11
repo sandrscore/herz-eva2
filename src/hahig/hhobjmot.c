@@ -171,13 +171,13 @@ typedef struct HHMotionKeyData4 {
     short words[2];
 } HHMotionKeyData4;
 
-#ifdef NON_MATCHING /* key-seek loop and unaligned-copy scheduling differ */
+#ifdef NON_MATCHING /* the original reloads motion->clip after the seek but keeps motion; ours reloads both */
 void func_00124458(HHObject *self, int track, short **cursor)
 {
     HHMotionData *motion = self->motion;
     short *key = hh_object_motion_seek(motion, cursor, 7);
 
-    *(HHMotionKeyData12 *)motion->clip = *(HHMotionKeyData12 *)(key + 1);
+    *(HHMotionKeyData12 *)self->motion->clip = *(HHMotionKeyData12 *)(key + 1);
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00124458);
