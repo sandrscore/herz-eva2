@@ -6,7 +6,7 @@
 
 extern void *D_00231B88;                                        /* HiG work memory */
 extern int *D_00231B8C;
-extern PktBuf *D_00231B90;                                      /* the frame being built */
+extern PktBufRef D_00231B90;                                    /* the frame being built */
 extern PktBuf D_00231B98[2];
 extern PktBuf *D_00231BB0;                                      /* the frame sent */
 extern int *D_00231BB4;                                         /* VIF1 DMA channel */
@@ -186,7 +186,7 @@ void func_00109200(void)
     func_00199790(1);
     func_0019AEB8(1);
     D_00231BB4 = func_00199768(1);
-    D_00231B90 = D_00231B98;
+    D_00231B90.p = D_00231B98;
     func_00109D58();
     func_00109278();
     func_001092B8();
@@ -200,13 +200,15 @@ void func_00109258(void)
 
 void func_00109278(void)
 {
+    PktBuf *b;
     DmaTag *p;
 
     func_0010A048();
     p = func_0010A0F8(0x800);
-    D_00231B90->start = p;
-    D_00231B90->cur = p;
-    D_00231B90->count = 0x80;
+    b = D_00231B90.p;
+    b->start = p;
+    b->cur = p;
+    b->count = 0x80;
     func_00109DA8();
 }
 
@@ -216,25 +218,25 @@ void func_001092B8(void)
 
     func_00109DE8();
     func_00142608();
-    b = D_00231B90;
+    b = D_00231B90.p;
     b->cur->p[0] = 0x06000000;
     b->cur->p[1] = 0;
     dma_tag(&b->cur, 0, 0x70, 0);
-    D_00231BB0 = D_00231B90;
+    D_00231BB0 = D_00231B90.p;
     func_0010A068();
 }
 
 void func_00109330(void)
 {
     func_00109E30();
-    D_00231B90 = D_00231B90 == &D_00231B98[0] ? &D_00231B98[1] : &D_00231B98[0];
+    D_00231B90.p = D_00231B90.p == &D_00231B98[0] ? &D_00231B98[1] : &D_00231B98[0];
     func_0010A010();
 }
 
 void func_00109370(void)
 {
     if (D_00215816 & 0x20) {
-        func_001052C8(D_00231B90->start);
+        func_001052C8(D_00231B90.p->start);
     }
     func_0019A520(0);
     *D_00231BB4 |= 0x40;
@@ -267,13 +269,12 @@ int func_00109450(int a)
     return ret;
 }
 
-#ifdef NON_MATCHING /* the reload of the frame pointer is scheduled earlier and the tag registers differ */
 int func_00109490(DmaTag *addr)
 {
     PktBuf *b;
     DmaTag *p;
 
-    b = D_00231B90;
+    b = D_00231B90.p;
     if (b->count == 1) {
         p = func_0010A0F8(0x800);
         b->cur->p[0] = 0;
@@ -281,17 +282,14 @@ int func_00109490(DmaTag *addr)
         dma_tag(&b->cur, 0, 0x20, p);
         b->count = 0x80;
         b->cur = p;
-        b = D_00231B90;
+        b = D_00231B90.p;
     }
     b->cur->p[0] = 0;
     b->cur->p[1] = 0;
     dma_tag(&b->cur, 0, 0x50, addr);
-    D_00231B90->count--;
+    D_00231B90.p->count--;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hig", func_00109490);
-#endif
 
 INCLUDE_RODATA("asm/nonmatchings/hig", D_001FD190);
 

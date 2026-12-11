@@ -2,9 +2,6 @@
 #include "common.h"
 #include "game/higdma.h"
 
-/* The chain pointers are read through a union (alias set 0): the original reloads them
- * after every tag store. */
-typedef union PktBufRef { PktBuf *p; } PktBufRef;
 extern PktBufRef D_00231B90;                                    /* hig.c: the frame being built */
 extern PktBufRef D_00231BB8;                                    /* the second chain */
 extern PktBuf D_00231BC0[2];

@@ -17,6 +17,10 @@ typedef struct PktBuf {
     int count;                      /* tags left in this chunk */
 } PktBuf;
 
+/* The chain pointers (D_00231B90, D_00231BB8) are read through a union, alias set 0: the
+ * original reloads them after every tag store. */
+typedef union PktBufRef { PktBuf *p; } PktBufRef;
+
 static inline void dma_tag(DmaTag **pp, int qwc, int id, DmaTag *next)
 {
     (*pp)->id = id;
