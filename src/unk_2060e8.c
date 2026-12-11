@@ -28,18 +28,16 @@ int func_0014FAA0(int from, int to, int t, int n)
     return to;
 }
 
-#ifdef NON_MATCHING /* the inline gives the original's argument copies; the result still goes through v1 (an extra move at the end) */
+#ifdef NON_MATCHING /* two exits as in the original; the original also copies `from` to t0 and reuses a0 (an inline gives the copies but merges the exits) */
 /* Ease out. */
-static inline int ease_out_(int from, int to, int t, int n)
-{
-    if (t < n && n > 0)
-        to = from + ((to - from) * (t * (n * 2 - t)) * 10 / n / n + 5) / 10;
-    return to;
-}
-
 int func_0014FAF8(int from, int to, int t, int n)
 {
-    return ease_out_(from, to, t, n);
+    if (t < n) {
+        if (n > 0)
+            return from + ((to - from) * (t * (n * 2 - t)) * 10 / n / n + 5) / 10;
+        return to;
+    }
+    return to;
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/unk_2060e8", func_0014FAF8);
