@@ -353,27 +353,27 @@ void hhFileReadByID(int id, void *dst, int ofs, int size)
     func_001BCF94(dst, data + ofs, size);
 }
 
-#ifdef NON_MATCHING /* registers only (v0/v1 for fh*0x54, s1 copy of size) */
 int func_001143F0(int fh, void *dst, int size)
 {
     HHOpenFileInfo *pinfo = &D_0032F418[fh];
+    int n;
 
     if (size == 0)
-        size = pinfo->size - pinfo->ofs;
-    else if (size + pinfo->ofs > pinfo->size)
-        size = pinfo->size - pinfo->ofs;
+        n = pinfo->size - pinfo->ofs;
+    else {
+        n = size;
+        if (n + pinfo->ofs > pinfo->size)
+            n = pinfo->size - pinfo->ofs;
+    }
     if (pinfo->buf != NULL)
-        func_001BCF94(dst, pinfo->buf + pinfo->ofs, size);
-    else if (size == pinfo->size)
+        func_001BCF94(dst, pinfo->buf + pinfo->ofs, n);
+    else if (n == pinfo->size)
         func_00146FA8(pinfo->filename, dst);
     else
-        func_00147058(pinfo->filename, dst, pinfo->ofs, size);
-    pinfo->ofs += size;
-    return size;
+        func_00147058(pinfo->filename, dst, pinfo->ofs, n);
+    pinfo->ofs += n;
+    return n;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfile", func_001143F0);
-#endif
 
 
 
