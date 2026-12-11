@@ -69,12 +69,12 @@ typedef struct EvRun {
 
 typedef struct EvSeq {
     Event *ev;                      /* +0x00 */
-    int unk4;
+    void *unk4;
     int arc;                        /* +0x08 script archive, -1 when none */
     void *buf;                      /* +0x0C */
     int unk10;
     int count;                      /* +0x14 steps */
-    int unk18;
+    void *unk18;                    /* +0x18 the first step */
     HHObject *obj;                  /* +0x1C */
     int pos;                        /* +0x20 */
     int unk24;
@@ -82,7 +82,7 @@ typedef struct EvSeq {
     int spr;                        /* +0x2C background sprite */
     int unk30, unk34, unk38;
     int stop;                       /* +0x3C */
-    int unk40;
+    void *unk40;
     HHObject *model;                /* +0x44 */
     int unk48[7];
     unsigned char flags;            /* +0x64 1 debug stepping */
@@ -1679,7 +1679,7 @@ INCLUDE_RODATA("asm/nonmatchings/evseq", D_0020DDD8);
 
 INCLUDE_RODATA("asm/nonmatchings/evseq", D_0020DE58);
 
-#ifdef NON_MATCHING /* the per-case sprintf calls cross-jump into case 8's call instead of case 9's */
+#ifdef NON_MATCHING /* h + 2 is computed in a2 and copied to a1 for the debug call; the original computes it in a1 */
 /* Loads the event's script: event/<prefix><id>.har (not for types 2 and 9) and
  * <prefix><id>.evs, which starts with ".EVS", the step count and the steps. */
 int func_00170390(Event *ev, void *a, void *b)
@@ -1690,7 +1690,7 @@ int func_00170390(Event *ev, void *a, void *b)
     void *buf;
     int *h;
 
-    EVSEQ->unk4 = (int)b;
+    EVSEQ->unk4 = b;
     EVSEQ->ev = ev;
     func_0017A120(ev->type, ev->id);
     switch (ev->type) {
@@ -1725,6 +1725,7 @@ int func_00170390(Event *ev, void *a, void *b)
         break;
     case 9:
         func_001BE248(name, "%s%3.3d", "d", ev->id);
+        D_001DE41C = D_001DE41C;    /* (permuter) a no-op store gcc deletes; it makes case 9 the cross-jump target */
         break;
     }
     func_001BE248(path, "%s%s.har", "event/", name);
@@ -1762,10 +1763,10 @@ fail:
     case 9:
         break;
     }
-    EVSEQ->unk40 = (int)a;
+    EVSEQ->unk40 = a;
     EVSEQ->count = h[1];
-    EVSEQ->unk18 = (int)(h + 2);
     EVSEQ->pos = 0;
+    EVSEQ->unk18 = h + 2;
     func_0016FDC8("Create", h + 2);
     return 1;
 }
