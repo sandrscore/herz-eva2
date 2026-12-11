@@ -1692,3 +1692,9 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   0x80FFFFFF;` (hhtext func_00131858, as hhTextLinkTexAdd). The other way round, an `int`
   store of a pointer (`*(int *)&blk->free = ...`) keeps it behind the pointer stores
   (hhobject func_00122088).
+- **`*(T *)&p->x` also changes plain struct stores.** Without any union, the cast form
+  drops the memory's in-struct flag (MEM_IN_STRUCT_P); gcc 2.96's alias check
+  (fixed_scalar_and_varying_struct_p) then lets other accesses move past it. It took malloc
+  func_0014A328 from 32 to 22 (four stores, a lead rather than the source) and finished
+  hhobjmot func_00127920's frame clear (24 to 5, there as `((short *)&m->frame)[1] = 0;`).
+  A scratch sweep (one store at a time, `*(__typeof__(lhs) *)&(lhs) = rhs;`) finds these.
