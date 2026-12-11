@@ -1484,3 +1484,12 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   its own counter `k` instead of reusing the scan's `i`; unk_1f6ea0 `func_00102338` counts
   `for (i = 0; i < 16; i++)` and passes `i + 1` instead of incrementing at the top of the
   body. Did not help: gsbuf `func_0010C8C8`, hhprofil `func_0012EB78`.
+- **A union field read through a cast:** hhtext `hhTextLinkTexAdd` matched with
+  `*(int *)&c->r = *(int *)&td->col;` instead of `= td->col.i14;` (`col` is a union). The
+  int-typed read changes its alias set, and the record stores around it are scheduled as in
+  the original (permuter, as a pointer local). Worth trying where a guard's note says
+  "stores scheduled differently" around a union member read.
+- **Parameter copies from an inline:** unk_2060e8's ease-in/out (`func_0014FB68`,
+  `func_0014FAF8`) copy `to` and `from` into t0/t1 at entry. Writing the body as a
+  `static inline` called with the arguments gives those copies (24 and 9 to 6); the result
+  still goes through v1.
