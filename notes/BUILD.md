@@ -1479,3 +1479,8 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   queues a post-increment's store to the end of the full expression).
 - **Comparing with a zero variable:** unk_2043c0's result select becomes `xori v1,s3,0`
   with `int zero = 0; if (cancel != zero)`, as in the original.
+- **Counters and register swaps:** two guards whose only difference was a pair of swapped
+  registers matched by changing how a counter is written. hhtex `func_00130518` copies with
+  its own counter `k` instead of reusing the scan's `i`; unk_1f6ea0 `func_00102338` counts
+  `for (i = 0; i < 16; i++)` and passes `i + 1` instead of incrementing at the top of the
+  body. Did not help: gsbuf `func_0010C8C8`, hhprofil `func_0012EB78`.
