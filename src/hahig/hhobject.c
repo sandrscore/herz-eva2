@@ -1908,24 +1908,9 @@ void func_00124120(void) {
 }
 
 #ifdef NON_MATCHING
-/* A track's key cursor. Stored through a union (gcc 2.96 gives union accesses alias set 0), so
- * clip->end is reloaded after each cursor store, as in the original. */
+/* A track's key cursor. The seek-back store goes through a union (alias set 0); the forward
+ * store is plain, so loop.c hoists the frame and clip loads (the original's copies). */
 typedef union HHKeyCursor { short *s; void *v; } HHKeyCursor;
-
-static inline short *hh_object_motion_seek_fwd(HHKeyCursor *cursor, short *key, int f,
-                                               HHMotionClip *clip, int stride)
-{
-    short *k;
-    int next;
-
-    do {
-        next = key[stride * 2];
-        k = key;
-        key = k + stride;
-        cursor->s = key;
-    } while (f >= next && next != clip->end);
-    return key;
-}
 
 /* Move the cached cursor to the active key, stopping at the next end marker. */
 static inline short *hh_object_motion_seek(HHMotionData *motion, short **cur, int stride)
@@ -1933,25 +1918,32 @@ static inline short *hh_object_motion_seek(HHMotionData *motion, short **cur, in
     HHKeyCursor *cursor = (HHKeyCursor *)cur;
     short *key = cursor->s;
     int frame = motion->frame.part.whole;
+    short *p, *q;
     int next, f;
 
+    q = key;
     if (frame < key[0]) {
-        short *p;
-        short *k = key;
-
         do {
-            p = k - stride;
-            k = p;
-        } while (frame < p[0]);
+            p = q - stride;
+            q = p;
+        } while (motion->frame.part.whole < p[0]);
         key = p;
         cursor->s = key;
     }
+    q = key;
     next = key[stride];
-    f = ((short *)&motion->frame)[1];       /* the original reloads the frame here (no gcse merge) */
+    f = ((short *)&motion->frame)[1];
     if (f >= next) {
         HHMotionClip *clip = motion->clip;
-        if (next != clip->end)
-            key = hh_object_motion_seek_fwd(cursor, key, f, clip, stride);
+        if (next != clip->end) {
+            do {
+                next = q[stride * 2];
+                p = q + stride;
+                q = p;
+                *cur = p;
+            } while (((short *)&motion->frame)[1] >= next && next != clip->end);
+            key = p;
+        }
     }
     return key;
 }
@@ -2121,7 +2113,7 @@ void func_001248F8(HHObject *self, int track, short **cursor)
             p = k - 5;
             k = p;
             moved = 1;
-        } while (frame < p[0]);
+        } while (motion->frame.part.whole < p[0]);
         key = p;
         cur->s = key;
     }

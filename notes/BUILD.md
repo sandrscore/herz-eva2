@@ -1524,3 +1524,11 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   Still open: with `clip->end` the end value is hoisted (the original reloads it each pass
   through a copied clip pointer); with `m->clip->end` it reloads but global alloc then
   honours both copy preferences and the copies vanish.
+- **hhobject's shared seek inline** (`hh_object_motion_seek`) with both fixes: the key copy
+  before the back test, the back loop testing `motion->frame.part.whole` (a fresh load each
+  pass, hoisted with a copy, the original's `daddu` of the frame), and the plain-store
+  forward loop. The guarded track handlers total 2399 to 1957 in batch_match (e.g.
+  func_00125760 165 to 38, func_001254D8 87 to 19, func_00125D90 78 to 16, func_00126110
+  128 to 55). func_00124128 alone prefers the forward test on `f` (33 to 16 there, but
+  2337 in total). Reading the back test through `((short *)&motion->frame)[1]` is much
+  worse (2935): that test wants the union read.
