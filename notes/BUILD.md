@@ -1577,3 +1577,31 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   differs. hhpartic `func_00139AD8`: two separate tail calls at the end, and `moved = 1`
   inside the back loop. hhtext `func_00133898`: the first tangent difference computed
   first, in its own variable (permuter).
+
+### Session 16, end: hhobjmot's handlers and callbacks
+
+- **Read the first call's argument registers.** hhobjmot `func_00128FB0`/`func_00129078`
+  were drafted with `func_00121C00(sc->root)` for the first matrix; the original's first
+  `jal` leaves a0 untouched, so the argument is `self`. A draft that is wrong this way scores
+  in the 40s and no amount of register shuffling helps: check each call's argument setup
+  first. With that, `x *= ...` (the product kept in x's register) and a separate pointer
+  for the second root matrix matched both.
+- **Reloads inside a loop are loop.c hoisting memory reads.** When the original reloads a
+  pointer just before an inner loop (motion->clip, tracks[i].key, the frame) that cse could
+  have reused, the source reads it from memory in the loop test: hhObjectMotionMarker-
+  CurrentIndexGet matched with `while (((short *)self->motion->tracks[i].key)[n * 2] <=
+  self->motion->frame.part.whole)`. The `self->motion` spelling matters: gcse replaces
+  `self->motion` with the motion register but leaves the second-level loads, which loop.c
+  then hoists. When every path returns a variable (`daddu v0,t5` at the exit) rather than
+  a constant, end the inner block with `break` and `return n` once.
+- **A store's type decides what a later load can reuse.** In func_00127920 the original
+  reuses the track count read by the loop test; storing the handler as `int`
+  (`tracks[i].i0`) kills it, as an `int` store aliases the `int` count. Storing it through
+  `*(void (**)())&...` keeps it (85 to 42). Moving the key store before the track-offset
+  store gave the original's reload of `track_offset[i]` (42 to 24).
+- **Handlers:** func_00125F08 and func_00125760 read their first component through the
+  seek's returned key (the rest through the cursor), and the flags update follows the
+  last component. func_00125A28 takes the two key positions through pointers that also feed
+  the linear branch. func_00124128 has the older forward seek loop (no `short` temporary, no
+  empty do-while) and needed a `void` prototype for func_00122C40 (it was implicitly
+  declared; `-Wimplicit` lists such calls, few are left).
