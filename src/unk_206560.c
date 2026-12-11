@@ -188,14 +188,15 @@ void func_00151198(Frame *f, int v)
         func_0014B6C8(f->part[i], v);
 }
 
-#ifdef NON_MATCHING /* registers: the original keeps the rectangle in a3 and stores the counter before reading the table */
+#ifdef NON_MATCHING /* registers: the original keeps the rectangle in a3 and builds each y in v0 */
 /* Bob the arrows and the icon. */
 void func_001511F0(Frame *f)
 {
     int d;
     int x;
 
-    d = D_001DA310[f->count++ % 40];
+    d = f->count++ % 40;
+    d = D_001DA310[d];
     if (f->right == 0)
         x = f->rect->x + (f->rect->w - f->w[FR_UP]) / 2;
     else

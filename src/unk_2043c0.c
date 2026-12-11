@@ -96,7 +96,7 @@ void func_00144360(const char *name, const char *path)
 
 
 
-#ifdef NON_MATCHING /* the result select: the original clears the pointer with movn (xori), not movz */
+#ifdef NON_MATCHING /* the result select: the original clears the address register with movn, then copies it to v0 (the xori comes from comparing with a zero variable) */
 /* Edit an IP address (left/right: field, up/down: value); returns it quoted and padded, or
  * NULL when cancelled. */
 char *func_001443C0(unsigned char a, unsigned char b, unsigned char c, unsigned char d)
@@ -108,6 +108,7 @@ char *func_001443C0(unsigned char a, unsigned char b, unsigned char c, unsigned 
     FontSize *font;
     unsigned char sel = 0;
     int cancel;
+    int zero = 0;
 
     ip[0] = a;
     ip[1] = b;
@@ -151,7 +152,7 @@ char *func_001443C0(unsigned char a, unsigned char b, unsigned char c, unsigned 
     func_0014F000(cur);
     func_001BE248(quoted, "\"%d.%d.%d.%d\"", ip[0], ip[1], ip[2], ip[3]);
     func_001BE248(D_002C9FE0, "%-17s", quoted);
-    if (cancel)
+    if (cancel != zero)
         return NULL;
     return D_002C9FE0;
 }
