@@ -652,7 +652,7 @@ typedef struct HHColKey {
     unsigned char b;
 } HHColKey;
 
-#ifdef NON_MATCHING /* forward loop: the original copies clip (not clip->end) for the loop and reloads clip->end each pass */
+#ifdef NON_MATCHING /* the forward loop stores the cursor before copying the key (the original copies first, the store in the delay slot) */
 /* The seek-back store goes through a union; the forward store is plain, so loop.c can hoist the frame and clip loads (the copies before the loop). */
 typedef union HHDirKeyCursor { HHDirKey *k; void *v; } HHDirKeyCursor;
 
@@ -665,6 +665,7 @@ void func_001172E8(HHObject *self, int type, HHDirKey **keyp)
     int frame = m->frame.part.whole;
     HHDirKey *p, *q;
     int next, f;
+    short nx;
     HHVec3P dir;
 
     q = k;
@@ -672,24 +673,27 @@ void func_001172E8(HHObject *self, int type, HHDirKey **keyp)
         do {
             p = q - 1;
             q = p;
-        } while (frame < p->frame);
+        } while (m->frame.part.whole < p->frame);
         k = p;
         cursor->k = k;
     }
-    q = k;
+    {
+        HHDirKey *s = k, *t;        /* the forward loop's own key copy, made before the tests */
+
     next = k[1].frame;
     f = ((short *)&m->frame)[1];
     if (f >= next) {
-        HHMotionClip *clip = m->clip;
-        if (next != clip->end) {
+        if (next != m->clip->end) {
             do {
-                next = q[2].frame;
-                p = q + 1;
-                q = p;
-                *keyp = p;
-            } while (((short *)&m->frame)[1] >= next && next != clip->end);
-            k = p;
+                nx = s[2].frame;
+                next = nx;
+                t = s + 1;
+                s = t;
+                *keyp = t;
+            } while (((short *)&m->frame)[1] >= next && next != m->clip->end);
+            k = t;
         }
+    }
     }
     dir = k->dir;
     hhLightDirectionSet(self, (float *)&dir);
@@ -710,6 +714,7 @@ void func_001173B8(HHObject *self, int type, HHColKey **keyp)
     int frame = m->frame.part.whole;
     HHColKey *p, *q;
     int next, f;
+    short nx;
     float col[4];
 
     q = k;
@@ -717,7 +722,7 @@ void func_001173B8(HHObject *self, int type, HHColKey **keyp)
         do {
             p = q - 1;
             q = p;
-        } while (frame < p->frame);
+        } while (m->frame.part.whole < p->frame);
         k = p;
         cursor->k = k;
     }
@@ -725,14 +730,14 @@ void func_001173B8(HHObject *self, int type, HHColKey **keyp)
     next = k[1].frame;
     f = ((short *)&m->frame)[1];
     if (f >= next) {
-        HHMotionClip *clip = m->clip;
-        if (next != clip->end) {
+        if (next != m->clip->end) {
             do {
-                next = q[2].frame;
+                nx = q[2].frame;
+                next = nx;
                 p = q + 1;
                 q = p;
                 *keyp = p;
-            } while (((short *)&m->frame)[1] >= next && next != clip->end);
+            } while (((short *)&m->frame)[1] >= next && next != m->clip->end);
             k = p;
         }
     }
