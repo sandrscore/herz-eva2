@@ -67,8 +67,13 @@ typedef struct HHKey { short frame; short value; } HHKey;
 typedef struct HHTrack { char pad0[20]; unsigned short end; } HHTrack;
 typedef struct HHMotion {
     char pad0[136];
-    unsigned short frac;         /* +136  16.16 time: frac + frame */
-    short frame;                 /* +138 */
+    union {
+        int fixed;               /* +136 16.16 time */
+        struct {
+            unsigned short frac;
+            short whole;         /* +138 frame */
+        } part;
+    } frame;
     char pad1[144 - 140];
     HHTrack *track;              /* +144 */
 } HHMotion;
@@ -129,42 +134,74 @@ void func_001116E0(HHCamera *self, void *work)
 /* Class callbacks and engine-wide camera API (0x111740..). */
 /* Track evaluators for motion tracks 41 (FOV) and 54 (roll): the two functions are identical apart
  * from the setter. Move the key cursor to bracket the current frame, interpolate linearly, apply. */
-#define HH_KEY_TRACK_EVAL(self, pkey, setter)                                                        \
-    {                                                                                                \
-        HHMotion *m = (self)->motion;                                                                \
-        HHKey *k;                                                                                    \
-        float t;                                                                                     \
-                                                                                                     \
-        if (m->frame < (*pkey)->frame) {                                                             \
-            do {                                                                                     \
-                (*pkey)--;                                                                           \
-            } while (m->frame < (*pkey)->frame);                                                     \
-        }                                                                                            \
-        while (m->frame >= (*pkey)[1].frame && (*pkey)[1].frame != m->track->end)                    \
-            (*pkey)++;                                                                               \
-        k = *pkey;                                                                                   \
-        if (k[0].frame == k[1].frame)                                                                \
-            t = k[0].frame;                                                                          \
-        else                                                                                         \
-            t = (*(int *)&m->frac * (1.0f / 65536.0f) - k[0].frame) / (k[1].frame - k[0].frame);    \
-        setter(self, t * (k[1].value - k[0].value) + k[0].value);                                    \
-    }
 void func_00112CB8(HHCamera *self, int angle);
 void hhCameraRollSet(HHCamera *self, int roll);
 
-#ifdef NON_MATCHING /* logic equivalent; gcc keeps m->frame/k[0].frame in registers the original reloads */
-void func_00111740(HHCamera *self, int arg, HHKey **pkey)
-HH_KEY_TRACK_EVAL(self, pkey, func_00112CB8)
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111740);
-#endif
+/* A track's key cursor, read through a union (alias set 0), as in hhobjmot.c. */
+typedef union HHKeyCursor { short *s; void *v; } HHKeyCursor;
 
-#ifdef NON_MATCHING /* same body as func_00111740 */
+/* Move the cached cursor to the active key, stopping at the track's end marker (the shape of
+ * hhobjmot.c's hh_object_motion_seek). */
+static inline short *hh_camera_motion_seek(HHMotion *motion, short **cur, int stride)
+{
+    HHKeyCursor *cursor = (HHKeyCursor *)cur;
+    short *key = cursor->s;
+    int frame = motion->frame.part.whole;
+    short *p, *q;
+    int next, f;
+    short nx;
+
+    q = key;
+    if (frame < key[0]) {
+        do {
+            p = q - stride;
+            q = p;
+        } while (motion->frame.part.whole < p[0]);
+        *cur = p;
+        key = p;
+    }
+    {
+        short *s = key, *t;
+
+        next = key[stride];
+        f = ((short *)&motion->frame)[1];
+        if (f >= next) {
+            if (next != motion->track->end) {
+                do {
+                    nx = s[stride * 2];
+                    do {
+                        next = nx;
+                        t = s + stride;
+                    } while (0);
+                    s = t;
+                    *cur = t;
+                } while (((short *)&motion->frame)[1] >= next && next != motion->track->end);
+                key = t;
+            }
+        }
+    }
+    return key;
+}
+
+/* Interpolate the track's value at the current frame and apply it. */
+#define HH_KEY_TRACK_APPLY(self, pkey, setter)                                                       \
+    {                                                                                                \
+        HHMotion *m = (self)->motion;                                                                \
+        short *k = hh_camera_motion_seek(m, (short **)(pkey), 2);                                    \
+        float t;                                                                                     \
+                                                                                                     \
+        if (k[0] == k[2])                                                                            \
+            t = k[0];                                                                                \
+        else                                                                                         \
+            t = (m->frame.fixed * (1.0f / 65536.0f) - k[0]) / (k[2] - k[0]);                         \
+        setter(self, t * (k[3] - k[1]) + k[1]);                                                      \
+    }
+
+void func_00111740(HHCamera *self, int arg, HHKey **pkey)
+HH_KEY_TRACK_APPLY(self, pkey, func_00112CB8)
+
 void func_00111878(HHCamera *self, int arg, HHKey **pkey)
-HH_KEY_TRACK_EVAL(self, pkey, hhCameraRollSet)
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00111878);
-#endif
+HH_KEY_TRACK_APPLY(self, pkey, hhCameraRollSet)
 
 extern void *func_001214A8(HHCamera *self, int handle);   /* object lookup by handle */
 extern HHScene *func_00139138(void);                        /* current scene */
