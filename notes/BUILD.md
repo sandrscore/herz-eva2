@@ -1605,3 +1605,15 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   the linear branch. func_00124128 has the older forward seek loop (no `short` temporary, no
   empty do-while) and needed a `void` prototype for func_00122C40 (it was implicitly
   declared; `-Wimplicit` lists such calls, few are left).
+- **A union store kills every load, including `self->motion`.** The shared key seek wrote
+  the seek-back cursor through `HHKeyCursor` (alias set 0). Handlers that end in
+  `self->motion->clip->...` then reloaded `self->motion`; the original keeps the motion
+  register and reloads only `clip` (gcse replaces the first level and leaves the second).
+  With a plain `*cur = p;` func_00124298, func_00124458 and func_00124518 match, and no
+  other seek user changes. (The same edit in hhmodel's seek breaks func_0011F820; hhfont's
+  changes nothing.)
+- **Code after a `while (1)` that ends in `return` is still inside the loop for loop.c.**
+  kanoh func_00104B30's face display ran inside the menu loop and ended with `return;`;
+  loop.c split its assert strings' `%hi` parts into separate registers. Ending the menu loop
+  with `break` and moving the display after it matched. A `%hi` in an odd register near
+  a call is worth checking for this.
