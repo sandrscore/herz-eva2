@@ -276,12 +276,11 @@ void func_0012FF90(HHTex *t, int fh)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtex", func_0012FF90);
 #endif
 
-#ifdef NON_MATCHING /* the copy's character and counter registers are swapped (a2/a3) */
 /* Copy the file name of a path (from its last separator, at most 8 characters, without the
  * extension) into an 8-byte zero-padded name. The separator itself is copied too. */
 void func_00130518(char *dst, char *s)
 {
-    int i = 0, j;
+    int i = 0, j, k;
 
     while (s[i] != 0) {
         if (s[i] == '\\' || s[i] == '/') {
@@ -290,15 +289,12 @@ void func_00130518(char *dst, char *s)
         }
         i++;
     }
-    i = 0;
-    while (*s != '.' && *s != 0 && i < 8)
-        dst[i++] = *s++;
-    for (j = i; j < 8; j++)
+    k = 0;
+    while (*s != '.' && *s != 0 && k < 8)
+        dst[k++] = *s++;
+    for (j = k; j < 8; j++)
         dst[j] = 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtex", func_00130518);
-#endif
 
 /* Take a reference; returns the previous count. */
 int func_001305F8(HHTex *t)
