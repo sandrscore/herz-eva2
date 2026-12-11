@@ -273,13 +273,12 @@ void func_0016A548(int t)
     }
 }
 
-#ifdef NON_MATCHING /* the original computes 0x1C0 - h before the branches and shares one call; branch order and registers differ */
 /* Wipes the right part in at step t from the right edge. */
 void func_0016A708(int t)
 {
     Slide *s = &D_0031D0A8.s[1];
     WinRect r;
-    int x, y;
+    int x, y, ry;
 
     if (t >= 5) {
         r = s->r;
@@ -297,22 +296,20 @@ void func_0016A708(int t)
     }
     r = s->r;
     y = 0x1C0 - r.h;
+    ry = r.y;
     if (t < 5) {
         r.w = r.w * t / 32;
         x = 0x200 - r.w;
-        s->prim = func_00169DD8(s->img, x, y, x, r.y, t * 16, r.h, 0, t * 32);
+        s->prim = func_00169DD8(s->img, x, y, x, ry, t * 16, r.h, 0, t * 32);
     } else if (t <= 32) {
         r.w = r.w * (t - 4) / 32;
-        x = 0x200 - r.w;
-        s->prim = func_00169DD8(s->img, x, y, x, r.y, 0x40, r.h, 0, 0x80);
+        x = 0x1C0 - r.w;    /* sic: the game uses 0x1C0 (the screen height) here, 0x200 elsewhere */
+        s->prim = func_00169DD8(s->img, x, y, x, ry, 0x40, r.h, 0, 0x80);
     } else if (t < 36) {
         r.w = r.w * (t - 4) / 32;
-        s->prim = func_00169DD8(s->img, 0, y, r.x, r.y, (36 - t) * 16, r.h, (t - 32) * 32, 0x80);
+        s->prim = func_00169DD8(s->img, 0, y, r.x, ry, (36 - t) * 16, r.h, (t - 32) * 32, 0x80);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_20d4a0", func_0016A708);
-#endif
 
 /* One step of the slide in (in != 0) or out. */
 void func_0016A928(int in, int t)
