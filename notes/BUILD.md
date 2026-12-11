@@ -1643,3 +1643,25 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   every `static inline` a prototype, so base.c compiled wrappers such as hhStrlen or
   dbgRgba as calls). Permuter runs on functions with inline helpers before 8fced7c searched
   the wrong code and are worth repeating.
+
+### Session 16, later: argument copies, rectangle pointers
+
+- **A load lands in the wrong register: read it through a copy of the argument.** hhmem
+  hhMemReduce reads `*adi` twice (the assert and the block address); the original's load
+  lands in v0, ours in a1. Renaming the parameter and starting with `int *adi = adi_;`
+  matched (permuter); the rename keeps the assert's text. The same family: im
+  func_001691E0 (the quotient in its own variable, assigned to the result in each branch)
+  and hhfile func_001143F0. A plain copy of a local (`q = p;`) is merged by cse and changes
+  nothing (hhprim func_0012C9F8, hh_mem_alloc's blk/minad).
+- **Pointers into a loop's struct set the strength-reduction base.** unk_2040b0
+  func_00142A80 stores twelve halves per packet; the original addresses them from a
+  register at q[27] (negative offsets). Taking `q20 = &p->q[20]` and `last =
+  (GsXy16 *)&p->q[27]` inside the loop (one store through each) matched (permuter). Writing
+  the repeated x1 inline at each use gave the original's register order first.
+- **hhcamera had its own key seek.** The FOV and roll evaluators match with hhobjmot's seek
+  shape once hhcamera's motion uses the same `int`/`part` frame union: with separate
+  `frac`/`frame` shorts, `((short *)&m->frac)[1]` was read with lhu and a sign extension.
+- **No alias between the frame and an argument pointer.** gcc's base-address check knows an
+  incoming argument cannot point into the current frame, so stores to a local struct never
+  wait for loads through an argument, whatever their alias sets (gmsave func_0015A128's
+  early `d.wday` store is not that).
