@@ -1076,19 +1076,18 @@ ask:
         }
         func_00159D30(cid, "dummyAppearTest");
         func_0014DC50(menu);
-        ev.name38 = b;
+        ev.type = 6;
         ev.tod = D_001F77D8[tod][2];
+        ev.name38 = b;
         ev.name34 = a;
         ev.partner = r;
         ev.place = place;
         ev.id = id;
-        ev.type = 6;
         func_0016FE28(&ev, &res, func_00101B80());
         func_001BD148(&res, 0, sizeof(res));
         func_00110848();
         func_00110708();
         goto restart;
-
     }
     func_0015AEC0(&date);
     func_0014DC50(menu);
