@@ -214,6 +214,7 @@ static inline short *hh_model_motion_seek(HHMoMotion *motion, short **cur, int s
     int frame = motion->frame.part.whole;
     short *p, *q;
     int next, f;
+    short nx;
 
     q = key;
     if (frame < key[0]) {
@@ -221,22 +222,27 @@ static inline short *hh_model_motion_seek(HHMoMotion *motion, short **cur, int s
             p = q - stride;
             q = p;
         } while (motion->frame.part.whole < p[0]);
+        cursor->s = p;
         key = p;
-        cursor->s = key;
     }
-    q = key;
-    next = key[stride];
-    f = ((short *)&motion->frame)[1];
-    if (f >= next) {
-        HHMoMotionClip *clip = motion->clip;
-        if (next != clip->end) {
-            do {
-                next = q[stride * 2];
-                p = q + stride;
-                q = p;
-                *cur = p;
-            } while (((short *)&motion->frame)[1] >= next && next != motion->clip->end);
-            key = p;
+    {
+        short *s = key, *t;     /* the forward loop's own key copy, made before the tests */
+
+        next = key[stride];
+        f = ((short *)&motion->frame)[1];
+        if (f >= next) {
+            if (next != motion->clip->end) {
+                do {
+                    nx = s[stride * 2];
+                    do {        /* the empty loop orders the key copy before the store */
+                        next = nx;
+                        t = s + stride;
+                    } while (0);
+                    s = t;
+                    *cur = t;
+                } while (((short *)&motion->frame)[1] >= next && next != motion->clip->end);
+                key = t;
+            }
         }
     }
     return key;
@@ -255,7 +261,6 @@ void func_0011F318(HHModel *self, int v);
 void hhModelUVOffsetSet(HHModel *self, int i, float u, float v);
 void hhModelMaterialTextureChange(HHModel *self, int i, int t);
 
-#ifdef NON_MATCHING /* key seek: register allocation around the forward loop's hoisted copies differs */
 /* Motion track 0x4A: morph scale and target weights (1/4096), interpolated. */
 void func_0011A4A8(HHModel *self, int track, short **cursor)
 {
@@ -270,11 +275,7 @@ void func_0011A4A8(HHModel *self, int track, short **cursor)
     w->morphw[1] = (t * (key[8] - key[3]) + key[3]) * (1.0f / 4096.0f);
     w->morphw[2] = (t * (key[9] - key[4]) + key[4]) * (1.0f / 4096.0f);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011A4A8);
-#endif
 
-#ifdef NON_MATCHING /* key seek: register allocation around the forward loop's hoisted copies differs */
 /* Motion track 0x3F: the 0x3F message's three parameters, the last two interpolated. */
 void func_0011A660(HHModel *self, int track, short **cursor)
 {
@@ -287,11 +288,7 @@ void func_0011A660(HHModel *self, int track, short **cursor)
     func_0011F308(self, (t * ((*cursor)[6] - (*cursor)[2]) + (*cursor)[2]) / 100.0f);
     func_0011F318(self, t * ((*cursor)[7] - (*cursor)[3]) + (*cursor)[3]);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011A660);
-#endif
 
-#ifdef NON_MATCHING /* key seek: register allocation around the forward loop's hoisted copies differs */
 /* Motion track 0x47: a material slot's UV offset (1/1024), interpolated. */
 void func_0011A800(HHModel *self, int track, short **cursor)
 {
@@ -303,23 +300,21 @@ void func_0011A800(HHModel *self, int track, short **cursor)
     hhModelUVOffsetSet(self, key[1], (t * (key[6] - key[2]) + key[2]) * (1.0f / 1024.0f),
                        (t * (key[7] - key[3]) + key[3]) * (1.0f / 1024.0f));
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011A800);
-#endif
 
-#ifdef NON_MATCHING /* key seek as in hhobject; the original steps the key loop by a negated stride register */
+#ifdef NON_MATCHING /* the original negates the stride register once (negu) and adds it; ours subtracts it each pass */
 /* Motion track 0x30: material texture changes; every key at the current frame applies. */
 void func_0011A968(HHModel *self, int track, short **cursor)
 {
     HHMoMotion *motion = self->motion;
     short *key = hh_model_motion_seek(motion, cursor, 2);
     int i = 0, j = 0;
+    long two = 2;
 
     do {
         unsigned char *p = (unsigned char *)&key[i] + 2;
 
-        i -= 2;
-        j -= 2;
+        i -= (int)two;
+        j -= (int)two;
         hhModelMaterialTextureChange(self->owner, p[0], p[1]);
         key = *cursor;
     } while (key[0] == key[j]);

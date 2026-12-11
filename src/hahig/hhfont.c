@@ -752,7 +752,6 @@ void func_001173B8(HHObject *self, int type, HHColKey **keyp)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001173B8);
 #endif
 
-#ifdef NON_MATCHING /* key seek: clip->end hoisted (the original copies clip and reloads the end), as in func_001172E8 */
 typedef union HHKeyCursor { short *s; void *v; } HHKeyCursor;
 
 /* hhobject's key seek (hh_object_motion_seek). */
@@ -763,6 +762,7 @@ static inline short *hh_font_motion_seek(HHMotionData *motion, short **cur, int 
     int frame = motion->frame.part.whole;
     short *p, *q;
     int next, f;
+    short nx;
 
     q = key;
     if (frame < key[0]) {
@@ -770,22 +770,27 @@ static inline short *hh_font_motion_seek(HHMotionData *motion, short **cur, int 
             p = q - stride;
             q = p;
         } while (motion->frame.part.whole < p[0]);
+        cursor->s = p;
         key = p;
-        cursor->s = key;
     }
-    q = key;
-    next = key[stride];
-    f = ((short *)&motion->frame)[1];
-    if (f >= next) {
-        HHMotionClip *clip = motion->clip;
-        if (next != clip->end) {
-            do {
-                next = q[stride * 2];
-                p = q + stride;
-                q = p;
-                *cur = p;
-            } while (((short *)&motion->frame)[1] >= next && next != clip->end);
-            key = p;
+    {
+        short *s = key, *t;     /* the forward loop's own key copy, made before the tests */
+
+        next = key[stride];
+        f = ((short *)&motion->frame)[1];
+        if (f >= next) {
+            if (next != motion->clip->end) {
+                do {
+                    nx = s[stride * 2];
+                    do {        /* the empty loop orders the key copy before the store */
+                        next = nx;
+                        t = s + stride;
+                    } while (0);
+                    s = t;
+                    *cur = t;
+                } while (((short *)&motion->frame)[1] >= next && next != motion->clip->end);
+                key = t;
+            }
         }
     }
     return key;
@@ -819,9 +824,6 @@ void func_001174D0(HHObject *self, int type, void *keyp)
     col[3] = t * (b3 - a3) + a3;
     hhLightColorSet(self, col);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001174D0);
-#endif
 
 typedef struct HHVec4P {
     float v[4];
