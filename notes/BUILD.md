@@ -1428,3 +1428,18 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   kept and `used[i]` is addressed as ent + 128 + i * 4). The original unk_205238 loop is also
   neither strength-reduced nor hoisted, but is laid out as a rotated loop entered in the
   middle; no source shape for that yet.
+  Solved for unk_2050c8 `func_00148D98` (a permuter find): every field written as
+  `(&my.tbl.cb[i])->field` instead of `my.tbl.cb[i].field` (a slot macro in the original,
+  probably). The ADDR_EXPR-then-INDIRECT_REF form keeps `&my.tbl` in a register with the
+  scaled index added to it. The same spelling changes nothing in unk_205238's loop or in
+  saveload `func_0017DEC8`. That one splits `&D_0031E7C0 + 1236` (the slot's `frame`) into
+  a kept `+ 4` and offsets from 1232.
+- **higdma's chunk code (open, nine guards):** the original reloads `D_00231BB8` only after
+  the whole chunk-closing tag, so one of the tag stores may alias a `PktBuf *` load. Under
+  ee-gcc's type-based aliasing ours does not, and the reload moves up. Writing a store
+  through a union (`((DmaTagU *)*pp)->t.next = next;`, alias set 0) moves the reload:
+  through `next` the nine guards go from 9 to 5 but the `count = 0x80` store then cannot pass
+  it. Through `b->cur = p` they go to 7, with the reload and count in place but `qwc` stored
+  before the cursor (the original stores it after). The original's constraints, read
+  off its order: the count store passes the cursor reload and the `next` store; `qwc`
+  passes the cursor store; the `D_00231BB8` reload passes none of them.
