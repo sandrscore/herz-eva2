@@ -237,7 +237,6 @@ void func_0016A4C8(void)
     func_0016A3B0();
 }
 
-#ifdef NON_MATCHING /* the original loads the rectangle fields and computes the right edge before the branches, with one shared call */
 /* Wipes the left part in at step t: its width grows from step 5, with a soft edge. */
 void func_0016A548(int t)
 {
@@ -267,15 +266,12 @@ void func_0016A548(int t)
         k = t;
         s->prim = func_00169DD8(s->img, 0, 0, x, y, k * 16, h, k * 32, 0);
     } else if (t <= 32) {
-        s->prim = func_00169DD8(s->img, 0, 0, e, y, 0x40, h, 0x80, 0);
+        s->prim = func_00169DD8(s->img, r.w, 0, e, y, 0x40, h, 0x80, 0);
     } else if (t < 36) {
         k = t - 32;
-        s->prim = func_00169DD8(s->img, 0, 0, e, y, (4 - k) * 16, h, 0x80, k * 32);
+        s->prim = func_00169DD8(s->img, r.w, 0, e, y, (4 - k) * 16, h, 0x80, k * 32);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_20d4a0", func_0016A548);
-#endif
 
 #ifdef NON_MATCHING /* the original computes 0x1C0 - h before the branches and shares one call; branch order and registers differ */
 /* Wipes the right part in at step t from the right edge. */
