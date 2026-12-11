@@ -1061,7 +1061,7 @@ extern void func_0011F818(void);
 void func_00122880(HHObject *self, void (*on)(HHObject *, void *));
 void hhObjectUpdatePrioSet(HHObject *self, unsigned int prio);
 
-#ifdef NON_MATCHING /* initialization stores and priority-table bases are scheduled differently */
+#ifdef NON_MATCHING /* registers only: the two init loops' counter and the -1 constant (t3/t1 in the original) */
 void func_00122088(void)
 {
     typedef HHObject sHOBJECT;
@@ -1089,15 +1089,15 @@ void func_00122088(void)
     D_002BF2E0.root->iE0 = (int)func_0011F818;
     hhVu0UnitMatrix(D_002BF2E0.root->world);
     hhVu0UnitMatrix(D_002BF2E0.root->local);
-    D_002BF2E0.tail->prev = D_002BF2E0.root;
     D_002BF2E0.root->flags |= 0x100;
+    D_002BF2E0.tail->prev = D_002BF2E0.root;
     D_002BF2D8[0] = -1;
     D_002BF2D8[1] = -2;
-    D_002BF2E0.root->work = &D_002BF2D8[0];
     blk->freecount -= 2;
-    D_002BF2E0.tail->work = &D_002BF2D8[1];
     D_002BF2E0.tail->iE0 = (int)func_0011F818;
-    blk->free = &blk->obj[2];
+    D_002BF2E0.root->work = &D_002BF2D8[0];
+    D_002BF2E0.tail->work = &D_002BF2D8[1];
+    *(int *)&blk->free = (int)&blk->obj[2];   /* an int store: it stays after the other stores */
     D_00215830 = 0;
     D_0021582C = 0;
     for (i = 0; i < HHOB_DRAW_OT_SIZE; i++) {
