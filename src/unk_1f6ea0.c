@@ -590,7 +590,6 @@ INCLUDE_RODATA("asm/nonmatchings/unk_1f6ea0", D_001F7930);
 
 INCLUDE_RODATA("asm/nonmatchings/unk_1f6ea0", D_001F7938);
 
-#ifdef NON_MATCHING /* the loop counter and the name result swap s0/s1 */
 /* Character appearance states (waiting, appeared, suspended, left, dead). */
 void func_00102338(void)
 {
@@ -601,10 +600,8 @@ void func_00102338(void)
     menu = func_0014DAB0(0x4000, 0x4000, 9, 16, -1);
     for (;;) {
         func_0014E3C0(menu);
-        for (i = 0; i < 16;) {
-            i++;
-            func_0014DD50(menu, "%8s：%s", func_001697A8(i), names.s[func_00166B80(i)]);
-        }
+        for (i = 0; i < 16; i++)
+            func_0014DD50(menu, "%8s：%s", func_001697A8(i + 1), names.s[func_00166B80(i + 1)]);
         sel = func_0014DDF8(menu, sel);
         if (sel < 0)
             break;
@@ -614,9 +611,6 @@ void func_00102338(void)
     }
     func_0014DC50(menu);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_1f6ea0", func_00102338);
-#endif
 
 INCLUDE_RODATA("asm/nonmatchings/unk_1f6ea0", D_001F7958);
 
