@@ -1684,3 +1684,11 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   matched in match.py but broke the build: its assert strings are first used by
   `hh_object_free` and func_00120E50, which are still asm with INCLUDE_RODATA. The asserts
   now name the strings by symbol (`D_00200900` for the function name).
+- **A store through a union member has alias set 0.** gcc 2.96's C front end gives any
+  access made directly through a union (`m->u.b.tag`, `td->col.i14`) alias set 0, so it
+  conflicts with every other memory access and stays in source order. When the original
+  moves such a store past others, store through a typed pointer instead:
+  `*(unsigned short *)&m->u.b.tag = tag;` (gmmemory func_00151380), `*(int *)&td->col =
+  0x80FFFFFF;` (hhtext func_00131858, as hhTextLinkTexAdd). The other way round, an `int`
+  store of a pointer (`*(int *)&blk->free = ...`) keeps it behind the pointer stores
+  (hhobject func_00122088).
