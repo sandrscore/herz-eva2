@@ -373,7 +373,7 @@ void func_00124E00(HHObject *self, int track, short **cursor)
 extern float func_001B5010(float x);                            /* cosf */
 extern float func_001B51E8(float x);                            /* sinf */
 
-#ifdef NON_MATCHING /* key-seek registers; the original re-sign-extends the halved angle ((x + 0x8000) & 0xFFFF) - 0x8000 */
+#ifdef NON_MATCHING /* the angle wrap: the original adds 0x8000 (an assembler-expanded immediate) where gcc folds ours to -32768 */
 /* 2D rotation track: keys {frame, angle} (angle in pi/32768 units); slerps between the
  * Z-axis quaternions of the two keys. */
 void func_00124F50(HHObject *self, int track, short **cursor)
@@ -390,12 +390,12 @@ void func_00124F50(HHObject *self, int track, short **cursor)
         t = (motion->frame.fixed * (1.0f / 65536.0f) - key[0]) / (key[2] - key[0]);
     q0[0] = 0.0f;
     q0[1] = 0.0f;
-    q0[2] = func_001B51E8((short)(unsigned short)((*cursor)[1] / 2) * 3.1415926f * (1.0f / 32768.0f));
-    q0[3] = func_001B5010((short)(unsigned short)((*cursor)[1] / 2) * 3.1415926f * (1.0f / 32768.0f));
+    q0[2] = func_001B51E8((((unsigned short)(((*cursor)[1] / 2) + 0x8000)) - 0x8000) * 3.1415926f * (1.0f / 32768.0f));
+    q0[3] = func_001B5010((((unsigned short)(((*cursor)[1] / 2) + 0x8000)) - 0x8000) * 3.1415926f * (1.0f / 32768.0f));
     q1[0] = 0.0f;
     q1[1] = 0.0f;
-    q1[2] = func_001B51E8((short)(unsigned short)((*cursor)[3] / 2) * 3.1415926f * (1.0f / 32768.0f));
-    q1[3] = func_001B5010((short)(unsigned short)((*cursor)[3] / 2) * 3.1415926f * (1.0f / 32768.0f));
+    q1[2] = func_001B51E8((((unsigned short)(((*cursor)[3] / 2) + 0x8000)) - 0x8000) * 3.1415926f * (1.0f / 32768.0f));
+    q1[3] = func_001B5010((((unsigned short)(((*cursor)[3] / 2) + 0x8000)) - 0x8000) * 3.1415926f * (1.0f / 32768.0f));
     func_001331C8(self->quat, q0, q1, t);
     self->flags |= 0x440000;
 }
