@@ -1467,3 +1467,15 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
 - **An index read into a variable:** cpget `func_001559A0` matched with `k = id[0];
   r->p0[k] = ...;` for each of its three stores (permuter, for two of them). That swaps
   which of v0/v1 holds the table address.
+- **One constant, two functions:** gcc 2.96 never shares an anonymous aggregate initializer
+  (`sceVu0FVECTOR v = { ... }` makes a new `$LC` per use, even in identical functions). When
+  two functions in the original load the same rodata address for a local initializer, they
+  copy from one named constant: unk_203360 `func_0013DBF8`/`func_0013DDC0` use
+  `static const sceVu0FVECTOR D_00203490` and `HHSampleVecA campos = *(HHSampleVecA
+  *)D_00203490;` (a 16-byte aligned struct, or the copy becomes ldl/ldr). match.py masks the
+  address, so this shows only in the full build, as later strings shifted by 16 bytes.
+- **Increment in its own statement:** unk_206560 `func_001511F0`: `d = f->count++ % 40;
+  d = table[d];` stores the count before the table read, as the original does (gcc 2.x
+  queues a post-increment's store to the end of the full expression).
+- **Comparing with a zero variable:** unk_2043c0's result select becomes `xori v1,s3,0`
+  with `int zero = 0; if (cancel != zero)`, as in the original.
