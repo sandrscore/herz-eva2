@@ -609,7 +609,6 @@ void func_00125D90(HHObject *self, int track, short **cursor)
     self->flags |= 0x440000;
 }
 
-#ifdef NON_MATCHING /* key-seek and flag-update scheduling; floats read with memcpy into stack slots as the original does */
 /* Float scale track: linear keys {frame, x, y, z} (14 bytes); flag 0x200000 marks a scale
  * other than 1. */
 void func_00125F08(HHObject *self, int track, short **cursor)
@@ -625,20 +624,17 @@ void func_00125F08(HHObject *self, int track, short **cursor)
     {
         float ax, bx, ay, by, az, bz;
 
-        __builtin_memcpy(&ax, &(*(HHPosKeyF **)cursor)[0].v.x, 4); __builtin_memcpy(&bx, &(*(HHPosKeyF **)cursor)[1].v.x, 4);
+        __builtin_memcpy(&ax, &key[0].v.x, 4); __builtin_memcpy(&bx, &(*(HHPosKeyF **)cursor)[1].v.x, 4);
         self->scale[0] = t * (bx - ax) + ax;
-        self->flags |= 0x440000;
         __builtin_memcpy(&ay, &(*(HHPosKeyF **)cursor)[0].v.y, 4); __builtin_memcpy(&by, &(*(HHPosKeyF **)cursor)[1].v.y, 4);
         self->scale[1] = t * (by - ay) + ay;
         __builtin_memcpy(&az, &(*(HHPosKeyF **)cursor)[0].v.z, 4); __builtin_memcpy(&bz, &(*(HHPosKeyF **)cursor)[1].v.z, 4);
         self->scale[2] = t * (bz - az) + az;
+        self->flags |= 0x440000;
     }
     self->flags = (self->flags & ~0x200000)
                 | ((self->scale[0] != 1.0f || self->scale[1] != 1.0f || self->scale[2] != 1.0f) << 21);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00125F08);
-#endif
 
 #define HHOB_OBJTYPE_RP 0x5250 /* 'PR' */
 
