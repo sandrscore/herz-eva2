@@ -2,8 +2,11 @@
 #include "common.h"
 #include "game/higdma.h"
 
-extern PktBuf *D_00231B90;                                      /* hig.c: the frame being built */
-extern PktBuf *D_00231BB8;                                      /* the second chain */
+/* The chain pointers are read through a union (alias set 0): the original reloads them
+ * after every tag store. */
+typedef union PktBufRef { PktBuf *p; } PktBufRef;
+extern PktBufRef D_00231B90;                                    /* hig.c: the frame being built */
+extern PktBufRef D_00231BB8;                                    /* the second chain */
 extern PktBuf D_00231BC0[2];
 extern int *D_00231BD8;                                         /* its DMA channel */
 extern PktBuf *D_00231BDC;                                      /* its chain sent */
@@ -51,39 +54,31 @@ func_00109568(int a)
     func_00109490(addr);
 }
 
-#ifdef NON_MATCHING /* the chunk code: the frame pointer's reload is scheduled early and the tag registers differ */
 int func_001095A8(DmaTag *addr, int qwc)
 {
     PktBuf *b;
 
-    dma_chunk(D_00231B90);
-    b = D_00231B90;
+    dma_chunk(D_00231B90.p);
+    b = D_00231B90.p;
     b->cur->p[0] = 0;
     b->cur->p[1] = qwc | 0x50000000;
     dma_tag(&b->cur, qwc, 0x30, addr);
-    D_00231B90->count--;
+    D_00231B90.p->count--;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/higdma", func_001095A8);
-#endif
 
-#ifdef NON_MATCHING /* the chunk code: the frame pointer's reload is scheduled early and the tag registers differ */
 int func_00109698(DmaTag *addr, int qwc)
 {
     PktBuf *b;
 
-    dma_chunk(D_00231B90);
-    b = D_00231B90;
+    dma_chunk(D_00231B90.p);
+    b = D_00231B90.p;
     b->cur->p[0] = 0;
     b->cur->p[1] = qwc | 0x51000000;
     dma_tag(&b->cur, qwc, 0x30, addr);
-    D_00231B90->count--;
+    D_00231B90.p->count--;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/higdma", func_00109698);
-#endif
 
 void func_00109788(void *src, int qwc)
 {
@@ -96,106 +91,82 @@ void func_00109788(void *src, int qwc)
     func_001095A8(p, qwc);
 }
 
-#ifdef NON_MATCHING /* the chunk code: the frame pointer's reload is scheduled early and the tag registers differ */
 int func_001097F0(int addr16, DmaTag *addr, int qwc)
 {
     PktBuf *b;
 
-    dma_chunk(D_00231B90);
-    b = D_00231B90;
+    dma_chunk(D_00231B90.p);
+    b = D_00231B90.p;
     b->cur->p[0] = 0x01000101;
     b->cur->p[1] = addr16 | (qwc << 16) | 0x6C000000;
     dma_tag(&b->cur, qwc, 0x30, addr);
-    D_00231B90->count--;
+    D_00231B90.p->count--;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/higdma", func_001097F0);
-#endif
 
-#ifdef NON_MATCHING /* the chunk code: the frame pointer's reload is scheduled early and the tag registers differ */
 void func_001098F8(DmaTag *addr, int qwc)
 {
     PktBuf *b;
 
-    dma_chunk(D_00231B90);
-    b = D_00231B90;
+    dma_chunk(D_00231B90.p);
+    b = D_00231B90.p;
     b->cur->p[0] = 0;
     b->cur->p[1] = 0;
     dma_tag(&b->cur, qwc, 0x30, addr);
-    D_00231B90->count--;
+    D_00231B90.p->count--;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/higdma", func_001098F8);
-#endif
 
-#ifdef NON_MATCHING /* the chunk code: the frame pointer's reload is scheduled early and the tag registers differ */
 int func_001099D8(void)
 {
     PktBuf *b;
 
-    dma_chunk(D_00231B90);
-    b = D_00231B90;
+    dma_chunk(D_00231B90.p);
+    b = D_00231B90.p;
     b->cur->p[0] = 0x11000000;
     b->cur->p[1] = 0;
     dma_tag(&b->cur, 0, 0x10, 0);
-    D_00231B90->count--;
+    D_00231B90.p->count--;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/higdma", func_001099D8);
-#endif
 
-#ifdef NON_MATCHING /* the chunk code: the frame pointer's reload is scheduled early and the tag registers differ */
 int func_00109AA8(void)
 {
     PktBuf *b;
 
-    dma_chunk(D_00231B90);
-    b = D_00231B90;
+    dma_chunk(D_00231B90.p);
+    b = D_00231B90.p;
     b->cur->p[0] = 0x14000000;
     b->cur->p[1] = 0;
     dma_tag(&b->cur, 0, 0x10, 0);
-    D_00231B90->count--;
+    D_00231B90.p->count--;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/higdma", func_00109AA8);
-#endif
 
-#ifdef NON_MATCHING /* the chunk code: the frame pointer's reload is scheduled early and the tag registers differ */
 int func_00109B78(void)
 {
     PktBuf *b;
 
-    dma_chunk(D_00231B90);
-    b = D_00231B90;
+    dma_chunk(D_00231B90.p);
+    b = D_00231B90.p;
     b->cur->p[0] = 0;
     b->cur->p[1] = 0x17000000;
     dma_tag(&b->cur, 0, 0x10, 0);
-    D_00231B90->count--;
+    D_00231B90.p->count--;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/higdma", func_00109B78);
-#endif
 
-#ifdef NON_MATCHING /* the chunk code: the frame pointer's reload is scheduled early and the tag registers differ */
 int func_00109C48(int start, int end)
 {
     PktBuf *b;
 
-    dma_chunk(D_00231B90);
-    b = D_00231B90;
+    dma_chunk(D_00231B90.p);
+    b = D_00231B90.p;
     b->cur->p[0] = start | 0x03000000;
     b->cur->p[1] = ((end - start) >> 1) | 0x02000000;
     dma_tag(&b->cur, 0, 0x10, 0);
-    D_00231B90->count--;
+    D_00231B90.p->count--;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/higdma", func_00109C48);
-#endif
 
 int func_00109D48(void)
 {
@@ -211,7 +182,7 @@ void func_00109D58(void)
 {
     D_00231BD8 = func_00199768(2);
     *(volatile int *)0x10003010 = 4;
-    D_00231BB8 = D_00231BC0;
+    D_00231BB8.p = D_00231BC0;
 }
 
 void func_00109DA0(void)
@@ -220,24 +191,26 @@ void func_00109DA0(void)
 
 void func_00109DA8(void)
 {
+    PktBuf *b;
     DmaTag *p;
 
     D_00231BE0 = 1;
     p = func_0010A0F8(0x800);
-    D_00231BB8->start = p;
-    D_00231BB8->cur = p;
-    D_00231BB8->count = 0x80;
+    b = D_00231BB8.p;
+    b->start = p;
+    b->cur = p;
+    b->count = 0x80;
 }
 
 void func_00109DE8(void)
 {
-    dma_tag(&D_00231BB8->cur, 0, 0x70, 0);
-    D_00231BDC = D_00231BB8;
+    dma_tag(&D_00231BB8.p->cur, 0, 0x70, 0);
+    D_00231BDC = D_00231BB8.p;
 }
 
 void func_00109E30(void)
 {
-    D_00231BB8 = D_00231BB8 == &D_00231BC0[0] ? &D_00231BC0[1] : &D_00231BC0[0];
+    D_00231BB8.p = D_00231BB8.p == &D_00231BC0[0] ? &D_00231BC0[1] : &D_00231BC0[0];
 }
 
 void func_00109E58(void)
@@ -260,16 +233,12 @@ void func_00109EA0(void)
     func_00199A98(ch, D_00231BDC->start);
 }
 
-#ifdef NON_MATCHING /* the chunk code: the frame pointer's reload is scheduled early and the tag registers differ */
 void func_00109EE8(DmaTag *addr, int qwc)
 {
-    dma_chunk(D_00231BB8);
-    dma_tag(&D_00231BB8->cur, qwc, 0x30, addr);
-    D_00231BB8->count--;
+    dma_chunk(D_00231BB8.p);
+    dma_tag(&D_00231BB8.p->cur, qwc, 0x30, addr);
+    D_00231BB8.p->count--;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/higdma", func_00109EE8);
-#endif
 
 char func_00109FC0(void)
 {
