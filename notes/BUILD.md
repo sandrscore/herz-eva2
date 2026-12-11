@@ -1457,3 +1457,13 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
 - **Strings from drafts:** a draft's string is only checked once its function matches and
   the string is emitted from C. face's message had `\\n` (a literal backslash) where the
   original has a newline; the full build caught it (`cmp -l build/eva2.rom build/eva2.z`).
+- **A scan loop loop.c leaves alone:** hhfile's extension scans (`func_00113D48`,
+  `func_00113DC0`) index `name + i` on every pass in the original. A `for` loop with the
+  dot test inside is strength-reduced; `while (1) { if (s[i] == 0) return ...; if (s[i] ==
+  '.') break; i++; }` is not, and is laid out as the original (first test peeled). Then
+  `i++;` and `s[i]`, not `s[i + 1]`, for the read after the dot. Tried without effect on
+  text `func_001477F8`, unk_204950 `func_00146628` and hhobject `func_0011F858`; those
+  loops have a single exit, and the `while (1)` form still becomes an ordinary loop.
+- **An index read into a variable:** cpget `func_001559A0` matched with `k = id[0];
+  r->p0[k] = ...;` for each of its three stores (permuter, for two of them). That swaps
+  which of v0/v1 holds the table address.
