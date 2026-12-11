@@ -368,26 +368,20 @@ void func_00145468(void *task, CbSlot *slot)
         slot->func(slot->arg);
 }
 
-#ifdef NON_MATCHING /* address order: the original adds the slot table base after the scaled index */
 /* Run `func(arg)` every frame from a task; returns the slot or -1. */
 int func_00145498(void (*func)(void *arg), void *arg)
 {
     int i = func_001453D0();
-    CbSlot *slot = &D_002CA1C8.slot[i];
-    CbSlot **used = &D_002CA1C8.used[i];
 
     if (i != -1) {
-        slot->func = func;
-        slot->arg = arg;
-        *used = slot;
-        slot->paused = 0;
-        (*used)->task = func_001171F8((void (*)(void *, void *))func_00145468, NULL, slot);
+        (&D_002CA1C8.slot[i])->func = func;
+        (&D_002CA1C8.slot[i])->arg = arg;
+        D_002CA1C8.used[i] = &D_002CA1C8.slot[i];
+        (&D_002CA1C8.slot[i])->paused = 0;
+        D_002CA1C8.used[i]->task = func_001171F8((void (*)(void *, void *))func_00145468, NULL, &D_002CA1C8.slot[i]);
     }
     return i;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_204670", func_00145498);
-#endif
 
 void func_00145530(int i)
 {
