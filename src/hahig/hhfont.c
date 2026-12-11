@@ -652,38 +652,23 @@ typedef struct HHColKey {
     unsigned char b;
 } HHColKey;
 
-#ifdef NON_MATCHING /* key-seek: the original predicts the seek-back branch not taken and keeps f and clip in fresh registers for the forward loop */
-/* Cursor stored through a union, as in hhobject's hh_object_motion_seek (clip->end reloads). */
+#ifdef NON_MATCHING /* forward loop: the original copies clip (not clip->end) for the loop and reloads clip->end each pass */
+/* The seek-back store goes through a union; the forward store is plain, so loop.c can hoist the frame and clip loads (the copies before the loop). */
 typedef union HHDirKeyCursor { HHDirKey *k; void *v; } HHDirKeyCursor;
-
-static inline HHDirKey *hh_dirkey_seek_fwd(HHDirKeyCursor *cursor, HHDirKey *key, int f, HHMotionClip *clip)
-{
-    HHDirKey *k;
-    int next;
-
-    do {
-        next = key[2].frame;
-        k = key;
-        key = k + 1;
-        cursor->k = key;
-    } while (f >= next && next != clip->end);
-    return key;
-}
 
 /* Track 0x2D: light direction (step keys). */
 void func_001172E8(HHObject *self, int type, HHDirKey **keyp)
 {
     HHDirKeyCursor *cursor = (HHDirKeyCursor *)keyp;
-    HHMotionData *m = self->motion;
     HHDirKey *k = cursor->k;
+    HHMotionData *m = self->motion;
     int frame = m->frame.part.whole;
+    HHDirKey *p, *q;
     int next, f;
     HHVec3P dir;
 
+    q = k;
     if (frame < k->frame) {
-        HHDirKey *p;
-        HHDirKey *q = k;
-
         do {
             p = q - 1;
             q = p;
@@ -691,12 +676,20 @@ void func_001172E8(HHObject *self, int type, HHDirKey **keyp)
         k = p;
         cursor->k = k;
     }
+    q = k;
     next = k[1].frame;
     f = ((short *)&m->frame)[1];
     if (f >= next) {
         HHMotionClip *clip = m->clip;
-        if (next != clip->end)
-            k = hh_dirkey_seek_fwd(cursor, k, f, clip);
+        if (next != clip->end) {
+            do {
+                next = q[2].frame;
+                p = q + 1;
+                q = p;
+                *keyp = p;
+            } while (((short *)&m->frame)[1] >= next && next != clip->end);
+            k = p;
+        }
     }
     dir = k->dir;
     hhLightDirectionSet(self, (float *)&dir);
