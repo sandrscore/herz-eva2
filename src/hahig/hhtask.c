@@ -141,7 +141,7 @@ void func_001354C0(HHObject *self, int track, short **keyp)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_001354C0);
 #endif
 
-#ifdef NON_MATCHING /* forward loop: the original copies the key before the test and f and clip after both (fresh registers), as in hhfont func_001172E8 */
+#ifdef NON_MATCHING /* forward loop: the original reads the next frame through t + stride (the stride register) after the copy */
 extern int func_00127708(HHObject *self);                       /* motion flags */
 
 /* Motion-ID key: frame, then the motion ID (unaligned). */
@@ -150,22 +150,6 @@ typedef struct HHLinkKey {
     unsigned char id[4];
 } HHLinkKey;
 typedef union HHLinkKeyCursor { HHLinkKey *k; void *v; } HHLinkKeyCursor;
-
-static inline HHLinkKey *hh_link_seek_fwd(HHLinkKeyCursor *cursor, HHLinkKey *key, int f,
-                                          HHMotionClip *clip, HHMotionLink *w)
-{
-    HHLinkKey *k;
-    int next;
-
-    do {
-        w->id = -1;
-        next = key[2].frame;
-        k = key;
-        key = k + 1;
-        cursor->k = key;
-    } while (f >= next && next != clip->end);
-    return key;
-}
 
 /* Track: the carried object's motion by ID (set again when the key's ID changes). */
 void func_001356C8(HHObject *self, int track, HHLinkKey **keyp)
@@ -176,12 +160,12 @@ void func_001356C8(HHObject *self, int track, HHLinkKey **keyp)
     HHMotionLink *w = self->work;
     HHLinkKey *p, *q;
     int next, f;
+    short nx;
     int id;
+    long one = 1;
 
     q = k;
     if (((short *)&m->frame)[1] < k->frame) {
-        long one = 1;
-
         do {
             p = q - (int)one;
             q = p;
@@ -190,12 +174,26 @@ void func_001356C8(HHObject *self, int track, HHLinkKey **keyp)
         } while (((short *)&m->frame)[1] < p->frame);
         k = p;
     }
-    next = k[1].frame;
-    f = m->frame.part.whole;
-    if (f >= next) {
-        HHMotionClip *clip = m->clip;
-        if (next != clip->end)
-            k = hh_link_seek_fwd(cursor, k, f, clip, w);
+    {
+        HHLinkKey *s = k, *t;   /* the forward loop's own key copy, made before the tests */
+
+        next = k[1].frame;
+        f = m->frame.part.whole;
+        if (f >= next) {
+            if (next != m->clip->end) {
+                do {
+                    w->id = -1;
+                    nx = s[2].frame;
+                    do {        /* the empty loop orders the key copy before the store */
+                        next = nx;
+                        t = s + (int)one;
+                    } while (0);
+                    s = t;
+                    *keyp = t;
+                } while (f >= next && next != m->clip->end);
+                k = t;
+            }
+        }
     }
     __builtin_memcpy(&id, k->id, 4);
     if (w->id != id) {
