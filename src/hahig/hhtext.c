@@ -289,7 +289,6 @@ extern int D_002C02B4;                                          /* loader: colum
 extern int D_002C02B8;                                          /* loader: rows */
 extern struct HHTextFont *func_00116740(int id);               /* font by ID */
 
-#ifdef NON_MATCHING /* scheduling of the work-block initial stores (10 instructions) */
 /* Text object message handler (object file loader): 0x10001 create, 0x24 size (columns,
  * rows), 0x25 font ID, 0x10002 build the work block. */
 int func_00131858(HHObject *self, int msg, void *data)
@@ -320,7 +319,7 @@ int func_00131858(HHObject *self, int msg, void *data)
         td->rows = D_002C02B8;
         td->fput_max = max;
         td->iC = -0x80;
-        td->col.i14 = 0x80FFFFFF;
+        *(int *)&td->col = 0x80FFFFFF;     /* an int store, not the union member: it keeps its place in the schedule */
         td->font = D_002C02B0;
         td->cur_y = 0;
         td->cur_x = 0;
@@ -347,9 +346,6 @@ int func_00131858(HHObject *self, int msg, void *data)
     }
     return (int)r;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00131858);
-#endif
 
 /* Track-handler lookup for text objects: none. */
 int func_00131AF0(void)
