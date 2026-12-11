@@ -55,7 +55,7 @@ extern DbgItem D_001D29A0[93];                                  /* events */
 extern DbgItem D_001D2C88[15];                                  /* places */
 extern DbgItem D_001D2D58[15];                                  /* endings */
 extern const char *D_001D2D00[4];                               /* time of day names */
-extern const char D_001F7F70[];                                 /* "%s" (first used by the guarded appearance test) */
+extern const char D_001F7F70[];                                 /* "%s" (emitted by the appearance test) */
 extern int D_001D2DD0;
 extern DbgItem D_001D2DD8[14];                                  /* appearance events */
 extern DbgItem D_001D2E48[8];                                   /* appearance positions */
@@ -999,7 +999,6 @@ INCLUDE_RODATA("asm/nonmatchings/unk_1f6ea0", D_001F7F30);
 
 INCLUDE_RODATA("asm/nonmatchings/unk_1f6ea0", D_001F7F48);
 
-#ifdef NON_MATCHING /* the run case's seven event stores are scheduled in another order */
 /* Appearance test: place, event, the appearing pair and the time of day. */
 void func_00102FF0(void)
 {
@@ -1031,7 +1030,7 @@ restart:
 refill:
     func_0014E3C0(menu);
     func_0014DD50(menu, "実行");
-    func_0014DD50(menu, D_001F7F70, D_001D2C88[func_00104008(D_001D2C88, 15, place)].name);
+    func_0014DD50(menu, "%s", D_001D2C88[func_00104008(D_001D2C88, 15, place)].name);
     func_0014DD50(menu, "イベント：%s", D_001D2DD8[func_00104008(D_001D2DD8, 14, id)].name);
     func_0014DD50(menu, "登場位置：%s−%s", D_001D2E48[a].name, D_001D2E88[b].name);
     func_0014DD50(menu, "時間帯　：%s", D_001D2D00[tod]);
@@ -1076,11 +1075,11 @@ ask:
         }
         func_00159D30(cid, "dummyAppearTest");
         func_0014DC50(menu);
-        ev.type = 6;
         ev.tod = D_001F77D8[tod][2];
-        ev.name38 = b;
         ev.name34 = a;
+        ev.name38 = b;
         ev.partner = r;
+        ev.type = 6;
         ev.place = place;
         ev.id = id;
         func_0016FE28(&ev, &res, func_00101B80());
@@ -1093,9 +1092,6 @@ ask:
     func_0014DC50(menu);
     func_00159D30(saved, "dummyAppearTest");
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_1f6ea0", func_00102FF0);
-#endif
 
 /* Battle callback: nonzero when id is one of the three chosen battle results. */
 int func_00103420(int id)
@@ -1107,14 +1103,6 @@ int func_00103420(int id)
             return 1;
     return 0;
 }
-
-INCLUDE_RODATA("asm/nonmatchings/unk_1f6ea0", D_001F7F70);
-
-INCLUDE_RODATA("asm/nonmatchings/unk_1f6ea0", D_001F7F78);
-
-INCLUDE_RODATA("asm/nonmatchings/unk_1f6ea0", D_001F7F90);
-
-INCLUDE_RODATA("asm/nonmatchings/unk_1f6ea0", jtbl_001F7FA0);
 
 INCLUDE_RODATA("asm/nonmatchings/unk_1f6ea0", D_001F7FC0);
 
