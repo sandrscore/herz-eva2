@@ -28,31 +28,25 @@ extern void func_00145530(int task);
 extern int func_001835F8(int n);
 extern void func_00183298(int n, int b);
 
-#ifdef NON_MATCHING /* table addresses: the original adds 0x180 to the shared base at run time; register choice of the arguments */
 /* A bobbing piece `part` of "window01"; returns its number or -1. */
 int func_001830A0(int part, int x, int y, int prio)
 {
     int i = func_00182FD8();
-    GmBob **s = &D_0031F6A8.used[i];
-    GmBob *b = &D_0031F6A8.bob[i];
     int sheet;
 
     if (i != -1) {
-        *s = b;
+        D_0031F6A8.used[i] = &D_0031F6A8.bob[i];
         sheet = func_0014BF30("window01");
-        (*s)->count = 0;
-        (*s)->x = x;
-        (*s)->y = y;
-        (*s)->dir = part;
-        (*s)->spr = func_0014BB88(sheet, part, x, y, prio);
-        (*s)->task = func_00145498(func_00183020, *s);
+        D_0031F6A8.used[i]->x = x;
+        D_0031F6A8.used[i]->y = y;
+        D_0031F6A8.used[i]->dir = part;
+        D_0031F6A8.used[i]->count = 0;
+        D_0031F6A8.used[i]->spr = func_0014BB88(sheet, part, x, y, prio);
+        D_0031F6A8.used[i]->task = func_00145498(func_00183020, D_0031F6A8.used[i]);
         func_0014BF50(sheet);
     }
     return i;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_211480", func_001830A0);
-#endif
 
 void func_00183198(int i)
 {
