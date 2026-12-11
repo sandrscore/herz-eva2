@@ -1532,7 +1532,7 @@ float func_00128470(HHObject *self)
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobjmot", D_00201320);
 
-#ifdef NON_MATCHING /* the original reloads the key pointer and clip end in the key loop's preheader (not CSE'd with the first test) */
+#ifdef NON_MATCHING /* the original reloads motion->clip for the key loop and steps the track pointer in two registers (see hhObjectMotionMarkerCurrentIndexGet) */
 /* 1-based index of the marker key with this ID, 0 if none. Marker keys are {frame, id} pairs
  * terminated by a frame at or past the clip end. */
 int hhObjectMotionMarkerIndexGet(HHObject *self, unsigned short id)
@@ -1553,13 +1553,11 @@ int hhObjectMotionMarkerIndexGet(HHObject *self, unsigned short id)
     i = 0;
     while (i < clip->track_count) {
         if (base[clip->track_offset[i]] == HHMOT_TRACK_MARKER) {
-            short *key = motion->tracks[i].key;
             int n = 0;
 
-            while (key[0] < motion->clip->end) {
-                if ((unsigned short)key[1] == id)
+            while (((short *)self->motion->tracks[i].key)[n * 2] < motion->clip->end) {
+                if ((unsigned short)((short *)self->motion->tracks[i].key)[n * 2 + 1] == id)
                     return n + 1;
-                key += 2;
                 n++;
             }
             return 0;
