@@ -1887,29 +1887,31 @@ typedef struct HHMotScale {
     float x, y, z, w;
 } __attribute__((aligned(16))) HHMotScale;
 
-#ifdef NON_MATCHING /* call and load order match; the original keeps x and the product in f20 and allocates self/m/a to s2/s3/s1 */
-/* Place the draw root: translate by pos (x, y) in the root's own scale, then take the object's scale. */
+/* Place the object under the draw root: its matrix's translation is the root's plus pos (x, y) in the
+ * root's scale, and its diagonal takes the object's scale. */
 void func_00128FB0(HHObject *self)
 {
     HHDrawScratch *sc = D_00215834;
-    float (*m)[4] = func_00121C00(sc->root);
+    float (*m)[4] = func_00121C00(self);
     float (*a)[4];
     float x;
     HHMotScale scale;
 
     a = func_00121C00(sc->root);
     x = self->pos[0];
-    m[3][0] = a[3][0] + x * func_00121C00(sc->root)[0][0];
-    a = func_00121C00(sc->root);
-    x = self->pos[1];
-    m[3][1] = a[3][1] + x * func_00121C00(sc->root)[1][1];
+    x *= func_00121C00(sc->root)[0][0];
+    m[3][0] = a[3][0] + x;
+    {
+        float (*b)[4] = func_00121C00(sc->root);
+
+        x = self->pos[1];
+        x *= func_00121C00(sc->root)[1][1];
+        m[3][1] = b[3][1] + x;
+    }
     scale = *(HHMotScale *)self->scale;
     m[0][0] = scale.x;
     m[1][1] = scale.y;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00128FB0);
-#endif
 
 #ifdef NON_MATCHING /* same shape as func_00128FB0; register allocation differs */
 /* Like func_00128FB0, but the root's scale also multiplies the object's scale. */
