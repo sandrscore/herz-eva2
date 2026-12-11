@@ -129,36 +129,49 @@ void *func_001378C0(int type)
     return NULL;
 }
 
-#ifdef NON_MATCHING /* key-seek loops differ as in hhsprite func_0012F7D8 */
+#ifdef NON_MATCHING /* key seek: clip->end hoisted (the original copies clip and reloads the end), as in hhsprite func_0012F7D8 */
 /* 'E' track (8-byte keys): fade kind, id and colour. */
 void func_001378F8(HHObject *self, int track, short **cursor)
 {
     short *key = *cursor;
     HHMotionData *motion = self->motion;
     int frame = motion->frame.part.whole;
-    int next;
+    short *p, *q;
+    int next, f;
 
+    q = key;
     if (frame < key[0]) {
-        do
-            key -= 4;
-        while (frame < key[0]);
+        do {
+            p = q - 4;
+            q = p;
+        } while (frame < p[0]);
+        key = p;
         *cursor = key;
     }
+    q = key;
     next = key[4];
-    frame = motion->frame.part.whole;
-    if (frame >= next) {
+    f = ((short *)&motion->frame)[1];
+    if (f >= next) {
         HHMotionClip *clip = motion->clip;
         if (next != clip->end) {
             do {
-                next = key[8];
-                key += 4;
-                *cursor = key;
-            } while (frame >= next && next != clip->end);
+                next = q[8];
+                p = q + 4;
+                q = p;
+                *cursor = p;
+            } while (((short *)&motion->frame)[1] >= next && next != clip->end);
+            key = p;
         }
     }
-    func_00138870(self, ((signed char *)key)[2]);
-    func_00138880(self, ((signed char *)key)[3]);
-    func_00138890(self, *(unsigned int *)(*cursor + 2));
+    {
+        signed char *b = (signed char *)key + 2;
+        unsigned int v;
+
+        func_00138870(self, b[0]);
+        func_00138880(self, b[1]);
+        __builtin_memcpy(&v, *cursor + 2, 4);
+        func_00138890(self, v);
+    }
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfade", func_001378F8);
@@ -624,30 +637,37 @@ void *func_001389F8(int type)
     return NULL;
 }
 
-#ifdef NON_MATCHING /* key-seek loops differ as in hhsprite func_0012F7D8 */
+#ifdef NON_MATCHING /* key seek: clip->end hoisted (the original copies clip and reloads the end), as in hhsprite func_0012F7D8 */
 void func_00138A18(HHObject *self, int track, short **cursor)
 {
     short *key = *cursor;
     HHMotionData *motion = self->motion;
     int frame = motion->frame.part.whole;
-    int next;
+    short *p, *q;
+    int next, f;
 
+    q = key;
     if (frame < key[0]) {
-        do
-            key -= 2;
-        while (frame < key[0]);
+        do {
+            p = q - 2;
+            q = p;
+        } while (frame < p[0]);
+        key = p;
         *cursor = key;
     }
+    q = key;
     next = key[2];
-    frame = motion->frame.part.whole;
-    if (frame >= next) {
+    f = ((short *)&motion->frame)[1];
+    if (f >= next) {
         HHMotionClip *clip = motion->clip;
         if (next != clip->end) {
             do {
-                next = key[4];
-                key += 2;
-                *cursor = key;
-            } while (frame >= next && next != clip->end);
+                next = q[4];
+                p = q + 2;
+                q = p;
+                *cursor = p;
+            } while (((short *)&motion->frame)[1] >= next && next != clip->end);
+            key = p;
         }
     }
     func_00139178(self->work, key[1]);
