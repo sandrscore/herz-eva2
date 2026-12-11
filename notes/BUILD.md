@@ -1444,3 +1444,16 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   wherever a global's load sits later in the original than in ours, with only stores of
   other types in between. A function that loads the pointer once (func_00109DA8) reads it
   into a local.
+- **More slot writes:** face `func_00163098` and unk_204670 `func_00145498` matched with
+  the `(&my.face[sno])->field` spelling (no pointer locals). unk_211480 `func_001830A0`
+  matched once the pointer locals were dropped too, with every field written as
+  `D_0031F6A8.used[i]->field` and the position stored before the count (a field-order sweep;
+  the order picks the parameters' saved registers). Pointer locals to `&global.array[i]`
+  in a draft are a sign to try both spellings.
+- **Address sums in their own statement:** memstr `func_0015E7A8` reads a word offset from
+  `data + index + off`. Written inline as `*(int *)(d->data + e->off + d->index + idx * 4)`,
+  gcc summed it in another order. `s = d->data + d->index + e->off;` and then
+  `*(int *)(s + idx * 4)` matched (operand order matters: `+ e->off + d->index` did not).
+- **Strings from drafts:** a draft's string is only checked once its function matches and
+  the string is emitted from C. face's message had `\\n` (a literal backslash) where the
+  original has a newline; the full build caught it (`cmp -l build/eva2.rom build/eva2.z`).
