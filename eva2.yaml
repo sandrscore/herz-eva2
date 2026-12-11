@@ -75,7 +75,7 @@ segments:
       - [0x018958, c, hahig/hhmem]
       - [0x01A0C0, c, hahig/hhmodel]
       - [0x01F858, c, hahig/hhobject]
-      - [0x0264E8, c, hahig/hhobjmot]
+      - [0x024120, c, hahig/hhobjmot]
       - [0x02A718, c, hahig/hhprim]
       - [0x02DFD0, c, hahig/hhprofil]
       - [0x02F490, c, hahig/hhsprite]
