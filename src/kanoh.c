@@ -1276,7 +1276,6 @@ INCLUDE_RODATA("asm/nonmatchings/kanoh", D_001FC2C8);
 
 INCLUDE_RODATA("asm/nonmatchings/kanoh", D_001FC2D0);
 
-#ifdef NON_MATCHING /* the assert strings' %hi parts go to v0/v1, not a0/a2 (the do-while is a permuter find) */
 /* Face plate test: pick a character, an expression and a position, then show it. */
 void func_00104B30(void)
 {
@@ -1316,44 +1315,40 @@ void func_00104B30(void)
             continue;
         }
         pos = D_001D38F8[pos].value;
-        do { } while (0);
-        func_001BD148(&param, 0, sizeof(param));
-        param.pos = pos;
-        param.cid = cid;
-        param.kao = kao;
-        h = func_001646E0(&param);
-        if (h < 0) {
-            func_001051D0("kanoh.c", 994, "hface>=0");
-        }
-        func_00164828(h, 15);
-        while (!(func_0012A390(0) & 0xF0)) {
-            hhTaskTrans();
-        }
-        switch (func_0010CC00(3)) {
-        case 1:
-            param.pos = 1;
-            break;
-        case 0:
-        default:
-            param.pos = 0;
-            break;
-        case 2:
-            param.pos = 2;
-            break;
-        }
-        h = func_00164978(h, &param, 15);
-        func_00164AE0(h);
-        while (!(func_0012A390(0) & 0xF0)) {
-            hhTaskTrans();
-        }
-        func_00164910(h, 15);
-        func_00164758(h);
-        return;
+        break;
     }
+    func_001BD148(&param, 0, sizeof(param));
+    param.pos = pos;
+    param.cid = cid;
+    param.kao = kao;
+    h = func_001646E0(&param);
+    if (h < 0) {
+        func_001051D0("kanoh.c", 994, "hface>=0");
+    }
+    func_00164828(h, 15);
+    while (!(func_0012A390(0) & 0xF0)) {
+        hhTaskTrans();
+    }
+    switch (func_0010CC00(3)) {
+    case 1:
+        param.pos = 1;
+        break;
+    case 0:
+    default:
+        param.pos = 0;
+        break;
+    case 2:
+        param.pos = 2;
+        break;
+    }
+    h = func_00164978(h, &param, 15);
+    func_00164AE0(h);
+    while (!(func_0012A390(0) & 0xF0)) {
+        hhTaskTrans();
+    }
+    func_00164910(h, 15);
+    func_00164758(h);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/kanoh", func_00104B30);
-#endif
 
 /* The Tabris battle with every pilot raised. */
 void func_00104E18(void)
