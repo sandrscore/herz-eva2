@@ -28,24 +28,26 @@ int func_0014FAA0(int from, int to, int t, int n)
     return to;
 }
 
-#ifdef NON_MATCHING /* registers: the original computes n * 2 - t first and keeps to - from in a0 and 10 in a1 */
+#ifdef NON_MATCHING /* the inline gives the original's argument copies; the result still goes through v1 (an extra move at the end) */
 /* Ease out. */
+static inline int ease_out_(int from, int to, int t, int n)
+{
+    if (t < n && n > 0)
+        to = from + ((to - from) * (t * (n * 2 - t)) * 10 / n / n + 5) / 10;
+    return to;
+}
+
 int func_0014FAF8(int from, int to, int t, int n)
 {
-    if (t < n) {
-        if (n > 0)
-            return from + ((to - from) * (t * (n * 2 - t)) * 10 / n / n + 5) / 10;
-        return to;
-    }
-    return to;
+    return ease_out_(from, to, t, n);
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/unk_2060e8", func_0014FAF8);
 #endif
 
-#ifdef NON_MATCHING /* registers: the original copies to into t0 and from into t1 and squares t into a1 first */
+#ifdef NON_MATCHING /* the inline gives the original's argument copies; the result still goes through v1 (an extra move at the end) */
 /* Ease in. */
-int func_0014FB68(int from, int to, int t, int n)
+static inline int ease_in_(int from, int to, int t, int n)
 {
     if (t < n) {
         if (n > 0)
@@ -53,6 +55,11 @@ int func_0014FB68(int from, int to, int t, int n)
         return to;
     }
     return to;
+}
+
+int func_0014FB68(int from, int to, int t, int n)
+{
+    return ease_in_(from, to, t, n);
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/unk_2060e8", func_0014FB68);
