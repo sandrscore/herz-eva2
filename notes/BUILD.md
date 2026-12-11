@@ -1698,3 +1698,38 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   func_0014A328 from 32 to 22 (four stores, a lead rather than the source) and finished
   hhobjmot func_00127920's frame clear (24 to 5, there as `((short *)&m->frame)[1] = 0;`).
   A scratch sweep (one store at a time, `*(__typeof__(lhs) *)&(lhs) = rhs;`) finds these.
+- **Loops the original leaves unreduced.** In four guards the original's loop recomputes
+  `i * size + base` on every pass: text func_001477F8 (outer loop), unk_205238
+  func_00148FD0, unk_204950 func_00146628 and unk_1f6ac0 func_001018C8. Sibling loops in
+  the same files are strength-reduced, so it is not a file-wide flag in the first three.
+  What is known:
+  - A `goto` loop (`i = 0; loop: ... if (++i < 16) goto loop;`) has no loop notes, so
+    loop.c skips it: no strength reduction, but also no hoisting. unk_1f6ac0 goes from 53
+    to 29 aligned that way. Its original still hoists `sp+4` and `sp+8`, so loop.c did run
+    there and only declined to reduce.
+  - `-fno-strength-reduce` takes unk_1f6ac0 func_001018C8 from 80 to 27, and that unit's
+    other ten functions still match with the flag. A per-unit flag is possible but
+    unproven; what is left differs in which addresses get hoisted.
+  - For unk_205238, a goto layout gives the original's block order (entry test, slot
+    fill, loop with `i < 16` at the top), but no natural form does. A `break` exit copies
+    the original's first test to the entry, but the loop is still rotated and reduced.
+  - text's inner loop (`for (...) if (a && b) break;`) already comes out like the
+    original: expand_end_loop moves everything up to the last jump to the loop exit
+    within 30 insns to the end, and jump.c copies it to the entry.
+- **loop.c hoists a load past calls that only lie on exit paths.** In hhobject
+  hhObjectNoteCurrentCountGet, `clip = motion->clip` at the loop top is moved out of the
+  loop (the `-dL` dump says "moved") although the loop contains two calls, both on paths
+  that return. The original reloads it on every pass. Reading through a differently typed
+  pointer, or testing `clip->track_count`, does not stop it.
+- **`a + -b` always folds back to `a - b`.** hhmodel func_0011A968's original negates the
+  stride once (`negu`) and adds it. Every spelling tried (`i += -(int)two`, a negated
+  temporary inside or outside the loop, `long`) comes out as `subu`, or as a folded
+  constant. The original's `li 2` in two delay slots is reorg copying the preheader's
+  load.
+- **Leads, not matched.** unk_211d50 func_00186CE8: `r = mag;` as its own statement, with
+  `r * (1.0f / 128.0f) / 30.0f` written inside each product, puts the scaling after the
+  cosf call as in the original (43 to 36 aligned, but 77 to 81 in match.py). Our
+  `0x8000 - ang` is still folded and computed before the call. hhfont func_00116068: a
+  separate pointer for the code compares, with `map[i].index` read on the found path,
+  gives the original's found code, and `goto range` helps (75 to 51 aligned). cse folds
+  the first `r < D_001D7DB0 + 5` test, which the original runs.
