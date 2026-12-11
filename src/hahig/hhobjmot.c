@@ -64,8 +64,9 @@ void func_00122C40(HHObject *self, int mask, int arg);           /* send a messa
 void func_00124120(void) {
 }
 
-/* A track's key cursor. The seek-back store goes through a union (alias set 0); the forward
- * store is plain, so loop.c hoists the frame and clip loads (the original's copies). */
+/* A track's key cursor, read through a union (alias set 0). Both cursor stores are plain
+ * `short *` stores: a union store would kill self->motion, which the handlers that copy into
+ * self->motion->clip must not reload (func_00124298, func_00124458, func_00124518). */
 typedef union HHKeyCursor { short *s; void *v; } HHKeyCursor;
 
 /* Move the cached cursor to the active key, stopping at the next end marker. */
@@ -84,7 +85,7 @@ static inline short *hh_object_motion_seek(HHMotionData *motion, short **cur, in
             p = q - stride;
             q = p;
         } while (motion->frame.part.whole < p[0]);
-        cursor->s = p;
+        *cur = p;
         key = p;
     }
     {
@@ -130,7 +131,7 @@ static inline short *hh_object_motion_seek_n(HHMotionData *motion, short **cur, 
             p = q - stride;
             q = p;
         } while (motion->frame.part.whole < p[0]);
-        cursor->s = p;
+        *cur = p;
         key = p;
     }
     {
@@ -179,7 +180,6 @@ void func_00124128(HHObject *self, int track, short **cursor)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00124128);
 #endif
 
-#ifdef NON_MATCHING /* the original reloads motion->clip after the seek but keeps motion; ours reloads both (as func_00124518) */
 /* Position track: linear keys {frame, x, y, z}; the result is scaled by the clip's scale
  * (+0xC) and offset by its origin (+0x0). */
 void func_00124298(HHObject *self, int track, short **cursor)
@@ -199,9 +199,6 @@ void func_00124298(HHObject *self, int track, short **cursor)
     self->pos[1] = (t * (key[6] - key[2]) + key[2]) * base[3] + base[0];
     self->pos[2] = (t * (key[7] - key[3]) + key[3]) * base[3] + base[0];
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00124298);
-#endif
 
 typedef struct HHMotionKeyData12 {
     short words[6];
@@ -211,7 +208,6 @@ typedef struct HHMotionKeyData4 {
     short words[2];
 } HHMotionKeyData4;
 
-#ifdef NON_MATCHING /* the original reloads motion->clip after the seek but keeps motion; ours reloads both */
 void func_00124458(HHObject *self, int track, short **cursor)
 {
     HHMotionData *motion = self->motion;
@@ -219,11 +215,7 @@ void func_00124458(HHObject *self, int track, short **cursor)
 
     *(HHMotionKeyData12 *)self->motion->clip = *(HHMotionKeyData12 *)(key + 1);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00124458);
-#endif
 
-#ifdef NON_MATCHING /* the original reloads motion->clip after the seek but keeps motion; ours reloads both */
 void func_00124518(HHObject *self, int track, short **cursor)
 {
     HHMotionData *motion = self->motion;
@@ -231,9 +223,6 @@ void func_00124518(HHObject *self, int track, short **cursor)
 
     *(HHMotionKeyData4 *)(self->motion->clip->initial_values + 0xC) = *(HHMotionKeyData4 *)(key + 1);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00124518);
-#endif
 
 extern float func_001331F0(float *a, float *b);                /* 4-component dot product */
 extern void func_001337F0(void *out, void *a, void *b, void *c); /* squad control point */
