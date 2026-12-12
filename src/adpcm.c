@@ -192,18 +192,21 @@ int func_00141AD0(int index)
     return 0;
 }
 
-#ifdef NON_MATCHING /* registers: the original keeps the state in s0 and reuses the %hi register for the state address */
 /* Play clip `index` as a state machine (0: start ... 4: done); returns the next state. */
 int func_00141BA0(int index, int state)
 {
+    Adpcm *w;
+
     if (!D_002C9C80.enabled)
-        return 4;
+        goto fail;
     if (D_002C9C80.fd == -1 || index <= 0)
         return 4;
     if (index >= D_002C9C80.total)
+        goto fail;
+    if (func_00141E98(index) <= 0) {
+    fail:
         return 4;
-    if (func_00141E98(index) <= 0)
-        return 4;
+    }
     switch (state) {
     case 0:
         if (func_00141F78() != 0)
@@ -214,22 +217,20 @@ int func_00141BA0(int index, int state)
             return state;
         state = 2;
     case 2:
-        if (D_002C9C80.streaming) {
+        w = &my;
+        if (w->streaming) {
             if (sceCdSync(1) != 0)
                 return state;
-            D_002C9C80.streaming = 0;
+            w->streaming = 0;
         }
         state = 3;
-        func_00142038(0x60, D_002C9C80.lsn + (func_00146C10(D_002C9C80.fd, index) >> 11));
+        func_00142038(0x60, w->lsn + (func_00146C10(w->fd, index) >> 11));
     case 3:
         if (func_00141F78() != 0x1000)
             state = 4;
     }
     return state;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/adpcm", func_00141BA0);
-#endif
 
 void func_00141CF0(int state)
 {
