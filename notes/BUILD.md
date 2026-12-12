@@ -1974,3 +1974,40 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   `func_00103888` and `func_00184710`. Store order sweeps including the descriptor
   initialisation in option, the ID load in hhtex and the tag writes in hhprim
   `func_0012C318` did not produce matches. No new decomp-permuter results adopted.
+
+## Session 19 (2026-12-12)
+
+- **Movie playback.** In unk_211668 `func_00184710`, put `goto decode;` first inside
+  the while loop, followed by the failure label, print and infinite loop. Start the
+  usual body at `decode:` and branch back to the failure label on a negative
+  `sceMpegGetPicture` result. gcc drops the initial goto and puts the failure block
+  between the loop entry jump and the first decode instruction.
+- **Counting loops.** In unk_204670 `func_00144D08`, increment i from zero to n - 2
+  and copy sprite n - i - 2 to n - i - 1. This keeps 99 in s2. In gsbuf
+  `func_0010C8C8`, reuse size for slots still needed during eviction and cnt for the
+  final unlock loop. This fixed the count, run and start registers. Store the
+  residency bit before the slot pointer. A void pointer for TexInfo.slot gives
+  the right order and keeps the pointer width on the native side.
+- **Texture parser.** In hhtex `func_0012FF90`, the old i18 field is the allocation
+  that the sub-textures share. Declaring cellBuffer as void * lets the allocator
+  and free routine take its address directly. Store the sub-texture ID before the
+  cell pointer. The C parser now owns its file name, assertion and allocation
+  strings. It retains the earlier permuter-derived local for rec->id.
+- **Enum fields.** With ee-gcc 2.96 an enum can distinguish two word accesses for
+  scheduling even where changing signedness does nothing. For a quick test, vary
+  one field's type at a time in a scratch copy, along with the order of nearby
+  stores. Check the real field declaration in the full build to catch other users.
+  The types below are inferred from the use sites and generated code.
+  - faceplt `func_00164978` uses the existing FacePltState enum for the state field
+    and local. Set the old plate's timer, duration, shake and state in that order.
+  - option `func_0017B4C8` uses an enum for the selection cached by the help display,
+    with -1 for no selection. Set items first. The constructor emits the file name
+    so later functions can use ASSERT directly.
+  - unk_204880 `func_00145C78` and `func_00145E00` load the draw priority before
+    storing the first colour when the descriptor's priority is an enum. The other
+    shapes also match with this declaration.
+- **Still guarded.** hhmodel `func_0011E130` uses a work pointer and a shared return
+  label as in `func_0011E710`. Only the stores at 0x11E1B0 and 0x11E1B4 are reversed.
+  Pointer and index variants still gave two differences. The full call audit reports
+  only unk_1f6ea0 `func_00103888` using a1 as a temporary before `func_00101B80(void)`.
+  No new decomp-permuter results adopted.

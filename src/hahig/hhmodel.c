@@ -1466,25 +1466,32 @@ void func_0011E0F0(void)
     func_00119CB8(D_002A92C0);
 }
 
-#ifdef NON_MATCHING /* equivalent; register choice and store order differ in the slot write */
+#ifdef NON_MATCHING /* the last two stores are reversed in the single-model case */
 /* Assign a light to slot i (whole ring for grouped models). */
 void func_0011E130(HHModel *self, int i, void *light)
 {
     HHModel *o;
+    HHModelWork *w;
 
     if (HHMO_GROUPED(self)) {
         o = self;
         do {
             if (o->objtype == HHMO_OBJTYPE) {
-                o->work->light[i] = light;
-                o->work->lightx[i] = 0;
+                w = o->work;
+                w->light[i] = light;
+                w->lightx[i] = 0;
             }
             o = o->next;
         } while (o != self);
-    } else if (self->objtype == HHMO_OBJTYPE) {
-        self->work->light[i] = light;
-        self->work->lightx[i] = 0;
+    } else {
+        if (self->objtype != HHMO_OBJTYPE)
+            goto end;
+        w = self->work;
+        w->light[i] = light;
+        w->lightx[i] = 0;
     }
+end:
+    return;
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011E130);
