@@ -328,7 +328,6 @@ void func_00186BF8(Viewer *c)
     }
 }
 
-#ifdef NON_MATCHING /* the original converts the stick magnitude before the cosf call and scales it after; register choice differs */
 /* The left stick moves the character on the ground; up and down (4/8) move it in z. */
 void func_00186CE8(Viewer *c)
 {
@@ -337,12 +336,10 @@ void func_00186CE8(Viewer *c)
     int ang = func_0012A3F8(0, 0);
     int mag = func_0012A3C8(0, 0);
     int pad;
-    float r;
 
     if (mag > 64) {
-        r = (float)mag * (1.0f / 128.0f) / 30.0f;
-        pos.v[0] += r * func_001B5010(ANG2RAD(ang));
-        pos.v[1] += r * func_001B51E8(ANG2RAD(-ang));
+        pos.v[0] += ((float)mag * (1.0f / 128.0f) / 30.0f) * func_001B5010(view_ang2rad(ang));
+        pos.v[1] += ((float)mag * (1.0f / 128.0f) / 30.0f) * func_001B51E8(view_ang2rad(-ang));
     }
     pad = func_0012A390(0);
     if (pad & 4)
@@ -351,9 +348,6 @@ void func_00186CE8(Viewer *c)
         pos.v[2] += 0.09375f;
     view_pos_set(base, (ViewVec *)&pos);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_211d50", func_00186CE8);
-#endif
 
 /* The buttons on the right turn the character. */
 void func_00186E80(Viewer *c)
