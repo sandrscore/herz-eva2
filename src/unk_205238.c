@@ -53,21 +53,34 @@ void func_00148F98(void)
     func_001BD148(&my, 0, sizeof(my));
 }
 
-#ifdef NON_MATCHING /* address order: the original keeps &D_002CAA00 + 4 in a register and indexes the slots from it (as unk_2050c8 func_00148D98) */
+#ifdef NON_MATCHING /* the found block: the original adds 4 to &my (its low part shared with the loop) instead of folding &my.ent */
+/* Add a poll for id unless one exists. The loop is written as the original lays it out: a
+ * rotated goto loop entered at its first slot test, which loop.c leaves alone. */
 void func_00148FD0(int id)
 {
     int i;
+    PollEnt *p;
 
-    for (i = 0; i < 16; i++) {
-        if (my.used[i] == NULL) {
-            my.ent[i].status = -1;
-            my.used[i] = &my.ent[i];
-            my.ent[i].id = id;
-            return;
-        }
-        if (my.used[i]->id == id)
-            return;
-    }
+    i = 0;
+    p = my.used[i];
+    if (p != NULL)
+        goto cmp;
+found:
+    (&my.ent[i])->status = -1;
+    my.used[i] = &my.ent[i];
+    (&my.ent[i])->id = id;
+    return;
+next:
+    if (i >= 16)
+        return;
+    p = my.used[i];
+    if (p == NULL)
+        goto found;
+cmp:
+    if (p->id == id)
+        return;
+    i++;
+    goto next;
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/unk_205238", func_00148FD0);
