@@ -58,6 +58,10 @@ typedef struct IconSys {
     char unk104[0x2C0];
 } IconSys;
 
+/* A slot's three sprites are an array in the original: an array starting 4 bytes into a
+ * 16-byte unit gets its own base address (&D_0031E7C0 + 4), which the slot code keeps. */
+enum { SL_SPR_FRAME, SL_SPR_CHARA, SL_SPR_FACE };
+
 /* One of the 11 save slots shown in the list. */
 typedef struct SaveSlot {
     SaveInfo info;                  /* +0x00 */
@@ -65,9 +69,7 @@ typedef struct SaveSlot {
     int press;                      /* +0x48 1 saved, 2 no room, 3 room, 4 room to replace */
     int exist;                      /* +0x4C 1 good save, 2 broken */
     int mode;                       /* +0x50 0 good, 1 load list, 2 or 3 save list, 4 broken */
-    int frame;                      /* +0x54 sprites */
-    int chara;                      /* +0x58 */
-    int face;                       /* +0x5C */
+    int spr[3];                     /* +0x54 sprites, by SL_SPR_*: frame, picture, face */
     int text;                       /* +0x60 caption window */
 } SaveSlot;
 
@@ -999,83 +1001,62 @@ void func_0017DD70(int i)
 {
     SaveSlot *s = &D_0031E7C0.slot[i];
 
-    s->frame = func_0014BB88(D_0031E7C0.sheet, i + 1, 0, 0, 0x32);
-    s->text = func_0016B728(0, 0, 0x1C, 4, s->frame, 0x32);
+    s->spr[SL_SPR_FRAME] = func_0014BB88(D_0031E7C0.sheet, i + 1, 0, 0, 0x32);
+    s->text = func_0016B728(0, 0, 0x1C, 4, s->spr[SL_SPR_FRAME], 0x32);
     func_0016BEC0(s->text, 0x35);
     if (s->file >= 0) {
-        s->chara = func_0014BB88(D_0031E7C0.charas, func_0014FBD0(s->info.chara, 1, 12), 0, 0, 0x33);
+        s->spr[SL_SPR_CHARA] = func_0014BB88(D_0031E7C0.charas, func_0014FBD0(s->info.chara, 1, 12), 0, 0, 0x33);
         func_001BE248(D_0031E7C0.buf, "facesv%02d", func_0014FBD0(s->info.face, 1, 16));
-        s->face = func_0014B898(D_0031E7C0.buf, 0, 0, 0x34);
+        s->spr[SL_SPR_FACE] = func_0014B898(D_0031E7C0.buf, 0, 0, 0x34);
         func_0017C610(D_0031E7C0.buf, &s->info);
         func_0016B7F0(s->text, D_0031E7C0.buf);
     } else {
-        s->chara = -1;
-        s->face = -1;
+        s->spr[SL_SPR_CHARA] = -1;
+        s->spr[SL_SPR_FACE] = -1;
         func_0016B7F0(s->text, D_001DE720[s->mode]);
     }
 }
 
-#ifdef NON_MATCHING /* address order: the original keeps &D_0031E7C0 + 4 in a register and adds the slot offset to it (open pattern, notes) */
 void func_0017DEC8(int i)
 {
     func_0016B740(D_0031E7C0.slot[i].text);
-    func_0014BCF8(D_0031E7C0.slot[i].face);
-    func_0014BCF8(D_0031E7C0.slot[i].chara);
-    func_0014BCF8(D_0031E7C0.slot[i].frame);
+    func_0014BCF8(D_0031E7C0.slot[i].spr[SL_SPR_FACE]);
+    func_0014BCF8(D_0031E7C0.slot[i].spr[SL_SPR_CHARA]);
+    func_0014BCF8(D_0031E7C0.slot[i].spr[SL_SPR_FRAME]);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017DEC8);
-#endif
 
-#ifdef NON_MATCHING /* address order: the original keeps &D_0031E7C0 + 4 in a register and adds the slot offset to it (open pattern, notes) */
 void func_0017DF38(int i)
 {
-    func_0014B410(D_0031E7C0.slot[i].frame);
-    func_0014B410(D_0031E7C0.slot[i].chara);
-    func_0014B410(D_0031E7C0.slot[i].face);
+    func_0014B410(D_0031E7C0.slot[i].spr[SL_SPR_FRAME]);
+    func_0014B410(D_0031E7C0.slot[i].spr[SL_SPR_CHARA]);
+    func_0014B410(D_0031E7C0.slot[i].spr[SL_SPR_FACE]);
     func_0016B8A0(D_0031E7C0.slot[i].text);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017DF38);
-#endif
 
-#ifdef NON_MATCHING /* address order: the original keeps &D_0031E7C0 + 4 in a register and adds the slot offset to it (open pattern, notes) */
 void func_0017DFB0(int i)
 {
-    func_0014B458(D_0031E7C0.slot[i].frame);
-    func_0014B458(D_0031E7C0.slot[i].chara);
-    func_0014B458(D_0031E7C0.slot[i].face);
+    func_0014B458(D_0031E7C0.slot[i].spr[SL_SPR_FRAME]);
+    func_0014B458(D_0031E7C0.slot[i].spr[SL_SPR_CHARA]);
+    func_0014B458(D_0031E7C0.slot[i].spr[SL_SPR_FACE]);
     func_0016B930(D_0031E7C0.slot[i].text);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017DFB0);
-#endif
 
-#ifdef NON_MATCHING /* address order: the original keeps &D_0031E7C0 + 4 in a register and adds the slot offset to it (open pattern, notes) */
 void func_0017E028(int i, int x, int y)
 {
-    func_0014B5A0(D_0031E7C0.slot[i].frame, x, y);
-    func_0014B5A0(D_0031E7C0.slot[i].chara, x, y);
-    func_0014B5A0(D_0031E7C0.slot[i].face, x + 0xF8, y - 8);
+    func_0014B5A0(D_0031E7C0.slot[i].spr[SL_SPR_FRAME], x, y);
+    func_0014B5A0(D_0031E7C0.slot[i].spr[SL_SPR_CHARA], x, y);
+    func_0014B5A0(D_0031E7C0.slot[i].spr[SL_SPR_FACE], x + 0xF8, y - 8);
     func_0016BA68(D_0031E7C0.slot[i].text, x, y);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E028);
-#endif
 
-#ifdef NON_MATCHING /* address order: the original keeps &D_0031E7C0 + 4 in a register and adds the slot offset to it (open pattern, notes) */
 void func_0017E0D0(int i, int z)
 {
-    func_0014B838(D_0031E7C0.slot[i].frame, z);
-    func_0014B838(D_0031E7C0.slot[i].chara, z);
-    func_0014B838(D_0031E7C0.slot[i].face, z);
+    func_0014B838(D_0031E7C0.slot[i].spr[SL_SPR_FRAME], z);
+    func_0014B838(D_0031E7C0.slot[i].spr[SL_SPR_CHARA], z);
+    func_0014B838(D_0031E7C0.slot[i].spr[SL_SPR_FACE], z);
     func_0016B9C0(D_0031E7C0.slot[i].text, z);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E0D0);
-#endif
 
-#ifdef NON_MATCHING /* matches once func_0017DFB0 is C (with the callee in asm the first loop's branch becomes bnezl) */
 /* Shows three slots from top, the one at row in front. */
 void func_0017E160(int top, int row)
 {
@@ -1090,11 +1071,7 @@ void func_0017E160(int top, int row)
     }
     func_0017E0D0(top + row, 0x80);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E160);
-#endif
 
-#ifdef NON_MATCHING /* matches once the slot helpers it calls are C (with them in asm two loop branches become branch-likely) */
 /* Scrolls the list from showing slots from..from+2 to to..to+2 (one row). */
 void func_0017E210(int from, int to)
 {
@@ -1129,9 +1106,6 @@ void func_0017E210(int from, int to)
         func_0017E0D0(to, 0x80);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E210);
-#endif
 
 void func_0017E3D0(void)
 {
