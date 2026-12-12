@@ -413,6 +413,12 @@ void func_00139AD8(HHObject *self, int type, short **cursor)
     func_0013BA70(self, (*cursor)[1]);
 }
 
+/* Angle (pi/32768 units, wrapped to 16 bits) in radians; an inline keeps each 0x8000 an immediate. */
+static inline float hh_pa_angle(int a)
+{
+    return (float)(((a + 0x8000) & 0xFFFF) - 0x8000) * 3.1415927f / 32768.0f;
+}
+
 #ifdef NON_MATCHING /* register allocation: the original spills the emitter pointer and hoists the angle constants */
 typedef struct HHPaCell { short x, y, w, h; } HHPaCell;
 typedef struct HHPaTex { char pad0[0x28]; int ncells; } HHPaTex;
@@ -445,7 +451,7 @@ void func_00139C88(HHObject *self, void *work)
     HHParticleEmitter *e;
     float *p;
     int i, n;
-    short a, b;
+    unsigned short a, b;
 
     if (func_001234C8(self) != NULL)
         scale *= func_001234C8(self)->scale[0];
@@ -500,8 +506,8 @@ void func_00139C88(HHObject *self, void *work)
                 n = func_0013BFA8(2000);
                 speed = scale * pd->f14 * (1.0 - pd->f18 + n * pd->f18 / 1000.0f);
                 {
-                    float ah = a * 3.1415927f / 32768.0f;
-                    float av = b * 3.1415927f / 32768.0f;
+                    float ah = hh_pa_angle(a);
+                    float av = hh_pa_angle(b);
 
                     e->vel[0] = func_001B51E8(ah);
                     e->vel[1] = func_001B5010(ah) * func_001B51E8(av);
@@ -570,7 +576,7 @@ void func_0013A600(HHObject *self, void *work)
     float fade, speed, v;
     HHParticleEmitter *e;
     int i, n;
-    short a, b;
+    unsigned short a, b;
 
     for (i = 0; i <= pd->i04; i++) {
         if (pd->emit[i].iF0 == 0)
@@ -620,8 +626,8 @@ void func_0013A600(HHObject *self, void *work)
                 n = func_0013BFA8(2000);
                 speed = pd->f14 * (1.0 - pd->f18 + n * pd->f18 / 1000.0f);
                 {
-                    float ah = a * 3.1415927f / 32768.0f;
-                    float av = b * 3.1415927f / 32768.0f;
+                    float ah = hh_pa_angle(a);
+                    float av = hh_pa_angle(b);
 
                     e->vel[0] = func_001B51E8(ah);
                     e->vel[1] = func_001B5010(ah) * func_001B51E8(av);
