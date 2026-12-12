@@ -1775,3 +1775,24 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   the `%lo` at each use; ours keeps the full address (no spelling of the second use or
   early return changed it). The `-fno-gcse` and `-fno-schedule-insns` flags do not
   explain it.
+- **Missing wrappers, again.** hhobject func_00123110 matched once sceVu0ApplyMatrix went
+  through `static inline hhVu0ApplyMatrix` (35 to 11 aligned at once), the quaternion matrix
+  was a direct `func_00133068` call (not the hhQuatToMatrix inline) and `euler[3] = 0` was
+  stored last. The same wrapper took unk_1f6ac0 func_001018C8 from 53 to 38. A quick
+  sweep that wraps each direct library call in its own inline, alone and in combination,
+  finds these.
+- **memstr func_0015E260** (permuter, after the range bounds were taken into locals): the
+  age table read into its own local (`tbl = D_001DCB08; h = D_001DCC30; for (i = 0, w =
+  tbl; ...)`) fixed the last register naming.
+- **The or-chain range fold, inside a condition:** hhtext hhTextPuts's Shift-JIS lead test
+  `c >= 0x80 && (c < 0xA0 || c >= 0xE0)` folds to `(c - 0xA0) < 64`; `if (c < 0xA0) goto
+  lead; if (c >= 0xE0) { lead: ... }` keeps both compares (25 to 18). What is left there:
+  the original copies the loop's hoisted `lui` of the jump table and its first load into
+  both arms of the object check; no loop or assert form tried reproduces it.
+- **Leads.** text func_001474A8 (21 aligned): the original adds the `[1]` slots' 4 to the
+  index (`i * 16 + 4`, shared by `str[1]` and `len[1]`) instead of the displacement; no
+  spelling of the second slot changed it. unk_204670 func_00144D08: the original computes
+  `99 * 4` at run time from a register holding 99. text func_001477F8: the original's
+  inner loop has its first pass peeled (with `e + 0` folded) and the bound test at the top.
+  unk_1f6410 func_00100F48: the original hoists 0x66EE8 into s6 before the loops; a local
+  (`int size = 0x66EE8;`) does not.
