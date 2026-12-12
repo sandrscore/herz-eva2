@@ -283,24 +283,20 @@ HHArcEntry *func_00114000(int id)
     return e;
 }
 
-#ifdef NON_MATCHING /* 8.3 name copy: loop shapes differ */
 /* Blank-padded 8.3 name; the extension keeps its dot. */
 void func_00114050(char *dst, const char *src)
 {
-    int i;
+    int i, j;
 
     for (i = 0; *src != '.' && *src != 0 && i < 8; i++)
         dst[i] = *src++;
-    for (; i < 8; i++)
-        dst[i] = ' ';
+    for (j = i; j < 8; j++)
+        dst[j] = ' ';
     for (i = 8; *src != 0 && i < 12; i++)
         dst[i] = *src++;
-    for (; i < 12; i++)
-        dst[i] = ' ';
+    for (j = i; j < 12; j++)
+        dst[j] = ' ';
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfile", func_00114050);
-#endif
 
 /* A host path (has a slash)? */
 int func_00114158(const char *name)
