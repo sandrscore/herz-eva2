@@ -715,15 +715,18 @@ void func_00126400(HHObject *self, int track, short **cursor)
 }
 
 
+extern void *func_001191C0(void **adi, int size);               /* hhMemAlloc (default heap) */
+void hhMemCommentSet(void *p, const char *comment);
+extern void *func_001BCF94(void *d, const void *s, int n);      /* memcpy */
+extern HHMotTrackFunc D_001D8150[0x20];                         /* built-in track handlers */
+extern const char D_00201228[];
+
 #ifdef NON_MATCHING /* draft: the original spills most locals to the stack; register use differs throughout */
 extern int hhFileSizeGet(int fh);
 extern int func_001143F0(int fh, void *dst, int size);         /* read an open file */
 extern int hhFileSeek(int fh, int offset, int whence);
-extern void *func_001191C0(void **adi, int size);               /* hhMemAlloc (default heap) */
 extern void hhMemFree(void *p);
-void hhMemCommentSet(void *p, const char *comment);
 extern void *func_001BD148(void *d, int c, int n);              /* memset */
-extern void *func_001BCF94(void *d, const void *s, int n);      /* memcpy */
 extern HHObject *func_001214A8(HHObject *self, int id);         /* find a hierarchy member by ID */
 extern void func_00122960(HHObject *self, int f);
 extern void func_001229B8(void *obj, int a, int b);
@@ -739,12 +742,10 @@ typedef struct HHMotReg {
     HHMotTrackFunc (*lookup)(int track_type);
 } HHMotReg;
 
-extern HHMotTrackFunc D_001D8150[0x20];                         /* built-in track handlers */
 extern HHMotReg D_00330BA0[];
 extern int D_00215830;                                          /* registry entry count */
 extern HHMotTrackFunc (*D_0021582C)(int track_type);            /* global track-handler hook */
 extern int D_001D8140;
-extern const char D_00201228[];
 
 #define HHMOT_MAGIC 0x4E4D4748 /* "HGMN" */
 
@@ -1324,7 +1325,6 @@ typedef struct HHMotKeyBuf {
 
 #define HHMOT_KEYBUF ((HHMotKeyBuf *)0x70000000)
 
-#ifdef NON_MATCHING /* the zero stores (blend, blend_step, frame halves) are scheduled in another order (3; clip first is a permuter find) */
 /* Close the key builder: copy the tracks into a new clip and give the object a motion that plays
  * it. */
 void func_00127920(HHObject *self)
@@ -1348,11 +1348,11 @@ void func_00127920(HHObject *self)
     m = self->motion;
     m->clip = clip;
     base = (char *)clip + 0x10;
+    ((short *)&m->frame)[1] = 0;      /* separate halfword stores */
+    ((short *)&m->frame)[0] = 0;
+    m->blend = 0;
     m->step = 0x1000;
     m->blend_step = 0;
-    ((short *)&m->frame)[0] = 0;      /* short stores, not through the union (alias set 0) */
-    ((short *)&m->frame)[1] = 0;
-    m->blend = 0;
     for (i = 0; i < HHMOT_KEYBUF->count; i++) {
         int type = HHMOT_KEYBUF->types[i];
 
@@ -1363,9 +1363,6 @@ void func_00127920(HHObject *self)
         base[self->motion->clip->track_offset[i]] = type;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00127920);
-#endif
 
 
 #define HHMOT_KEY_TRACK(t)                                                                       \
