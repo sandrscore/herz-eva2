@@ -131,4 +131,6 @@ typedef struct TexInfo {            /* 0xA0 */
     int pad9C;
 } TexInfo;
 
+int func_0010A5A8(TexInfo *info);   /* immediate upload, returns slot allocation status */
+
 #endif

@@ -13,7 +13,6 @@ void func_0011A0D0(int v)
 }
 
 /* Model draw state used by the VU1 program selector (fields from use). */
-typedef struct HHTexInfo { char pad0[16]; unsigned long tex0, pad24, tex0a, pad40, tex1, pad56, tex1a; char pad72[122 - 72]; short mip; } HHTexInfo;
 typedef struct HHMaterial { char pad0[308]; int tex; char pad312[332 - 312]; float u, v; } HHMaterial;
 typedef struct HHMesh {
     char pad0[4];
@@ -964,7 +963,8 @@ void func_0011C990(void)
 __asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_002001B0);
 
-#ifdef NON_MATCHING /* draft */
+#ifdef NON_MATCHING /* model draw packet construction and register allocation still differ */
+#include "game/texture.h"
 typedef struct HHVec8 { float f[4]; } __attribute__((aligned(8))) HHVec8;
 #define HH_ABS(x) ((x) < 0.0f ? -(x) : (x))
 #define HH_MAX(a, b) ((a) < (b) ? (b) : (a))
@@ -993,7 +993,6 @@ extern float func_0013C880(void);                              /* fog far */
 extern float func_0013C870(void);                              /* fog near */
 extern void func_0010A518(void);
 extern void func_0010A528(void);
-extern int func_0010A5A8(void *tex, void *a, void *last, unsigned char *hdr, int b);
 extern void func_00142BA0(unsigned int *tag);
 extern void func_001099D8(void);
 extern void func_001097F0(int addr, void *q, int n);
@@ -1184,12 +1183,12 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
     func_0010A518();
     chain = md->i416 ? md->chainA[D_00215828] : md->chainB[D_00215828];
     for (i = 0; i < mh->n6; i++) {
-        HHTexInfo **tex;
+        TexInfo **tex;
         unsigned int *q;
 
         blk = D_001D7FE8 ? mh->n6 - i - 1 : i;
         hdr = (unsigned char *)md->mesh + mh->blk[blk];
-        tex = (HHTexInfo **)md->mat[*hdr]->tex;
+        tex = (TexInfo **)md->mat[*hdr]->tex;
         if (tex == NULL) {
             if (md->i416)
                 q = md->pktbuf[D_00215828] + md->blkofs[blk];
@@ -1198,10 +1197,10 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
             ((float *)q)[10] = (float)(mats[*hdr].b6 >> 7);
             ((float *)q)[54] = (float)(mats[*hdr].b6 >> 7);
         } else {
-            HHTexInfo *t;
+            TexInfo *t;
 
             if (md->i416) {
-                if (last != tex && func_0010A5A8(*tex, md->mat, last, hdr, md->i416)) {
+                if (last != tex && func_0010A5A8(*tex)) {
                     last = tex;
                     func_00142BA0(chain + md->texofs[i]);
                 } else
@@ -1212,10 +1211,10 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
             else
                 q = md->pktbuf[2 + D_00215828] + md->blkofs[blk];
             t = *tex;
-            ((unsigned long *)q)[0] = t->tex0;
-            ((unsigned long *)q)[1] = t->tex0a;
-            ((unsigned long *)q)[22] = t->tex0;
-            ((unsigned long *)q)[23] = t->tex0a;
+            ((unsigned long *)q)[0] = t->tex0.v;
+            ((unsigned long *)q)[1] = t->tex1.v;
+            ((unsigned long *)q)[22] = t->tex0.v;
+            ((unsigned long *)q)[23] = t->tex1.v;
             if (md->uvflags & 1) {
                 HHMaterial *m0 = md->mat[0];
                 uv[0] = m0->u;
@@ -1226,10 +1225,10 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
                 ((float *)q)[9] = uv[1];
             }
             if (t->mip > 0) {
-                ((unsigned long *)q)[6] = t->tex1;
-                ((unsigned long *)q)[7] = t->tex1a;
-                ((unsigned long *)q)[28] = t->tex1;
-                ((unsigned long *)q)[29] = t->tex1a;
+                ((unsigned long *)q)[6] = t->miptbp1;
+                ((unsigned long *)q)[7] = t->miptbp2;
+                ((unsigned long *)q)[28] = t->miptbp1;
+                ((unsigned long *)q)[29] = t->miptbp2;
             }
         }
     }

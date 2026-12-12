@@ -26,7 +26,7 @@ typedef struct ImScan {
 /* The part of the game data the memory card test adds up. */
 typedef struct DbgGameData {
     char pad[0x5B050];
-    int run[1000][4];               /* +0x5B050 run counts */
+    int run[4000];                  /* +0x5B050 run counts */
     unsigned char flag[0x8000];     /* +0x5EED0 */
 } DbgGameData;
 
@@ -49,7 +49,7 @@ extern int func_0010CC00(int n);                                /* random below 
 extern void func_00110600(int no);                              /* BGM select */
 extern void func_00110780(void);                                /* BGM play */
 extern void func_00140B20(int port);                            /* memory card port */
-extern void func_001410F0(int *type, int a, int *free);
+extern int func_001410F0(int *type, int *free, int *format);
 extern int func_001412A0(const char *path, int mode);           /* open */
 extern int func_00141330(void *buf, int size);                  /* read */
 extern int func_00140D80(void);                                 /* close */
@@ -468,24 +468,25 @@ INCLUDE_RODATA("asm/nonmatchings/unk_1f6410", D_001F6840);
 
 INCLUDE_RODATA("asm/nonmatchings/unk_1f6410", D_001F6858);
 
-#ifdef NON_MATCHING /* 0x66EE8 is not hoisted for the size check; the save buffer pointer is not copied per loop */
+#ifdef NON_MATCHING /* flag loop setup swaps the offset ori and destination addiu at 0x1010D8 */
 /* Memory card test: reads the eight debug saves on both ports and adds their run counts and
  * flags into the game data. */
 void func_00100F48(void)
 {
     char path[0x40];
-    int type, free;
+    int type, format;
     int win, port, no, ok, n, i, j;
     char *buf;
-    DbgGameData *src;
+    int len;
 
     port = 0;
     win = func_0014C5D0(0x4000, 0x4000, 20, 16, -1);
     hhTaskSleep(2);
     do {
         func_00140B20(port);
-        func_001410F0(&type, 0, &free);
-        if (type == 2 && free == 1) {
+        func_001410F0(&type, NULL, &format);
+        if (type == 2 && format == 1) {
+            len = 0x66EE8;
             no = 1;
             do {
                 ok = 0;
@@ -496,14 +497,14 @@ void func_00100F48(void)
                     buf = func_0014A420(0x66EE8);
                     n = func_00141330(D_00333A30, 0x66EE8);
                     func_00140D80();
-                    if (n == 0x66EE8) {
-                        src = (DbgGameData *)(buf + 0x14);
+                    if (n == len) {
                         ok = 1;
+                        /* The original starts each 1000-word pass just four words later. */
                         for (i = 0; i < 3; i++)
                             for (j = 0; j < 1000; j++)
-                                D_00333A44.run[i][j] += src->run[i][j];
+                                D_00333A44.run[i * 4 + j] += ((DbgGameData *)(buf + 0x14))->run[i * 4 + j];
                         for (i = 0; i < 0x8000; i++)
-                            D_00333A44.flag[i] += src->flag[i];
+                            D_00333A44.flag[i] += ((DbgGameData *)(buf + 0x14))->flag[i];
                     }
                     func_0014A530(buf);
                 }
@@ -511,8 +512,8 @@ void func_00100F48(void)
                     func_0014C6B0(win, "success\n");
                 else
                     func_0014C6B0(win, "fatal\n");
-                no++;
                 hhTaskSleep(2);
+                no++;
             } while (no < 9);
         }
         port++;

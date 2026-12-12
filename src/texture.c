@@ -179,9 +179,9 @@ void func_0010A528(void)
     }
 }
 
-void func_0010A5A8(TexInfo *info)
+int func_0010A5A8(TexInfo *info)
 {
-    func_0010C010(info, 1);
+    return func_0010C010(info, 1);
 }
 
 void func_0010A5C0(TexInfo *info)

@@ -2011,3 +2011,26 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   Pointer and index variants still gave two differences. The full call audit reports
   only unk_1f6ea0 `func_00103888` using a1 as a temporary before `func_00101B80(void)`.
   No new decomp-permuter results adopted.
+
+## Session 20 (2026-12-12)
+
+- **ADPCM playback.** In `func_00141BA0`, send disabled playback and the upper index
+  bound to the failure label inside the final validation check. Keep the direct
+  return for an invalid descriptor or nonpositive index. Take the Adpcm pointer in
+  case 2. Together these keep state in s0 and reuse s1 for the state address.
+- **Main loop.** cdfile `func_00106950` calls rand with no arguments. The frame
+  counter's address happens to be in a0. Removing that argument lets gcc hoist the
+  high half of the Game string instead. Decrement n after the optional callback.
+- **Signatures.** Texture upload `func_0010A5A8` tail-calls `func_0010C010(info, 1)`.
+  The model draw checks v0. Return the slot status in C and share the single-argument
+  prototype and TexInfo layout through game/texture.h. HahiGModelDraw stays guarded.
+- **Memory card test.** In `func_00100F48`, keep the length for the comparison in a
+  local set before the file loop. Repeat the buffer + 0x14 expression at each access
+  and increment no after sleeping. The assembly indexes the run counts at i * 16
+  + j * 4 bytes, so use a flat table for its overlapping passes. The third output
+  of `func_001410F0` is the format flag. The original reads into D_00333A30 and
+  accumulates from the separately allocated buffer. This unusual behaviour is
+  preserved. Only the ori and addiu at 0x1010D8 and 0x1010DC are swapped.
+- For batched source experiments insert the variants at the function's position.
+  Appending them after all callees changes delay slot scheduling in cpget.
+  No decomp-permuter results adopted.
