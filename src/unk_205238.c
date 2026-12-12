@@ -7,9 +7,12 @@
 
 /* Up to 16 handles polled every frame (a per-frame callback); a handle whose status
  * goes negative is dropped. */
+/* A poll entry is a two-int array in the original (its element offsets go into the index
+ * offset, which keeps the &D_002CAA00 + 4 base of ent[] in its own register). */
+enum { POLL_ID, POLL_STATUS };
+
 typedef struct PollEnt {
-    int id;                         /* +0x0 */
-    int status;                     /* +0x4 */
+    int v[2];                       /* POLL_ID, POLL_STATUS */
 } PollEnt;
 
 typedef struct Polls {
@@ -34,8 +37,8 @@ void func_00148EE8(void)
 
     for (i = 0; i < 16; i++) {
         if (my.used[i] != NULL) {
-            my.used[i]->status = func_0010FBB0(my.used[i]->id);
-            if (my.used[i]->status < 0)
+            my.used[i]->v[POLL_STATUS] = func_0010FBB0(my.used[i]->v[POLL_ID]);
+            if (my.used[i]->v[POLL_STATUS] < 0)
                 my.used[i] = NULL;
         }
     }
@@ -53,7 +56,6 @@ void func_00148F98(void)
     func_001BD148(&my, 0, sizeof(my));
 }
 
-#ifdef NON_MATCHING /* the found block: the original adds 4 to &my (its low part shared with the loop) instead of folding &my.ent */
 /* Add a poll for id unless one exists. The loop is written as the original lays it out: a
  * rotated goto loop entered at its first slot test, which loop.c leaves alone. */
 void func_00148FD0(int id)
@@ -66,9 +68,9 @@ void func_00148FD0(int id)
     if (p != NULL)
         goto cmp;
 found:
-    (&my.ent[i])->status = -1;
     my.used[i] = &my.ent[i];
-    (&my.ent[i])->id = id;
+    my.ent[i].v[POLL_ID] = id;
+    (&my.ent[i])->v[POLL_STATUS] = -1;
     return;
 next:
     if (i >= 16)
@@ -77,22 +79,19 @@ next:
     if (p == NULL)
         goto found;
 cmp:
-    if (p->id == id)
+    if (p->v[POLL_ID] == id)
         return;
     i++;
     goto next;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_205238", func_00148FD0);
-#endif
 
 void func_00149050(int id)
 {
     int i;
 
     for (i = 0; i < 16; i++) {
-        if (my.used[i] != NULL && my.used[i]->id == id) {
-            func_0010FEE0(my.used[i]->status);
+        if (my.used[i] != NULL && my.used[i]->v[POLL_ID] == id) {
+            func_0010FEE0(my.used[i]->v[POLL_STATUS]);
             my.used[i] = NULL;
             return;
         }
