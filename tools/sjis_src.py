@@ -6,21 +6,7 @@ no SJIS trail byte can be misread as a backslash.
 usage: sjis_src.py SRC_ROOT... -o OUT_ROOT   (copies .c/.h, only rewriting changed files)
 """
 import os
-import re
 import sys
-
-
-def old_asm_gp_relative(text):
-    """Use the original displacement in the fixed ROM layout for unsupported %gp_rel."""
-    def encode(match):
-        opcode = int.from_bytes(bytes.fromhex(match["bytes"]), "little")
-        return f'{match["prefix"]} .word 0x{opcode:08X} # {match["instruction"]}'
-
-    return re.sub(
-        r"^(?P<prefix>[ \t]*/\* [0-9A-F]+ [0-9A-F]{8} (?P<bytes>[0-9A-F]{8}) \*/)"
-        r"[ \t]*(?P<instruction>[a-z][^\n]*%gp_rel\([^\n]*)$",
-        encode, text, flags=re.MULTILINE,
-    )
 
 
 def escape(text):
@@ -55,8 +41,6 @@ def main():
                 if os.path.abspath(dst) == os.path.abspath(src):
                     sys.exit(f"sjis_src.py: refusing to overwrite {src}")
                 text = open(src, encoding="utf-8").read()
-                if f.endswith(".s"):
-                    text = old_asm_gp_relative(text)
                 data = escape(text)
                 if os.path.exists(dst) and open(dst, "rb").read() == data:
                     continue

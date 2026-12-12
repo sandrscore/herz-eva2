@@ -9,7 +9,7 @@ hahig/hhmater  00202380      00133cd0    ee-gcc2.96 # material class: "Material"
 hahig/hhdrawlk 002023c8      00134150    ee-gcc2.96 # 0x134150 class message handler and 0x1341d0 lookup are registered by func_00134838; 0x1341d8 (sort by draw priority) is called by hhDrawLinkAdd
 hahig/hhbone   00202580      00134c90    ee-gcc2.96 # bone matrices: "BoneOrigMatrix"/"BoneNodeList" memory comments (name is a guess; strings otherwise come from hhmodel.h)
 hahig/hhtask   00202668      001354b8    ee-gcc2.96 # MotionLink class callbacks 0x1354b8..0x135a08 are registered by func_00135a90; the "MotionLink" string opens this rodata
-hahig/hhprim   002014b0      0012a718    ee-gcc2.96 # engine primitive unit: its asserts name ../hahig/ps2/hlprim.h, so it lives with hahig; text start as found by the automatic split
+hahig/hhprim   002014b0      0012a5c8    ee-gcc2.96 # depth bias and bounding circle precede the message handler
 unk_2039a0     002039a0      0013ed08    ee-gcc2.96 # HahiG sample "2D object parent/child" (menu entry func_0013ed08); its rodata ends before the "gsprim.c" string
 gsprim         00203ac0      0013eeb0    ee-gcc2.96 # GS register packet helpers; "gsprim.c" opens this rodata
 eeusb          00203d70      001402d0    ee-gcc2.96 # EE side of a USB host link ("[EEUSB]" messages); the RPC bind error string opens this rodata

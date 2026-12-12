@@ -61,8 +61,6 @@ extern void *func_001BCF94(void *d, const void *s, int n);      /* memcpy */
 extern void func_00133C78(void *mat);                           /* material release */
 extern void *func_00133C10(void);                               /* material create */
 extern int func_001433A8(const char *fmt, ...);                 /* debug print */
-extern void func_0012A5C8(HHObject *self);                      /* depth bias from the draw priority */
-extern void func_0012A5F0(HHObject *self);
 
 HHObject *hhPrimCreate(int prio);
 void func_0012A8B8(HHObject *self, HHPrim *pd);
@@ -448,6 +446,50 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002019E0);
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002019F0);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_00201A08);
+
+/* Primitive depth bias from the draw priority. */
+void func_0012A5C8(HHObject *self)
+{
+    HHPrim *pd = self->work;
+    int prio = self->drawprio;
+
+    if (prio < 0x80)
+        pd->z = -(prio * 4);
+    else
+        pd->z = 0;
+}
+
+/* Use the box centre and half the diagonal of the enclosing square.
+ * Packed vertex coordinates are in sixteenths of a pixel. */
+void func_0012A5F0(HHObject *self)
+{
+    HHPrim *pd = self->work;
+    unsigned short *idx = pd->pos;
+    short (*pt)[2] = (short (*)[2])pd->prim;
+    int x0, y0, x1, y1;
+    int w, h;
+    int i;
+
+    x0 = x1 = pt[idx[0]][0];
+    y0 = y1 = pt[idx[0]][1];
+    for (i = 0; i < pd->poscount; i++) {
+        int x = pt[idx[i]][0];
+        int y = pt[idx[i]][1];
+        if (x < x0)
+            x0 = x;
+        if (y < y0)
+            y0 = y;
+        if (x1 < x)
+            x1 = x;
+        if (y1 < y)
+            y1 = y;
+    }
+    w = x1 - x0;
+    h = y1 - y0;
+    pd->r = (h < w ? (float)w : (float)h) * 1.41421356237f * 0.5f * (1.0f / 16);
+    pd->x = (w / 2 + x0) / 16;
+    pd->y = (h / 2 + y0) / 16;
+}
 
 /* Class message handler. Message 0x26 is a short array: command (0 line, 1 gradient rectangle),
  * x0, y0, x1, y1, then colours as low/high halves. */

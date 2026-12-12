@@ -28,5 +28,11 @@ cd "$R/build/esc/src"
 s1="$R/$out.raw.s"; s2="$R/$out.fix.s"
 "${gcc[@]}" -S $flags -I"$R/build/esc/include" -I"$R/build/esc/src" "$name" -o "$s1"
 "$R/.venv/bin/python" "$R/tools/fix_sections.py" "$s1" "$s2"
-"${gcc[@]}" -c $flags -Wa,-I"$R/build/esc" -x assembler "$s2" -o "$R/$out"
+# hhprim uses a GP-relative .lit4 pool for float literals that need both halfwords.
+# Keep the compiler at -G0 so external data still uses absolute addressing.
+asflags=()
+if [ "$rel" = hahig/hhprim.c ]; then
+    asflags=(-Wa,-G,4)
+fi
+"${gcc[@]}" -c $flags "${asflags[@]}" -Wa,-I"$R/build/esc" -x assembler "$s2" -o "$R/$out"
 [ -n "$KEEP_S" ] || rm -f "$s1" "$s2"

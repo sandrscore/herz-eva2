@@ -76,7 +76,7 @@ segments:
       - [0x01A0C0, c, hahig/hhmodel]
       - [0x01F858, c, hahig/hhobject]
       - [0x024120, c, hahig/hhobjmot]
-      - [0x02A718, c, hahig/hhprim]
+      - [0x02A5C8, c, hahig/hhprim]
       - [0x02DFD0, c, hahig/hhprofil]
       - [0x02F490, c, hahig/hhsprite]
       - [0x02FF90, c, hahig/hhtex]
@@ -377,7 +377,7 @@ segments:
       - [0x1123C8, .rodata, lib/hig]
       - [0x1132A0, rodata, sdk]
       # END TU rodata
-      - [0x115780, lit4, cod/lit4]          # .lit4
+      - [0x115780, .lit4, hahig/hhprim]      # sqrt(2) in func_0012A5F0
       - { type: sbss, vram: 0x00215800, name: cod/sbss }
       - { type: bss, vram: 0x00215880, name: cod/bss }
   - [0x115784]
