@@ -26,7 +26,9 @@ for c in glob.glob(f"{ROOT}/src/**/*.c", recursive=True):
         continue          # spike scratch files are not part of the build
     src = open(c, encoding="utf-8").read()
     still_asm |= set(re.findall(r'INCLUDE_ASM\("[^"]+", (\w+)\);', src))
-    for m in re.finditer(r"^(?:[A-Za-z_][^;\n{(]*?(?:\(\*)?\b)?(\w+)\s*\((?=[^;{]*\{)", src, re.M):
+    # a body in braces, or a body given by a macro call on the next line (hhcamera's tracks)
+    for m in re.finditer(r"^(?:[A-Za-z_][^;\n{(]*?(?:\(\*)?\b)?(\w+)\s*\((?=[^;{]*\{|[^;{()]*\)[ \t]*\n[A-Z][A-Z0-9_]*\()",
+                         src, re.M):
         defined.add(m.group(1))
 # The scan names functions func_XXXXXXXX; sources use the names in config/symbol_addrs.txt.
 by_addr = {v[0]: n for n, v in funcs.items()}
