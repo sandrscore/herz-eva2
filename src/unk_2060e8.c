@@ -28,14 +28,15 @@ int func_0014FAA0(int from, int to, int t, int n)
     return to;
 }
 
-#ifdef NON_MATCHING /* two exits as in the original; the original also copies `from` to t0 and reuses a0 (an inline gives the copies but merges the exits) */
+#ifdef NON_MATCHING /* the original returns the computed value at once and keeps `return to` as a block of its own after it (two exits); this form gets every register */
 /* Ease out. */
 int func_0014FAF8(int from, int to, int t, int n)
 {
     if (t < n) {
+        int r = to;
         if (n > 0)
-            return from + ((to - from) * (t * (n * 2 - t)) * 10 / n / n + 5) / 10;
-        return to;
+            r = from + ((to - from) * (t * (n * 2 - t)) * 10 / n / n + 5) / 10;
+        return r;
     }
     return to;
 }
@@ -43,21 +44,17 @@ int func_0014FAF8(int from, int to, int t, int n)
 INCLUDE_ASM("asm/nonmatchings/unk_2060e8", func_0014FAF8);
 #endif
 
-#ifdef NON_MATCHING /* the inline gives the original's argument copies; the result still goes through v1 (an extra move at the end) */
+#ifdef NON_MATCHING /* as the ease out: one exit where the original has two */
 /* Ease in. */
-static inline int ease_in_(int from, int to, int t, int n)
-{
-    if (t < n) {
-        if (n > 0)
-            return from + ((to - from) * (t * t) * 10 / n / n + 5) / 10;
-        return to;
-    }
-    return to;
-}
-
 int func_0014FB68(int from, int to, int t, int n)
 {
-    return ease_in_(from, to, t, n);
+    if (t < n) {
+        int r = to;
+        if (n > 0)
+            r = from + ((to - from) * (t * t) * 10 / n / n + 5) / 10;
+        return r;
+    }
+    return to;
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/unk_2060e8", func_0014FB68);
