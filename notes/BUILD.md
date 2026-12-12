@@ -1830,3 +1830,63 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   half the bytes: hhmodel's draw and mesh packet, the object loader, the particle
   draws, cpget's rule sets). The SDK blob (239 KB) is libpad, libcdvd, libgraph, libdma,
   libkernl, libmc, libsdr, newlib and libgcc, none identified or named yet.
+
+## Session 17 (2026-12-11): the `&sym + 4` split, a call audit, SDK names
+
+- **The `&sym + 4` split is an array in the original.** gcc 2.96 lays out each field as a
+  byte offset in 16-byte units (`DECL_FIELD_OFFSET`) plus a bit remainder
+  (`DECL_FIELD_BIT_OFFSET`). get_inner_reference adds the units, and every constant array
+  index, to the variable offset; the remainders become a constant that expand_expr folds
+  into the base. So a run of named fields starting 4 bytes into a unit is addressed as
+  `x + field` displacements, while the same bytes as an array (`int spr[3]`, indexed by a
+  constant) give the original's base register `&sym + 4` with the elements as
+  displacements. saveload's slot sprites (`int spr[3]` with `SL_SPR_*` indices, seven
+  functions) and unk_205238's poll entry (`int v[2]`, `POLL_ID`/`POLL_STATUS`) matched that
+  way. Look for it wherever the original keeps `sym + 4/8/0xC` in a register and adds the
+  index to it, and name the indices with an enum.
+- **hhobject hh_object_free calls its assert reporter as a `void` function.** The header
+  declares func_00134B58 as `int`; with that the line store stays after the others. A
+  `void` asm-label alias (`extern void hh_assert_v(const char *, ...)
+  __asm__("func_00134B58");`) used in that function's asserts matched it (a permuter find:
+  it redeclared the reporter `void`). A sweep of the same alias over every other guarded
+  function that asserts changed nothing. func_00121DD0 then matched too: calls to a
+  function compiled earlier are nothrow.
+- **An `extern inline` copy cannot make calls nothrow.** With a variable-size
+  `__builtin_alloca` in it, gcc 2.96 neither inlines an `extern inline` function nor emits
+  it (a constant-size alloca is folded and the body is inlined). But it never compiles such
+  a body, so calls to it are not nothrow: saveload func_0017EA40 still gets its one
+  `bltzl` after the memcard call. 2.96 ignores both `noinline` and `nothrow` attributes.
+  saveload func_0017EA40 and func_0017EF98 wait for func_0017D388.
+- **tools/audit_calls.py** compiles every guarded draft and compares its call sequence
+  (targets resolved to addresses through the map, undefined_syms and symbol_addrs) and
+  its constant call arguments with the original. Its first run found:
+  - cpget func_00155C10: `500 - (a() + b() + c() + d() + e())`. gcc evaluates the five
+    calls out of order; the original adds them one statement at a time (`v = a(); v +=
+    b(); ...`).
+  - hhobject hh_object_get_by_handle: cases 23 and 24 call func_0013BB10/func_001234C8 in
+    each arm of a test where the draft called them once (cross-jumping merged only the
+    tails). Case 24 is a lookup in each arm and one func_001214A8 call after.
+  - saveload func_0017D388: the directory list is indexed (`list[i].name`, which loop.c
+    strength-reduces into the original's pointer), not walked with `ent++` (139 to 119).
+    Setting `press` in each arm of the opening test, without an initializer, gave the
+    original's delay-slot fill.
+  The audit is clean for the rest apart from block placement (unk_211668 func_00184710).
+  The `a0`-`a3` constant check reports unk_1f6ea0 func_00103888, where `a1` is a temporary
+  for stack stores (a false positive).
+- **SDK names.** config/symbol_addrs.txt names 155 SDK functions from the game's extern
+  comments (libpad, libcdvd, libgraph, libvu0, libdma, the kernel, libsif, libmpeg, libmc,
+  newlib), and the eight soft-double helpers gcc calls by name (`fptodp`, `dpadd`, `dpsub`,
+  `dpmul`, `dpdiv`, `litodp`, `dptoli`, `dptofp`). sinf and cosf are told apart by the
+  kernel each calls first (`__kernel_sinf` at 0x1B79D0, `__kernel_cosf` at 0x1B7018). C
+  calls the non-builtin ones by name. libc names stay `func_` names in C, because gcc
+  2.96 treats `memset`, `strlen`, `sinf` and others as builtins, which changes code;
+  config/undefined_syms.txt aliases them (`func_001BD148 = memset;`). The two network
+  libraries share several names (send, recv, terminate) and stay unnamed. Renaming
+  symbols does not change the ROM: the check compares a raw binary.
+- **Tried without success:** text func_001474A8's Word layout (wrapping `str` or `len`
+  in a struct, `aligned(8)`) and every spelling of the `len` stores. With the stores
+  plain and the `len[0]` address taken before the call, everything matches except `len`,
+  which our build addresses as `(q + i*16) + 16` and the original as `(q + 16) + i*16`.
+  hhmodel func_0011E130 (a local work pointer, a shared inline: 9 to 8 at best).
+  Permuter result rejected: unk_209790 func_00162210 (it sets `who = 'm'` before the `$m`
+  test, which changes `who` for other escapes).
