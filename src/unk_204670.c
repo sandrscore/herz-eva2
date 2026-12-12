@@ -173,7 +173,6 @@ char *func_00144C90(char *data)
     return D_002C9FF8;
 }
 
-#ifdef NON_MATCHING /* the original keeps the 99 limit in s2 and derives the shift loop's start from it */
 /* Receiver callback: add the archive's sprite at the head of the list. */
 void func_00144D08(void *data, int size)
 {
@@ -185,8 +184,8 @@ void func_00144D08(void *data, int size)
         func_0014B988(my.spr[my.count - 1]);
     else
         my.count++;
-    for (i = n - 1; i > 0; i--)
-        my.spr[i] = my.spr[i - 1];
+    for (i = 0; i < n - 1; i++)
+        my.spr[n - i - 1] = my.spr[n - i - 2];
     my.scale = 1;
     my.cur = 0;
     har = hhFileArchiveSet(data, size);
@@ -195,9 +194,6 @@ void func_00144D08(void *data, int size)
     func_0014A530(data);
     my.dirty = 1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_204670", func_00144D08);
-#endif
 
 void func_00144E08(void)
 {
