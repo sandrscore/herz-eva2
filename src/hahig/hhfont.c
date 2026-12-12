@@ -638,23 +638,15 @@ typedef struct HHDirKey {
     HHVec3P dir;
 } HHDirKey;
 
-/* Light colour key (6 bytes). */
-typedef struct HHColRG {
-    unsigned short r : 8;
-    unsigned short g : 8;
-} HHColRG;
-
 typedef struct HHColVal {
-    unsigned short r : 8;
-    unsigned short g : 8;
+    unsigned short rg;      /* red in the low byte, green in the high byte */
     unsigned char b;
 } HHColVal;
 
+/* Light colour key (6 bytes). */
 typedef struct HHColKey {
     short frame;
-    unsigned short r : 8;
-    unsigned short g : 8;
-    unsigned char b;
+    HHColVal color;
 } HHColKey;
 
 /* The seek-back store goes through a union; the forward store is plain, so loop.c can hoist the frame and clip loads (the copies before the loop). */
@@ -705,18 +697,19 @@ void func_001172E8(HHObject *self, int type, HHDirKey **keyp)
     hhLightDirectionSet(self, (float *)&dir);
 }
 
-#ifdef NON_MATCHING /* green is extracted as (x & 0xffff) >> 8; the original shifts (x << 16) >> 24 */
 typedef union HHColKeyCursor { HHColKey *k; void *v; } HHColKeyCursor;
 
-/* Track 0x23: light colour (step keys, 8-bit channels). */
-/* The red/green pair is passed by value (one halfword load). */
-static inline void hh_font_col_set(float *col, HHColRG rg, unsigned char b)
+/* The packed pair is loaded unsigned and passed as a signed halfword. */
+static inline void hh_font_col_set(float *col, short rg, unsigned char b)
 {
-    col[0] = rg.r / 255.0f;
-    col[1] = rg.g / 255.0f;
+    int x = rg;
+
+    col[0] = (x & 0xFF) / 255.0f;
+    col[1] = (unsigned char)(x >> 8) / 255.0f;
     col[2] = b / 255.0f;
 }
 
+/* Track 0x23: light colour (step keys, 8-bit channels). */
 void func_001173B8(HHObject *self, int type, HHColKey **keyp)
 {
     HHColKeyCursor *cursor = (HHColKeyCursor *)keyp;
@@ -758,15 +751,12 @@ void func_001173B8(HHObject *self, int type, HHColKey **keyp)
         }
     }
     {
-        HHColVal *c = (HHColVal *)((char *)k + 2);
+        HHColVal *c = &k->color;
 
-        hh_font_col_set(col, *(HHColRG *)c, c->b);
+        hh_font_col_set(col, c->rg, c->b);
     }
     hhLightColorSet(self, col);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001173B8);
-#endif
 
 typedef union HHKeyCursor { short *s; void *v; } HHKeyCursor;
 
@@ -859,7 +849,7 @@ extern HHSceneLights *func_00139138(void);
 extern void func_00117DB0(HHObject *self, float f);
 extern int func_00117E70(); /* called with no arguments: a0-a2 still hold the message */
 
-#ifdef NON_MATCHING /* colour case: the original extracts green as (rg << 16) >> 24 and orders the float registers r, g, b (same sequence as the colour track; likely a shared helper) */
+#ifdef NON_MATCHING /* case 0x23 uses a2 for blue and f0 for 255.0f where the original uses a3 and f3 */
 /* Light object message handler. */
 int func_001176C0(HHObject *self, int msg, void *data)
 {
@@ -882,11 +872,9 @@ int func_001176C0(HHObject *self, int msg, void *data)
         break;
     case 0x23:
         {
-            HHColRG rg = *(HHColRG *)data;
+            HHColVal *c = data;
 
-            col.v[0] = rg.r / 255.0f;
-            col.v[1] = rg.g / 255.0f;
-            col.v[2] = ((HHColVal *)data)->b / 255.0f;
+            hh_font_col_set(col.v, c->rg, c->b);
         }
         hhLightColorSet(self, col.v);
         break;

@@ -1945,3 +1945,32 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   func_0011E130 (work pointers, address pointers, an inline setter; the `(&w->light[i])[0]`
   form gives 7 but drops the original's +8 split), hhtex func_0012FF90 (all 720 orders of
   six stores with `rec->id` stored directly: 35 at best, worse than the draft).
+
+## Session 18 (2026-12-12)
+
+- **Motion key builder.** hhobjmot `func_00127920` matched by including the track base
+  calculation in a sweep of the initialisation order. Keep the clip store first (the
+  session 17 permuter result), compute the base, clear the high and low frame halves
+  separately, then set blend, step and blend_step. The motion loader's guard also hid
+  the allocator prototypes, comment string and track table needed in the default build.
+- **Primitive bounds.** The only float in `.lit4` is sqrt(2) (0x3FB504F3). The radius
+  is half the diagonal of the square enclosing the primitive, in pixels. Both the depth
+  bias and bounds helpers now use HHPrim in hhprim.c, starting at 0x12A5C8. Assemble
+  this unit with `-Wa,-G,4` and compile it with `-G0`. The assembler expands the
+  `li.s` for sqrt(2) to a GP-relative load with an R_MIPS_LITERAL relocation. The other
+  constants only need the upper halfword. The linker map shows hhprim.o contributing
+  exactly four bytes at 0x215780. The splat segment is now `.lit4, hahig/hhprim` and
+  the source mirror no longer substitutes an instruction word for the old asm fallback.
+- **Easing.** The boundary of an inline matters. In both `func_0014FAF8` and
+  `func_0014FB68` keep `if (t < n)` in the caller and return an inline helper that
+  checks `n > 0`, evaluates the curve or returns the destination. Putting both tests
+  inside the inline lost the register assignment. The result temporary merged the exits.
+- **8-bit light colour.** For hhfont `func_001173B8`, take the address of the colour
+  within the key first. Load the red/green pair as unsigned short and pass it to a
+  signed short inline parameter. Converting the upper byte with `(unsigned char)(x >> 8)`
+  now produces the original sll 16 / srl 24. In `func_001176C0` the same helper fixes
+  the extraction. The remaining differences are registers in case 0x23.
+- The full call audit still reports the two known session 17 differences in
+  `func_00103888` and `func_00184710`. Store order sweeps including the descriptor
+  initialisation in option, the ID load in hhtex and the tag writes in hhprim
+  `func_0012C318` did not produce matches. No new decomp-permuter results adopted.
