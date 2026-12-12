@@ -210,28 +210,32 @@ void func_00147668(int t, char *src, char *dst)
     }
 }
 
-#ifdef NON_MATCHING /* the original indexes the entries by k each pass (no strength reduction) */
+#ifdef NON_MATCHING /* registers: the original recomputes e + k * 8 after the inner loop and keeps a copy of &tbls[t] */
 /* Call ev->func for each entry of table t with ev's key (once per distinct data). */
 void func_001477F8(int t, TextEv *ev)
 {
     KeyHdr *h;
     KeyEnt *e;
     int k, j;
+    KeyTbl **tp;
+    KeyEnt *ek;
 
     if (t != -1) {
-        h = tbls[t]->data;
+        tp = &tbls[t];
+        h = (*tp)->data;
         e = (KeyEnt *)((char *)h + h->off);
-        for (k = 0; k < h->count; k++) {
-            if (ev->key == e[k].key) {
-                for (j = 0; j < k; j++) {
-                    if (ev->key == e[j].key && e[k].off == e[j].off)
-                        break;
-                }
+        k = 0;
+        if (k < h->count) {
+        outer:
+            ek = &e[k];
+            if (ev->key == ek->key) {
+                for (j = 0; j < k && (ev->key != e[j].key || ek->off != e[j].off); j++)
+                    ;
                 if (k == j) {
-                    ev->a = e[k].a;
-                    ev->k = e[k].key;
-                    ev->b = e[k].b;
-                    ev->data = (char *)tbls[t]->data + e[k].off;
+                    ev->a = ek->a;
+                    ev->k = ek->key;
+                    ev->b = ek->b;
+                    ev->data = (char *)(*tp)->data + ek->off;
                     ev->func(ev);
                     if (ev->stop) {
                         ev->stop = 0;
@@ -239,6 +243,9 @@ void func_001477F8(int t, TextEv *ev)
                     }
                 }
             }
+            k++;
+            if (k < h->count)
+                goto outer;
         }
     }
 }
