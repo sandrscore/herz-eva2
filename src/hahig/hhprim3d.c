@@ -92,8 +92,8 @@ extern float (*func_00111B38(HHObject *camera))[4];            /* camera world->
 extern HHSceneLights *func_00139138(void);
 extern void func_0012E410(const char *name);                   /* profile begin */
 extern void func_0012E5E0(const char *name);                   /* profile end */
-extern void func_00198B88(sceVu0FMATRIX m0, sceVu0FMATRIX m1);  /* sceVu0CopyMatrix */
-static inline void hhVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { func_00198B88(m0, m1); }
+extern void sceVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1);  /* sceVu0CopyMatrix */
+static inline void hhVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { sceVu0CopyMatrix(m0, m1); }
 void hh_particle_mesh_packet_create(HHObject *self, int kind);
 void HahiG3DPrimDraw(HHObject *self);
 void func_0013D580(HHObject *self, void *tex);

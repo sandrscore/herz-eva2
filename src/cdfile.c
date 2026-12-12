@@ -107,20 +107,20 @@ extern int func_00146E20(const char *name);
 extern int func_00146E78(const char *name);
 extern int func_00108448(CdFile *f, int name);                  /* find a file */
 extern void func_00107D88(void);
-extern int func_001967A8(void);                                 /* sceCdGetDiskType */
+extern int sceCdGetDiskType(void);                                 /* sceCdGetDiskType */
 extern int func_001962F0(int mode);
-extern int func_001964F8(int lsn, unsigned int sectors, void *buf, int *mode); /* sceCdRead */
-extern int func_00195AE8(int mode);                             /* sceCdSync */
-extern int func_00196840(void);                                 /* sceCdGetError */
-extern void func_00195E18(int mode);                            /* sceCdInit */
-extern void func_001968D8(int media);                           /* sceCdMmode */
-extern void func_0019C5A8(int v);
+extern int sceCdRead(int lsn, unsigned int sectors, void *buf, int *mode); /* sceCdRead */
+extern int sceCdSync(int mode);                             /* sceCdSync */
+extern int sceCdGetError(void);                                 /* sceCdGetError */
+extern void sceCdInit(int mode);                            /* sceCdInit */
+extern void sceCdMmode(int media);                           /* sceCdMmode */
+extern void sceSifInitRpc(int v);
 extern void func_0019DEC8(void);
-extern int func_00197AA8(int a, int b);
-extern int func_001A2108(int name);                             /* sceSifRebootIop */
-extern int func_001A20D0(void);                                 /* sceSifSyncIop */
+extern int sceGsSyncPath(int a, int b);
+extern int sceSifRebootIop(int name);                             /* sceSifRebootIop */
+extern int sceSifSyncIop(void);                                 /* sceSifSyncIop */
 extern void func_001A0CB8(void);
-extern int func_001A1C08(int name, int len, char *args);        /* sceSifLoadModule */
+extern int sceSifLoadModule(int name, int len, char *args);        /* sceSifLoadModule */
 extern void func_001087F0(void);
 extern void func_00108838(void);
 extern void func_00108C08(void);
@@ -220,11 +220,11 @@ extern void func_001135F0(void);
 extern int func_001A0FB8(void);
 extern int func_001A1028(void);
 extern int func_001A1098(void);
-extern int func_0019A2A0(SemaParam *p);                         /* CreateSema */
-extern int func_0019A2B0(int sema);                             /* DeleteSema */
-extern int func_0019A2D0(int sema);                             /* iSignalSema */
-extern int func_0019A2E0(int sema);                             /* WaitSema */
-extern int func_0019A020(unsigned short time, void (*f)(int, unsigned short, void *), void *arg); /* SetAlarm */
+extern int CreateSema(SemaParam *p);                         /* CreateSema */
+extern int DeleteSema(int sema);                             /* DeleteSema */
+extern int iSignalSema(int sema);                             /* iSignalSema */
+extern int WaitSema(int sema);                             /* WaitSema */
+extern int SetAlarm(unsigned short time, void (*f)(int, unsigned short, void *), void *arg); /* SetAlarm */
 extern unsigned short D_0021580A;                               /* port 1 buttons */
 extern int D_001D838C;                                          /* reads run asynchronously */
 
@@ -516,7 +516,7 @@ int func_00106DA8(void)
         return 2;
     }
     if (flags & 0x2000) {
-        switch (func_001967A8()) {
+        switch (sceCdGetDiskType()) {
         case 0x12:
             return 1;
         case 0x14:
@@ -529,11 +529,11 @@ int func_00106DA8(void)
 
 void func_00106E28(void)
 {
-    func_0019C5A8(0);
+    sceSifInitRpc(0);
     if (!(D_001D3910 & 0x400)) {
         func_001433A8("sceCdInit.\n");
-        func_00195E18(0);
-        func_001968D8(func_00106DA8());
+        sceCdInit(0);
+        sceCdMmode(func_00106DA8());
         func_0019DEC8();
     }
 }
@@ -558,7 +558,7 @@ func_00106EC0(void)
     int field;
 
     D_001D3A3C++;
-    if (D_001D3A6C != 0 && func_00197AA8(1, 0) == 0) {
+    if (D_001D3A6C != 0 && sceGsSyncPath(1, 0) == 0) {
         func_00142C70();
         field = ((int)(*(volatile long *)0x12001000 >> 13) ^ 1) & 1;
         func_00142158(field);
@@ -724,9 +724,9 @@ void func_001072B0(void)
 {
     int img = func_00107070(IOP_IMAGE_FILE);
 
-    while (func_001A2108(img) == 0) {
+    while (sceSifRebootIop(img) == 0) {
     }
-    while (func_001A20D0() == 0) {
+    while (sceSifSyncIop() == 0) {
     }
 }
 
@@ -751,7 +751,7 @@ void func_00107300(IopModule *m)
             len = m[i].args(buf);
         }
         while (1) {
-            id = func_001A1C08(name, len, args);
+            id = sceSifLoadModule(name, len, args);
             if (id >= 0) {
                 func_001433A8("[%2d] Load Module: (%s) len:(%d)\n", id, name, len);
                 break;
@@ -861,11 +861,11 @@ void func_00107760(const char *name, char *buf, unsigned int seek, unsigned int 
     seek &= 0x7FF;
     if (seek != 0) {
         do {
-            while (func_001964F8(f.lsn, 1, D_00219010, &D_001D3BE8) == 0) {
+            while (sceCdRead(f.lsn, 1, D_00219010, &D_001D3BE8) == 0) {
                 func_00107CA0();
             }
-            func_00195AE8(0);
-        } while (func_00196840() != 0);
+            sceCdSync(0);
+        } while (sceCdGetError() != 0);
         n = 0x800;
         n -= seek;
         if (size < n) {
@@ -879,22 +879,22 @@ void func_00107760(const char *name, char *buf, unsigned int seek, unsigned int 
     n = size >> 11;
     if (n != 0) {
         do {
-            while (func_001964F8(f.lsn, n, buf, &D_001D3BE8) == 0) {
+            while (sceCdRead(f.lsn, n, buf, &D_001D3BE8) == 0) {
                 func_00107CA0();
             }
-            func_00195AE8(0);
-        } while (func_00196840() != 0);
+            sceCdSync(0);
+        } while (sceCdGetError() != 0);
         buf += n << 11;
         size -= n << 11;
         f.lsn += n;
     }
     if (size != 0) {
         do {
-            while (func_001964F8(f.lsn, 1, D_00219010, &D_001D3BE8) == 0) {
+            while (sceCdRead(f.lsn, 1, D_00219010, &D_001D3BE8) == 0) {
                 func_00107CA0();
             }
-            func_00195AE8(0);
-        } while (func_00196840() != 0);
+            sceCdSync(0);
+        } while (sceCdGetError() != 0);
         func_001BCF94(buf, D_00219010, size);
     }
 }
@@ -949,10 +949,10 @@ void func_00107A30(void)
         r->state = 3;
         goto body;
     case 2:
-        if (func_00195AE8(1) != 0) {
+        if (sceCdSync(1) != 0) {
             break;
         }
-        if (func_00196840() != 0) {
+        if (sceCdGetError() != 0) {
             goto retry;
         }
         r = D_00219838;
@@ -981,10 +981,10 @@ void func_00107A30(void)
         count = n;
         goto read;
     case 4:
-        if (func_00195AE8(1) != 0) {
+        if (sceCdSync(1) != 0) {
             break;
         }
-        if (func_00196840() != 0) {
+        if (sceCdGetError() != 0) {
             goto retry;
         }
         r = D_00219838;
@@ -1007,15 +1007,15 @@ void func_00107A30(void)
         buf = D_00219010;
         count = 1;
     read:
-        if (func_001964F8(lsn, count, buf, &D_001D3BE8) != 0) {
+        if (sceCdRead(lsn, count, buf, &D_001D3BE8) != 0) {
             D_00219838->state++;
         }
         break;
     case 6:
-        if (func_00195AE8(1) != 0) {
+        if (sceCdSync(1) != 0) {
             break;
         }
-        if (func_00196840() != 0) {
+        if (sceCdGetError() != 0) {
         retry:
             D_00219838->state--;
             break;
@@ -1042,15 +1042,15 @@ void func_00107CA0(void)
     p.maxCount = 1;
     p.initCount = 0;
     p.option = 0;
-    sema = func_0019A2A0(&p);
-    func_0019A020(480, func_00107D08, (void *)sema);
-    func_0019A2E0(sema);
-    func_0019A2B0(sema);
+    sema = CreateSema(&p);
+    SetAlarm(480, func_00107D08, (void *)sema);
+    WaitSema(sema);
+    DeleteSema(sema);
 }
 
 void func_00107D08(int id, unsigned short time, void *arg)
 {
-    func_0019A2D0((int)arg);
+    iSignalSema((int)arg);
     __asm__ volatile("sync.l\n\tei");
 }
 

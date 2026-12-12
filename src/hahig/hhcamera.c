@@ -79,33 +79,33 @@ typedef struct HHMotion {
 } HHMotion;
 
 /* Sony libvu0 / libm (names inferred from use) */
-extern void  func_00198BF0(sceVu0FMATRIX m);                                  /* sceVu0UnitMatrix */
-extern void  func_00198940(sceVu0FVECTOR v0, sceVu0FVECTOR v1, sceVu0FVECTOR v2); /* sceVu0OuterProduct */
-extern void  func_00198988(sceVu0FVECTOR v0, sceVu0FVECTOR v1);             /* sceVu0Normalize */
-extern void  func_00198B48(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FVECTOR tv); /* sceVu0TransMatrix */
-extern void  func_00198A10(sceVu0FMATRIX m0, sceVu0FMATRIX m1);             /* sceVu0InversMatrix */
-extern void  func_001988F8(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2); /* sceVu0MulMatrix */
+extern void  sceVu0UnitMatrix(sceVu0FMATRIX m);                                  /* sceVu0UnitMatrix */
+extern void  sceVu0OuterProduct(sceVu0FVECTOR v0, sceVu0FVECTOR v1, sceVu0FVECTOR v2); /* sceVu0OuterProduct */
+extern void  sceVu0Normalize(sceVu0FVECTOR v0, sceVu0FVECTOR v1);             /* sceVu0Normalize */
+extern void  sceVu0TransMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FVECTOR tv); /* sceVu0TransMatrix */
+extern void  sceVu0InversMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1);             /* sceVu0InversMatrix */
+extern void  sceVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2); /* sceVu0MulMatrix */
 extern float func_001B5010(float x);                                         /* cosf */
 extern float func_001B51E8(float x);                                         /* sinf */
 extern float func_001B4D80(float x);                                         /* atanf */
 extern float func_001B52D0(float x);                                         /* tanf */
 extern void  func_00112558(HHCamera *self);
 extern void  func_00133068(sceVu0FMATRIX m, sceVu0FVECTOR q);                 /* quaternion -> matrix */
-extern void  func_001988C8(sceVu0FVECTOR v0, sceVu0FMATRIX m, sceVu0FVECTOR v1); /* sceVu0ApplyMatrix */
+extern void  sceVu0ApplyMatrix(sceVu0FVECTOR v0, sceVu0FMATRIX m, sceVu0FVECTOR v1); /* sceVu0ApplyMatrix */
 extern float (*func_00111B68(HHCamera *self))[4];   /* tail-calls hh_camera_world_view_matrix_get */
-extern void func_00198B88(sceVu0FMATRIX m0, sceVu0FMATRIX m1);              /* sceVu0CopyMatrix */
+extern void sceVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1);              /* sceVu0CopyMatrix */
 
 /* The engine calls libvu0 through static inline wrappers (header-defined in the original, names
  * inferred). Codegen proves it: inlined parameters make gcc recompute stack addresses for each call
  * instead of keeping them in saved registers (func_001124E0 matches only this way). */
-static inline void hhVu0UnitMatrix(sceVu0FMATRIX m) { func_00198BF0(m); }
-static inline void hhVu0OuterProduct(sceVu0FVECTOR v0, sceVu0FVECTOR v1, sceVu0FVECTOR v2) { func_00198940(v0, v1, v2); }
-static inline void hhVu0Normalize(sceVu0FVECTOR v0, sceVu0FVECTOR v1) { func_00198988(v0, v1); }
-static inline void hhVu0TransMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FVECTOR tv) { func_00198B48(m0, m1, tv); }
-static inline void hhVu0InversMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { func_00198A10(m0, m1); }
-static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { func_001988F8(m0, m1, m2); }
-static inline void hhVu0ApplyMatrix(sceVu0FVECTOR v0, sceVu0FMATRIX m, sceVu0FVECTOR v1) { func_001988C8(v0, m, v1); }
-static inline void hhVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { func_00198B88(m0, m1); }
+static inline void hhVu0UnitMatrix(sceVu0FMATRIX m) { sceVu0UnitMatrix(m); }
+static inline void hhVu0OuterProduct(sceVu0FVECTOR v0, sceVu0FVECTOR v1, sceVu0FVECTOR v2) { sceVu0OuterProduct(v0, v1, v2); }
+static inline void hhVu0Normalize(sceVu0FVECTOR v0, sceVu0FVECTOR v1) { sceVu0Normalize(v0, v1); }
+static inline void hhVu0TransMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FVECTOR tv) { sceVu0TransMatrix(m0, m1, tv); }
+static inline void hhVu0InversMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { sceVu0InversMatrix(m0, m1); }
+static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { sceVu0MulMatrix(m0, m1, m2); }
+static inline void hhVu0ApplyMatrix(sceVu0FVECTOR v0, sceVu0FMATRIX m, sceVu0FVECTOR v1) { sceVu0ApplyMatrix(v0, m, v1); }
+static inline void hhVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { sceVu0CopyMatrix(m0, m1); }
 void func_00111EE8(HHCamera *self, void *target, sceVu0FVECTOR up);
 void func_001124E0(HHCamera *self);
 float (*func_00112958(HHCamera *self))[4];
@@ -368,10 +368,10 @@ static inline int hhAngleDiff(int a, int b)
 extern float (*func_00121C00(void *obj))[4];                 /* object world matrix */
 extern float func_001B5360(float x);                         /* asinf */
 extern float func_001B5378(float y, float x);                /* atan2f */
-extern void  func_00198D38(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float rx); /* sceVu0RotMatrixX */
-extern void  func_00198DE0(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float ry); /* sceVu0RotMatrixY */
-static inline void hhVu0RotMatrixX(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float rx) { func_00198D38(m0, m1, rx); }
-static inline void hhVu0RotMatrixY(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float ry) { func_00198DE0(m0, m1, ry); }
+extern void  sceVu0RotMatrixX(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float rx); /* sceVu0RotMatrixX */
+extern void  sceVu0RotMatrixY(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float ry); /* sceVu0RotMatrixY */
+static inline void hhVu0RotMatrixX(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float rx) { sceVu0RotMatrixX(m0, m1, rx); }
+static inline void hhVu0RotMatrixY(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float ry) { sceVu0RotMatrixY(m0, m1, ry); }
 extern void  hhDbgPrintBegin(const char *name);
 extern void  func_001137C8(int a, int line, const char *fmt, ...); /* debug print at line */
 extern void  func_00113620(void);                            /* debug print end */

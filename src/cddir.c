@@ -72,10 +72,10 @@ extern char *func_001BED68(char *d, const char *s, int n);
 extern unsigned int func_001BE7EC(const char *s);               /* strlen */
 extern char *func_001BE6D8(char *dst, const char *src);
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
-extern int func_001958C0(CdFile *fp, const char *name);         /* sceCdSearchFile */
-extern int func_001964F8(int lsn, int sectors, void *buf, int *mode); /* sceCdRead */
-extern int func_00195AE8(int mode);                             /* sceCdSync */
-extern int func_00196840(void);                                 /* sceCdGetError */
+extern int sceCdSearchFile(CdFile *fp, const char *name);         /* sceCdSearchFile */
+extern int sceCdRead(int lsn, int sectors, void *buf, int *mode); /* sceCdRead */
+extern int sceCdSync(int mode);                             /* sceCdSync */
+extern int sceCdGetError(void);                                 /* sceCdGetError */
 
 void func_00107FA0(CdDir *d, unsigned char *buf, int base);
 CdFileEnt *func_00108228(const char *path);
@@ -255,7 +255,7 @@ int func_00108448(CdFile *file, const char *name)
         file->size = e->size;
     } else {
         func_001433A8("sceCdSearchFile. name:(%s)\n", name);
-        ok = func_001958C0(file, name);
+        ok = sceCdSearchFile(file, name);
     }
     if (ok == 0) {
         func_001433A8("_sceCdSearchFile() cannot find %s\n", name);
@@ -266,11 +266,11 @@ int func_00108448(CdFile *file, const char *name)
 void func_00108500(int lsn, int sectors, void *buf)
 {
     do {
-        while (func_001964F8(lsn, sectors, buf, &D_001D3BF0) == 0) {
+        while (sceCdRead(lsn, sectors, buf, &D_001D3BF0) == 0) {
             func_00108588(2);
         }
-        func_00195AE8(0);
-    } while (func_00196840() != 0);
+        sceCdSync(0);
+    } while (sceCdGetError() != 0);
 }
 
 void func_00108588(int n)

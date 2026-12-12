@@ -87,14 +87,14 @@ typedef struct HHModel {
 } HHModel;
 #define HHMO_OBJTYPE 0x4F4D /* 'MO' */
 
-extern void func_001988F8(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2); /* sceVu0MulMatrix */
-extern void func_001988C8(sceVu0FVECTOR v0, sceVu0FMATRIX m, sceVu0FVECTOR v1); /* sceVu0ApplyMatrix */
-extern void func_00198B78(float *v0, float *v1);                              /* sceVu0CopyVector */
-extern void func_00198B88(sceVu0FMATRIX m0, sceVu0FMATRIX m1);                /* sceVu0CopyMatrix */
-static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { func_001988F8(m0, m1, m2); }
-static inline void hhVu0ApplyMatrix(sceVu0FVECTOR v0, sceVu0FMATRIX m, sceVu0FVECTOR v1) { func_001988C8(v0, m, v1); }
-static inline void hhVu0CopyVector(float *v0, float *v1) { func_00198B78(v0, v1); }
-static inline void hhVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { func_00198B88(m0, m1); }
+extern void sceVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2); /* sceVu0MulMatrix */
+extern void sceVu0ApplyMatrix(sceVu0FVECTOR v0, sceVu0FMATRIX m, sceVu0FVECTOR v1); /* sceVu0ApplyMatrix */
+extern void sceVu0CopyVector(float *v0, float *v1);                              /* sceVu0CopyVector */
+extern void sceVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1);                /* sceVu0CopyMatrix */
+static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { sceVu0MulMatrix(m0, m1, m2); }
+static inline void hhVu0ApplyMatrix(sceVu0FVECTOR v0, sceVu0FMATRIX m, sceVu0FVECTOR v1) { sceVu0ApplyMatrix(v0, m, v1); }
+static inline void hhVu0CopyVector(float *v0, float *v1) { sceVu0CopyVector(v0, v1); }
+static inline void hhVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { sceVu0CopyMatrix(m0, m1); }
 #define HHMO_GROUPED(o) (((o)->flags >> 11) & 1)
 extern void hhObjectDrawPrioSet(void *obj, int prio);
 
@@ -975,18 +975,18 @@ extern float func_00112FF8(void *camera);                      /* camera project
 extern void func_00117E30(void *light, float *dir);            /* directional light: direction */
 extern void func_00118060(void *light, float *dir, HHModel *obj); /* point light: direction to obj */
 extern void func_00117EF8(void *light, float *col, HHModel *obj, float w); /* point light: colour */
-extern void func_00198988(float *v0, float *v1);               /* sceVu0Normalize */
-extern void func_00198AE8(float *v0, float *v1, float *v2);
-extern void func_00198B30(float *v0, float *v1, float t);      /* sceVu0ScaleVector */
-extern void func_00198A10(sceVu0FMATRIX m0, sceVu0FMATRIX m1); /* sceVu0InversMatrix */
-extern void func_001989C8(sceVu0FMATRIX m0, sceVu0FMATRIX m1); /* sceVu0TransposeMatrix */
-extern void func_00198BF0(sceVu0FMATRIX m);                    /* sceVu0UnitMatrix */
-static inline void hhVu0Normalize(float *v0, float *v1) { func_00198988(v0, v1); }
-static inline void hhVu0UnitMatrix(sceVu0FMATRIX m) { func_00198BF0(m); }
-static inline void hhVu0InversMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { func_00198A10(m0, m1); }
-static inline void hhVu0TransposeMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { func_001989C8(m0, m1); }
-static inline void hhVu0ScaleVector(float *v0, float *v1, float t) { func_00198B30(v0, v1, t); }
-static inline void hhVu0_198AE8(float *v0, float *v1, float *v2) { func_00198AE8(v0, v1, v2); }
+extern void sceVu0Normalize(float *v0, float *v1);               /* sceVu0Normalize */
+extern void sceVu0AddVector(float *v0, float *v1, float *v2);
+extern void sceVu0ScaleVector(float *v0, float *v1, float t);      /* sceVu0ScaleVector */
+extern void sceVu0InversMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1); /* sceVu0InversMatrix */
+extern void sceVu0TransposeMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1); /* sceVu0TransposeMatrix */
+extern void sceVu0UnitMatrix(sceVu0FMATRIX m);                    /* sceVu0UnitMatrix */
+static inline void hhVu0Normalize(float *v0, float *v1) { sceVu0Normalize(v0, v1); }
+static inline void hhVu0UnitMatrix(sceVu0FMATRIX m) { sceVu0UnitMatrix(m); }
+static inline void hhVu0InversMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { sceVu0InversMatrix(m0, m1); }
+static inline void hhVu0TransposeMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { sceVu0TransposeMatrix(m0, m1); }
+static inline void hhVu0ScaleVector(float *v0, float *v1, float t) { sceVu0ScaleVector(v0, v1, t); }
+static inline void hhVu0_198AE8(float *v0, float *v1, float *v2) { sceVu0AddVector(v0, v1, v2); }
 extern void func_00135180(HHModel *self, float *lightdir);     /* bone matrices */
 extern void func_0011C590(sceVu0FMATRIX m0, sceVu0FMATRIX m1); /* inverse */
 extern float func_0013C880(void);                              /* fog far */

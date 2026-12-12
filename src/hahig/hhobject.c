@@ -18,7 +18,7 @@ static inline void hhQuatToEuler(float *angles, float *quat)
     func_00133318(angles, quat);
     { void *no_sibcall_ = &angles; }
 }
-extern void func_00198B88(sceVu0FMATRIX m0, sceVu0FMATRIX m1); /* sceVu0CopyMatrix */
+extern void sceVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1); /* sceVu0CopyMatrix */
 extern void func_00129A68(HHObject *obj);                       /* draw layer refresh */
 extern void func_00128F98(void);
 extern void func_00129BB8(HHObject *obj);
@@ -56,7 +56,7 @@ extern void *func_001191C0(void **adi, int size);              /* hhMemAlloc (de
 extern void hhMemCommentSet(void *p, const char *comment);
 extern void *func_001BD148(void *d, int c, int n);             /* memset */
 extern int func_001BE7EC(const void *s);                       /* strlen */
-extern void func_001988C8(float *v0, sceVu0FMATRIX m, float *v1); /* sceVu0ApplyMatrix */
+extern void sceVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1); /* sceVu0ApplyMatrix */
 extern void func_001333D8(float *q, sceVu0FMATRIX m);          /* matrix -> quaternion */
 extern void func_00132EC8(float *q, int x, int y, int z);      /* euler (16-bit angles) -> quaternion */
 extern void func_0012E410(const char *name);                   /* profile begin */
@@ -117,7 +117,7 @@ typedef struct HHObjWork {
 extern HHObjWork D_002BF2E0;
 #define HHOB_INVALIDOBJTYPE 0xFFFF
 extern void hhMemFree(void *p);
-extern void func_00198BF0(sceVu0FMATRIX m);                    /* sceVu0UnitMatrix */
+extern void sceVu0UnitMatrix(sceVu0FMATRIX m);                    /* sceVu0UnitMatrix */
 HHObjBlock *func_00120DD0(void);
 HHObject *hhObjectCreate(void);
 void hhObjectGroupMasterSet(HHObject *self, HHObject *master);
@@ -130,11 +130,11 @@ extern int D_002BFDC8;                                         /* destroyed obje
 extern HHObject *D_002BFCC8[64];
 void func_00122C40(HHObject *self, int mask, int arg);
 extern void func_00133068(sceVu0FMATRIX m, float *quat);       /* quaternion -> matrix */
-extern void func_001988F8(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2); /* sceVu0MulMatrix */
-extern void func_00198B48(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *tv); /* sceVu0TransMatrix */
-static inline void hhVu0UnitMatrix(sceVu0FMATRIX m) { func_00198BF0(m); }
-static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { func_001988F8(m0, m1, m2); }
-static inline void hhVu0TransMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *tv) { func_00198B48(m0, m1, tv); }
+extern void sceVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2); /* sceVu0MulMatrix */
+extern void sceVu0TransMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *tv); /* sceVu0TransMatrix */
+static inline void hhVu0UnitMatrix(sceVu0FMATRIX m) { sceVu0UnitMatrix(m); }
+static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { sceVu0MulMatrix(m0, m1, m2); }
+static inline void hhVu0TransMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *tv) { sceVu0TransMatrix(m0, m1, tv); }
 static inline void hhQuatToMatrix(sceVu0FMATRIX m, float *q) { func_00133068(m, q); }
 #define HHOB_HIER_MAX 64
 extern int D_002BFCC0;                                         /* objects with pending notes */
@@ -762,8 +762,8 @@ HHObject *hhObjectCreate(void)
         HHOB_ASSERT_E(obj->next == NULL, ("オブジェクトプールブロックが破壊されました"));
     }
     func_001BD148(obj, 0, sizeof(HHObject));
-    func_00198BF0(obj->world);
-    func_00198BF0(obj->local);
+    sceVu0UnitMatrix(obj->world);
+    sceVu0UnitMatrix(obj->local);
     obj->scale[0] = 1.0f;
     obj->scale[1] = 1.0f;
     obj->scale[2] = 1.0f;
@@ -924,7 +924,7 @@ void func_00121AA8(HHObject *self, float *pos)
 
     func_001BD148(o, 0, sizeof(o));
     o[3] = 1.0f;
-    func_001988C8(pos, func_00121C00(self), o);
+    sceVu0ApplyMatrix(pos, func_00121C00(self), o);
 }
 
 /* Euler angles of the local rotation. */
@@ -1496,7 +1496,7 @@ void func_001230D8(HHObject *self, HHObject *src)
 extern void func_001339E0(sceVu0FMATRIX dst, sceVu0FMATRIX src);
 extern void func_00133690(sceVu0FMATRIX dst, float *eye, float *target, float *up);
 
-static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { func_001988C8(v0, m, v1); }
+static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { sceVu0ApplyMatrix(v0, m, v1); }
 
 /* Euler angles that turn self toward src, measured in the frame of the second root ancestor. */
 void func_00123110(HHObject *self, float *euler, HHObject *src)
@@ -1710,7 +1710,7 @@ void hh_object_matrix_calc(HHObject *self)
 void func_001239C0(HHObject *self, sceVu0FMATRIX m)
 {
     hh_object_matrix_calc(self);
-    func_00198B88(m, self->world);
+    sceVu0CopyMatrix(m, self->world);
 }
 
 /* Accumulate rotation and translation down the hierarchy, skipping the root. */
@@ -1745,7 +1745,7 @@ void func_00123AB8(HHObject *self, sceVu0FVECTOR out)
         origin[0] = 0.0f;
         origin[1] = 0.0f;
         origin[2] = 0.0f;
-        func_001988C8(out, screen, origin);
+        sceVu0ApplyMatrix(out, screen, origin);
         inv_w = 1.0f / out[3];
         out[0] = out[0] * inv_w - 2048.0f + 256.0f;
         out[1] = out[1] * inv_w - 2048.0f + 224.0f;
@@ -1877,7 +1877,7 @@ void func_00123FC8(HHObject *self, int v)
 
 void func_00123FD0(HHObject *self, sceVu0FMATRIX m)
 {
-    func_00198B88(m, self->local);
+    sceVu0CopyMatrix(m, self->local);
 }
 
 extern int D_002BFED4;

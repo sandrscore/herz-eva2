@@ -19,10 +19,10 @@ extern int func_0018D938(int a, DmaTag **addr);
 extern int func_00109490(DmaTag *addr);
 extern void *func_0010A070(int size);
 extern void func_001BCF94(void *dst, void *src, int size);    /* memcpy */
-extern int *func_00199768(int ch);
-extern void func_0019A520(int v);
+extern int *sceDmaGetChan(int ch);
+extern void FlushCache(int v);
 extern void func_0019A550(int v);
-extern void func_00199A98(int *ch, DmaTag *tag);
+extern void sceDmaSend(int *ch, DmaTag *tag);
 void func_0010A048(void);
 
 /* Close the chunk with a next tag when only one tag is left. */
@@ -177,7 +177,7 @@ int func_00109D50(void)
 
 void func_00109D58(void)
 {
-    D_00231BD8 = func_00199768(2);
+    D_00231BD8 = sceDmaGetChan(2);
     *(volatile int *)0x10003010 = 4;
     D_00231BB8.p = D_00231BC0;
 }
@@ -214,10 +214,10 @@ void func_00109E58(void)
 {
     int *ch;
 
-    func_0019A520(0);
+    FlushCache(0);
     ch = D_00231BD8;
     *ch &= ~0x40;
-    func_00199A98(ch, D_00231BDC->start);
+    sceDmaSend(ch, D_00231BDC->start);
 }
 
 void func_00109EA0(void)
@@ -227,7 +227,7 @@ void func_00109EA0(void)
     func_0019A550(0);
     ch = D_00231BD8;
     *ch &= ~0x40;
-    func_00199A98(ch, D_00231BDC->start);
+    sceDmaSend(ch, D_00231BDC->start);
 }
 
 void func_00109EE8(DmaTag *addr, int qwc)

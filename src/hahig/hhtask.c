@@ -857,7 +857,7 @@ extern HHTask *D_001D838C;                                      /* current task 
 #define tasknow D_001D838C
 extern int func_0013C0D4(HHTask *t);                            /* save context (setjmp) */
 extern void func_0013C18C(HHTask *t, int v);                    /* restore context (longjmp) */
-extern void func_0019A520(int mode);                            /* FlushCache */
+extern void FlushCache(int mode);                            /* FlushCache */
 extern char *func_001BED68(char *d, const char *s, int n);      /* strncpy */
 extern int func_001BEBB0(const char *a, const char *b, int n);  /* strncmp */
 extern void hhDbgPrintBegin(const char *name);
@@ -881,7 +881,7 @@ static inline HHTask *hh_task_free_get(void)
 
 void func_00136FB8(void)
 {
-    func_0019A520(2);
+    FlushCache(2);
 }
 
 

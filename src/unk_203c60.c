@@ -17,11 +17,11 @@ extern SnapShot D_002C77D8;
 extern int D_001D3910;                                          /* debug flags */
 extern char D_001D3918[];                                       /* host directory */
 extern unsigned short D_00215808;                               /* pad 1 buttons held */
-extern int func_001969A8(SceCdClock *clock);                    /* sceCdReadClock */
+extern int sceCdReadClock(SceCdClock *clock);                    /* sceCdReadClock */
 extern int func_001BE248(char *buf, const char *fmt, ...);      /* sprintf */
-extern int func_0019DF00(const char *name, int flags);          /* sceOpen */
-extern int func_0019E7A0(int fd, const void *buf, int n);       /* sceWrite */
-extern int func_0019E188(int fd);                               /* sceClose */
+extern int sceOpen(const char *name, int flags);          /* sceOpen */
+extern int sceWrite(int fd, const void *buf, int n);       /* sceWrite */
+extern int sceClose(int fd);                               /* sceClose */
 extern int func_001433A8(const char *fmt, ...);                 /* printf */
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
 extern HHTask *hhTaskMake(void (*func)(void), int prio);
@@ -39,15 +39,15 @@ void func_00140048(void)
     SceCdClock clock;
     int fd;
 
-    func_001969A8(&clock);
+    sceCdReadClock(&clock);
     func_001BE248(name, "host:%s/../temp/pic/%d%d%d%d-%d%d%d%d%d%d.bmp", D_001D3918,
                   clock.month >> 4, clock.month & 0xF, clock.day >> 4, clock.day & 0xF,
                   clock.hour >> 4, clock.hour & 0xF, clock.minute >> 4, clock.minute & 0xF,
                   clock.second >> 4, clock.second & 0xF);
-    fd = func_0019DF00(name, 0x602);
+    fd = sceOpen(name, 0x602);
     if (fd >= 0) {
-        func_0019E7A0(fd, D_002C77D8.bmp, 0xA8036);
-        func_0019E188(fd);
+        sceWrite(fd, D_002C77D8.bmp, 0xA8036);
+        sceClose(fd);
         func_001433A8("SaveScreen:[%s]\n", name);
     }
 }

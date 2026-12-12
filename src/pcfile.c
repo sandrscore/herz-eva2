@@ -36,12 +36,12 @@ extern char *func_001BE6D8(char *dst, const char *src);        /* strcpy */
 extern void hhTaskTrans(void);
 extern const char *func_00146E20(const char *name);            /* host path */
 extern const char *func_00146DD0(const char *name);
-extern int func_0019DF00(const char *name, int mode);           /* sceOpen */
-extern int func_0019E188(int fd);                               /* sceClose */
-extern int func_0019E540(int fd, void *buf, int size);          /* sceRead */
-extern int func_0019E308(int fd, int off, int whence);          /* sceLseek */
-extern int func_0019EA60(int fd, int cmd, void *arg);           /* sceIoctl */
-extern void func_0019A520(int v);
+extern int sceOpen(const char *name, int mode);           /* sceOpen */
+extern int sceClose(int fd);                               /* sceClose */
+extern int sceRead(int fd, void *buf, int size);          /* sceRead */
+extern int sceLseek(int fd, int off, int whence);          /* sceLseek */
+extern int sceIoctl(int fd, int cmd, void *arg);           /* sceIoctl */
+extern void FlushCache(int v);
 extern void func_001434B0(const char *name);
 extern void func_00143520(const char *name, void *buf, int seek, int size);
 
@@ -55,14 +55,14 @@ int func_00108840(const char *name)
     int fd;
     long size;
 
-    fd = func_0019DF00(func_00146E20(name), SCE_RDONLY);
+    fd = sceOpen(func_00146E20(name), SCE_RDONLY);
     if (fd < 0) {
         return -1;
     }
-    size = func_0019E308(fd, 0, SCE_SEEK_END);
+    size = sceLseek(fd, 0, SCE_SEEK_END);
 #line 93
     ASSERT(size>=0);
-    func_0019E188(fd);
+    sceClose(fd);
     return size;
 }
 
@@ -100,14 +100,14 @@ void func_00108A70(const char *name, void *buf, int seek, int size)
     int fd;
     int ret;
 
-    fd = func_0019DF00(func_00146E20(name), SCE_RDONLY);
+    fd = sceOpen(func_00146E20(name), SCE_RDONLY);
 #line 171
     ASSERT(fd>=0);
-    func_0019E308(fd, seek, SCE_SEEK_SET);
-    ret = func_0019E540(fd, buf, size);
+    sceLseek(fd, seek, SCE_SEEK_SET);
+    ret = sceRead(fd, buf, size);
 #line 173
     ASSERT(ret>=0);
-    func_0019E188(fd);
+    sceClose(fd);
 }
 
 int func_00108B28(const char *name, void *buff, int seek, int size)
@@ -145,7 +145,7 @@ void func_00108C08(void)
     case 0:
         break;
     case 1:
-        fd = func_0019DF00(func_00146E20(D_00231B80->name), SCE_RDONLY | SCE_NOWAIT);
+        fd = sceOpen(func_00146E20(D_00231B80->name), SCE_RDONLY | SCE_NOWAIT);
         D_00231B80->fd = fd;
         if (fd < 0) {
             break;
@@ -154,28 +154,28 @@ void func_00108C08(void)
             D_00231B80->state = 3;
             goto read;
         }
-        func_0019E308(fd, D_00231B80->seek, SCE_SEEK_SET);
+        sceLseek(fd, D_00231B80->seek, SCE_SEEK_SET);
         D_00231B80->state++;
     case 2:
-        func_0019EA60(D_00231B80->fd, SCE_FS_EXECUTING, &stat);
+        sceIoctl(D_00231B80->fd, SCE_FS_EXECUTING, &stat);
         if (stat != 0) {
             break;
         }
         D_00231B80->state++;
     case 3:
     read:
-        func_0019E540(D_00231B80->fd, D_00231B80->buf, D_00231B80->size);
+        sceRead(D_00231B80->fd, D_00231B80->buf, D_00231B80->size);
         D_00231B80->state++;
         break;
     case 4:
-        func_0019EA60(D_00231B80->fd, SCE_FS_EXECUTING, &stat);
+        sceIoctl(D_00231B80->fd, SCE_FS_EXECUTING, &stat);
         if (stat != 0) {
             break;
         }
         D_00231B80->state++;
     case 5:
-        func_0019A520(0);
-        stat = func_0019E188(D_00231B80->fd);
+        FlushCache(0);
+        stat = sceClose(D_00231B80->fd);
         if (stat != D_00231B80->fd) {
             func_00105160("sceClose(%d)error : %d\n", D_00231B80->fd, stat);
             break;

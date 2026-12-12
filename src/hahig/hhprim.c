@@ -526,12 +526,12 @@ extern float (*func_00111B20(HHObject *camera))[4];             /* camera world-
 extern float func_00112FF8(HHObject *camera);                   /* camera projection scale */
 extern HHObject **func_00139138(void);                          /* scene: camera first */
 extern unsigned int func_00134040(void *mat);                   /* material RGBA */
-extern void func_001988C8(float *v0, sceVu0FMATRIX m, float *v1); /* sceVu0ApplyMatrix */
-extern void func_001988F8(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2); /* sceVu0MulMatrix */
-extern void func_00198B18(float *v0, float *v1, float *v2);     /* sceVu0MulVector */
-static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { func_001988C8(v0, m, v1); }
-static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { func_001988F8(m0, m1, m2); }
-static inline void hhVu0MulVector(float *v0, float *v1, float *v2) { func_00198B18(v0, v1, v2); }
+extern void sceVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1); /* sceVu0ApplyMatrix */
+extern void sceVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2); /* sceVu0MulMatrix */
+extern void sceVu0MulVector(float *v0, float *v1, float *v2);     /* sceVu0MulVector */
+static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { sceVu0ApplyMatrix(v0, m, v1); }
+static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { sceVu0MulMatrix(m0, m1, m2); }
+static inline void hhVu0MulVector(float *v0, float *v1, float *v2) { sceVu0MulVector(v0, v1, v2); }
 
 /* Draw callback: copy the packet out, move its vertices to the screen (screen-space, 2D or
  * projected through the camera, with bounding-circle culling), scale the colours by the

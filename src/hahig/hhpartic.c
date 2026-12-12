@@ -94,10 +94,10 @@ extern void func_00134038(void *mat, unsigned int color);
 extern float (*func_00121C00(void *obj))[4];                    /* object world matrix */
 extern float (*func_00111B20(HHObject *camera))[4];             /* camera world-to-screen matrix */
 extern HHSceneLights *func_00139138(void);
-extern void func_001988F8(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2); /* sceVu0MulMatrix */
-extern void func_001988C8(float *v0, sceVu0FMATRIX m, float *v1); /* sceVu0ApplyMatrix */
-static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { func_001988F8(m0, m1, m2); }
-static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { func_001988C8(v0, m, v1); }
+extern void sceVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2); /* sceVu0MulMatrix */
+extern void sceVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1); /* sceVu0ApplyMatrix */
+static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { sceVu0MulMatrix(m0, m1, m2); }
+static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { sceVu0ApplyMatrix(v0, m, v1); }
 extern int D_002C7788;                                          /* mesh table count */
 extern void func_001051D0(const char *file, int line, const char *expr);
 /* The draw asserts reuse the strings of the line draw (assembly) before them. */
@@ -118,10 +118,10 @@ extern float (*func_00111B38(HHObject *camera))[4];             /* camera world-
 extern float func_00112FF8(HHObject *camera);
 extern void func_0012E410(const char *name);                    /* profile begin */
 extern void func_0012E5E0(const char *name);                    /* profile end */
-extern void func_00198B88(sceVu0FMATRIX m0, sceVu0FMATRIX m1);  /* sceVu0CopyMatrix */
-extern void func_00198BF0(sceVu0FMATRIX m);                     /* sceVu0UnitMatrix */
-static inline void hhVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { func_00198B88(m0, m1); }
-static inline void hhVu0UnitMatrix(sceVu0FMATRIX m) { func_00198BF0(m); }
+extern void sceVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1);  /* sceVu0CopyMatrix */
+extern void sceVu0UnitMatrix(sceVu0FMATRIX m);                     /* sceVu0UnitMatrix */
+static inline void hhVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { sceVu0CopyMatrix(m0, m1); }
+static inline void hhVu0UnitMatrix(sceVu0FMATRIX m) { sceVu0UnitMatrix(m); }
 
 void func_00139280(HHObject *self);                             /* quad packet create */
 void hh_particle_line_packet_create(HHObject *self);
@@ -426,13 +426,13 @@ typedef struct HHPaTex { char pad0[0x28]; int ncells; } HHPaTex;
 extern HHObject *func_001234C8(HHObject *self);                 /* parent */
 extern void func_001239F8(HHObject *self, sceVu0FMATRIX m);     /* world matrix */
 extern void func_00130FC0(void *tex, HHPaCell *r, int i);       /* texture cell */
-extern void func_00198B78(float *v0, float *v1);                /* sceVu0CopyVector */
-extern void func_00198AE8(float *v0, float *v1, float *v2);     /* sceVu0AddVector */
+extern void sceVu0CopyVector(float *v0, float *v1);                /* sceVu0CopyVector */
+extern void sceVu0AddVector(float *v0, float *v1, float *v2);     /* sceVu0AddVector */
 extern float func_001B51E8(float x);                            /* sinf */
 extern float func_001B5010(float x);                            /* cosf */
 extern sceVu0FMATRIX D_002C5E10;
-static inline void hhVu0CopyVector(float *v0, float *v1) { func_00198B78(v0, v1); }
-static inline void hhVu0AddVector(float *v0, float *v1, float *v2) { func_00198AE8(v0, v1, v2); }
+static inline void hhVu0CopyVector(float *v0, float *v1) { sceVu0CopyVector(v0, v1); }
+static inline void hhVu0AddVector(float *v0, float *v1, float *v2) { sceVu0AddVector(v0, v1, v2); }
 
 #define HHPA_UV(p, c)                                                                             \
     (((int *)(p))[8] = (c).x * 16 + 16, ((int *)(p))[9] = (c).y * 16 + 16,                       \

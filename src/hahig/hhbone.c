@@ -6,12 +6,12 @@ extern void hhMemCommentSet(void *p, const char *comment);
 extern void func_00122A10(void);
 extern HHObject *func_001214A8(HHObject *self, int id);         /* object by ID */
 extern void func_00133068(sceVu0FMATRIX m, float *quat);        /* quaternion -> matrix */
-extern void func_001988C8(float *v0, sceVu0FMATRIX m, float *v1);              /* sceVu0ApplyMatrix */
-extern void func_00198B48(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *tv);      /* sceVu0TransMatrix */
-extern void func_00198E88(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *rot);     /* sceVu0RotMatrix */
-static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { func_001988C8(v0, m, v1); }
-static inline void hhVu0TransMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *tv) { func_00198B48(m0, m1, tv); }
-static inline void hhVu0RotMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *rot) { func_00198E88(m0, m1, rot); }
+extern void sceVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1);              /* sceVu0ApplyMatrix */
+extern void sceVu0TransMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *tv);      /* sceVu0TransMatrix */
+extern void sceVu0RotMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *rot);     /* sceVu0RotMatrix */
+static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { sceVu0ApplyMatrix(v0, m, v1); }
+static inline void hhVu0TransMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *tv) { sceVu0TransMatrix(m0, m1, tv); }
+static inline void hhVu0RotMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *rot) { sceVu0RotMatrix(m0, m1, rot); }
 
 #ifndef NULL
 #define NULL 0
@@ -42,18 +42,18 @@ typedef struct HHBoneModelWork {
 
 extern int D_00215828;                                          /* packet buffer index */
 extern int D_001D8238;                                          /* bone matrices changed */
-extern void func_001988F8(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2); /* sceVu0MulMatrix */
-extern void func_00198B88(sceVu0FMATRIX m0, sceVu0FMATRIX m1);                /* sceVu0CopyMatrix */
-extern void func_00198BF0(sceVu0FMATRIX m);                                    /* sceVu0UnitMatrix */
+extern void sceVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2); /* sceVu0MulMatrix */
+extern void sceVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1);                /* sceVu0CopyMatrix */
+extern void sceVu0UnitMatrix(sceVu0FMATRIX m);                                    /* sceVu0UnitMatrix */
 extern void func_001339E0(sceVu0FMATRIX out, sceVu0FMATRIX m);                  /* inverse */
 extern float (*func_00121C00(void *obj))[4];                    /* object world matrix */
 extern HHObject *func_001234C8(HHObject *self);                 /* parent */
 extern float (*func_00111B20(void *camera))[4];                 /* camera view matrix */
 typedef struct HHScene { void *camera; void *light[4]; } HHScene;
 extern HHScene *func_00139138(void);                            /* current scene */
-static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { func_001988F8(m0, m1, m2); }
-static inline void hhVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { func_00198B88(m0, m1); }
-static inline void hhVu0UnitMatrix(sceVu0FMATRIX m) { func_00198BF0(m); }
+static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { sceVu0MulMatrix(m0, m1, m2); }
+static inline void hhVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { sceVu0CopyMatrix(m0, m1); }
+static inline void hhVu0UnitMatrix(sceVu0FMATRIX m) { sceVu0UnitMatrix(m); }
 
 extern int func_001433A8(const char *fmt, ...);                 /* printf */
 

@@ -37,11 +37,11 @@ extern int D_001D3910;                                          /* debug flags *
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
 extern int func_001433A8(const char *fmt, ...);                 /* printf */
 extern void hhTaskTrans(void);
-extern void func_0019C5A8(int mode);                            /* sceSifInitRpc */
-extern int func_0019CCE8(void *cd, int id, int mode);           /* sceSifBindRpc */
+extern void sceSifInitRpc(int mode);                            /* sceSifInitRpc */
+extern int sceSifBindRpc(void *cd, int id, int mode);           /* sceSifBindRpc */
 extern int func_0019CEB8(void *cd, int fno, int mode, void *send, int ssize, void *recv, int rsize,
                          void *end_func, void *end_para);       /* sceSifCallRpc */
-extern void func_00197A10(int a);
+extern void sceGsSyncV(int a);
 extern int func_00108448(SceCdlFile *file, const char *name);   /* sceCdSearchFile */
 extern int func_00146A10(const char *name);                     /* archive open */
 extern void func_001468F0(int fd);                              /* archive close */
@@ -49,7 +49,7 @@ extern int func_00146C40(int fd);                               /* archive entry
 extern unsigned int func_00146C10(int fd, int index);           /* archive entry offset */
 extern int func_00146988(int fd, int index, int a);             /* archive entry size */
 extern int func_001966D8(int lsn);
-extern int func_00195AE8(int mode);
+extern int sceCdSync(int mode);
 int func_00141F78(void);
 int func_00141F98(int command, int arg, int size);
 int func_00142038(int command, int arg);
@@ -88,7 +88,7 @@ void func_001417D8(void)
     if (D_002C9C80.enabled && D_002C9C80.streaming) {
 #line 143
         ASSERT(TaskIsRun());
-        while (func_00195AE8(1) != 0)
+        while (sceCdSync(1) != 0)
             hhTaskTrans();
         D_002C9C80.streaming = 0;
     }
@@ -103,15 +103,15 @@ void func_00141860(void)
     if (D_001D3910 & 0x400)
         return;
     D_002C9C80.enabled = 1;
-    func_0019C5A8(0);
+    sceSifInitRpc(0);
     for (;;) {
-        if (func_0019CCE8(&D_002C9C80, 0xA1FA0101, 0) < 0) {
+        if (sceSifBindRpc(&D_002C9C80, 0xA1FA0101, 0) < 0) {
 #line 178
             ASSERT(0);
         }
         if (D_002C9C80.cd[9] != 0)
             break;
-        func_00197A10(0);
+        sceGsSyncV(0);
     }
     D_002C9C80.buf = (int *)((int)D_002C9880 | 0x20000000);
     func_00141F98(0x9000, (int)D_002C9C80.buf, 0x40);
@@ -215,7 +215,7 @@ int func_00141BA0(int index, int state)
         state = 2;
     case 2:
         if (D_002C9C80.streaming) {
-            if (func_00195AE8(1) != 0)
+            if (sceCdSync(1) != 0)
                 return state;
             D_002C9C80.streaming = 0;
         }

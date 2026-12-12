@@ -19,8 +19,8 @@ extern int D_001D3A30;                                          /* stick: low ed
 extern int D_001D3A34;                                          /* stick: high edge */
 extern float D_001D39B0[32];                                    /* stick distance scale by angle */
 
-extern int func_00194158(int port, int slot, unsigned char *data); /* scePadRead */
-extern int func_00194890(int port, int slot, const unsigned char *data); /* scePadSetActDirect */
+extern int scePadRead(int port, int slot, unsigned char *data); /* scePadRead */
+extern int scePadSetActDirect(int port, int slot, const unsigned char *data); /* scePadSetActDirect */
 extern int func_00194B90(int port, int slot);
 extern float sqrtf(float x);
 extern float func_001B5378(float y, float x);                   /* atan2f */
@@ -36,7 +36,7 @@ int PaddataRead(PadState *p)
     unsigned char data[32];
     int id;
 
-    if (func_00194158(p->port, p->slot, data) == 0) {
+    if (scePadRead(p->port, p->slot, data) == 0) {
         return 0;
     }
     if (data[0] != 0) {
@@ -83,7 +83,7 @@ int PaddataRead(PadState *p)
     p->old = p->held;
     if (p->actreq) {
         if (id == 7) {
-            func_00194890(p->port, p->slot, p->act);
+            scePadSetActDirect(p->port, p->slot, p->act);
         }
         p->actreq = 0;
     }

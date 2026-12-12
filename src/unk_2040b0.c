@@ -90,17 +90,17 @@ extern int func_001C0FC8(char *buf, const char *fmt, hh_va_list ap); /* vsprintf
 extern void *func_0014A790(int align, int size);                /* memalign */
 extern void *func_0014A420(int size);                           /* malloc */
 extern void func_0014A530(void *p);                             /* free */
-extern int func_0019A0A0(ThreadParam *p);                       /* CreateThread */
-extern void func_0019A0B0(int tid);                             /* DeleteThread */
-extern void func_0019A0C0(int tid, void *arg);                  /* StartThread */
-extern int func_0019A190(void);                                 /* GetThreadId */
-extern int func_0019A2A0(SemaParam *p);                         /* CreateSema */
-extern void func_0019A2C0(int sema);                            /* SignalSema */
-extern void func_0019A2E0(int sema);                            /* WaitSema */
-extern void func_00197AA8(int a, int b);                        /* GS path sync */
-extern void *func_00199768(int ch);                             /* sceDmaGetChan */
-extern void func_00199A98(void *ch, void *tag);                 /* DMA send (chain) */
-extern int func_00199D38(void *ch, int mode, int timeout);     /* DMA sync */
+extern int CreateThread(ThreadParam *p);                       /* CreateThread */
+extern void DeleteThread(int tid);                             /* DeleteThread */
+extern void StartThread(int tid, void *arg);                  /* StartThread */
+extern int GetThreadId(void);                                 /* GetThreadId */
+extern int CreateSema(SemaParam *p);                         /* CreateSema */
+extern void SignalSema(int sema);                            /* SignalSema */
+extern void WaitSema(int sema);                            /* WaitSema */
+extern void sceGsSyncPath(int a, int b);                        /* GS path sync */
+extern void *sceDmaGetChan(int ch);                             /* sceDmaGetChan */
+extern void sceDmaSend(void *ch, void *tag);                 /* DMA send (chain) */
+extern int sceDmaSync(void *ch, int mode, int timeout);     /* DMA sync */
 extern int func_00109FC0(void);
 extern void func_001098F8(void *p, int qwc);
 extern void func_00109E58(void);
@@ -134,7 +134,7 @@ void func_00142A18(void)
     *(volatile int *)0x1000A020 = 11;
     *(volatile int *)0x1000A010 = (int)D_001D9570 & 0x0FFFFFFF;
     *(volatile int *)0x1000A000 = 0x101;
-    func_00197AA8(0, 0);
+    sceGsSyncPath(0, 0);
 }
 
 /* Move the mode-1 display rectangles to (x, y). */
@@ -197,25 +197,25 @@ int func_00142BA0(unsigned int *tag)
 
 void func_00142BC8(void)
 {
-    func_00199A98(func_00199768(1), D_001D9680);
-    func_00197AA8(0, 0);
+    sceDmaSend(sceDmaGetChan(1), D_001D9680);
+    sceGsSyncPath(0, 0);
     func_00109E58();
     func_00109370();
 }
 
 void func_00142C08(void)
 {
-    func_00199A98(func_00199768(1), D_001D9680);
-    func_00199D38(func_00199768(1), 0, 0);
-    func_00199D38(func_00199768(2), 0, 0);
+    sceDmaSend(sceDmaGetChan(1), D_001D9680);
+    sceDmaSync(sceDmaGetChan(1), 0, 0);
+    sceDmaSync(sceDmaGetChan(2), 0, 0);
     func_00109EA0();
     func_001093E0();
 }
 
 void func_00142C70(void)
 {
-    func_00199A98(func_00199768(1), D_001D9700);
-    func_00199D38(func_00199768(1), 0, 0);
+    sceDmaSend(sceDmaGetChan(1), D_001D9700);
+    sceDmaSync(sceDmaGetChan(1), 0, 0);
 }
 
 void func_00142CB0(void) {
@@ -290,8 +290,8 @@ void func_00142DE8(void)
         if (ret != 0) {
             D_001D3910 &= ~4;
             for (;;) {
-                func_0019A2C0(my.sema_a);
-                func_0019A2E0(my.sema_b);
+                SignalSema(my.sema_a);
+                WaitSema(my.sema_b);
             }
         }
     }
@@ -310,8 +310,8 @@ void func_00142F10(void)
             func_00143210("\0\0\0", 4);
             my.tick = 0;
         }
-        func_0019A2C0(my.sema_a);
-        func_0019A2E0(my.sema_b);
+        SignalSema(my.sema_a);
+        WaitSema(my.sema_b);
     }
 }
 
@@ -323,15 +323,15 @@ void func_00142F98(void)
     my.thread.gpReg = D_0021D770;
     my.thread.initPriority = 0x20;
     my.thread.option = 0;
-    my.tid = func_0019A0A0(&my.thread);
-    func_0019A0C0(my.tid, NULL);
+    my.tid = CreateThread(&my.thread);
+    StartThread(my.tid, NULL);
 }
 
 void func_00143010(void)
 {
     if (my.tid) {
         func_0014A530(my.thread.stack);
-        func_0019A0B0(my.tid);
+        DeleteThread(my.tid);
     }
 }
 
@@ -344,13 +344,13 @@ void func_00143060(void)
         my.rpcbuf = func_0014A790(0x40, 0x800);
         if ((my.connected = func_00142CE0()) != 0) {
             D_001D3910 |= 4;
-            my.main_thread = func_0019A190();
+            my.main_thread = GetThreadId();
             my.log = func_0014A420(0x800);
             *my.log = 0;
             sema.maxCount = 1;
             sema.initCount = 0;
-            my.sema_a = func_0019A2A0(&sema);
-            my.sema_b = func_0019A2A0(&sema);
+            my.sema_a = CreateSema(&sema);
+            my.sema_b = CreateSema(&sema);
             func_001B32F0(my.ctl, 0x800, 0x2000, 0x20);
             func_00142DE8();
             func_00142F98();
@@ -362,8 +362,8 @@ void func_00143060(void)
 void func_00143138(void)
 {
     if (my.connected) {
-        func_0019A2E0(my.sema_a);
-        func_0019A2C0(my.sema_b);
+        WaitSema(my.sema_a);
+        SignalSema(my.sema_b);
     }
 }
 

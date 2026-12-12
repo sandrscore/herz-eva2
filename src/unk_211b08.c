@@ -38,7 +38,7 @@ extern void hhLightColorSet(HHLight *self, float *col);
 extern void hhLightColorRGBSet(HHLight *self, float r, float g, float b);
 extern void hhLightDirectionSet(HHLight *self, float *dir);
 extern void func_00117CD8(HHLight *self, float *dir);           /* light direction get */
-extern void func_00198988(sceVu0FVECTOR v0, sceVu0FVECTOR v1);  /* sceVu0Normalize */
+extern void sceVu0Normalize(sceVu0FVECTOR v0, sceVu0FVECTOR v1);  /* sceVu0Normalize */
 extern HHScene *func_00139138(void);                            /* current scene */
 extern void func_00139158(HHScene *scene, HHObject *camera);    /* scene camera set */
 extern void func_001213D8(HHObject *obj, int show);
@@ -230,7 +230,7 @@ void func_00185D30(HHObject *arrow, HHLight *light)
     sceVu0FVECTOR n;
 
     func_00117CD8(light, dir);
-    func_00198988(n, dir);
+    sceVu0Normalize(n, dir);
     p.v[0] = -n[0];
     p.v[1] = -n[1];
     p.v[2] = -n[2];

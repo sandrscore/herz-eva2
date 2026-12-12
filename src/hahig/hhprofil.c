@@ -49,10 +49,10 @@ extern char *strcpy(char *dst, const char *src);
 extern int strcmp(const char *a, const char *b);
 extern int func_001BE248(char *buf, const char *fmt, ...);      /* sprintf */
 extern int func_001433A8(const char *fmt, ...);                 /* printf */
-extern int func_00199FB0(int ch, void *handler, int arg);       /* AddDmacHandler */
-extern int func_00199FD0(int ch, int id);                       /* RemoveDmacHandler */
-extern int func_0019AE50(int ch);                               /* DisableDmac */
-extern int func_0019AEB8(int ch);                               /* EnableDmac */
+extern int AddDmacHandler(int ch, void *handler, int arg);       /* AddDmacHandler */
+extern int RemoveDmacHandler(int ch, int id);                       /* RemoveDmacHandler */
+extern int DisableDmac(int ch);                               /* DisableDmac */
+extern int EnableDmac(int ch);                               /* EnableDmac */
 extern void func_0012DF70();                                    /* DMAC handler */
 extern void hhObjectDestroy(HHObject *obj);
 extern HHObject *hhObjectCreate(void);
@@ -76,15 +76,15 @@ void func_0012F380(char *name, float *ave, float *min, float *max);
 void func_0012DFD0(void)
 {
     D_00330D70 = 0;
-    D_002C0280 = func_00199FB0(1, func_0012DF70, 0);
+    D_002C0280 = AddDmacHandler(1, func_0012DF70, 0);
     func_001433A8("dmac_hid:%d\n", D_002C0280);
     *D_STAT = 0x3FF;
 }
 
 void func_0012E028(void)
 {
-    func_0019AE50(1);
-    func_00199FD0(1, D_002C0280);
+    DisableDmac(1);
+    RemoveDmacHandler(1, D_002C0280);
 }
 
 void func_0012E050(void)
@@ -134,7 +134,7 @@ void func_0012E168(int dma)
     *T0_MODE = 0x82;
     func_0012DFD0();
     if (dma)
-        func_0019AEB8(1);
+        EnableDmac(1);
     D_002C027C = D_001D8200[D_001D3914];
 }
 

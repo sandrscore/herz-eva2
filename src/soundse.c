@@ -62,8 +62,8 @@ extern SdCmd *func_0010E9C0();                                   /* stop (called
 extern int func_0010EDD0(int a2, int a3);
 extern void func_00110848(void);
 extern int func_00110C38(int no);
-extern int func_001A0DB0(int type, int size, int addr);         /* sceSifAllocSysMemory */
-extern int func_001A0E30(int addr);                             /* sceSifFreeSysMemory */
+extern int sceSifAllocSysMemory(int type, int size, int addr);         /* sceSifAllocSysMemory */
+extern int sceSifFreeSysMemory(int addr);                             /* sceSifFreeSysMemory */
 extern int func_001AD660(int size);                             /* SPU alloc */
 extern void func_001AD870(int addr);                            /* SPU free */
 extern int  func_001BE248(char *dst, const char *fmt, ...);  /* sprintf */
@@ -542,9 +542,9 @@ void func_00110528(void)
     size = 0x7FA80;
     D_00288370.rsv_bd_addr = func_001AD660(size);
     D_00288370.rsv_bd_size = size;
-    D_00288370.rsv_hd_addr = func_001A0DB0(0, 0x5000, 0);
+    D_00288370.rsv_hd_addr = sceSifAllocSysMemory(0, 0x5000, 0);
     D_00288370.rsv_hd_size = 0x5000;
-    D_00288370.rsv_sq_addr = func_001A0DB0(0, 0x7670, 0);
+    D_00288370.rsv_sq_addr = sceSifAllocSysMemory(0, 0x7670, 0);
     D_00288370.rsv_sq_size = 0x7670;
     D_002883BC = 0;
     D_002883C0 = 0;
@@ -554,8 +554,8 @@ void func_001105C0(void)
 {
     func_0010D668(&D_00288370);
     func_001AD870(D_00288370.rsv_bd_addr);
-    func_001A0E30(D_00288370.rsv_hd_addr);
-    func_001A0E30(D_00288370.rsv_sq_addr);
+    sceSifFreeSysMemory(D_00288370.rsv_hd_addr);
+    sceSifFreeSysMemory(D_00288370.rsv_sq_addr);
 }
 
 /* BgmLoad: bgm_NN.bin (1..30). */

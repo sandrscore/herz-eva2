@@ -50,7 +50,7 @@ extern GsPacket25 D_001D9250[2];                                /* mode 2 */
 extern void *D_001F19D0, *D_001F19D4;                           /* draw buffers */
 extern struct GsEnvCtx D_00333870;
 extern ScreenFx *func_00139138(void);
-extern void func_00197AA8(int a, int b);
+extern void sceGsSyncPath(int a, int b);
 extern void func_001095A8(void *p, int qwc);                    /* send */
 extern void func_00109130(void);
 extern unsigned long func_001B9A70(float f);                    /* float to u_long (__fixunssfdi) */
@@ -148,7 +148,7 @@ void func_001423B8(int field)
     *(volatile int *)0x1000A020 = 19;
     *(volatile int *)0x1000A010 = (int)&D_001D8540[field] & 0x0FFFFFFF;
     *(volatile int *)0x1000A000 = 0x101;
-    func_00197AA8(0, 0);
+    sceGsSyncPath(0, 0);
 }
 
 /* Blur: draw the previous frame over the screen, squeezed by the blur amount. */
@@ -235,7 +235,7 @@ void func_00142878(int field)
     *(volatile int *)0x1000A020 = 38;
     *(volatile int *)0x1000A010 = (int)&D_001D8D90[field] & 0x0FFFFFFF;
     *(volatile int *)0x1000A000 = 0x101;
-    func_00197AA8(0, 0);
+    sceGsSyncPath(0, 0);
 }
 
 void func_001428F0(void)
@@ -254,5 +254,5 @@ void func_001429A0(int field)
     *(volatile int *)0x1000A020 = 25;
     *(volatile int *)0x1000A010 = (int)&D_001D9250[field] & 0x0FFFFFFF;
     *(volatile int *)0x1000A000 = 0x101;
-    func_00197AA8(0, 0);
+    sceGsSyncPath(0, 0);
 }

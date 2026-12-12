@@ -152,50 +152,50 @@ typedef struct SifDma {
 
 extern int func_001433A8(const char *fmt, ...);                /* debug print */
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
-extern int func_001935F0();                                     /* sceSdRemote */
-extern void func_0019A520(int n);                               /* FlushCache */
-extern int func_0019A660(SifDma *d, int n);                     /* sceSifSetDma */
-extern int func_0019A640(int id);                               /* sceSifDmaStat */
+extern int sceSdRemote();                                     /* sceSdRemote */
+extern void FlushCache(int n);                               /* FlushCache */
+extern int sceSifSetDma(SifDma *d, int n);                     /* sceSifSetDma */
+extern int sceSifDmaStat(int id);                               /* sceSifDmaStat */
 extern void *func_0014A790(int align, int size);                /* memalign */
-extern int func_001A0D40(int size);                             /* sceSifAllocIopHeap */
-extern void func_001A0EA8(int p);                               /* sceSifFreeIopHeap */
+extern int sceSifAllocIopHeap(int size);                             /* sceSifAllocIopHeap */
+extern void sceSifFreeIopHeap(int p);                               /* sceSifFreeIopHeap */
 extern void func_0014A530(void *p);                             /* free */
 extern char *func_001BC298(const char *s, int c);               /* strchr */
 extern char *func_001BED68(char *d, const char *s, int n);      /* strncpy */
 extern int func_001BE594(const char *a, const char *b);         /* strcmp */
 extern int func_001BE7EC(const char *s);                        /* strlen */
 extern int func_001BE248(char *buf, const char *fmt, ...);      /* sprintf */
-extern int func_00196AA0(int bufmax, int bankmax, int iopbuf);  /* sceCdStInit */
-extern int func_001958C0(CdlFile *fp, const char *name);        /* sceCdSearchFile */
-extern int func_00196AD0(unsigned int lsn, CdRMode *mode);      /* sceCdStStart */
-extern int func_00196B68(void);                                 /* sceCdStStop */
-extern int func_00196BA0(int sectors, void *buf, int mode, unsigned int *err); /* sceCdStRead */
-extern int func_0019DF00(const char *name, int flags);          /* sceOpen */
-extern int func_0019E188(int fd);                               /* sceClose */
-extern int func_0019E308(int fd, int offset, int whence);       /* sceLseek */
-extern int func_0019E540(int fd, void *buf, int n);             /* sceRead */
-extern int func_0019EA60(int fd, int req, void *arg);           /* sceIoctl */
+extern int sceCdStInit(int bufmax, int bankmax, int iopbuf);  /* sceCdStInit */
+extern int sceCdSearchFile(CdlFile *fp, const char *name);        /* sceCdSearchFile */
+extern int sceCdStStart(unsigned int lsn, CdRMode *mode);      /* sceCdStStart */
+extern int sceCdStStop(void);                                 /* sceCdStStop */
+extern int sceCdStRead(int sectors, void *buf, int mode, unsigned int *err); /* sceCdStRead */
+extern int sceOpen(const char *name, int flags);          /* sceOpen */
+extern int sceClose(int fd);                               /* sceClose */
+extern int sceLseek(int fd, int offset, int whence);       /* sceLseek */
+extern int sceRead(int fd, void *buf, int n);             /* sceRead */
+extern int sceIoctl(int fd, int req, void *arg);           /* sceIoctl */
 extern void *func_001BCF94(void *dst, const void *src, int n);  /* memcpy */
-extern int func_001A3D88(Mpeg *mp, unsigned char *p, int n);    /* sceMpegDemuxPss */
+extern int sceMpegDemuxPss(Mpeg *mp, unsigned char *p, int n);    /* sceMpegDemuxPss */
 extern int func_00143678(const char *name, int arg);            /* host file open */
 extern int func_00143740(void *buf, int size);                  /* host file read */
 extern int func_001436F0(void);                                 /* host file close */
-extern int func_0019AD80(int cause);                            /* DisableIntc */
-extern int func_0019ADE8(int cause);                            /* EnableIntc */
-extern void func_00196F80(int a, int b, int c, int d);          /* sceGsResetGraph */
-extern void func_00197120(void);                                /* sceGsResetPath */
-extern void func_00197238(GsDispEnv *e, int psm, int w, int h, int dx, int dy); /* sceGsSetDefDispEnv */
-extern void func_001975B0(GsDispEnv *e);                        /* sceGsPutDispEnv */
-extern int func_00197A10(int a);                                /* sceGsSyncV */
-extern int func_00197AA8(int a, int b);                        /* sceGsSyncPath */
-extern void func_001A4610(void);                                /* sceMpegInit */
-extern void func_001A46C0(Mpeg *mp, void *buf, int size);       /* sceMpegCreate */
-extern void func_001A3DA8(Mpeg *mp, int type, int ch, void *cb, void *data); /* sceMpegAddStrCallback */
-extern int func_001A4B10(Mpeg *mp, int type, void *cb, void *data);  /* sceMpegAddCallback */
-extern int func_001A4918(Mpeg *mp, void *rgb32, int mbcount);   /* sceMpegGetPicture */
-extern int func_001A4A40(Mpeg *mp);                             /* sceMpegIsEnd */
-extern void func_001A4A60(Mpeg *mp);                            /* sceMpegReset */
-extern void func_001A48D0(Mpeg *mp);                            /* sceMpegDelete */
+extern int DisableIntc(int cause);                            /* DisableIntc */
+extern int EnableIntc(int cause);                            /* EnableIntc */
+extern void sceGsResetGraph(int a, int b, int c, int d);          /* sceGsResetGraph */
+extern void sceGsResetPath(void);                                /* sceGsResetPath */
+extern void sceGsSetDefDispEnv(GsDispEnv *e, int psm, int w, int h, int dx, int dy); /* sceGsSetDefDispEnv */
+extern void sceGsPutDispEnv(GsDispEnv *e);                        /* sceGsPutDispEnv */
+extern int sceGsSyncV(int a);                                /* sceGsSyncV */
+extern int sceGsSyncPath(int a, int b);                        /* sceGsSyncPath */
+extern void sceMpegInit(void);                                /* sceMpegInit */
+extern void sceMpegCreate(Mpeg *mp, void *buf, int size);       /* sceMpegCreate */
+extern void sceMpegAddStrCallback(Mpeg *mp, int type, int ch, void *cb, void *data); /* sceMpegAddStrCallback */
+extern int sceMpegAddCallback(Mpeg *mp, int type, void *cb, void *data);  /* sceMpegAddCallback */
+extern int sceMpegGetPicture(Mpeg *mp, void *rgb32, int mbcount);   /* sceMpegGetPicture */
+extern int sceMpegIsEnd(Mpeg *mp);                             /* sceMpegIsEnd */
+extern void sceMpegReset(Mpeg *mp);                            /* sceMpegReset */
+extern void sceMpegDelete(Mpeg *mp);                            /* sceMpegDelete */
 
 void func_00183C20(int *pd0, int *d0, int *pd1, int *d1, AudioDec *ad, int pos);
 int func_00183CE8(int pd0, int d0, int pd1, int d1, unsigned char *ps0, int s0, unsigned char *ps1, int s1);
@@ -270,14 +270,14 @@ void func_00183758(AudioDec *ad)
 {
     ad->state = 3;
     func_00183F28(0);
-    ad->iopPausePos = (func_001935F0(1, 0x80E0, 0, 2, 0, 0) & 0xFFFFFF) - ad->iopBuff;
-    func_001935F0(1, 0x80D0, 0, 0, ad->iopZero, 0x4000, ad->iopZeroSize);
+    ad->iopPausePos = (sceSdRemote(1, 0x80E0, 0, 2, 0, 0) & 0xFFFFFF) - ad->iopBuff;
+    sceSdRemote(1, 0x80D0, 0, 0, ad->iopZero, 0x4000, ad->iopZeroSize);
 }
 
 void func_001837D8(AudioDec *ad)
 {
     func_00183F28(0x7FFF);
-    func_001935F0(1, 0x80E0, 0, 0x13, ad->iopBuff, ad->iopBuffSize / 1024 * 1024, ad->iopBuff + ad->iopPausePos);
+    sceSdRemote(1, 0x80E0, 0, 0x13, ad->iopBuff, ad->iopBuffSize / 1024 * 1024, ad->iopBuff + ad->iopPausePos);
     ad->state = 2;
 }
 
@@ -389,7 +389,7 @@ int func_00183A70(AudioDec *ad)
         d1 = 0;
         break;
     case 2:
-        pos = (func_001935F0(1, 0x8100, 0) & 0xFFFFFF) - ad->iopBuff;
+        pos = (sceSdRemote(1, 0x8100, 0) & 0xFFFFFF) - ad->iopBuff;
         func_00183C20(&pd0, &d0, &pd1, &d1, ad, pos);
         break;
     case 3:
@@ -476,9 +476,9 @@ int func_00183E50(int iop, void *ee, int size)
     d.addr = iop;
     d.size = size;
     d.mode = 0;
-    func_0019A520(0);
-    id = func_0019A660(&d, 1);
-    while (func_0019A640(id) >= 0)
+    FlushCache(0);
+    id = sceSifSetDma(&d, 1);
+    while (sceSifDmaStat(id) >= 0)
         ;
     return size;
 }
@@ -489,16 +489,16 @@ void func_00183EC0(int vol)
     int i;
 
     for (i = 0; i < 2; i++) {
-        func_001935F0(1, 0x8010, i | 0x980, vol);
-        func_001935F0(1, 0x8010, i | 0xA80, vol);
+        sceSdRemote(1, 0x8010, i | 0x980, vol);
+        sceSdRemote(1, 0x8010, i | 0xA80, vol);
     }
 }
 
 /* Input volume of core 0. */
 void func_00183F28(int vol)
 {
-    func_001935F0(1, 0x8010, 0xF80, vol);
-    func_001935F0(1, 0x8010, 0x1080, vol);
+    sceSdRemote(1, 0x8010, 0xF80, vol);
+    sceSdRemote(1, 0x8010, 0x1080, vol);
 }
 
 void func_00183F70(void *tags, unsigned char *image, int x, int y, int w, int h)
@@ -630,7 +630,7 @@ void *func_00184400(int size, const char *name)
 /* IOP memory or a hang. */
 int func_00184498(int size, const char *name)
 {
-    int p = func_001A0D40(size);
+    int p = sceSifAllocIopHeap(size);
 
     if (p == 0) {
         func_001433A8("Cannot allocate %d bytes of IOP memory for %s\n", size, name);
@@ -664,9 +664,9 @@ void func_00184628(void)
     func_0014A530(D_0031F868.path3tag);
     func_0014A530(D_0031F868.demux);
     func_0014A530(D_0031F868.audio);
-    func_001A0EA8(D_0031F868.iopBuff);
+    sceSifFreeIopHeap(D_0031F868.iopBuff);
     func_0014A530(D_0031F868.zero);
-    func_001A0EA8(D_0031F868.iopZero);
+    sceSifFreeIopHeap(D_0031F868.iopZero);
 }
 
 /* Plays a movie file: from the host with debug flag 4, otherwise from the disc. */
@@ -695,23 +695,23 @@ void func_00184710(int (*read)(void *buf, int size), Movie *m)
     int odd = 1;
     int x, y;
 
-    intr = func_0019AD80(2);
-    func_001935F0(1, 0x8070, 2, 0);
-    func_00196F80(0, 1, 2, 0);
-    func_00197120();
+    intr = DisableIntc(2);
+    sceSdRemote(1, 0x8070, 2, 0);
+    sceGsResetGraph(0, 1, 2, 0);
+    sceGsResetPath();
     D_00323D44 = m->path3tag;
-    func_001A4610();
+    sceMpegInit();
     func_00183698(&D_0031FCC8, m->audio, m->audioSize, m->iopBuff, m->iopBuffSize, m->zero,
                   m->iopZero, 0x800);
     D_0031FCC0 = 0;
     func_001850F8(0);
     func_001850F8(0);
-    func_001A46C0(&mp, m->mpegBuff, m->mpegBuffSize);
-    func_001A3DA8(&mp, 0, 0, func_00184C00, NULL);
-    func_001A3DA8(&mp, 2, 0, func_00184D48, NULL);
-    func_001A4B10(&mp, 1, func_00184E18, NULL);
-    func_001A4B10(&mp, 4, func_00184F80, NULL);
-    func_001A4B10(&mp, 0, func_00185000, NULL);
+    sceMpegCreate(&mp, m->mpegBuff, m->mpegBuffSize);
+    sceMpegAddStrCallback(&mp, 0, 0, func_00184C00, NULL);
+    sceMpegAddStrCallback(&mp, 2, 0, func_00184D48, NULL);
+    sceMpegAddCallback(&mp, 1, func_00184E18, NULL);
+    sceMpegAddCallback(&mp, 4, func_00184F80, NULL);
+    sceMpegAddCallback(&mp, 0, func_00185000, NULL);
     D_00323D40 = 0;
     D_00323D48 = m->demux;
     D_00323D4C = m->demuxSize;
@@ -721,17 +721,17 @@ void func_00184710(int (*read)(void *buf, int size), Movie *m)
     D_0031FD28 = read;
     while (func_00185038(&mp, 1))
         ;
-    func_00197238(&disp, 0, 0x200, 0x1C0, 0, 0);
+    sceGsSetDefDispEnv(&disp, 0, 0x200, 0x1C0, 0, 0);
     disp.dispfb.DBX = 64;
     disp.dispfb.DBY = 16;
     disp.dispfb.FBW = 10;
-    func_001975B0(&disp);
-    while (func_00197A10(0) == 1)
+    sceGsPutDispEnv(&disp);
+    while (sceGsSyncV(0) == 1)
         ;
-    while (!func_001A4A40(&mp)) {
+    while (!sceMpegIsEnd(&mp)) {
         *(volatile int *)0x10000010 = 0x83;
         *(volatile int *)0x10000000 = 0;
-        if (func_001A4918(&mp, m->rgb32, 1200) < 0) {
+        if (sceMpegGetPicture(&mp, m->rgb32, 1200) < 0) {
             func_001433A8("sceMpegGetPicture failed\n");
             for (;;)
                 ;
@@ -743,7 +743,7 @@ void func_00184710(int (*read)(void *buf, int size), Movie *m)
             func_00183F70(D_00323D44 + 0x1C30, m->rgb32, x, y + 480, mp.width, mp.height);
             D_0031FD2C = (float)mp.width * mp.height * 0.000151f;
         }
-        func_00197AA8(0, 0);
+        sceGsSyncPath(0, 0);
         func_001843C0(odd ? D_00323D44 + 0x1C30 : D_00323D44);
         func_00183A70(&D_0031FCC8);
         if (!D_0031FCC0 && func_00183A58(&D_0031FCC8)) {
@@ -752,7 +752,7 @@ void func_00184710(int (*read)(void *buf, int size), Movie *m)
         }
         while (*(volatile unsigned int *)0x10000000 < 500)
             func_00185038(&mp, 0);
-        while (func_00197A10(0) == 1)
+        while (sceGsSyncV(0) == 1)
             ;
         if (func_00183668())
             break;
@@ -763,16 +763,16 @@ void func_00184710(int (*read)(void *buf, int size), Movie *m)
             odd = 1;
             disp.dispfb.FBP = 0;
         }
-        func_001975B0(&disp);
+        sceGsPutDispEnv(&disp);
     }
     func_00183858(&D_0031FCC8);
-    func_001A4A60(&mp);
-    func_001A48D0(&mp);
+    sceMpegReset(&mp);
+    sceMpegDelete(&mp);
     func_001850F8(0);
     func_001850F8(0);
-    func_001935F0(1, 0x8070, 2, 1);
+    sceSdRemote(1, 0x8070, 2, 1);
     if (intr)
-        func_0019ADE8(2);
+        EnableIntc(2);
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/unk_211668", func_00184710);
@@ -906,7 +906,7 @@ int func_00185038(Mpeg *mp, int wait)
         return n;
     }
 feed:
-    n = func_001A3D88(mp, p, D_00323D40);
+    n = sceMpegDemuxPss(mp, p, D_00323D40);
     D_00323D40 -= n;
     return n;
 }
@@ -921,7 +921,7 @@ void func_001850F8(int color)
         p[i] = color;
     func_00183FA8(D_00323D44, (unsigned char *)D_0031F8C0, 0, 0, 640, 960);
     func_001843C0(D_00323D44);
-    func_00197AA8(0, 0);
+    sceGsSyncPath(0, 0);
 }
 
 /* Opens "cdrom0:\\NAME" as a CD stream, anything else through the file system
@@ -963,9 +963,9 @@ int func_00185188(const char *filename)
     }
     func_001433A8("file: %s\n", fn);
     if (D_00323D60.isOnCD) {
-        D_00323D60.iopBuf = func_001A0D40(0x28010);
-        func_00196AA0(0x50, 5, (D_00323D60.iopBuf + 15) / 16 * 16);
-        if (!func_001958C0(&D_00323D60.fp, fn)) {
+        D_00323D60.iopBuf = sceSifAllocIopHeap(0x28010);
+        sceCdStInit(0x50, 5, (D_00323D60.iopBuf + 15) / 16 * 16);
+        if (!sceCdSearchFile(&D_00323D60.fp, fn)) {
             func_001433A8("Cannot open '%s'(sceCdSearchFile)\n", fn);
             return 0;
         }
@@ -973,25 +973,25 @@ int func_00185188(const char *filename)
         mode.trycount = 0;
         mode.spindlctrl = 0;
         mode.datapattern = 0;
-        func_00196AD0(D_00323D60.fp.lsn, &mode);
+        sceCdStStart(D_00323D60.fp.lsn, &mode);
     } else {
-        D_00323D60.fd = func_0019DF00(fn, 0x8001);
+        D_00323D60.fd = sceOpen(fn, 0x8001);
         do
-            func_0019EA60(D_00323D60.fd, 1, &r);
+            sceIoctl(D_00323D60.fd, 1, &r);
         while (r == 1);
         if (D_00323D60.fd < 0) {
             func_001433A8("Cannot open '%s'(sceOpen)\n", fn);
             return 0;
         }
-        D_00323D60.size = func_0019E308(D_00323D60.fd, 0, 2);
+        D_00323D60.size = sceLseek(D_00323D60.fd, 0, 2);
         if (D_00323D60.size < 0) {
             func_001433A8("sceLseek() fails (%s): %d\n", fn, D_00323D60.size);
-            func_0019E188(D_00323D60.fd);
+            sceClose(D_00323D60.fd);
             return 0;
         }
-        if (func_0019E308(D_00323D60.fd, 0, 0) < 0) {
+        if (sceLseek(D_00323D60.fd, 0, 0) < 0) {
             func_001433A8("sceLseek() fails (%s)\n", fn);
-            func_0019E188(D_00323D60.fd);
+            sceClose(D_00323D60.fd);
             return 0;
         }
         D_001F1480 = 0;
@@ -1002,10 +1002,10 @@ int func_00185188(const char *filename)
 int func_00185498(void)
 {
     if (D_00323D60.isOnCD) {
-        func_00196B68();
-        func_001A0EA8(D_00323D60.iopBuf);
+        sceCdStStop();
+        sceSifFreeIopHeap(D_00323D60.iopBuf);
     } else {
-        func_0019E188(D_00323D60.fd);
+        sceClose(D_00323D60.fd);
     }
     return 1;
 }
@@ -1018,13 +1018,13 @@ int func_001854F0(void *buf, int size)
     int count;
 
     if (D_00323D60.isOnCD) {
-        count = func_00196BA0(size >> 11, buf, 0, &err) << 11;
+        count = sceCdStRead(size >> 11, buf, 0, &err) << 11;
     } else {
         if (!D_001F1480) {
-            func_0019E540(D_00323D60.fd, buf, size);
+            sceRead(D_00323D60.fd, buf, size);
             D_001F1480 = 1;
         }
-        func_0019EA60(D_00323D60.fd, 1, &r);
+        sceIoctl(D_00323D60.fd, 1, &r);
         if (r) {
             count = 0;
         } else {

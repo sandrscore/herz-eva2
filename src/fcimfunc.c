@@ -50,7 +50,7 @@ extern void func_0014C610(int win);                             /* window delete
 extern void func_0014C6B0(int win, const char *fmt, ...);       /* window printf */
 extern void func_0014C760(int win);                             /* window clear */
 extern void func_0014C7A0(int win);                             /* wait for a key */
-extern int func_0019A020(int cause, void (*fn)(void), int arg);
+extern int SetAlarm(int cause, void (*fn)(void), int arg);
 extern int func_0019A030(int h);
 extern unsigned short func_00115010(int arc);                   /* archive entry count */
 extern int func_001150E8(int arc, int *ids);
@@ -323,7 +323,7 @@ int func_0015B828(const char *s, int n, int x, int y)
 
 int func_0015B8C0(void)
 {
-    return func_0019A020(0xFFFF, func_0015B918, 0);
+    return SetAlarm(0xFFFF, func_0015B918, 0);
 }
 
 int func_0015B8E8(int h)

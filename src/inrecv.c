@@ -57,10 +57,10 @@ extern int func_001433A8(const char *fmt, ...);                 /* printf */
 extern void *func_0014A790(int align, int size);                /* memalign */
 extern void *func_0014A420(int size);                           /* malloc */
 extern void func_0014A530(void *p);                             /* free */
-extern int func_0019A0A0(ThreadParam *p);                       /* CreateThread */
-extern void func_0019A0B0(int tid);                             /* DeleteThread */
-extern void func_0019A0C0(int tid, void *arg);                  /* StartThread */
-extern void func_0019A0F0(int tid);                             /* TerminateThread */
+extern int CreateThread(ThreadParam *p);                       /* CreateThread */
+extern void DeleteThread(int tid);                             /* DeleteThread */
+extern void StartThread(int tid, void *arg);                  /* StartThread */
+extern void TerminateThread(int tid);                             /* TerminateThread */
 extern void func_00192CA8(int a);
 extern void func_00140B20(int port);                            /* memory card port */
 extern int func_00140FD0(const char *name, unsigned mode, int maxent, void *table);
@@ -340,15 +340,15 @@ void func_001440B0(void)
     D_002C9FA8.thread.gpReg = D_0021D770;
     D_002C9FA8.thread.initPriority = 0x20;
     D_002C9FA8.thread.option = 0;
-    D_002C9FA8.tid = func_0019A0A0(&D_002C9FA8.thread);
-    func_0019A0C0(D_002C9FA8.tid, NULL);
+    D_002C9FA8.tid = CreateThread(&D_002C9FA8.thread);
+    StartThread(D_002C9FA8.tid, NULL);
 }
 
 void func_00144128(void)
 {
     if (D_002C9FA8.tid != -1) {
-        func_0019A0F0(D_002C9FA8.tid);
-        func_0019A0B0(D_002C9FA8.tid);
+        TerminateThread(D_002C9FA8.tid);
+        DeleteThread(D_002C9FA8.tid);
     }
     if (D_002C9FA8.thread.stack)
         func_0014A530(D_002C9FA8.thread.stack);

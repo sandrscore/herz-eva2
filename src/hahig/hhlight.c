@@ -37,12 +37,12 @@ extern void func_00122A40(void *obj, int flags);
 extern void func_00120FF8(int type, void *msg, void *lookup);
 extern float (*func_00121C00(void *obj))[4];                   /* object world matrix */
 extern void func_00133068(sceVu0FMATRIX m, float *quat);       /* quaternion -> matrix */
-extern void func_001988C8(float *v0, sceVu0FMATRIX m, float *v1); /* sceVu0ApplyMatrix */
-extern void func_00198B30(float *v0, float *v1, float t);      /* sceVu0ScaleVector */
-extern void func_00198988(float *v0, float *v1);               /* sceVu0Normalize */
-static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { func_001988C8(v0, m, v1); }
-static inline void hhVu0ScaleVector(float *v0, float *v1, float t) { func_00198B30(v0, v1, t); }
-static inline void hhVu0Normalize(float *v0, float *v1) { func_00198988(v0, v1); }
+extern void sceVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1); /* sceVu0ApplyMatrix */
+extern void sceVu0ScaleVector(float *v0, float *v1, float t);      /* sceVu0ScaleVector */
+extern void sceVu0Normalize(float *v0, float *v1);               /* sceVu0Normalize */
+static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { sceVu0ApplyMatrix(v0, m, v1); }
+static inline void hhVu0ScaleVector(float *v0, float *v1, float t) { sceVu0ScaleVector(v0, v1, t); }
+static inline void hhVu0Normalize(float *v0, float *v1) { sceVu0Normalize(v0, v1); }
 typedef struct HHScene { void *camera; void *light[4]; } HHScene;
 extern HHScene *func_00139138(void);
 void func_001176C0(); void func_00117888();

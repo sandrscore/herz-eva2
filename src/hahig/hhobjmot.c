@@ -21,24 +21,24 @@ extern const char D_00201238[], D_00201240[], D_00201270[];
 int func_001264E8(HHObject *self, int fh);
 
 /* sceVu0 helpers, called through the engine's static inline wrappers. */
-extern void func_00198BF0(sceVu0FMATRIX m);                         /* sceVu0UnitMatrix */
-extern void func_001988F8(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2); /* sceVu0MulMatrix */
-extern void func_001988C8(float *v0, sceVu0FMATRIX m, float *v1);  /* sceVu0ApplyMatrix */
-extern void func_00198B48(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *tv); /* sceVu0TransMatrix */
-extern void func_00198A10(sceVu0FMATRIX m0, sceVu0FMATRIX m1);          /* sceVu0InversMatrix */
-extern void func_00198B30(float *v0, float *v1, float s);               /* sceVu0ScaleVector */
-extern void func_00198B88(sceVu0FMATRIX m0, sceVu0FMATRIX m1);          /* sceVu0CopyMatrix */
+extern void sceVu0UnitMatrix(sceVu0FMATRIX m);                         /* sceVu0UnitMatrix */
+extern void sceVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2); /* sceVu0MulMatrix */
+extern void sceVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1);  /* sceVu0ApplyMatrix */
+extern void sceVu0TransMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *tv); /* sceVu0TransMatrix */
+extern void sceVu0InversMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1);          /* sceVu0InversMatrix */
+extern void sceVu0ScaleVector(float *v0, float *v1, float s);               /* sceVu0ScaleVector */
+extern void sceVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1);          /* sceVu0CopyMatrix */
 extern void func_00133068(sceVu0FMATRIX m, float *quat);              /* quaternion -> matrix */
-static inline void hhVu0UnitMatrix(sceVu0FMATRIX m) { func_00198BF0(m); }
-static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { func_001988F8(m0, m1, m2); }
-static inline void hhVu0TransMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *tv) { func_00198B48(m0, m1, tv); }
-static inline void hhVu0InversMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { func_00198A10(m0, m1); }
-static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { func_001988C8(v0, m, v1); }
+static inline void hhVu0UnitMatrix(sceVu0FMATRIX m) { sceVu0UnitMatrix(m); }
+static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { sceVu0MulMatrix(m0, m1, m2); }
+static inline void hhVu0TransMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, float *tv) { sceVu0TransMatrix(m0, m1, tv); }
+static inline void hhVu0InversMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { sceVu0InversMatrix(m0, m1); }
+static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { sceVu0ApplyMatrix(v0, m, v1); }
 static inline void hhQuatToMatrix(sceVu0FMATRIX m, float *q) { func_00133068(m, q); }
-static inline void hhVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { func_00198B88(m0, m1); }
-static inline void hhVu0ScaleVector(float *v0, float *v1, float s) { func_00198B30(v0, v1, s); }
-extern void func_00198B78(float *v0, float *v1);                       /* sceVu0CopyVector */
-static inline void hhVu0CopyVector(float *v0, float *v1) { func_00198B78(v0, v1); }
+static inline void hhVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { sceVu0CopyMatrix(m0, m1); }
+static inline void hhVu0ScaleVector(float *v0, float *v1, float s) { sceVu0ScaleVector(v0, v1, s); }
+extern void sceVu0CopyVector(float *v0, float *v1);                       /* sceVu0CopyVector */
+static inline void hhVu0CopyVector(float *v0, float *v1) { sceVu0CopyVector(v0, v1); }
 
 /* Track handler: (object, track type, &key pointer). */
 typedef void (*HHMotTrackFunc)(HHObject *self, int type, void *key);
@@ -1969,13 +1969,13 @@ void func_00129248(HHObject *self)
 
     if (func_00139138()->camera != 0) {
         cam = func_00111B20(func_00139138()->camera);
-        func_00198BF0(screen);
-        func_001988F8(screen, cam, func_00121C00(sc->root));
+        sceVu0UnitMatrix(screen);
+        sceVu0MulMatrix(screen, cam, func_00121C00(sc->root));
         origin[3] = 1.0f;
         origin[0] = 0.0f;
         origin[1] = 0.0f;
         origin[2] = 0.0f;
-        func_001988C8(out, screen, origin);
+        sceVu0ApplyMatrix(out, screen, origin);
         inv_w = 1.0f / out[3];
         out[0] = out[0] * inv_w - 2048.0f + 256.0f;
         out[1] = out[1] * inv_w - 2048.0f + 224.0f;

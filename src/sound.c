@@ -118,23 +118,23 @@ extern int func_00146D40(const char *name);                     /* host file siz
 extern void func_00146FA8(const char *name, void *buf);         /* host file load */
 extern void func_00135DC8(void *src, void *dst);                /* unzip */
 extern void hhTaskTrans(void);
-extern void func_0019A520(int);                                 /* FlushCache */
-extern int func_0019A660(sceSifDmaData *d, int n);              /* sceSifSetDma */
-extern int func_0019A640(int id);                               /* sceSifDmaStat */
-extern int func_001A0DB0(int type, int size, int addr);         /* sceSifAllocSysMemory */
-extern int func_001A0E30(int addr);                             /* sceSifFreeSysMemory */
-extern int func_0019A2A0(SemaParam *p);                         /* CreateSema */
-extern int func_0019A2B0(int sema);                             /* DeleteSema */
-extern int func_0019A2C0(int sema);                             /* SignalSema */
-extern int func_0019A2E0(int sema);                             /* WaitSema */
-extern int func_0019A310(int sema, SemaParam *p);               /* ReferSemaStatus */
-extern int func_0019A0A0(ThreadParam *p);                       /* CreateThread */
-extern int func_0019A0B0(int thid);                             /* DeleteThread */
-extern int func_0019A0C0(int thid, void *arg);                  /* StartThread */
-extern int func_0019A0F0(int thid);                             /* TerminateThread */
+extern void FlushCache(int);                                 /* FlushCache */
+extern int sceSifSetDma(sceSifDmaData *d, int n);              /* sceSifSetDma */
+extern int sceSifDmaStat(int id);                               /* sceSifDmaStat */
+extern int sceSifAllocSysMemory(int type, int size, int addr);         /* sceSifAllocSysMemory */
+extern int sceSifFreeSysMemory(int addr);                             /* sceSifFreeSysMemory */
+extern int CreateSema(SemaParam *p);                         /* CreateSema */
+extern int DeleteSema(int sema);                             /* DeleteSema */
+extern int SignalSema(int sema);                             /* SignalSema */
+extern int WaitSema(int sema);                             /* WaitSema */
+extern int ReferSemaStatus(int sema, SemaParam *p);               /* ReferSemaStatus */
+extern int CreateThread(ThreadParam *p);                       /* CreateThread */
+extern int DeleteThread(int thid);                             /* DeleteThread */
+extern int StartThread(int thid, void *arg);                  /* StartThread */
+extern int TerminateThread(int thid);                             /* TerminateThread */
 extern int func_001AD660(int size);                             /* SPU alloc */
 extern void func_001AD870(int addr);                            /* SPU free */
-extern int func_001935F0();
+extern int sceSdRemote();
 extern int func_001ABA98();
 extern int func_001ABB58();
 extern int func_001ABC08();
@@ -192,19 +192,19 @@ void func_0010D118(void)
     tfr.size = CLEAR_SIZE;
     tfr.data = (unsigned int)func_0014A420(CLEAR_SIZE);
     func_001BD148((void *)tfr.data, 0, CLEAR_SIZE);
-    tfr.addr = func_001A0DB0(0, CLEAR_SIZE, 0);
+    tfr.addr = sceSifAllocSysMemory(0, CLEAR_SIZE, 0);
     tfr.mode = 0;
-    func_0019A520(0);
-    while ((id = func_0019A660(&tfr, 1)) == 0) {
+    FlushCache(0);
+    while ((id = sceSifSetDma(&tfr, 1)) == 0) {
     }
-    while (func_0019A640(id) >= 0) {
+    while (sceSifDmaStat(id) >= 0) {
     }
     for (addr = 0x1C0000; addr < 0x200000; addr += CLEAR_SIZE) {
         ret = func_001ABB58(1, tfr.addr, addr, tfr.size);
 #line 236
         SK_CHECK(ret); ASSERT(ret==CLEAR_SIZE);
     }
-    func_001A0E30(tfr.addr);
+    sceSifFreeSysMemory(tfr.addr);
     func_0014A530((void *)tfr.data);
 }
 
@@ -379,7 +379,7 @@ void func_0010D668(SdInfo *info)
     }
     if (info->hd_addr != -1) {
         if (info->rsv_hd_addr == -1) {
-            ret = func_001A0E30(info->hd_addr);
+            ret = sceSifFreeSysMemory(info->hd_addr);
 #line 452
             ASSERT(ret==0);
         }
@@ -387,7 +387,7 @@ void func_0010D668(SdInfo *info)
     }
     if (info->sq_addr != -1) {
         if (info->rsv_sq_addr == -1) {
-            ret = func_001A0E30(info->sq_addr);
+            ret = sceSifFreeSysMemory(info->sq_addr);
 #line 459
             ASSERT(ret==0);
         }
@@ -426,8 +426,8 @@ void func_0010D928(int *src, int *addr, unsigned int *size)
     }
     *size = n;
     dst = spu_buf;
-    func_0019A520(0);
-    iop_buf = func_001A0DB0(0, 0x8000, 0);
+    FlushCache(0);
+    iop_buf = sceSifAllocSysMemory(0, 0x8000, 0);
 #line 528
     ASSERT(iop_buf!=NULL);
     tfr.addr = iop_buf;
@@ -438,18 +438,18 @@ void func_0010D928(int *src, int *addr, unsigned int *size)
             tfr.size = (n + 0x7F) & ~0x7F;
         }
         func_001BCF94(data, src, tfr.size);
-        func_0019A520(0);
+        FlushCache(0);
         tfr.data = (unsigned int)data;
         src = (int *)((char *)src + tfr.size);
-        while ((id = func_0019A660(&tfr, 1)) == 0) {
+        while ((id = sceSifSetDma(&tfr, 1)) == 0) {
         }
-        while (func_0019A640(id) >= 0) {
+        while (sceSifDmaStat(id) >= 0) {
         }
         func_0010EA38(0, 1, tfr.addr, dst, tfr.size);
         n -= tfr.size;
         dst += tfr.size;
     }
-    func_001A0E30(iop_buf);
+    sceSifFreeSysMemory(iop_buf);
     func_0014A530(data);
 }
 
@@ -473,17 +473,17 @@ void func_0010DB48(int *src, int *addr, unsigned int *size)
         }
         tfr->addr = *addr;
     } else {
-        tfr->addr = func_001A0DB0(0, tfr->size, 0);
+        tfr->addr = sceSifAllocSysMemory(0, tfr->size, 0);
 #line 615
         ASSERT(tfr->addr!=NULL);
         *addr = tfr->addr;
     }
     *size = tfr->size;
     tfr->mode = 0;
-    func_0019A520(0);
-    while ((id = func_0019A660(tfr, 1)) == 0) {
+    FlushCache(0);
+    while ((id = sceSifSetDma(tfr, 1)) == 0) {
     }
-    while (func_0019A640(id) >= 0) {
+    while (sceSifDmaStat(id) >= 0) {
     }
     func_0014A530((void *)tfr->data);
 }
@@ -496,10 +496,10 @@ void func_0010DCA8(void)
     sema.max_count = 1;
     sema.init_count = 0;
     sema.option = 0;
-    sema_sdcom_read = func_0019A2A0(&sema);
+    sema_sdcom_read = CreateSema(&sema);
 #line 660
     ASSERT(sema_sdcom_read>=0);
-    sema_sdcom_write = func_0019A2A0(&sema);
+    sema_sdcom_write = CreateSema(&sema);
 #line 661
     ASSERT(sema_sdcom_write>=0);
     th.stack = D_002836B0;
@@ -507,10 +507,10 @@ void func_0010DCA8(void)
     th.gpReg = D_0021D770;
     th.func = func_0010DEC0;
     th.initPriority = 3;
-    thid_sound = func_0019A0A0(&th);
+    thid_sound = CreateThread(&th);
 #line 671
     ASSERT(thid_sound>=0);
-    func_0019A0C0(thid_sound, NULL);
+    StartThread(thid_sound, NULL);
     func_001BD148(sdcom_ring, 0, sizeof(sdcom_ring));
     sdcom_rd = sdcom_ring;
     sdcom_wr = sdcom_ring;
@@ -520,16 +520,16 @@ void func_0010DDD0(void)
 {
     int ret;
 
-    ret = func_0019A0F0(thid_sound);
+    ret = TerminateThread(thid_sound);
 #line 689
     ASSERT(ret==thid_sound);
-    ret = func_0019A0B0(thid_sound);
+    ret = DeleteThread(thid_sound);
 #line 691
     ASSERT(ret==thid_sound);
-    ret = func_0019A2B0(sema_sdcom_read);
+    ret = DeleteSema(sema_sdcom_read);
 #line 693
     ASSERT(ret==sema_sdcom_read);
-    ret = func_0019A2B0(sema_sdcom_write);
+    ret = DeleteSema(sema_sdcom_write);
 #line 695
     ASSERT(ret==sema_sdcom_write);
 }
@@ -547,7 +547,7 @@ void func_0010DEC0(void *arg)
 
     for (;;) {
         {
-            func_0019A2E0(sema_sdcom_read);
+            WaitSema(sema_sdcom_read);
             switch (sdcom_rd->cmd) {
             case 0:
                 goto next;
@@ -708,10 +708,10 @@ void func_0010DEC0(void *arg)
                 SdArg *p = &sdcom_rd->a;
 
                 for (i = 0; i < 2; i++) {
-                    func_001935F0(1, 0x8140, i, &attr);
+                    sceSdRemote(1, 0x8140, i, &attr);
                     attr.depth_L = p->h;
                     attr.depth_R = p->h;
-                    func_001935F0(1, 0x8130, i, &attr);
+                    sceSdRemote(1, 0x8130, i, &attr);
                 }
                 ret = 0;
                 break;
@@ -740,10 +740,10 @@ void func_0010DEC0(void *arg)
             c->ret = ret;
             c->cmd = 0;
         next:
-            func_0019A310(sema_sdcom_write, &sema);
+            ReferSemaStatus(sema_sdcom_write, &sema);
         }
         if (sema.count == 0) {
-            func_0019A2C0(sema_sdcom_write);
+            SignalSema(sema_sdcom_write);
         }
     }
 }
@@ -777,7 +777,7 @@ SdCmd *func_0010E530(void)
         if (D_001D838C) {
             hhTaskTrans();
         } else {
-            func_0019A2E0(sema_sdcom_write);
+            WaitSema(sema_sdcom_write);
         }
     }
     return c;
@@ -785,7 +785,7 @@ SdCmd *func_0010E530(void)
 
 void func_0010E5C0(void)
 {
-    func_0019A2C0(sema_sdcom_read);
+    SignalSema(sema_sdcom_read);
 }
 
 int func_0010E5E0(SdCmd *c)
@@ -794,7 +794,7 @@ int func_0010E5E0(SdCmd *c)
         if (D_001D838C) {
             hhTaskTrans();
         } else {
-            func_0019A2E0(sema_sdcom_write);
+            WaitSema(sema_sdcom_write);
         }
     } while (c->cmd != 0);
     return c->ret;
@@ -1123,10 +1123,10 @@ int func_0010EF68(void)
 
 void func_0010EF78(void)
 {
-    func_001935F0(1, 0x8010, 0x980, 0x3FFF);
-    func_001935F0(1, 0x8010, 0xA80, 0x3FFF);
-    func_001935F0(1, 0x8010, 0x1180, 0x7FFE);
-    func_001935F0(1, 0x8010, 0x1280, 0x7FFE);
+    sceSdRemote(1, 0x8010, 0x980, 0x3FFF);
+    sceSdRemote(1, 0x8010, 0xA80, 0x3FFF);
+    sceSdRemote(1, 0x8010, 0x1180, 0x7FFE);
+    sceSdRemote(1, 0x8010, 0x1280, 0x7FFE);
 }
 
 void func_0010EFD8(SdInfo *info)

@@ -112,8 +112,8 @@ extern int func_001AC6E8();
 extern int func_001ACE68();
 extern int func_001AD660(int size);                             /* SPU alloc */
 extern void func_001AD870(int addr);                            /* SPU free */
-extern int func_001A0D40(unsigned int size);                    /* sceSifAllocIopHeap */
-extern void func_001A0EA8(int p);                               /* sceSifFreeIopHeap */
+extern int sceSifAllocIopHeap(unsigned int size);                    /* sceSifAllocIopHeap */
+extern void sceSifFreeIopHeap(int p);                               /* sceSifFreeIopHeap */
 extern void func_00107488(void);
 extern int func_00146D40(const char *name);                     /* host file size */
 extern void func_00147058(const char *name, void *dst, int offset, int size);  /* host file read (declared void here: the result is unused, and an int result changes func_00111488's registers) */
@@ -286,7 +286,7 @@ void func_001110D0(StrAttr *a, int ch, StrVol *vol)
         int iop_addr;
 
 retry:
-    iop_addr = func_001A0D40(size);
+    iop_addr = sceSifAllocIopHeap(size);
     if (iop_addr == NULL) {
         size -= 0x4000;
         if (size < 0x10000) {
@@ -302,7 +302,7 @@ retry:
     {
         int iop_addr;
 
-    iop_addr = func_001A0D40(0x4000);
+    iop_addr = sceSifAllocIopHeap(0x4000);
 #line 521
     ASSERT(iop_addr!=NULL && "No enough memory in IOP");
     c->iop_addr2 = iop_addr;
@@ -337,8 +337,8 @@ void func_001112F8(StrAttr *a, int ch)
     if (D_001D7D58[ch].spu_addr == -1) {
         func_001AD870(c->spu_addr);
     }
-    func_001A0EA8(c->iop_addr2);
-    func_001A0EA8(c->iop_addr);
+    sceSifFreeIopHeap(c->iop_addr2);
+    sceSifFreeIopHeap(c->iop_addr);
 }
 
 void func_00111368(StrFile *f, char *name)

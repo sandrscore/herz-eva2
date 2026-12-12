@@ -866,9 +866,9 @@ void func_00132CD0(HHObject *self, int v)
     }
 }
 
-extern void func_00198988(float *out, float *in);              /* vector normalize */
-extern void func_00198940(float *out, float *a, float *b);    /* outer product */
-extern float func_00198960(float *a, float *b);               /* inner product */
+extern void sceVu0Normalize(float *out, float *in);              /* vector normalize */
+extern void sceVu0OuterProduct(float *out, float *a, float *b);    /* outer product */
+extern float sceVu0InnerProduct(float *a, float *b);               /* inner product */
 float sqrtf(float x);
 void func_00132EC8(float *q, int rx, int ry, int rz);
 
@@ -879,9 +879,9 @@ void func_00132DC8(float *q, float *a, float *b)
     float c[4];
     float s;
 
-    func_00198988(n, a);
-    func_00198940(c, b, n);
-    s = sqrtf((func_00198960(b, n) + 1.0f) * 2);
+    sceVu0Normalize(n, a);
+    sceVu0OuterProduct(c, b, n);
+    s = sqrtf((sceVu0InnerProduct(b, n) + 1.0f) * 2);
     if (s == 0) {
         func_00132EC8(q, 0, 0, 0);
     } else {
@@ -1037,9 +1037,9 @@ void func_001333D8(float *q, float m[4][4])
     }
 }
 
-extern void func_00198B78(float *out, float *in);             /* vector copy */
-static inline void hhVu0Normalize(float *v0, float *v1) { func_00198988(v0, v1); }
-static inline void hhVu0OuterProduct(float *v0, float *v1, float *v2) { func_00198940(v0, v1, v2); }
+extern void sceVu0CopyVector(float *out, float *in);             /* vector copy */
+static inline void hhVu0Normalize(float *v0, float *v1) { sceVu0Normalize(v0, v1); }
+static inline void hhVu0OuterProduct(float *v0, float *v1, float *v2) { sceVu0OuterProduct(v0, v1, v2); }
 
 /* Look-at rotation: rows x, y, z with z along (at - eye) (or at itself when eye is 0). */
 void func_00133690(float m[4][4], float *eye, float *at, float *up)
@@ -1050,7 +1050,7 @@ void func_00133690(float m[4][4], float *eye, float *at, float *up)
     float y[4];
 
     if (eye == 0) {
-        func_00198B78(z, at);
+        sceVu0CopyVector(z, at);
     } else {
         z[0] = at[0] - eye[0];
         z[1] = at[1] - eye[1];
@@ -1190,11 +1190,11 @@ void func_00133898(float *out, float *p1, float *p2, float *p0, float *p3, float
     out[2] = h1 * p1[2] + h3 * m0 + h4 * m1 + h2 * p2[2];
 }
 
-extern void func_00198B30(float *v0, float *v1, float t);      /* sceVu0ScaleVector */
-extern void func_001988C8(float *v0, float m[4][4], float *v1); /* sceVu0ApplyMatrix */
-static inline float hhVu0InnerProduct(float *v0, float *v1) { return func_00198960(v0, v1); }
-static inline void hhVu0ScaleVector(float *v0, float *v1, float t) { func_00198B30(v0, v1, t); }
-static inline void hhVu0ApplyMatrix(float *v0, float m[4][4], float *v1) { func_001988C8(v0, m, v1); }
+extern void sceVu0ScaleVector(float *v0, float *v1, float t);      /* sceVu0ScaleVector */
+extern void sceVu0ApplyMatrix(float *v0, float m[4][4], float *v1); /* sceVu0ApplyMatrix */
+static inline float hhVu0InnerProduct(float *v0, float *v1) { return sceVu0InnerProduct(v0, v1); }
+static inline void hhVu0ScaleVector(float *v0, float *v1, float t) { sceVu0ScaleVector(v0, v1, t); }
+static inline void hhVu0ApplyMatrix(float *v0, float m[4][4], float *v1) { sceVu0ApplyMatrix(v0, m, v1); }
 
 /* Inverse of a rotation (any scale) plus translation matrix; left with zero rotation rows
  * when singular. */
@@ -1239,9 +1239,9 @@ void func_001339E0(float out[4][4], float m[4][4])
     out[3][3] = 1.0f;
 }
 
-extern void *func_00199768(int ch);                             /* sceDmaGetChan */
-extern void func_00199A98(void *ch, void *tag);                 /* DMA send (chain) */
-extern void func_00199D38(void *ch, int mode, int timeout);     /* DMA sync */
+extern void *sceDmaGetChan(int ch);                             /* sceDmaGetChan */
+extern void sceDmaSend(void *ch, void *tag);                 /* DMA send (chain) */
+extern void sceDmaSync(void *ch, int mode, int timeout);     /* DMA sync */
 extern char D_001C8450[];                                       /* VU0 microcode packet 1 */
 extern char D_001C9410[];                                       /* VU0 microcode packet 2 */
 
@@ -1250,14 +1250,14 @@ void func_00133B80(void)
 {
     int *ch;
 
-    ch = func_00199768(0);
+    ch = sceDmaGetChan(0);
     *ch |= 0x40;
-    func_00199A98(ch, D_001C8450);
-    func_00199D38(ch, 0, 0);
-    ch = func_00199768(0);
+    sceDmaSend(ch, D_001C8450);
+    sceDmaSync(ch, 0, 0);
+    ch = sceDmaGetChan(0);
     *ch |= 0x40;
-    func_00199A98(ch, D_001C9410);
-    func_00199D38(ch, 0, 0);
+    sceDmaSend(ch, D_001C9410);
+    sceDmaSync(ch, 0, 0);
 }
 
 void func_00133C08(void) {

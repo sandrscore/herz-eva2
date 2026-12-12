@@ -18,25 +18,25 @@ extern MemCard D_002C9850;
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
 extern int func_001433A8(const char *fmt, ...);                 /* printf */
 extern void hhTaskTrans(void);
-extern int func_001AD9B0(void);                                 /* sceMcInit */
+extern int sceMcInit(void);                                 /* sceMcInit */
 extern int func_001ADCB8(int port);
-extern int func_001AE3D0(int mode, int *cmd, int *result);      /* sceMcSync */
-extern int func_001AE8C8(int port, int slot, const char *dir, char *cur);   /* sceMcChdir */
-extern int func_001ADEE0(int fd);                               /* sceMcClose */
-extern int func_001AEAD8(int port, int slot, const char *name); /* sceMcDelete */
-extern int func_001AEBF0(int fd);                               /* sceMcFlush */
-extern int func_001AEA08(int port, int slot);                   /* sceMcFormat */
-extern int func_001AE6F8(int port, int slot, const char *name, unsigned mode, int maxent, void *table); /* sceMcGetDir */
-extern int func_001AF098(int port, int slot, const char *path); /* sceMcGetEntSpace */
-extern int func_001AE508(int port, int slot, int *type, int *free, int *format); /* sceMcGetInfo */
-extern int func_001ADEA8(int port, int slot, const char *name); /* sceMcMkdir */
-extern int func_001ADD80(int port, int slot, const char *name, int mode);   /* sceMcOpen */
-extern int func_001AE100(int fd, void *buf, int size);          /* sceMcRead */
-extern int func_001AEE70(int port, int slot, const char *name, const char *newname); /* sceMcRename */
-extern int func_001ADF98(int fd, int offset, int origin);       /* sceMcSeek */
-extern int func_001AECA8(int port, int slot, const char *name, const void *info, unsigned valid); /* sceMcSetFileInfo */
-extern int func_001AEFC8(int port, int slot);                   /* sceMcUnformat */
-extern int func_001AE218(int fd, const void *buf, int size);    /* sceMcWrite */
+extern int sceMcSync(int mode, int *cmd, int *result);      /* sceMcSync */
+extern int sceMcChdir(int port, int slot, const char *dir, char *cur);   /* sceMcChdir */
+extern int sceMcClose(int fd);                               /* sceMcClose */
+extern int sceMcDelete(int port, int slot, const char *name); /* sceMcDelete */
+extern int sceMcFlush(int fd);                               /* sceMcFlush */
+extern int sceMcFormat(int port, int slot);                   /* sceMcFormat */
+extern int sceMcGetDir(int port, int slot, const char *name, unsigned mode, int maxent, void *table); /* sceMcGetDir */
+extern int sceMcGetEntSpace(int port, int slot, const char *path); /* sceMcGetEntSpace */
+extern int sceMcGetInfo(int port, int slot, int *type, int *free, int *format); /* sceMcGetInfo */
+extern int sceMcMkdir(int port, int slot, const char *name); /* sceMcMkdir */
+extern int sceMcOpen(int port, int slot, const char *name, int mode);   /* sceMcOpen */
+extern int sceMcRead(int fd, void *buf, int size);          /* sceMcRead */
+extern int sceMcRename(int port, int slot, const char *name, const char *newname); /* sceMcRename */
+extern int sceMcSeek(int fd, int offset, int origin);       /* sceMcSeek */
+extern int sceMcSetFileInfo(int port, int slot, const char *name, const void *info, unsigned valid); /* sceMcSetFileInfo */
+extern int sceMcUnformat(int port, int slot);                   /* sceMcUnformat */
+extern int sceMcWrite(int fd, const void *buf, int size);    /* sceMcWrite */
 
 /* Port, slot and mode. */
 int func_00140B10(void)
@@ -75,7 +75,7 @@ void func_00140B70(void)
 
     func_001BD148(&my, 0, sizeof(my));
     my.file = -1;
-    ret = func_001AD9B0();
+    ret = sceMcInit();
 #line 150
     ASSERT(ret==0);
 }
@@ -92,12 +92,12 @@ int func_00140BE0(int *result)
     int ret = -1;
 
     if (my.mode == 0)
-        ret = func_001AE3D0(0, &cmd, result);
+        ret = sceMcSync(0, &cmd, result);
     if (my.mode == 1)
-        ret = func_001AE3D0(1, &cmd, result);
+        ret = sceMcSync(1, &cmd, result);
     if (my.mode == 2) {
         for (;;) {
-            ret = func_001AE3D0(1, &cmd, result);
+            ret = sceMcSync(1, &cmd, result);
             if (ret == -1)
                 break;
             if (ret == 1) {
@@ -116,7 +116,7 @@ int func_00140CF0(const char *dir, char *cur)
     int result;
     int ret;
 
-    ret = func_001AE8C8(my.port, my.slot, dir, cur);
+    ret = sceMcChdir(my.port, my.slot, dir, cur);
 #line 232
     ASSERT(ret==0);
     my.func = 0xC;
@@ -133,7 +133,7 @@ int func_00140D80(void)
 
 #line 258
     ASSERT(my.file>=0);
-    ret = func_001ADEE0(my.file);
+    ret = sceMcClose(my.file);
 #line 260
     ASSERT(ret==0);
     my.func = 3;
@@ -148,7 +148,7 @@ int func_00140E20(const char *name)
     int result;
     int ret;
 
-    ret = func_001AEAD8(my.port, my.slot, name);
+    ret = sceMcDelete(my.port, my.slot, name);
 #line 287
     ASSERT(ret==0);
     my.func = 0xF;
@@ -165,7 +165,7 @@ int func_00140EA8(void)
 
 #line 313
     ASSERT(my.file>=0);
-    ret = func_001AEBF0(my.file);
+    ret = sceMcFlush(my.file);
 #line 315
     ASSERT(ret==0);
     my.func = 0xA;
@@ -180,7 +180,7 @@ int func_00140F48(void)
     int result;
     int ret;
 
-    ret = func_001AEA08(my.port, my.slot);
+    ret = sceMcFormat(my.port, my.slot);
 #line 342
     ASSERT(ret==0);
     my.func = 0x10;
@@ -195,7 +195,7 @@ int func_00140FD0(const char *name, unsigned mode, int maxent, void *table)
     int result;
     int ret;
 
-    ret = func_001AE6F8(my.port, my.slot, name, mode, maxent, table);
+    ret = sceMcGetDir(my.port, my.slot, name, mode, maxent, table);
 #line 372
     ASSERT(ret==0);
     my.func = 0xD;
@@ -210,7 +210,7 @@ int func_00141068(const char *path)
     int result;
     int ret;
 
-    ret = func_001AF098(my.port, my.slot, path);
+    ret = sceMcGetEntSpace(my.port, my.slot, path);
 #line 399
     ASSERT(ret==0);
     my.func = 0x12;
@@ -228,7 +228,7 @@ int func_001410F0(int *type, int *free, int *format)
     int result, result2;
     int ret;
 
-    ret = func_001AE508(my.port, my.slot, type, free, format);
+    ret = sceMcGetInfo(my.port, my.slot, type, free, format);
 #line 428
     ASSERT(ret==0);
     my.func = 1;
@@ -236,7 +236,7 @@ int func_001410F0(int *type, int *free, int *format)
         func_00140BE0(&result);
         ret = result;
         if (ret < 0) {
-            ret = func_001AE508(my.port, my.slot, type, free, format);
+            ret = sceMcGetInfo(my.port, my.slot, type, free, format);
 #line 439
             ASSERT(ret==0);
             func_00140BE0(&result2);
@@ -260,7 +260,7 @@ int func_00141218(const char *name)
     int result;
     int ret;
 
-    ret = func_001ADEA8(my.port, my.slot, name);
+    ret = sceMcMkdir(my.port, my.slot, name);
 #line 485
     ASSERT(ret==0);
     my.func = 0xB;
@@ -275,7 +275,7 @@ int func_001412A0(const char *name, int mode)
     int result;
     int ret;
 
-    ret = func_001ADD80(my.port, my.slot, name, mode);
+    ret = sceMcOpen(my.port, my.slot, name, mode);
 #line 513
     ASSERT(ret==0);
     my.func = 2;
@@ -293,7 +293,7 @@ int func_00141330(void *buf, int size)
 
 #line 541
     ASSERT(my.file>=0);
-    ret = func_001AE100(my.file, buf, size);
+    ret = sceMcRead(my.file, buf, size);
 #line 543
     ASSERT(ret==0);
     my.func = 5;
@@ -308,7 +308,7 @@ int func_001413E8(const char *name, const char *newname)
     int result;
     int ret;
 
-    ret = func_001AEE70(my.port, my.slot, name, newname);
+    ret = sceMcRename(my.port, my.slot, name, newname);
 #line 571
     ASSERT(ret==0);
     my.func = 0x13;
@@ -325,7 +325,7 @@ int func_00141478(int offset, int origin)
 
 #line 598
     ASSERT(my.file>=0);
-    ret = func_001ADF98(my.file, offset, origin);
+    ret = sceMcSeek(my.file, offset, origin);
 #line 600
     ASSERT(ret==0);
     my.func = 4;
@@ -340,7 +340,7 @@ int func_00141530(const char *name, const void *info, unsigned valid)
     int result;
     int ret;
 
-    ret = func_001AECA8(my.port, my.slot, name, info, valid);
+    ret = sceMcSetFileInfo(my.port, my.slot, name, info, valid);
 #line 629
     ASSERT(ret==0);
     my.func = 0xE;
@@ -355,7 +355,7 @@ int func_001415C0(void)
     int result;
     int ret;
 
-    ret = func_001AEFC8(my.port, my.slot);
+    ret = sceMcUnformat(my.port, my.slot);
 #line 656
     ASSERT(ret==0);
     my.func = 0x11;
@@ -372,7 +372,7 @@ int func_00141648(const void *buf, int size)
 
 #line 683
     ASSERT(my.file>=0);
-    ret = func_001AE218(my.file, buf, size);
+    ret = sceMcWrite(my.file, buf, size);
 #line 685
     ASSERT(ret==0);
     my.func = 6;

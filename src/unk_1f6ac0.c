@@ -40,8 +40,8 @@ extern void *func_00113968(void);                               /* debug font */
 extern HHObject *func_00132968(void *font, int cols, int rows, int prio); /* text create */
 extern void func_00132BC8(HHObject *self, int v);
 extern void hhTextPrintf(HHObject *self, const char *fmt, ...);
-extern void func_001988C8(float *v0, sceVu0FMATRIX m, float *v1); /* sceVu0ApplyMatrix */
-static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { func_001988C8(v0, m, v1); }
+extern void sceVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1); /* sceVu0ApplyMatrix */
+static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { sceVu0ApplyMatrix(v0, m, v1); }
 extern void func_0015D960(void);
 extern void func_00169C48(int id, int time);
 extern void func_00101B28(void);

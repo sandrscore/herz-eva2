@@ -28,7 +28,7 @@ extern int func_0018DB48(int a, int b);
 extern int func_0018E448(int a);
 extern int func_0018E558(int w, int h);
 extern int *func_0018DFB0(void);
-extern int *func_00199768(int ch);                             /* sceDmaGetChan */
+extern int *sceDmaGetChan(int ch);                             /* sceDmaGetChan */
 extern void func_0018E6E8(int v);
 extern void func_0018F0D0(int v);
 extern void func_00190AD8(void *g, int a, int b, int c, int d);
@@ -43,15 +43,15 @@ extern void func_001919F0(void *g, int a, int b, int c, int d, int e, int f, int
 extern void func_00192448(void *g, int a, int b, int c, int d, int e, int f, int h, int i);
 extern void func_00192590(void *g, int a);
 extern void func_00199790(int v);
-extern void func_0019AEB8(int v);
-extern void func_00197AA8(int a, int b);
-extern void func_0019A520(int v);
+extern void EnableDmac(int v);
+extern void sceGsSyncPath(int a, int b);
+extern void FlushCache(int v);
 extern void func_0019A550(int v);
-extern void func_00199A98(int *ch, DmaTag *tag);               /* sceDmaSend */
+extern void sceDmaSend(int *ch, DmaTag *tag);               /* sceDmaSend */
 extern void func_001052C8(DmaTag *tag);
 extern int func_0018D938(int a, DmaTag **addr);
 extern void func_001095A8(const DmaTag *pkt, int qwc);
-extern void func_00197120(void);
+extern void sceGsResetPath(void);
 extern void func_00142090(void);
 extern int func_0018E3A0(void);
 extern void func_0013F1A8(void);
@@ -84,7 +84,7 @@ void func_00108E58(void)
     HIG_CHECK(func_0018AB88(D_00231B88, 0x1000));
 #line 61
     HIG_CHECK(func_0018B0C8(0, 0, 0x400));
-    func_00197120();
+    sceGsResetPath();
 #line 69
     HIG_CHECK(func_0018DB48(0, 0x100000));
 #line 80
@@ -184,8 +184,8 @@ void func_00109200(void)
 {
     func_00109FD8();
     func_00199790(1);
-    func_0019AEB8(1);
-    D_00231BB4 = func_00199768(1);
+    EnableDmac(1);
+    D_00231BB4 = sceDmaGetChan(1);
     D_00231B90.p = D_00231B98;
     func_00109D58();
     func_00109278();
@@ -238,10 +238,10 @@ void func_00109370(void)
     if (D_00215816 & 0x20) {
         func_001052C8(D_00231B90.p->start);
     }
-    func_0019A520(0);
+    FlushCache(0);
     *D_00231BB4 |= 0x40;
     func_0012E050();
-    func_00199A98(D_00231BB4, D_00231BB0->start);
+    sceDmaSend(D_00231BB4, D_00231BB0->start);
 }
 
 void func_001093E0(void)
@@ -249,12 +249,12 @@ void func_001093E0(void)
     func_0019A550(0);
     *D_00231BB4 |= 0x40;
     func_0012E050();
-    func_00199A98(D_00231BB4, D_00231BB0->start);
+    sceDmaSend(D_00231BB4, D_00231BB0->start);
 }
 
 void func_00109430(void)
 {
-    func_00197AA8(0, 0);
+    sceGsSyncPath(0, 0);
 }
 
 int func_00109450(int a)

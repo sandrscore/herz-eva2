@@ -96,7 +96,7 @@ extern ViewVec D_001F15D0;                                      /* ring position
 extern float func_001B5360(float x);                            /* asinf */
 extern float func_001B5378(float y, float x);                   /* atan2f */
 extern void func_00117CD8(HHLight *self, float *dir);           /* light direction get */
-extern void func_00198988(float *v0, float *v1);                /* sceVu0Normalize */
+extern void sceVu0Normalize(float *v0, float *v1);                /* sceVu0Normalize */
 extern void hhLightDirectionSet(HHLight *self, float *dir);
 extern void hhTaskTrans(void);
 extern int func_001BE248(char *buf, const char *fmt, ...);      /* sprintf */
@@ -751,7 +751,7 @@ void func_00187EC8(Viewer *c, HHLight *light)
     scale = ring2->scale[0];
     win = func_0014C5D0(392, 20, 5, 3, -1);
     func_00117CD8(light, raw);
-    func_00198988(dir, raw);
+    sceVu0Normalize(dir, raw);
     pitch = func_001B5360(dir[1]);
     yaw = func_001B5378(dir[2], dir[0]);
     goto show;

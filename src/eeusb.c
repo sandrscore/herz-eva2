@@ -7,7 +7,7 @@ extern char func_00100000[];                                    /* address 0x100
 extern int D_001D3910;                                          /* debug flags */
 extern void func_001088D0(const char *name, void *dst);         /* load from the host */
 extern void func_00146FA8(const char *name, void *dst);         /* load from disc */
-extern void func_0019A520(int mode);
+extern void FlushCache(int mode);
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
 /* VSync semaphore (an interrupt handler signals it). */
 typedef struct SemaParam {          /* libkernel SemaParam */
@@ -21,18 +21,18 @@ typedef struct SemaParam {          /* libkernel SemaParam */
 extern int D_002C9840;                                          /* main thread */
 extern int D_002C9844;                                          /* semaphore */
 extern int D_002C9848;                                          /* interrupt handler id */
-extern int func_0019A2A0(SemaParam *p);                         /* CreateSema */
-extern int func_0019A2B0(int sema);                             /* DeleteSema */
-extern int func_0019A2D0(int sema);                             /* iSignalSema */
-extern int func_0019A2E0(int sema);                             /* WaitSema */
-extern int func_0019A320(int sema, SemaParam *p);               /* iReferSemaStatus */
-extern int func_0019A190(void);                                 /* GetThreadId */
-extern int func_0019A130(int thid, int prio);                   /* ChangeThreadPriority */
-extern void func_00197A10(int a);
-extern int func_00199F80(int cause, int (*handler)(int), int next); /* AddIntcHandler */
-extern int func_00199FA0(int cause, int id);                    /* RemoveIntcHandler */
-extern int func_0019ADE8(int cause);                            /* EnableIntc */
-extern int func_0019AD80(int cause);                            /* DisableIntc */
+extern int CreateSema(SemaParam *p);                         /* CreateSema */
+extern int DeleteSema(int sema);                             /* DeleteSema */
+extern int iSignalSema(int sema);                             /* iSignalSema */
+extern int WaitSema(int sema);                             /* WaitSema */
+extern int iReferSemaStatus(int sema, SemaParam *p);               /* iReferSemaStatus */
+extern int GetThreadId(void);                                 /* GetThreadId */
+extern int ChangeThreadPriority(int thid, int prio);                   /* ChangeThreadPriority */
+extern void sceGsSyncV(int a);
+extern int AddIntcHandler(int cause, int (*handler)(int), int next); /* AddIntcHandler */
+extern int RemoveIntcHandler(int cause, int id);                    /* RemoveIntcHandler */
+extern int EnableIntc(int cause);                            /* EnableIntc */
+extern int DisableIntc(int cause);                            /* DisableIntc */
 extern void func_00106EC0(void);
 int func_00140AB8(int cause);
 
@@ -57,8 +57,8 @@ typedef struct EeUsbSendHeader {    /* 0x40 */
 } EeUsbSendHeader;
 
 extern EeUsb D_002C7800;
-extern void func_0019C5A8(int mode);                            /* sceSifInitRpc */
-extern int func_0019CCE8(void *cd, int id, int mode);           /* sceSifBindRpc */
+extern void sceSifInitRpc(int mode);                            /* sceSifInitRpc */
+extern int sceSifBindRpc(void *cd, int id, int mode);           /* sceSifBindRpc */
 extern int func_0019CEB8(void *cd, int fno, int mode, void *send, int ssize, void *recv, int rsize,
                          void *end_func, void *end_para);       /* sceSifCallRpc */
 extern int func_001433A8(const char *fmt, ...);                 /* printf */
@@ -73,8 +73,8 @@ int func_001407E0(void *buf, int size);
 
 int func_001402D0(void)
 {
-    func_0019C5A8(0);
-    if (func_0019CCE8(&D_002C7800, 0xA1FA000, 0) < 0) {
+    sceSifInitRpc(0);
+    if (sceSifBindRpc(&D_002C7800, 0xA1FA000, 0) < 0) {
         func_001433A8("[EEUSB] RPC bind error.\n");
         return -1;
     }
@@ -233,8 +233,8 @@ int func_00140928(void *src, int size)
 
 void func_00140990(int arg)
 {
-    func_0019A520(0);
-    func_0019A520(2);
+    FlushCache(0);
+    FlushCache(2);
     do {                        /* the original does not tail-call */
         func_1F00000(arg);
     } while (0);
@@ -247,25 +247,25 @@ void func_001409C8(void)
     sp.maxCount = 1;
     sp.initCount = 0;
     sp.option = 0;
-    D_002C9844 = func_0019A2A0(&sp);
-    D_002C9840 = func_0019A190();
-    func_0019A130(D_002C9840, 1);
-    func_00197A10(0);
-    D_002C9848 = func_00199F80(2, func_00140AB8, 0);
-    func_0019ADE8(2);
+    D_002C9844 = CreateSema(&sp);
+    D_002C9840 = GetThreadId();
+    ChangeThreadPriority(D_002C9840, 1);
+    sceGsSyncV(0);
+    D_002C9848 = AddIntcHandler(2, func_00140AB8, 0);
+    EnableIntc(2);
 }
 
 void func_00140A40(void)
 {
-    func_0019AD80(2);
-    func_00199FA0(2, D_002C9848);
-    func_0019A2B0(D_002C9844);
+    DisableIntc(2);
+    RemoveIntcHandler(2, D_002C9848);
+    DeleteSema(D_002C9844);
 }
 
 /* Wait for the next VSync; returns the GS CSR FIELD bit. */
 int func_00140A78(void)
 {
-    func_0019A2E0(D_002C9844);
+    WaitSema(D_002C9844);
     return (int)(*(volatile long *)0x12001000 >> 13) & 1;
 }
 
@@ -275,9 +275,9 @@ int func_00140AB8(int cause)
     SemaParam sp;
 
     func_00106EC0();
-    func_0019A320(D_002C9844, &sp);
+    iReferSemaStatus(D_002C9844, &sp);
     if (sp.currentCount == 0)
-        func_0019A2D0(D_002C9844);
+        iSignalSema(D_002C9844);
     __asm__ volatile("sync.l\n\tei");
     return -1;
 }

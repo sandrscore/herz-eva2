@@ -42,14 +42,14 @@ extern void func_001BDDF8(long *env, int v) __attribute__((noreturn)); /* longjm
 extern void func_0014A910(void);
 extern void func_001382D8(void);                                /* stop the fades */
 extern void func_0014FC38(const char *msg);                     /* message box */
-extern int func_00193BA8(int mode);                             /* scePadInit */
-extern int func_00193D88(void);                                 /* scePadEnd */
-extern int func_00193E08(int port, int slot, void *buf);        /* scePadPortOpen */
-extern int func_001942C0(int port, int slot);                   /* scePadGetState */
-extern int func_00194460(int port, int slot, int actno, int term); /* scePadInfoAct */
-extern int func_001946A0(int port, int slot, int term, int offs); /* scePadInfoMode */
-extern int func_001947D8(int port, int slot, int offs, int lock); /* scePadSetMainMode */
-extern int func_00194950(int port, int slot, const unsigned char *data); /* scePadSetActAlign */
+extern int scePadInit(int mode);                             /* scePadInit */
+extern int scePadEnd(void);                                 /* scePadEnd */
+extern int scePadPortOpen(int port, int slot, void *buf);        /* scePadPortOpen */
+extern int scePadGetState(int port, int slot);                   /* scePadGetState */
+extern int scePadInfoAct(int port, int slot, int actno, int term); /* scePadInfoAct */
+extern int scePadInfoMode(int port, int slot, int term, int offs); /* scePadInfoMode */
+extern int scePadSetMainMode(int port, int slot, int offs, int lock); /* scePadSetMainMode */
+extern int scePadSetActAlign(int port, int slot, const unsigned char *data); /* scePadSetActAlign */
 extern int PaddataRead(PadState *p);
 extern void func_001060C0(PadStick *s, unsigned char x, unsigned char y);
 
@@ -300,11 +300,11 @@ void func_00105790(void)
     D_00215806 = 0x2345;
     D_0021580E = 0x3456;
     D_00215820 = 0x4567;
-    func_00193BA8(0);
+    scePadInit(0);
     for (i = 0, p = D_00215BC0; i < 2; i++, p++) {
         func_001BD148(p, 0, sizeof(*p));
         p->port = i;
-        if (func_00193E08(i, 0, p) == 0) {
+        if (scePadPortOpen(i, 0, p) == 0) {
             func_00105160("Cannot Open Pad[%d]", i);
         }
     }
@@ -312,7 +312,7 @@ void func_00105790(void)
 
 void func_00105850(void)
 {
-    func_00193D88();
+    scePadEnd();
 }
 
 /* Read both pads and publish port 0's values. */
@@ -340,7 +340,7 @@ void func_00105930(PadState *p)
 {
     int state, phase, id, ext;
 
-    state = func_001942C0(p->port, p->slot);
+    state = scePadGetState(p->port, p->slot);
     p->state = state;
     if (state == 0) {
         p->phase = 0;
@@ -354,11 +354,11 @@ void func_00105930(PadState *p)
         if (state != 6 && state != 2) {
             break;
         }
-        id = func_001946A0(p->port, p->slot, 1, 0);
+        id = scePadInfoMode(p->port, p->slot, 1, 0);
         if (id == 0) {
             break;
         }
-        ext = func_001946A0(p->port, p->slot, 2, 0);
+        ext = scePadInfoMode(p->port, p->slot, 2, 0);
         if (ext > 0) {
             id = ext;
         }
@@ -380,26 +380,26 @@ void func_00105930(PadState *p)
         }
         break;
     case 40:
-        if (func_001946A0(p->port, p->slot, 2, 0) == 0) {
+        if (scePadInfoMode(p->port, p->slot, 2, 0) == 0) {
             p->phase = 99;
             break;
         }
-        if (func_001947D8(p->port, p->slot, 1, 0) == 1) {
+        if (scePadSetMainMode(p->port, p->slot, 1, 0) == 1) {
             p->phase++;
         }
         break;
     case 41:
-        if (func_001947D8(p->port, p->slot, 1, 3) == 1) {
+        if (scePadSetMainMode(p->port, p->slot, 1, 3) == 1) {
             p->phase++;
         }
         break;
     case 42:
-        if (func_001942C0(p->port, p->slot) != 5) {
+        if (scePadGetState(p->port, p->slot) != 5) {
             p->phase = 0;
         }
         break;
     case 70:
-        if (func_00194460(p->port, p->slot, -1, 0) == 0) {
+        if (scePadInfoAct(p->port, p->slot, -1, 0) == 0) {
             p->phase = 99;
         }
         p->align[0] = 0;
@@ -407,7 +407,7 @@ void func_00105930(PadState *p)
         for (id = 2; id < 6; id++) {
             p->align[id] = 0xFF;
         }
-        if (func_00194950(p->port, p->slot, p->align) != 0) {
+        if (scePadSetActAlign(p->port, p->slot, p->align) != 0) {
             p->phase++;
         }
         break;

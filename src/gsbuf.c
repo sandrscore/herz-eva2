@@ -33,7 +33,7 @@ extern int func_001BDCE0(void);                         /* rand */
 extern void func_001BDCC8(unsigned int seed);           /* srand */
 extern float func_001B51E8(float x);                    /* sinf */
 extern float func_001B5378(float y, float x);           /* atan2f */
-extern int func_001969A8(CdClock *clock);               /* sceCdReadClock */
+extern int sceCdReadClock(CdClock *clock);               /* sceCdReadClock */
 
 #ifdef NON_MATCHING /* registers only: the slot count, run and start counters are assigned t2/t0/t1 instead of t0/t1/t2 */
 /* Puts tex in GS slots, returns 0 if it is already there, 1 if loaded, 2 if loaded after the rover wrapped
@@ -172,7 +172,7 @@ void func_0010CC48(void)
     for (i = 0; i <= 0x400; i++) {
         D_00282EA8[i] = func_001B5378(i, 1024.0f) * 4096.0f / 6.2831853f + 0.5f;
     }
-    func_001969A8(&clock);
+    sceCdReadClock(&clock);
     func_001BDCC8(clock.second + clock.minute + 1);
 }
 

@@ -106,9 +106,9 @@ extern signed char D_001D84C8[13];                              /* context regis
 extern GsTagW D_001D84E0;                                      /* A+D GIF tag template */
 extern GsScreenShot D_002C77D8;
 extern void func_00197DC0(GsStoreImage *gp, int sbp, int sbw, int spsm, int x, int y, int w, int h);
-extern void func_0019A520(int mode);
+extern void FlushCache(int mode);
 extern void func_00197F00(GsStoreImage *gp, void *dst);
-extern void func_00197AA8(int a, int b);
+extern void sceGsSyncPath(int a, int b);
 extern void func_00105160(const char *fmt, ...);                /* printf */
 extern void func_0013F070(void);                                /* gsprim.c: counted packet begin */
 extern void func_0013F0C0(void);                                /* send */
@@ -408,9 +408,9 @@ void func_0013FEA0(void)
     GsStoreImage gp;
 
     func_00197DC0(&gp, 0, 8, 0, 0, 0xE0, 512, 448);
-    func_0019A520(0);
+    FlushCache(0);
     func_00197F00(&gp, D_002C77D8.image);
-    func_00197AA8(0, 0);
+    sceGsSyncPath(0, 0);
 }
 
 /* Step 2: the BMP header (24-bit, 512x448). */
