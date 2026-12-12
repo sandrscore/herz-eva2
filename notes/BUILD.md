@@ -1796,3 +1796,22 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   inner loop has its first pass peeled (with `e + 0` folded) and the bound test at the top.
   unk_1f6410 func_00100F48: the original hoists 0x66EE8 into s6 before the loops; a local
   (`int size = 0x66EE8;`) does not.
+- **A hoisted value copied into both predecessors of a loop is gcse's PRE: the original
+  loop was a goto loop.** hhtext hhTextPuts duplicates the jump table's `lui` into both arms
+  of the object check (and reorg steals the loop's first load into the assert arm's `b`).
+  With `for (;;)` loop.c hoists the `lui` once into the preheader; with `next: c = *s++;
+  switch (c) { ... } goto next;` there are no loop notes, loop.c leaves it, and gcse's PRE
+  inserts it at the end of each predecessor. That matched. The C jump table then needs its
+  `INCLUDE_RODATA` removed, and a string the function uses first moves into it as a literal
+  (`HHTX_ASSERT_OBJ_MSG(self, "...")`; later users get config/undefined_syms.txt entries).
+- **No strength reduction, no hoisting, rotated: a goto loop with the test at the bottom.**
+  `k = 0; if (k < n) { top: ...; k++; if (k < n) goto top; }` keeps the index multiplied each
+  pass (text func_001477F8's outer loop, unk_205238 func_00148FD0: 35 to 7, written in the
+  original's block order, entered at its first slot test, with the loaded slot pointer
+  carried into the compare). Where the original hoists other invariants of the same loop
+  it is not a goto loop (hhpartic func_00139280, unk_1f6ac0 func_001018C8 and hhobject
+  func_0011F858 got worse).
+- **A peeled first pass with the index folded to 0 is jump.c copying a compound loop exit
+  test.** text func_001477F8's inner search: `for (j = 0; j < k && (key != e[j].key ||
+  off != e[j].off); j++) ;` gives the original's copy of the whole comparison ahead of the
+  loop; `for (...) { if (match) break; }` copies only `j < k`.
