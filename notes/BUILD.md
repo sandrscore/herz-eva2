@@ -1815,3 +1815,18 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   test.** text func_001477F8's inner search: `for (j = 0; j < k && (key != e[j].key ||
   off != e[j].off); j++) ;` gives the original's copy of the whole comparison ahead of the
   loop; `for (...) { if (match) break; }` copies only `j < k`.
+- **Re-test "matches in match.py" guards in the full build now and then.** hhprofil
+  func_0012E7B0's guard blamed a delay-slot detail; unguarded, the default build matched
+  (something fixed it since). The others (hhobject func_00121DD0; saveload func_0017E160,
+  func_0017E210, func_0017EA40, func_0017EF98) still fail as their notes say.
+- **An `extern inline` copy of a callee does not stand in for its definition.** To give
+  hhobject func_00121DD0 the nothrow call to hh_object_free without emitting it, a gnu89
+  `extern inline` copy of the draft was placed first: gcc inlined it into the caller.
+- **Remaining work (2026-12-11).** 114 real game functions (about 82 KB); the rest of
+  progress.py's 122 are crt0 stubs, the task switcher's setjmp/longjmp (hand-written) and
+  two memfind switch-case labels the scan takes for functions. By aligned diff: 5 already
+  match but wait on a callee (hh_object_free; saveload's slot helpers, which are the
+  `&sym + 4` split; func_0017D388), 28 at 1-10, 27 at 11-30, 28 at 31-80, 26 above 80 (39 KB,
+  half the bytes: hhmodel's draw and mesh packet, the object loader, the particle
+  draws, cpget's rule sets). The SDK blob (239 KB) is libpad, libcdvd, libgraph, libdma,
+  libkernl, libmc, libsdr, newlib and libgcc, none identified or named yet.
