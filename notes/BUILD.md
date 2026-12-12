@@ -1924,3 +1924,24 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
 - Also: option func_0017B4C8 4 to 2 (best of all 720 orders of its six header stores;
   the `items` store still comes first), saveload func_0017D388 119 to 89 (the broken-slot
   code repeated at both of its sites, `info` computed after the first sprintf).
+- **An argument copied into a local.** The original's prologue copies an argument
+  through v0/v1 (`daddu v0,a0,zero` ... `daddu s0,v0,zero`) when the function works on a
+  local copy made later (`SaveChunk *chank; ... chank = data;` after the first call).
+  With the copy, gcse also hoisted only the table's `%hi` out of gmsave func_00159DA8's
+  goto loop, as the original does (matched). Grep the originals' first 40 instructions
+  for `daddu $2, $4, $0` to find candidates.
+- **Test order inside a loop.** kanoh func_001049A0 matched after a sweep of all 120
+  orders of its five pad tests (the exit test first). Moving a test past a `break` is
+  safe when what it updates is dead after the loop; check that before adopting an order.
+- **A result variable for one arm.** unk_2060e8's ease functions get every register with
+  `if (t < n) { int r = to; if (n > 0) r = ...; return r; } return to;` (9 and 6 to 2).
+  The original's last difference: the computed path returns at once and the default
+  `return to` is a block of its own after it (reorg copies `to` into both delay slots and
+  a pad nop aligns the second `jr ra`).
+- **Tried without success:** hhmem hhMemPoolAlloc's second search loop (every rotated
+  spelling compiles the same; the original keeps a separate first test), debug
+  func_00105930's id switch (the original emits the case-4 node as if it were not a
+  single value), cpget func_00156ED8's argument order (inline wrappers), hhmodel
+  func_0011E130 (work pointers, address pointers, an inline setter; the `(&w->light[i])[0]`
+  form gives 7 but drops the original's +8 split), hhtex func_0012FF90 (all 720 orders of
+  six stores with `rec->id` stored directly: 35 at best, worse than the draft).
