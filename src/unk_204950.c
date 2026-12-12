@@ -257,36 +257,38 @@ int func_001465A8(int i, int n)
     return 0;
 }
 
-#ifdef NON_MATCHING /* the original keeps the byte loop's index (no strength reduction) and copies n for the other two loops */
 /* Offset of image n: the base plus the aligned sizes before it. */
 int func_00146628(int i, int n)
 {
     ImgHdr *h = D_002CA798[i]->hdr;
+    ImgSizes *s;
+    unsigned short *hw;
+    unsigned int *ww;
     int off;
     int k;
 
     switch (h->type) {
     case 1:
+        s = &h->size;
         off = h->base;
         for (k = 0; k < n; k++)
-            off += (int)(h->size.b[k] + h->align - 1) / h->align * h->align;
+            off += (int)(s->b[k] + h->align - 1) / h->align * h->align;
         return off;
     case 2:
+        hw = h->size.h;
         off = h->base;
         for (k = 0; k < n; k++)
-            off += (int)(h->size.h[k] + h->align - 1) / h->align * h->align;
+            off += (int)(hw[k] + h->align - 1) / h->align * h->align;
         return off;
     case 4:
+        ww = h->size.w;
         off = h->base;
         for (k = 0; k < n; k++)
-            off += (h->size.w[k] + h->align - 1) / h->align * h->align;
+            off += (ww[k] + h->align - 1) / h->align * h->align;
         return off;
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_204950", func_00146628);
-#endif
 
 int func_00146780(void)
 {
