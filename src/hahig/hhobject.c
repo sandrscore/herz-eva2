@@ -1759,7 +1759,7 @@ void func_00123AB8(HHObject *self, sceVu0FVECTOR out)
 
 #define HHOB_MOTION_NOTE 0x14
 
-#ifdef NON_MATCHING /* the original reloads the clip pointer each iteration and schedules the frame checks differently */
+#ifdef NON_MATCHING /* registers and the frame checks' schedule (motion is reloaded each pass, as in the original) */
 int hhObjectNoteCurrentCountGet(HHObject *self)
 {
     HHMotionData *motion;
@@ -1777,6 +1777,7 @@ int hhObjectNoteCurrentCountGet(HHObject *self)
     base = (unsigned char *)motion->clip + 0x10;
     i = 0;
     while (i < motion->clip->track_count) {
+        motion = self->motion;
         clip = motion->clip;
         if (base[clip->track_offset[i]] == HHOB_MOTION_NOTE) {
             key = motion->tracks[i].key;
