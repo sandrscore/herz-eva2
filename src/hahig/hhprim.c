@@ -978,13 +978,13 @@ extern const u_long D_00201750[2];                              /* hlPrimAddGTri
 extern const u_long D_00201760[2];                              /* hlPrimAddGTristrip GIF tag: vertices (NLOOP set) */
 extern const char D_002017A8[];                                 /* "hlPrimAddGTristrip" */
 
-#ifdef NON_MATCHING /* register numbering; the Begin assert loads its string addresses before the globals' lui */
 /* Gouraud strip of n vertices (the hlprim.h hlPrimAddGTristrip inline; its Begin assert
  * names hhPrimAddFTrifan). */
 void func_0012C528(HHObject *self, short *pts, int *col, int n)
 {
     HHPrim *pd;
     u_long *p;
+    HLTagWord tag;
     int i;
 
     if (!(n >= 3))
@@ -1001,17 +1001,19 @@ void func_0012C528(HHObject *self, short *pts, int *col, int n)
     pd->size += 12;
     p[0] = D_00201750[0];
     p[1] = D_00201750[1];
-    p[4] = (D_00201760[0] & ~0x7FFFUL) | (n & 0x7FFF);
+    tag.word = D_00201760[0];
+    p[4] = tag.word;
     p[5] = D_00201760[1];
+    tag.bits.nloop = n;
+    p[4] = tag.word;
     for (i = 0; i < n; i++) {
-        p[6] = (u_int)*col++;
+        p[6 + i * 2] = (u_int)*col++;
         pd->col[pd->colcount++] = pd->size;
         pd->size += 2;
-        p[7] = (u_int)((((unsigned short)pts[0] << 4) & 0xFFFF) | (((unsigned short)pts[1] << 20) & 0xFFFF0000)) | ((u_long)(u_int)pd->z << 32);
+        p[7 + i * 2] = (u_int)((((unsigned short)pts[0] << 4) & 0xFFFF) | (((unsigned short)pts[1] << 20) & 0xFFFF0000)) | ((u_long)(u_int)pd->z << 32);
         pd->pos[pd->poscount++] = pd->size;
         pd->size += 2;
         pts += 2;
-        p += 2;
     }
     if (!(pd->size * sizeof(uint32) < MAXPRIMBUF)) {
         D_00215848 = "pd->size*sizeof( uint32 ) < MAXPRIMBUF";
@@ -1028,9 +1030,6 @@ void func_0012C528(HHObject *self, short *pts, int *col, int n)
         func_00134B58("座標バッファの空きが無くなりました。");
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", func_0012C528);
-#endif
 
 /* Flat triangles, n vertices (the hlftris.h inline, copied from the fan). */
 void func_0012C7E8(HHObject *self, short *pts, int col, int n)
@@ -1077,13 +1076,13 @@ extern const u_long D_002018A0[2];                              /* hlglines.h GI
 extern const char D_002018B0[];                                 /* "../hahig/ps2/hlglines.h" */
 extern const char D_002018C8[];                                 /* "n>=2 && \"頂点数が足りない\"" */
 
-#ifdef NON_MATCHING /* registers as in hhPrimAddGTrifan: the vertex loop uses a copy of p, and the assert stores are scheduled around the call */
 /* Gouraud line strip of n vertices (the hlglines.h inline; its tags and strings stay asm
  * rodata). */
 void func_0012C9F8(HHObject *self, short *pts, int *col, int n)
 {
     HHPrim *pd;
     u_long *p;
+    HLTagWord tag;
     int i;
 
     if (!(n >= 2))
@@ -1100,23 +1099,21 @@ void func_0012C9F8(HHObject *self, short *pts, int *col, int n)
     pd->size += 12;
     p[0] = D_00201890[0];
     p[1] = D_00201890[1];
-    p[4] = D_002018A0[0];
+    tag.word = D_002018A0[0];
+    p[4] = tag.word;
     p[5] = D_002018A0[1];
-    ((sceGifTag *)&p[4])->NLOOP = n;
+    tag.bits.nloop = n;
+    p[4] = tag.word;
     for (i = 0; i < n; i++) {
-        p[6] = (u_int)*col++;
+        p[6 + i * 2] = (u_int)*col++;
         pd->col[pd->colcount++] = pd->size;
         pd->size += 2;
-        p[7] = (u_int)((((unsigned short)pts[0] << 4) & 0xFFFF) | (((unsigned short)pts[1] << 20) & 0xFFFF0000)) | ((u_long)(u_int)pd->z << 32);
+        p[7 + i * 2] = (u_int)((((unsigned short)pts[0] << 4) & 0xFFFF) | (((unsigned short)pts[1] << 20) & 0xFFFF0000)) | ((u_long)(u_int)pd->z << 32);
         pd->pos[pd->poscount++] = pd->size;
         pd->size += 2;
         pts += 2;
-        p += 2;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", func_0012C9F8);
-#endif
 
 /* Gradient line. */
 void func_0012CBF0(HHObject *self, short x0, short y0, short x1, short y1, int c0, int c1)
@@ -1279,13 +1276,13 @@ extern const u_long D_002019E0[2];                              /* hlgtrif.h GIF
 extern const char D_002019F0[];                                 /* "../hahig/ps2/hlgtrif.h" */
 extern const char D_00201A08[];                                 /* "hhPrimAddGTrifan" */
 
-#ifdef NON_MATCHING /* registers: the original walks the vertices with a copy of p, and the assert's stores are scheduled around the call */
 /* Gouraud triangle fan of n vertices (the hlgtrif.h inline; its tags and strings stay asm
  * rodata). */
 void hhPrimAddGTrifan(HHObject *self, short *pts, int *col, int n)
 {
     HHPrim *pd;
     u_long *p;
+    HLTagWord tag;
     int i;
 
     if (!(n >= 3))
@@ -1302,23 +1299,21 @@ void hhPrimAddGTrifan(HHObject *self, short *pts, int *col, int n)
     pd->size += 12;
     p[0] = D_002019D0[0];
     p[1] = D_002019D0[1];
-    p[4] = D_002019E0[0];
+    tag.word = D_002019E0[0];
+    p[4] = tag.word;
     p[5] = D_002019E0[1];
-    ((sceGifTag *)&p[4])->NLOOP = n;
+    tag.bits.nloop = n;
+    p[4] = tag.word;
     for (i = 0; i < n; i++) {
-        p[6] = (u_int)*col++;
+        p[6 + i * 2] = (u_int)*col++;
         pd->col[pd->colcount++] = pd->size;
         pd->size += 2;
-        p[7] = (u_int)((((unsigned short)pts[0] << 4) & 0xFFFF) | (((unsigned short)pts[1] << 20) & 0xFFFF0000)) | ((u_long)(u_int)pd->z << 32);
+        p[7 + i * 2] = (u_int)((((unsigned short)pts[0] << 4) & 0xFFFF) | (((unsigned short)pts[1] << 20) & 0xFFFF0000)) | ((u_long)(u_int)pd->z << 32);
         pd->pos[pd->poscount++] = pd->size;
         pd->size += 2;
         pts += 2;
-        p += 2;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddGTrifan);
-#endif
 
 /* GIF DMA end handler: records the timer when the chain ends (tag ID end or refe). */
 int func_0012DF70(void)
