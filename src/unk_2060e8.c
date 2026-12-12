@@ -28,37 +28,35 @@ int func_0014FAA0(int from, int to, int t, int n)
     return to;
 }
 
-#ifdef NON_MATCHING /* the original returns the computed value at once and keeps `return to` as a block of its own after it (two exits); this form gets every register */
-/* Ease out. */
+/* Ease out. The caller clamps the end of the interval before evaluating the curve. */
+static inline int ease_out(int from, int to, int t, int n)
+{
+    if (n > 0)
+        return from + ((to - from) * (t * (n * 2 - t)) * 10 / n / n + 5) / 10;
+    return to;
+}
+
 int func_0014FAF8(int from, int to, int t, int n)
 {
-    if (t < n) {
-        int r = to;
-        if (n > 0)
-            r = from + ((to - from) * (t * (n * 2 - t)) * 10 / n / n + 5) / 10;
-        return r;
-    }
+    if (t < n)
+        return ease_out(from, to, t, n);
     return to;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_2060e8", func_0014FAF8);
-#endif
 
-#ifdef NON_MATCHING /* as the ease out: one exit where the original has two */
 /* Ease in. */
+static inline int ease_in(int from, int to, int t, int n)
+{
+    if (n > 0)
+        return from + ((to - from) * (t * t) * 10 / n / n + 5) / 10;
+    return to;
+}
+
 int func_0014FB68(int from, int to, int t, int n)
 {
-    if (t < n) {
-        int r = to;
-        if (n > 0)
-            r = from + ((to - from) * (t * t) * 10 / n / n + 5) / 10;
-        return r;
-    }
+    if (t < n)
+        return ease_in(from, to, t, n);
     return to;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_2060e8", func_0014FB68);
-#endif
 
 int func_0014FBD0(int v, int lo, int hi)
 {
