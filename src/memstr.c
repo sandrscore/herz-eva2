@@ -301,7 +301,6 @@ void func_0015E1F8(MemStr *ms)
     ms->prefix = func_0015E7A8(ms->words, cat, ms->cond);
 }
 
-#ifdef NON_MATCHING /* register naming only: the original has the handler table in v1 and i in a0 (ours a3 and v1) */
 void func_0015E260(MemStr *ms)
 {
     GmDate d;
@@ -309,6 +308,7 @@ void func_0015E260(MemStr *ms)
     int dt, i;
     GmDate *lo, *hi;
     void (**h)(MemStr *ms, MwWhen *w, int dt);
+    MwWhen *tbl;
 
     func_0015ACB0(&d, ms->mem->time);
     lo = &D_001DCAD0[0];
@@ -319,17 +319,15 @@ void func_0015E260(MemStr *ms)
         return;
     }
     dt = func_0015ABD0() - ms->mem->time;
+    tbl = D_001DCB08;
     h = D_001DCC30;
-    for (i = 0, w = D_001DCB08; i < 22; i++, w++) {
+    for (i = 0, w = tbl; i < 22; i++, w++) {
         if (dt < w->limit) {
             h[w->kind](ms, w, dt);
             return;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/memstr", func_0015E260);
-#endif
 
 void func_0015E360(MemStr *ms, MwWhen *w)
 {
