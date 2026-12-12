@@ -800,8 +800,8 @@ void func_001151E0(int id, char *dst, int max)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfile", func_001151E0);
 #endif
 
-#ifdef NON_MATCHING /* the archive lookup is laid out after the name hash in the original */
-/* A file's ID: its archive ID, or one made from the first four letters of its base name. */
+/* A file's ID: its archive ID, or one made from the first four letters of its base name.
+ * The archive lookup sits after the hash, as in the original's block order. */
 int func_00115370(const char *name)
 {
     HHArcEntry *e;
@@ -809,30 +809,34 @@ int func_00115370(const char *name)
     int id;
     int n;
 
-    if (func_00114158(name) || (e = func_00113FB0(name)) == NULL) {
-        p = func_001BEF28(name, '/');
-        if (p == NULL)
-            p = func_001BEF28(name, '\\');
-        id = 0;
-        if (p != NULL)
-            name = p + 1;
+    if (!func_00114158(name))
+        goto arc;
+hash:
+    p = func_001BEF28(name, '/');
+    if (p == NULL)
+        p = func_001BEF28(name, '\\');
+    id = 0;
+    if (p != NULL)
+        p++;
+    else
         p = name;
-        n = func_001BE7EC(p);
-        if (n > 4)
-            n = 4;
-        do {
-            n--;
-            id = (id << 8) + ((unsigned char *)p)[n];
-        } while (n >= 0);
-        id = (id & 0xFFFFFF) | 0x16000000;
-    } else {
-        id = e->id;
-    }
+    n = func_001BE7EC(p);
+    if (n > 4)
+        n = 4;
+    do {
+        n--;
+        id = (id << 8) + ((unsigned char *)p)[n];
+    } while (n >= 0);
+    id = (id & 0xFFFFFF) | 0x16000000;
+    goto done;
+arc:
+    e = func_00113FB0(name);
+    if (e == NULL)
+        goto hash;
+    id = e->id;
+done:
     return id;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfile", func_00115370);
-#endif
 
 
 HHFileMem *hhFileSearchFILEMEM(void *pmem)
