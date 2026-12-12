@@ -1324,7 +1324,7 @@ typedef struct HHMotKeyBuf {
 
 #define HHMOT_KEYBUF ((HHMotKeyBuf *)0x70000000)
 
-#ifdef NON_MATCHING /* only the blend store (+0x80) is scheduled earlier than in the original (5); the frame halves are plain short stores, not the union */
+#ifdef NON_MATCHING /* the zero stores (blend, blend_step, frame halves) are scheduled in another order (3; clip first is a permuter find) */
 /* Close the key builder: copy the tracks into a new clip and give the object a motion that plays
  * it. */
 void func_00127920(HHObject *self)
@@ -1346,12 +1346,12 @@ void func_00127920(HHObject *self)
     func_001191C0((void **)&self->motion, HHMOT_KEYBUF->count * 8 + 0x98);
     hhMemCommentSet(self->motion, D_00201228);
     m = self->motion;
+    m->clip = clip;
     base = (char *)clip + 0x10;
     m->step = 0x1000;
     m->blend_step = 0;
-    m->clip = clip;
-    ((short *)&m->frame)[1] = 0;      /* short stores, not through the union (alias set 0) */
-    ((short *)&m->frame)[0] = 0;
+    ((short *)&m->frame)[0] = 0;      /* short stores, not through the union (alias set 0) */
+    ((short *)&m->frame)[1] = 0;
     m->blend = 0;
     for (i = 0; i < HHMOT_KEYBUF->count; i++) {
         int type = HHMOT_KEYBUF->types[i];
