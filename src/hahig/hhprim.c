@@ -122,7 +122,7 @@ typedef union {
 /* Gradient rectangle: a 4-vertex Gouraud strip. */
 static inline void hlPrimAddGRect(HHPrim *pd, short *r, int *col)
 {
-    static const u_long giftag[2] __attribute__((aligned(16))) = {
+    static const unsigned long long giftag[2] __attribute__((aligned(16))) = {
         0x9400000000008001, 0x0000000515151510
     };
     u_long *p;
@@ -131,18 +131,18 @@ static inline void hlPrimAddGRect(HHPrim *pd, short *r, int *col)
 #line 406
     HL_ASSERT_FN(((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR, "hhPrimAddGRect", ("Beginを実行せずにプリミティブ追加を行いました。"));
     p = (u_long *)(pd->prim + pd->size);
-    z = (u_long)(u_int)pd->z << 32;
     p[0] = giftag[0];
     p[1] = giftag[1];
-    p[2] = 0x4C;
     p[3] = (u_int)col[0];
-    p[4] = HL_XY(r[0], r[1]) | z;
     p[5] = (u_int)col[1];
-    p[6] = HL_XY(r[2], r[1]) | z;
     p[7] = (u_int)col[2];
-    p[8] = HL_XY(r[0], r[3]) | z;
+    z = (u_long)(u_int)pd->z << 32;
+    p[2] = 0x4C;
     p[9] = (u_int)col[3];
-    p[10] = HL_XY(r[2], r[3]) | z;
+    p[4] = HL_XY(r[0], (unsigned short)r[1]) | z;
+    p[6] = HL_XY(r[2], (unsigned short)r[1]) | z;
+    p[10] = HL_XY(r[2], (unsigned short)r[3]) | z;
+    p[8] = HL_XY(r[0], (unsigned short)r[3]) | z;
     pd->pos[pd->poscount++] = pd->size + 8;
     pd->pos[pd->poscount++] = pd->size + 12;
     pd->pos[pd->poscount++] = pd->size + 16;
@@ -897,14 +897,10 @@ void func_0012B9B0(HHObject *self, short *r, int col)
     hhPrimAddFLines(self, p, col, 5);
 }
 
-#ifdef NON_MATCHING /* packet stores and registers scheduled differently (the index writes match) */
 void hhPrimAddGRect(HHObject *self, short *rect, int *col)
 {
     hlPrimAddGRect(self->work, rect, col);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddGRect);
-#endif
 
 void hhPrimAddFRect(HHObject *self, short *rect, unsigned int col)
 {
