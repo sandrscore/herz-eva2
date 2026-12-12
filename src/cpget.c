@@ -1137,20 +1137,15 @@ void func_00155C10(int cid)
     c->desire[1] = d->d1;
     c->desire[8] = func_00152BC8(cid);
     c->desire[14] = d->d14;
-    c->desire[13] = 500 - (func_00159880(cid) + func_001598F8(cid) + func_00159970(cid)
-                           + func_001599E8(cid) + func_00159A60(cid));
-    v = 0;
-    if (func_00158B68(cid, id, 1, 1) > 0)
-        v = func_00152C40(cid, id[0]);
-    c->desire[12] = v;
-    v = 0;
-    if (func_00158B68(cid, id, 1, 0) > 0)
-        v = func_00152C08(cid, id[0]);
-    c->desire[15] = v;
-    v = 0;
-    if (func_00158B68(cid, id, 1, 2) > 0)
-        v = func_00152C78(cid, id[0]);
-    c->desire[16] = v;
+    v = func_00159880(cid);
+    v += func_001598F8(cid);
+    v += func_00159970(cid);
+    v += func_001599E8(cid);
+    v += func_00159A60(cid);
+    c->desire[13] = 500 - v;
+    c->desire[12] = func_00158B68(cid, id, 1, 1) > 0 ? func_00152C40(cid, id[0]) : 0;
+    c->desire[15] = func_00158B68(cid, id, 1, 0) > 0 ? func_00152C08(cid, id[0]) : 0;
+    c->desire[16] = func_00158B68(cid, id, 1, 2) > 0 ? func_00152C78(cid, id[0]) : 0;
 
     score = 0;
     neg_sum = 0;

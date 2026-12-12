@@ -402,8 +402,10 @@ HHObject *hh_object_get_by_handle(int fh)
                     break;
                 case 23:
                     if (obj->objtype == HHOB_OBJTYPE_PA) {
-                        int mode = (signed char)data[0] != 0 ? 2 : 0;
-                        func_00133E08(func_0013BB10(obj), mode);
+                        if ((signed char)data[0] == 0)
+                            func_00133E08(func_0013BB10(obj), 0);
+                        else
+                            func_00133E08(func_0013BB10(obj), 2);
                     }
                     break;
                 case 17:
@@ -422,10 +424,10 @@ HHObject *hh_object_get_by_handle(int fh)
                                               hh_object_file_signed_id(data));
                         if (target == NULL) {
                             if (obj->objtype == HHOB_OBJTYPE_LM && *(HHObject **)obj->work != NULL)
-                                id = (*(HHObject **)obj->work)->id;
+                                target = func_001214A8(*(HHObject **)func_001234C8(obj)->work,
+                                                      (*(HHObject **)obj->work)->id);
                             else
-                                id = obj->id;
-                            target = func_001214A8(*(HHObject **)func_001234C8(obj)->work, id);
+                                target = func_001214A8(*(HHObject **)func_001234C8(obj)->work, obj->id);
                         }
                         if (target != NULL)
                             func_001214E0(obj, target);
