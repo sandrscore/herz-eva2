@@ -248,7 +248,6 @@ void func_0012E5E0(char *name)
     }
 }
 
-#ifdef NON_MATCHING /* the original leaves the unsigned conversion's cvt.s.w out of the branch delay slot */
 func_0012E7B0()
 {
     g_samples[0].fAccumulator = D_002C0248;
@@ -258,9 +257,6 @@ func_0012E7B0()
         func_0012EB78();        /* not a tail call in the original */
     } while (0);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhprofil", func_0012E7B0);
-#endif
 
 /* ProfileDumpOutputToBuffer, on the debug print page "Profile". */
 void func_0012E820(void)
