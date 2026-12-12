@@ -489,18 +489,20 @@ HHMemPool *func_00119868(void *heap, int size)
     return pool;
 }
 
-#ifdef NON_MATCHING /* equivalent; chunk-list loops allocate registers differently */
+#ifdef NON_MATCHING /* the free-chunk search: the original rotates the loop (a first test, then the test at the bottom) */
 void *hhMemPoolAlloc(HHMemPool *pool)
 {
     HHMemChunk *blk = pool->chunk;
+    HHMemChunk *c;
     void **obj;
 
     if (pool->nfree == 0) {
         while (blk->next != NULL)
             blk = blk->next;
-        blk->next = func_00119740(pool);
-        blk->next->prev = blk;
-        pool->nfree += blk->next->nfree;
+        c = func_00119740(pool);
+        blk->next = c;
+        c->prev = blk;
+        pool->nfree += c->nfree;
         blk = blk->next;
     } else {
         while (blk->nfree == 0)
