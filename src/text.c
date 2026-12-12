@@ -137,6 +137,8 @@ void func_001474A8(int t, char *word, char *repl)
 {
     int i;
     int j;
+    KeyTbl *q;
+    int n;
     KeyTbl *p;
 
     if (t != -1) {
@@ -149,12 +151,14 @@ void func_001474A8(int t, char *word, char *repl)
 #line 264
         ASSERT(i<MAXWORD);
         if (repl != NULL) {
-            tbls[t]->words[i].str[0] = word;
-            tbls[t]->words[i].str[1] = repl;
+            q = tbls[t];
+            q->words[i].str[0] = word;
+            q->words[i].str[1] = repl;
+            n = func_001BE7EC(word);
             {
-                int *lp = &tbls[t]->words[i].len[0];
+                int *lp = &q->words[i].len[0];
 
-                *lp = func_001BE7EC(word);
+                *lp = n;
             }
             {
                 int *lp = &tbls[t]->words[i].len[1];
