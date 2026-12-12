@@ -162,7 +162,7 @@ static inline void hlPrimAddGRect(HHPrim *pd, short *r, int *col)
 /* Flat rectangle: a sprite. */
 static inline void hlPrimAddFRect(HHPrim *pd, short *r, unsigned int col)
 {
-    static const u_long giftag[2] __attribute__((aligned(16))) = {
+    static const unsigned long long giftag[2] __attribute__((aligned(16))) = {
         0x4400000000008001, 0x0000000000005510
     };
     u_long *p;
@@ -172,12 +172,8 @@ static inline void hlPrimAddFRect(HHPrim *pd, short *r, unsigned int col)
     HL_ASSERT_FN(((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR, "hhPrimAddFRect", ("Beginを実行せずにプリミティブ追加を行いました。"));
     p = (u_long *)(pd->prim + pd->size);
     z = (u_long)(u_int)pd->z << 32;
-    {
-        u_long tag0 = giftag[0];
-        u_long tag1 = giftag[1];
-        p[0] = tag0;
-        p[1] = tag1;
-    }
+    p[0] = giftag[0];
+    p[1] = giftag[1];
     p[2] = 0x46;
     p[3] = col;
     p[4] = HL_XY((unsigned short)r[0], (unsigned short)r[1]) | z;
@@ -196,7 +192,7 @@ static inline void hlPrimAddFRect(HHPrim *pd, short *r, unsigned int col)
 /* Flat triangle. */
 static inline void hlPrimAddFTri(HHPrim *pd, short *v, unsigned int col)
 {
-    static const u_long giftag[2] __attribute__((aligned(16))) = {
+    static const unsigned long long giftag[2] __attribute__((aligned(16))) = {
         0x5400000000008001, 0x0000000000055510
     };
     u_long *p;
@@ -206,12 +202,8 @@ static inline void hlPrimAddFTri(HHPrim *pd, short *v, unsigned int col)
     HL_ASSERT_FN(((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR, "hhPrimAddFTri", ("Beginを実行せずにプリミティブ追加を行いました。"));
     p = (u_long *)(pd->prim + pd->size);
     z = (u_long)(u_int)pd->z << 32;
-    {
-        u_long tag0 = giftag[0];
-        u_long tag1 = giftag[1];
-        p[0] = tag0;
-        p[1] = tag1;
-    }
+    p[0] = giftag[0];
+    p[1] = giftag[1];
     p[2] = 0x43;
     p[3] = col;
     p[4] = HL_XY((unsigned short)v[0], (unsigned short)v[1]) | z;
@@ -247,7 +239,7 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhprim", D_002017A8);
 /* Flat line. */
 static inline void hlPrimAddFLine(HHPrim *pd, int x0, int y0, int x1, int y1, int col)
 {
-    static const u_long giftag[2] __attribute__((aligned(16))) = {
+    static const unsigned long long giftag[2] __attribute__((aligned(16))) = {
         0x4400000000008001, 0x0000000000005510
     };
     u_long *p;
@@ -257,12 +249,8 @@ static inline void hlPrimAddFLine(HHPrim *pd, int x0, int y0, int x1, int y1, in
     HL_ASSERT_FN(((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR, "hhPrimAddFLine", ("Beginを実行せずにプリミティブ追加を行いました。"));
     p = (u_long *)(pd->prim + pd->size);
     z = (u_long)(u_int)pd->z << 32;
-    {
-        u_long tag0 = giftag[0];
-        u_long tag1 = giftag[1];
-        p[0] = tag0;
-        p[1] = tag1;
-    }
+    p[0] = giftag[0];
+    p[1] = giftag[1];
     p[2] = 0x41;
     p[3] = (u_int)col;
     p[4] = HL_XY(x0, y0) | z;
@@ -918,14 +906,10 @@ void hhPrimAddGRect(HHObject *self, short *rect, int *col)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddGRect);
 #endif
 
-#ifdef NON_MATCHING /* five instruction differences around the GIF tag loads */
 void hhPrimAddFRect(HHObject *self, short *rect, unsigned int col)
 {
     hlPrimAddFRect(self->work, rect, col);    { void *no_sibcall_ = &self; }    /* the original does not tail-call */
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddFRect);
-#endif
 
 void hhPrimAddFTri(HHObject *self, short *v, unsigned int col)
 {
@@ -1185,14 +1169,10 @@ void hhPrimAddFLines(HHObject *self, short *pts, int col, int n)
         pd->size += 2;
 }
 
-#ifdef NON_MATCHING /* five instruction differences around the GIF tag loads */
 void hhPrimAddFLine(HHObject *self, int x0, int y0, int x1, int y1, int col)
 {
     hlPrimAddFLine(self->work, x0, y0, x1, y1, col);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddFLine);
-#endif
 
 #ifdef NON_MATCHING /* packet stores scheduled differently; the original spills &pd->colcount across the material calls */
 void hhPrimAddTRect(HHObject *self, int uvset, short *rect, unsigned int col)
