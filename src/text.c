@@ -210,7 +210,7 @@ void func_00147668(int t, char *src, char *dst)
     }
 }
 
-#ifdef NON_MATCHING /* registers: the original recomputes e + k * 8 after the inner loop and keeps a copy of &tbls[t] */
+#ifdef NON_MATCHING /* inner search: the original recomputes e + k * 8 for each offset compare and copies the entry pointer for the first one */
 /* Call ev->func for each entry of table t with ev's key (once per distinct data). */
 void func_001477F8(int t, TextEv *ev)
 {
@@ -219,6 +219,7 @@ void func_001477F8(int t, TextEv *ev)
     int k, j;
     KeyTbl **tp;
     KeyEnt *ek;
+    KeyEnt *ep;
 
     if (t != -1) {
         tp = &tbls[t];
@@ -232,10 +233,11 @@ void func_001477F8(int t, TextEv *ev)
                 for (j = 0; j < k && (ev->key != e[j].key || ek->off != e[j].off); j++)
                     ;
                 if (k == j) {
-                    ev->a = ek->a;
-                    ev->k = ek->key;
-                    ev->b = ek->b;
-                    ev->data = (char *)(*tp)->data + ek->off;
+                    ep = &e[k];
+                    ev->a = ep->a;
+                    ev->k = ep->key;
+                    ev->b = ep->b;
+                    ev->data = (char *)(*tp)->data + ep->off;
                     ev->func(ev);
                     if (ev->stop) {
                         ev->stop = 0;
