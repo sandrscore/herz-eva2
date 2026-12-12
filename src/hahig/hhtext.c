@@ -517,8 +517,14 @@ void hhTextPuts(HHObject *self, const unsigned char *s)
         default:
             if (c < 0x20)
                 break;
-            if (c >= 0x80 && (c < 0xA0 || c >= 0xE0))
-                c = c << 8 | *s++;
+            if (c >= 0x80) {
+                if (c < 0xA0)
+                    goto lead;
+                if (c >= 0xE0) {
+                lead:
+                    c = c << 8 | *s++;
+                }
+            }
             hhTextPutc(self, c);
             break;
         }
