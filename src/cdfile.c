@@ -80,7 +80,7 @@ extern int func_001BE248(char *buf, const char *fmt, ...);      /* sprintf */
 extern void *func_001BCF94(void *d, const void *s, int n);      /* memcpy */
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
 extern char *strcpy(char *d, const char *s);
-extern int func_001BDCE0(int *p);
+extern int func_001BDCE0(void);                                /* rand */
 extern void hhMemInit(void);
 extern void hhTaskTrans(void);
 extern int func_0014A420(char **argv);
@@ -360,7 +360,6 @@ void func_001068C0(void)
     func_00109110();
 }
 
-#ifdef NON_MATCHING /* the address of D_001D3A38 is hoisted instead of the "Game" string's %hi, and n-- is scheduled early */
 void func_00106950(void)
 {
     int late = 0;
@@ -374,7 +373,7 @@ void func_00106950(void)
     last = D_001D3A3C;
     while (D_00219004 == 0) {
         D_001D3A38++;
-        func_001BDCE0(&D_001D3A38);
+        func_001BDCE0();
         if ((unsigned int)(D_001D3A3C - last - 2) < 2) {
             late++;
             if (late >= 2) {
@@ -401,10 +400,10 @@ void func_00106950(void)
             func_0012E410("UpdateAll");
             func_00121C08();
             func_0012E5E0("UpdateAll");
-            n--;
             if (D_00219000 != NULL) {
                 D_00219000();
             }
+            n--;
             if (D_001D3A4C != 0) {
                 n++;
             }
@@ -434,9 +433,6 @@ void func_00106950(void)
         } while (func_00106FE0() != 0);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/cdfile", func_00106950);
-#endif
 
 void func_00106BD0(void)
 {
