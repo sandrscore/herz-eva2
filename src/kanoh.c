@@ -1197,7 +1197,6 @@ INCLUDE_RODATA("asm/nonmatchings/kanoh", D_001FC218);
 
 INCLUDE_RODATA("asm/nonmatchings/kanoh", D_001FC230);
 
-#ifdef NON_MATCHING /* the loop's pad mask tests are scheduled in another order */
 /* Move an event character with the pad (x, y) and cycle its type with the 0x10 button. */
 void func_001049A0(int face, const char *msg)
 {
@@ -1215,11 +1214,11 @@ void func_001049A0(int face, const char *msg)
     while (1) {
         old = pad;
         pad = func_0012A390(0);
+        if (pad & 0x20) break;          /* the order of these five tests decides the schedule */
         if (pad & 0x1000) y--;
         if (pad & 0x8000) x--;
-        if (pad & 0x20) break;
-        if (pad & 0x2000) x++;
         if (pad & 0x4000) y++;
+        if (pad & 0x2000) x++;
         if ((pad & 0x10) && !(old & 0x10)) {
             switch (type) {
             case 1:
@@ -1242,9 +1241,6 @@ void func_001049A0(int face, const char *msg)
     func_0016E7A0(-1);
     hhTaskTrans();
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/kanoh", func_001049A0);
-#endif
 
 INCLUDE_RODATA("asm/nonmatchings/kanoh", D_001FC248);
 
