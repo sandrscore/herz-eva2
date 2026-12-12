@@ -685,7 +685,6 @@ void func_00184688(const char *name)
     }
 }
 
-#ifdef NON_MATCHING /* the original moves the GetPicture error block (print and hang) out of the loop, before its body; everything else matches */
 /* Decodes and shows the movie until it ends or the player skips it. */
 void func_00184710(int (*read)(void *buf, int size), Movie *m)
 {
@@ -729,13 +728,17 @@ void func_00184710(int (*read)(void *buf, int size), Movie *m)
     while (sceGsSyncV(0) == 1)
         ;
     while (!sceMpegIsEnd(&mp)) {
+        /* Keep the failure path ahead of the loop body, as in the original. */
+        goto decode;
+    failed:
+        func_001433A8("sceMpegGetPicture failed\n");
+        for (;;)
+            ;
+    decode:
         *(volatile int *)0x10000010 = 0x83;
         *(volatile int *)0x10000000 = 0;
-        if (sceMpegGetPicture(&mp, m->rgb32, 1200) < 0) {
-            func_001433A8("sceMpegGetPicture failed\n");
-            for (;;)
-                ;
-        }
+        if (sceMpegGetPicture(&mp, m->rgb32, 1200) < 0)
+            goto failed;
         if (mp.frameCount == 0) {
             x = (640 - mp.width) / 2;
             y = (480 - mp.height) / 2;
@@ -774,9 +777,6 @@ void func_00184710(int (*read)(void *buf, int size), Movie *m)
     if (intr)
         EnableIntc(2);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_211668", func_00184710);
-#endif
 
 /* Video stream callback: copies the demuxed data into the IPU ring buffer. */
 int func_00184C00(Mpeg *mp, MpegCbStr *cb, void *data)
