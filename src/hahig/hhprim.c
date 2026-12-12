@@ -88,6 +88,12 @@ typedef struct {
     u_long REGS12:4; u_long REGS13:4; u_long REGS14:4; u_long REGS15:4;
 } sceGifTag;
 
+/* The first GIF tag word holds the loop count in its low 15 bits. */
+typedef union {
+    u_long word;
+    struct { u_long nloop : 15; } bits;
+} HLTagWord;
+
 #define MAXPRIMBUF 0x10000
 #define MAXPOSCOUNT 0x800
 /* GS XYZ2: 12.4 fixed point x/y, z in the high word. */
@@ -928,12 +934,12 @@ extern const u_long D_00201950[2];                              /* hlftris.h GIF
 extern const u_long D_00201960[2];                              /* hlftris.h GIF tag: positions (NLOOP set) */
 extern const char D_00201970[];                                 /* "../hahig/ps2/hlftris.h" */
 
-#ifdef NON_MATCHING /* as hhPrimAddFLines: register numbering only */
 /* Flat triangle fan of n vertices (the hlftrif.h inline; its assert names hhPrimAddFTrifan). */
 void func_0012C318(HHObject *self, short *pts, int col, int n)
 {
     HHPrim *pd;
     u_long *p;
+    HLTagWord tag;
     int i;
 
     if (!(n >= 3))
@@ -950,12 +956,14 @@ void func_0012C318(HHObject *self, short *pts, int col, int n)
     p[0] = D_00201990[0];
     p[1] = D_00201990[1];
     p[2] = (u_int)col;
-    pd->col[pd->colcount++] = pd->size + 4;
+    tag.word = D_002019A0[0];
+    p[4] = tag.word;
     p[3] = 1;
-    p[4] = D_002019A0[0];
     p[5] = D_002019A0[1];
+    tag.bits.nloop = n;
+    pd->col[pd->colcount++] = pd->size + 4;
     pd->size += 12;
-    ((sceGifTag *)&p[4])->NLOOP = n;
+    p[4] = tag.word;
     for (i = 0; i < n; i++) {
         p[6 + i] = (u_int)((((unsigned short)pts[0] << 4) & 0xFFFF) | (((unsigned short)pts[1] << 20) & 0xFFFF0000)) | ((u_long)(u_int)pd->z << 32);
         pd->pos[pd->poscount++] = pd->size;
@@ -965,9 +973,6 @@ void func_0012C318(HHObject *self, short *pts, int col, int n)
     if (n & 1)
         pd->size += 2;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", func_0012C318);
-#endif
 
 extern const u_long D_00201750[2];                              /* hlPrimAddGTristrip GIF tag: GS PRIM */
 extern const u_long D_00201760[2];                              /* hlPrimAddGTristrip GIF tag: vertices (NLOOP set) */
@@ -1027,12 +1032,12 @@ void func_0012C528(HHObject *self, short *pts, int *col, int n)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", func_0012C528);
 #endif
 
-#ifdef NON_MATCHING /* as hhPrimAddFLines: register numbering only */
 /* Flat triangles, n vertices (the hlftris.h inline, copied from the fan). */
 void func_0012C7E8(HHObject *self, short *pts, int col, int n)
 {
     HHPrim *pd;
     u_long *p;
+    HLTagWord tag;
     int i;
 
     if (!(n >= 3))
@@ -1049,12 +1054,14 @@ void func_0012C7E8(HHObject *self, short *pts, int col, int n)
     p[0] = D_00201950[0];
     p[1] = D_00201950[1];
     p[2] = (u_int)col;
-    pd->col[pd->colcount++] = pd->size + 4;
+    tag.word = D_00201960[0];
+    p[4] = tag.word;
     p[3] = 1;
-    p[4] = D_00201960[0];
     p[5] = D_00201960[1];
+    tag.bits.nloop = n;
+    pd->col[pd->colcount++] = pd->size + 4;
     pd->size += 12;
-    ((sceGifTag *)&p[4])->NLOOP = n;
+    p[4] = tag.word;
     for (i = 0; i < n; i++) {
         p[6 + i] = (u_int)((((unsigned short)pts[0] << 4) & 0xFFFF) | (((unsigned short)pts[1] << 20) & 0xFFFF0000)) | ((u_long)(u_int)pd->z << 32);
         pd->pos[pd->poscount++] = pd->size;
@@ -1064,9 +1071,6 @@ void func_0012C7E8(HHObject *self, short *pts, int col, int n)
     if (n & 1)
         pd->size += 2;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", func_0012C7E8);
-#endif
 
 extern const u_long D_00201890[2];                              /* hlglines.h GIF tag: GS PRIM */
 extern const u_long D_002018A0[2];                              /* hlglines.h GIF tag: vertices (NLOOP set) */
@@ -1135,13 +1139,13 @@ extern const char D_00201910[];                                 /* "../hahig/ps2
 extern const char D_00201928[];                                 /* "n>=2 && \"\"" */
 extern const char D_00201938[];                                 /* "hhPrimAddFLines" */
 
-#ifdef NON_MATCHING /* register numbering only: the original allocates one more temporary before the packet pointer */
 /* Flat line strip of n vertices (the hlflines.h inline): one colour, then a position a
  * vertex, padded to a quadword. */
 void hhPrimAddFLines(HHObject *self, short *pts, int col, int n)
 {
     HHPrim *pd;
     u_long *p;
+    HLTagWord tag;
     int i;
 
     if (!(n >= 2))
@@ -1158,12 +1162,14 @@ void hhPrimAddFLines(HHObject *self, short *pts, int col, int n)
     p[0] = D_002018F0[0];
     p[1] = D_002018F0[1];
     p[2] = (u_int)col;
-    pd->col[pd->colcount++] = pd->size + 4;
+    tag.word = D_00201900[0];
+    p[4] = tag.word;
     p[3] = 1;
-    p[4] = D_00201900[0];
     p[5] = D_00201900[1];
+    tag.bits.nloop = n;
+    pd->col[pd->colcount++] = pd->size + 4;
     pd->size += 12;
-    ((sceGifTag *)&p[4])->NLOOP = n;
+    p[4] = tag.word;
     for (i = 0; i < n; i++) {
         p[6 + i] = (u_int)((((unsigned short)pts[0] << 4) & 0xFFFF) | (((unsigned short)pts[1] << 20) & 0xFFFF0000)) | ((u_long)(u_int)pd->z << 32);
         pd->pos[pd->poscount++] = pd->size;
@@ -1173,9 +1179,6 @@ void hhPrimAddFLines(HHObject *self, short *pts, int col, int n)
     if (n & 1)
         pd->size += 2;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddFLines);
-#endif
 
 #ifdef NON_MATCHING /* one more saved register and different packet store scheduling */
 void hhPrimAddFLine(HHObject *self, int x0, int y0, int x1, int y1, int col)
