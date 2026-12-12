@@ -183,19 +183,41 @@ void func_001378F8(HHObject *self, int track, short **cursor)
 /* 'F' track (10-byte keys): curve, duration, value and period; each key passed restarts the curve. */
 void func_001379F8(HHObject *self, int track, short **cursor)
 {
-    if (self->motion->frame.part.whole < (*cursor)[0]) {
+    HHFadeCtrl *w;
+    HHMotionData *m;
+    short **keys = cursor;
+    short *k;
+    char *cur;
+    int next;
+    long step = 10;             /* byte stride kept in a register across the frame calls */
+
+    k = *keys;
+    m = self->motion;
+    cur = (char *)*keys;
+    if (m->frame.part.whole < (*cursor)[0]) {
         do {
-            *cursor -= 5;
-            ((HHFadeCtrl *)self->work)->start = func_001272F0(self) / 0x10000;
-        } while (self->motion->frame.part.whole < (*cursor)[0]);
+            *cursor = (short *)(cur - (int)step);
+            w = self->work;
+            w->start = func_001272F0(self) / 0x10000;
+            m = self->motion;
+            k = *keys;
+            cur = (char *)*keys;
+        } while (m->frame.part.whole < (*cursor)[0]);
     }
-    if (self->motion->frame.part.whole >= (*cursor)[5] && (*cursor)[5] != self->motion->clip->end) {
+    next = k[5];
+    cur = (char *)*keys;
+    if (((short *)&m->frame)[1] >= next && next != m->clip->end) {
         do {
-            *cursor += 5;
-            ((HHFadeCtrl *)self->work)->start = func_001272F0(self) / 0x10000;
-        } while (self->motion->frame.part.whole >= (*cursor)[5] && (*cursor)[5] != self->motion->clip->end);
+            *cursor = (short *)(cur + (int)step);
+            w = self->work;
+            w->start = func_001272F0(self) / 0x10000;
+            k = *keys;
+            m = self->motion;
+            next = *(short *)((char *)k + step);
+            cur = (char *)*keys;
+        } while (((short *)&m->frame)[1] >= next && next != m->clip->end);
     }
-    func_001388A0(self, (*cursor)[1]);
+    func_001388A0(self, k[1]);
     func_001388B0(self, (*cursor)[2]);
     func_001388C0(self, (*cursor)[3]);
     func_001388D0(self, (*cursor)[4]);

@@ -2034,3 +2034,25 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
 - For batched source experiments insert the variants at the function's position.
   Appending them after all callees changes delay slot scheduling in cpget.
   No decomp-permuter results adopted.
+
+## Session 21 (2026-12-12)
+
+- **Stick movement** in unk_211d50 `func_00186CE8` repeats the entire magnitude
+  expression inside each product and uses view_ang2rad for both angles. Avoid
+  even a local float for the converted magnitude. This keeps mag in s0, ang in
+  s2 and the scaling after cosf while converting mag before the call.
+- **Character reset** in `func_00186F40` reads the transform flags before copying
+  the position. Store the updated flags with a four-byte __builtin_memcpy before
+  the unaligned position copy. This gave the original store order and freed v1
+  for the second half of the copy. The same technique did not resolve the last
+  stores in hhmodel `func_0011E130` or the weekday store in gmsave.
+- **Free camera** in `func_00188A98` uses an inline degree conversion for all three
+  rotation arguments to hhTextPrintf. This also hoists the high half of the format
+  address into s6. The rectangle and home position constants now come from C.
+- **Fade track** in hhfade `func_001379F8` now has the original 92 instructions
+  and 48-byte frame. A long byte stride, a byte pointer for stepping and the
+  separate short view of the frame in the forward test bring the raw difference
+  count from 80 to 33. The original keeps the key in a3, copies it to a0 and
+  reloads it earlier after the backward step. Still guarded.
+- The memory card test remains two instructions off after trying inline helpers
+  for the flag loop. No decomp-permuter results adopted.
