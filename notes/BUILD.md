@@ -1748,3 +1748,30 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   come after calls and reload `*cursor`). Test such forms by compiling a scratch file
   directly to assembly (`COMPILER_PATH=tools/compilers/ee-gcc2.96/ee/bin
   tools/compilers/ee-gcc2.96/bin/ee-gcc -S -O2 -G0 t.c`).
+- **A second loop that continues the first one's index wants its own variable.** hhfile
+  func_00114050 (8.3 name copy): `for (; i < 8; i++)` after a copy loop lets gcc reuse the
+  copy loop's `i < 8` flag at the exit; the original recomputes it from a copy, which is
+  `for (j = i; j < 8; j++)`. Matched from 37 aligned at once.
+- **An address taken before a call, stored through after it.** hhfile func_00114C88
+  computes `&D_0032F958[i]` before the debug print and stores `buf` through it after:
+  `p = &D_0032F958[i]; func_001433A8(...); *p = buf;`. Look for this when the original
+  has an address add in a call's delay slot and our build computes it after the call.
+- **Block order from gotos.** hhfile func_00115370 places the archive lookup (the second
+  half of an `||` test) after the hash code: `if (!A) goto arc; hash: ...; goto done; arc:
+  e = B(); if (e == NULL) goto hash; ...`. hhfont func_00116068 likewise puts both loops'
+  return paths after the loops (`goto found;` / `goto range;`, labels at the end), which
+  matched its range loop (75 to 26 aligned). The base-name choice in func_00115370 needed
+  `if (p != NULL) p++; else p = name;` (one variable for both, as the original's
+  registers show).
+- **Per-case local pointers leave a loop unreduced.** unk_204950 func_00146628 (a permuter
+  lead, written naturally): each switch case reads its size array through a local
+  pointer (`s = &h->size` for bytes, `hw = h->size.h`, `ww = h->size.w`). The byte loop's
+  index then stays unreduced and the other loops get the original's copies.
+- **Leads.** unk_205238 func_00148FD0: a `break` out of the loop (found code after it)
+  gives the original's copied first test at the entry and the `i * 4` reuse, but the loop
+  is still strength-reduced. hhfile func_001151E0: the original reloads `*pp` after the
+  search loop; our cse reuses the search's register however the search is spelled.
+  im func_00168CC8: the original keeps only `%hi(D_0031C420)` across the calls and adds
+  the `%lo` at each use; ours keeps the full address (no spelling of the second use or
+  early return changed it). The `-fno-gcse` and `-fno-schedule-insns` flags do not
+  explain it.
