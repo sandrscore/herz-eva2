@@ -301,23 +301,28 @@ void func_0015E1F8(MemStr *ms)
     ms->prefix = func_0015E7A8(ms->words, cat, ms->cond);
 }
 
-#ifdef NON_MATCHING /* registers: the original keeps &range[1] and the handler table base live; ours keeps the range base */
+#ifdef NON_MATCHING /* register naming only: the original has the handler table in v1 and i in a0 (ours a3 and v1) */
 void func_0015E260(MemStr *ms)
 {
     GmDate d;
     MwWhen *w;
     int dt, i;
+    GmDate *lo, *hi;
+    void (**h)(MemStr *ms, MwWhen *w, int dt);
 
     func_0015ACB0(&d, ms->mem->time);
-    if (func_0015AC50(&d, &D_001DCAD0[0]) >= 0 && func_0015AC50(&d, &D_001DCAD0[1]) <= 0) {
+    lo = &D_001DCAD0[0];
+    hi = &D_001DCAD0[1];
+    if (func_0015AC50(&d, lo) >= 0 && func_0015AC50(&d, hi) <= 0) {
         ms->when = func_0015E7A8(ms->words, 17, 0);
         func_001433A8("%d %d\n", 17, 0);
         return;
     }
     dt = func_0015ABD0() - ms->mem->time;
+    h = D_001DCC30;
     for (i = 0, w = D_001DCB08; i < 22; i++, w++) {
         if (dt < w->limit) {
-            D_001DCC30[w->kind](ms, w, dt);
+            h[w->kind](ms, w, dt);
             return;
         }
     }
