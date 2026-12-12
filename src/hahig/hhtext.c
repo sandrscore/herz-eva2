@@ -53,11 +53,12 @@ extern const char D_002022B8[];                                 /* not a text ob
                 D_00215840 = __LINE__, func_00134B58 msg))
 
 /* The text object check every hhText call makes (strings shared with hhTextPutc, still asm). */
-#define HHTX_ASSERT_OBJ(self)                                                                   \
+#define HHTX_ASSERT_OBJ_MSG(self, msg)                                                          \
     ((self)->objtype == HHTX_OBJTYPE                                                            \
          ? 0                                                                                    \
          : (D_00215848 = D_00202288, D_00215844 = __FUNCTION__, D_0021583C = D_002021D8,       \
-            D_00215840 = __LINE__, func_00134B58(D_002022B8)))
+            D_00215840 = __LINE__, func_00134B58(msg)))
+#define HHTX_ASSERT_OBJ(self) HHTX_ASSERT_OBJ_MSG(self, D_002022B8)
 
 typedef struct HHTextFont {
     char pad0[0x20];
@@ -487,7 +488,6 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", D_00202288);
  * lui assembled as lbu once hhTextPutc is C. */
 __asm__(".align 3");
 
-#ifdef NON_MATCHING /* the original duplicates the loop entry into both arms of the object check (92 vs 88 instructions) */
 /* Print a string. Control codes: 0x0A new line, 0x10 clear, 0x14 n colour from palette entry n,
  * 0x16 n linked texture n; other codes below 0x20 are skipped. Shift-JIS lead bytes take the
  * next byte. */
@@ -495,10 +495,12 @@ void hhTextPuts(HHObject *self, const unsigned char *s)
 {
     unsigned short c;
 
+    /* hhTextPuts is the message's first user: the literal emits it after __FUNCTION__ */
 #line 655
-    HHTX_ASSERT_OBJ(self);
-    for (;;) {
-        c = *s++;
+    HHTX_ASSERT_OBJ_MSG(self, "テキストオブジェクト以外が渡されました");
+next:
+    c = *s++;
+    {
         switch (c) {
         case 0:
             return;
@@ -529,14 +531,8 @@ void hhTextPuts(HHObject *self, const unsigned char *s)
             break;
         }
     }
+    goto next;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", hhTextPuts);
-#endif
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", D_002022B8);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", jtbl_002022E0);
 
 
 void hhTextPrintf(HHObject *self, const char *fmt, ...)

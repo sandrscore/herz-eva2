@@ -96,3 +96,4 @@ D_00201880 = 0x00201880; /* hhprim: "hlPrimAddGTRect", hlPrimAddGTRect inline (C
 D_002017C0 = 0x002017C0; /* hhprim: emitted by the hlPrimAddFLine inline (C) */
 D_002017D0 = 0x002017D0; /* hhprim: emitted by the hlPrimAddFLine inline (C) */
 D_002017E0 = 0x002017E0; /* hhprim: emitted by the hlPrimAddFLine inline (C) */
+D_002022B8 = 0x002022B8; /* "not a text object"   hhtext.c */
