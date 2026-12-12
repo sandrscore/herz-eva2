@@ -738,7 +738,7 @@ int func_00115188(char *buf, int size)
     return -1;
 }
 
-#ifdef NON_MATCHING /* the hash-slot loop is unrotated in the original and the registers differ */
+#ifdef NON_MATCHING /* the original reloads *pp after the search (ours reuses the search's copy), and the hash walker points at sl->off */
 /* The name of the file with this ID, from the hash table's long names if there is one. */
 void func_001151E0(int id, char *dst, int max)
 {
@@ -751,13 +751,14 @@ void func_001151E0(int id, char *dst, int max)
     *dst = 0;
     id &= 0x7FFFFFFF;
     for (i = 0; i < 64; i++, pp++) {
-        har = *pp;
-        e = NULL;
-        if (har != NULL) {
-            int *ofs = har->ofs;
+        HHArchive *a = *pp;
 
-            for (j = 0; j < har->count; j++) {
-                HHArcEntry *t = (HHArcEntry *)((char *)har + *ofs);
+        e = NULL;
+        if (a != NULL) {
+            int *ofs = a->ofs;
+
+            for (j = 0; j < a->count; j++) {
+                HHArcEntry *t = (HHArcEntry *)((char *)a + *ofs);
 
                 if ((t->id & 0x7FFFFFFF) == id) {
                     e = t;
@@ -771,15 +772,25 @@ void func_001151E0(int id, char *dst, int max)
             har = *pp;
             if (har->flags & 1) {
                 if (har->flags & 2) {
-                    char *p = (char *)har + 8;
-                    HHDbgHash *sl = (HHDbgHash *)(p + har->count * 4);
-                    int n = func_001139F0(har->count);
-                    unsigned char *strs = (unsigned char *)(sl + n);
+                    unsigned char *strs = (unsigned char *)har + 8;
+                    HHDbgHash *sl;
+                    int n;
 
-                    for (j = 0; j < n; j++, sl++) {
-                        unsigned char *s = strs + sl->off;
+                    strs += har->count * 4;
+                    n = func_001139F0(har->count);
+                    sl = (HHDbgHash *)strs;
+                    strs += n * 4;
 
-                        if (idx == (s[0] | (s[1] << 8)) && s[4] != 0) {
+                    j = 0;
+                    while (1) {
+                        unsigned char *s;
+
+                        if (j >= n)
+                            return;
+                        j++;
+                        s = strs + sl->off;
+                        sl++;
+                        if (idx == (s[0] | (s[1] << 8)) && ((char *)s)[4] != 0) {
                             func_001BED68(dst, (char *)s + 4, max);
                             return;
                         }
