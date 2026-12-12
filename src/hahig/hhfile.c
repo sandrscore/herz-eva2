@@ -596,13 +596,13 @@ int hhFileArchiveLoad(const char *name)
     return func_00114C88(name, 0);
 }
 
-#ifdef NON_MATCHING /* registers only (i, the name pointer and buf) */
 /* Load an archive (decrypting it when key != 0); an archive already loaded gains a reference. */
 int func_00114C88(const char *name, int key)
 {
     int size;
     char *buf;
     int i;
+    HHArchive **p;
 
     func_00105160("ReadArchive=%s\n", name);
     size = func_00146D40(name);
@@ -626,15 +626,13 @@ int func_00114C88(const char *name, int key)
         ASSERT(0 && "hhFileArchiveLoad:アーカイブの読み込み上限数を越えました");
         return -1;
     }
+    p = &D_0032F958[i];
     func_001433A8("Archive '%s' is loaded as ID %d\n", name, i);
-    D_0032F958[i] = (HHArchive *)buf;
+    *p = (HHArchive *)buf;
     D_00330A58[i] = 1;
     func_001BED68(D_0032FA58[i], name, 64);
     return i;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfile", func_00114C88);
-#endif
 
 /* Register an archive already in memory. */
 int hhFileArchiveSet(HHArchive *har)
@@ -683,6 +681,7 @@ int func_00115058(int arc, const char *name)
     return func_00113E98(arc, name) != NULL;
 }
 
+__asm__(".align 3"); /* old-as bug: keeps this function's %hi from assembling as lw */
 HHArcEntry *func_00115078(int arc, int id)
 {
     HHArchive *har = D_0032F958[arc];
