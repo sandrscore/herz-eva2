@@ -7,15 +7,6 @@
 #define NULL 0
 #define eOptionMax 5
 
-/* The guarded constructor owns "option.c" (D_0020FC28) in the default build; the later asserts
- * refer to it by symbol there. */
-#ifdef NON_MATCHING
-#define OPT_ASSERT ASSERT
-#else
-extern const char D_0020FC28[];
-#define OPT_ASSERT(e) ((e) ? (void)0 : func_001051D0(D_0020FC28, __LINE__, #e))
-#endif
-
 INCLUDE_RODATA("asm/nonmatchings/option", D_0020FBC0);
 
 INCLUDE_RODATA("asm/nonmatchings/option", D_0020FBD0);
@@ -50,6 +41,8 @@ typedef struct OptItem {                /* 0x14 */
     OptVal *val;
 } OptItem;
 
+enum OptSelection { OPT_NO_SELECTION = -1 };
+
 typedef struct Option {                 /* 0xC8 */
     OptItem *items;                     /* +0x00 */
     int title[5];                       /* +0x04 title sprites */
@@ -63,7 +56,7 @@ typedef struct Option {                 /* 0xC8 */
     int help;                           /* +0xB0 help window */
     int cur;                            /* +0xB4 */
     int shown;                          /* +0xB8 item the help shows */
-    int shownsel;                       /* +0xBC value the help shows */
+    enum OptSelection shownsel;         /* +0xBC value the help shows */
     int alpha;                          /* +0xC0 */
     int count;                          /* +0xC4 */
 } Option;
@@ -143,7 +136,6 @@ void func_0017C438(int type);
 int func_0017C548(int type);
 void func_0017C5A8(int type, int v);
 
-#ifdef NON_MATCHING /* the items store is scheduled first; the original puts it after shownsel and alpha (best of all 720 orders of the six stores) */
 Option *func_0017B4C8(int sheet, OptItem *it, int count)
 {
     Option *ret;
@@ -158,11 +150,11 @@ Option *func_0017B4C8(int sheet, OptItem *it, int count)
     ASSERT(ret!=NULL);
     d.type = 4;
     d.pri = 0x30;
+    ret->items = it;
     ret->cur = 0;
     ret->count = count;
-    ret->items = it;
     ret->shown = -1;
-    ret->shownsel = -1;
+    ret->shownsel = OPT_NO_SELECTION;
     ret->alpha = 0x80;
     for (i = 0; i < ret->count; i++, it++) {
         ret->y[i] = i * 0x2C + 0x50;
@@ -195,10 +187,6 @@ Option *func_0017B4C8(int sheet, OptItem *it, int count)
     func_0014C8C0(ret->help);
     return ret;
 }
-#else
-INCLUDE_RODATA("asm/nonmatchings/option", D_0020FC28);
-INCLUDE_ASM("asm/nonmatchings/option", func_0017B4C8);
-#endif
 
 /* Slide in. */
 void func_0017B7D8(Option *o)
@@ -391,7 +379,7 @@ int func_0017C0A0(Option *o, const char *msg)
     func_0014C760(win);
     func_0014C670(win, msg);
     r = func_0014C9F8(win, 0, 1);
-    o->shownsel = -1;
+    o->shownsel = OPT_NO_SELECTION;
     o->shown = -1;
     return r == 0;
 }
@@ -499,7 +487,7 @@ void func_0017C438(int type)
     void (*f)(int v);
 
 #line 642
-    OPT_ASSERT(type<eOptionMax);
+    ASSERT(type<eOptionMax);
     f = D_001DE6D0[type];
     if (f != NULL) {
         f(func_0017C548(type));
@@ -527,7 +515,7 @@ void func_0017C4C0(int v)
         break;
     default:
 #line 666
-        OPT_ASSERT(0);
+        ASSERT(0);
         break;
     }
     func_0015ABA0(speed);
@@ -541,7 +529,7 @@ int func_0017C548(int type)
     int *opt = D_0038DA78;
 
 #line 682
-    OPT_ASSERT(type<eOptionMax);
+    ASSERT(type<eOptionMax);
     return opt[type];
 }
 
@@ -550,6 +538,6 @@ void func_0017C5A8(int type, int v)
     int *opt = D_0038DA78;
 
 #line 691
-    OPT_ASSERT(type<eOptionMax);
+    ASSERT(type<eOptionMax);
     opt[type] = v;
 }

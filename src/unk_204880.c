@@ -24,9 +24,12 @@ typedef struct DbgColor { unsigned char r, g, b, a; } DbgColor;
 typedef struct DbgLine { short x0, y0, x1, y1; } DbgLine;
 typedef struct DbgTri { short x0, y0, x1, y1, x2, y2; } DbgTri;
 
+/* Priority 0x80 uses projected depth in hhprim. */
+enum DbgPriority { DBG_PRIO_PROJECTED = 0x80 };
+
 typedef struct DbgDesc {            /* the host's description */
     int type;                       /* +0x00 */
-    int pri;                        /* +0x04 */
+    enum DbgPriority pri;           /* +0x04 */
     int v[12];                      /* +0x08 coordinates, then colours (and texture rects) */
 } DbgDesc;
 #define DCOL(d, n) ((DbgColor *)&(d)->v[n])
@@ -246,7 +249,6 @@ void func_00145B80(int i, DbgDesc *d)
     func_001213D8(SLOT(i)->prim, 1);
 }
 
-#ifdef NON_MATCHING /* scheduling: the original loads d->pri above the colour stores */
 void func_00145C78(int i, DbgDesc *d)
 {
     DbgLine l;
@@ -264,13 +266,8 @@ void func_00145C78(int i, DbgDesc *d)
     func_0012B4A8(SLOT(i)->prim);
     func_001213D8(SLOT(i)->prim, 1);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_204880", func_00145C78);
-#endif
 
 /* Textured: v[4..7] is the texture rectangle. */
-
-#ifdef NON_MATCHING /* the original loads d->pri above the first colour store (and so increments d to the rectangle there) */
 void func_00145E00(int i, DbgDesc *d)
 {
     DbgLine l;
@@ -292,9 +289,6 @@ void func_00145E00(int i, DbgDesc *d)
     func_0012B4A8(SLOT(i)->prim);
     func_001213D8(SLOT(i)->prim, 1);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_204880", func_00145E00);
-#endif
 
 void func_00145FD0(void)
 {
