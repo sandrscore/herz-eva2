@@ -534,7 +534,7 @@ void func_0010DDD0(void)
     ASSERT(ret==sema_sdcom_write);
 }
 
-#ifdef NON_MATCHING /* the nested core switches group cases 0 and 1 into one range (the original tests each), and the loop registers are hoisted in a different order */
+#ifdef NON_MATCHING /* registers: the hoisted &sema/sema_sdcom_write and jump-table/ring-end addresses take s5/s6 and s7/s8 the other way round */
 /* The sound thread: runs queued commands against libsk. */
 void func_0010DEC0(void *arg)
 {
@@ -545,7 +545,10 @@ void func_0010DEC0(void *arg)
     sceSdEffectAttr attr;
     SemaParam sema;
 
-    for (;;) {
+    /* a goto loop: no loop notes, so gcse's PRE copies the semaphore's %hi into both
+     * predecessors and the loop top is not aligned, as in the original */
+top:
+    {
         {
             WaitSema(sema_sdcom_read);
             switch (sdcom_rd->cmd) {
@@ -606,6 +609,7 @@ void func_0010DEC0(void *arg)
 #line 705
                     ASSERT(0);
                 case 0:
+                    ret = 0;    /* a dead store: keeps case 0 its own node (the original tests 0 and 1 apart) */
                 case 1:
                     ret = func_001ABF00(0, a->b[1], a->w[1], a->w[2]);
                     break;
@@ -630,6 +634,7 @@ void func_0010DEC0(void *arg)
 #line 720
                     ASSERT(0);
                 case 0:
+                    ret = 0;
                 case 1:
                     ret = func_001ABF00(5, a->b[1], a->b[4]);
                     break;
@@ -654,6 +659,7 @@ void func_0010DEC0(void *arg)
 #line 735
                     ASSERT(0);
                 case 0:
+                    ret = 0;
                 case 1:
                     ret = func_001ABFB0(0, a->b[4]);
                     break;
@@ -672,6 +678,7 @@ void func_0010DEC0(void *arg)
 #line 750
                     ASSERT(0);
                 case 0:
+                    ret = 0;
                 case 1:
                     ret = func_001ABFB0(5, a->b[1]);
                     break;
@@ -746,6 +753,7 @@ void func_0010DEC0(void *arg)
             SignalSema(sema_sdcom_write);
         }
     }
+    goto top;
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/sound", func_0010DEC0);
