@@ -1890,3 +1890,37 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   hhmodel func_0011E130 (a local work pointer, a shared inline: 9 to 8 at best).
   Permuter result rejected: unk_209790 func_00162210 (it sets `who = 'm'` before the `$m`
   test, which changes `who` for other escapes).
+
+### Session 17, later: goto loops, case nodes, exit blocks, hand-written asm
+
+- **An unaligned loop top means no loop notes.** gcc 2.96 aligns a loop's top label
+  (`.p2align 3`, one `nop` when needed). sound func_0010DEC0's original loop starts at an
+  unaligned `jal` with the semaphore's `lui` in both predecessors (gcse PRE), so the
+  original was a goto loop (`top: ... goto top;`), not `for (;;)`. Look for a missing
+  pad nop at a loop top as evidence.
+- **Two case values tested apart but sharing a body.** gcc groups consecutive case
+  values into one range node only when their labels lead to the same insn at expansion
+  time. The original tests sound's core value 0 and 1 apart (a four-node tree rooted at
+  1) and branches both to one body: case 0 held a statement that existed at expansion
+  and was deleted later. Any dead store gives it (`case 0: ret = 0; case 1: ...`). Two
+  copies of the body (`case 0: X; break; case 1: X; break;`) give the tree but are not
+  cross-jumped.
+- **Exit blocks moved before the loop.** unk_211668 func_00184710's original places the
+  GetPicture error block (print, then hang) between the loop's entry jump and its top.
+  That is loop.c `find_and_verify_loops`: it moves a block that is the target of a
+  conditional jump and ends in a jump out of the loop to a barrier near the jump's
+  target. Ours is the fall-through of the `if` and ends in its own loop, so it stays.
+  Tried: `goto fail` to a block at the loop end, a hang at the end of the function,
+  `hang: goto hang;`, `while (1)` (42 at best, the unchanged draft).
+- **Equal-priority constants.** faceplt func_00163CE0's two float constants (146.0f,
+  255.0f) live four insns each; local-alloc breaks the tie by quantity order, which
+  follows the first scheduling pass. No source order changes it (the `-da` dump,
+  build/esc/src/faceplt.c.19.lreg).
+- **Hand-written routines.** hhpartic's task context switch (func_0013C0D4/func_0013C18C:
+  `sq` of the saved GPRs, `swc1` of all 32 FPU registers, setjmp/longjmp for hhtask) is
+  written out in a top-level `__asm__` with the EVA2-ASM markers. tools/progress.py counts
+  functions defined by `.globl NAME` in such a block, and skips the two memfind switch
+  cases the scan lists as functions (jlabel): 3663/3771.
+- Also: option func_0017B4C8 4 to 2 (best of all 720 orders of its six header stores;
+  the `items` store still comes first), saveload func_0017D388 119 to 89 (the broken-slot
+  code repeated at both of its sites, `info` computed after the first sprintf).
