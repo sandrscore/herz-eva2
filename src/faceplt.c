@@ -44,7 +44,7 @@ typedef struct FacePlt {
     int kao;                        /* +0x08 expression */
     int side;                       /* +0x0C 0 upper, 1 lower */
     enum FacePltPos pos;            /* +0x10 */
-    unsigned int state;             /* +0x14 enum FacePltState */
+    enum FacePltState state;        /* +0x14 */
     int timer;                      /* +0x18 */
     int animeindex;                 /* +0x1C */
     int dur;                        /* +0x20 fade length */
@@ -563,14 +563,13 @@ void func_00164910(int i, int n)
     }
 }
 
-#ifdef NON_MATCHING /* the old plate's dur/shake stores and its state store are emitted in another order */
 /* Replace plate i with a new one (cross-fade); returns the new plate's number. */
 int func_00164978(int i, FacePltParam *param, int n)
 {
     FacePlt *old = func_00163AC0(i);
     int ni;
     FacePlt *new;
-    int st;
+    enum FacePltState st;
 
     if (n <= 0)
         n = 1;
@@ -588,11 +587,11 @@ int func_00164978(int i, FacePltParam *param, int n)
     if (old == NULL) {
         func_00164828(ni, n);
     } else {
-        st = func_00164B70(i, param->cid) ? 3 : 2;
+        st = func_00164B70(i, param->cid) ? FP_FADE_IN : FP_ZOOM_IN;
         old->timer = 0;
-        old->shake = 0;
         old->dur = n;
-        old->state = 4;
+        old->shake = 0;
+        old->state = FP_FADE_OUT;
         new->timer = 0;
         new->state = st;
         new->dur = n;
@@ -603,15 +602,12 @@ int func_00164978(int i, FacePltParam *param, int n)
         } else {
             do {
                 hhTaskTrans();
-            } while (old->state == 4 || new->state == st);
+            } while (old->state == FP_FADE_OUT || new->state == st);
         }
         func_001645C0(old);
     }
     return ni;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/faceplt", func_00164978);
-#endif
 
 void func_00164AE0(int i)
 {

@@ -23,7 +23,7 @@ typedef struct HHTex {
     struct HHTex *link;         /* +0x0C texture holding the shared count */
     int ref;                    /* +0x10 */
     int i14;
-    int i18;
+    void *cellBuffer;           /* +0x18 allocation shared by the sub-textures */
     int i1C;
     int i20;
     int i24;
@@ -52,9 +52,6 @@ extern void hhFileClose(int fh);
 extern int func_00115188(const char *name, int mode);           /* file open */
 extern void func_0010B508(HHTexImage *img);                     /* image free */
 extern HHTexImage *func_0010AC90(void *a, void *b, void *c);    /* image create */
-extern const char D_002020A0[];                                 /* "Texture Bounds Buffer" */
-extern const char D_00202008[];                                 /* "../hahig/hhtex.c" */
-extern const char D_00202020[];                                 /* "fh != -1" */
 extern int func_00114700(int id);                               /* file open by ID */
 extern int func_00114158(const char *name);
 extern int func_001433A8(const char *fmt, ...);                 /* printf */
@@ -66,18 +63,14 @@ extern int func_00114680(const char *name);                     /* file open by 
 int func_001305F8(HHTex *t);
 void func_00130518(char *dst, char *s);
 
-#define HHTEX_ASSERT_S(e, es, fn, msg)                                                          \
-    ((e) ? 0 : (D_00215848 = es, D_00215844 = fn, D_0021583C = D_00202008,                    \
+#define HHTEX_ASSERT_S(e, fn, msg)                                                          \
+    ((e) ? 0 : (D_00215848 = #e, D_00215844 = fn, D_0021583C = __FILE__,                    \
                 D_00215840 = __LINE__, func_00134B58 msg))
 void func_0012FF90(HHTex *t, int fh);
 extern int func_001BE7EC(const char *s);                        /* strlen */
 extern char *D_002C06C0;                                        /* text vprintf output pointer */
 extern unsigned short D_001D7DD0[];                             /* ASCII to Shift-JIS full width */
 HHTex *func_001306D8(void);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhtex", D_00202008);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhtex", D_00202020);
 
 extern int hhFileSizeGet(int fh);
 extern int func_001143F0(int fh, void *dst, int size);         /* read an open file */
@@ -108,7 +101,6 @@ typedef struct HHTexFileRecord {
     int name[2];                /* when named */
 } HHTexFileRecord;
 
-#ifdef NON_MATCHING /* two sub-texture field stores swapped (rec->id local from the permuter) */
 void func_0012FF90(HHTex *t, int fh)
 {
     HHTexFileHeader hdr;
@@ -206,10 +198,10 @@ void func_0012FF90(HHTex *t, int fh)
     tex->ref = 1;
     tex->next = 0;
     tex->link = 0;
-    tex->i18 = 0;
+    tex->cellBuffer = 0;
     if (hdr.ncell != 0) {
-        func_001191C0((void **)&tex->i18, hdr.ncell * 8);
-        hhMemCommentSet((void *)tex->i18, D_002020A0);
+        func_001191C0(&tex->cellBuffer, hdr.ncell * 8);
+        hhMemCommentSet(tex->cellBuffer, "Texture Bounds Buffer");
     }
     tex->img = img;
     nc = 0;
@@ -224,7 +216,7 @@ void func_0012FF90(HHTex *t, int fh)
         cells = (HHTexCell *)(hbuf + off);
         off += rec->n * 8;
         if (rec->id == -1) {
-            owner->cells = (HHTexCell *)owner->i18 + nc;
+            owner->cells = (HHTexCell *)owner->cellBuffer + nc;
             tex->i28 = rec->n;
             nc += rec->n;
             for (j = 0; j < rec->n; j++) {
@@ -238,9 +230,9 @@ void func_0012FF90(HHTex *t, int fh)
             prev->next = tex;
             id = rec->id;
             tex->link = owner;
-            tex->cells = (HHTexCell *)owner->i18 + nc;
             tex->next = 0;
             tex->i14 = id;
+            tex->cells = (HHTexCell *)owner->cellBuffer + nc;
             tex->img = img;
             tex->i28 = rec->n;
             if (hdr.named == 1) {
@@ -272,9 +264,6 @@ void func_0012FF90(HHTex *t, int fh)
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtex", func_0012FF90);
-#endif
 
 /* Copy the file name of a path (from its last separator, at most 8 characters, without the
  * extension) into an 8-byte zero-padded name. The separator itself is copied too. */
@@ -346,8 +335,6 @@ int func_00130728(HHTex *t)
     return func_00130638(t);
 }
 
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhtex", D_002020A0);
-
 /* Load a texture file: the name gets ".hpt" unless it has an extension, then the .?pt/.?mt
  * and .z?t variants are tried in turn. */
 void hhTextureLoadFromFile(HHTex *t, const char *name)
@@ -379,8 +366,8 @@ void hhTextureLoadFromFile(HHTex *t, const char *name)
             if (fh == -1) {
                 path[len - 2] = 'm';
                 fh = func_00114680(path);
-                ((fh != -1) ? 0 : (D_00215848 = D_00202020, D_00215844 = __FUNCTION__,
-                                   D_0021583C = D_00202008, D_00215840 = line,
+                ((fh != -1) ? 0 : (D_00215848 = "fh != -1", D_00215844 = __FUNCTION__,
+                                   D_0021583C = __FILE__, D_00215840 = line,
                                    func_00134B58("指定したテクスチャ%sが見つかりません。", name)));
             }
         }
@@ -432,8 +419,8 @@ void func_00130950(void)
         if (t->ref == 0 && t->link == 0) {
             prev->next = t->next;
             func_0010A600(t->img);
-            if (t->i18 != 0)
-                hhMemFreePtr((void **)&t->i18);
+            if (t->cellBuffer != 0)
+                hhMemFreePtr(&t->cellBuffer);
             hhMemPoolFree(D_002C0288, t);
             D_001D8230--;
             t = prev->next;
@@ -476,7 +463,7 @@ HHTex *func_00130A98(int id, int i24)
     if (fh < 0)
         func_001433A8("[Texture Load] Cannot allocate file handle with ID=%08x\n", id);
 #line 664
-    HHTEX_ASSERT_S(fh != -1, D_00202020, "hhObjectGetByID", ("指定したテクスチャID=%xが見つかりません。", id));
+    HHTEX_ASSERT_S(fh != -1, "hhObjectGetByID", ("指定したテクスチャID=%xが見つかりません。", id));
     func_0012FF90(n, fh);
     hhFileClose(fh);
     return n;
@@ -515,11 +502,11 @@ HHTex *func_00130BF8(const char *name, int i24)
 /* (Re)allocate the cell table for n cells. */
 void func_00130D48(HHTex *t, int n)
 {
-    if (t->i18 != 0)
-        hhMemFreePtr((void **)&t->i18);
-    func_001191C0((void **)&t->i18, n * 8);
-    hhMemCommentSet((void *)t->i18, D_002020A0);
-    t->cells = (HHTexCell *)t->i18;
+    if (t->cellBuffer != 0)
+        hhMemFreePtr(&t->cellBuffer);
+    func_001191C0(&t->cellBuffer, n * 8);
+    hhMemCommentSet(t->cellBuffer, "Texture Bounds Buffer");
+    t->cells = (HHTexCell *)t->cellBuffer;
 }
 
 /* Set cell i. */
