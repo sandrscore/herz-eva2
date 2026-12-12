@@ -131,11 +131,12 @@ int func_00147E90(void);
 #define fonts D_002CA838
 #define msgs D_002CA870
 
-#ifdef NON_MATCHING /* stores: the original computes the length slot's address before the strlen call and allocates t/word to s1/s0 */
+#ifdef NON_MATCHING /* the original adds the [1] slots' 4 to the index (i * 16 + 4, shared by str[1] and len[1]), not the displacement */
 /* Set (repl != NULL) or remove a substitution in table t. */
 void func_001474A8(int t, char *word, char *repl)
 {
     int i;
+    int j;
     KeyTbl *p;
 
     if (t != -1) {
@@ -150,19 +151,27 @@ void func_001474A8(int t, char *word, char *repl)
         if (repl != NULL) {
             tbls[t]->words[i].str[0] = word;
             tbls[t]->words[i].str[1] = repl;
-            tbls[t]->words[i].len[0] = func_001BE7EC(word);
-            tbls[t]->words[i].len[1] = func_001BE7EC(repl);
+            {
+                int *lp = &tbls[t]->words[i].len[0];
+
+                *lp = func_001BE7EC(word);
+            }
+            {
+                int *lp = &tbls[t]->words[i].len[1];
+
+                *lp = func_001BE7EC(repl);
+            }
             if (i == tbls[t]->nword)
                 tbls[t]->nword = i + 1;
         } else {
             if (i < tbls[t]->nword)
                 tbls[t]->nword--;
-            p = tbls[t];
-            for (; i < p->nword; i++) {
-                p->words[i].str[0] = p->words[i + 1].str[0];
-                p->words[i].str[1] = p->words[i + 1].str[1];
-                p->words[i].len[0] = p->words[i + 1].len[0];
-                p->words[i].len[1] = p->words[i + 1].len[1];
+            for (j = i; j < tbls[t]->nword; j++) {
+                p = tbls[t];
+                p->words[j].str[0] = p->words[j + 1].str[0];
+                p->words[j].str[1] = p->words[j + 1].str[1];
+                p->words[j].len[0] = p->words[j + 1].len[0];
+                p->words[j].len[1] = p->words[j + 1].len[1];
             }
         }
     }
