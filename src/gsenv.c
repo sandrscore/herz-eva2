@@ -107,7 +107,7 @@ extern GsTagW D_001D84E0;                                      /* A+D GIF tag te
 extern GsScreenShot D_002C77D8;
 extern void func_00197DC0(GsStoreImage *gp, int sbp, int sbw, int spsm, int x, int y, int w, int h);
 extern void FlushCache(int mode);
-extern void func_00197F00(GsStoreImage *gp, void *dst);
+extern void sceGsExecStoreImage(GsStoreImage *gp, void *dst);
 extern void sceGsSyncPath(int a, int b);
 extern void func_00105160(const char *fmt, ...);                /* printf */
 extern void func_0013F070(void);                                /* gsprim.c: counted packet begin */
@@ -409,7 +409,7 @@ void func_0013FEA0(void)
 
     func_00197DC0(&gp, 0, 8, 0, 0, 0xE0, 512, 448);
     FlushCache(0);
-    func_00197F00(&gp, D_002C77D8.image);
+    sceGsExecStoreImage(&gp, D_002C77D8.image);
     sceGsSyncPath(0, 0);
 }
 

@@ -321,3 +321,9 @@ dpdiv = 0x001BA308; // type:func
 litodp = 0x001BA498; // type:func  int to double
 dptoli = 0x001BA550; // type:func  double to int
 dptofp = 0x001BA620; // type:func  double to float
+// SDK functions named by their own messages
+sceSdRemoteInit = 0x001934B0; // type:func  named in its own message
+sceCdStPause = 0x00196D28; // type:func  named in its own message
+sceCdStResume = 0x00196D78; // type:func  named in its own message
+sceCdStStat = 0x00196DD0; // type:func  named in its own message
+sceGsExecStoreImage = 0x00197F00; // type:func  named in its own messages

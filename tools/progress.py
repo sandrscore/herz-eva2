@@ -18,6 +18,8 @@ except FileNotFoundError:
 funcs = {}
 for m in re.finditer(r"^nonmatching (\S+), 0x([0-9A-F]+)\n\n(?:glabel|.*\n)*?\s*/\* [0-9A-F]+ ([0-9A-F]{8})",
                      text, re.M):
+    if text.startswith("jlabel", m.end(2) + 2):
+        continue          # a switch case the scan split off (memfind), part of the C function before it
     funcs[m.group(1)] = (int(m.group(3), 16), int(m.group(2), 16))
 
 defined, still_asm = set(), set()

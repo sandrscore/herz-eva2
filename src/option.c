@@ -143,7 +143,7 @@ void func_0017C438(int type);
 int func_0017C548(int type);
 void func_0017C5A8(int type, int v);
 
-#ifdef NON_MATCHING /* two header stores (items, shownsel) scheduled in a different order */
+#ifdef NON_MATCHING /* the items store is scheduled first; the original puts it after shownsel and alpha (best of all 720 orders of the six stores) */
 Option *func_0017B4C8(int sheet, OptItem *it, int count)
 {
     Option *ret;
@@ -158,12 +158,12 @@ Option *func_0017B4C8(int sheet, OptItem *it, int count)
     ASSERT(ret!=NULL);
     d.type = 4;
     d.pri = 0x30;
-    ret->alpha = 0x80;
     ret->cur = 0;
     ret->count = count;
     ret->items = it;
     ret->shown = -1;
     ret->shownsel = -1;
+    ret->alpha = 0x80;
     for (i = 0; i < ret->count; i++, it++) {
         ret->y[i] = i * 0x2C + 0x50;
         ret->x[i] = -0xA0;

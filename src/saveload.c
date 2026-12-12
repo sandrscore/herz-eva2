@@ -740,7 +740,7 @@ int func_0017D368(const char *name)
     return (name[13] - '0') * 10 + (name[14] - '0') - 1;
 }
 
-#ifdef NON_MATCHING /* registers: the original rematerializes D+0x20 (list[0].name, also the slot base) as a constant; ours keeps it in a register and spills D+8 */
+#ifdef NON_MATCHING /* registers: the original starts the name pointer from the constant D+0x20 and takes the slot base from it; ours computes D+0x20 from D and keeps it */
 /* Reads the card's save directories into the 11 slots; returns the number of good saves. */
 int func_0017D388(void)
 {
@@ -771,12 +771,16 @@ int func_0017D388(void)
     cnt[1] = 0;
     for (i = 0; i < cnt[0]; i++) {
         int k = func_0017D368(D_0031E7C0.list[i].name);
-        SaveInfo *info = &D_0031E7C0.slot[k].info;
+        SaveInfo *info;
 
         func_001BE248(D_0031E7C0.buf, "/%s/*", D_0031E7C0.list[i].name);
+        info = &D_0031E7C0.slot[k].info;
         r = func_00140FD0(D_0031E7C0.buf, 0, 7, D_0031E7C0.dir);
-        if (r == -6)
-            goto broken;
+        if (r == -6) {
+            D_0031E7C0.slot[k].mode = 4;
+            D_0031E7C0.slot[k].exist = 2;
+            continue;
+        }
         if (r < 0)
             return r;
         if (func_0017CA30(r)) {
@@ -795,7 +799,6 @@ int func_0017D388(void)
         if (r < 0)
             return r;
         if (r != sizeof(SaveInfo) || info->magic != 0x20030729) {
-        broken:
             D_0031E7C0.slot[k].mode = 4;
             D_0031E7C0.slot[k].exist = 2;
             continue;
