@@ -181,14 +181,16 @@ void func_00159D40(const char *name)
     }
 }
 
-#ifdef NON_MATCHING /* goto loop (no hoisting of the assert strings); the original still hoists the table's %hi and copies chank through v0 */
-/* Load a save: clear the state, then run each chunk's loader. */
-void func_00159DA8(SaveChunk *chank)
+/* Load a save: clear the state, then run each chunk's loader (a goto loop: gcse hoists only
+ * the table's %hi, not the assert strings; the chunk pointer is a copy of the argument). */
+void func_00159DA8(SaveChunk *data)
 {
+    SaveChunk *chank;
     void (*f)(SaveChunk *);
 
     GM_NO_SIBCALL(f);
     func_001BD148(D_00333A78, 0, sizeof(D_00333A78));
+    chank = data;
     func_00159E88();
     if (chank->header.type != 0) {
 loop:
@@ -203,9 +205,6 @@ loop:
     }
     func_00159EB0();
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/gmsave", func_00159DA8);
-#endif
 
 void func_00159E88(void)
 {
