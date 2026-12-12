@@ -2056,3 +2056,22 @@ sound manager `SndMgr` is in include/game/sndmgr.h.
   reloads it earlier after the backward step. Still guarded.
 - The memory card test remains two instructions off after trying inline helpers
   for the flag loop. No decomp-permuter results adopted.
+
+## Session 22 (2026-12-12)
+
+Seven hhprim functions added 4048 bytes, reaching 3690/3771 and 489760/556108.
+The flat fan, triangles and lines (func_0012C318, func_0012C7E8, hhPrimAddFLines)
+use a local HLTagWord. Copy the tag word to p[4], update the local 15-bit nloop,
+then write it back. GCC removes the first store but it affects scheduling. Direct
+bitfield writes through the packet pointer and explicit masks gave different code.
+
+The Gouraud strip, lines and fan (func_0012C528, func_0012C9F8, hhPrimAddGTrifan)
+also need p[6 + i * 2] and p[7 + i * 2]. Strength reduction makes the extra copy
+of the packet pointer and fixes register allocation even in the preceding assert.
+
+For hhPrimAddFTri, read giftag[0] and giftag[1] into locals before either store.
+This also leaves only five reordered instructions at 0x12BEE4 in hhPrimAddFRect
+and 0x12CF80 in hhPrimAddFLine. Moving the loads among coordinate temporaries
+and permuting all six packet stores in FRect did not close the gap. Both stay
+guarded. The call audit still flags only the unused a1 at func_00103888 call 39.
+No decomp-permuter results adopted.

@@ -172,8 +172,12 @@ static inline void hlPrimAddFRect(HHPrim *pd, short *r, unsigned int col)
     HL_ASSERT_FN(((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR, "hhPrimAddFRect", ("Beginを実行せずにプリミティブ追加を行いました。"));
     p = (u_long *)(pd->prim + pd->size);
     z = (u_long)(u_int)pd->z << 32;
-    p[0] = giftag[0];
-    p[1] = giftag[1];
+    {
+        u_long tag0 = giftag[0];
+        u_long tag1 = giftag[1];
+        p[0] = tag0;
+        p[1] = tag1;
+    }
     p[2] = 0x46;
     p[3] = col;
     p[4] = HL_XY((unsigned short)r[0], (unsigned short)r[1]) | z;
@@ -202,8 +206,12 @@ static inline void hlPrimAddFTri(HHPrim *pd, short *v, unsigned int col)
     HL_ASSERT_FN(((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR, "hhPrimAddFTri", ("Beginを実行せずにプリミティブ追加を行いました。"));
     p = (u_long *)(pd->prim + pd->size);
     z = (u_long)(u_int)pd->z << 32;
-    p[0] = giftag[0];
-    p[1] = giftag[1];
+    {
+        u_long tag0 = giftag[0];
+        u_long tag1 = giftag[1];
+        p[0] = tag0;
+        p[1] = tag1;
+    }
     p[2] = 0x43;
     p[3] = col;
     p[4] = HL_XY((unsigned short)v[0], (unsigned short)v[1]) | z;
@@ -249,8 +257,12 @@ static inline void hlPrimAddFLine(HHPrim *pd, int x0, int y0, int x1, int y1, in
     HL_ASSERT_FN(((uint32)pd->prim >= (uint32)PRIM_START_ADR ) && (uint32)pd->prim < (uint32)PRIM_END_ADR, "hhPrimAddFLine", ("Beginを実行せずにプリミティブ追加を行いました。"));
     p = (u_long *)(pd->prim + pd->size);
     z = (u_long)(u_int)pd->z << 32;
-    p[0] = giftag[0];
-    p[1] = giftag[1];
+    {
+        u_long tag0 = giftag[0];
+        u_long tag1 = giftag[1];
+        p[0] = tag0;
+        p[1] = tag1;
+    }
     p[2] = 0x41;
     p[3] = (u_int)col;
     p[4] = HL_XY(x0, y0) | z;
@@ -906,7 +918,7 @@ void hhPrimAddGRect(HHObject *self, short *rect, int *col)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddGRect);
 #endif
 
-#ifdef NON_MATCHING /* as hhPrimAddGRect: packet stores and registers scheduled differently */
+#ifdef NON_MATCHING /* five instruction differences around the GIF tag loads */
 void hhPrimAddFRect(HHObject *self, short *rect, unsigned int col)
 {
     hlPrimAddFRect(self->work, rect, col);    { void *no_sibcall_ = &self; }    /* the original does not tail-call */
@@ -915,14 +927,10 @@ void hhPrimAddFRect(HHObject *self, short *rect, unsigned int col)
 INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddFRect);
 #endif
 
-#ifdef NON_MATCHING /* as hhPrimAddFRect: packet stores scheduled differently, one saved register fewer */
 void hhPrimAddFTri(HHObject *self, short *v, unsigned int col)
 {
     hlPrimAddFTri(self->work, v, col);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddFTri);
-#endif
 
 extern void func_001051D0(const char *file, int line, const char *expr);  /* assert failure */
 extern const char D_00201790[];                                 /* "hhPrimAddFTrifan" (copied code) */
@@ -1177,7 +1185,7 @@ void hhPrimAddFLines(HHObject *self, short *pts, int col, int n)
         pd->size += 2;
 }
 
-#ifdef NON_MATCHING /* one more saved register and different packet store scheduling */
+#ifdef NON_MATCHING /* five instruction differences around the GIF tag loads */
 void hhPrimAddFLine(HHObject *self, int x0, int y0, int x1, int y1, int col)
 {
     hlPrimAddFLine(self->work, x0, y0, x1, y1, col);
