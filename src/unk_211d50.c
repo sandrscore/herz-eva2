@@ -369,28 +369,28 @@ void func_00186E80(Viewer *c)
     hhObjectEulerSet(base, c->rot[0], c->rot[1], c->rot[2]);
 }
 
-#ifdef NON_MATCHING /* the base position flags are stored before the copy back, and the second copy half uses v1 */
 /* L3 (0x80) resets the rotation and lowers the character; SELECT-like 0x200 resets all. */
 void func_00186F40(Viewer *c)
 {
     HHObject *base = c->base;
     int pad = func_0012A358(0);
     ViewVecA pos;
+    int flags;
 
     if (pad & 0x80) {
         func_00186430(c);
+        flags = base->flags;
         pos = *(ViewVecA *)base->pos;
         pos.v[1] = -0.9f;
-        view_pos_set(base, (ViewVec *)&pos);
+        flags |= 0x440000;
+        __builtin_memcpy(&base->flags, &flags, sizeof(flags));
+        *(ViewVec *)base->pos = *(ViewVec *)&pos;
     }
     if (pad & 0x200) {
         func_00186430(c);
         func_00186440(c);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_211d50", func_00186F40);
-#endif
 
 func_00187000(Viewer *c)
 {
