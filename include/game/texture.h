@@ -125,7 +125,7 @@ typedef struct TexInfo {            /* 0xA0 */
     short pktsize;                  /* +0x7C */
     short mipofs[6];                /* +0x7E */
     char mipbw[6];                  /* +0x8A */
-    TexSlot *slot;                  /* +0x90 GS texture slot (gsbuf.c) */
+    void *slot;                     /* +0x90 TexSlot managed by gsbuf.c */
     int size;                       /* +0x94 */
     int gsize;                      /* +0x98 */
     int pad9C;

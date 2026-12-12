@@ -35,7 +35,6 @@ extern float func_001B51E8(float x);                    /* sinf */
 extern float func_001B5378(float y, float x);           /* atan2f */
 extern int sceCdReadClock(CdClock *clock);               /* sceCdReadClock */
 
-#ifdef NON_MATCHING /* registers only: the slot count, run and start counters are assigned t2/t0/t1 instead of t0/t1/t2 */
 /* Puts tex in GS slots, returns 0 if it is already there, 1 if loaded, 2 if loaded after the rover wrapped
  * or for a large texture; *addr gets the GS address. */
 int func_0010C8C8(TexInfo *tex, int *addr)
@@ -50,7 +49,6 @@ int func_0010C8C8(TexInfo *tex, int *addr)
     int run;
     int start;
     int sum;
-    int rem;
     int ret;
     int at;
 
@@ -117,18 +115,19 @@ int func_0010C8C8(TexInfo *tex, int *addr)
         }
         s = &D_00282218[run];
         at = run;
-        for (rem = n; rem > 0; ) {
+        /* Reuse size for the number of slots still needed. */
+        for (size = n; size > 0; ) {
             p = &D_00282218[run];
-            rem -= p->n;
+            size -= p->n;
             if (p->tex != NULL) {
                 p->tex->stat &= ~0x80;
             }
             run += p->n;
             p->tex = NULL;
         }
-        if (rem < 0) {
-            D_00282218[run + rem].n = -rem;
-            D_00282218[run + rem].tex = NULL;
+        if (size < 0) {
+            D_00282218[run + size].n = -size;
+            D_00282218[run + size].tex = NULL;
         }
     }
     if (ret == 1 && tex->size > 0x7FFF0) {
@@ -141,19 +140,16 @@ int func_0010C8C8(TexInfo *tex, int *addr)
     if (D_00282210 >= 0x60) {
         D_00282210 = 0;
     }
-    for (i = 0; i < D_00282698; i++) {
-        D_00282518[i]->lock = 0;
+    for (cnt = 0; cnt < D_00282698; cnt++) {
+        D_00282518[cnt]->lock = 0;
     }
     D_00282698 = 0;
     s->lock = 1;
     D_00282518[D_00282698++] = s;
-    tex->slot = s;
     tex->stat |= 0x80;
+    tex->slot = s;
     return ret;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/gsbuf", func_0010C8C8);
-#endif
 
 /* A random number in [0, n). */
 int func_0010CC00(int n)
