@@ -32,6 +32,8 @@ for c in glob.glob(f"{ROOT}/src/**/*.c", recursive=True):
     for m in re.finditer(r"^(?:[A-Za-z_][^;\n{(]*?(?:\(\*)?\b)?(\w+)\s*\((?=[^;{]*\{|[^;{()]*\)[ \t]*\n[A-Z][A-Z0-9_]*\()",
                          src, re.M):
         defined.add(m.group(1))
+    # hand-written routines written out in a top-level __asm__ (hhpartic's context switch)
+    defined |= set(re.findall(r'^\s*"\s*\.globl (\w+)\\n"', src, re.M))
 # The scan names functions func_XXXXXXXX; sources use the names in config/symbol_addrs.txt.
 by_addr = {v[0]: n for n, v in funcs.items()}
 alias = {}
