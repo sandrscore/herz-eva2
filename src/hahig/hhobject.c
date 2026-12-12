@@ -1496,7 +1496,9 @@ void func_001230D8(HHObject *self, HHObject *src)
 extern void func_001339E0(sceVu0FMATRIX dst, sceVu0FMATRIX src);
 extern void func_00133690(sceVu0FMATRIX dst, float *eye, float *target, float *up);
 
-#ifdef NON_MATCHING /* parent-walk registers and scheduling of the matrix and vector operations differ */
+static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { func_001988C8(v0, m, v1); }
+
+/* Euler angles that turn self toward src, measured in the frame of the second root ancestor. */
 void func_00123110(HHObject *self, float *euler, HHObject *src)
 {
     sceVu0FVECTOR up, dir;
@@ -1514,12 +1516,12 @@ void func_00123110(HHObject *self, float *euler, HHObject *src)
     if (master3 == NULL)
         func_001051D0(D_00200650, 2422, "master3 != NULL");
     func_001333D8(quat, master3->world);
-    hhQuatToMatrix(inv, quat);
+    func_00133068(inv, quat);
     func_001339E0(inv, inv);
     dir[0] = src->world[3][0] - parent->world[3][0];
     dir[1] = src->world[3][1] - parent->world[3][1];
     dir[2] = src->world[3][2] - parent->world[3][2];
-    func_001988C8(dir, inv, dir);
+    hhVu0ApplyMatrix(dir, inv, dir);
     up[1] = 1.0f;
     up[0] = 0.0f;
     up[2] = 0.0f;
@@ -1527,14 +1529,11 @@ void func_00123110(HHObject *self, float *euler, HHObject *src)
     func_00133690(look, NULL, dir, up);
     func_001333D8(quat, look);
     hhQuatToEuler(angles, quat);
-    euler[3] = 0.0f;
     euler[0] = angles[1];
     euler[1] = angles[0];
     euler[2] = angles[2];
+    euler[3] = 0.0f;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00123110);
-#endif
 
 void func_00123280(HHObject *self, int on)
 {
