@@ -618,16 +618,21 @@ void hh_object_draw_chain_del(HHObject *self)
     }
 }
 
-#ifdef NON_MATCHING /* only the block-search assert: the original computes and stores the line first (hoisted) */
+/* hh_object_free calls the assert reporter as a void function (an asm label for the same symbol):
+ * with the int declaration gcc keeps the line store below the others. */
+extern void hh_assert_v(const char *fmt, ...) __asm__("func_00134B58");
+#define HHOB_ASSERT_V(e, msg)                                                                     \
+    ((e) ? (void)0 : (D_00215848 = #e, D_00215844 = __FUNCTION__, D_0021583C = D_00200650,        \
+                      D_00215840 = __LINE__, hh_assert_v msg))
 /* Return an object to its pool block; an all-free block goes back to the heap. */
 void hh_object_free(HHObject *self)
 {
     HHObjBlock *blk;
 
 #line 723
-    HHOB_ASSERT_E(self != NULL, ("ヌルオブジェクトが渡されました"));
+    HHOB_ASSERT_V(self != NULL, ("ヌルオブジェクトが渡されました"));
 #line 725
-    HHOB_ASSERT_E(self->objtype != HHOB_INVALIDOBJTYPE, ("無効なオブジェクトが渡されました"));
+    HHOB_ASSERT_V(self->objtype != HHOB_INVALIDOBJTYPE, ("無効なオブジェクトが渡されました"));
     if (self->free_func != NULL)
         self->free_func(self, self->work);
     hhObjectGroupMasterSet(self, NULL);
@@ -642,7 +647,7 @@ void hh_object_free(HHObject *self)
     self->next->prev = self->prev;
     while (self < blk->obj || self >= &blk->obj[64]) {
 #line 763
-        HHOB_ASSERT_E(blk->next != NULL, ("オブジェクトプールのリンクが破壊されました "));
+        HHOB_ASSERT_V(blk->next != NULL, ("オブジェクトプールのリンクが破壊されました "));
         blk = blk->next;
     }
     if (blk->freecount == 0)
@@ -660,17 +665,6 @@ void hh_object_free(HHObject *self)
         D_002BF2E0.freecount -= 64;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hh_object_free);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200848);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200870);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200898);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_002008B0);
-#endif
 
 /* New pool block with its 64 objects threaded into a free list. */
 HHObjBlock *func_00120DD0(void)
@@ -997,7 +991,6 @@ void func_00121C38(void)
     D_002BFCC0 = 0;
 }
 
-#ifdef NON_MATCHING /* matches exactly once hh_object_free is C: a callee defined earlier in the TU changes delay-slot filling (beq vs beql) */
 /* Per-frame update: free objects destroyed last frame, queue this frame's for the next one
  * (0x4000), then run the update chain. */
 void func_00121DD0(void)
@@ -1043,9 +1036,6 @@ void func_00121DD0(void)
             o->update_func(o, o->userparam);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00121DD0);
-#endif
 
 /* Motion update of every object on the motion list. */
 int func_00122000(void)

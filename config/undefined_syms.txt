@@ -134,3 +134,5 @@ func_001C0FA0 = vprintf;
 func_001C0FC8 = vsprintf;
 func_001BD148 = memset;
 func_001B9A70 = __fixunssfdi;
+D_00200848 = 0x00200848; /* "self->objtype != HHOB_INVALIDOBJTYPE", from C (hh_object_free), used by func_001214E0 */
+D_00200870 = 0x00200870; /* "invalid object passed", from C (hh_object_free), used by func_001214E0 */
