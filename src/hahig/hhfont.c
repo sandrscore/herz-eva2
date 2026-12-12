@@ -131,7 +131,7 @@ typedef struct HHFontMap {
     unsigned short index;
 } HHFontMap;
 
-#ifdef NON_MATCHING /* map loop and range-table loop shapes differ (the original's loops get short-loop nops; 70 vs 64 instructions) */
+#ifdef NON_MATCHING /* map loop: the original computes i*4 in the loop and adds the map base on the found path (ours keeps &map[i] as a reduced giv) */
 /* Glyph index for a character code; unknown codes fall back to 0x81A1. */
 int func_00116068(HHFontSet *font, unsigned short code)
 {
@@ -146,19 +146,24 @@ int func_00116068(HHFontSet *font, unsigned short code)
     map = (HHFontMap *)(info + 0xA);
     for (i = 0; i < n; i++) {
         if (code == map[i].code)
-            return map[i].index;
+            goto found;
     }
     for (;;) {
         for (r = D_001D7DB0; r < D_001D7DB0 + 5; r++) {
-            if (code < r->lo)
+            if (code < r->lo) {
+                do { } while (0);
                 break;
-            if (code < r->hi) {
-                d = code - r->lo;
-                return r->base * 32 + d - (d + 0x40) / 256 * 64;
             }
+            if (code < r->hi)
+                goto range;
         }
         code = 0x81A1;
     }
+found:
+    return map[i].index;
+range:
+    d = code - r->lo;
+    return r->base * 32 + d - (d + 0x40) / 256 * 64;
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00116068);
