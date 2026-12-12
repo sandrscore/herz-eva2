@@ -270,11 +270,12 @@ INCLUDE_ASM("asm/nonmatchings/unk_204880", func_00145C78);
 
 /* Textured: v[4..7] is the texture rectangle. */
 
-#ifdef NON_MATCHING /* the original loads d->pri above the colour stores and reads the texture rectangle through a pointer */
+#ifdef NON_MATCHING /* the original loads d->pri above the first colour store (and so increments d to the rectangle there) */
 void func_00145E00(int i, DbgDesc *d)
 {
     DbgLine l;
     int col[4];
+    int *r;
 
     func_00149178(SLOT(i)->rect, d->v);
     dbgRect(&l, d->v);
@@ -284,7 +285,8 @@ void func_00145E00(int i, DbgDesc *d)
     col[3] = dbgRgba(DCOL(d, 11));
     SLOT(i)->prim = hhPrimCreate(d->pri);
     func_00133F08(*SLOT(i)->prim->mat, D_002CA590.tex);
-    func_00133E10(*SLOT(i)->prim->mat, d->v[4], d->v[5], d->v[6], d->v[7]);
+    r = &d->v[4];
+    func_00133E10(*SLOT(i)->prim->mat, r[0], r[1], r[2], r[3]);
     func_0012B7A0(SLOT(i)->prim);
     hhPrimAddGTRect(SLOT(i)->prim, 0, &l, col);
     func_0012B4A8(SLOT(i)->prim);
