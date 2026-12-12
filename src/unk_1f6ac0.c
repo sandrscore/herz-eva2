@@ -41,6 +41,7 @@ extern HHObject *func_00132968(void *font, int cols, int rows, int prio); /* tex
 extern void func_00132BC8(HHObject *self, int v);
 extern void hhTextPrintf(HHObject *self, const char *fmt, ...);
 extern void func_001988C8(float *v0, sceVu0FMATRIX m, float *v1); /* sceVu0ApplyMatrix */
+static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { func_001988C8(v0, m, v1); }
 extern void func_0015D960(void);
 extern void func_00169C48(int id, int time);
 extern void func_00101B28(void);
@@ -224,7 +225,7 @@ void func_001018C8(void)
     m[3][2] = -3.10499984026f;
     m[3][3] = 1.0f;
     for (i = 0; i < 16; i++) {
-        func_001988C8(out, m, p.v[i]);
+        hhVu0ApplyMatrix(out, m, p.v[i]);
         func_001433A8("[%2d] <%9.6f, %9.6f, %9.6f> <%9.6f, %9.6f, %9.6f>\n", i, out[0], out[1], out[2],
                       p.v[i][0], p.v[i][1], p.v[i][2]);
     }
