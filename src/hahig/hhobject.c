@@ -423,11 +423,16 @@ HHObject *hh_object_get_by_handle(int fh)
                         target = func_001214A8(*(HHObject **)func_001234C8(obj)->work,
                                               hh_object_file_signed_id(data));
                         if (target == NULL) {
-                            if (obj->objtype == HHOB_OBJTYPE_LM && *(HHObject **)obj->work != NULL)
-                                target = func_001214A8(*(HHObject **)func_001234C8(obj)->work,
-                                                      (*(HHObject **)obj->work)->id);
-                            else
-                                target = func_001214A8(*(HHObject **)func_001234C8(obj)->work, obj->id);
+                            HHObject *ring;
+
+                            if (obj->objtype == HHOB_OBJTYPE_LM && *(HHObject **)obj->work != NULL) {
+                                ring = *(HHObject **)func_001234C8(obj)->work;
+                                id = (*(HHObject **)obj->work)->id;
+                            } else {
+                                ring = *(HHObject **)func_001234C8(obj)->work;
+                                id = obj->id;
+                            }
+                            target = func_001214A8(ring, id);
                         }
                         if (target != NULL)
                             func_001214E0(obj, target);
