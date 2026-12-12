@@ -181,22 +181,25 @@ void func_00159D40(const char *name)
     }
 }
 
-#ifdef NON_MATCHING /* the original keeps the assert strings in the loop; this hoists them into s-registers */
+#ifdef NON_MATCHING /* goto loop (no hoisting of the assert strings); the original still hoists the table's %hi and copies chank through v0 */
 /* Load a save: clear the state, then run each chunk's loader. */
 void func_00159DA8(SaveChunk *chank)
 {
     void (*f)(SaveChunk *);
 
-    GM_NO_SIBCALL(chank);
+    GM_NO_SIBCALL(f);
     func_001BD148(D_00333A78, 0, sizeof(D_00333A78));
     func_00159E88();
-    while (chank->header.type != 0) {
+    if (chank->header.type != 0) {
+loop:
 #line 309 "gmsave.c"
         ASSERT(chank->header.type < Arraysize(datainitalfunclist));
         f = datainitalfunclist[chank->header.type];
         if (f != NULL)
             f(chank);
         chank = SAVE_NEXT(chank);
+        if (chank->header.type != 0)
+            goto loop;
     }
     func_00159EB0();
 }
