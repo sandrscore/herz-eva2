@@ -958,15 +958,11 @@ void func_00188950(Viewer *c)
     func_00185930(c);
 }
 
-/* The rectangle template below is 8-aligned; the C version of func_00188A98 aligns it itself. */
-#ifndef NON_MATCHING
-__asm__("# EVA2-ASM-BEGIN\n.section .rodata\n.align 3\n# EVA2-ASM-END\n");
-#endif
-INCLUDE_RODATA("asm/nonmatchings/unk_211d50", D_00212168);
+static inline int view_degrees(int angle)
+{
+    return (unsigned short)angle * 360 / 65536;
+}
 
-INCLUDE_RODATA("asm/nonmatchings/unk_211d50", D_00212170);
-
-#ifdef NON_MATCHING /* the original also hoists the format string's %hi out of the loop (into s6); ours stays "not desirable" to loop.c */
 /* Free camera: the pad moves and turns it until L1/R1 (0x600); START-like 0x100 resets it. */
 void func_00188A98(Viewer *c)
 {
@@ -1049,18 +1045,15 @@ void func_00188A98(Viewer *c)
                      (int)-func_001B5110(-(pos.v[0] * 100.0f)),
                      (int)-func_001B5110(-(pos.v[1] * 100.0f)),
                      (int)-func_001B5110(-(pos.v[2] * 100.0f)),
-                     (unsigned short)rot[0] * 360 / 65536,
-                     (unsigned short)rot[1] * 360 / 65536,
-                     (unsigned short)rot[2] * 360 / 65536);
+                     view_degrees(rot[0]),
+                     view_degrees(rot[1]),
+                     view_degrees(rot[2]));
         hhTaskTrans();
     }
     hhObjectDestroy(text);
     hhObjectDestroy(bg);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_211d50", func_00188A98);
-#endif
 
 /* Toggles a guide grid over the screen. */
 void func_00188F68(Viewer *c)
