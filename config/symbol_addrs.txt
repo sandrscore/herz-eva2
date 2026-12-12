@@ -312,3 +312,12 @@ strrchr = 0x001BEF28; // type:func  SDK, named from its game-code use
 strupr = 0x001BF4C8; // type:func  SDK, named from its game-code use
 vprintf = 0x001C0FA0; // type:func  SDK, named from its game-code use
 vsprintf = 0x001C0FC8; // type:func  SDK, named from its game-code use
+// ee-gcc soft-double helpers (gcc emits calls to these names for double arithmetic)
+fptodp = 0x001B9D20; // type:func  float to double
+dpadd = 0x001B9FC0; // type:func
+dpsub = 0x001BA018; // type:func
+dpmul = 0x001BA080; // type:func
+dpdiv = 0x001BA308; // type:func
+litodp = 0x001BA498; // type:func  int to double
+dptoli = 0x001BA550; // type:func  double to int
+dptofp = 0x001BA620; // type:func  double to float
