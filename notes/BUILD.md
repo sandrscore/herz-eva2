@@ -2163,3 +2163,15 @@ scratch register differences open. Both drafts keep their assembly fallbacks.
   the temporary symbol were restored to their previous state.
 - No permuter results adopted. The call audit still reports just the
   documented unused argument register in `func_00103888`.
+
+## Session 31 (2026-12-13)
+
+The number-input loop `func_0014F758` matched, adding 524 bytes. Load
+`my.slot` into a local base, set `redraw = 1`, then calculate `base + i`
+and read the slot. Splitting the address gives the original v1 address and
+v0 editor pointer. Assigning redraw there also restores the prologue's save
+order. The final match has no unused offset temporary.
+
+The note key seek `func_00124128` still has ten register differences after
+trying a local clip pointer, narrower frame values and separate cursor
+stores. No permuter results adopted.
