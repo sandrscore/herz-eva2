@@ -426,17 +426,24 @@ static __inline__ int cp_rank(int age)
 }
 
 /* Add one memory to the list, weighted by its age and power. */
-#define CP_GATHER(w, m, now)                                                                  \
-    do {                                                                                      \
-        if ((m)->type != 0) {                                                                 \
-            v = (m)->power * D_001DA470[(w)->a][cp_rank((now) - (m)->time)];                  \
-            (w)->key[(w)->head.n] = v;                                                        \
-            (w)->list[(w)->head.n++] = (m);                                                   \
-            (w)->head.total += v * D_001DA488[(m)->kind];                                     \
-        }                                                                                     \
+#define CP_GATHER(w, m, now)                                                                \
+    do {                                                                                    \
+        if ((m)->type != 0) {                                                               \
+            int set = (w)->a;                                                               \
+            int rank = cp_rank((now) - (m)->time);                                          \
+            int power = (m)->power;                                                         \
+            int total, weight;                                                              \
+            v = power * D_001DA470[set][rank];                                              \
+            (w)->key[(w)->head.n] = v;                                                      \
+            total = (w)->head.total;                                                        \
+            (w)->list[(w)->head.n] = (m);                                                   \
+            weight = D_001DA488[(m)->kind];                                                 \
+            (w)->head.n++;                                                                  \
+            v *= weight;                                                                    \
+            (w)->head.total = total + v;                                                    \
+        }                                                                                   \
     } while (0)
 
-#ifdef NON_MATCHING /* registers: the original keeps head.n in memory and the rank loop in other registers */
 /* Gather a person's memories, eight slots at a time, and set the share of them to score. */
 void func_00153148(CpWork *w)
 {
@@ -474,9 +481,6 @@ void func_00153148(CpWork *w)
         w->head.pct = w->head.total / w->head.n / w->func(w->cid);
     w->head.pct = func_001523D8(w->head.pct, 10, 90) / 2 + 30;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00153148);
-#endif
 
 void func_001538F0(CpWork *w)
 {
