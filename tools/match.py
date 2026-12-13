@@ -14,6 +14,8 @@ usage: match.py FILE.c FUNC [--cc CC] [--flags "-O2 -G0"] [-v]
 FUNC must be named like name_00123456 or be listed in config/symbols.txt.
 """
 import argparse, os, re, struct, subprocess, sys, tempfile
+from contextlib import contextmanager, nullcontext
+from functools import lru_cache
 from elftools.elf.elffile import ELFFile
 from elftools.elf.relocation import RelocationSection
 
@@ -61,6 +63,7 @@ def words(b):
     return list(struct.unpack(f"<{len(b)//4}I", b))
 
 
+@lru_cache(maxsize=4096)
 def disasm(word, addr):
     with tempfile.NamedTemporaryFile(suffix=".bin") as t:
         t.write(struct.pack("<I", word)); t.flush()
@@ -104,16 +107,22 @@ def compile_c(src, cc, flags, obj):
         sys.stderr.write(r.stderr)
 
 
-def match(src, func, cc, flags, verbose):
+@contextmanager
+def compiled_object(src, cc, flags):
+    os.makedirs(os.path.join(ROOT, "build", "tmp"), exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=os.path.join(ROOT, "build", "tmp")) as td:
+        obj = os.path.join(td, "o.o")
+        compile_c(os.path.abspath(src), cc, flags, obj)
+        yield obj
+
+
+def match(src, func, cc, flags, verbose, *, obj=None, summary=False):
     src = os.path.abspath(src)
     table = load_symbols()
     addr = sym_addr(func, table)
     if addr is None:
         sys.exit(f"cannot determine address of {func}")
-    os.makedirs(os.path.join(ROOT, "build", "tmp"), exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=os.path.join(ROOT, "build", "tmp")) as td:
-        obj = os.path.join(td, "o.o")
-        compile_c(src, cc, flags, obj)
+    with (compiled_object(src, cc, flags) if obj is None else nullcontext(obj)) as obj:
         with open(obj, "rb") as fo:
             elf = ELFFile(fo)
             text = elf.get_section_by_name(".text")
@@ -205,7 +214,7 @@ def match(src, func, cc, flags, verbose):
             pass
     print(f"{status} {func} @ {addr:#x} size {size:#x} ({len(mine)} insns) "
           f"diff={len(bad)} fuzzy={len(fuzzy)} [{cc} {flags}]")
-    if verbose or bad:
+    if not summary and (verbose or bad):
         for k in range(len(mine)):
             a = addr + 4 * k
             flag = "  " if k not in bad else "!!"

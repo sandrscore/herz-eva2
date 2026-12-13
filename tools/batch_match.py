@@ -1,29 +1,55 @@
 #!/usr/bin/env python3
 """Match status of every function defined in C in one source file.
 
-usage: batch_match.py src/FILE.c [--cc CC]   (default: the unit's compiler, as match.py)
+usage: batch_match.py src/FILE.c [--cc CC] [--guarded]
+Compile the source once using the same settings and comparison as match.py.
 """
-import argparse, os, re, subprocess, sys
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ap = argparse.ArgumentParser(); ap.add_argument("src"); ap.add_argument("--cc", default=None)
-a = ap.parse_args()
-src = open(a.src, encoding="utf-8").read()
-names = []
-# The parameter list may span lines but not cross a brace, or a definition after an empty
-# function body would be swallowed; an empty body may close the definition line.
-for m in re.finditer(r"^[A-Za-z_][^;\n{]*?\b(\w+)\s*\([^;{}]*(\{\s*\}[ \t]*)?$", src, re.M):
-    n = m.group(1)
-    if re.search(r"_[0-9A-F]{8}$", n) or re.match(r"(hh|hh_|func_)", n):
-        if n not in names:
-            names.append(n)
-counts = {}
-for n in names:
-    r = subprocess.run([sys.executable, f"{ROOT}/tools/match.py", a.src, n]
-                       + (["--cc", a.cc] if a.cc else []),
-                       capture_output=True, text=True)
-    line = next((l for l in r.stdout.splitlines() if l.startswith(("MATCH", "SHAPE", "DIFF"))), "")
-    st = line.split()[0] if line else "ERROR"
-    counts[st] = counts.get(st, 0) + 1
-    m = re.search(r"diff=(\d+)", line)
-    print(f"{st:13} {n:36} {('diff=' + m.group(1)) if m and st != 'MATCH' else ''}")
-print("summary:", counts)
+import argparse
+from collections import Counter
+from contextlib import redirect_stdout
+from io import StringIO
+import os
+from pathlib import Path
+import re
+
+from match import compiled_object, match, unit_cc
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("src")
+    parser.add_argument("--cc", default=os.environ.get("EVA_CC"))
+    parser.add_argument("--guarded", action="store_true", help="Only check C drafts with an assembly fallback")
+    args = parser.parse_args()
+    src = Path(args.src).read_text(encoding="utf-8")
+    # A parameter list can span lines, but it cannot swallow the next definition.
+    definitions = re.finditer(r"^[A-Za-z_][^;\n{]*?\b(\w+)\s*\([^;{}]*(\{\s*\}[ \t]*)?$", src, re.M)
+    names = dict.fromkeys(m[1] for m in definitions)
+    if args.guarded:
+        fallbacks = set(re.findall(r'INCLUDE_ASM\("[^"]+",\s*(\w+)\);', src))
+        names = [name for name in names if name in fallbacks]
+    else:
+        names = [name for name in names
+                 if re.search(r"_[0-9A-F]{8}$", name) or name.startswith("hh")]
+
+    counts = Counter()
+    if names:
+        cc = args.cc or unit_cc(args.src)
+        flags = os.environ.get("EVA_CFLAGS", "-O2 -G0")
+        with compiled_object(args.src, cc, flags) as obj:
+            for name in names:
+                output = StringIO()
+                try:
+                    with redirect_stdout(output):
+                        status = match(args.src, name, cc, flags, False, obj=obj, summary=True)
+                except SystemExit:
+                    status = "ERROR"
+                counts[status] += 1
+                diff = re.search(r"diff=(\d+)", output.getvalue())
+                detail = f"diff={diff[1]}" if diff and status != "MATCH" else ""
+                print(f"{status:13} {name:36} {detail}")
+    print("summary:", dict(counts))
+
+
+if __name__ == "__main__":
+    main()
