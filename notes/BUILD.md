@@ -2315,3 +2315,16 @@ union view for the small-head caller and final header size, and clear the
 final link last. The original and compiled draft produced the same heap state
 in the 24-case instruction-interpreter check. All three drafts stay guarded.
 No decomp-permuter results adopted.
+
+## Session 42 (2026-12-13)
+
+The display packet initializer `func_00142210` matched, adding 424 bytes.
+For the last two blur packet copies, take the destination address into `b`,
+copy it to `dst`, and use `dst` for both operands of the struct assignment.
+The compiler emits the original 106 instructions with the expected address
+registers. The full ROM comparison passed.
+
+Different frame-halfword reads and backward-loop store orders gave no further
+improvement for `func_001379F8`. Explicit entry pointers in the MotionLink
+dispatch did not reduce its aligned differences. No decomp-permuter results
+adopted.

@@ -121,11 +121,10 @@ void func_001421F8(int field)
     func_001423B8(field == 0);
 }
 
-#ifdef NON_MATCHING /* register allocation and scheduling of the four packet copies */
 void func_00142210(void)
 {
     GsPacket19 *p;
-    GsBlurPacket *b;
+    GsBlurPacket *b, *dst;
 
     p = &D_001D8540[1];
     *p = p[-1];
@@ -134,14 +133,13 @@ void func_00142210(void)
     b = &D_001D88D0[1];
     *b = b[-1];
     b = &D_001D88D0[2];
-    *b = b[-2];
+    dst = b;
+    *dst = dst[-2];
     b = &D_001D88D0[3];
-    *b = b[-3];
+    dst = b;
+    *dst = dst[-3];
     D_001D88D0[0].head[11].lo &= ~0x40;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_142090", func_00142210);
-#endif
 
 void func_001423B8(int field)
 {
