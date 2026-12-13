@@ -177,7 +177,7 @@ typedef struct HHFontImage {
     char data[0x10000];
 } HHFontImage;
 
-#ifdef NON_MATCHING /* register allocation in the pixel loop differs (the original rebuilds 0xF per pixel pair) */
+#ifdef NON_MATCHING /* Pixel-loop registers, pitch setup and the second mask test differ. */
 /* Draw glyph `glyph` (1 bit per pixel) into cell `cell` of the current font texture
  * (4 bits per pixel, 128 bytes per row), then upload it and mark the other buffer dirty. */
 void func_00116180(HHFontSet *self, int cell, int glyph)
@@ -199,19 +199,24 @@ void func_00116180(HHFontSet *self, int cell, int glyph)
     dst += (row * info[7] << 7) + col * info[6] / 2;
     mask = 0x80;
     for (y = 0; y < info[7]; y++) {
-        for (x = 0; x < info[6]; x += 2) {
-            int v = (*src & mask) ? 0xF : 0;
+        x = 0;
+        if (info[6]) {
+            do {
+                int v = 0xF;
 
-            mask >>= 1;
-            if (*src & mask)
-                v |= 0xF0;
-            mask >>= 1;
-            if (mask == 0) {
-                src++;
-                mask = 0x80;
-            }
-            *dst++ = v;
-            info = self->info;
+                if (!(*src & mask))
+                    v = 0;
+                mask >>= 1;
+                if (*src & mask)
+                    v |= 0xF0;
+                mask >>= 1;
+                if (mask == 0) {
+                    src++;
+                    mask = 0x80;
+                }
+                *dst++ = v;
+                info = self->info;
+            } while ((x += 2) < info[6]);
         }
         info = self->info;
         dst += 0x80 - info[6] / 2;

@@ -2376,3 +2376,20 @@ The instruction interpreter compared written packet bytes, GIF tags and
 block sizes in 3,840 cases spanning vertex offsets and batch counts, stream
 formats, skinning, texturing and both buffer passes. The builder stays guarded.
 No decomp-permuter results adopted.
+
+## Session 46 (2026-12-13)
+
+In the glyph rasterizer `func_00116180`, test the width before entering
+the pixel loop and use a bottom test for subsequent pairs. Initialize
+the low nibble to `0xF` and clear it if the corresponding bit is unset.
+This puts the literal back inside the loop. The draft compiles to 181
+instructions, equal to the original size, and the raw difference count
+falls from 79 to 44. The original hoists the pitch sooner, keeps different
+registers for the loop-carried values and has an additional `xori` in the
+second mask test. The draft stays guarded.
+
+The instruction interpreter agreed on texture bytes, call arguments and
+dirty flags in 302 cases spanning glyph sizes, cells, glyph indices,
+both texture buffers and full texture copies. Pitch and mask spelling
+variants did not lower the difference count further. No decomp-permuter
+results adopted.
