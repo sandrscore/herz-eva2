@@ -378,7 +378,6 @@ void func_00162198(const unsigned char *s, int voice, int talk)
     }
 }
 
-#ifdef NON_MATCHING /* only the first loop test differs: the original loads into a0 and copies it to v0 */
 /* Show a message: `$a`, `$b`, `$c` insert the names a, b, c; `$n` and `$m` end a page. */
 void func_00162210(int person, int a, int b, int c, const char *fmt, int voice)
 {
@@ -386,16 +385,16 @@ void func_00162210(int person, int a, int b, int c, const char *fmt, int voice)
     char *d;
     const char *p;
     int who;
-    unsigned char ch;
+    unsigned char ch, current, test;
 
     if (msg.text == -1)
         return;
     p = fmt;
     who = person;
     d = buf;
-    while ((ch = *p) != 0) {
-        ch = *p;                /* (permuter) read again for the copy */
-        if ((char)ch != '$') {
+    while ((current = *p, test = current) != 0) {
+        ch = *p;                /* Read the copy byte separately from the test. */
+        if ((char)test != '$') {
             *d = ch;
         } else if (p[1] == 'a') {
             p += 2;
@@ -435,9 +434,6 @@ void func_00162210(int person, int a, int b, int c, const char *fmt, int voice)
     *d = 0;
     func_00162198((unsigned char *)buf, voice, 1);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_209790", func_00162210);
-#endif
 
 void func_001623E0(int person, int a, int b, int c, const char *fmt)
 {
