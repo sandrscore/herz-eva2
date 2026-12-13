@@ -102,6 +102,8 @@ typedef struct NameList {
 /* evseq's own view of the running script (game/evscript.h's EvCtx, other field names) */
 #define EVSEQ ((EvSeq *)D_001DE41C)
 extern EvRun D_0031E710;
+extern const char D_0020DC80[];                                 /* "event/" */
+extern const char D_0020DC88[];                                 /* ".EVS" */
 extern const EvJump D_0020DDD8[8];
 extern const char D_0020DE58[];                                 /* "イベント終了" banner */
 extern int func_00168018(int cid);
@@ -1679,7 +1681,6 @@ INCLUDE_RODATA("asm/nonmatchings/evseq", D_0020DDD8);
 
 INCLUDE_RODATA("asm/nonmatchings/evseq", D_0020DE58);
 
-#ifdef NON_MATCHING /* h + 2 is computed in a2 and copied to a1 for the debug call; the original computes it in a1 */
 /* Loads the event's script: event/<prefix><id>.har (not for types 2 and 9) and
  * <prefix><id>.evs, which starts with ".EVS", the step count and the steps. */
 int func_00170390(Event *ev, void *a, void *b)
@@ -1689,6 +1690,7 @@ int func_00170390(Event *ev, void *a, void *b)
     int size;
     void *buf;
     int *h;
+    void *steps;
 
     EVSEQ->unk4 = b;
     EVSEQ->ev = ev;
@@ -1728,7 +1730,7 @@ int func_00170390(Event *ev, void *a, void *b)
         D_001DE41C = D_001DE41C;    /* (permuter) a no-op store gcc deletes; it makes case 9 the cross-jump target */
         break;
     }
-    func_001BE248(path, "%s%s.har", "event/", name);
+    func_001BE248(path, "%s%s.har", D_0020DC80, name);
     if (ev->type != 2 && ev->type != 9) {
         if (!func_0017A5D0(path))
             goto fail;
@@ -1745,7 +1747,7 @@ int func_00170390(Event *ev, void *a, void *b)
         goto fail;
     hhFileLoadByName(path, buf);
     h = EVSEQ->buf;
-    if (func_001BCF00(h, ".EVS", 4) != 0) {
+    if (func_001BCF00(h, D_0020DC88, 4) != 0) {
 fail:
         func_00170680();
         return 0;
@@ -1763,16 +1765,14 @@ fail:
     case 9:
         break;
     }
+    steps = h + 2;
     EVSEQ->unk40 = a;
     EVSEQ->count = h[1];
+    EVSEQ->unk18 = steps;
     EVSEQ->pos = 0;
-    EVSEQ->unk18 = h + 2;
-    func_0016FDC8("Create", h + 2);
+    func_0016FDC8("Create");
     return 1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/evseq", func_00170390);
-#endif
 
 void func_00170668(void)
 {
