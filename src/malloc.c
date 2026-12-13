@@ -91,9 +91,11 @@ void func_0014A2B0(void)
 void func_0014A320(void) {
 }
 
-#ifdef NON_MATCHING /* header store order; typed stores (*(T *)&p->x, no in-struct flag) for the first size/ra/req and the small block's frame give 22 (lead) */
+#ifdef NON_MATCHING /* the compiler schedules several heap header stores and frame loads differently */
 void func_0014A328(int small)
 {
+    /* The union view gives the two small-head stores the compiler's generic alias set. */
+    typedef union MemBlkWord { unsigned int value; } MemBlkWord;
     MemBlk *p;
     unsigned int avail;
 
@@ -102,26 +104,26 @@ void func_0014A328(int small)
     avail -= sizeof(MemBlk);
     p->frame = D_001D3A38;
     p->name[0] = 0;
-    p->size = 0;
-    p->ra = 0;
     p->req = 0;
+    p->size = 0;
     p->next = p + 1;
+    p->ra = 0;
     if (small) {
         p = p->next;
         p->frame = D_001D3A38;
-        p->name[0] = 0;
-        p->size = 0x100000;
         p->ra = 0;
+        *(unsigned int *)&p->size = 0x100000;
         p->req = p->size;
         p->next = NEXTBLK(p);
+        *(char *)&p->name[0] = 0;
         avail -= p->size + 2 * sizeof(MemBlk);
         p = p->next;
-        p->frame = D_001D3A38;
-        p->name[0] = 0;
-        p->size = 0;
         p->ra = 0;
         p->req = 0;
+        ((MemBlkWord *)&p->size)->value = 0;
         p->next = p + 1;
+        p->name[0] = 0;
+        ((MemBlkWord *)&p->frame)->value = D_001D3A38;
         my.small = p;
     }
     p = p->next;
@@ -132,13 +134,13 @@ void func_0014A328(int small)
     p->req = p->size;
     p->next = NEXTBLK(p);
     p = p->next;
-    p->frame = D_001D3A38;
-    p->name[0] = 0;
-    p->size = 0;
     p->ra = 0;
     p->req = 0;
-    my.last = p;
+    p->size = 0;
     p->next = NULL;
+    p->frame = D_001D3A38;
+    p->name[0] = 0;
+    my.last = p;
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/malloc", func_0014A328);

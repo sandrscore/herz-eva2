@@ -2216,3 +2216,19 @@ cases run through an instruction interpreter in the build scratch directory.
 The save directory scan's combined error branch and the float position
 track's typed key walk did not improve their comparisons. No decomp-permuter
 results adopted.
+
+## Session 35 (2026-12-13)
+
+Reordered the heap header stores in `func_0014A328` and accessed the small
+list head's size and frame through a union word view. The initializer has the
+original 61 instructions and differs by 12 in match.py, down from 32. The
+compiled and original routines produced identical header and heap state in
+24 instruction-interpreter cases, covering both heap modes.
+
+In the CD read state machine `func_00107A30`, write the read call in the head,
+body and tail cases. GCC still joins them into one `sceCdRead` call. The draft
+grew from 148 to 154 instructions against the original 156. The aligned
+comparison improved from 74 differences to 62, while the raw comparison
+went from 119 to 121. The current-request address and branch layout still
+differ. The heap initializer and CD read state machine stay guarded. Both
+units passed the call audit. No decomp-permuter results adopted.

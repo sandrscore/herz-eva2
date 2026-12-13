@@ -924,15 +924,12 @@ int func_00107A18(void)
     return D_00219838->state == 0;
 }
 
-#ifdef NON_MATCHING /* the original keeps &D_00219838 in s0 on every path into the shared sceCdRead (global CSE placement) */
+#ifdef NON_MATCHING /* the original shares one sceCdRead and keeps the address of the current request pointer in s0 */
 void func_00107A30(void)
 {
     CdReq *r;
     CdReq *next;
     unsigned int n;
-    int lsn;
-    unsigned int count;
-    void *buf;
 
     switch (D_00219838->state) {
     case 0:
@@ -940,7 +937,9 @@ void func_00107A30(void)
     case 1:
         r = D_00219838;
         if (r->off != 0) {
-            goto head;
+            if (sceCdRead(r->lsn, 1, D_00219010, &D_001D3BE8) != 0)
+                D_00219838->state++;
+            break;
         }
         r->state = 3;
         goto body;
@@ -972,10 +971,9 @@ void func_00107A30(void)
             r->state = 5;
             goto tail;
         }
-        buf = r->buf;
-        lsn = r->lsn;
-        count = n;
-        goto read;
+        if (sceCdRead(r->lsn, n, r->buf, &D_001D3BE8) != 0)
+            D_00219838->state++;
+        break;
     case 4:
         if (sceCdSync(1) != 0) {
             break;
@@ -986,8 +984,8 @@ void func_00107A30(void)
         r = D_00219838;
         n = r->size >> 11;
         r->lsn += n;
-        r->buf += n << 11;
         r->size -= n << 11;
+        r->buf += n << 11;
         if (r->size == 0) {
             goto done;
         }
@@ -998,14 +996,8 @@ void func_00107A30(void)
         if (r->size == 0) {
             goto done;
         }
-    head:
-        lsn = r->lsn;
-        buf = D_00219010;
-        count = 1;
-    read:
-        if (sceCdRead(lsn, count, buf, &D_001D3BE8) != 0) {
+        if (sceCdRead(r->lsn, 1, D_00219010, &D_001D3BE8) != 0)
             D_00219838->state++;
-        }
         break;
     case 6:
         if (sceCdSync(1) != 0) {
