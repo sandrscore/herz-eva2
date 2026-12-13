@@ -94,8 +94,11 @@ void func_0014A320(void) {
 #ifdef NON_MATCHING /* the compiler schedules several heap header stores and frame loads differently */
 void func_0014A328(int small)
 {
-    /* The union view gives the two small-head stores the compiler's generic alias set. */
-    typedef union MemBlkWord { unsigned int value; } MemBlkWord;
+    /* The union view gives these header stores the compiler's generic alias set. */
+    typedef union MemBlkWord {
+        unsigned int value;
+        void *caller;
+    } MemBlkWord;
     MemBlk *p;
     unsigned int avail;
 
@@ -118,7 +121,7 @@ void func_0014A328(int small)
         *(char *)&p->name[0] = 0;
         avail -= p->size + 2 * sizeof(MemBlk);
         p = p->next;
-        p->ra = 0;
+        ((MemBlkWord *)&p->ra)->caller = 0;
         p->req = 0;
         ((MemBlkWord *)&p->size)->value = 0;
         p->next = p + 1;
@@ -136,11 +139,11 @@ void func_0014A328(int small)
     p = p->next;
     p->ra = 0;
     p->req = 0;
-    p->size = 0;
-    p->next = NULL;
+    ((MemBlkWord *)&p->size)->value = 0;
     p->frame = D_001D3A38;
     p->name[0] = 0;
     my.last = p;
+    p->next = NULL;
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/malloc", func_0014A328);

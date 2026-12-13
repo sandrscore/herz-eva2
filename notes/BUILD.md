@@ -2294,3 +2294,24 @@ kept their previous diff counts. The instruction interpreter compared the
 packet, GIF tag and emitter bytes with the original in 112 cases, including
 both buffers, trail lengths 0 through 7 and packets spanning multiple blocks.
 The draft stays guarded. No decomp-permuter results adopted.
+
+## Session 41 (2026-12-13)
+
+In the fade track `func_001379F8`, keep the byte cursor from the backward
+seek for the first forward step. Give the first lookahead its own local.
+The candidate is down from 33 to 22 raw differences, with the original 92
+instructions. The backward reloads and first forward test still differ.
+An instruction-interpreter check compared calls, final cursor and start frame
+with the original in 567 cases, including frame changes during the seek.
+
+In the object initializer `func_00122088`, assign the tail's work pointer
+first, set the table index before the second global reset, and give the note
+table's empty value a local. Raw differences fall from 14 to nine. The
+ordering table setup still has two switched base registers and different
+store scheduling.
+
+The heap initializer `func_0014A328` drops from 12 to ten differences. Use the
+union view for the small-head caller and final header size, and clear the
+final link last. The original and compiled draft produced the same heap state
+in the 24-case instruction-interpreter check. All three drafts stay guarded.
+No decomp-permuter results adopted.

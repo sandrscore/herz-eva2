@@ -179,7 +179,7 @@ void func_001378F8(HHObject *self, int track, short **cursor)
     }
 }
 
-#ifdef NON_MATCHING /* key-seek loops: register use and reload order differ */
+#ifdef NON_MATCHING /* backward reload scheduling and the first forward test differ */
 /* 'F' track (10-byte keys): curve, duration, value and period; each key passed restarts the curve. */
 void func_001379F8(HHObject *self, int track, short **cursor)
 {
@@ -188,34 +188,43 @@ void func_001379F8(HHObject *self, int track, short **cursor)
     short **keys = cursor;
     short *k;
     char *cur;
-    int next;
+    int next, whole;
     long step = 10;             /* byte stride kept in a register across the frame calls */
 
     k = *keys;
     m = self->motion;
-    cur = (char *)*keys;
-    if (m->frame.part.whole < (*cursor)[0]) {
+    cur = (char *)*cursor;
+    if (m->frame.part.whole < k[0]) {
         do {
+            int frame;
+
             *cursor = (short *)(cur - (int)step);
             w = self->work;
-            w->start = func_001272F0(self) / 0x10000;
+            frame = func_001272F0(self);
             m = self->motion;
+            w->start = frame / 0x10000;
             k = *keys;
-            cur = (char *)*keys;
-        } while (m->frame.part.whole < (*cursor)[0]);
+            next = k[0];
+            whole = m->frame.part.whole;
+            do {
+                cur = (char *)*cursor;
+            } while (0);
+        } while (whole < next);
     }
-    next = k[5];
-    cur = (char *)*keys;
-    if (((short *)&m->frame)[1] >= next && next != m->clip->end) {
-        do {
-            *cursor = (short *)(cur + (int)step);
-            w = self->work;
-            w->start = func_001272F0(self) / 0x10000;
-            k = *keys;
-            m = self->motion;
-            next = *(short *)((char *)k + step);
-            cur = (char *)*keys;
-        } while (((short *)&m->frame)[1] >= next && next != m->clip->end);
+    {
+        int look = k[5];
+
+        if (((short *)&m->frame)[1] >= look && look != m->clip->end) {
+            do {
+                *cursor = (short *)(cur + (int)step);
+                w = self->work;
+                w->start = func_001272F0(self) / 0x10000;
+                k = *keys;
+                m = self->motion;
+                next = *(short *)((char *)k + step);
+                cur = (char *)*keys;
+            } while (((short *)&m->frame)[1] >= next && next != m->clip->end);
+        }
     }
     func_001388A0(self, k[1]);
     func_001388B0(self, (*cursor)[2]);
