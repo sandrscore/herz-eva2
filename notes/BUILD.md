@@ -2253,3 +2253,13 @@ position index before calling `hhPrimAddFRect`. The tick constant now emits
 0x460F6EBF, the same value used by the profiler text dump and the original
 meter. The floating-point scheduling and the GPU bar's quotient and call
 setup still differ. No decomp-permuter results adopted.
+
+## Session 38 (2026-12-13)
+
+The profiler meter `func_0012EB78` matched, adding 1564 bytes. Reuse a single
+`elapsed` local for the two sample differences. Compute the frame span from
+`PROFILE_FRAME_TICKS` and the start time after the first sample difference.
+Use a separate local for the GPU frame count across the filled rectangle call,
+then assign it to the extra-frame box counter. This reproduces the floating
+point schedule and GPU rectangle delay slot. The full ROM comparison passed.
+No decomp-permuter results adopted.

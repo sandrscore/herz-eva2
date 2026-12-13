@@ -313,7 +313,6 @@ void func_0012E820(void)
     }
 }
 
-#ifdef NON_MATCHING /* CPU/GPU timing instructions and the GPU rectangle call are scheduled differently */
 #include "hahig/hhmem.h"
 
 typedef struct MemStat {
@@ -364,9 +363,16 @@ void func_0012EB78(void)
         return;
     func_0014AF30(&ms);
     func_00119E48(&hs);
-    D_001D81FC = PROFILE_FRAME_TICKS;
-    cpu = (g_samples[0].fAccumulator - g_samples[0].fChildrenSampleTime) / (D_001D81FC - D_001D81F8) * 200.0f;
-    gpu = (g_samples[1].fAccumulator - g_samples[1].fChildrenSampleTime) / (D_001D81FC - D_001D81F8) * 200.0f;
+    {
+        float elapsed, span;
+
+        D_001D81FC = PROFILE_FRAME_TICKS;
+        elapsed = g_samples[0].fAccumulator - g_samples[0].fChildrenSampleTime;
+        span = PROFILE_FRAME_TICKS - D_001D81F8;
+        cpu = elapsed / span * 200.0f;
+        elapsed = g_samples[1].fAccumulator - g_samples[1].fChildrenSampleTime;
+        gpu = elapsed / span * 200.0f;
+    }
     alloc = func_0014AFE0() / 100;
     size = func_0014AFD0() / 100;
     nheap = func_00119D68();
@@ -396,8 +402,13 @@ void func_0012EB78(void)
     r = D_001D8218;
     r.x1 = gpu;
     HHPF_CLAMP(r);
-    n = gpu / 200;
-    hhPrimAddFRect(D_002C0250, &r, 0xFFFF4000);
+    {
+        int frames;
+
+        frames = gpu / 200;
+        hhPrimAddFRect(D_002C0250, &r, 0xFFFF4000);
+        n = frames;
+    }
     r3 = D_001D8218;
     i = 0;
     if (n > 0) {
@@ -442,9 +453,6 @@ void func_0012EB78(void)
     hhTextCls(D_002C0278);
     hhTextPrintf(D_002C0278, "Ez %8d Hh %8d", ms.maxfree, hs.free.maxsize);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhprofil", func_0012EB78);
-#endif
 
 /* StoreProfileInHistory */
 void func_0012F198(char *name, float percent)
