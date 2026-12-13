@@ -290,9 +290,9 @@ void func_0015A128(SaveChunk *ch)
     GmDate d;
     int y, n;
 
-    d.wday = 0;
     d.year = ch->d.s[0];
     d.month = ch->d.s[1];
+    d.wday = 0;
     d.day = ch->d.s[2];
     d.hour = ch->d.s[3];
     d.min = ch->d.s[4];

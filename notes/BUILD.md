@@ -2263,3 +2263,18 @@ Use a separate local for the GPU frame count across the filled rectangle call,
 then assign it to the extra-frame box counter. This reproduces the floating
 point schedule and GPU rectangle delay slot. The full ROM comparison passed.
 No decomp-permuter results adopted.
+
+## Session 39 (2026-12-13)
+
+In `func_0015A128`, assign `d.wday` after reading the year and month. The
+candidate has the original 54 instructions. The weekday clear is now the
+only instruction out of order, down from three differences in the aligned
+comparison. The raw comparison still reports 24 differences because the
+clear moves past the input loads and part of the date arithmetic. The draft
+stays guarded.
+
+`match.py` now checks the original function length against the all-assembly
+scan. Missing or extra instructions produce a diff even when the overlapping
+bytes match. With the profiler meter as a baseline, the matcher rejected a
+candidate shortened by two instructions and one extended by an instruction.
+No decomp-permuter results adopted.

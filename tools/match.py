@@ -4,11 +4,12 @@
 Compiles a C file, takes one function from the object, applies relocations
 for symbols whose names encode an address (FUN_/D_/func_/jtbl_ + 8 hex digits,
 or names listed in config/symbols.txt), places the function at its original
-address, and compares it byte-for-byte with eva2.elf.
+address, and compares the complete original function with eva2.elf. The
+all-assembly scan supplies the original function length.
 
 Relocations against section symbols (.rodata literals, jump tables) or
 unknown names cannot be resolved; those fields are masked and reported as
-"fuzzy" so a match is never claimed silently.
+"fuzzy". An unavailable original function length is also reported as fuzzy.
 
 usage: match.py FILE.c FUNC [--cc CC] [--flags "-O2 -G0"] [-v]
 FUNC must be named like name_00123456 or be listed in config/symbols.txt.
@@ -42,6 +43,22 @@ def sym_addr(name, table):
         return table[name]
     m = ADDR_RE.search(name)
     return int(m.group(1), 16) if m else None
+
+
+@lru_cache(maxsize=1)
+def original_sizes():
+    scan = os.path.join(ROOT, "build", "scan_asm", "scan_text.s")
+    try:
+        with open(scan, encoding="utf-8") as stream:
+            text = stream.read()
+    except FileNotFoundError:
+        return {}
+    # The scan also labels switch destinations with jlabel. Only glabel
+    # entries identify complete functions.
+    entries = re.finditer(r"^nonmatching [^,\s]+, 0x([0-9A-Fa-f]+)[ \t]*\n"
+                          r"\s*glabel [^\n]+\n[ \t]*/\* [0-9A-Fa-f]+ ([0-9A-Fa-f]{8})\b",
+                          text, re.M)
+    return {int(entry[2], 16): int(entry[1], 16) for entry in entries}
 
 
 class Game:
@@ -196,31 +213,45 @@ def match(src, func, cc, flags, verbose, *, obj=None, summary=False):
                     mine[k] = (w & 0xFFFF0000) | (v & 0xFFFF)
                 else:
                     mask[k] = 0; notes[k] = f"fuzzy reloc type {rt} {label}"
+    expected_size = original_sizes().get(addr)
     game = Game()
-    theirs = words(game.read(addr, size))
-    bad = [k for k in range(len(mine)) if (mine[k] ^ theirs[k]) & mask[k]]
-    fuzzy = [k for k in range(len(mine)) if mask[k] != 0xFFFFFFFF]
-    status = "MATCH" if not bad and not fuzzy else ("MATCH(fuzzy)" if not bad else "DIFF")
-    if status == "DIFF":
+    theirs = words(game.read(addr, size if expected_size is None else expected_size))
+    overlap = min(len(mine), len(theirs))
+    bad = [k for k in range(overlap) if (mine[k] ^ theirs[k]) & mask[k]]
+    bad.extend(range(overlap, max(len(mine), len(theirs))))
+    fuzzy = sum(m != 0xFFFFFFFF for m in mask[:overlap])
+    if bad:
+        status = "DIFF"
+    elif fuzzy or expected_size is None:
+        status = "MATCH(fuzzy)"
+    else:
+        status = "MATCH"
+    if status == "DIFF" and size == expected_size:
         # Shape check: same length and same multiset of mnemonics (ignores
         # register allocation, scheduling and immediates such as line numbers).
         def mn(ws):
             return sorted(disasm(w, 0).split()[0] for w in ws)
         try:
-            exp_size = size
-            if len(theirs) == len(mine) and mn(theirs) == mn(mine):
+            if mn(theirs) == mn(mine):
                 status = "SHAPE"
         except Exception:
             pass
-    print(f"{status} {func} @ {addr:#x} size {size:#x} ({len(mine)} insns) "
-          f"diff={len(bad)} fuzzy={len(fuzzy)} [{cc} {flags}]")
+    length = ""
+    if expected_size is None:
+        length = " expected=unknown"
+    elif expected_size != size:
+        length = f" expected={expected_size:#x}"
+    print(f"{status} {func} @ {addr:#x} size {size:#x} ({len(mine)} insns){length} "
+          f"diff={len(bad)} fuzzy={fuzzy} [{cc} {flags}]")
     if not summary and (verbose or bad):
-        for k in range(len(mine)):
+        for k in range(max(len(mine), len(theirs))):
             a = addr + 4 * k
             flag = "  " if k not in bad else "!!"
             n = notes.get(k, "")
             if verbose or k in bad or any(abs(k - b) <= 2 for b in bad):
-                print(f"{flag} {a:08x}  {disasm(theirs[k], a):34} | {disasm(mine[k], a):34} {n}")
+                original = disasm(theirs[k], a) if k < len(theirs) else "(past end)"
+                compiled = disasm(mine[k], a) if k < len(mine) else "(missing)"
+                print(f"{flag} {a:08x}  {original:34} | {compiled:34} {n}")
     return status
 
 
