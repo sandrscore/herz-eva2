@@ -42,6 +42,14 @@ typedef struct GmDate {
     int wday;                       /* +0x14 */
 } GmDate;
 
+/* The save chunk stores the date fields as signed halfwords. */
+typedef struct GmSavedDateChunk {
+    SaveHeader header;
+    struct {
+        short year, month, day, hour, min;
+    } date;
+} GmSavedDateChunk;
+
 /* Timers run off the game clock (minutes). */
 typedef struct GmTimer {
     unsigned short kind;            /* +0x00 0 free, 1 periodic, 2 once */
@@ -284,18 +292,18 @@ void func_0015A0C8(SaveChunk *ch)
         func_00167170(ch->header.cid, k, ch->d.b[k - 1]);
 }
 
-#ifdef NON_MATCHING /* only the zero store to d.wday is scheduled later */
 void func_0015A128(SaveChunk *ch)
 {
+    const GmSavedDateChunk *saved = (const GmSavedDateChunk *)ch;
     GmDate d;
     int y, n;
 
-    d.year = ch->d.s[0];
-    d.month = ch->d.s[1];
     d.wday = 0;
-    d.day = ch->d.s[2];
-    d.hour = ch->d.s[3];
-    d.min = ch->d.s[4];
+    d.year = saved->date.year;
+    d.month = saved->date.month;
+    d.day = saved->date.day;
+    d.hour = saved->date.hour;
+    d.min = saved->date.min;
     y = d.year - 1600;
     n = d.day;
     n += D_001DBEB0[d.month];
@@ -305,9 +313,6 @@ void func_0015A128(SaveChunk *ch)
     n += y / 400;
     func_0015AAB8(n * 1440 + d.hour * 60 + d.min);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/gmsave", func_0015A128);
-#endif
 
 void func_0015A200(SaveChunk *ch)
 {

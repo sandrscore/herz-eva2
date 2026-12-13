@@ -2359,3 +2359,20 @@ fields, and copied bytes in 3,248 state updates, covering both queue slots,
 read submissions, completion, retries and wraparound. The draft stays
 guarded. Slot view and error branch changes did not improve the save
 directory scan. No decomp-permuter results adopted.
+
+## Session 45 (2026-12-13)
+
+The save-date handler `func_0015A128` matched, adding 216 bytes. Read the
+five signed halfwords through the `GmSavedDateChunk` layout and clear
+`d.wday` before loading those fields. The typed input emits the original
+early clear and keeps the calendar arithmetic intact.
+
+In `hh_model_mesh_block_packet_create`, keep the first vertex index as an
+`int` for the DMA reference and pass it as an unsigned halfword to the VIF
+unpack skip calculation. This preserves more of the original separate count
+computations. The candidate grew from 808 to 846 instructions against the
+original 873. Raw differences fell from 788 to 763 with the current matcher.
+The instruction interpreter compared written packet bytes, GIF tags and
+block sizes in 3,840 cases spanning vertex offsets and batch counts, stream
+formats, skinning, texturing and both buffer passes. The builder stays guarded.
+No decomp-permuter results adopted.

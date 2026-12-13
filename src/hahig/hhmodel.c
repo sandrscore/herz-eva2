@@ -444,7 +444,12 @@ static inline unsigned int *hhModelMatPacket(unsigned int *dp, HHMeshMat *mats, 
     return dp;
 }
 
-#ifdef NON_MATCHING /* draft, logic transcribed from the asm, not verified; 808 vs 873 insns (stream count expressions CSE differently) */
+#ifdef NON_MATCHING /* stream count reuse, bone upload scheduling and registers differ */
+static inline int hhModelStreamSkip(unsigned short first, int mask)
+{
+    return first & mask;
+}
+
 /* VIF/DMA for one mesh block: per batch of ofs[6] vertices (strips overlap by 2), the GIF tag and
  * per-block parameters (VU mem[top+0..6]), bone matrices for skinned meshes, then one UNPACK per
  * vertex stream by DMA reference into the mesh data, and MSCNT. */
@@ -455,7 +460,7 @@ unsigned int *hh_model_mesh_block_packet_create(HHModel *self, unsigned int *dp,
     HHMesh *mh = md->mesh;
     unsigned char *hdr = (unsigned char *)mh + mh->blk[blk];
     HHMeshMat *mats;
-    unsigned short start;
+    int start;
     int b, n;
 
     if (mh->flags & 2) {
@@ -544,30 +549,35 @@ unsigned int *hh_model_mesh_block_packet_create(HHModel *self, unsigned int *dp,
                 *dp++ = ((n + (start & 7) + 7) / 8) | 0x30000000;
                 *dp++ = (uint32)md->col + ((b * ofs[6] + start) / 8) * 16;
                 *dp++ = 0;
-                *dp++ = (ofs[3] - (start & 7)) | 0x8000 | (((n + (start & 7) + 7) / 8) << 19) | 0x6F000000;
+                *dp++ = (ofs[3] - hhModelStreamSkip(start, 7)) | 0x8000 |
+                        (((n + hhModelStreamSkip(start, 7) + 7) / 8) << 19) | 0x6F000000;
             } else {
                 *dp++ = ((n + (start & 3) + 3) / 4) | 0x30000000;
                 *dp++ = (uint32)md->col + ((b * ofs[6] + start) / 4) * 16;
                 *dp++ = 0;
-                *dp++ = (ofs[3] - (start & 3)) | 0x8000 | (((n + (start & 3) + 3) / 4) << 18) | 0x6E004000;
+                *dp++ = (ofs[3] - hhModelStreamSkip(start, 3)) | 0x8000 |
+                        (((n + hhModelStreamSkip(start, 3) + 3) / 4) << 18) | 0x6E004000;
             }
         }
         if (ofs[2]) {
             *dp++ = ((n + (start & 1) + 1) / 2) | 0x30000000;
             *dp++ = (uint32)md->uv + ((b * ofs[6] + start) / 2) * 16;
             *dp++ = 0;
-            *dp++ = (ofs[2] - (start & 1)) | 0x8000 | (((n + (start & 1) + 1) / 2) << 17) | 0x6D000000;
+            *dp++ = (ofs[2] - hhModelStreamSkip(start, 1)) | 0x8000 |
+                    (((n + hhModelStreamSkip(start, 1) + 1) / 2) << 17) | 0x6D000000;
         }
         if (ofs[1]) {
             *dp++ = ((n + (start & 3) + 3) / 4) | 0x30000000;
             *dp++ = (uint32)md->nor + ((b * ofs[6] + start) / 4) * 16;
             *dp++ = 0;
-            *dp++ = (ofs[1] - (start & 3)) | 0x8000 | (((n + (start & 3) + 3) / 4) << 18) | 0x6E000000;
+            *dp++ = (ofs[1] - hhModelStreamSkip(start, 3)) | 0x8000 |
+                    (((n + hhModelStreamSkip(start, 3) + 3) / 4) << 18) | 0x6E000000;
         }
         *dp++ = ((n + (start & 1) + 1) / 2) | 0x30000000;
         *dp++ = (uint32)md->ver + ((b * ofs[6] + start) / 2) * 16;
         *dp++ = 0;
-        *dp++ = (ofs[0] - (start & 1)) | 0x8000 | (((n + (start & 1) + 1) / 2) << 17) | 0x6D000000;
+        *dp++ = (ofs[0] - hhModelStreamSkip(start, 1)) | 0x8000 |
+                (((n + hhModelStreamSkip(start, 1) + 1) / 2) << 17) | 0x6D000000;
         *dp++ = 0x10000000;
         *dp++ = 0;
         *dp++ = 0;
