@@ -24,6 +24,7 @@ typedef struct ProfileSampleHistory {
 } ProfileSampleHistory;
 
 #define NUM_PROFILE_SAMPLES 20
+#define PROFILE_FRAME_TICKS 9179.6865234375f
 #define T0_COUNT ((volatile unsigned int *)0x10000000)
 #define T0_MODE ((volatile unsigned int *)0x10000010)
 #define D_STAT ((volatile unsigned int *)0x1000E010)
@@ -267,7 +268,7 @@ void func_0012E820(void)
     hhDbgPrintBegin("Profile");
     page = func_00113638();
     if (page != 0 && strcmp(page, "Profile") == 0) {
-        D_001D81FC = 9179.6865234375f;
+        D_001D81FC = PROFILE_FRAME_TICKS;
         func_001137C8(1, 2, "  Ave :   Min :   Max :   # : Profile Name\n");
         func_001137C8(1, 3, "--------------------------------------------\n");
         while (i < NUM_PROFILE_SAMPLES && g_samples[i].bValid == 1) {
@@ -312,7 +313,7 @@ void func_0012E820(void)
     }
 }
 
-#ifdef NON_MATCHING /* loop index and heap sum swap registers; float loads scheduled differently */
+#ifdef NON_MATCHING /* CPU/GPU timing instructions and the GPU rectangle call are scheduled differently */
 #include "hahig/hhmem.h"
 
 typedef struct MemStat {
@@ -363,7 +364,7 @@ void func_0012EB78(void)
         return;
     func_0014AF30(&ms);
     func_00119E48(&hs);
-    D_001D81FC = 9179.6865f;
+    D_001D81FC = PROFILE_FRAME_TICKS;
     cpu = (g_samples[0].fAccumulator - g_samples[0].fChildrenSampleTime) / (D_001D81FC - D_001D81F8) * 200.0f;
     gpu = (g_samples[1].fAccumulator - g_samples[1].fChildrenSampleTime) / (D_001D81FC - D_001D81F8) * 200.0f;
     alloc = func_0014AFE0() / 100;
@@ -382,10 +383,14 @@ void func_0012EB78(void)
     n = cpu / 200;
     hhPrimAddFRect(D_002C0250, &r, 0xFF00FF00);
     r2 = D_001D8210;
-    for (i = 0; i < n; i++) {
-        r2.x0 = i * 15 + 203;
-        r2.x1 = i * 15 + 215;
-        hhPrimAddFRect(D_002C0250, &r2, 0xFF00FF00);
+    i = 0;
+    if (n > 0) {
+        do {
+            r2.x0 = i * 15 + 203;
+            r2.x1 = i * 15 + 215;
+            i++;
+            hhPrimAddFRect(D_002C0250, &r2, 0xFF00FF00);
+        } while (--n != 0);
     }
     hhPrimAddFRect(D_002C0250, &D_001D8218, 0xFF400000);
     r = D_001D8218;
@@ -394,10 +399,14 @@ void func_0012EB78(void)
     n = gpu / 200;
     hhPrimAddFRect(D_002C0250, &r, 0xFFFF4000);
     r3 = D_001D8218;
-    for (i = 0; i < n; i++) {
-        r3.x0 = i * 15 + 203;
-        r3.x1 = i * 15 + 215;
-        hhPrimAddFRect(D_002C0250, &r3, 0xFFFF4000);
+    i = 0;
+    if (n > 0) {
+        do {
+            r3.x0 = i * 15 + 203;
+            r3.x1 = i * 15 + 215;
+            i++;
+            hhPrimAddFRect(D_002C0250, &r3, 0xFFFF4000);
+        } while (--n != 0);
     }
     r = D_001D8220;
     m = (size - sum) * 200 / size;

@@ -2243,3 +2243,13 @@ alone did not give the same result. `-fno-strict-aliasing` and
 `-fno-schedule-insns2` each matched the setter in isolation and changed other
 model functions. The union matches with the standard build flags and the full
 ROM build passed. No decomp-permuter results adopted.
+
+## Session 37 (2026-12-13)
+
+The profiler meter `func_0012EB78` now has the original 391 instructions
+and differs by 36 in match.py, down from 282. The extra-frame boxes use a
+descending count with a separate ascending position index. Increment the
+position index before calling `hhPrimAddFRect`. The tick constant now emits
+0x460F6EBF, the same value used by the profiler text dump and the original
+meter. The floating-point scheduling and the GPU bar's quotient and call
+setup still differ. No decomp-permuter results adopted.
