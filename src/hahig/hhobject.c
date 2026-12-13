@@ -682,12 +682,12 @@ HHObjBlock *func_00120DD0(void)
     return blk;
 }
 
-#ifdef NON_MATCHING /* child loop: the original copies the next sibling into s0 before the call */
+#ifdef NON_MATCHING /* the child loop swaps the argument copy and root load at 0x120F08 */
 /* Mark destroyed: queue for freeing, leave the chains, hand children to the root, unlink from
  * the parent, notify (2). */
 void func_00120E50(HHObject *self)
 {
-    HHObject *c, *n, *ob;
+    HHObject *n, *ob;
 
     self->flags |= 0x8000;
     if (D_002BFDC8 < 64)
@@ -696,10 +696,26 @@ void func_00120E50(HHObject *self)
         hh_object_draw_chain_del(self);
     if (self->update_func != NULL || self->motion != NULL)
         hh_object_update_chain_del(self);
-    for (c = self->child; c != NULL; c = n) {
-        n = c->sibling;
-        func_001214E0(c, D_002BF2E0.root);
+    {
+        HHObjWork *work;
+        HHObject *child;
+
+        child = self->child;
+        if (child == NULL)
+            goto children_done;
+        ob = child;
+        work = &D_002BF2E0;
+        /* Fetch the sibling before reparenting can change the links. */
+        do {
+            n = ob->sibling;
+        } while (0);
+        do {
+            child = ob;
+            ob = n;
+            func_001214E0(child, work->root);
+        } while (ob && (n = ob->sibling, 1));
     }
+children_done:
     if (self->parent != NULL) {
         ob = self->parent->child;
         if (ob == self)

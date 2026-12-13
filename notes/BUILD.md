@@ -2129,3 +2129,20 @@ constants after trying separate float intermediates and reordering their
 assignments. In the save directory scan, a strided view starting at the first
 name improved the aligned comparison slightly. It left the branch layout and
 scratch register differences open. Both drafts keep their assembly fallbacks.
+
+## Session 27 (2026-12-12)
+
+- hhobject `func_00120E50` now has the original 105 instructions. Fetch the
+  first child's sibling before entering the loop. Move to the saved sibling
+  before the reparent call and fetch the next sibling in the loop condition.
+  Only the argument copy and root load at 0x120F08 and 0x120F0C are swapped.
+  The function stays guarded.
+- In saveload `func_0017D388`, the original uses the existing D_0031E7E0 symbol
+  for the first directory name. A strided name array at that symbol and offsets
+  +0x2A0 for the file directory and +0x460 for slot info align the pointer setup
+  and calls through the first file listing. The name pointer and slot base
+  swap registers. The error branches and successful slot writes still differ.
+  The scratch candidate is 0x30C bytes against the original 0x318.
+- Moving the poll to the bottom of the slot picker `func_0017E680` improves the
+  loop comparison and restores the 80-byte stack frame. The cursor selection
+  and register allocation still differ. No permuter results adopted.
