@@ -924,23 +924,26 @@ int func_00107A18(void)
     return D_00219838->state == 0;
 }
 
-#ifdef NON_MATCHING /* the original shares one sceCdRead and keeps the address of the current request pointer in s0 */
+#ifdef NON_MATCHING /* four instructions short; request registers and delay slots differ */
 void func_00107A30(void)
 {
     CdReq *r;
-    CdReq *next;
-    unsigned int n;
+    CdReq *head;
+    CdReq *next, *request;
+    CdReq **active;
+    int lsn, lsn_after, state_after;
+    void *buf;
+    char *buffer_after;
+    unsigned int n, sectors, remaining;
 
     switch (D_00219838->state) {
     case 0:
         break;
     case 1:
-        r = D_00219838;
-        if (r->off != 0) {
-            if (sceCdRead(r->lsn, 1, D_00219010, &D_001D3BE8) != 0)
-                D_00219838->state++;
-            break;
-        }
+        active = &D_00219838;
+        r = *active;
+        if (r->off != 0)
+            goto scratch;
         r->state = 3;
         goto body;
     case 2:
@@ -957,23 +960,28 @@ void func_00107A30(void)
             n = r->size;
         }
         func_001BCF94(r->buf, D_00219010 + r->off, n);
-        r = D_00219838;
-        r->lsn++;
-        r->size -= n;
-        r->state++;
-        r->buf += n;
-        r->off = 0;
+        head = D_00219838;
+        lsn_after = head->lsn + 1;
+        remaining = head->size - n;
+        buffer_after = head->buf + n;
+        state_after = head->state + 1;
+        head->lsn = lsn_after;
+        head->size = remaining;
+        head->buf = buffer_after;
+        head->off = 0;
+        head->state = state_after;
     case 3:
+        active = &D_00219838;
     body:
-        r = D_00219838;
-        n = r->size >> 11;
-        if (n == 0) {
-            r->state = 5;
+        request = D_00219838;
+        sectors = request->size >> 11;
+        if (sectors == 0) {
+            request->state = 5;
             goto tail;
         }
-        if (sceCdRead(r->lsn, n, r->buf, &D_001D3BE8) != 0)
-            D_00219838->state++;
-        break;
+        lsn = request->lsn;
+        buf = request->buf;
+        goto issue;
     case 4:
         if (sceCdSync(1) != 0) {
             break;
@@ -982,22 +990,28 @@ void func_00107A30(void)
             goto retry;
         }
         r = D_00219838;
-        n = r->size >> 11;
-        r->lsn += n;
-        r->size -= n << 11;
-        r->buf += n << 11;
+        sectors = r->size >> 11;
+        r->lsn += sectors;
+        r->size -= sectors << 11;
+        r->buf += sectors << 11;
         if (r->size == 0) {
             goto done;
         }
         r->state++;
     case 5:
     tail:
-        r = D_00219838;
+        active = &D_00219838;
+        r = *active;
         if (r->size == 0) {
             goto done;
         }
-        if (sceCdRead(r->lsn, 1, D_00219010, &D_001D3BE8) != 0)
-            D_00219838->state++;
+    scratch:
+        lsn = r->lsn;
+        buf = D_00219010;
+        sectors = 1;
+    issue:
+        if (sceCdRead(lsn, sectors, buf, &D_001D3BE8) != 0)
+            (*active)->state++;
         break;
     case 6:
         if (sceCdSync(1) != 0) {

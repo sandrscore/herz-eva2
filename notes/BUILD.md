@@ -2343,3 +2343,19 @@ The draft stays guarded.
 Outer archive loop changes did not lower the aligned count in
 `func_001151E0`. Explicit word and length offset locals did not help
 `func_001474A8`. No decomp-permuter results adopted.
+
+## Session 44 (2026-12-13)
+
+In the CD read state machine `func_00107A30`, route head and tail reads
+through the same scratch-buffer setup and issue all reads at one call site.
+After copying the head sector, load the current request and calculate its
+next LSN, remaining byte count, buffer and state before storing them. Take
+the body sector count into its own local. The raw comparison drops from
+123 to 102 differences with the current matcher. The draft is 152
+instructions against the original 156.
+
+The instruction interpreter compared call arguments, queue and request
+fields, and copied bytes in 3,248 state updates, covering both queue slots,
+read submissions, completion, retries and wraparound. The draft stays
+guarded. Slot view and error branch changes did not improve the save
+directory scan. No decomp-permuter results adopted.
