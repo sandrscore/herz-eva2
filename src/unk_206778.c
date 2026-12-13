@@ -4,6 +4,7 @@
 /* Game utilities: clamps, interpolation, angle steps, dice, full-width numbers, a shuffle,
  * a sort, letterbox bars, and accessors for person records (gmchara.c). */
 typedef struct HHObject HHObject;
+typedef struct Mem Mem;
 
 typedef struct PersonStat {
     int a, b, c;                    /* +0x0 */
@@ -175,66 +176,76 @@ char *func_001527C8(int v)
     return D_00314F08;
 }
 
-#ifdef NON_MATCHING /* loop layout and registers: the original pops the stack at the loop top and keeps l, r, sp in t9, t6, t8 */
+#ifdef NON_MATCHING /* partition and insertion loop scheduling and register allocation */
 /* Sort key[0..n-1] ascending, moving val[] along: quicksort down to runs of 9, then insertion. */
-void func_001527F8(int *key, int n, int *val)
+void func_001527F8(int *key, int n, Mem **val)
 {
     int lo[32];
     int hi[32];
     int sp;
     int l, r;
+    int left, right;
     int i, j;
     int pivot;
-    int t, tv;
+    int t;
+    Mem *tv;
 
     l = 0;
     r = n - 1;
     sp = 0;
+    if (r < 9)
+        goto insertion;
+    goto partition;
+
+pop:
+    sp--;
+    r = hi[sp];
+    l = lo[sp];
+partition:
+    pivot = key[(l + r) / 2];
+    i = l;
+    j = r;
     while (1) {
-        if (r - l < 9) {
-            if (sp == 0)
-                break;
-            sp--;
-            r = hi[sp];
-            l = lo[sp];
-        }
-        pivot = key[(l + r) / 2];
-        i = l;
-        j = r;
-        while (1) {
-            while (key[i] < pivot)
-                i++;
-            while (pivot < key[j])
-                j--;
-            if (i >= j)
-                break;
-            t = key[i];
-            key[i] = key[j];
-            key[j] = t;
-            tv = val[i];
-            val[i] = val[j];
-            val[j] = tv;
+        while (key[i] < pivot)
             i++;
+        while (pivot < key[j])
             j--;
-        }
-        if (r - j < i - l) {
-            if (i - l >= 9) {
-                lo[sp] = l;
-                hi[sp] = i - 1;
-                sp++;
-            }
-            l = j + 1;
-        } else {
-            if (r - j >= 9) {
-                lo[sp] = j + 1;
-                hi[sp] = r;
-                sp++;
-            }
-            r = i - 1;
-        }
-        if (sp >= 32)
+        if (i >= j)
             break;
+        t = key[i];
+        key[i] = key[j];
+        key[j] = t;
+        tv = val[i];
+        val[i] = val[j];
+        val[j] = tv;
+        i++;
+        j--;
     }
+    left = i - l;
+    right = r - j;
+    if (right < left) {
+        if (left >= 9) {
+            lo[sp] = l;
+            hi[sp] = i - 1;
+            sp++;
+        }
+        l = j + 1;
+    } else {
+        if (right >= 9) {
+            lo[sp] = j + 1;
+            hi[sp] = r;
+            sp++;
+        }
+        r = i - 1;
+    }
+    if (sp >= 32)
+        goto insertion;
+    if (r - l >= 9)
+        goto partition;
+    if (sp != 0)
+        goto pop;
+
+insertion:
     for (i = 1; i < n; i++) {
         t = key[i];
         tv = val[i];

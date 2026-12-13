@@ -2202,3 +2202,17 @@ of the gather loop gave no further improvement.
 The memory card test, face plate draw, model light assignment and object
 reparent loop retain their previous differences. No decomp-permuter results
 adopted. The cpget call audit passed.
+
+## Session 34 (2026-12-13)
+
+The memory sorter `func_001527F8` now has the original 165 instructions and
+differs by 44 in match.py, down from 154. The two callers pass `Mem **` for
+the values. Use that type, put the stack-pop block before the partition,
+and compute the two partition lengths before testing them. The remaining
+differences are register allocation and instruction order. The compiled
+draft and original routine returned identical key and value order in 153
+cases run through an instruction interpreter in the build scratch directory.
+
+The save directory scan's combined error branch and the float position
+track's typed key walk did not improve their comparisons. No decomp-permuter
+results adopted.
