@@ -2175,3 +2175,16 @@ order. The final match has no unused offset temporary.
 The note key seek `func_00124128` still has ten register differences after
 trying a local clip pointer, narrower frame values and separate cursor
 stores. No permuter results adopted.
+
+## Session 32 (2026-12-13)
+
+The choice dialog initializer `func_00161070` matched, adding 260 bytes.
+Declare the slot state field as `ChoiceSlotState`. In the initialization loop,
+read `choice.cur` into a local, write `CHOICE_SLOT_EMPTY`, then read the arrow
+sprite. Keep the reloads of `choice.cur` after calls.
+
+Changing the order of the six event assignments in the battle sync run case
+reduces `func_00103888` from 14 to nine differences in match.py. Assign `partner`
+before loading the time of day. The original still reads the spilled character
+ID earlier and stores it in the call delay slot. The function stays guarded.
+No decomp-permuter results adopted.

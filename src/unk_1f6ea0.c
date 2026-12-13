@@ -1360,7 +1360,7 @@ INCLUDE_RODATA("asm/nonmatchings/unk_1f6ea0", D_001F8780);
 
 INCLUDE_RODATA("asm/nonmatchings/unk_1f6ea0", D_001F8788);
 
-#ifdef NON_MATCHING /* the run case's six event stores are scheduled in another order (no order of the six matches) */
+#ifdef NON_MATCHING /* the run case still differs in event store order and the pilot ID reload */
 /* Battle sync test. */
 void func_00103888(void)
 {
@@ -1431,10 +1431,10 @@ refill:
     case 0:
         func_00159D30(cid, "dummyBattleSyncTest");
         func_0014DC50(menu);
+        ev.partner = 6;
         ev.tod = D_001F77D8[tod][2];
         ev.type = 1;
         ev.check = func_00103420;
-        ev.partner = 6;
         ev.id = id;
         ev.pilot = cid;
         func_0016FE28(&ev, &res, func_00101B80());
