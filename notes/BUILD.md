@@ -2109,3 +2109,23 @@ pointer at sp+36 to address the inner loop's counts from the third field of each
 record. Factoring the byte stride and taking the three counts into locals did
 not reproduce the 128-byte frame. The draft stays guarded. No decomp-permuter
 results adopted.
+
+## Session 26 (2026-12-12)
+
+Two functions added 1188 matching bytes, reaching 3699/3771 and 497780/556108.
+
+- evseq `func_00170390` computes the first step pointer before the final state
+  writes. The debug print takes "Create" alone. The pointer happens to remain
+  in a1 at the call. Use D_0020DC80 and D_0020DC88 for "event/" and ".EVS".
+  New literals for those strings shifted the jump table and following data.
+- unk_209790 `func_00162210` uses two unsigned char locals for the loop test.
+  The assignment through the first local gives the original initial register
+  copy. Use the test value for the dollar-sign comparison and keep the
+  guarded draft's permuter-derived reread for the byte copied to the output.
+  No new permuter result was used.
+
+The face plate draw still differs by four instructions around the two zoom
+constants after trying separate float intermediates and reordering their
+assignments. In the save directory scan, a strided view starting at the first
+name improved the aligned comparison slightly. It left the branch layout and
+scratch register differences open. Both drafts keep their assembly fallbacks.
