@@ -648,11 +648,13 @@ void func_00153D80(int cid)
         }                                                               \
     } while (0)
 
-#ifdef NON_MATCHING /* registers: the original keeps the count on the stack and the slot index in s8 */
+#ifdef NON_MATCHING /* register allocation in the gather loop and the count and limit table bases */
 /* Gather a person's memories eight slots at a time, count them per character and
  * kind, and set from the counts how many each relation may use. */
 void func_00153F60(RelWork *w)
 {
+    RelVal *counts = w->out.x4;
+    RelVal *limits = w->out.lim;
     Chara *c;
     int n;
     int i;
@@ -701,13 +703,27 @@ void func_00153F60(RelWork *w)
     hi = func_00167AF8(1);
     div = func_00167AF8(2);
     mul = func_00167AF8(3);
-    for (j = 1; j < PID_MAX; j++) {
-        int *x = &w->out.x4[j].a;
-        int *l = &w->out.lim[j].a;
+    j = PID_BEGIN;
+limits_for_person:
+    {
+        const char *count = (const char *)&counts[j];
+        char *limit = (char *)&limits[j];
 
-        for (k = 0; k < 3; k++)
-            l[k] = x[k] * (100 - func_001523D8(x[k] / div * mul, lo, hi)) / 100;
+        k = 2;
+    limits_for_kind:
+        {
+            int cap = func_001523D8(*(const int *)count / div * mul, lo, hi);
+            int value = *(const int *)count;
+
+            count += sizeof(int);
+            *(int *)limit = value * (100 - cap) / 100;
+            limit += sizeof(int);
+        }
+        if (--k >= 0)
+            goto limits_for_kind;
     }
+    if (++j < PID_MAX)
+        goto limits_for_person;
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00153F60);

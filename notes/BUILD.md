@@ -2188,3 +2188,17 @@ reduces `func_00103888` from 14 to nine differences in match.py. Assign `partner
 before loading the time of day. The original still reads the spilled character
 ID earlier and stores it in the call delay slot. The function stays guarded.
 No decomp-permuter results adopted.
+
+## Session 33 (2026-12-13)
+
+In cpget `func_00153F60`, take separate bases for the count and limit tables.
+For each person, advance a pointer through each three-field record and count
+down from two. Reload the count after the clamp call, as the original does.
+This reduces the raw differences in match.py from 533 to 484. The draft is 568
+instructions and the original is 572. The outer bound and index still use
+different registers and stack slots. Store order sweeps and alternate forms
+of the gather loop gave no further improvement.
+
+The memory card test, face plate draw, model light assignment and object
+reparent loop retain their previous differences. No decomp-permuter results
+adopted. The cpget call audit passed.
