@@ -2094,3 +2094,18 @@ progress is 3696/3771 functions and 494632/556108 bytes.
   alone reached 35 differences. The local coordinate loads closed the gap.
 
 No decomp-permuter results adopted.
+
+## Session 25 (2026-12-12)
+
+`func_00153148` in cpget matches, adding 1960 bytes. Read the age table selector
+before entering the rank loop. Write the score and capture the running total.
+Write the list pointer, load the kind weight and increment the count in separate
+statements. Multiply into the score temporary again before adding it to the
+captured total. This gives the same register and store order in all eight copies.
+
+The remaining assembly from cpget covers 8484 bytes. In the relation gatherer
+`func_00153F60`, the original keeps the outer limit at sp+32 and uses a separate
+pointer at sp+36 to address the inner loop's counts from the third field of each
+record. Factoring the byte stride and taking the three counts into locals did
+not reproduce the 128-byte frame. The draft stays guarded. No decomp-permuter
+results adopted.
