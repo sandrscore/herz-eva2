@@ -2146,3 +2146,20 @@ scratch register differences open. Both drafts keep their assembly fallbacks.
 - Moving the poll to the bottom of the slot picker `func_0017E680` improves the
   loop comparison and restores the 80-byte stack frame. The cursor selection
   and register allocation still differ. No permuter results adopted.
+
+## Session 28 (2026-12-12)
+
+- The guarded saveload `func_0017D388` draft now uses SaveNameView at
+  D_0031E7E0. The name rows have the size of a directory entry. The work
+  view starts with the first name and places the file directory and slot
+  array at +0x2A0 and +0x460. This gives 195 instructions and 112 raw
+  differences in match.py, down from 203 instructions and 152 differences.
+  The original has 198 instructions. Grouping the slot status fields in an
+  array gave no further improvement.
+- Tested `func_0017EA40` in the default build with its filename emitted by
+  C and a temporary linker symbol for the assembly users. The sole ROM
+  difference was bltzl instead of bltz at 0x17EB94. Changing the return
+  structure and prediction expressions did not resolve it. The writer and
+  the temporary symbol were restored to their previous state.
+- No permuter results adopted. The call audit still reports just the
+  documented unused argument register in `func_00103888`.

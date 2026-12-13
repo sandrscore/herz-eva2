@@ -740,7 +740,18 @@ int func_0017D368(const char *name)
     return (name[13] - '0') * 10 + (name[14] - '0') - 1;
 }
 
-#ifdef NON_MATCHING /* registers: the original starts the name pointer from the constant D+0x20 and takes the slot base from it; ours computes D+0x20 from D and keeps it */
+#ifdef NON_MATCHING /* registers and control flow in the slot updates and error paths */
+/* The original uses a second base at the first directory entry's name. */
+typedef union SaveNameView {
+    char names[11][sizeof(McDir)];
+    struct {
+        char first_name[32];
+        McDir remaining[10];
+        McDir dir[7];
+        SaveSlot slot[11];
+    } work;
+} SaveNameView;
+extern SaveNameView D_0031E7E0;
 /* Reads the card's save directories into the 11 slots; returns the number of good saves. */
 int func_0017D388(void)
 {
@@ -770,12 +781,12 @@ int func_0017D388(void)
     cnt[0] = r;
     cnt[1] = 0;
     for (i = 0; i < cnt[0]; i++) {
-        int k = func_0017D368(D_0031E7C0.list[i].name);
+        int k = func_0017D368(D_0031E7E0.names[i]);
         SaveInfo *info;
 
-        func_001BE248(D_0031E7C0.buf, "/%s/*", D_0031E7C0.list[i].name);
-        info = &D_0031E7C0.slot[k].info;
-        r = func_00140FD0(D_0031E7C0.buf, 0, 7, D_0031E7C0.dir);
+        info = &D_0031E7E0.work.slot[k].info;
+        func_001BE248(D_0031E7C0.buf, "/%s/*", D_0031E7E0.names[i]);
+        r = func_00140FD0(D_0031E7C0.buf, 0, 7, D_0031E7E0.work.dir);
         if (r == -6) {
             D_0031E7C0.slot[k].mode = 4;
             D_0031E7C0.slot[k].exist = 2;
@@ -794,7 +805,7 @@ int func_0017D388(void)
             }
             continue;
         }
-        func_001BE248(D_0031E7C0.buf, "/%s/%s", D_0031E7C0.list[i].name, D_0031E7C0.list[i].name);
+        func_001BE248(D_0031E7C0.buf, "/%s/%s", D_0031E7E0.names[i], D_0031E7E0.names[i]);
         r = func_0017CEE0(D_0031E7C0.buf, info, sizeof(SaveInfo));
         if (r < 0)
             return r;
