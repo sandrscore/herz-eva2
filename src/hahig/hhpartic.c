@@ -28,8 +28,7 @@ typedef struct HHPaVec {
 typedef struct HHParticleEmitter {
     float vel[4];                   /* +0x00 */
     HHPaVec pos[8];                 /* +0x10 */
-    float *pt0[8];                  /* +0x90 vertices: xyz, alpha, size, size, -, -, uv0, uv1 */
-    float *pt1[8];                  /* +0xB0 */
+    float *points[2][8];            /* +0x90 vertex records by buffer and trail point */
     int trail[8];                   /* +0xD0 point is valid */
     int iF0;                        /* +0xF0 frames left (0: free) */
     int iF4;                        /* +0xF4 life */
@@ -156,9 +155,8 @@ extern char D_001C9420[];                                       /* VU1 microprog
                 D_00215840 = __LINE__, func_00134B58 msg))
 
 #ifdef NON_MATCHING /* only loop.c hoisting differs: the assert addresses and two packet constants are reloaded in the loop in the original */
-/* Build the quad packet for both frame buffers: matrices, texture registers, then the trail
- * points in blocks of 52, four quadwords each (the point records are found again through
- * pt0/pt1). */
+/* Build the quad packet for both frame buffers: matrices, texture registers, then trail
+ * points in blocks of 52, four quadwords each. Save each vertex record on its emitter. */
 void func_00139280(HHObject *self)
 {
     HHParticle *pd = self->work;
@@ -215,7 +213,7 @@ void func_00139280(HHObject *self)
             if (num > 0) {
                 do {
                     fp = (float *)dp;
-                    pd->emit[k / (pd->len + 1)].pt0[i1 * 8 + k % (pd->len + 1)] = fp;
+                    pd->emit[k / (pd->len + 1)].points[i1][k % (pd->len + 1)] = fp;
                     k++;
                     fp[0] = 0;
                     fp[1] = 0;
@@ -261,7 +259,7 @@ extern unsigned int D_001D83C0[4];                              /* A+D GIF tag (
 extern sceGifTag D_001D83D0;                                    /* line vertex GIF tag */
 extern char D_001D1030[];                                       /* VU1 microprogram DMA chain (lines) */
 
-#ifdef NON_MATCHING /* loop.c hoists a different set of addresses into s-registers (assert globals, GIF tag) */
+#ifdef NON_MATCHING /* block setup adds one instruction, and GIF tag and assert scheduling differ */
 /* The line version: blocks hold whole trails (at most 122 points), two quadwords a point. */
 void hh_particle_line_packet_create(HHObject *self)
 {
@@ -319,9 +317,11 @@ void hh_particle_line_packet_create(HHObject *self)
             __builtin_memcpy(dp, &D_001D83D0, 16);
             dp += 4;
             if (num > 0) {
+                int trailSize = pd->len + 1;
+
                 do {
                     fp = (float *)dp;
-                    pd->emit[k / (pd->len + 1)].pt0[i1 * 8 + k % (pd->len + 1)] = fp;
+                    pd->emit[k / trailSize].points[i1][k % trailSize] = fp;
                     k++;
                     fp[0] = 0;
                     fp[1] = 0;
@@ -465,22 +465,22 @@ void func_00139C88(HHObject *self, void *work)
         for (n = pd->len; n > 0; n--) {
             e->pos[n] = e->pos[n - 1];
             e->trail[n] = e->trail[n - 1];
-            hhVu0CopyVector(e->pt0[parity * 8 + n], e->pos[n].v);
-            p = e->pt0[parity * 8 + n];
+            hhVu0CopyVector(e->points[parity][n], e->pos[n].v);
+            p = e->points[parity][n];
             HHPA_UV(p, cell);
             p[3] = fade * (pd->len - n + 1) / (pd->len + 1) * e->trail[n];
         }
         hhVu0AddVector(pd->emit[i].pos[0].v, pd->emit[i].pos[0].v, e->vel);
         e->vel[1] -= pd->f30 * scale;
-        hhVu0CopyVector(e->pt0[parity * 8], e->pos[0].v);
-        p = e->pt0[parity * 8];
+        hhVu0CopyVector(e->points[parity][0], e->pos[0].v);
+        p = e->points[parity][0];
         HHPA_UV(p, cell);
         p[3] = fade * e->trail[0];
         if (--e->iF0 == 0) {
             for (n = 0; n < pd->len + 1; n++) {
                 e->trail[n] = 0;
-                e->pt0[n][3] = 0;
-                e->pt1[n][3] = 0;
+                e->points[0][n][3] = 0;
+                e->points[1][n][3] = 0;
             }
             if (i < pd->i08)
                 pd->i08 = i;
@@ -528,24 +528,24 @@ void func_00139C88(HHObject *self, void *work)
                 e->vel[0] *= speed;
                 e->vel[1] *= speed;
                 e->vel[2] *= speed;
-                hhVu0CopyVector(e->pt0[parity * 8], e->pos[0].v);
+                hhVu0CopyVector(e->points[parity][0], e->pos[0].v);
                 n = func_0013BFA8(2000);
-                p = e->pt0[0];
+                p = e->points[0][0];
                 p[4] = scale * pd->f1C * (1.0 - pd->f20 + n * pd->f20 / 1000.0f);
                 HHPA_UV(p, cell);
                 for (n = 0; n < pd->len + 1; n++) {
-                    e->pt0[n][4] = p[4];
-                    e->pt0[n][5] = p[4];
-                    e->pt1[n][4] = p[4];
-                    e->pt1[n][5] = p[4];
-                    e->pt0[n][8] = p[8];
-                    e->pt0[n][9] = p[9];
-                    e->pt0[n][12] = p[12];
-                    e->pt0[n][13] = p[13];
-                    e->pt1[n][8] = p[8];
-                    e->pt1[n][9] = p[9];
-                    e->pt1[n][12] = p[12];
-                    e->pt1[n][13] = p[13];
+                    e->points[0][n][4] = p[4];
+                    e->points[0][n][5] = p[4];
+                    e->points[1][n][4] = p[4];
+                    e->points[1][n][5] = p[4];
+                    e->points[0][n][8] = p[8];
+                    e->points[0][n][9] = p[9];
+                    e->points[0][n][12] = p[12];
+                    e->points[0][n][13] = p[13];
+                    e->points[1][n][8] = p[8];
+                    e->points[1][n][9] = p[9];
+                    e->points[1][n][12] = p[12];
+                    e->points[1][n][13] = p[13];
                 }
                 pd->i08 = i;
                 if (pd->i04 < i)
@@ -589,18 +589,18 @@ void func_0013A600(HHObject *self, void *work)
         for (n = pd->len; n > 0; n--) {
             e->pos[n] = e->pos[n - 1];
             e->trail[n] = e->trail[n - 1];
-            hhVu0CopyVector(e->pt0[parity * 8 + n], e->pos[n].v);
-            e->pt0[parity * 8 + n][7] = fade * (pd->len - n + 1) / (pd->len + 1) * e->trail[n] * 128.0f;
+            hhVu0CopyVector(e->points[parity][n], e->pos[n].v);
+            e->points[parity][n][7] = fade * (pd->len - n + 1) / (pd->len + 1) * e->trail[n] * 128.0f;
         }
         hhVu0AddVector(pd->emit[i].pos[0].v, pd->emit[i].pos[0].v, e->vel);
         e->vel[1] -= pd->f30;
-        hhVu0CopyVector(e->pt0[parity * 8], e->pos[0].v);
-        e->pt0[parity * 8][7] = fade * e->trail[0] * 128.0f;
+        hhVu0CopyVector(e->points[parity][0], e->pos[0].v);
+        e->points[parity][0][7] = fade * e->trail[0] * 128.0f;
         if (--e->iF0 == 0) {
             for (n = 0; n < pd->len + 1; n++) {
                 e->trail[n] = 0;
-                e->pt0[n][3] = 0;
-                e->pt1[n][3] = 0;
+                e->points[0][n][3] = 0;
+                e->points[1][n][3] = 0;
             }
             if (i < pd->i08)
                 pd->i08 = i;
@@ -648,11 +648,11 @@ void func_0013A600(HHObject *self, void *work)
                 e->vel[0] *= speed;
                 e->vel[1] *= speed;
                 e->vel[2] *= speed;
-                hhVu0CopyVector(e->pt0[parity * 8], e->pos[0].v);
+                hhVu0CopyVector(e->points[parity][0], e->pos[0].v);
                 e->pos[0].v[3] = 0;
                 for (n = pd->len; n > 0; n--) {
-                    hhVu0CopyVector(e->pt0[n], e->pos[0].v);
-                    hhVu0CopyVector(e->pt1[n], e->pos[0].v);
+                    hhVu0CopyVector(e->points[0][n], e->pos[0].v);
+                    hhVu0CopyVector(e->points[1][n], e->pos[0].v);
                     hhVu0CopyVector(e->pos[n].v, e->pos[0].v);
                 }
                 e->trail[0] = 1;
@@ -1121,8 +1121,8 @@ void func_0013BCD0(HHObject *self, unsigned int color)
     for (i = 0; i < pd->num; i++) {
         e = &pd->emit[i];
         for (j = pd->len; j >= 0; j--) {
-            float *p0 = e->pt0[j];
-            float *p1 = e->pt1[j];
+            float *p0 = e->points[0][j];
+            float *p1 = e->points[1][j];
 
             p0[4] = r;
             p0[5] = g;

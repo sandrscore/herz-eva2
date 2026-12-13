@@ -2278,3 +2278,19 @@ scan. Missing or extra instructions produce a diff even when the overlapping
 bytes match. With the profiler meter as a baseline, the matcher rejected a
 candidate shortened by two instructions and one extended by an instruction.
 No decomp-permuter results adopted.
+
+## Session 40 (2026-12-13)
+
+In `hh_particle_line_packet_create`, read the trail size once before the
+vertex loop in each block. The raw comparison falls from 159 to 148
+differences. The draft is 271 instructions against the original 270. The
+original keeps the high half of the first GIF tag address across the frame
+loop. Explicit tag pointers, packed struct copies and different footer
+branches did not reproduce that schedule.
+
+The emitter's vertex pointers now use `points[2][8]` with a frame buffer
+index and a trail point index. The other three guarded particle functions
+kept their previous diff counts. The instruction interpreter compared the
+packet, GIF tag and emitter bytes with the original in 112 cases, including
+both buffers, trail lengths 0 through 7 and packets spanning multiple blocks.
+The draft stays guarded. No decomp-permuter results adopted.
