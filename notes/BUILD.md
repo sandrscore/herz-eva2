@@ -2075,3 +2075,22 @@ and 0x12CF80 in hhPrimAddFLine. Moving the loads among coordinate temporaries
 and permuting all six packet stores in FRect did not close the gap. Both stay
 guarded. The call audit still flags only the unused a1 at func_00103888 call 39.
 No decomp-permuter results adopted.
+
+## Session 23 (2026-12-12)
+
+All six remaining hhprim packet writers matched, adding 4872 bytes. Game
+progress is 3696/3771 functions and 494632/556108 bytes.
+
+- FRect and FLine match with unsigned long long for the static GIF tag array
+  and unsigned long for the packet. GCC schedules the loads differently with
+  those distinct types. FTri also matches with the same type and direct writes.
+- GRect reads Y as unsigned and X as signed. Separate the colors from the
+  positions and write position slots in the order 4, 6, 10, 8. Moving the Z
+  calculation and primitive code assignment fixed the last register rotation.
+- TRect and GTRect write positions before calculating UVs. GTRect clears slot
+  15 first and writes colors last. This removes two stack spills.
+- DivTRect (func_0012D878) also writes positions before calculating UVs. Load
+  x0, x1, y0, y1 into locals in that order before loading Z. Moving UV writes
+  alone reached 35 differences. The local coordinate loads closed the gap.
+
+No decomp-permuter results adopted.

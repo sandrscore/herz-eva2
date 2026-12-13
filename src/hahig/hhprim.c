@@ -272,7 +272,7 @@ extern void func_00134048(void *mat, short *uv);                /* material UV r
 /* Textured rectangle: a sprite with the material's UV rectangle (texel centres). */
 static inline void hlPrimAddTRect(HHPrim *pd, int uvset, short *r, unsigned int col)
 {
-    static const u_long giftag[2] __attribute__((aligned(16))) = {
+    static const unsigned long long giftag[2] __attribute__((aligned(16))) = {
         0x6400000000008001, 0x0000000000535310
     };
     u_long *p;
@@ -286,16 +286,16 @@ static inline void hlPrimAddTRect(HHPrim *pd, int uvset, short *r, unsigned int 
     func_00134048(pd->mat, uv);
     p = (u_long *)(pd->prim + pd->size);
     z = (u_long)(u_int)pd->z << 32;
-    u = (uv[0] << 4) + 8;
-    v = (uv[1] << 4) + 8;
     p[0] = giftag[0];
     p[1] = giftag[1];
     p[2] = 0x156;
     p[3] = col;
-    p[4] = (u_long)u | ((u_long)v << 16);
     p[5] = HL_XY((unsigned short)r[0], (unsigned short)r[1]) | z;
-    p[6] = (u_long)(u + (uv[2] << 4)) | ((u_long)(v + (uv[3] << 4)) << 16);
     p[7] = HL_XY((unsigned short)r[2], (unsigned short)r[3]) | z;
+    u = (uv[0] << 4) + 8;
+    v = (uv[1] << 4) + 8;
+    p[4] = (u_long)u | ((u_long)v << 16);
+    p[6] = (u_long)(u + (uv[2] << 4)) | ((u_long)(v + (uv[3] << 4)) << 16);
     pd->pos[pd->poscount++] = pd->size + 10;
     pd->pos[pd->poscount++] = pd->size + 14;
     pd->col[pd->colcount++] = pd->size + 6;
@@ -310,11 +310,12 @@ static inline void hlPrimAddTRect(HHPrim *pd, int uvset, short *r, unsigned int 
 /* Textured rectangle as a 4-vertex fan (the sprite split for clipping). */
 static inline void hlPrimAddDivTRect(HHPrim *pd, int uvset, short *r, unsigned int col)
 {
-    static const u_long giftag[2] __attribute__((aligned(16))) = {
+    static const unsigned long long giftag[2] __attribute__((aligned(16))) = {
         0xA400000000008001, 0x0000005353535310
     };
     u_long *p;
     u_long z;
+    int x0, x1, y0, y1;
     short uv[4];
     int u0, v0, u1, v1;
 
@@ -323,23 +324,27 @@ static inline void hlPrimAddDivTRect(HHPrim *pd, int uvset, short *r, unsigned i
     func_00133F68(pd->mat, uvset);
     func_00134048(pd->mat, uv);
     p = (u_long *)(pd->prim + pd->size);
+    x0 = (unsigned short)r[0];
+    x1 = (unsigned short)r[2];
+    y0 = (unsigned short)r[1];
+    y1 = (unsigned short)r[3];
     z = (u_long)(u_int)pd->z << 32;
-    u0 = (uv[0] << 4) + 8;
-    v0 = (uv[1] << 4) + 8;
-    u1 = u0 + (uv[2] << 4);
-    v1 = v0 + (uv[3] << 4);
     p[0] = giftag[0];
     p[1] = giftag[1];
     p[2] = 0x155;
     p[3] = col;
+    p[5] = HL_XY(x0, y0) | z;
+    p[7] = HL_XY(x1, y0) | z;
+    p[9] = HL_XY(x1, y1) | z;
+    p[11] = HL_XY(x0, y1) | z;
+    u0 = (uv[0] << 4) + 8;
+    v0 = (uv[1] << 4) + 8;
+    u1 = u0 + (uv[2] << 4);
+    v1 = v0 + (uv[3] << 4);
     p[4] = (u_long)u0 | ((u_long)v0 << 16);
-    p[5] = HL_XY((unsigned short)r[0], (unsigned short)r[1]) | z;
     p[6] = (u_long)u1 | ((u_long)v0 << 16);
-    p[7] = HL_XY((unsigned short)r[2], (unsigned short)r[1]) | z;
     p[8] = (u_long)u1 | ((u_long)v1 << 16);
-    p[9] = HL_XY((unsigned short)r[2], (unsigned short)r[3]) | z;
     p[10] = (u_long)u0 | ((u_long)v1 << 16);
-    p[11] = HL_XY((unsigned short)r[0], (unsigned short)r[3]) | z;
     pd->pos[pd->poscount++] = pd->size + 10;
     pd->pos[pd->poscount++] = pd->size + 14;
     pd->pos[pd->poscount++] = pd->size + 18;
@@ -356,7 +361,7 @@ static inline void hlPrimAddDivTRect(HHPrim *pd, int uvset, short *r, unsigned i
 /* Gouraud textured rectangle: a 4-vertex fan with one colour per corner. */
 static inline void hlPrimAddGTRect(HHPrim *pd, int uvset, short *r, int *col)
 {
-    static const u_long giftag[2] __attribute__((aligned(16))) = {
+    static const unsigned long long giftag[2] __attribute__((aligned(16))) = {
         0xD400000000008001, 0x0005315315315310
     };
     u_long *p;
@@ -369,27 +374,27 @@ static inline void hlPrimAddGTRect(HHPrim *pd, int uvset, short *r, int *col)
     func_00133F68(pd->mat, uvset);
     func_00134048(pd->mat, uv);
     p = (u_long *)(pd->prim + pd->size);
+    p[15] = 0;
     z = (u_long)(u_int)pd->z << 32;
+    p[0] = giftag[0];
+    p[1] = giftag[1];
+    p[2] = 0x15D;
+    p[5] = HL_XY((unsigned short)r[0], (unsigned short)r[1]) | z;
+    p[8] = HL_XY((unsigned short)r[2], (unsigned short)r[1]) | z;
+    p[11] = HL_XY((unsigned short)r[2], (unsigned short)r[3]) | z;
+    p[14] = HL_XY((unsigned short)r[0], (unsigned short)r[3]) | z;
     u0 = (uv[0] << 4) + 8;
     v0 = (uv[1] << 4) + 8;
     u1 = u0 + (uv[2] << 4);
     v1 = v0 + (uv[3] << 4);
-    p[0] = giftag[0];
-    p[1] = giftag[1];
-    p[2] = 0x15D;
-    p[3] = (u_int)col[0];
     p[4] = (u_long)u0 | ((u_long)v0 << 16);
-    p[5] = HL_XY((unsigned short)r[0], (unsigned short)r[1]) | z;
-    p[6] = (u_int)col[1];
     p[7] = (u_long)u1 | ((u_long)v0 << 16);
-    p[8] = HL_XY((unsigned short)r[2], (unsigned short)r[1]) | z;
-    p[9] = (u_int)col[2];
     p[10] = (u_long)u1 | ((u_long)v1 << 16);
-    p[11] = HL_XY((unsigned short)r[2], (unsigned short)r[3]) | z;
-    p[12] = (u_int)col[3];
     p[13] = (u_long)u0 | ((u_long)v1 << 16);
-    p[14] = HL_XY((unsigned short)r[0], (unsigned short)r[3]) | z;
-    p[15] = 0;
+    p[3] = (u_int)col[0];
+    p[6] = (u_int)col[1];
+    p[9] = (u_int)col[2];
+    p[12] = (u_int)col[3];
     pd->pos[pd->poscount++] = pd->size + 10;
     pd->pos[pd->poscount++] = pd->size + 16;
     pd->pos[pd->poscount++] = pd->size + 22;
@@ -1170,23 +1175,15 @@ void hhPrimAddFLine(HHObject *self, int x0, int y0, int x1, int y1, int col)
     hlPrimAddFLine(self->work, x0, y0, x1, y1, col);
 }
 
-#ifdef NON_MATCHING /* packet stores scheduled differently; the original spills &pd->colcount across the material calls */
 void hhPrimAddTRect(HHObject *self, int uvset, short *rect, unsigned int col)
 {
     hlPrimAddTRect(self->work, uvset, rect, col);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddTRect);
-#endif
 
-#ifdef NON_MATCHING /* as hhPrimAddTRect: packet stores and spills scheduled differently */
 void hhPrimAddGTRect(HHObject *self, int uvset, short *rect, int *col)
 {
     hlPrimAddGTRect(self->work, uvset, rect, col);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", hhPrimAddGTRect);
-#endif
 
 
 void func_0012D7C8(void)
@@ -1204,14 +1201,10 @@ void func_0012D848(void)
     hhMemFreePtr(&D_001D81F0);
 }
 
-#ifdef NON_MATCHING /* as hhPrimAddTRect: packet stores and spills scheduled differently */
 void func_0012D878(HHObject *self, int uvset, short *rect, unsigned int col)
 {
     hlPrimAddDivTRect(self->work, uvset, rect, col);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhprim", func_0012D878);
-#endif
 
 void func_0012DBF0(HHObject *self, int z)
 {
