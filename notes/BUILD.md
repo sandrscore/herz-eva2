@@ -2328,3 +2328,18 @@ Different frame-halfword reads and backward-loop store orders gave no further
 improvement for `func_001379F8`. Explicit entry pointers in the MotionLink
 dispatch did not reduce its aligned differences. No decomp-permuter results
 adopted.
+
+## Session 43 (2026-12-13)
+
+In `hh_mem_alloc`, copy the selected block before reading its size and
+subtract the request in its own statement. The draft retains the original
+270 instructions and drops from 45 to 41 raw differences. The remaining
+differences are in the low-end cut, remainder registers, and used-list
+insertion. The original and compiled draft agreed on return pointers,
+helper calls and heap state in 192 valid allocation cases. These cover
+both allocation directions, whole blocks, splits, and owner pointers.
+The draft stays guarded.
+
+Outer archive loop changes did not lower the aligned count in
+`func_001151E0`. Explicit word and length offset locals did not help
+`func_001474A8`. No decomp-permuter results adopted.

@@ -89,7 +89,7 @@ void hhMemCommentSet(void *p, const char *comment);
 HHMemChunk *func_00119740(HHMemPool *pool);
 void *hhMemPoolAlloc(HHMemPool *pool);
 
-#ifdef NON_MATCHING /* equivalent; the low-end cut reads the block through a copy of minad in the original */
+#ifdef NON_MATCHING /* low-end cut, remainder registers and used-list insertion schedule differ */
 void *hh_mem_alloc(HHMemHeap *heap, void **adi, int size, int high)
 {
     HHMemBlk *blk, *minad = NULL, *fb;
@@ -145,7 +145,11 @@ void *hh_mem_alloc(HHMemHeap *heap, void **adi, int size, int high)
 #line 436
     HHMM_ASSERT(minad != NULL, ("フリーブロックが見つかりませんでした。確保サイズ=%d", size));
     if (high == 0) {
-        rest = (blk = minad)->size - sz;
+        do {
+            blk = minad;
+        } while (0);
+        rest = blk->size;
+        rest -= sz;
         if (rest <= 64) {
             fb = heap->head;
             while (fb->next != minad)
