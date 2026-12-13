@@ -31,6 +31,8 @@ typedef struct HHMesh {
 } HHMesh;
 typedef float sceVu0FVECTOR[4] __attribute__((aligned(16)));
 typedef float sceVu0FMATRIX[4][4] __attribute__((aligned(16)));
+/* The union member keeps the parameter store after the light pointer store. */
+typedef union HHModelLightMode { int value; } HHModelLightMode;
 typedef struct HHModelWork {
     char pad0[192];
     sceVu0FMATRIX local;         /* +192 mesh-local matrix (meshes with `local` set) */
@@ -49,7 +51,7 @@ typedef struct HHModelWork {
     float morphscale;            /* +356 base vertex scale for morphing (mesh flag 0x40) */
     float morphw[3];             /* +360 morph target weights */
     void *ext;                   /* +372 mesh data after the material records */
-    int lightx[4];               /* +376 per-slot parameter */
+    HHModelLightMode lightx[4];  /* +376 per-slot parameter */
     int i392;                    /* +392 alpha double disable */
     int i396;                    /* +396 bit 0: fixed draw priority */
     int i400;                    /* +400 */
@@ -1085,7 +1087,7 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
     }
     hhVu0CopyMatrix((float (*)[4])(pkt + 4), func_00121C00(self));
     lightdir = (float (*)[4])(pkt + 20);
-    if (md->lightx[0] && !(mats->flags & 2)) {
+    if (md->lightx[0].value && !(mats->flags & 2)) {
         func_00118060(md->light[0], lightdir[0], self);
         func_00117EF8(md->light[0], (float *)(pkt + 68), self, md->lightw[0]);
     } else if (md->light[0] == NULL || (mats->flags & 2)) {
@@ -1096,7 +1098,7 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
         func_00117E30(md->light[0], lightdir[0]);
         *(HHQword *)(pkt + 68) = *(HHQword *)((char *)md->light[0] + 16);
     }
-    if (md->lightx[1] && !(mats->flags & 2)) {
+    if (md->lightx[1].value && !(mats->flags & 2)) {
         func_00118060(md->light[1], lightdir[1], self);
         func_00117EF8(md->light[1], (float *)(pkt + 72), self, md->lightw[1]);
     } else if (md->light[1] == NULL || (mats->flags & 2)) {
@@ -1107,7 +1109,7 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
         func_00117E30(md->light[1], lightdir[1]);
         *(HHQword *)(pkt + 72) = *(HHQword *)((char *)md->light[1] + 16);
     }
-    if (md->lightx[2] && !(mats->flags & 2)) {
+    if (md->lightx[2].value && !(mats->flags & 2)) {
         func_00118060(md->light[2], lightdir[2], self);
         func_00117EF8(md->light[2], (float *)(pkt + 76), self, md->lightw[2]);
     } else if (md->light[2] == NULL || (mats->flags & 2)) {
@@ -1379,7 +1381,7 @@ HHModel *func_0011DDA0(void)
     w->f424 = 0;
     w->uvflags = 0;
     for (i = 0; i < 3; i++)
-        w->lightx[i] = 0;
+        w->lightx[i].value = 0;
     self->free_func = func_0011C2F8;
     func_001213D8(self, 0);
     func_00122A40(self, 0);
@@ -1465,7 +1467,6 @@ void func_0011E0F0(void)
     func_00119CB8(D_002A92C0);
 }
 
-#ifdef NON_MATCHING /* the last two stores are reversed in the single-model case */
 /* Assign a light to slot i (whole ring for grouped models). */
 void func_0011E130(HHModel *self, int i, void *light)
 {
@@ -1478,7 +1479,7 @@ void func_0011E130(HHModel *self, int i, void *light)
             if (o->objtype == HHMO_OBJTYPE) {
                 w = o->work;
                 w->light[i] = light;
-                w->lightx[i] = 0;
+                w->lightx[i].value = 0;
             }
             o = o->next;
         } while (o != self);
@@ -1487,14 +1488,11 @@ void func_0011E130(HHModel *self, int i, void *light)
             goto end;
         w = self->work;
         w->light[i] = light;
-        w->lightx[i] = 0;
+        w->lightx[i].value = 0;
     }
 end:
     return;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011E130);
-#endif
 
 extern const char D_00200140[];                                 /* "メモリが確保できません。" */
 extern const char D_00200160[];                                 /* "ModelMaterial" */
@@ -1609,7 +1607,7 @@ void func_0011E710(HHModel *self, int i, void *light, int x)
             if (o->objtype == HHMO_OBJTYPE) {
                 w = o->work;
                 w->light[i] = light ? light : D_002A92C4;
-                w->lightx[i] = x;
+                w->lightx[i].value = x;
             }
             o = o->next;
         } while (o != self);
@@ -1618,7 +1616,7 @@ void func_0011E710(HHModel *self, int i, void *light, int x)
             goto end;
         w = self->work;
         w->light[i] = light ? light : D_002A92C4;
-        w->lightx[i] = x;
+        w->lightx[i].value = x;
     }
 end:                            /* keeps the store out of the return's delay slot */
     return;

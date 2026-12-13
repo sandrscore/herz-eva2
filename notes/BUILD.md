@@ -2232,3 +2232,14 @@ comparison improved from 74 differences to 62, while the raw comparison
 went from 119 to 121. The current-request address and branch layout still
 differ. The heap initializer and CD read state machine stay guarded. Both
 units passed the call audit. No decomp-permuter results adopted.
+
+## Session 36 (2026-12-13)
+
+The model light slot setter `func_0011E130` matched, adding 144 bytes.
+Declare `HHModelWork.lightx` as an array of `HHModelLightMode` unions. The
+integer member gives the compiler the aliasing it needs to keep the pointer
+store before the parameter store in the single-model path. Casting the stores
+alone did not give the same result. `-fno-strict-aliasing` and
+`-fno-schedule-insns2` each matched the setter in isolation and changed other
+model functions. The union matches with the standard build flags and the full
+ROM build passed. No decomp-permuter results adopted.
