@@ -49,11 +49,16 @@ typedef struct McManager {
 } McManager;
 
 /* The four-way choice dialog. */
+typedef enum ChoiceSlotState {
+    CHOICE_SLOT_EMPTY,
+    CHOICE_SLOT_USED
+} ChoiceSlotState;
+
 typedef struct ChoiceWork {
     int sound;                      /* +0x00 */
     int sel;                        /* +0x04 */
     int done;                       /* +0x08 */
-    int used[4];                    /* +0x0C */
+    ChoiceSlotState used[4];        /* +0x0C */
     int spr[4];                     /* +0x1C */
     int text[4];                    /* +0x2C */
     int dy[4];                      /* +0x3C */
@@ -707,7 +712,6 @@ void func_00160EA8(void)
     }
 }
 
-#ifdef NON_MATCHING /* v0/v1 swapped for the work pointer and the sprite table entry */
 void func_00161070(void)
 {
     int i;
@@ -718,17 +722,17 @@ void func_00161070(void)
     choice.cur = &choice.w;
     choice.w.sound = 1;
     for (i = 0; i < 4; i++) {
-        int spr = D_001DCCB8[i];
-        choice.cur->used[i] = 0;
+        ChoiceWork *work = choice.cur;
+        int spr;
+
+        work->used[i] = CHOICE_SLOT_EMPTY;
+        spr = D_001DCCB8[i];
         choice.cur->spr[i] = func_0014B898(spr, 0, 0, 31);
         choice.cur->text[i] = func_0014CFB0(0, 0, 8, 2, 30);
         func_0014D498(choice.cur->text[i], 2);
         func_0014D170(choice.cur->text[i]);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_209240", func_00161070);
-#endif
 
 int func_00161178(int slot, const char *text)
 {
@@ -754,7 +758,7 @@ int func_00161198(int slot, int value, const char *text)
     if (value == -1)
         value = slot;
     if (slot != -1) {
-        choice.cur->used[slot] = 1;
+        choice.cur->used[slot] = CHOICE_SLOT_USED;
         choice.cur->value[slot] = value;
         choice.cur->dy[slot] = func_001609A0(text);
         func_0014D1B8(choice.cur->text[slot]);
