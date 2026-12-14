@@ -64,15 +64,6 @@ typedef struct FacePltParam {
 
 #define hhFileSizeGetByName func_00114A30
 
-/* "faceplt.c" belongs to the per-frame task's assert; while that function is assembly the
- * later asserts use its symbol. */
-#ifdef NON_MATCHING
-#define FP_ASSERT ASSERT
-#else
-extern const char D_00209C10[];
-#define FP_ASSERT(e) ((e) ? (void)0 : func_001051D0(D_00209C10, __LINE__, #e))
-#endif
-
 extern int func_00114A30(const char *name);                     /* file size */
 extern void func_00114F88(int arc);                             /* archive free */
 extern HHObject *func_0012FB68(int prio);                       /* sprite create */
@@ -138,7 +129,6 @@ const FaceKey D_00209BF8[] = { { 0, 1 } };
 const FaceKey D_00209C00[] = { { 0, 1 } };
 const FaceKey D_00209C08[] = { { 0, 1 } };
 
-/* Per-frame task: advance the state and animation, then draw the plate. */
 /* Move an object by v (engine inline). */
 static inline void hhObjectTransAdd(HHObject *self, float *v)
 {
@@ -148,14 +138,9 @@ static inline void hhObjectTransAdd(HHObject *self, float *v)
     self->flags |= 0x440000;
 }
 
-#ifdef NON_MATCHING /* the zoom-in's 146.0f and 255.0f constants get f2/f3 swapped (register allocation) */
+/* Per-frame task: advance the state and animation, then draw the plate. */
 void func_00163CE0(int task, FacePlt *self)
 {
-    /* x, y pairs: the plate shakes left and right, less each time. */
-    static const signed char shake[48] = {
-        -16, 0, 16, 0, -14, 0, 14, 0, -12, 0, 12, 0, -10, 0, 10, 0,
-        -8, 0, 8, 0, -6, 0, 6, 0, -4, 0, 4, 0, -2, 0, 2, 0,
-    };
     const FaceKey *table = NULL;
     int table_count = 0;
     int x, y, i, part;
@@ -281,6 +266,12 @@ void func_00163CE0(int task, FacePlt *self)
         PlateDraw d;
         int w, a;
         float s;
+#ifdef __R5900__
+        /* EE GCC otherwise swaps the equally live height and alpha constants. */
+        register float height __asm__("$f3");
+#else
+        float height;
+#endif
 
         t = self->timer;
         t /= self->dur;
@@ -288,7 +279,8 @@ void func_00163CE0(int task, FacePlt *self)
         t = t * t;
         s = func_001B51E8(s);
         a = (1.0f - t) * 255.0f;
-        w = s * 146.0f;
+        height = 146.0f;
+        w = s * height;
         func_001BD148(&d, 0, sizeof(d));
         d.obj = self->obj[0];
         d.x = x + 192;
@@ -348,6 +340,12 @@ void func_00163CE0(int task, FacePlt *self)
     }
     }
     if (self->kao == 33 || self->kao == 36) {
+        /* x, y pairs: the plate shakes left and right, less each time. */
+        static const signed char shake[48] = {
+            -16, 0, 16, 0, -14, 0, 14, 0, -12, 0, 12, 0, -10, 0, 10, 0,
+            -8, 0, 8, 0, -6, 0, 6, 0, -4, 0, 4, 0, -2, 0, 2, 0,
+        };
+
         switch (self->state) {
         case 1:
         case 2:
@@ -372,15 +370,6 @@ void func_00163CE0(int task, FacePlt *self)
         }
     }
 }
-#else
-INCLUDE_RODATA("asm/nonmatchings/faceplt", D_00209C10);
-INCLUDE_ASM("asm/nonmatchings/faceplt", func_00163CE0);
-INCLUDE_RODATA("asm/nonmatchings/faceplt", D_00209C40);
-INCLUDE_RODATA("asm/nonmatchings/faceplt", jtbl_00209C70);
-INCLUDE_RODATA("asm/nonmatchings/faceplt", jtbl_00209C90);
-INCLUDE_RODATA("asm/nonmatchings/faceplt", jtbl_00209CB0);
-INCLUDE_RODATA("asm/nonmatchings/faceplt", jtbl_00209CD0);
-#endif
 
 void func_001643A0(FacePlt *self)
 {
@@ -397,8 +386,8 @@ int func_001643D8(FacePlt *self, FacePltParam *lpparam)
 
     func_001433A8("lpparam->cid:%d lpparam->kao:%d\n", lpparam->cid, lpparam->kao);
 #line 620
-    FP_ASSERT(lpparam->kao>=eFACE_EXP_BEGIN);
-    FP_ASSERT(lpparam->kao<eFACE_EXP_END);
+    ASSERT(lpparam->kao>=eFACE_EXP_BEGIN);
+    ASSERT(lpparam->kao<eFACE_EXP_END);
     self->used = 1;
     self->pos = lpparam->pos;
     self->cid = lpparam->cid;
@@ -410,7 +399,7 @@ int func_001643D8(FacePlt *self, FacePltParam *lpparam)
     if (lpparam->noarc == 0) {
         func_001BE248(archivename, "btface/p%2.2d_%2.2d.har", self->cid, self->kao);
 #line 640
-        FP_ASSERT(hhFileSizeGetByName(archivename)>0 && "アーカイブが存在しません");
+        ASSERT(hhFileSizeGetByName(archivename)>0 && "アーカイブが存在しません");
         self->arc = hhFileArchiveLoad(archivename);
     }
     for (i = 0; i < 5; i++) {

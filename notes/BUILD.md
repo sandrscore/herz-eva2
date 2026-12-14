@@ -2537,3 +2537,20 @@ its own size in `func_00152D08`. A union view changed the load order in
 `func_00157140`. The old assembler needed alignment before `func_00155680`
 to keep the lui at 0x1556B0. Both individual matches and the full ROM
 comparison passed. No permuter results adopted.
+
+## Face plate animation (2026-12-14)
+
+Matched all 431 instructions of `func_00163CE0` (1,724 bytes). EE GCC
+gives the zoom height and alpha constants equal allocation priority.
+A local register declaration binds the height to `$f3` on R5900, with an
+ordinary float elsewhere. All arithmetic remains in C. The plain float
+path also compiled with EE GCC using `-U__R5900__`.
+
+Declare the shake table in the expression-specific block that reads it.
+This places the assertion strings before the table at 0x209C40. All
+assertions can now use the shared ASSERT macro. The full ROM matched.
+
+In `func_00120E50`, the second scheduling pass moves the root load ahead
+of the child copy. Separating those statements with a do-while moves the
+load into the call delay slot. The assembly fallback stays in place.
+No permuter results adopted.
