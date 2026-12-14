@@ -2598,3 +2598,15 @@ tied to the output. A second empty constraint keeps the negation before
 the index clears. Both need volatile for this schedule. Constraining
 just the width leaves one branch going through an extra key copy.
 The function matcher and fresh full build passed. No permuter result used.
+
+## Note and float position tracks (2026-12-14)
+
+Matched hhobjmot `func_00124128` and `func_00125760` (1,080 bytes).
+Both copy the current key inside the loop. Group the advance, cursor
+store and forward pointer copy in a do-while-zero block. An empty
+R5900 input constraint after the loop keeps the advance pointer live.
+The note track caches the frame in a3. The float position track needs
+the short temporary for the next key and the repeated frame expression.
+Simplifying either difference failed the full build. Both function
+checks and the fresh ROM comparison passed with the shared helper.
+No permuter results adopted.

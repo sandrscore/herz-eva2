@@ -114,15 +114,20 @@ static inline short *hh_object_motion_seek(HHMotionData *motion, short **cur, in
 int func_00127708(); /* motion flags (one caller passes no argument) */
 void *hhObjectNoteCurrentDataGet(HHObject *self, int index);
 
-#ifdef NON_MATCHING /* the seek's f and motion registers are swapped against the original */
-/* The note track's seek: the older forward loop (no short temporary, no empty do-while). */
-static inline short *hh_object_motion_seek_n(HHMotionData *motion, short **cur, int stride)
+/* The note and float position tracks copy the current key inside the loop.
+ * Only the two-short note track keeps the initial frame for the forward test. */
+static inline short *hh_object_motion_seek_cached(HHMotionData *motion, short **cur, int stride)
 {
     HHKeyCursor *cursor = (HHKeyCursor *)cur;
     short *key = cursor->s;
     int frame = motion->frame.part.whole;
     short *p, *q;
-    int next, f;
+    int next;
+#ifdef __R5900__
+    register int f __asm__("$7");
+#else
+    int f;
+#endif
     short nx;
 
     q = key;
@@ -142,12 +147,24 @@ static inline short *hh_object_motion_seek_n(HHMotionData *motion, short **cur, 
         if (f >= next) {
             if (next != motion->clip->end) {
                 do {
-                    next = s[stride * 2];
-                    t = s + stride;
-                    s = t;
-                    *cur = t;
-                } while (((short *)&motion->frame)[1] >= next && next != motion->clip->end);
-                key = t;
+                    if (stride == 2) {
+                        next = s[stride * 2];
+                    } else {
+                        nx = s[stride * 2];
+                        next = nx;
+                    }
+                    do {
+                        t = s + stride;
+                        *cur = t;
+                        s = t;
+                    } while (0);
+                    key = t;
+                } while ((stride == 2 ? f : ((short *)&motion->frame)[1]) >= next &&
+                         next != motion->clip->end);
+#ifdef __R5900__
+                /* Keep the advance pointer live through the exit branch. */
+                __asm__ volatile ("" : : "r"(t));
+#endif
             }
         }
     }
@@ -159,7 +176,7 @@ void func_00124128(HHObject *self, int track, short **cursor)
     short *key;
     int current, frame, count, i;
 
-    hh_object_motion_seek_n(self->motion, cursor, 2);
+    hh_object_motion_seek_cached(self->motion, cursor, 2);
     if (!(func_00127708(self) & 1))
         return;
 
@@ -176,9 +193,6 @@ void func_00124128(HHObject *self, int track, short **cursor)
     for (i = 0; i < count; i++)
         func_00122C40(self, 8, (int)hhObjectNoteCurrentDataGet(self, i));
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00124128);
-#endif
 
 /* Position track: linear keys {frame, x, y, z}; the result is scaled by the clip's scale
  * (+0xC) and offset by its origin (+0x0). */
@@ -517,13 +531,12 @@ typedef struct HHPosKeyF {
 extern int D_001D8144;                                          /* spline position keys enabled */
 extern void func_00133898(float *out, float *p1, float *p2, float *p0, float *p3, float t); /* Catmull-Rom */
 
-#ifdef NON_MATCHING /* the forward seek loop: the original copies the key inside the loop (the exit branch's slot), ours after it */
 /* Float position track: keys {frame, x, y, z}; Catmull-Rom through the neighbouring keys when
  * the object asks for it (flag 0x80000) and splines are enabled, linear otherwise. */
 void func_00125760(HHObject *self, int track, short **cursor)
 {
     HHMotionData *motion = self->motion;
-    HHPosKeyF *key = (HHPosKeyF *)hh_object_motion_seek(motion, cursor, 7);
+    HHPosKeyF *key = (HHPosKeyF *)hh_object_motion_seek_cached(motion, cursor, 7);
     float t;
 
     if (key[0].frame == key[1].frame)
@@ -553,9 +566,6 @@ void func_00125760(HHObject *self, int track, short **cursor)
     }
     self->flags |= 0x440000;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00125760);
-#endif
 
 /* Bezier position key (38 bytes): frame, position, incoming and outgoing control points. */
 typedef struct HHBezKey {
