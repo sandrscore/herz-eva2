@@ -2568,3 +2568,15 @@ In the guarded note track `func_00124128`, reusing the cached frame in a3
 in the forward loop left five differences. The cursor store used a1 and
 the comparison and increment temporaries were swapped. The experiment
 was left out of the source. No permuter results adopted.
+
+## Object destruction and IP address editing (2026-12-14)
+
+Matched func_00120E50 and func_001443C0, adding 1,164 bytes. The child
+loop loads the root into a local, keeps the child as a register input
+before advancing the sibling cursor, then calls the parent setter.
+Both functions that report a broken link now share the text in C.
+
+In the IP editor, select NULL or the formatted buffer address in a local.
+A read/write register constraint keeps the select separate from the return
+copy. The empty R5900 constraints in both functions emit no instructions.
+The full ROM matched. No permuter results adopted.

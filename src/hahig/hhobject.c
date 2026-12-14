@@ -682,7 +682,6 @@ HHObjBlock *func_00120DD0(void)
     return blk;
 }
 
-#ifdef NON_MATCHING /* the child loop swaps the argument copy and root load at 0x120F08 */
 /* Mark destroyed: queue for freeing, leave the chains, hand children to the root, unlink from
  * the parent, notify (2). */
 void func_00120E50(HHObject *self)
@@ -710,9 +709,15 @@ void func_00120E50(HHObject *self)
             n = ob->sibling;
         } while (0);
         do {
+            HHObject *root = work->root;
+
             child = ob;
+#ifdef __R5900__
+            /* Keep the child in a register before advancing the sibling cursor. */
+            __asm__("" : : "r"(child));
+#endif
             ob = n;
-            func_001214E0(child, work->root);
+            func_001214E0(child, root);
         } while (ob && (n = ob->sibling, 1));
     }
 children_done:
@@ -731,13 +736,6 @@ children_done:
     }
     func_00122C40(self, 2, 0);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00120E50);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200900);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200918);
-#endif
 
 /* Register an object type (handlers looked up by the loader). */
 void func_00120FF8(int type, void *a, void *b)
@@ -843,11 +841,10 @@ HHObject *func_001214A8(HHObject *self, int id)
     return NULL;
 }
 
-/* hhObjectParentSet. The first users of its strings (hh_object_free, func_00120E50) are still
- * asm, so the asserts name the strings by symbol; "obj != NULL" (D_00200A68) is its own. */
-extern const char D_00200848[], D_00200870[], D_00200900[], D_00200918[];
+/* hhObjectParentSet shares the reparenting diagnostic with the destroy loop. */
+extern const char D_00200848[], D_00200870[];
 #define HHOB_ASSERT_PS(e, estr, msg)                                                              \
-    ((e) ? 0 : (D_00215848 = estr, D_00215844 = D_00200900, D_0021583C = D_00200650,              \
+    ((e) ? 0 : (D_00215848 = estr, D_00215844 = "hhObjectParentSet", D_0021583C = D_00200650,              \
                 D_00215840 = __LINE__, func_00134B58 msg))
 void func_001214E0(HHObject *self, HHObject *parent)
 {
@@ -872,7 +869,7 @@ void func_001214E0(HHObject *self, HHObject *parent)
             while (obj->sibling != self) {
                 obj = obj->sibling;
 #line 1127
-                HHOB_ASSERT_PS(obj != NULL, D_00200A68, (D_00200918));
+                HHOB_ASSERT_PS(obj != NULL, D_00200A68, ("オブジェクトのリンクが壊れています"));
             }
             obj->sibling = self->sibling;
         }
