@@ -354,26 +354,33 @@ int func_00168CA8(int on, int a, int b, int c)
     return r;
 }
 
-#ifdef NON_MATCHING /* register allocation: the original keeps the text handle and the speaker in other saved registers */
 /* Show message key as person's line. */
 void func_00168CC8(Im *im, int person, int key)
 {
+#ifdef __R5900__
+    register int t __asm__("$18") = im->text.handle;
+#else
     int t = im->text.handle;
+#endif
     int *m = (int *)func_00147398(t, key);
     int who;
 
     if (m != NULL) {
+        /* Pass the expansion buffer in a2 so only its high half spans the calls. */
+#ifdef __R5900__
+        register char *dst __asm__("$6") = D_0031C420.buf;
+#else
+        char *dst = D_0031C420.buf;
+#endif
+
+        func_00147668(t, (char *)(m + 2), dst);
         who = -1;
-        func_00147668(t, (char *)(m + 2), D_0031C420.buf);
         func_00168E20(im, person, m[1]);
         if (person == im->face.chara)
             who = im->face.slot;
         func_00162480(person, im->act, im->pas, im->x56, D_0031C420.buf, who, m[0]);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/im", func_00168CC8);
-#endif
 
 void func_00168D98(ImTextEv *ev)
 {

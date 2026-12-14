@@ -2619,3 +2619,12 @@ forward loop set moved immediately after computing the next pointer,
 write the cursor and then read the following frame into a short.
 The full build resolved the function matcher's one fuzzy field.
 No permuter results adopted.
+
+## IM message display (2026-12-14)
+
+Matched im `func_00168CC8` (208 bytes). Bind the text handle to s2
+and the first expansion buffer argument to a2 on R5900. This keeps
+only the high half of the buffer address live across calls. Set the
+default face slot after expansion. The second call uses the buffer
+directly. Both match.py and the fresh ROM comparison passed.
+No permuter results adopted.
