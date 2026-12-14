@@ -2471,3 +2471,11 @@ Addressing the save directory status fields from the caption field did
 not improve `func_0017D388`. Copying the value-array argument and taking
 local pointers to the two saved partition bounds did not improve
 `func_001527F8`. No decomp-permuter results adopted.
+
+The `-dS` dump for `func_00100F48` places the swap in GCC's first
+scheduling pass, before reload. Both instructions are ready in the same
+cycle. GCC schedules the destination `%lo` add before the offset `ori`,
+and the raw assembly preserves that order. Wider integer offset locals
+and single-byte copy variants gave worse matches. In the battle-sync
+test `func_00103888`, capturing the pilot ID in a local or using a union
+view for the event stores left the nine instruction differences intact.
