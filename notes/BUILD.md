@@ -2393,3 +2393,21 @@ dirty flags in 302 cases spanning glyph sizes, cells, glyph indices,
 both texture buffers and full texture copies. Pitch and mask spelling
 variants did not lower the difference count further. No decomp-permuter
 results adopted.
+
+## Session 47 (2026-12-13)
+
+In the sound command dispatcher `func_0010DEC0`, give the write semaphore
+its own C identifier with the existing linker symbol. The compiler then
+assigns the semaphore and status buffer to the original saved registers.
+For command 1, capture the first seven signed bytes before reusing the
+address temporary to hold the eighth byte. The ninth call argument then
+uses the original register without relying on argument evaluation order.
+
+The dispatcher's matcher count drops from nine differences to three. A
+trial build with the C function linked differs in six ROM bytes. It swaps
+`s7` and `s8` for the jump table and the ring limit at `0x10DEFC`,
+`0x10DF04`, `0x10DF28`, and `0x10E4D8`. The trial ROM matches everywhere
+else, including the jump table itself. The dispatcher stays guarded.
+The ring-limit variants and scheduling sweeps for the host transfer,
+desire adjustment and font colour functions gave no further improvement.
+No decomp-permuter results adopted.

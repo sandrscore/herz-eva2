@@ -76,8 +76,7 @@ extern int D_00287BD8;
 #define thid_sound D_00287BD8
 extern int D_00287BDC;
 #define sema_sdcom_read D_00287BDC
-extern int D_00287BE0;
-#define sema_sdcom_write D_00287BE0
+extern int sema_sdcom_write __asm__("D_00287BE0");
 extern int D_001D838C;                  /* nonzero while tasks run */
 extern char D_002836B0[0x4000];         /* sound thread stack */
 extern char D_0021D770[];               /* _gp */
@@ -534,7 +533,7 @@ void func_0010DDD0(void)
     ASSERT(ret==sema_sdcom_write);
 }
 
-#ifdef NON_MATCHING /* registers: the hoisted &sema/sema_sdcom_write and jump-table/ring-end addresses take s5/s6 and s7/s8 the other way round */
+#ifdef NON_MATCHING /* The jump table and ring limit use each other's saved registers. */
 /* The sound thread: runs queued commands against libsk. */
 void func_0010DEC0(void *arg)
 {
@@ -555,9 +554,21 @@ top:
             case 0:
                 goto next;
             case 1: {
-                SdArg *p = &sdcom_rd->a;
+                const signed char *args;
+                int last;
+                int b0, b1, b2, b3, b4, b5, b6;
 
-                ret = func_001AC538(p->b[0], 0x11, p->b[1], p->b[2], p->b[3], p->b[4], p->b[5], p->b[6], p->b[7]);
+                last = (int)sdcom_rd->a.b;
+                args = (const signed char *)last;
+                b0 = args[0];
+                b1 = args[1];
+                b2 = args[2];
+                b3 = args[3];
+                b4 = args[4];
+                b5 = args[5];
+                b6 = args[6];
+                last = args[7];
+                ret = func_001AC538(b0, 0x11, b1, b2, b3, b4, b5, b6, last);
                 break;
             }
             case 2: {
