@@ -379,16 +379,20 @@ void func_00143188(void)
     func_001BD148(&my, 0, sizeof(my));
 }
 
-#ifdef NON_MATCHING /* prologue only: the original saves s0 after the lui of the state address */
-/* Send n bytes to the host. */
-void func_00143210(void *buf, int n)
+/* Send to the host. Both transfers copy the length inside the connection test
+ * in a single-iteration loop to match the register saves at entry. */
+void func_00143210(void *buf, int length)
 {
     int flags;
     char *p;
     int ret;
     int size;
+    int n;
 
     if (my.connected) {
+        do {
+            n = length;
+        } while (0);
         p = buf;
         while (n > 0) {
             size = n <= 0x800 ? n : 0x800;
@@ -404,20 +408,20 @@ void func_00143210(void *buf, int n)
         my.tick = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_2040b0", func_00143210);
-#endif
 
-#ifdef NON_MATCHING /* the original copies buf before the second register save (prologue order only) */
-/* Receive n bytes from the host. */
-void func_001432F8(void *buf, int n)
+/* Receive from the host. */
+void func_001432F8(void *buf, int length)
 {
     int flags;
     char *p;
     int ret;
     int size;
+    int n;
 
     if (my.connected) {
+        do {
+            n = length;
+        } while (0);
         p = buf;
         while (n > 0) {
             flags = 0;
@@ -430,9 +434,6 @@ void func_001432F8(void *buf, int n)
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_2040b0", func_001432F8);
-#endif
 
 
 

@@ -2580,3 +2580,11 @@ In the IP editor, select NULL or the formatted buffer address in a local.
 A read/write register constraint keeps the select separate from the return
 copy. The empty R5900 constraints in both functions emit no instructions.
 The full ROM matched. No permuter results adopted.
+
+## Host transfers (2026-12-14)
+
+Matched func_00143210 and func_001432F8 (404 bytes together). Copy the
+incoming length into the remaining byte count inside the connection test.
+Wrapping just that copy in a do-while (0) moves it into the branch delay
+slot without advancing the s0 save ahead of the host address calculation.
+Both individual checks and the full ROM passed. No permuter results adopted.
