@@ -2479,3 +2479,16 @@ and the raw assembly preserves that order. Wider integer offset locals
 and single-byte copy variants gave worse matches. In the battle-sync
 test `func_00103888`, capturing the pilot ID in a local or using a union
 view for the event stores left the nine instruction differences intact.
+
+## Fade track and heap initializer trial link
+
+Linking `func_001379F8` and `func_0014A328` together as C changes 73 bytes
+in the fade track's 22 differing instructions and 21 bytes in the heap
+initializer's ten differing instructions. The rest of the ROM compares
+byte for byte. Both drafts retain their assembly fallbacks.
+
+For the fade track, computing the backward-loop condition before saving
+the initial frame and spelling out the signed division correction did
+not improve the match. For the heap initializer, the tested union views
+for the size and link stores and the chained header clears did not
+improve the match. No decomp-permuter results adopted.
