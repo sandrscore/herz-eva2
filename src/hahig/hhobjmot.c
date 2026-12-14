@@ -293,47 +293,48 @@ void func_001245C8(HHObject *self, short **cursor)
 extern void func_001331C8(float *out, float *q0, float *q1, float t); /* quaternion slerp */
 extern void func_00133840(float *out, float *q0, float *q1, float *a, float *b, float t); /* squad */
 
-#ifdef NON_MATCHING /* key seek registers: the original keeps the key in the register it was loaded into, and copies f for the forward loop */
 /* Rotation track (type 4): keys {frame, x, y, z, w}, components scaled by 32000. When the
  * key changes the spline points are rebuilt; flag 4 selects squad, otherwise slerp. */
 void func_001248F8(HHObject *self, int track, short **cursor)
 {
     HHMotionData *motion = self->motion;
     HHKeyCursor *cur = (HHKeyCursor *)cursor;
-    short *key = cur->s;
+    short *prevKey = cur->s;
     int frame = motion->frame.part.whole;
     int moved = 0;
     short *p, *q;
     int next, f;
     long five = 5;              /* the stride, kept in a register */
-    short nx;
+    short nx, *key;
     float t;
 
-    q = key;
-    if (frame < key[0]) {
+    q = prevKey;
+    if (frame < prevKey[0]) {
         do {
             p = q - (int)five;
             q = p;
             moved = 1;
         } while (frame < p[0]);
         *cursor = p;
-        key = p;
+        prevKey = p;
     }
     {
-        short *s = key, *u;     /* the forward loop's own key copy, made before the tests */
+        short *s = prevKey, *u;     /* the forward loop's own key copy, made before the tests */
 
-        next = key[5];
+        next = prevKey[5];
         f = ((short *)&motion->frame)[1];
         if (f >= next) {
             if (next != motion->clip->end) {
-                moved = 1;
                 do {
-                    u = s + (int)five;
-                    next = u[(int)five];
-                    s = u;
-                    *cursor = u;
-                } while (f >= next && next != motion->clip->end);
-                key = u;
+                    do {
+                        u = s + (int)five;
+                        moved = 1;
+                        *cursor = u;
+                        nx = u[(int)five];
+                        s = u;
+                    } while (0);
+                    next = nx;
+                } while (((short *)&motion->frame)[1] >= next && next != motion->clip->end);
             }
         }
     }
@@ -373,9 +374,6 @@ void func_001248F8(HHObject *self, int track, short **cursor)
     }
     self->flags |= 0x440000;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_001248F8);
-#endif
 
 /* Scale track: linear keys {frame, x, y, z} in 1/4096 units; flag 0x200000 marks a scale
  * other than 1. */

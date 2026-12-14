@@ -2610,3 +2610,12 @@ the short temporary for the next key and the repeated frame expression.
 Simplifying either difference failed the full build. Both function
 checks and the fresh ROM comparison passed with the shared helper.
 No permuter results adopted.
+
+## Rotation key handler (2026-12-14)
+
+Matched `func_001248F8` (808 bytes). Use different locals for the key
+before seeking and the one read after updating spline points. In the
+forward loop set moved immediately after computing the next pointer,
+write the cursor and then read the following frame into a short.
+The full build resolved the function matcher's one fuzzy field.
+No permuter results adopted.
