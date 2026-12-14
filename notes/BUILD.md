@@ -2492,3 +2492,16 @@ the initial frame and spelling out the signed division correction did
 not improve the match. For the heap initializer, the tested union views
 for the size and link stores and the chained header clears did not
 improve the match. No decomp-permuter results adopted.
+
+## Marker index lookup
+
+In `hhObjectMotionMarkerIndexGet`, walk the track records with a pointer.
+Test the first key against the cached clip end, then reload the key pointer
+and clip end before advancing by marker pairs. The draft now compiles to
+the original 79 instructions, down from 81. The matcher reports 29
+differences, down from 49. Track and key pointer registers still differ.
+The instruction interpreter agreed on 1,024 lookups, including empty
+tracks, duplicate IDs and clip end boundaries. The draft remains guarded.
+
+Swapping the forward-seek read and store order did not improve the note
+handler `func_00124128`. No decomp-permuter results adopted.
