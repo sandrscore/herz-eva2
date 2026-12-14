@@ -32,7 +32,8 @@ unk_2061a0     002061a0      0014fd68    ee-gcc2.96 # 0x14fd68.. use D_00314668/
 unk_206338     00206338      001502d8    ee-gcc2.96 # header-only: message buffer (D_00314680)
 unk_2063f0     002063f0      00150388    ee-gcc2.96 # header-only: sprintf with full-width %D
 unk_2064a8     002064a8      001509a0    ee-gcc2.96 # header-only: archive slots (D_00314E88)
-unk_206778     00206778      001523d8    ee-gcc2.96 # header-only: utilities (clamp, interpolation, digits) and game-state accessors
+unk_206778     00206778      001523d8    ee-gcc2.96 # header-only: utilities (clamp, interpolation, digits) and letterbox bars
+cpget          00206830      00152bc8    ee-gcc2.96 # character getters precede the desire updates, fixing the delay slots in 0x156ED8 and 0x156FD8
 gmsave         00206ae8      00159d20    ee-gcc2.96 # 0x159d20/0x159d30 get and set the stat player D_003846C8 (next to gmsave's D_003846C4); gmsave's handler 0x15a2d8 only matches with 0x159d30 defined earlier in the file (beq, not beql)
 unk_164ec8     -             00164ec8    ee-gcc2.96 # item table and effects (D_001DCD00); no rodata; the script-trace unit unk_209e88 ends with its out-of-line trace 0x164e48
 unk_20c3e0     0020c3e0      00167ec0    ee-gcc2.96 # game counters D_0038C088 (0x167ec0..0x167f58, with empty init/term); header-only rodata after the salary unit's strings

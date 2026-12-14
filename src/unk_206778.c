@@ -2,32 +2,14 @@
 
 
 /* Game utilities: clamps, interpolation, angle steps, dice, full-width numbers, a shuffle,
- * a sort, letterbox bars, and accessors for person records (gmchara.c). */
+ * a sort, and letterbox bars. */
 typedef struct HHObject HHObject;
 typedef struct Mem Mem;
-
-typedef struct PersonStat {
-    int a, b, c;                    /* +0x0 */
-} PersonStat;
-
-typedef struct PersonBlock {
-    int w[17];                      /* 0x44 bytes, copied whole */
-} PersonBlock;
-
-typedef struct Person {
-    char pad0[0x124];
-    PersonStat stat[17];            /* +0x124 */
-    unsigned char b1F0;             /* +0x1F0 */
-    unsigned char b1F1;             /* +0x1F1 */
-    char pad1F2[2];
-    PersonBlock block;              /* +0x1F4 */
-} Person;
 
 extern char D_001DA350[];                                       /* "０１２３４５６７８９" */
 extern char D_00314F08[];                                       /* number text */
 extern int func_001BE7EC(const char *s);                        /* strlen */
 extern int func_0010CC00(int n);                                /* random below n */
-extern Person *func_001596F8(int id);                           /* gmchara.c: person record */
 extern HHObject *hhPrimCreate(int prio);
 extern void func_0012B7A0(HHObject *prim);                      /* primitive begin */
 extern void func_0012B4A8(HHObject *prim);                      /* primitive end */
@@ -298,41 +280,3 @@ HHObject *func_00152B40(int prio, int h)
     func_0012B4A8(prim);
     return prim;
 }
-
-int func_00152BC8(int id)
-{
-    return func_001596F8(id)->b1F0;
-}
-
-int func_00152BE8(int id)
-{
-    return func_001596F8(id)->b1F1;
-}
-
-int func_00152C08(int id, int i)
-{
-    return func_001596F8(id)->stat[i].a;
-}
-
-int func_00152C40(int id, int i)
-{
-    return func_001596F8(id)->stat[i].b;
-}
-
-int func_00152C78(int id, int i)
-{
-    return func_001596F8(id)->stat[i].c;
-}
-
-int func_00152CB0(int id, int i)
-{
-    Person *p = func_001596F8(id);
-
-    return p->stat[i].a + p->stat[i].b + p->stat[i].c;
-}
-
-void func_00152D08(int id, PersonBlock *dst)
-{
-    *dst = func_001596F8(id)->block;
-}
-

@@ -121,7 +121,6 @@ extern void func_001527F8(int *key, int n, Mem **val);          /* sort */
 extern int func_001523D8(int v, int lo, int hi);                /* clamp */
 extern int D_001DA648[3][2];                                    /* relation scale: same team, other */
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
-extern int func_00152CB0(int id, int i);
 extern int func_00167AF8(unsigned int i);                       /* cpreport.c */
 extern unsigned int func_0015ABD0(void);                        /* now */
 extern int func_001586C8(int cid);
@@ -152,10 +151,6 @@ extern int func_00165528(int flag);
 extern int func_00159560(int place, int *id);         /* who is here */
 extern int func_0015C590(void);
 int func_001576A8(int v, int desire, int k);
-extern int func_00152C08(int cid, int other);
-extern int func_00152C40(int cid, int other);
-extern int func_00152C78(int cid, int other);
-extern int func_00152BC8(int cid);
 extern int func_00159A60(int cid);
 extern int func_001657F0(int cid);                              /* money */
 extern int func_00167E10(int cid);
@@ -331,6 +326,45 @@ void func_00154850(RelWork *w);
 void func_00154DA8(RelWork *w);
 extern int func_0015B8C0(void);
 extern void func_0015B8E8(int v);
+
+int func_00152BC8(int id)
+{
+    return func_001596F8(id)->param0;
+}
+
+int func_00152BE8(int id)
+{
+    return func_001596F8(id)->param1;
+}
+
+int func_00152C08(int id, int i)
+{
+    return func_001596F8(id)->rel[i].a;
+}
+
+int func_00152C40(int id, int i)
+{
+    return func_001596F8(id)->rel[i].b;
+}
+
+int func_00152C78(int id, int i)
+{
+    return func_001596F8(id)->rel[i].c;
+}
+
+int func_00152CB0(int id, int i)
+{
+    Chara *p = func_001596F8(id);
+
+    return p->rel[i].a + p->rel[i].b + p->rel[i].c;
+}
+
+void func_00152D08(int id, int *dst)
+{
+    Chara *c = func_001596F8(id);
+
+    __builtin_memcpy(dst, c->desire, sizeof(c->desire));
+}
 
 unsigned char func_00152DE0(int cid, int rank)
 {
@@ -939,6 +973,8 @@ void func_00154DA8(RelWork *w)
 #else
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00154DA8);
 #endif
+
+__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
 
 /* Reset a relation record, then let the current scene adjust it. */
 void func_00155680(int cid, Rel *r)
@@ -1573,7 +1609,6 @@ int func_00156E90(int cid, int v)
     return v;
 }
 
-#ifdef NON_MATCHING /* scheduling: the original sets a0 before a1 for the desire adjust call after the x < 31 / x >= 300 test */
 int func_00156ED8(int cid, int v)
 {
     int *p;
@@ -1599,11 +1634,7 @@ int func_00156ED8(int cid, int v)
     }
     return v;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00156ED8);
-#endif
 
-#ifdef NON_MATCHING /* scheduling: the original sets a0 before a1 for the desire adjust call after the x < 31 / x >= 300 test */
 int func_00156FD8(int cid, int v)
 {
     int *p;
@@ -1639,9 +1670,6 @@ int func_00156FD8(int cid, int v)
     }
     return v;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00156FD8);
-#endif
 
 /* Scale the desires by each status byte. */
 void func_00157140(int cid)

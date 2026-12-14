@@ -2520,3 +2520,20 @@ the hoisted expressions. Naming the write semaphore `sdcom_write_done`
 at 0x287BE0 puts its address in s5 and the status buffer in s6. Keep
 `sema_sdcom_write` as a macro so the assertion text stays intact.
 A fresh full ROM comparison passed. No permuter results adopted.
+
+## Character accessors and desire updates (2026-12-14)
+
+Matched `func_00156ED8` and `func_00156FD8` for 612 bytes. The compiler
+dump shows the argument copies in the expected order until the delay-slot
+pass. The call after each conditional adjustment is `func_00152BC8`.
+Compiling that getter earlier in the same file lets GCC put the first
+argument in each branch slot. A diagnostic pure declaration had the same
+effect, but the getter calls `func_001596F8`, which writes the character's
+memory pointer and can report assertions. Keep the real definition.
+
+The cpget translation unit now starts at 0x152BC8. Its seven character
+accessors share the existing Chara layout. Copy the desire array using
+its own size in `func_00152D08`. A union view changed the load order in
+`func_00157140`. The old assembler needed alignment before `func_00155680`
+to keep the lui at 0x1556B0. Both individual matches and the full ROM
+comparison passed. No permuter results adopted.
