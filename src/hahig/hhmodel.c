@@ -546,38 +546,50 @@ unsigned int *hh_model_mesh_block_packet_create(HHModel *self, unsigned int *dp,
         start = *(unsigned short *)(hdr + 2);
         if (ofs[3]) {
             if (!(mh->flags & 0x10)) {
+                unsigned int unpack_count = (n + hhModelStreamSkip(start, 7) + 7) / 8;
+
                 *dp++ = ((n + (start & 7) + 7) / 8) | 0x30000000;
                 *dp++ = (uint32)md->col + ((b * ofs[6] + start) / 8) * 16;
                 *dp++ = 0;
                 *dp++ = (ofs[3] - hhModelStreamSkip(start, 7)) | 0x8000 |
-                        (((n + hhModelStreamSkip(start, 7) + 7) / 8) << 19) | 0x6F000000;
+                        (unpack_count << 19) | 0x6F000000;
             } else {
+                unsigned int unpack_count = (n + hhModelStreamSkip(start, 3) + 3) / 4;
+
                 *dp++ = ((n + (start & 3) + 3) / 4) | 0x30000000;
                 *dp++ = (uint32)md->col + ((b * ofs[6] + start) / 4) * 16;
                 *dp++ = 0;
                 *dp++ = (ofs[3] - hhModelStreamSkip(start, 3)) | 0x8000 |
-                        (((n + hhModelStreamSkip(start, 3) + 3) / 4) << 18) | 0x6E004000;
+                        (unpack_count << 18) | 0x6E004000;
             }
         }
         if (ofs[2]) {
+            unsigned int unpack_count = (n + hhModelStreamSkip(start, 1) + 1) / 2;
+
             *dp++ = ((n + (start & 1) + 1) / 2) | 0x30000000;
             *dp++ = (uint32)md->uv + ((b * ofs[6] + start) / 2) * 16;
             *dp++ = 0;
             *dp++ = (ofs[2] - hhModelStreamSkip(start, 1)) | 0x8000 |
-                    (((n + hhModelStreamSkip(start, 1) + 1) / 2) << 17) | 0x6D000000;
+                    (unpack_count << 17) | 0x6D000000;
         }
         if (ofs[1]) {
+            unsigned int unpack_count = (n + hhModelStreamSkip(start, 3) + 3) / 4;
+
             *dp++ = ((n + (start & 3) + 3) / 4) | 0x30000000;
             *dp++ = (uint32)md->nor + ((b * ofs[6] + start) / 4) * 16;
             *dp++ = 0;
             *dp++ = (ofs[1] - hhModelStreamSkip(start, 3)) | 0x8000 |
-                    (((n + hhModelStreamSkip(start, 3) + 3) / 4) << 18) | 0x6E000000;
+                    (unpack_count << 18) | 0x6E000000;
         }
-        *dp++ = ((n + (start & 1) + 1) / 2) | 0x30000000;
-        *dp++ = (uint32)md->ver + ((b * ofs[6] + start) / 2) * 16;
-        *dp++ = 0;
-        *dp++ = (ofs[0] - hhModelStreamSkip(start, 1)) | 0x8000 |
-                (((n + hhModelStreamSkip(start, 1) + 1) / 2) << 17) | 0x6D000000;
+        {
+            unsigned int unpack_count = (n + hhModelStreamSkip(start, 1) + 1) / 2;
+
+            *dp++ = ((n + (start & 1) + 1) / 2) | 0x30000000;
+            *dp++ = (uint32)md->ver + ((b * ofs[6] + start) / 2) * 16;
+            *dp++ = 0;
+            *dp++ = (ofs[0] - hhModelStreamSkip(start, 1)) | 0x8000 |
+                    (unpack_count << 17) | 0x6D000000;
+        }
         *dp++ = 0x10000000;
         *dp++ = 0;
         *dp++ = 0;

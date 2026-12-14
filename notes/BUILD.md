@@ -2424,3 +2424,19 @@ pointer before computing and storing the bone matrix pointer. The shared
 The object reparent loop and object initializer kept their instruction
 counts after testing typed work pointers and ordering table aliases.
 No decomp-permuter results adopted.
+
+## Session 49 (2026-12-13)
+
+In `hh_model_mesh_block_packet_create`, calculate each VIF unpack count
+in an unsigned local before writing its stream's DMA reference. Keep the
+DMA reference count as a separate expression. The draft grows from 846
+to 854 instructions against the original 873. The raw matcher count
+falls from 763 to 762. Aligning the disassembly by instruction text gives
+378 differences, down from 413. Bone upload scheduling and register
+allocation still differ. The draft stays guarded.
+
+The original and compiled draft wrote identical packet bytes, GIF tags
+and block sizes in 3,840 instruction-interpreter cases covering stream
+formats, skinning, texturing and both buffer passes. The negative stride
+variants for `func_0011A968` did not reproduce the original operand setup.
+No decomp-permuter results adopted.
