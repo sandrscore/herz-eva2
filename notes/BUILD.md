@@ -2411,3 +2411,16 @@ else, including the jump table itself. The dispatcher stays guarded.
 The ring-limit variants and scheduling sweeps for the host transfer,
 desire adjustment and font colour functions gave no further improvement.
 No decomp-permuter results adopted.
+
+## Session 48 (2026-12-13)
+
+The model mesh loader `func_0011C098` matched, adding 604 bytes. Use a
+separate local for the start of the material table and assign it to the
+cursor immediately before the loop. Share one local for the material
+allocation across both mesh paths. In the skinned path, store the material
+pointer before computing and storing the bone matrix pointer. The shared
+`ModelMaterial` comment stays at `D_00200160`. The full ROM comparison passed.
+
+The object reparent loop and object initializer kept their instruction
+counts after testing typed work pointers and ordering table aliases.
+No decomp-permuter results adopted.

@@ -752,29 +752,30 @@ extern void func_00134038(HHMaterial *mat, int id);
 extern void func_00134C90(HHModel *self);                      /* bone setup */
 extern void *func_001191C0(int a, int size);                   /* alloc */
 extern void hhMemCommentSet(void *p, const char *comment);
+extern const char D_00200160[];                               /* "ModelMaterial" */
 extern void func_00133F08(HHMaterial *mat, int tex);           /* material texture set */
 void func_0011F0A8(HHMesh *m);
 void func_0011F128(HHMesh *m);
 unsigned int *hh_model_mesh_packet_create(HHModel *self);
 
-#ifdef NON_MATCHING /* equivalent; register assignment differs (the do-while keeps the last call from being a tail call) */
 /* Load a mesh into the model: data pointers, materials, packets. */
 void func_0011C098(HHModel *self, int fh)
 {
     HHModelWork *w = self->work;
     HHMesh *m;
     int *tex;
-    HHMeshMat *mm;
+    HHMeshMat *mm, *first;
     unsigned short nv;
     int i;
+    HHMaterial **materials;
 
     if (w->mesh)
         func_0013C480(w->mesh, func_0011F128);
     m = func_0013C438(fh, func_0011F0A8);
     w->mesh = m;
     tex = m->tbl + m->n6;
-    mm = (HHMeshMat *)(tex + m->texturecount);
-    w->ext = mm + m->materialcount;
+    first = (HHMeshMat *)(tex + m->texturecount);
+    w->ext = first + m->materialcount;
     if (m->flags & 1) {
         w->i396 = 1;
         if (m->flags & 2)
@@ -794,15 +795,18 @@ void func_0011C098(HHModel *self, int fh)
         w->col = (char *)w->mesh + off;
     }
     if (m->local) {
-        w->mat = func_001191C0(0, (m->local * 16 + ((m->materialcount + 3) >> 2)) * 16);
-        w->bonemtx = (sceVu0FMATRIX *)((char *)w->mat + ((m->materialcount + 3) >> 2) * 16);
-        hhMemCommentSet(w->mat, "ModelMaterial");
+        materials = func_001191C0(0, (m->local * 16 + ((m->materialcount + 3) >> 2)) * 16);
+        w->mat = materials;
+        w->bonemtx = (sceVu0FMATRIX *)((char *)materials + ((m->materialcount + 3) >> 2) * 16);
+        hhMemCommentSet(materials, D_00200160);
         func_00134C90(self);
     } else {
-        w->mat = func_001191C0(0, m->materialcount * 4);
-        hhMemCommentSet(w->mat, "ModelMaterial");
+        materials = func_001191C0(0, m->materialcount * 4);
+        w->mat = materials;
+        hhMemCommentSet(materials, D_00200160);
         w->bonemtx = 0;
     }
+    mm = first;
     for (i = 0; i < m->materialcount; i++) {
         HHMaterial *mat = func_00133C10();
         w->mat[i] = mat;
@@ -815,11 +819,8 @@ void func_0011C098(HHModel *self, int fh)
         hh_model_mesh_packet_create(self);
     } while (0);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011C098);
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_00200160);
-#endif
 
 /* Checks reported through 0x1051d0 (file string still emitted by asm). */
 extern void func_001051D0(const char *file, int line, const char *expr);
@@ -1505,7 +1506,6 @@ end:
 }
 
 extern const char D_00200140[];                                 /* "メモリが確保できません。" */
-extern const char D_00200160[];                                 /* "ModelMaterial" */
 extern int D_001D8098[8][3];                              /* box corners */
 extern int D_001D80F8[16];                                /* box vertex corners (a strip) */
 
