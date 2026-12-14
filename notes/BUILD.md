@@ -2440,3 +2440,20 @@ and block sizes in 3,840 instruction-interpreter cases covering stream
 formats, skinning, texturing and both buffer passes. The negative stride
 variants for `func_0011A968` did not reproduce the original operand setup.
 No decomp-permuter results adopted.
+
+## Session 50 (2026-12-13)
+
+In the save directory scan `func_0017D388`, capture the directory name
+after the wildcard path is formatted and reuse it for both components of
+the save file path. Set the successful slot's file index through the
+`SaveNameView` at `D_0031E7E0`. The draft now has the original 197
+instructions, up from 195. The raw matcher count falls from 114 to 72
+and the aligned disassembly count falls from 57 to 50. Address registers
+and the corrupt-save branch still differ. The draft stays guarded.
+
+The original and compiled draft agreed on calls, paths, slot state and
+return values in 2,190 cases, including directory and file errors,
+bad headers, valid saves and the three save mode values tested. With the
+directory scan in assembly, the save writer still selects a branch-likely
+instruction at `0x17EB94`. The exception, scheduling and block layout
+flags tested did not resolve it. No decomp-permuter results adopted.

@@ -783,9 +783,11 @@ int func_0017D388(void)
     for (i = 0; i < cnt[0]; i++) {
         int k = func_0017D368(D_0031E7E0.names[i]);
         SaveInfo *info;
+        const char *name;
 
         info = &D_0031E7E0.work.slot[k].info;
         func_001BE248(D_0031E7C0.buf, "/%s/*", D_0031E7E0.names[i]);
+        name = D_0031E7E0.names[i];
         r = func_00140FD0(D_0031E7C0.buf, 0, 7, D_0031E7E0.work.dir);
         if (r == -6) {
             D_0031E7C0.slot[k].mode = 4;
@@ -805,7 +807,7 @@ int func_0017D388(void)
             }
             continue;
         }
-        func_001BE248(D_0031E7C0.buf, "/%s/%s", D_0031E7E0.names[i], D_0031E7E0.names[i]);
+        func_001BE248(D_0031E7C0.buf, "/%s/%s", name, name);
         r = func_0017CEE0(D_0031E7C0.buf, info, sizeof(SaveInfo));
         if (r < 0)
             return r;
@@ -814,7 +816,7 @@ int func_0017D388(void)
             D_0031E7C0.slot[k].exist = 2;
             continue;
         }
-        D_0031E7C0.slot[k].file = i;
+        D_0031E7E0.work.slot[k].file = i;
         D_0031E7C0.slot[k].press = 1;
         cnt[1]++;
         D_0031E7C0.slot[k].mode = 0;
