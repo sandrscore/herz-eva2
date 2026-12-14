@@ -2457,3 +2457,17 @@ bad headers, valid saves and the three save mode values tested. With the
 directory scan in assembly, the save writer still selects a branch-likely
 instruction at `0x17EB94`. The exception, scheduling and block layout
 flags tested did not resolve it. No decomp-permuter results adopted.
+
+## Memory card test trial link
+
+Linking the existing C draft of `func_00100F48` into the ROM differed at
+exactly eight bytes. The `ori` and `addiu` at `0x1010D8` and `0x1010DC`
+are swapped. The rest of the ROM matches, including the strings and
+callers. Passing the flag buffer bases and offset through an inline
+helper changed the loop shape without reproducing the instruction order.
+The assembly fallback remains in place.
+
+Addressing the save directory status fields from the caption field did
+not improve `func_0017D388`. Copying the value-array argument and taking
+local pointers to the two saved partition bounds did not improve
+`func_001527F8`. No decomp-permuter results adopted.
