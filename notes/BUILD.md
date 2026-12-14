@@ -2505,3 +2505,18 @@ tracks, duplicate IDs and clip end boundaries. The draft remains guarded.
 
 Swapping the forward-seek read and store order did not improve the note
 handler `func_00124128`. No decomp-permuter results adopted.
+
+## Sound command dispatcher (2026-12-14)
+
+Matched all 411 instructions of `func_0010DEC0` in sound.c. Cases 12, 13
+and 16 each collect the nested switch result in a local and copy it to
+`ret` at the join. Keep case 17 writing directly to `ret`. The three
+copies disappear in the final code but lengthen the live ranges in the
+compiler's local allocation dump. This puts the jump table in s7 and
+the ring limit in s8.
+
+The GCC GCSE dump shows that the symbol spelling affects the order of
+the hoisted expressions. Naming the write semaphore `sdcom_write_done`
+at 0x287BE0 puts its address in s5 and the status buffer in s6. Keep
+`sema_sdcom_write` as a macro so the assertion text stays intact.
+A fresh full ROM comparison passed. No permuter results adopted.

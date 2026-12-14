@@ -76,7 +76,8 @@ extern int D_00287BD8;
 #define thid_sound D_00287BD8
 extern int D_00287BDC;
 #define sema_sdcom_read D_00287BDC
-extern int sema_sdcom_write __asm__("D_00287BE0");
+extern int sdcom_write_done;
+#define sema_sdcom_write sdcom_write_done
 extern int D_001D838C;                  /* nonzero while tasks run */
 extern char D_002836B0[0x4000];         /* sound thread stack */
 extern char D_0021D770[];               /* _gp */
@@ -533,7 +534,6 @@ void func_0010DDD0(void)
     ASSERT(ret==sema_sdcom_write);
 }
 
-#ifdef NON_MATCHING /* The jump table and ring limit use each other's saved registers. */
 /* The sound thread: runs queued commands against libsk. */
 void func_0010DEC0(void *arg)
 {
@@ -613,75 +613,87 @@ top:
                 ret = func_001ABC08(3, p->b[0], p->w[1], p->w[2], p->w[3], p->w[4]);
                 break;
             }
-            case 12:
+            case 12: {
+                int status;
+
                 a = &sdcom_rd->a;
                 switch (a->b[0]) {
                 default:
 #line 705
                     ASSERT(0);
                 case 0:
-                    ret = 0;    /* a dead store: keeps case 0 its own node (the original tests 0 and 1 apart) */
+                    status = 0;    /* a dead store: keeps case 0 its own node (the original tests 0 and 1 apart) */
                 case 1:
-                    ret = func_001ABF00(0, a->b[1], a->w[1], a->w[2]);
+                    status = func_001ABF00(0, a->b[1], a->w[1], a->w[2]);
                     break;
                 case 2:
-                    ret = func_001AC1A8(0, a->b[1], a->w[1], a->w[2]);
+                    status = func_001AC1A8(0, a->b[1], a->w[1], a->w[2]);
                     break;
                 case 3:
-                    ret = func_001AC3E0(0, a->b[1], a->w[1], a->w[2]);
+                    status = func_001AC3E0(0, a->b[1], a->w[1], a->w[2]);
                     break;
                 }
+                ret = status;
                 break;
+            }
             case 11: {
                 SdArg *p = &sdcom_rd->a;
 
                 ret = func_001ABC08(5, p->b[1], p->b[2], p->b[3]);
                 break;
             }
-            case 13:
+            case 13: {
+                int status;
+
                 a = &sdcom_rd->a;
                 switch (a->b[0]) {
                 default:
 #line 720
                     ASSERT(0);
                 case 0:
-                    ret = 0;
+                    status = 0;
                 case 1:
-                    ret = func_001ABF00(5, a->b[1], a->b[4]);
+                    status = func_001ABF00(5, a->b[1], a->b[4]);
                     break;
                 case 2:
-                    ret = func_001AC1A8(5, a->b[1], a->b[4]);
+                    status = func_001AC1A8(5, a->b[1], a->b[4]);
                     break;
                 case 3:
-                    ret = func_001AC3E0(5, a->b[1], a->b[4]);
+                    status = func_001AC3E0(5, a->b[1], a->b[4]);
                     break;
                 }
+                ret = status;
                 break;
+            }
             case 14:
                 ret = func_001ABCE0(3, sdcom_rd->a.b[2]);
                 break;
             case 15:
                 ret = func_001ABCE0(5, sdcom_rd->a.b[1]);
                 break;
-            case 16:
+            case 16: {
+                int status;
+
                 a = &sdcom_rd->a;
                 switch (a->b[0]) {
                 default:
 #line 735
                     ASSERT(0);
                 case 0:
-                    ret = 0;
+                    status = 0;
                 case 1:
-                    ret = func_001ABFB0(0, a->b[4]);
+                    status = func_001ABFB0(0, a->b[4]);
                     break;
                 case 2:
-                    ret = func_001AC268(0, a->b[4]);
+                    status = func_001AC268(0, a->b[4]);
                     break;
                 case 3:
-                    ret = func_001AC490(0, a->b[4]);
+                    status = func_001AC490(0, a->b[4]);
                     break;
                 }
+                ret = status;
                 break;
+            }
             case 17:
                 a = &sdcom_rd->a;
                 switch (a->b[0]) {
@@ -766,9 +778,6 @@ top:
     }
     goto top;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/sound", func_0010DEC0);
-#endif
 
 /* Takes the next free command, waiting for the thread if the ring is full. */
 static inline SdCmd *sdcom_get(void)
