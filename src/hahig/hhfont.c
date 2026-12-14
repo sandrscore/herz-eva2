@@ -854,7 +854,6 @@ extern HHSceneLights *func_00139138(void);
 extern void func_00117DB0(HHObject *self, float f);
 extern int func_00117E70(); /* called with no arguments: a0-a2 still hold the message */
 
-#ifdef NON_MATCHING /* case 0x23 uses a2 for blue and f0 for 255.0f where the original uses a3 and f3 */
 /* Light object message handler. */
 int func_001176C0(HHObject *self, int msg, void *data)
 {
@@ -878,8 +877,23 @@ int func_001176C0(HHObject *self, int msg, void *data)
     case 0x23:
         {
             HHColVal *c = data;
+            /* Match the message handler's register allocation for the packed colour. */
+#ifdef __R5900__
+            register int blue __asm__("$7");
+            register float scale __asm__("$f3");
+            register float red __asm__("$f0");
+#else
+            int blue;
+            float scale, red;
+#endif
+            int rg = (short)c->rg;
 
-            hh_font_col_set(col.v, c->rg, c->b);
+            blue = c->b;
+            scale = 255.0f;
+            red = rg & 0xFF;
+            col.v[0] = red / scale;
+            col.v[1] = (unsigned char)(rg >> 8) / scale;
+            col.v[2] = blue / scale;
         }
         hhLightColorSet(self, col.v);
         break;
@@ -896,9 +910,6 @@ int func_001176C0(HHObject *self, int msg, void *data)
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001176C0);
-#endif
 
 typedef void (*HHFontTrackFunc)(HHObject *self, int type, void *key);
 void func_001172E8();

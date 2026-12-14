@@ -2554,3 +2554,17 @@ In `func_00120E50`, the second scheduling pass moves the root load ahead
 of the child copy. Separating those statements with a do-while moves the
 load into the call delay slot. The assembly fallback stays in place.
 No permuter results adopted.
+
+## Light message handler (2026-12-14)
+
+Matched the 114 instructions of hhfont `func_001176C0` (456 bytes).
+For message 0x23, load the red and green pair as a signed short after the
+unsigned halfword read. Keep the blue byte, divisor and red conversion in
+a3, f3 and f0 on R5900. Removing any one of these local register bindings
+changed the output. A shared inline normalization helper shortened the
+handler by two instructions, so the motion track keeps its existing helper.
+
+In the guarded note track `func_00124128`, reusing the cached frame in a3
+in the forward loop left five differences. The cursor store used a1 and
+the comparison and increment temporaries were swapped. The experiment
+was left out of the source. No permuter results adopted.
