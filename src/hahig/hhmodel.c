@@ -302,27 +302,35 @@ void func_0011A800(HHModel *self, int track, short **cursor)
                        (t * (key[7] - key[3]) + key[3]) * (1.0f / 1024.0f));
 }
 
-#ifdef NON_MATCHING /* the original negates the stride register once (negu) and adds it; ours subtracts it each pass */
 /* Motion track 0x30: material texture changes; every key at the current frame applies. */
 void func_0011A968(HHModel *self, int track, short **cursor)
 {
     HHMoMotion *motion = self->motion;
     short *key = hh_model_motion_seek(motion, cursor, 2);
-    int i = 0, j = 0;
-    long two = 2;
+    int step, stride, i, j;
+    unsigned char *p;
 
-    do {
-        unsigned char *p = (unsigned char *)&key[i] + 2;
-
-        i -= (int)two;
-        j -= (int)two;
-        hhModelMaterialTextureChange(self->owner, p[0], p[1]);
-        key = *cursor;
-    } while (key[0] == key[j]);
-}
+#ifdef __R5900__
+    /* Keep the key and its width live together at the seek exit. */
+    __asm__ volatile ("" : "=r"(step), "+r"(key) : "0"(2));
 #else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011A968);
+    step = 2;
 #endif
+    stride = -step;
+#ifdef __R5900__
+    __asm__ volatile ("" : : "r"(stride));
+#endif
+    j = 0;
+    i = 0;
+apply_key:
+    p = (unsigned char *)&key[i] + 2;
+    i += stride;
+    j += stride;
+    hhModelMaterialTextureChange(self->owner, p[0], p[1]);
+    key = *cursor;
+    if (key[0] == key[j])
+        goto apply_key;
+}
 
 void func_0011E130(HHModel *self, int i, void *light);
 void func_0011F1A0(HHModel *self, int v);

@@ -2588,3 +2588,13 @@ incoming length into the remaining byte count inside the connection test.
 Wrapping just that copy in a do-while (0) moves it into the branch delay
 slot without advancing the s0 save ahead of the host address calculation.
 Both individual checks and the full ROM passed. No permuter results adopted.
+
+## Material texture keys (2026-12-14)
+
+Matched hhmodel `func_0011A968` (292 bytes). A backward goto avoids
+strength reduction of the two indices. Keep the key and width together
+at the seek exit using an empty R5900 constraint with the literal width
+tied to the output. A second empty constraint keeps the negation before
+the index clears. Both need volatile for this schedule. Constraining
+just the width leaves one branch going through an extra key copy.
+The function matcher and fresh full build passed. No permuter result used.
