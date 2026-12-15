@@ -2765,3 +2765,10 @@ The all-assembly scan includes func_00101AC8, the already matched 96-byte
 main task, in this entry. match.py consequently reports 24 missing words
 starting at 0x101AC8 and progress.py credits 608 bytes. The fresh ROM
 comparison passes. Count 512 newly matched bytes in the batch.
+
+## Draw chain depth sort (2026-12-15)
+
+Matched hhobject func_0011F858 (656 bytes). Take the sort entry pointer
+once and increment n in each path. The inline for the left entry keeps
+the scratchpad base separate in the inner comparison. Save the new head
+only when another priority exists and reload it after relinking.

@@ -160,60 +160,86 @@ extern HHScene *func_00139138(void);
 extern void func_00111B08(HHObject *camera);
 extern float (*func_00111B20(HHObject *camera))[4];            /* camera world-to-screen matrix */
 
-#ifdef NON_MATCHING /* same size; the original indexes the scratchpad by n each iteration (no strength reduction); objtype dispatch was a switch */
+static inline HHSortEnt *hhSortEntry(int i)
+{
+    return HHOB_SORTBUF + i;
+}
+
 /* Sort the draw chain objects of priority `prio` back to front. */
 void func_0011F858(int prio)
 {
-    HHObject *o, *last;
+    HHObject *last;
     HHSortEnt t;
-    int n, i, j, q;
+    int i, j, q;
+    HHObject *o, *first;
+    HHSortEnt *slot;
+    int n;
+    HHSortEnt *buf;
+#ifdef __R5900__
+    register HHObject *head __asm__("$5");
+#else
+    HHObject *head;
+#endif
+    HHObject *save;
 
-    o = D_002BF2F0[prio];
-    if (o == NULL)
+    first = D_002BF2F0[prio];
+    if (first == NULL)
         return;
+    o = first;
     n = 0;
     while (o->drawprio == prio) {
-        HHOB_SORTBUF[n].obj = o;
-        if (o->objtype == HHMO_OBJTYPE)
-            HHOB_SORTBUF[n].z = func_0011A390(o);
-        else if (o->objtype == HHOB_OBJTYPE_DL)
-            HHOB_SORTBUF[n].z = func_00134AF0(o);
-        else if (o->objtype == HHOB_OBJTYPE_PA)
-            HHOB_SORTBUF[n].z = D_00200608;
-        else
-            HHOB_SORTBUF[n].z = 0.0f;
-        n++;
+        slot = &HHOB_SORTBUF[n];
+        slot->obj = o;
+        if (o->objtype == HHMO_OBJTYPE) {
+            slot->z = func_0011A390(o);
+            n++;
+        } else if (o->objtype == HHOB_OBJTYPE_DL) {
+            slot->z = func_00134AF0(o);
+            n++;
+        } else {
+            if (o->objtype == HHOB_OBJTYPE_PA)
+                slot->z = D_00200608;
+            else
+                slot->z = 0.0f;
+            n++;
+        }
         o = o->dnext;
     }
+
+    buf = HHOB_SORTBUF;
     last = HHOB_SORTBUF[n - 1].obj->dnext;
     for (i = 0; i < n - 1; i++) {
         for (j = i + 1; j < n; j++) {
-            if (HHOB_SORTBUF[i].z < HHOB_SORTBUF[j].z) {
-                t = HHOB_SORTBUF[i];
-                HHOB_SORTBUF[i] = HHOB_SORTBUF[j];
+            if (hhSortEntry(i)->z < HHOB_SORTBUF[j].z) {
+                t = *hhSortEntry(i);
+                *hhSortEntry(i) = HHOB_SORTBUF[j];
                 HHOB_SORTBUF[j] = t;
             }
         }
     }
     for (i = 0; i < n - 1; i++)
-        HHOB_SORTBUF[i].obj->dnext = HHOB_SORTBUF[i + 1].obj;
+        buf[i].obj->dnext = buf[i + 1].obj;
     HHOB_SORTBUF[n - 1].obj->dnext = last;
-    if (D_002BF2F0[prio] != HHOB_SORTBUF[0].obj) {
-        for (q = prio + 1; q < HHOB_DRAW_OT_SIZE; q++) {
-            if (D_002BF2F0[q] != NULL) {
-                o = D_002BF2F0[q];
-                while (o->dnext->drawprio == q)
-                    o = o->dnext;
-                o->dnext = HHOB_SORTBUF[0].obj;
-                break;
-            }
+
+    head = HHOB_SORTBUF[0].obj;
+    if (head != D_002BF2F0[prio]) {
+        q = prio + 1;
+        if (q < HHOB_DRAW_OT_SIZE) {
+            save = head;
+            do {
+                if (D_002BF2F0[q] != NULL) {
+                    o = D_002BF2F0[q];
+                    while (o->dnext->drawprio == q)
+                        o = o->dnext;
+                    o->dnext = save;
+                    head = HHOB_SORTBUF[0].obj;
+                    break;
+                }
+            } while (++q < HHOB_DRAW_OT_SIZE);
         }
-        D_002BF2F0[prio] = HHOB_SORTBUF[0].obj;
+        D_002BF2F0[prio] = head;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_0011F858);
-#endif
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200608);
 
