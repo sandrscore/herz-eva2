@@ -738,7 +738,6 @@ int func_00115188(char *buf, int size)
     return -1;
 }
 
-#ifdef NON_MATCHING /* the original reloads *pp after the search (ours reuses the search's copy), and the hash walker points at sl->off */
 /* The name of the file with this ID, from the hash table's long names if there is one. */
 void func_001151E0(int id, char *dst, int max)
 {
@@ -746,21 +745,32 @@ void func_001151E0(int id, char *dst, int max)
     HHArchive *har;
     HHArcEntry *e;
     unsigned short idx = 0;
-    int i, j;
+    int i;
+#ifdef __R5900__
+    register int j __asm__("$9");
+#else
+    int j;
+#endif
+    int mask = 0x7FFFFFFF;
 
     *dst = 0;
-    id &= 0x7FFFFFFF;
+    id &= mask;
+#ifdef __R5900__
+    __asm__("" : "+r"(id));
+#endif
     for (i = 0; i < 64; i++, pp++) {
         HHArchive *a = *pp;
 
         e = NULL;
-        if (a != NULL) {
+        if (a == NULL)
+            continue;
+        {
             int *ofs = a->ofs;
 
             for (j = 0; j < a->count; j++) {
                 HHArcEntry *t = (HHArcEntry *)((char *)a + *ofs);
 
-                if ((t->id & 0x7FFFFFFF) == id) {
+                if ((t->id & mask) == id) {
                     e = t;
                     idx = j;
                     break;
@@ -769,27 +779,37 @@ void func_001151E0(int id, char *dst, int max)
             }
         }
         if (e != NULL) {
+#ifdef __R5900__
+            /* Reload the selected archive after searching its entries. */
+            __asm__("" : "+r"(pp));
+#endif
             har = *pp;
             if (har->flags & 1) {
                 if (har->flags & 2) {
+#ifdef __R5900__
+                    register unsigned char *strs __asm__("$16") = (unsigned char *)har + 8;
+                    register int k __asm__("$6");
+#else
                     unsigned char *strs = (unsigned char *)har + 8;
-                    HHDbgHash *sl;
+                    int k;
+#endif
+                    unsigned char *off;
                     int n;
 
                     strs += har->count * 4;
                     n = func_001139F0(har->count);
-                    sl = (HHDbgHash *)strs;
+                    off = (unsigned char *)&((HHDbgHash *)strs)->off;
                     strs += n * 4;
 
-                    j = 0;
+                    k = 0;
                     while (1) {
                         unsigned char *s;
 
-                        if (j >= n)
+                        if (k >= n)
                             return;
-                        j++;
-                        s = strs + sl->off;
-                        sl++;
+                        k++;
+                        s = strs + *(unsigned short *)off;
+                        off += sizeof(HHDbgHash);
                         if (idx == (s[0] | (s[1] << 8)) && ((char *)s)[4] != 0) {
                             func_001BED68(dst, (char *)s + 4, max);
                             return;
@@ -803,9 +823,6 @@ void func_001151E0(int id, char *dst, int max)
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfile", func_001151E0);
-#endif
 
 /* A file's ID: its archive ID, or one made from the first four letters of its base name.
  * The archive lookup sits after the hash, as in the original's block order. */

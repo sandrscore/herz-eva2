@@ -2712,3 +2712,14 @@ Matched hhcamera func_00113200 (584 bytes). Apply the three-axis scale
 helper from the sprite samples, writing scale in x, y, z order here.
 An integer position inline calls the two float setters. This reproduces
 both position conversions and the repeated transform flag updates.
+
+## Archive filename lookup (2026-12-14)
+
+Matched hhfile func_001151E0 (396 bytes). Skip null archives immediately.
+Constrain the masked ID before the loop and the archive cursor before
+reloading the selected archive. Walk the offset field of each debug hash
+entry with a separate loop counter. The EE-only constraints emit no
+instructions. No decomp-permuter results adopted in these two batches.
+
+This completes two batches of ten since the light message handler, adding
+4,140 and 5,060 bytes respectively. Forty game functions remain.
