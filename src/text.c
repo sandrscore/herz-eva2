@@ -131,7 +131,6 @@ int func_00147E90(void);
 #define fonts D_002CA838
 #define msgs D_002CA870
 
-#ifdef NON_MATCHING /* the original adds the [1] slots' 4 to the index (i * 16 + 4, shared by str[1] and len[1]), not the displacement */
 /* Set (repl != NULL) or remove a substitution in table t. */
 void func_001474A8(int t, char *word, char *repl)
 {
@@ -151,20 +150,31 @@ void func_001474A8(int t, char *word, char *repl)
 #line 264
         ASSERT(i<MAXWORD);
         if (repl != NULL) {
+            char *lengths, *strings, *last;
+            char **replPtr;
+            int *wordLen;
+#ifdef __R5900__
+            register int offset __asm__("$3");
+#else
+            int offset;
+#endif
+            int replacement, replacementLen;
+
             q = tbls[t];
-            q->words[i].str[0] = word;
-            q->words[i].str[1] = repl;
+            offset = i * sizeof(Word);
+            /* On EE the replacement pointer and length share the same byte offset. */
+            replacement = offset + sizeof(char *);
+            replacementLen = offset + sizeof(int);
+            lengths = (char *)q->words[0].len;
+            strings = (char *)q->words[0].str;
+            *(char **)(strings + offset) = word;
+            wordLen = (int *)(lengths + offset);
+            replPtr = (char **)(strings + replacement);
+            *replPtr = repl;
             n = func_001BE7EC(word);
-            {
-                int *lp = &q->words[i].len[0];
-
-                *lp = n;
-            }
-            {
-                int *lp = &tbls[t]->words[i].len[1];
-
-                *lp = func_001BE7EC(repl);
-            }
+            *wordLen = n;
+            last = (char *)tbls[t]->words[0].len;
+            *(int *)(last + replacementLen) = func_001BE7EC(repl);
             if (i == tbls[t]->nword)
                 tbls[t]->nword = i + 1;
         } else {
@@ -180,9 +190,6 @@ void func_001474A8(int t, char *word, char *repl)
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/text", func_001474A8);
-#endif
 
 /* Copy src to dst with the substitutions of table t applied. */
 void func_00147668(int t, char *src, char *dst)

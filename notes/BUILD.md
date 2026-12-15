@@ -2661,3 +2661,12 @@ track count through self->motion, keep the original motion for the
 first key and read the motion again after the call. Bind the frame to
 s0 on R5900. The function check and fresh full build passed.
 No permuter results adopted.
+
+## Word substitution table (2026-12-14)
+
+Matched text `func_001474A8` (448 bytes). Compute the word offset in v1,
+then keep separate string and length bases, lengths first. Take the
+first length address before the replacement pointer store. The two
+replacement offsets coincide on EE and use the respective element
+sizes in portable builds. The ROM comparison passed with all eight
+fuzzy relocations resolved. No permuter result adopted.
