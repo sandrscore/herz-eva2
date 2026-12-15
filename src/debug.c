@@ -334,11 +334,15 @@ void func_00105868(void)
     D_00215816 = D_00215BC0[1].trig;
 }
 
-#ifdef NON_MATCHING /* p and the pad state swap s0/s1, and the controller-type switch tree differs */
 /* The controller state machine (after the pad library sample). */
 void func_00105930(PadState *p)
 {
-    int state, phase, id, ext;
+#ifdef __R5900__
+    register int state __asm__("$17");
+#else
+    int state;
+#endif
+    int phase, id, ext, j, pad;
 
     state = scePadGetState(p->port, p->slot);
     p->state = state;
@@ -369,9 +373,16 @@ void func_00105930(PadState *p)
         case 7:
             p->phase = 70;
             break;
+        case 2:
+            p->phase = 99;
+            break;
         case 3:
         case 5:
+            p->phase = 99;
+            break;
+        case 6:
         case 0x100:
+        case 0x300:
             p->phase = 99;
             break;
         default:
@@ -404,8 +415,8 @@ void func_00105930(PadState *p)
         }
         p->align[0] = 0;
         p->align[1] = 1;
-        for (id = 2; id < 6; id++) {
-            p->align[id] = 0xFF;
+        for (j = 2; j < 6; j++) {
+            p->align[j] = 0xFF;
         }
         if (scePadSetActAlign(p->port, p->slot, p->align) != 0) {
             p->phase++;
@@ -423,10 +434,10 @@ void func_00105930(PadState *p)
         break;
     default:
         if (state == 6 || state == 2) {
-            id = PaddataRead(p);
-            p->id = id;
-            if (id != 0) {
-                if (p->last != 0 && id != p->last) {
+            pad = PaddataRead(p);
+            p->id = pad;
+            if (pad != 0) {
+                if (p->last != 0 && pad != p->last) {
                     p->last = 0;
                     p->phase = 0;
                 }
@@ -436,9 +447,6 @@ void func_00105930(PadState *p)
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/debug", func_00105930);
-#endif
 
 /* Clear a port's read values. */
 void func_00105C28(PadState *p)

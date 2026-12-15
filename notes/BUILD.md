@@ -2745,3 +2745,10 @@ Matched hhObjectMotionMarkerIndexGet (316 bytes). Use an explicit offset
 cursor, keep separate track cursors for testing and walking the marker
 keys and copy the count into the loop limit. Assign HHMOT_TRACK_MARKER
 before taking the offset pointer to preserve the three setup instructions.
+
+## Debug pad controller phases (2026-12-15)
+
+Matched debug func_00105930 (760 bytes). Cases 2, 3/5 and 6/0x100/0x300
+each go to phase 99, as does the default. Keeping those three groups
+distinct gives GCC the original switch tree. Keep state in s1 and use
+different locals for the mode ID, actuator alignment index and pad read.
