@@ -1097,12 +1097,25 @@ extern void func_0011F818(void);
 void func_00122880(HHObject *self, void (*on)(HHObject *, void *));
 void hhObjectUpdatePrioSet(HHObject *self, unsigned int prio);
 
-#ifdef NON_MATCHING /* register allocation and scheduling around the ordering table setup */
+/* The EE compiler schedules these pointer stores as 32-bit words. */
+#ifdef __R5900__
+#define HH_INIT_PTR(field, value) (*(int *)&(field) = (int)(value))
+#else
+#define HH_INIT_PTR(field, value) ((field) = (value))
+#endif
+
 void func_00122088(void)
 {
     typedef HHObject sHOBJECT;
     HHObjBlock *blk;
     int i, empty;
+#ifdef __R5900__
+    register HHObject **draw __asm__("$6");
+#else
+    HHObject **draw;
+#endif
+    HHObject **update;
+    HHObject *obj;
 
     func_001433A8("hhobject %d \n", sizeof(sHOBJECT));
     if (!(sizeof( sHOBJECT ) % 16 == 0)) {
@@ -1131,28 +1144,40 @@ void func_00122088(void)
     D_002BF2D8[1] = -2;
     blk->freecount -= 2;
     D_002BF2E0.tail->iE0 = (int)func_0011F818;
-    D_002BF2E0.tail->work = &D_002BF2D8[1];
+    HH_INIT_PTR(D_002BF2E0.tail->work, &D_002BF2D8[1]);
     D_002BF2E0.root->work = &D_002BF2D8[0];
-    *(int *)&blk->free = (int)&blk->obj[2];   /* an int store: it stays after the other stores */
-    D_00215830 = 0;
     i = 0;
+    HH_INIT_PTR(blk->free, &blk->obj[2]);
+    D_00215830 = 0;
     D_0021582C = 0;
     for (; i < HHOB_DRAW_OT_SIZE; i++) {
-        D_002BF6F0[i] = NULL;
         D_002BF2F0[i] = NULL;
+        D_002BF6F0[i] = NULL;
     }
-    D_002BF2F0[255] = D_002BF2E0.root;
-    D_002BF6F0[0] = D_002BF2E0.root;
+
+    draw = D_002BF2F0;
+    update = D_002BF6F0;
+    HH_INIT_PTR(draw[255], D_002BF2E0.root);
+    HH_INIT_PTR(update[0], D_002BF2E0.root);
     D_002BF2E0.root->drawprio = 255;
     D_002BF2E0.root->updateprio = 0;
-    D_002BF2F0[0] = D_002BF2E0.tail;
-    D_002BF6F0[255] = D_002BF2E0.tail;
+    HH_INIT_PTR(draw[0], D_002BF2E0.tail);
+    HH_INIT_PTR(update[255], D_002BF2E0.tail);
     D_002BF2E0.tail->drawprio = 0;
     D_002BF2E0.tail->updateprio = 255;
+
     empty = -1;
     for (i = 15; i >= 0; i--)
         D_002BFB70[i] = empty;
-    D_002BFBB8 = hhObjectCreate();
+#ifdef __R5900__
+    /* Keep the update table address live through the clear loop. */
+    __asm__ volatile ("" : : "m"(D_002BF6F0[0]));
+#endif
+    obj = hhObjectCreate();
+#ifdef __R5900__
+    __asm__("" : "+r"(obj));
+#endif
+    D_002BFBB8 = obj;
     func_00122880(D_002BFBB8, (void (*)(HHObject *, void *))func_00122000);
     hhObjectUpdatePrioSet(D_002BFBB8, 0x80);
     D_002BFBB0 = NULL;
@@ -1161,9 +1186,7 @@ void func_00122088(void)
     D_002BFDC8 = 0;
     D_002BFED0 = 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00122088);
-#endif
+#undef HH_INIT_PTR
 
 void func_001222C8(void) {
 }

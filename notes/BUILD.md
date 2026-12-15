@@ -2794,3 +2794,16 @@ register and keep the offset of DbgGameData.flag live with an empty
 constraint inside the loop. GCC hoists the offset and schedules its ori
 before the destination addiu at 0x1010D8. A constraint before the loop
 changed strength reduction. The fresh build also checks all 12 relocations.
+
+## Object ordering table initialization (2026-12-15)
+
+Matched func_00122088 (572 bytes). Clear draw before update, then
+assign the sentinel table pointers in that same order. Keeping update[0]
+live through the subsequent clear loop with a memory input selects the
+original high address registers without swapping the low additions. Take
+the created object into a local with a register constraint before storing
+it. HH_INIT_PTR uses word stores on EE and typed pointers elsewhere.
+
+This batch from 2589749 adds ten matches and 5,576 bytes of new C.
+The progress scan adds 5,672 bytes including the 96 bytes of the already
+matched task after func_001018C8. No permuter results adopted.
