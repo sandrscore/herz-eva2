@@ -149,19 +149,33 @@ void func_0014A328(int small)
 INCLUDE_ASM("asm/nonmatchings/malloc", func_0014A328);
 #endif
 
-#ifdef NON_MATCHING /* registers: the original copies n twice at entry (size and request) and fills the whole-block branch with the frame load (bnel) */
+/* The first frame read in each path can be scheduled freely. The split
+ * block needs a second, independent read for the allocated header. */
 void *func_0014A420(unsigned int n)
 {
     unsigned int size;
+#ifdef __R5900__
+    register unsigned int req __asm__("$10");
+    register unsigned int rest __asm__("$3");
+    register unsigned int initial __asm__("$9");
+#else
+    unsigned int req, rest, initial;
+#endif
+    unsigned int frame, last;
     void *ra;
     MemBlk *prev;
     MemBlk *b;
     MemBlk *next;
     MemBlk *nb;
-    unsigned int rest;
 
+    initial = n;
+#ifdef __R5900__
     __asm__ __volatile__("move %0, $31" : "=r"(ra));
-    size = (n + MEMORY_ALIGN - 1) / MEMORY_ALIGN * MEMORY_ALIGN;
+#else
+    ra = __builtin_return_address(0);
+#endif
+    req = initial;
+    size = (initial + MEMORY_ALIGN - 1) / MEMORY_ALIGN * MEMORY_ALIGN;
     prev = my.heapadrs;
     if (my.small != NULL && size <= 0x400)
         prev = my.small;
@@ -170,25 +184,27 @@ void *func_0014A420(unsigned int n)
         if (b->size >= size) {
             rest = b->size - size;
             if (rest >= sizeof(MemBlk)) {
+                frame = *(unsigned int *)&D_001D3A38;
                 nb = (MemBlk *)((char *)b + size + sizeof(MemBlk));
                 nb->name[0] = 0;
-                nb->req = rest - sizeof(MemBlk);
-                nb->frame = D_001D3A38;
                 nb->size = rest - sizeof(MemBlk);
+                nb->req = rest - sizeof(MemBlk);
+                nb->frame = frame;
                 nb->next = next;
                 nb->ra = 0;
                 prev->next = nb;
                 b->size = size;
                 b->next = USED;
-                b->req = n;
+                b->req = req;
                 b->frame = D_001D3A38;
                 b->ra = ra;
             } else {
+                last = *(unsigned int *)&D_001D3A38;
                 prev->next = next;
-                b->req = n;
+                b->req = req;
                 b->next = USED;
                 b->ra = ra;
-                b->frame = D_001D3A38;
+                b->frame = last;
             }
             b->name[0] = 0;
             return b + 1;
@@ -197,9 +213,6 @@ void *func_0014A420(unsigned int n)
     func_001433A8("[!] malloc: Cannot Allocate Momory.\n");
     return NULL;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/malloc", func_0014A420);
-#endif
 
 void func_0014A530(void *p)
 {

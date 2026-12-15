@@ -2679,3 +2679,12 @@ offsets through e[k] and the inner entry. A do-while loop and a separate
 copy of the table slot held across callbacks restore the loop alignment.
 The R5900 constraint keeps the initial pointer distinct. The function
 and full ROM comparisons passed. No new permuter result adopted.
+
+## Heap block allocation (2026-12-14)
+
+Matched malloc func_0014A420 (268 bytes). Keep the incoming request in t1,
+copy to t2 after saving the return address and use v1 for the remainder.
+Read the first frame in each arm through an unsigned pointer. This frees
+the whole-block load to fill the bnel delay slot. Preserve the separate
+volatile read for the allocated block on the split path. Removing volatile
+from the global declaration changes allocation throughout the loop.
