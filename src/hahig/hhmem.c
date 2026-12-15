@@ -493,7 +493,6 @@ HHMemPool *func_00119868(void *heap, int size)
     return pool;
 }
 
-#ifdef NON_MATCHING /* the free-chunk search: the original rotates the loop (a first test, then the test at the bottom) */
 void *hhMemPoolAlloc(HHMemPool *pool)
 {
     HHMemChunk *blk = pool->chunk;
@@ -509,8 +508,15 @@ void *hhMemPoolAlloc(HHMemPool *pool)
         pool->nfree += c->nfree;
         blk = blk->next;
     } else {
-        while (blk->nfree == 0)
-            blk = blk->next;
+        if (blk->nfree == 0) {
+#ifdef __R5900__
+            /* Keep the first chunk test separate from the loop back edge. */
+            __asm__("" : "+r"(blk));
+#endif
+            do {
+                blk = blk->next;
+            } while (blk->nfree == 0);
+        }
     }
 #line 1227
     HHMM_ASSERT(blk != NULL, ("メモリを確保する空きがありません "));
@@ -524,9 +530,6 @@ void *hhMemPoolAlloc(HHMemPool *pool)
     }
     return obj;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmem", hhMemPoolAlloc);
-#endif
 
 /* Return `obj` to its pool; a chunk whose elements are all free goes back to the heap. */
 void hhMemPoolFree(HHMemPool *pool, void *obj)

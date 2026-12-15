@@ -2731,3 +2731,10 @@ motion and key, divides the returned frame by 65536, then reads the whole
 frame before the next key time. Constrain that whole frame and keep the
 cursor live before storing the new start. Give the forward loop its own
 cursor and integer stride. The EE adds the stride before the key address.
+
+## Pool chunk search (2026-12-15)
+
+Matched hhMemPoolAlloc (396 bytes). Test the first chunk before the
+do-while search and constrain blk at the entry to that search. This keeps
+GCC from folding the two tests into one. The default HHMM_ASSERT macro
+also matches, including all the assertion strings.
