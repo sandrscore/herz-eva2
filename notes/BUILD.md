@@ -2779,3 +2779,10 @@ Matched hhobjmot func_00129ED0 (404 bytes). Initialize the byte offset,
 the countdown and then the first current-state address outside the loop.
 Use the offset as the left operand on EE. Both sticks still read axis[0],
 as they do in the original.
+
+## Text formatter (2026-12-15)
+
+The 984-byte func_00132330 matches with hhtext starting at 0x131018.
+Defining the string writer in the same file changes delay slot scheduling.
+Inline the byte writer for control codes and plain text. Keep the width
+loads word-sized and take the promoted character argument into an int.

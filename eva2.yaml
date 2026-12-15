@@ -80,7 +80,7 @@ segments:
       - [0x02DFD0, c, hahig/hhprofil]
       - [0x02F490, c, hahig/hhsprite]
       - [0x02FF90, c, hahig/hhtex]
-      - [0x031178, c, hahig/hhtext]
+      - [0x031018, c, hahig/hhtext]
       - [0x033CD0, c, hahig/hhmater]
       - [0x034150, c, hahig/hhdrawlk]
       - [0x034C90, c, hahig/hhbone]

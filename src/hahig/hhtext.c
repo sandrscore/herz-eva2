@@ -126,9 +126,44 @@ extern void func_00120FF8(int type, void *msg, void *lookup);  /* register objec
 int func_00131858(HHObject *self, int msg, void *data);
 extern void func_00134020(void *prim, int alpha);              /* primitive alpha */
 
-extern void func_00131018(char c, int fmt);                     /* emit (full-width if fmt > 0xFF) */
 extern char *D_002C06C0;                                        /* vprintf output pointer */
 extern char D_002C0290[];                                       /* digit buffer */
+
+extern int func_001BE7EC(const char *s);                        /* strlen */
+extern unsigned short D_001D7DD0[];                             /* ASCII to Shift-JIS full width */
+
+/* Emit one character for hhTextVprintf, as its Shift-JIS full-width form when the format
+ * character is a 2-byte code. */
+void func_00131018(char c, int fmt)
+{
+    int w;
+
+    if (fmt < 0x100) {
+        *D_002C06C0++ = c;
+    } else {
+        w = D_001D7DD0[(unsigned char)c];
+        *D_002C06C0++ = w >> 8;
+        *D_002C06C0++ = w;
+    }
+}
+
+/* Emit a string for hhTextVprintf, right-aligned in width (left-aligned when negative). */
+void func_00131088(const char *s, int width)
+{
+    int len = func_001BE7EC(s);
+    int n;
+
+    if (len < width) {
+        for (n = width - len; n != 0; n--)
+            *D_002C06C0++ = ' ';
+    }
+    while (*s != 0)
+        *D_002C06C0++ = *s++;
+    if (width < 0 && len < -width) {
+        for (n = -width - len; n != 0; n--)
+            *D_002C06C0++ = ' ';
+    }
+}
 
 /* Format an integer for hhTextVprintf: fmt is d/x/X or a Shift-JIS full-width letter
  * (0x8263, 0x8284, 0x8278, 0x8298), pad is the fill character. */
@@ -573,11 +608,14 @@ char *func_00132288(char *s, int *out)
     return s;
 }
 
-extern void func_00131088(const char *s, int width);           /* emit a string (hhtex) */
 extern char D_002C02C0[];                                       /* vprintf buffer */
 #define HHTX_BUFF_SIZE 0x400
 
-#ifdef NON_MATCHING /* the original hoists the 0x13/0x15/0x16 codes into saved registers and recomputes the buffer addresses after the loop */
+static inline void hhTextEmitByte(char v)
+{
+    *D_002C06C0++ = v;
+}
+
 /* Format into the shared buffer, then print it. Besides d/x/X (and their Shift-JIS
  * full-width letters), c and s, the directives emit control codes: %k 0x11, %! 0x12,
  * %l 0x10, and with the width as a parameter byte %t 0x13 (at most 0xFF), %W 0x15,
@@ -611,41 +649,44 @@ void func_00132330(HHObject *self, const char *fmt, hh_va_list ap)
                 func_00131088(__builtin_va_arg(ap, char *), width);
                 break;
             case 'c':
-                *D_002C06C0++ = __builtin_va_arg(ap, int);
+            {
+                int ch = __builtin_va_arg(ap, int);
+                *D_002C06C0++ = ch;
+            }
                 break;
             case 'p':
-                *D_002C06C0++ = 0x14;
-                *D_002C06C0++ = width;
+                hhTextEmitByte(0x14);
+                hhTextEmitByte(*(volatile int *)&width);
                 break;
             case 'k':
-                *D_002C06C0++ = 0x11;
+                hhTextEmitByte(0x11);
                 break;
             case 'l':
-                *D_002C06C0++ = 0x10;
+                hhTextEmitByte(0x10);
                 break;
             case '!':
-                *D_002C06C0++ = 0x12;
+                hhTextEmitByte(0x12);
                 break;
             case 't':
                 if (width >= 0x100)
                     width = 0xFF;
-                *D_002C06C0++ = 0x13;
-                *D_002C06C0++ = width;
+                hhTextEmitByte(0x13);
+                hhTextEmitByte(*(volatile int *)&width);
                 break;
             case 'W':
-                *D_002C06C0++ = 0x15;
-                *D_002C06C0++ = width;
+                hhTextEmitByte(0x15);
+                hhTextEmitByte(*(volatile int *)&width);
                 break;
             case 'i':
-                *D_002C06C0++ = 0x16;
-                *D_002C06C0++ = width;
+                hhTextEmitByte(0x16);
+                hhTextEmitByte(*(volatile int *)&width);
                 break;
             case '%':
                 *D_002C06C0++ = c;
                 break;
             }
         } else {
-            *D_002C06C0++ = *fmt++;
+            hhTextEmitByte(*fmt++);
         }
     }
     *D_002C06C0++ = 0;
@@ -653,9 +694,6 @@ void func_00132330(HHObject *self, const char *fmt, hh_va_list ap)
     HHTX_ASSERT_S(D_002C06C0 - D_002C02C0 < HHTX_BUFF_SIZE, "ret<BUFF_SIZE", D_002021D0, (D_002021D0));
     hhTextPuts(self, D_002C02C0);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtext", func_00132330);
-#endif
 
 /* New line. */
 void hhTextAddCR(HHObject *self)

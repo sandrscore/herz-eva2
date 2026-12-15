@@ -68,8 +68,6 @@ void func_00130518(char *dst, char *s);
                 D_00215840 = __LINE__, func_00134B58 msg))
 void func_0012FF90(HHTex *t, int fh);
 extern int func_001BE7EC(const char *s);                        /* strlen */
-extern char *D_002C06C0;                                        /* text vprintf output pointer */
-extern unsigned short D_001D7DD0[];                             /* ASCII to Shift-JIS full width */
 HHTex *func_001306D8(void);
 
 extern int hhFileSizeGet(int fh);
@@ -601,39 +599,6 @@ int func_00131008(void)
 int func_00131010(void)
 {
     return 0;
-}
-
-/* Emit one character for hhTextVprintf, as its Shift-JIS full-width form when the format
- * character is a 2-byte code. */
-void func_00131018(char c, int fmt)
-{
-    int w;
-
-    if (fmt < 0x100) {
-        *D_002C06C0++ = c;
-    } else {
-        w = D_001D7DD0[(unsigned char)c];
-        *D_002C06C0++ = w >> 8;
-        *D_002C06C0++ = w;
-    }
-}
-
-/* Emit a string for hhTextVprintf, right-aligned in width (left-aligned when negative). */
-void func_00131088(const char *s, int width)
-{
-    int len = func_001BE7EC(s);
-    int n;
-
-    if (len < width) {
-        for (n = width - len; n != 0; n--)
-            *D_002C06C0++ = ' ';
-    }
-    while (*s != 0)
-        *D_002C06C0++ = *s++;
-    if (width < 0 && len < -width) {
-        for (n = -width - len; n != 0; n--)
-            *D_002C06C0++ = ' ';
-    }
 }
 
 /* The original pads the end of this unit's rodata to 16 bytes. */
