@@ -2705,3 +2705,10 @@ flags in a local and clear bit 21 there before testing the axes, then OR
 the shifted result into the masked word. The batch checker lists the three
 inlined helpers as ERROR because they have no standalone symbols. All six
 game functions in the file match and the fresh ROM comparison passes.
+
+## Camera debug rectangle (2026-12-14)
+
+Matched hhcamera func_00113200 (584 bytes). Apply the three-axis scale
+helper from the sprite samples, writing scale in x, y, z order here.
+An integer position inline calls the two float setters. This reproduces
+both position conversions and the repeated transform flag updates.

@@ -734,10 +734,25 @@ typedef struct HHSprite {
 } HHSprite;
 static inline void hhSpritePosX(HHSprite *o, float x) { o->pos[0] = x; o->flags |= 0x440000; }
 static inline void hhSpritePosY(HHSprite *o, float y) { o->pos[1] = y; o->flags |= 0x440000; }
+static inline void hhSpritePos(HHSprite *o, int x, int y)
+{
+    hhSpritePosX(o, x);
+    hhSpritePosY(o, y);
+}
+
 static inline void hhSpriteScale(HHSprite *o, float x, float y, float z)
 {
-    o->scale[0] = x; o->scale[1] = y; o->scale[2] = z;
-    o->flags = (o->flags & ~0x200000) | ((x == 1.0f && y == 1.0f && z == 1.0f) ? 0 : 0x200000);
+    unsigned int flags;
+    int scaled = 0;
+
+    o->scale[0] = x;
+    o->scale[1] = y;
+    o->scale[2] = z;
+    flags = o->flags |= 0x440000;
+    flags &= ~0x200000;
+    if (x != 1.0f || y != 1.0f || z != 1.0f)
+        scaled = 1;
+    o->flags = flags | (scaled << 21);
 }
 extern int D_001D3910;                  /* debug flags */
 extern int D_002A8FA8;                  /* entry count */
@@ -751,7 +766,6 @@ extern void hhTextCls(void *text);              /* 0x132798 */
 extern int  func_0012A358(int port);            /* pad trigger bits */
 extern void func_001213D8(HHSprite *obj, int show);
 
-#ifdef NON_MATCHING /* same size and shape; rectangle block scheduled differently */
 void func_00113200(void)
 {
     int pad;
@@ -780,8 +794,7 @@ void func_00113200(void)
     else if (D_002A8FB0 >= D_002A8FA8)
         D_002A8FB0 = 0;
     if (D_002A8FC0 > D_002A8FB8) {
-        hhSpritePosX(D_002A8FD0, D_002A8FB8 * 8 - 4);
-        hhSpritePosY(D_002A8FD0, D_002A8FBC * 16 - 8);
+        hhSpritePos(D_002A8FD0, D_002A8FB8 * 8 - 4, D_002A8FBC * 16 - 8);
         hhSpriteScale(D_002A8FD0, (D_002A8FC0 - D_002A8FB8) * 8 + 8, (D_002A8FC4 - D_002A8FBC) * 16 + 32, 0);
         func_001213D8(D_002A8FD0, 1);
     } else
@@ -791,9 +804,6 @@ void func_00113200(void)
     D_002A8FC0 = 0;
     D_002A8FC4 = 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhcamera", func_00113200);
-#endif
 
 extern void (*D_002A8FD4)(void);
 
