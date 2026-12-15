@@ -2752,3 +2752,16 @@ Matched debug func_00105930 (760 bytes). Cases 2, 3/5 and 6/0x100/0x300
 each go to phase 99, as does the default. Keeping those three groups
 distinct gives GCC the original switch tree. Keep state in s1 and use
 different locals for the mode ID, actuator alignment index and pad read.
+
+## Debug map model points (2026-12-15)
+
+Matched func_001018C8 in unk_1f6ac0. Compute the x address before
+constraining the byte offset with the y and z bases. Initializing the
+index before those bases matches the matrix setup.
+
+The split assembly and the compiled function both span 0x1018C8 through
+0x101AC7 (512 bytes). All 128 instructions match after relocation.
+The all-assembly scan includes func_00101AC8, the already matched 96-byte
+main task, in this entry. match.py consequently reports 24 missing words
+starting at 0x101AC8 and progress.py credits 608 bytes. The fresh ROM
+comparison passes. Count 512 newly matched bytes in the batch.

@@ -198,7 +198,6 @@ void func_001018C0(void) {
 __asm__("# EVA2-ASM-BEGIN\n.section .rodata\n.balign 16\n# EVA2-ASM-END\n"); /* a vector table */
 INCLUDE_RODATA("asm/nonmatchings/unk_1f6ac0", D_001F6D60);
 
-#ifdef NON_MATCHING /* the original loop is not strength-reduced (offset i*16 with sp+4/sp+8 bases) and hoists less */
 /* Debug program "map model": transforms sixteen points by a fixed matrix and prints them. */
 void func_001018C8(void)
 {
@@ -207,6 +206,12 @@ void func_001018C8(void)
     sceVu0FMATRIX m;
     sceVu0FMATRIX unused;
     int i;
+#ifdef __R5900__
+    register int off __asm__("$16");
+#else
+    int off;
+#endif
+    float *x, *y, *z;
 
     m[0][0] = -0.892856970429f;
     m[0][1] = -0.0f;
@@ -224,17 +229,25 @@ void func_001018C8(void)
     m[3][1] = 1.65000000596f;
     m[3][2] = -3.10499984026f;
     m[3][3] = 1.0f;
-    for (i = 0; i < 16; i++) {
-        hhVu0ApplyMatrix(out, m, p.v[i]);
+    i = 0;
+    y = &p.v[0][1];
+    z = &p.v[0][2];
+    for (; i < 16; i++) {
+        off = i * sizeof(sceVu0FVECTOR);
+#ifdef __R5900__
+        x = (float *)(off + (int)p.v);
+        /* Keep the byte offset for the other two components across the calls. */
+        __asm__("" : "+r"(off) : "r"(y), "r"(z));
+#else
+        x = p.v[i];
+#endif
+        hhVu0ApplyMatrix(out, m, x);
         func_001433A8("[%2d] <%9.6f, %9.6f, %9.6f> <%9.6f, %9.6f, %9.6f>\n", i, out[0], out[1], out[2],
-                      p.v[i][0], p.v[i][1], p.v[i][2]);
+                      x[0], *(float *)((char *)y + off), *(float *)((char *)z + off));
     }
     for (;;)
         hhTaskTrans();
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_1f6ac0", func_001018C8);
-#endif
 /* The game's main task. */
 void func_00101AC8(void)
 {
