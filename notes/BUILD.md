@@ -2628,3 +2628,17 @@ only the high half of the buffer address live across calls. Set the
 default face slot after expansion. The second call uses the buffer
 directly. Both match.py and the fresh ROM comparison passed.
 No permuter results adopted.
+
+## Character value adjustment (2026-12-14)
+
+Matched cpget `func_00156AB8` (184 bytes). Keep the character ID in
+the first argument register after the second test, restoring it in a
+do-while-zero block if the adjustment call runs. This gives the original
+delay slot and the alignment of the multiplication loop. Checked both
+the individual function and the full ROM. No permuter results adopted.
+
+The first batch of ten totals 4,140 bytes. In hhobject `func_00122088`,
+writing the tail work pointer as an int, clearing the draw table first
+and using a draw pointer in a2 for the sentinel stores reduced a trial
+to two swapped low address additions. See build/m61/ob9 for the trial.
+Keep the assembly fallback. No change to the other guarded drafts.

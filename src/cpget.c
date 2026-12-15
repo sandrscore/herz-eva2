@@ -1503,24 +1503,30 @@ int func_001569D8(int cid, int v)
     return v;
 }
 
-#ifdef NON_MATCHING /* delay slots: the original fills the second test's slot from the branch target */
 int func_00156AB8(int cid, int v)
 {
+    int adjust;
+#ifdef __R5900__
+    register int who __asm__("$4");
+#else
+    int who;
+#endif
     int n;
     int i;
 
     if (func_001674F8(cid))
         v = func_001576A8(v, 9, 1);
-    if (func_001677A8(cid))
+    adjust = func_001677A8(cid);
+    who = cid;
+    if (adjust) {
         v = func_001576A8(v, 9, 2);
-    n = func_00165F58(cid, 6);
+        do { who = cid; } while (0);
+    }
+    n = func_00165F58(who, 6);
     for (i = 0; i < n; i++)
         v = v * 12 / 10;
     return v;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00156AB8);
-#endif
 
 int func_00156B70(int cid, int v)
 {
