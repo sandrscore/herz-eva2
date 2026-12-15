@@ -1192,22 +1192,29 @@ void func_0017E600(int top)
         func_0014B458(D_0031E7C0.down);
 }
 
-#ifdef NON_MATCHING /* body matches; gcc hoists the work struct's address out of the loop, so the port spills to the stack */
 /* Lets the player pick a slot; returns its number, -1 on cancel, -2 when the card changed. */
 int func_0017E680(void)
 {
     int top = 0, otop = 0, orow = 0, row = 0;
     int port = func_00140B10();
+#ifdef __R5900__
+    register SaveCursor *c __asm__("$2");
+#else
     SaveCursor *c;
+#endif
     int r, k;
 
-    if (D_0031E7C0.saving)
-        c = &D_0031F150;
-    else
+    if (!D_0031E7C0.saving)
         c = &D_0031F140;
+    else
+        c = &D_0031F150;
+#ifdef __R5900__
+    /* Keep the selected port in a saved register across the polling loop. */
+    __asm__("" : "+r"(port));
+#endif
     if (port == c->port) {
-        row = c->row;
         top = c->top;
+        row = c->row;
         orow = row;
         otop = top;
     }
@@ -1284,16 +1291,13 @@ int func_0017E680(void)
     }
     func_0017E5D0();
     if (r >= 0) {
-        D_0031F150.row = row;
         D_0031F150.port = port;
         D_0031F150.pos = top + row;
         D_0031F150.top = top;
+        D_0031F150.row = row;
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E680);
-#endif
 
 /* Loads the save in slot k into the game state; returns a func_0017CAF8 code. */
 int func_0017E950(int k)

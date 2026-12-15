@@ -2688,3 +2688,10 @@ Read the first frame in each arm through an unsigned pointer. This frees
 the whole-block load to fill the bnel delay slot. Preserve the separate
 volatile read for the allocated block on the split path. Removing volatile
 from the global declaration changes allocation throughout the loop.
+
+## Save slot picker (2026-12-14)
+
+Matched saveload func_0017E680 (716 bytes). Select the load cursor first,
+hold the cursor in v0 and constrain the port immediately before comparing
+it. This prevents the port spill without moving the poll. Restore top
+before row and write the saved row last.
