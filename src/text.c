@@ -217,50 +217,51 @@ void func_00147668(int t, char *src, char *dst)
     }
 }
 
-#ifdef NON_MATCHING /* inner search: the original recomputes e + k * 8 for each offset compare and copies the entry pointer for the first one */
 /* Call ev->func for each entry of table t with ev's key (once per distinct data). */
 void func_001477F8(int t, TextEv *ev)
 {
     KeyHdr *h;
     KeyEnt *e;
     int k, j;
-    KeyTbl **tp;
+    KeyTbl **init, **tp;
     KeyEnt *ek;
     KeyEnt *ep;
 
     if (t != -1) {
-        tp = &tbls[t];
-        h = (*tp)->data;
+        init = &tbls[t];
+        h = (*init)->data;
         e = (KeyEnt *)((char *)h + h->off);
         k = 0;
         if (k < h->count) {
-        outer:
-            ek = &e[k];
-            if (ev->key == ek->key) {
-                for (j = 0; j < k && (ev->key != e[j].key || ek->off != e[j].off); j++)
-                    ;
-                if (k == j) {
-                    ep = &e[k];
-                    ev->a = ep->a;
-                    ev->k = ep->key;
-                    ev->b = ep->b;
-                    ev->data = (char *)(*tp)->data + ep->off;
-                    ev->func(ev);
-                    if (ev->stop) {
-                        ev->stop = 0;
-                        return;
+            tp = init;
+#ifdef __R5900__
+            /* Keep the initial table lookup separate from the copy held across callbacks. */
+            __asm__ volatile ("" : "+r"(init));
+#endif
+            do {
+                ep = &e[k];
+                ek = ep;
+                if (ev->key == ek->key) {
+                    for (j = 0; j < k && (ep = &e[j], ev->key != ep->key || e[k].off != ep->off); j++)
+                        ;
+                    if (k == j) {
+                        ep = &e[k];
+                        ev->a = ep->a;
+                        ev->k = ep->key;
+                        ev->b = ep->b;
+                        ev->data = (char *)(*tp)->data + ep->off;
+                        ev->func(ev);
+                        if (ev->stop) {
+                            ev->stop = 0;
+                            return;
+                        }
                     }
                 }
-            }
-            k++;
-            if (k < h->count)
-                goto outer;
+                k++;
+            } while (k < h->count);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/text", func_001477F8);
-#endif
 
 /* Text size in characters (2 bytes each) and lines. */
 void func_00147960(int *w, int *h, const char *s)

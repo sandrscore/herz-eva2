@@ -2670,3 +2670,12 @@ first length address before the replacement pointer store. The two
 replacement offsets coincide on EE and use the respective element
 sizes in portable builds. The ROM comparison passed with all eight
 fuzzy relocations resolved. No permuter result adopted.
+
+## Text event callbacks (2026-12-14)
+
+Matched `func_001477F8` (360 bytes). Use the same entry pointer for the
+outer lookup, each duplicate test and the callback fields. Compare
+offsets through e[k] and the inner entry. A do-while loop and a separate
+copy of the table slot held across callbacks restore the loop alignment.
+The R5900 constraint keeps the initial pointer distinct. The function
+and full ROM comparisons passed. No new permuter result adopted.
