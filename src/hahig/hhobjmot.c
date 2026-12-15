@@ -1530,16 +1530,23 @@ float func_00128470(HHObject *self)
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobjmot", D_00201320);
 
-#ifdef NON_MATCHING /* Track and key pointer registers and the track-loop setup differ. */
 /* 1-based index of the marker key with this ID, 0 if none. Marker keys are {frame, id} pairs
  * terminated by a frame at or past the clip end. */
 int hhObjectMotionMarkerIndexGet(HHObject *self, unsigned short id)
 {
     HHMotionData *motion;
-    HHMotionClip *clip;
-    HHMotionTrack *track;
-    unsigned char *base;
+#ifdef __R5900__
+    register HHMotionClip *clip __asm__("$11");
+    register HHMotionClip *first __asm__("$2");
+    register int i __asm__("$7");
+#else
+    HHMotionClip *clip, *first;
     int i;
+#endif
+    int count, limit, marker;
+    void **slot, **track;
+    unsigned short *offset;
+    unsigned char *base;
 
 #line 2190
     HHMOT_ASSERT_SELF();
@@ -1547,36 +1554,45 @@ int hhObjectMotionMarkerIndexGet(HHObject *self, unsigned short id)
     if (motion == 0)
         return 0;
 
-    clip = motion->clip;
-    base = (unsigned char *)clip + 0x10;
-    track = motion->tracks;
+    first = motion->clip;
+    base = (unsigned char *)first + 0x10;
     i = 0;
-    while (i < clip->track_count) {
-        if (base[clip->track_offset[i]] == HHMOT_TRACK_MARKER) {
-            short *key = track->key;
-            int n = 0;
+    count = first->track_count;
+    if (count) {
+        clip = first;
+        slot = &motion->tracks[0].key;
+        limit = count;
+        marker = HHMOT_TRACK_MARKER;
+        offset = clip->track_offset;
+        track = slot;
+#ifdef __R5900__
+        __asm__("" : "+r"(count));
+#endif
+        do {
+            if (base[*offset++] == marker) {
+                short *key = *slot;
+                int n = 0;
 
-            if (key[0] < clip->end) {
-                unsigned short end = self->motion->clip->end;
+                if (key[0] < clip->end) {
+                    unsigned short end = motion->clip->end;
+                    short *nextKey = *track;
 
-                key = self->motion->tracks[i].key;
-                do {
-                    if ((unsigned short)key[1] == id)
-                        return n + 1;
-                    key += 2;
-                    n++;
-                } while (key[0] < end);
+                    do {
+                        if ((unsigned short)nextKey[1] == id)
+                            return n + 1;
+                        nextKey += 2;
+                        n++;
+                    } while (nextKey[0] < end);
+                }
+                return 0;
             }
-            return 0;
-        }
-        i++;
-        track++;
+            i++;
+            slot = (void **)((char *)slot + sizeof(HHMotionTrack));
+            track = (void **)((char *)track + sizeof(HHMotionTrack));
+        } while (i < limit);
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", hhObjectMotionMarkerIndexGet);
-#endif
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobjmot", D_00201350);
 

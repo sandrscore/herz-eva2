@@ -2738,3 +2738,10 @@ Matched hhMemPoolAlloc (396 bytes). Test the first chunk before the
 do-while search and constrain blk at the entry to that search. This keeps
 GCC from folding the two tests into one. The default HHMM_ASSERT macro
 also matches, including all the assertion strings.
+
+## Motion marker lookup (2026-12-15)
+
+Matched hhObjectMotionMarkerIndexGet (316 bytes). Use an explicit offset
+cursor, keep separate track cursors for testing and walking the marker
+keys and copy the count into the loop limit. Assign HHMOT_TRACK_MARKER
+before taking the offset pointer to preserve the three setup instructions.
