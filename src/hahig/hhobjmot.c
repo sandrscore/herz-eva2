@@ -2373,24 +2373,28 @@ static inline void hhPadStickCalc(int *axis, int *stick)
     }
 }
 
-#ifdef NON_MATCHING /* the original hoists the pad base address out of the loop; one instruction short */
 /* Stick angle and length; both sticks read axis[0] in the original. */
 void func_00129ED0(void)
 {
-    int i;
-    HHPadState *cur;
+    int i, off;
+    HHPadState *base, *cur;
     int *axis;
 
-    for (i = 0; i < 2; i++) {
-        cur = &D_002BFEE8[i].cur;
+    off = 0;
+    i = 1;
+    base = &D_002BFEE8[0].cur;
+    do {
+#ifdef __R5900__
+        cur = (HHPadState *)(off + (unsigned int)base);
+#else
+        cur = (HHPadState *)(off + (char *)base);
+#endif
         axis = &cur->axis[0];
         hhPadStickCalc(axis, &cur->stick[0].angle);
         hhPadStickCalc(axis, &cur->stick[1].angle);
-    }
+        off += sizeof(HHPad);
+    } while (--i >= 0);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00129ED0);
-#endif
 
 void func_0012A068(HHPadState *d, HHPadState *a, HHPadState *b)
 {

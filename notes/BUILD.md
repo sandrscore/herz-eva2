@@ -2772,3 +2772,10 @@ Matched hhobject func_0011F858 (656 bytes). Take the sort entry pointer
 once and increment n in each path. The inline for the left entry keeps
 the scratchpad base separate in the inner comparison. Save the new head
 only when another priority exists and reload it after relinking.
+
+## Pad stick calculation (2026-12-15)
+
+Matched hhobjmot func_00129ED0 (404 bytes). Initialize the byte offset,
+the countdown and then the first current-state address outside the loop.
+Use the offset as the left operand on EE. Both sticks still read axis[0],
+as they do in the original.
