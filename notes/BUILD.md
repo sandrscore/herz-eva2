@@ -2786,3 +2786,11 @@ The 984-byte func_00132330 matches with hhtext starting at 0x131018.
 Defining the string writer in the same file changes delay slot scheduling.
 Inline the byte writer for control codes and plain text. Keep the width
 loads word-sized and take the promoted character argument into an int.
+
+## Memory card flag accumulation (2026-12-15)
+
+The 608-byte func_00100F48 matches. Give the byte index its own a3
+register and keep the offset of DbgGameData.flag live with an empty
+constraint inside the loop. GCC hoists the offset and schedules its ori
+before the destination addiu at 0x1010D8. A constraint before the loop
+changed strength reduction. The fresh build also checks all 12 relocations.

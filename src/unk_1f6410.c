@@ -468,7 +468,6 @@ INCLUDE_RODATA("asm/nonmatchings/unk_1f6410", D_001F6840);
 
 INCLUDE_RODATA("asm/nonmatchings/unk_1f6410", D_001F6858);
 
-#ifdef NON_MATCHING /* flag loop setup swaps the offset ori and destination addiu at 0x1010D8 */
 /* Memory card test: reads the eight debug saves on both ports and adds their run counts and
  * flags into the game data. */
 void func_00100F48(void)
@@ -503,8 +502,20 @@ void func_00100F48(void)
                         for (i = 0; i < 3; i++)
                             for (j = 0; j < 1000; j++)
                                 D_00333A44.run[i * 4 + j] += ((DbgGameData *)(buf + 0x14))->run[i * 4 + j];
-                        for (i = 0; i < 0x8000; i++)
-                            D_00333A44.flag[i] += ((DbgGameData *)(buf + 0x14))->flag[i];
+                        {
+#ifdef __R5900__
+                            register int idx __asm__("$7");
+#else
+                            int idx;
+#endif
+                            for (idx = 0; idx < 0x8000; idx++) {
+#ifdef __R5900__
+                                /* Keep the shared flag offset in a register across the loop. */
+                                __asm__ volatile ("" : : "r"((int)&((DbgGameData *)0)->flag));
+#endif
+                                D_00333A44.flag[idx] += ((DbgGameData *)(buf + 0x14))->flag[idx];
+                            }
+                        }
                     }
                     func_0014A530(buf);
                 }
@@ -521,9 +532,6 @@ void func_00100F48(void)
     func_0014C7A0(win);
     func_0014C610(win);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_1f6410", func_00100F48);
-#endif
 
 INCLUDE_RODATA("asm/nonmatchings/unk_1f6410", D_001F68D8);
 
