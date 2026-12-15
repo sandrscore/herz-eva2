@@ -41,27 +41,26 @@ static inline void hh_sample_pos_set(HHObject *obj, float x, float y)
     obj->flags |= 0x440000;
 }
 
-/* Object flags as bits, for the one-bit fields. */
-typedef struct HHObjectFlagBits {
-    unsigned int lo : 21;
-    unsigned int scaled : 1;        /* bit 21: scale other than 1 */
-    unsigned int hi : 10;
-} HHObjectFlagBits;
+/* Bit 21 indicates that at least one axis has non-unit scale. */
+static inline void hh_sample_scale_xyz(HHObject *obj, float x, float y, float z)
+{
+    unsigned int flags;
+    int scaled;
 
-/* Uniform scale. */
+    obj->scale[2] = z;
+    obj->scale[1] = y;
+    obj->scale[0] = x;
+    flags = obj->flags |= 0x440000;
+    flags &= ~0x200000;
+    scaled = 0;
+    if (x != 1.0f || y != 1.0f || z != 1.0f)
+        scaled = 1;
+    obj->flags = flags | (scaled << 21);
+}
+
 static inline void hh_sample_scale_set(HHObject *obj, float s)
 {
-    obj->scale[2] = s;
-    obj->scale[1] = s;
-    obj->scale[0] = s;
-    obj->flags |= 0x440000;
-    {
-        int b = 0;
-
-        if (s != 1.0f)
-            b = 1;
-        ((HHObjectFlagBits *)&obj->flags)->scaled = b;
-    }
+    hh_sample_scale_xyz(obj, s, s, s);
 }
 
 void func_0013E130(void)
@@ -159,7 +158,6 @@ void func_0013E2A0(void)
     } while (0);
 }
 
-#ifdef NON_MATCHING /* the scale inline's flag bit: the original sets 0/1 through a bc1f/bc1t pair and stores the flags before masking */
 /* Show, hide, scale (about two centres) and fade a sprite. */
 void func_0013E3A0(void)
 {
@@ -212,9 +210,6 @@ void func_0013E3A0(void)
         func_00130728(tex);
     } while (0);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_203548", func_0013E3A0);
-#endif
 
 /* A texture can be released as soon as a sprite holds it. */
 void func_0013E780(void)
@@ -245,7 +240,6 @@ void func_0013E780(void)
     { void *no_sibcall_ = &tex; }    /* the original does not tail-call */
 }
 
-#ifdef NON_MATCHING /* the scale inline's flag bit: the original sets 0/1 through a bc1f/bc1t pair and stores the flags before masking */
 /* A child sprite follows its parent's moves and scale. */
 void func_0013E8D0(void)
 {
@@ -284,6 +278,3 @@ void func_0013E8D0(void)
         func_00130728(tex);
     } while (0);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_203548", func_0013E8D0);
-#endif

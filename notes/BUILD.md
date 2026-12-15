@@ -2695,3 +2695,13 @@ Matched saveload func_0017E680 (716 bytes). Select the load cursor first,
 hold the cursor in v0 and constrain the port immediately before comparing
 it. This prevents the port spill without moving the poll. Restore top
 before row and write the saved row last.
+
+## Sprite scale samples (2026-12-14)
+
+Matched unk_203548 func_0013E3A0 and func_0013E8D0 (1,672 bytes).
+Use a three-axis inline called by the uniform scale helper. Checking each
+axis against 1.0f gives the bc1f/bc1t pair after inlining. Save the dirty
+flags in a local and clear bit 21 there before testing the axes, then OR
+the shifted result into the masked word. The batch checker lists the three
+inlined helpers as ERROR because they have no standalone symbols. All six
+game functions in the file match and the fresh ROM comparison passes.
