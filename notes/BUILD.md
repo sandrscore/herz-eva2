@@ -2652,3 +2652,12 @@ operands live, separate the retry path and preserve the reload of the
 second result after the print. The game returns the first result even
 after a retry. The full build verified all twelve fuzzy relocations.
 No permuter result adopted.
+
+## Current motion note count (2026-12-14)
+
+Matched hhobject `hhObjectNoteCurrentCountGet` (352 bytes). Use a
+separate key pointer for each read across the frame calls. Test the
+track count through self->motion, keep the original motion for the
+first key and read the motion again after the call. Bind the frame to
+s0 on R5900. The function check and fresh full build passed.
+No permuter results adopted.

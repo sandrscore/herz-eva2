@@ -1771,14 +1771,19 @@ void func_00123AB8(HHObject *self, sceVu0FVECTOR out)
 
 #define HHOB_MOTION_NOTE 0x14
 
-#ifdef NON_MATCHING /* registers and the frame checks' schedule (motion is reloaded each pass, as in the original) */
 int hhObjectNoteCurrentCountGet(HHObject *self)
 {
     HHMotionData *motion;
     HHMotionClip *clip;
     unsigned char *base;
-    short *key;
-    int i, frame, current;
+    HHMotionData *active, *after;
+    short *key, *nextKey, *result;
+    int current, i;
+#ifdef __R5900__
+    register int frame __asm__("$16");
+#else
+    int frame;
+#endif
 
 #line 3104
     HHOB_ASSERT_SELF();
@@ -1788,30 +1793,27 @@ int hhObjectNoteCurrentCountGet(HHObject *self)
 
     base = (unsigned char *)motion->clip + 0x10;
     i = 0;
-    while (i < motion->clip->track_count) {
-        motion = self->motion;
-        clip = motion->clip;
+    while (i < self->motion->clip->track_count) {
+        active = self->motion;
+        clip = active->clip;
         if (base[clip->track_offset[i]] == HHOB_MOTION_NOTE) {
             key = motion->tracks[i].key;
             frame = key[0];
             current = func_001272F0(self);
-            motion = self->motion;
-            if (current - motion->step * 16 >= frame * 65536)
+            after = self->motion;
+            if (current - after->step * 16 >= frame * 65536)
                 return 0;
-            key = motion->tracks[i].key;
-            frame = key[0];
+            nextKey = after->tracks[i].key;
+            frame = nextKey[0];
             if (func_001272F0(self) < frame * 65536)
                 return 0;
-            key = self->motion->tracks[i].key;
-            return key[key[1]];
+            result = self->motion->tracks[i].key;
+            return result[result[1]];
         }
         i++;
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectNoteCurrentCountGet);
-#endif
 
 void *hhObjectNoteCurrentDataGet(HHObject *self, int index)
 {
