@@ -2723,3 +2723,11 @@ instructions. No decomp-permuter results adopted in these two batches.
 
 This completes two batches of ten since the light message handler, adding
 4,140 and 5,060 bytes respectively. Forty game functions remain.
+
+## Fade track playback (2026-12-15)
+
+Matched hhfade func_001379F8 (368 bytes). The backward loop reloads the
+motion and key, divides the returned frame by 65536, then reads the whole
+frame before the next key time. Constrain that whole frame and keep the
+cursor live before storing the new start. Give the forward loop its own
+cursor and integer stride. The EE adds the stride before the key address.
