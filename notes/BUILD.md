@@ -2642,3 +2642,13 @@ writing the tail work pointer as an int, clearing the draw table first
 and using a draw pointer in a2 for the sentinel stores reduced a trial
 to two swapped low address additions. See build/m61/ob9 for the trial.
 Keep the assembly fallback. No change to the other guarded drafts.
+
+## Memory card information retry (2026-12-14)
+
+Matched memcard `func_001410F0` (264 bytes). Keep the initial return
+value in s1 and handle asynchronous mode first. Both assertions prepare
+the strings before the line argument. Empty R5900 constraints keep the
+operands live, separate the retry path and preserve the reload of the
+second result after the print. The game returns the first result even
+after a retry. The full build verified all twelve fuzzy relocations.
+No permuter result adopted.
