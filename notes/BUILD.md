@@ -2814,3 +2814,15 @@ The 660-byte func_001527F8 matches. Pop the lower bound first and use
 pivot for the insertion key as well as the partition pivot. The exchange
 temporary stays separate. These two changes reproduce all the registers
 without any register bindings. The fresh ROM comparison passed.
+
+## CD request dispatch (2026-12-15)
+
+Matched the 624-byte func_00107A30. Use separate read calls for whole
+sectors and the scratch buffer, separate request pointers for copying,
+advancing and finishing a request, and v1 for the scratch path on EE.
+GCC merges the two calls while keeping separate argument setup.
+
+The switch raises the alignment of the entire read-only section to 16.
+The preceding data starts at 0x1FC7A8. Splitting cdqueue at 0x107A30
+with the table at 0x1FCC50 keeps both in place. This is a build boundary
+inferred from alignment. The full byte comparison passed.

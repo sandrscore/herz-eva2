@@ -149,3 +149,4 @@ sound text
 soundbgm text
 soundstr text
 hahig/hhprim text
+cdqueue text

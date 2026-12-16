@@ -1,6 +1,7 @@
 /* System start-up and the main loop (engine init/term, frame pacing, the vblank handler), IOP
  * module loading, and CD file reads (blocking, and a two-entry asynchronous queue). */
 #include "common.h"
+#include "cdqueue.h"
 #include "game_assert.h"
 
 #ifndef NULL
@@ -16,28 +17,10 @@ typedef struct CdFile {
     int pad20[4];
 } CdFile;
 
-/* One asynchronous read: 1 head sector, 3 body, 5 tail (even states wait). */
-typedef struct CdReq {
-    int state;                      /* +0x00 0 idle */
-    int lsn;                        /* +0x04 */
-    int off;                        /* +0x08 offset into the first sector */
-    unsigned int size;              /* +0x0C bytes left */
-    char *buf;                      /* +0x10 */
-} CdReq;
-
 typedef struct IopModule {
     const char *name;
     int (*args)(char *buf);         /* fills the argument block, returns its length */
 } IopModule;
-
-typedef struct SemaParam {
-    int currentCount;
-    int maxCount;
-    int initCount;
-    int numWaitThreads;
-    unsigned int attr;
-    unsigned int option;
-} SemaParam;
 
 extern int D_001D3910;                                          /* debug flags */
 extern unsigned char D_001D3914;                                /* whose debug output */
@@ -67,13 +50,7 @@ extern void (*D_00219000)(void);                                /* per-update ca
 extern signed char D_00219004;                                  /* quit the main loop */
 extern int D_00219008;
 extern char D_00219010[0x800];                                  /* sector buffer */
-extern CdReq D_00219810[2];
-extern CdReq *D_00219838;                                       /* current request */
 extern CdReq *D_0021983C;                                       /* next free request */
-extern int D_00219AC0;
-extern int D_00231AC8;
-extern unsigned char D_00231AD0;
-extern int D_00231B10;
 
 extern int func_001433A8(const char *fmt, ...);                 /* printf */
 extern int func_001BE248(char *buf, const char *fmt, ...);      /* sprintf */
@@ -106,7 +83,6 @@ extern int func_00140A78(void);
 extern int func_00146E20(const char *name);
 extern int func_00146E78(const char *name);
 extern int func_00108448(CdFile *f, int name);                  /* find a file */
-extern void func_00107D88(void);
 extern int sceCdGetDiskType(void);                                 /* sceCdGetDiskType */
 extern int func_001962F0(int mode);
 extern int sceCdRead(int lsn, unsigned int sectors, void *buf, int *mode); /* sceCdRead */
@@ -220,17 +196,11 @@ extern void func_001135F0(void);
 extern int func_001A0FB8(void);
 extern int func_001A1028(void);
 extern int func_001A1098(void);
-extern int CreateSema(SemaParam *p);                         /* CreateSema */
-extern int DeleteSema(int sema);                             /* DeleteSema */
-extern int iSignalSema(int sema);                             /* iSignalSema */
-extern int WaitSema(int sema);                             /* WaitSema */
-extern int SetAlarm(unsigned short time, void (*f)(int, unsigned short, void *), void *arg); /* SetAlarm */
 extern unsigned short D_0021580A;                               /* port 1 buttons */
 extern int D_001D838C;                                          /* reads run asynchronously */
 
 #define SCECdComplete 2
 #define IOP_IMAGE_FILE "ioprp271.img"
-#define CD_QUEUE_END (&D_00219810[2])
 
 int func_00106C10(void);
 int func_00106DA8(void);
@@ -922,147 +892,4 @@ int func_00107920(const char *name, void *buff, unsigned int seek, unsigned int 
 int func_00107A18(void)
 {
     return D_00219838->state == 0;
-}
-
-#ifdef NON_MATCHING /* four instructions short; request registers and delay slots differ */
-void func_00107A30(void)
-{
-    CdReq *r;
-    CdReq *head;
-    CdReq *next, *request;
-    CdReq **active;
-    int lsn, lsn_after, state_after;
-    void *buf;
-    char *buffer_after;
-    unsigned int n, sectors, remaining;
-
-    switch (D_00219838->state) {
-    case 0:
-        break;
-    case 1:
-        active = &D_00219838;
-        r = *active;
-        if (r->off != 0)
-            goto scratch;
-        r->state = 3;
-        goto body;
-    case 2:
-        if (sceCdSync(1) != 0) {
-            break;
-        }
-        if (sceCdGetError() != 0) {
-            goto retry;
-        }
-        r = D_00219838;
-        n = 0x800;
-        n -= r->off;
-        if (r->size < n) {
-            n = r->size;
-        }
-        func_001BCF94(r->buf, D_00219010 + r->off, n);
-        head = D_00219838;
-        lsn_after = head->lsn + 1;
-        remaining = head->size - n;
-        buffer_after = head->buf + n;
-        state_after = head->state + 1;
-        head->lsn = lsn_after;
-        head->size = remaining;
-        head->buf = buffer_after;
-        head->off = 0;
-        head->state = state_after;
-    case 3:
-        active = &D_00219838;
-    body:
-        request = D_00219838;
-        sectors = request->size >> 11;
-        if (sectors == 0) {
-            request->state = 5;
-            goto tail;
-        }
-        lsn = request->lsn;
-        buf = request->buf;
-        goto issue;
-    case 4:
-        if (sceCdSync(1) != 0) {
-            break;
-        }
-        if (sceCdGetError() != 0) {
-            goto retry;
-        }
-        r = D_00219838;
-        sectors = r->size >> 11;
-        r->lsn += sectors;
-        r->size -= sectors << 11;
-        r->buf += sectors << 11;
-        if (r->size == 0) {
-            goto done;
-        }
-        r->state++;
-    case 5:
-    tail:
-        active = &D_00219838;
-        r = *active;
-        if (r->size == 0) {
-            goto done;
-        }
-    scratch:
-        lsn = r->lsn;
-        buf = D_00219010;
-        sectors = 1;
-    issue:
-        if (sceCdRead(lsn, sectors, buf, &D_001D3BE8) != 0)
-            (*active)->state++;
-        break;
-    case 6:
-        if (sceCdSync(1) != 0) {
-            break;
-        }
-        if (sceCdGetError() != 0) {
-        retry:
-            D_00219838->state--;
-            break;
-        }
-        func_001BCF94(D_00219838->buf, D_00219010, D_00219838->size);
-    done:
-        r = D_00219838;
-        next = r + 1;
-        r->state = 0;
-        D_00219838 = next < CD_QUEUE_END ? next : D_00219810;
-        break;
-    }
-}
-#else
-INCLUDE_ASM("asm/nonmatchings/cdfile", func_00107A30);
-#endif
-
-void func_00107CA0(void)
-{
-    SemaParam p;
-    int sema;
-
-    func_001433A8(">>>>>>>>>>>>>>>>>>> _sce_cd_read_wait is called.\n");
-    p.maxCount = 1;
-    p.initCount = 0;
-    p.option = 0;
-    sema = CreateSema(&p);
-    SetAlarm(480, func_00107D08, (void *)sema);
-    WaitSema(sema);
-    DeleteSema(sema);
-}
-
-void func_00107D08(int id, unsigned short time, void *arg)
-{
-    iSignalSema((int)arg);
-    __asm__ volatile("sync.l\n\tei");
-}
-
-void func_00107D30(void)
-{
-    D_00219AC0 = 0;
-    D_00231AC8 = 0;
-    D_00231B10 = 0;
-    D_00231AD0 = 0;
-    if (!(D_001D3910 & 0x400)) {
-        func_00107D88();
-    }
 }

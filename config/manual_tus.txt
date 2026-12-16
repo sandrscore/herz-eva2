@@ -45,3 +45,4 @@ unk_212380     00212380      00189968    ee-gcc2.9-991111-01 # stage table looku
 evseq          0020dbb0      0016d9a8    ee-gcc2.96 # 0x16d9a8.. (load counter, script helpers) belong here: func_00170680 matches only with func_0016DB68 compiled earlier in the file (its call then carries a nothrow REG_EH_REGION note); bss D_0031D700, D_0031D708, D_0031E710 is contiguous
 hahig/hhobjmot 00201170      00124120    ee-gcc2.96 # motion track handlers 0x124120.. (table D_001D8150): their calls into hhobject.c are not nothrow (beq/beql), so they were compiled apart from it
 hahig/hhtext 00202190 00131018 ee-gcc2.96 # vprintf character and string output helpers, also called by the numeric formatter
+cdqueue 001fcc50 00107a30 ee-gcc2.96 # CD request dispatch needs a 16-byte-aligned switch table
