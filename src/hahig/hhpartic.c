@@ -219,8 +219,8 @@ void func_00139280(HHObject *self)
                     fp[1] = 0;
                     fp[2] = 0;
                     fp[3] = 0;
-                    fp[4] = 0.0499999970f;
-                    fp[5] = 0.0499999970f;
+                    fp[4] = 0.049999998f;
+                    fp[5] = 0.049999998f;
                     fp[6] = 0;
                     fp[7] = 0;
                     dp += 8;
@@ -242,7 +242,7 @@ void func_00139280(HHObject *self)
             *dp++ = 0;
             *dp++ = 0x17000000;
         }
-#line 301
+#line 300
         HH_ASSERTMSG_F(i1==1 || dp==pd->pktbuf[1], "hh_particle_mesh_packet_create",
                        ("確保されたパケットバッファのサイズが違います"));
     }

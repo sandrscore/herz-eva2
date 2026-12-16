@@ -2977,3 +2977,27 @@ changes fixed the last 15 register differences:
   the original. Assigned before the loop, it lands in the delay slot.
 
 No permuter results adopted. The full ROM comparison passed.
+
+## MotionLink seek dispatch and particle mesh line (2026-12-16, guarded)
+
+- hhtask `func_001354C0` 46 to 45: the switch reads `*(short *)(i + (int)*keyp
+  + 2)`. With integer arithmetic the C front end keeps `i` first in the sum, as
+  the original does (`addu v0,s2,a2`). The pointer form `(char *)*keyp + i`
+  puts the pointer first. The loop's end test does not follow.
+- A second family scores 49 (scratch copy only): back loop `*keyp = p` inside
+  the loop with `key = q` after it, forward body `nx = s[8]; t = s + 4; ...`,
+  every seek read spelled `((short *)&m->frame)[1]` except `f`, and `p` reused
+  as the dispatch key (`memcpy(&id, i + (char *)p + 4, 4)` and the end test
+  `(p = key)`, a permuter find). Its block shape is the original's, including
+  the back loop's frame copy. Only `key = q` keeps that copy (`key = p` or
+  `*keyp` loses it). Its registers are worse: the seek key is in v1 and the
+  dispatch key in a3, where the original uses a2 and a1. Reusing the key as
+  the parameter, or `register ... __asm__("$6")`, makes it worse (91-121).
+- hhpartic `func_00139280` 250 to 249: the size assert's `#line` is 300, not
+  301. The 0.05 literal is now written `0.049999998f` (same float).
+- saveload `func_0017D388`: the original addresses `file` and the CA30 path's
+  `exist` from D_0031E7E0 plus the shared `k * 100 + 0x4C0`, with the remainder
+  as a displacement (-0x1C, -0x14). This would fit a field remainder of 0.
+  An `int w[25]` view of the slot made D_0031E7E0 a hoisted register, which
+  the original never has (134-143). Plain or `info`-relative spellings are
+  worse too (114-131).

@@ -57,7 +57,7 @@ typedef struct HHMotionLink {
 void func_001354B8(void) {
 }
 
-#ifdef NON_MATCHING /* 46 diffs: the seek's key and frame registers and the dispatch loop's key register (original adds i + key) */
+#ifdef NON_MATCHING /* 45 diffs: the seek's key and frame registers and the dispatch loop's key register (the switch read now adds i + key; the end test does not) */
 typedef union HHTaskKeyCursor { short *s; void *v; } HHTaskKeyCursor;
 
 /* Track: play (0), stop (1) or follow (2) another object's motion, by ID; every key at the
@@ -112,7 +112,7 @@ void func_001354C0(HHObject *self, int track, short **keyp)
         else
             target = obj;
         if (obj != NULL) {
-            switch (*(short *)((char *)*keyp + i + 2)) {
+            switch (*(short *)(i + (int)*keyp + 2)) {
             case 0:
                 if (!(target->flags & 1))
                     func_00127648(target);
