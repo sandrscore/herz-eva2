@@ -2901,3 +2901,21 @@ into a character's desires. Four changes took it from 95 differences to 0:
 The full build then changed a `lui` into `lh` in `func_001583F8` (the
 old-as bug). `__asm__(".align 3");` before that function fixes it. No
 permuter results adopted. The full ROM comparison passed.
+
+## Heap create store order (2026-12-16)
+
+Matched hhmem `func_00119080` (316 bytes), which builds a heap's sentinel
+blocks, with plain field stores and the default struct types. Only the
+order of the 26 stores was wrong. ub's header and `heap->used` come first,
+`fb->prev = heap->head` sits late between the used-next header and next
+stores, and `used->next->high` comes before `used->next->adi`. The six
+`heap->used->next` stores are spelled through the heap. Each reload of
+`heap->head`, `heap->tail` or `heap->used` follows from which stores come
+before it.
+
+Search: a hill climb over store order, statement spelling and field
+types reached 4 differences. It sampled 84 neighbours a step. Testing
+every move and swap of one store found 2, and every placement of the last
+two stores found the match. The field type options did not change the
+counts near the end, so the struct stays as it was. No permuter results
+adopted. The full ROM comparison passed.

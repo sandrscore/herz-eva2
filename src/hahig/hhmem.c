@@ -255,7 +255,6 @@ void func_00118D90(HHMemHeap *heap)
 
 /* Heap create in `mem` (`size` bytes): free-list head/tail and used-list start/end sentinels
  * around one free block; registered in the first empty heap slot. */
-#ifdef NON_MATCHING /* draft: store schedule and frame differ */
 HHMemHeap *func_00119080(void *mem, int size)
 {
     HHMemHeap *heap = mem;
@@ -263,28 +262,28 @@ HHMemHeap *func_00119080(void *mem, int size)
     HHMemBlock *ub = (HHMemBlock *)((char *)mem + 0x60);
     int i;
 
+    ub->hed = HHMM_BLOCK_HEADER;
+    heap->used = ub;
     heap->head = (HHMemBlk *)((char *)mem + 0x18);
     heap->head->next = fb;
-    heap->used = ub;
-    ub->next = (HHMemBlock *)((char *)mem + size - 0x80);
+    ub->high = 0;
     heap->head->prev = NULL;
-    heap->tail = (HHMemBlk *)((char *)mem + size - 0x40);
-    heap->tail->next = NULL;
-    heap->tail->prev = fb;
-    heap->used->next->next = NULL;
-    heap->size = size - 0x120;
     heap->free = size - 0x120;
+    ub->next = (HHMemBlock *)((char *)mem + size - 0x80);
+    heap->tail = (HHMemBlk *)((char *)mem + size - 0x40);
+    heap->size = size - 0x120;
+    heap->used->adi = NULL;
     ub->size = 64;
     heap->used->next->size = 64;
-    fb->prev = heap->head;
     fb->size = heap->size;
-    ub->hed = HHMM_BLOCK_HEADER;
     heap->head->size = 64;
-    ub->high = 0;
+    heap->tail->next = NULL;
+    heap->tail->prev = fb;
     heap->tail->size = 64;
     heap->used->next->hed = HHMM_BLOCK_HEADER;
-    heap->used->adi = NULL;
     heap->used->next->high = 1;
+    fb->prev = heap->head;
+    heap->used->next->next = NULL;
     heap->used->next->adi = NULL;
     fb->next = heap->tail;
     heap->bound = heap->used->next;
@@ -298,9 +297,6 @@ HHMemHeap *func_00119080(void *mem, int size)
     }
     return heap;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmem", func_00119080);
-#endif
 
 void *func_001191C0(void **a, int size)
 {
