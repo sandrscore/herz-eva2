@@ -131,7 +131,7 @@ typedef struct HHFontMap {
     unsigned short index;
 } HHFontMap;
 
-#ifdef NON_MATCHING /* map loop: the original computes i*4 in the loop and adds the map base on the found path (ours keeps &map[i] as a reduced giv) */
+#ifdef NON_MATCHING /* registers only: the original keeps info and the map base in a0 (info += 10); ours puts the map base in t1 and the loop test in a0 */
 /* Glyph index for a character code; unknown codes fall back to 0x81A1. */
 int func_00116068(HHFontSet *font, unsigned short code)
 {
@@ -142,23 +142,22 @@ int func_00116068(HHFontSet *font, unsigned short code)
 
     if ((unsigned short)(code - 0xA0) < 0x40)
         code = D_001D7DD0[code];
-    n = *(unsigned short *)(info + 8);
     map = (HHFontMap *)(info + 0xA);
-    for (i = 0; i < n; i++) {
-        if (code == map[i].code)
+    for (i = 0; i < *(unsigned short *)(info + 8); i++) {
+        if (code == *(unsigned short *)(info + 0xA + i * 4))
             goto found;
     }
-    for (;;) {
-        for (r = D_001D7DB0; r < D_001D7DB0 + 5; r++) {
-            if (code < r->lo) {
-                do { } while (0);
-                break;
-            }
-            if (code < r->hi)
-                goto range;
+retry:
+    for (r = D_001D7DB0; r < D_001D7DB0 + 5; r++) {
+        if (code < r->lo) {
+            do { } while (0);
+            break;
         }
-        code = 0x81A1;
+        if (code < r->hi)
+            goto range;
     }
+    code = 0x81A1;
+    goto retry;
 found:
     return map[i].index;
 range:
