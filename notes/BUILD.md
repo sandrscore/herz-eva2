@@ -2844,3 +2844,10 @@ pair in a0 and the row dimensions in a3. Reload width from info and
 height from its copy before advancing the row. The EE constraint keeps
 the width read separate from the pixel loop test. All 181 instructions
 and the full ROM match.
+
+## AT adjustment event kind (2026-12-15)
+
+- Matched kanoh `func_00104EB8` (196 bytes). Keep the comparison and
+  difference live together, then the decrease constant and the difference.
+  Two empty EE compiler constraints give the original schedule without
+  pinning registers. Keep the event kind parameter as an unsigned byte.
