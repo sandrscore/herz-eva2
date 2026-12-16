@@ -56,17 +56,8 @@ typedef struct HHMemChunk {
     void **freep;               /* +12 free list */
     void *data[1];              /* +16 */
 } HHMemChunk;
-#ifdef NON_MATCHING
 #define HHMM_ASSERT HH_ASSERTMSG
 #define HHMM_FILE __FILE__
-#else
-#define HHMM_FILE D_001FFA38
-/* hh_mem_alloc (first user of the file string) is still asm: reference the string by symbol. */
-extern const char D_001FFA38[];                                /* "../hahig/hhmem.c" */
-#define HHMM_ASSERT(e, msg)                                                                       \
-    ((e) ? 0 : (D_00215848 = #e, D_00215844 = __FUNCTION__, D_0021583C = D_001FFA38,              \
-                D_00215840 = __LINE__, func_00134B58 msg))
-#endif
 #include "hahig/hhmem.h"
 extern const char D_001FF7A8[];                                /* "Memory Pool" (hhlight.c rodata) */
 extern void *func_001BD148(void *d, int c, int n);             /* memset */
@@ -89,11 +80,10 @@ void hhMemCommentSet(void *p, const char *comment);
 HHMemChunk *func_00119740(HHMemPool *pool);
 void *hhMemPoolAlloc(HHMemPool *pool);
 
-#ifdef NON_MATCHING /* low-end cut, remainder registers and used-list insertion schedule differ */
 void *hh_mem_alloc(HHMemHeap *heap, void **adi, int size, int high)
 {
     HHMemBlk *blk, *minad = NULL, *fb;
-    HHMemBlock *mb, *q, *n;
+    HHMemBlock *mb, *q;
     void *ret;
     unsigned int rest;
     int minsize, sz, retry;
@@ -145,23 +135,20 @@ void *hh_mem_alloc(HHMemHeap *heap, void **adi, int size, int high)
 #line 436
     HHMM_ASSERT(minad != NULL, ("フリーブロックが見つかりませんでした。確保サイズ=%d", size));
     if (high == 0) {
-        do {
-            blk = minad;
-        } while (0);
-        rest = blk->size;
-        rest -= sz;
+        mb = (HHMemBlock *)minad;   /* set here and again below: keeps a copy in a0 up to the call */
+        rest = minad->size - sz;
         if (rest <= 64) {
             fb = heap->head;
             while (fb->next != minad)
                 fb = fb->next;
-            fb->next = blk->next;
-            sz = blk->size;
+            fb->next = minad->next;
+            sz = minad->size;
             minad->size = 0;
-            blk->next->prev = fb;
+            minad->next->prev = fb;
         } else {
             fb = (HHMemBlk *)((char *)minad + sz);
             fb->size = rest;
-            func_00118930(blk, fb);
+            func_00118930(minad, fb);
         }
         mb = (HHMemBlock *)minad;
         if (heap->bound < (void *)mb)
@@ -184,25 +171,23 @@ void *hh_mem_alloc(HHMemHeap *heap, void **adi, int size, int high)
         mb->high = 1;
     }
     heap->free -= sz;
-    for (q = heap->used; (n = q->next) < mb; q = n)
-        ;
-    mb->next = n;
+    q = heap->used;
+    while (q->next < mb)
+        q = q->next;
+    mb->next = q->next;
     mb->comment[0] = 0;
-    ret = mb + 1;
     mb->size = sz;
     mb->hed = HHMM_BLOCK_HEADER;
     q->next = mb;
     mb->adi = adi;
     mb->user = 0;
     mb->heap = heap;
+    ret = mb + 1;
     if (adi != NULL)
         *adi = ret;
     func_00119D60(heap);
     return ret;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmem", hh_mem_alloc);
-#endif
 
 /* Compaction step: slide the first movable block (one with an owner pointer) down into the
  * free gap before it, update the owner and notify the block's callback. */
@@ -317,27 +302,6 @@ void *func_00119228(void *heap, void **a, int size)
 {
     return hh_mem_alloc(heap, a, size, 1);
 }
-
-#ifndef NON_MATCHING
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhmem", D_001FFA38);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhmem", D_001FFA50);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhmem", D_001FFA78);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhmem", D_001FFA88);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhmem", D_001FFAB8);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhmem", D_001FFAD8);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhmem", D_001FFB10);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhmem", D_001FFB58);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhmem", D_001FFB68);
-
-#endif
 
 void hhMemFree(void *p)
 {

@@ -2919,3 +2919,30 @@ every move and swap of one store found 2, and every placement of the last
 two stores found the match. The field type options did not change the
 counts near the end, so the struct stays as it was. No permuter results
 adopted. The full ROM comparison passed.
+
+## Heap block allocation match (2026-12-16)
+
+Matched hhmem `hh_mem_alloc` (1080 bytes). hhmem.c is now all C, so its
+assert macros use `__FILE__` and the file's rodata comes from C. The
+symbol references and `INCLUDE_RODATA` block are gone. What fixed it,
+from 41 differences:
+- Low-end path: `mb = (HHMemBlock *)minad;` at the top of the path as
+  well as after it. cse makes a copy the canonical register only when it
+  lives longer than the original. `mb` is used to the end of the function,
+  so the first extended block (size read, cut address, the peeled first
+  free-list test and the call argument) uses the copy in a0. The loop body
+  and the join use `minad` in s5, as in the original. Copies into a local
+  that dies earlier (`blk = minad`, with or without `do { } while (0)`)
+  are always merged.
+- The remainder is one statement, `rest = minad->size - sz;`. Two
+  statements give it a2 instead of v0.
+- The used-list insertion is `q = heap->used; while (q->next < mb) q =
+  q->next; mb->next = q->next;`. This gives the original's three-register
+  rotation and `bne`.
+- `ret = mb + 1;` comes after the header stores. Otherwise sched1 moves
+  `mb->heap` ahead of `q->next = mb`.
+
+The variant runner's source mirror went stale after an `apply` (a sweep
+ran on the previous source). Re-mirror (`tools/sjis_src.py`) after every
+source change before sweeping again. No permuter results adopted. The full
+ROM comparison passed.
