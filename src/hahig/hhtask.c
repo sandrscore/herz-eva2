@@ -57,7 +57,7 @@ typedef struct HHMotionLink {
 void func_001354B8(void) {
 }
 
-#ifdef NON_MATCHING /* the key stays in a different register through the seek; the dispatch loop's first pass differs (the original adds i to the key) */
+#ifdef NON_MATCHING /* 46 diffs: the seek's key and frame registers and the dispatch loop's key register (original adds i + key) */
 typedef union HHTaskKeyCursor { short *s; void *v; } HHTaskKeyCursor;
 
 /* Track: play (0), stop (1) or follow (2) another object's motion, by ID; every key at the
@@ -83,21 +83,19 @@ void func_001354C0(HHObject *self, int track, short **keyp)
         cursor->s = key;
     }
     {
-        short *s = key, *t;     /* the forward loop's own key copy, made before the tests */
+        short *s = key, *t;
 
         next = key[4];
-        f = ((short *)&m->frame)[1];
+        f = m->frame.part.whole;
         if (f >= next) {
             if (next != m->clip->end) {
                 do {
-                    nx = s[8];
-                    do {
-                        next = nx;
-                        t = s + 4;
-                    } while (0);
+                    t = s + 4;
+                    nx = t[4];
+                    next = nx;
                     s = t;
                     *keyp = t;
-                } while (((short *)&m->frame)[1] >= next && next != m->clip->end);
+                } while (f >= next && next != m->clip->end);
                 key = t;
             }
         }

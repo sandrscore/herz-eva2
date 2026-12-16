@@ -2946,3 +2946,17 @@ The variant runner's source mirror went stale after an `apply` (a sweep
 ran on the previous source). Re-mirror (`tools/sjis_src.py`) after every
 source change before sweeping again. No permuter results adopted. The full
 ROM comparison passed.
+
+## MotionLink play track seek (2026-12-16, guarded)
+
+hhtask `func_001354C0` went from 117 to 46 differences and stays guarded.
+The original's forward seek compares a frame read once before the loop
+and reloads only `clip->end` on each pass. Read the frame into `f` with
+the same spelling as the back test (`m->frame.part.whole`). Then advance
+with `t = s + 4; nx = t[4]; next = nx; s = t; *keyp = t;`, test
+`f >= next`, and the original's size follows. What remains: the back
+test's load order (key frame before motion frame, copies in the delay
+slot), the key register (a2 vs v1) and the dispatch loop's `i + key` sum.
+hhfont `func_00116068` was tried with `register ... __asm__("$4")` for
+`info`. Its compare lands in a2 as in the original (10 differences), but
+loop.c then stops strength-reducing the key compare. Not adopted.
