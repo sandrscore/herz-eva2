@@ -57,7 +57,6 @@ typedef struct HHMotionLink {
 void func_001354B8(void) {
 }
 
-#ifdef NON_MATCHING /* 32 differences in the seek registers, clip reloads and first dispatch setup */
 typedef union HHTaskKeyCursor { short *s; void *v; } HHTaskKeyCursor;
 
 /* Track: play (0), stop (1) or follow (2) another object's motion, by ID; every key at the
@@ -65,50 +64,76 @@ typedef union HHTaskKeyCursor { short *s; void *v; } HHTaskKeyCursor;
 void func_001354C0(HHObject *self, int track, short **keyp)
 {
     HHTaskKeyCursor *cursor = (HHTaskKeyCursor *)keyp;
-    short *key = cursor->s;
-    HHMotionData *m = self->motion;
+    register short *key __asm__("$6") = cursor->s;
+    register HHMotionData *m __asm__("$7") = self->motion;
     int frame = ((short *)&m->frame)[1];
-    register short *q __asm__("$4");
-    short *p;
-    int next;
-    register int f __asm__("$4");
-    short nx;
-    int i;
+    short *q, *p;
+    int next, f;
+    unsigned int i;
+    short *dispatch;
 
     q = key;
     if (frame < key[0]) {
         do {
             p = q - 4;
-            q = p;
             *keyp = p;
+            q = p;
         } while (((short *)&m->frame)[1] < p[0]);
+        __asm__("" : "+r"(p));
         key = p;
     }
     {
-        short *s = key, *t;
+        short *t;
+        register int nextFrame __asm__("$4");
+        short nx;
+        int limit;
+        register HHMotionClip *clip __asm__("$3");
 
+        dispatch = key;
         next = key[4];
         f = m->frame.part.whole;
         if (f >= next) {
-            if (next != m->clip->end) {
+            clip = m->clip;
+            if (next != clip->end) {
+                /* The forward loop reuses the key and motion registers. */
+                register HHMotionClip *last __asm__("$6");
+                register int whole __asm__("$7");
+
+                whole = f;
+                last = clip;
                 do {
-                    nx = s[8];
-                    t = s + 4;
-                    next = nx;
-                    s = t;
-                    cursor->s = t;
-                } while (m->frame.part.whole >= next && next != m->clip->end);
+                    nx = dispatch[8];
+                    t = dispatch + 4;
+                    nextFrame = nx;
+                    /* Keep the advancing cursor separate from the store source. */
+                    __asm__("" : "=r"(dispatch) : "0"(t));
+                    *keyp = t;
+                    if (whole < nextFrame)
+                        break;
+                    limit = last->end;
+                    __asm__("nop");  /* EE short-loop padding */
+                } while (nextFrame != limit);
                 key = t;
+            } else {
+                goto ready;
             }
         }
     }
+    dispatch = key;
+ready:
     i = 0;
+    __asm__ volatile("" : "+r"(i));
     do {
         HHObject *obj, *target;
         int id;
+        HHObject *owner;
 
-        __builtin_memcpy(&id, i + (char *)key + 4, 4);
-        obj = func_001214A8(self, id);
+        /* Set up the lookup argument before copying the unaligned ID. */
+        __asm__ volatile("");
+        owner = self;
+        __asm__ volatile("" : "+r"(owner) : : "memory");
+        __builtin_memcpy(&id, (void *)(i + (int)dispatch + 4), 4);
+        obj = func_001214A8(owner, id);
         if (obj != NULL && obj->objtype == 0x4C4D)
             target = ((HHMotionLink *)obj->work)->obj;
         else
@@ -132,13 +157,10 @@ void func_001354C0(HHObject *self, int track, short **keyp)
                 break;
             }
         }
-        key = *keyp;
+        dispatch = *keyp;
         i += 8;
-    } while (*(short *)(i + (int)key) == key[0]);
+    } while (*(short *)(i + (int)dispatch) == dispatch[0]);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_001354C0);
-#endif
 
 extern int func_00127708(HHObject *self);                       /* motion flags */
 

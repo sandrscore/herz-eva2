@@ -13,7 +13,7 @@
 #define HHPA_OBJTYPE 0x4150
 
 /* An assert whose expression text differs from the code (the original's field names). */
-/* The file name string is emitted by the first (assembly) function, so C uses its symbol. */
+/* Refer to the filename emitted later by the quad packet builder. */
 extern const char D_00202CF0[];                                 /* "../hahig/hhpartic.c" */
 #define HH_ASSERTMSG_S(e, str, msg) \
     ((e) ? 0 : (D_00215848 = str, D_00215844 = __FUNCTION__, D_0021583C = D_00202CF0, \
@@ -133,8 +133,6 @@ void func_0013B450(HHObject *self, void *work);                 /* draw */
 void hh_particle_init(HHObject *self, int num, int len, int mode);
 void *func_0013BB10(HHObject *self);
 
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhpartic", D_00202CB0);
-
 typedef unsigned long u_long;   /* EE: 64-bit */
 typedef struct {
     u_long NLOOP:15; u_long EOP:1; u_long pad16:16; u_long id:14; u_long PRE:1;
@@ -154,7 +152,15 @@ extern char D_001C9420[];                                       /* VU1 microprog
     ((e) ? 0 : (D_00215848 = #e, D_00215844 = fn, D_0021583C = __FILE__, \
                 D_00215840 = __LINE__, func_00134B58 msg))
 
-#ifdef NON_MATCHING /* only loop.c hoisting differs: the assert addresses and two packet constants are reloaded in the loop in the original */
+/* GCC 2.96 decides whether to hoist the packet constants and assert
+ * addresses using the instruction count in each nested loop. These empty
+ * scheduling barriers affect that estimate without emitting any EE code. */
+#define HHPA_COST_1  __asm__ volatile("")
+#define HHPA_COST_2  HHPA_COST_1; HHPA_COST_1
+#define HHPA_COST_4  HHPA_COST_2; HHPA_COST_2
+#define HHPA_COST_8  HHPA_COST_4; HHPA_COST_4
+#define HHPA_COST_12 HHPA_COST_8; HHPA_COST_4
+
 /* Build the quad packet for both frame buffers: matrices, texture registers, then trail
  * points in blocks of 52, four quadwords each. Save each vertex record on its emitter. */
 void func_00139280(HHObject *self)
@@ -212,6 +218,7 @@ void func_00139280(HHObject *self)
             dp += 4;
             if (num > 0) {
                 do {
+                    HHPA_COST_12;
                     fp = (float *)dp;
                     pd->emit[k / (pd->len + 1)].points[i1][k % (pd->len + 1)] = fp;
                     k++;
@@ -242,24 +249,17 @@ void func_00139280(HHObject *self)
             *dp++ = 0;
             *dp++ = 0x17000000;
         }
+        HHPA_COST_12;
 #line 300
         HH_ASSERTMSG_F(i1==1 || dp==pd->pktbuf[1], "hh_particle_mesh_packet_create",
                        ("確保されたパケットバッファのサイズが違います"));
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_00139280);
-#endif
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhpartic", D_00202CF0);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhpartic", D_00202D08);
 
 extern unsigned int D_001D83C0[4];                              /* A+D GIF tag (lines) */
 extern sceGifTag D_001D83D0;                                    /* line vertex GIF tag */
 extern char D_001D1030[];                                       /* VU1 microprogram DMA chain (lines) */
 
-#ifdef NON_MATCHING /* block setup adds one instruction, and GIF tag and assert scheduling differ */
 /* The line version: blocks hold whole trails (at most 122 points), two quadwords a point. */
 void hh_particle_line_packet_create(HHObject *self)
 {
@@ -320,6 +320,7 @@ void hh_particle_line_packet_create(HHObject *self)
                 int trailSize = pd->len + 1;
 
                 do {
+                    HHPA_COST_12;
                     fp = (float *)dp;
                     pd->emit[k / trailSize].points[i1][k % trailSize] = fp;
                     k++;
@@ -342,13 +343,17 @@ void hh_particle_line_packet_create(HHObject *self)
             *dp++ = 0;
             *dp++ = 0x17000000;
         }
+        HHPA_COST_12; HHPA_COST_1;
 #line 475
         HH_ASSERTMSG(i1==1 || dp==pd->pktbuf[1], ("確保されたパケットバッファのサイズが違います"));
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", hh_particle_line_packet_create);
-#endif
+
+#undef HHPA_COST_12
+#undef HHPA_COST_8
+#undef HHPA_COST_4
+#undef HHPA_COST_2
+#undef HHPA_COST_1
 
 extern int func_00127708(HHObject *self);                       /* motion flags */
 void func_0013BA60(HHObject *self);
