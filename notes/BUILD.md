@@ -2960,3 +2960,20 @@ slot), the key register (a2 vs v1) and the dispatch loop's `i + key` sum.
 hhfont `func_00116068` was tried with `register ... __asm__("$4")` for
 `info`. Its compare lands in a2 as in the original (10 differences), but
 loop.c then stops strength-reducing the key compare. Not adopted.
+
+## Glyph index lookup match (2026-12-16)
+
+Matched hhfont `func_00116068` (280 bytes), the glyph index lookup. Two
+changes fixed the last 15 register differences:
+- The parameter becomes `void *font` and is reused for the info pointer
+  (`font = ((HHFontSet *)font)->info;`). Its entry copy from a0 gives the
+  pseudo an a0 preference, which a fresh `info` local never gets. The
+  table base then stays in a0 (`addiu a0,a0,10`), and the count, index
+  and compare registers fall into the original's t1, t0 and a2. A local
+  register variable (`__asm__("$4")`) got the same registers but stopped
+  loop.c from strength-reducing the compare.
+- `map = font + 0xA` is assigned inside the loop. loop.c hoists it past
+  the rotated entry test, so the `i = 0` fills the test's delay slot as in
+  the original. Assigned before the loop, it lands in the delay slot.
+
+No permuter results adopted. The full ROM comparison passed.

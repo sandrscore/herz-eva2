@@ -131,20 +131,19 @@ typedef struct HHFontMap {
     unsigned short index;
 } HHFontMap;
 
-#ifdef NON_MATCHING /* registers only: the original keeps info and the map base in a0 (info += 10); ours puts the map base in t1 and the loop test in a0 */
 /* Glyph index for a character code; unknown codes fall back to 0x81A1. */
-int func_00116068(HHFontSet *font, unsigned short code)
+int func_00116068(void *font, unsigned short code)
 {
-    unsigned char *info = font->info;
     HHFontMap *map;
     HHSjisRange *r;
     int i, n, d;
 
     if ((unsigned short)(code - 0xA0) < 0x40)
         code = D_001D7DD0[code];
-    map = (HHFontMap *)(info + 0xA);
-    for (i = 0; i < *(unsigned short *)(info + 8); i++) {
-        if (code == *(unsigned short *)(info + 0xA + i * 4))
+    font = ((HHFontSet *)font)->info;      /* the parameter reused: keeps the table base in a0 */
+    for (i = 0; i < *(unsigned short *)((unsigned char *)font + 8); i++) {
+        map = (HHFontMap *)((unsigned char *)font + 0xA);    /* hoisted by loop.c past the entry test */
+        if (code == *(unsigned short *)((unsigned char *)font + 0xA + i * 4))
             goto found;
     }
 retry:
@@ -164,9 +163,6 @@ range:
     d = code - r->lo;
     return r->base * 32 + d - (d + 0x40) / 256 * 64;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00116068);
-#endif
 
 extern int D_00215828;                                          /* frame parity (0/1) */
 extern void *func_00130ED8(void *tex);                          /* texture image data */
@@ -414,7 +410,7 @@ extern const char D_001FF540[];                                 /* "freeidx != -
 extern const char D_001FF550[];                                 /* buffer full */
 extern int D_001D7FD0;                                          /* last allocated cell */
 extern int func_001433A8(const char *fmt, ...);                 /* printf */
-int func_00116068(HHFontSet *font, unsigned short code);
+int func_00116068(void *font, unsigned short code);
 void func_00116180(HHFontSet *self, int cell, int glyph);
 
 /* Glyph cell for a character code. Double-buffered fonts share a cell per code (reference
