@@ -2826,3 +2826,11 @@ The switch raises the alignment of the entire read-only section to 16.
 The preceding data starts at 0x1FC7A8. Splitting cdqueue at 0x107A30
 with the table at 0x1FCC50 keeps both in place. This is a build boundary
 inferred from alignment. The full byte comparison passed.
+
+## Battle synchronization test (2026-12-15)
+
+Matched func_00103888 (1,120 bytes). The two saved character IDs are
+volatile locals. Capture the pilot in v0 and the event type in a1 after
+closing the menu. Keep the type live through the time lookup and the
+event ID through its store. The pilot store now fills the delay slot of
+func_00101B80. The fresh ROM build verified all 24 fuzzy relocations.
