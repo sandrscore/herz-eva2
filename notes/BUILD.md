@@ -2834,3 +2834,13 @@ volatile locals. Capture the pilot in v0 and the event type in a1 after
 closing the menu. Keep the type live through the time lookup and the
 event ID through its store. The pilot store now fills the delay slot of
 func_00101B80. The fresh ROM build verified all 24 fuzzy relocations.
+
+## Font glyph expansion (2026-12-15)
+
+Matched func_00116180 (724 bytes). When the second source bit is clear,
+narrow the low nibble result to an unsigned byte. The explicit two-arm
+assignment produces the xori before the conditional move. Keep the pixel
+pair in a0 and the row dimensions in a3. Reload width from info and
+height from its copy before advancing the row. The EE constraint keeps
+the width read separate from the pixel loop test. All 181 instructions
+and the full ROM match.

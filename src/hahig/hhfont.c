@@ -177,7 +177,6 @@ typedef struct HHFontImage {
     char data[0x10000];
 } HHFontImage;
 
-#ifdef NON_MATCHING /* Pixel-loop registers, pitch setup and the second mask test differ. */
 /* Draw glyph `glyph` (1 bit per pixel) into cell `cell` of the current font texture
  * (4 bits per pixel, 128 bytes per row), then upload it and mark the other buffer dirty. */
 void func_00116180(HHFontSet *self, int cell, int glyph)
@@ -185,7 +184,12 @@ void func_00116180(HHFontSet *self, int cell, int glyph)
     unsigned char *dst, *src;
     int col, row;
     unsigned int mask;
-    int x, y;
+    int x, y, pitch, width, height;
+#ifdef __R5900__
+    register unsigned char *dims __asm__("$7");
+#else
+    unsigned char *dims;
+#endif
     unsigned char *info;
 
     if (self->aC[D_00215828])
@@ -194,20 +198,31 @@ void func_00116180(HHFontSet *self, int cell, int glyph)
     row = cell / (0x100 / self->info[6]);
     col = cell % (0x100 / self->info[6]);
     dst = func_00130ED8(self->tex[D_00215828]);
+    pitch = 128;
     info = self->info;
-    src = self->chardata + glyph * ((info[6] * info[7] + 7) >> 3);
-    dst += (row * info[7] << 7) + col * info[6] / 2;
+    dims = info;
+    src = self->chardata + glyph * ((dims[6] * dims[7] + 7) >> 3);
+    dst += (row * dims[7] << 7) + col * dims[6] / 2;
     mask = 0x80;
-    for (y = 0; y < info[7]; y++) {
-        x = 0;
-        if (info[6]) {
+    height = dims[7];
+    for (y = 0; y < height;) {
+        if (dims[6]) {
+            x = 0;
             do {
+#ifdef __R5900__
+                register int v __asm__("$4") = 0xF;
+#else
                 int v = 0xF;
+#endif
+                int bit;
 
                 if (!(*src & mask))
                     v = 0;
                 mask >>= 1;
-                if (*src & mask)
+                bit = *src & mask;
+                if (!bit)
+                    v = (unsigned char)v;
+                else
                     v |= 0xF0;
                 mask >>= 1;
                 if (mask == 0) {
@@ -218,16 +233,21 @@ void func_00116180(HHFontSet *self, int cell, int glyph)
                 info = self->info;
             } while ((x += 2) < info[6]);
         }
-        info = self->info;
-        dst += 0x80 - info[6] / 2;
+#ifdef __R5900__
+        /* Reload the dimensions after writing the row. */
+        __asm__ volatile ("" : "+r"(info));
+#endif
+        width = info[6];
+        dims = info;
+        height = dims[7];
+        y++;
+        width = pitch - (unsigned int)width / 2;
+        dst += width;
     }
     func_00130A80(self->tex[D_00215828]);
     self->aC[D_00215828] = 0;
     self->aC[1 - D_00215828] = 1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00116180);
-#endif
 
 #define FONTLINKTEXMAX 64
 extern const char D_001FF3F8[];
