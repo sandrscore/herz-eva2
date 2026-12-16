@@ -3035,3 +3035,49 @@ the byte index as an integer in the final frame test fixes the operand
 order. From the lookup at 0x13559C through the return all instructions
 match. The forward loop still reloads the frame and clip, and the first
 dispatch setup differs. No decomp-permuter results adopted.
+
+## Save directory scan allocation (2026-12-16, guarded)
+
+saveload `func_0017D388` now has 195 of the original 197 instructions and
+differs only in the success block (match.py 72 to 63 raw differences, 50 to
+33 aligned). The draft is plain `D_0031E7C0` code: `list[i].name`, `dir` and
+`slot[k]`, with no `SaveNameView`. gcc's cse turns those constants into
+offsets from one `D_0031E7C0 + 32` (0x31E7E0) register, which gives the
+original's `+1120`, `+672`, `-20` and `-28` displacements.
+
+What decides the rest is global allocation. Pseudos are allocated in
+priority order, floor_log2(refs) * refs / live length (the `-dl` dump prints
+both). Each takes the first free saved register. The original needs this order:
+- the `exist` base (`&D_0031E7C0 + 12`) to s6
+- the name pointer (a giv) to s7
+- the `press` base (`+8`) to s8
+- the `0x31E7E0` base spilled, so reload rematerializes it with `lui`/`addiu`
+  at each use.
+
+- The `exist` base needs a fourth use. That comes from testing the size and
+  the magic in two `if` statements, each with its own copy of the broken-slot
+  stores, as the sibling loader `func_0017E950` does. A duplicate -6 block
+  (`if (i) {...} else {...}` with equal arms, a permuter find) has the same
+  effect.
+- In every variant tried, the `0x31E7E0` base's live length was twice the
+  `press` base's plus 12. With ten references it beats the `press` base by
+  0.1471 to 0.1458. Assigning `size = sizeof(SaveInfo)` at the top of the
+  loop body (an invariant that loop.c hoists ahead of the `press` base) adds
+  two to its live length. With `D_0031E7C0.slot[k].file = i` (natural
+  spelling), every saved register and the whole success block then match the
+  original.
+- Left in that variant: the third broken-slot block does not cross-jump.
+  gcc 2.96 reload hands out reload registers round-robin. That block gets
+  a3/v0 for the 4 and 2 where the other gets a0/a2. The size reload before
+  it already lands in a3 where the original has v1. The permuter merges the
+  blocks only by deleting `cnt[1]++` (moving it after a `continue`).
+- The committed draft keeps `size` at function scope (the 68 goes to v1, so
+  the error branch is `bltz` as in the original). It stores `file` as
+  `(&D_0031E7C0.slot[k])->file`, which uses `info + 68`. That drops the
+  `0x31E7E0` base's success use and gives the original allocation everywhere
+  else.
+
+Tools for this kind of problem were kept in scratch only. They were a
+priority table from the `-dl`/`-dg` dumps and a sweep that reports each
+variant's s6/s7/s8 owners. No decomp-permuter results adopted. The `if (i)`
+duplicate is recorded above as a lead only.

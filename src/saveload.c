@@ -742,7 +742,10 @@ int func_0017D368(const char *name)
 
 /* The writer needs GCC to see the scan definition to schedule its error
  * branch. In the default build assemble only the original scan and literals.
- * The draft still differs in slot addressing and the error paths. */
+ * The draft differs only in the success block: the original stores file
+ * through a reloaded 0x31E7E0 base (sw -28), this spelling through info.
+ * notes/BUILD.md, "Save directory scan allocation", has the variant that
+ * gets the original allocation and success block. */
 #ifdef NON_MATCHING
 /* Assemble the C scan for the function matcher. */
 #else
@@ -753,23 +756,13 @@ INCLUDE_RODATA("asm/nonmatchings/saveload", D_002105D0);
 INCLUDE_RODATA("asm/nonmatchings/saveload", D_00210600);
 __asm__(".if 0");
 #endif
-/* The original uses a second base at the first directory entry's name. */
-typedef union SaveNameView {
-    char names[11][sizeof(McDir)];
-    struct {
-        char first_name[32];
-        McDir remaining[10];
-        McDir dir[7];
-        SaveSlot slot[11];
-    } work;
-} SaveNameView;
-extern SaveNameView D_0031E7E0;
 /* Reads the card's save directories into the 11 slots; returns the number of good saves. */
 int func_0017D388(void)
 {
     int i, r;
     int cnt[2];
     int press, mode;
+    int size = sizeof(SaveInfo);
 
     if (!D_0031E7C0.saving) {
         press = 0;
@@ -793,14 +786,14 @@ int func_0017D388(void)
     cnt[0] = r;
     cnt[1] = 0;
     for (i = 0; i < cnt[0]; i++) {
-        int k = func_0017D368(D_0031E7E0.names[i]);
+        int k = func_0017D368(D_0031E7C0.list[i].name);
         SaveInfo *info;
         const char *name;
 
-        info = &D_0031E7E0.work.slot[k].info;
-        func_001BE248(D_0031E7C0.buf, "/%s/*", D_0031E7E0.names[i]);
-        name = D_0031E7E0.names[i];
-        r = func_00140FD0(D_0031E7C0.buf, 0, 7, D_0031E7E0.work.dir);
+        info = &D_0031E7C0.slot[k].info;
+        func_001BE248(D_0031E7C0.buf, "/%s/*", D_0031E7C0.list[i].name);
+        name = D_0031E7C0.list[i].name;
+        r = func_00140FD0(D_0031E7C0.buf, 0, 7, D_0031E7C0.dir);
         if (r == -6) {
             D_0031E7C0.slot[k].mode = 4;
             D_0031E7C0.slot[k].exist = 2;
@@ -823,12 +816,17 @@ int func_0017D388(void)
         r = func_0017CEE0(D_0031E7C0.buf, info, sizeof(SaveInfo));
         if (r < 0)
             return r;
-        if (r != sizeof(SaveInfo) || info->magic != 0x20030729) {
+        if (r != size) {
             D_0031E7C0.slot[k].mode = 4;
             D_0031E7C0.slot[k].exist = 2;
             continue;
         }
-        D_0031E7E0.work.slot[k].file = i;
+        if (info->magic != 0x20030729) {
+            D_0031E7C0.slot[k].mode = 4;
+            D_0031E7C0.slot[k].exist = 2;
+            continue;
+        }
+        (&D_0031E7C0.slot[k])->file = i;
         D_0031E7C0.slot[k].press = 1;
         cnt[1]++;
         D_0031E7C0.slot[k].mode = 0;
