@@ -23,8 +23,10 @@ typedef struct MemBlk {
 
 typedef struct MemHeap {
     MemBlk *heapadrs;               /* +0x0 main list head, at the start of the heap */
-    MemBlk *small;                  /* +0x4 */
-    MemBlk *last;                   /* +0x8 */
+    /* The original declares these two untyped: their stores share void *'s alias set,
+     * which decides the heap initializer's store schedule. */
+    void *small;                    /* +0x4 small-block list head */
+    void *last;                     /* +0x8 end-of-heap dummy header */
     unsigned int size;              /* +0xC */
 } MemHeap;
 
@@ -91,63 +93,58 @@ void func_0014A2B0(void)
 void func_0014A320(void) {
 }
 
-#ifdef NON_MATCHING /* the compiler schedules several heap header stores and frame loads differently */
+/* Lay out the heap's dummy headers: the main list head, the optional 1 MiB small-block
+ * area with its own list head, one free block with the rest, and the end marker. Each
+ * header is written in the same field order; that order, the pending-list flush at the
+ * last header and the void * list heads give the original store schedule. */
 void func_0014A328(int small)
 {
-    /* The union view gives these header stores the compiler's generic alias set. */
-    typedef union MemBlkWord {
-        unsigned int value;
-        void *caller;
-    } MemBlkWord;
     MemBlk *p;
     unsigned int avail;
 
     p = my.heapadrs;
     avail = my.size;
     avail -= sizeof(MemBlk);
-    p->frame = D_001D3A38;
-    p->name[0] = 0;
-    p->req = 0;
     p->size = 0;
+    p->req = 0;
+    p->frame = D_001D3A38;
     p->next = p + 1;
     p->ra = 0;
+    p->name[0] = 0;
     if (small) {
         p = p->next;
-        p->frame = D_001D3A38;
-        p->ra = 0;
-        *(unsigned int *)&p->size = 0x100000;
+        p->size = 0x100000;
         p->req = p->size;
+        p->frame = D_001D3A38;
         p->next = NEXTBLK(p);
-        *(char *)&p->name[0] = 0;
+        p->ra = 0;
+        p->name[0] = 0;
         avail -= p->size + 2 * sizeof(MemBlk);
         p = p->next;
-        ((MemBlkWord *)&p->ra)->caller = 0;
+        p->size = 0;
         p->req = 0;
-        ((MemBlkWord *)&p->size)->value = 0;
+        p->frame = D_001D3A38;
         p->next = p + 1;
+        p->ra = 0;
         p->name[0] = 0;
-        ((MemBlkWord *)&p->frame)->value = D_001D3A38;
         my.small = p;
     }
     p = p->next;
-    p->frame = D_001D3A38;
-    p->name[0] = 0;
     p->size = avail - 2 * sizeof(MemBlk);
-    p->ra = 0;
     p->req = p->size;
-    p->next = NEXTBLK(p);
-    p = p->next;
-    p->ra = 0;
-    p->req = 0;
-    ((MemBlkWord *)&p->size)->value = 0;
     p->frame = D_001D3A38;
+    p->next = NEXTBLK(p);
+    p->ra = 0;
+    p->name[0] = 0;
+    p = p->next;
+    p->size = 0;
+    p->req = 0;
+    p->frame = D_001D3A38;
+    p->next = NULL;
+    p->ra = 0;
     p->name[0] = 0;
     my.last = p;
-    p->next = NULL;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/malloc", func_0014A328);
-#endif
 
 /* The first frame read in each path can be scheduled freely. The split
  * block needs a second, independent read for the allocated header. */

@@ -2851,3 +2851,29 @@ and the full ROM match.
   difference live together, then the decrease constant and the difference.
   Two empty EE compiler constraints give the original schedule without
   pinning registers. Keep the event kind parameter as an unsigned byte.
+
+## Heap initializer store schedule (2026-12-15)
+
+Matched malloc `func_0014A328` (244 bytes) with plain field stores. Write
+every dummy header in one order (size, req, frame, next, ra, name), set
+`my.last` after the final header, and declare `MemHeap.small` and `.last`
+as `void *`. The union and cast views from earlier drafts are gone.
+
+How the schedule works (from `-dS -dR -fsched-verbose=4/9` dumps):
+- sched1 treats the whole function as one region. Because `p` is reused,
+  stores at the same offset in later headers become output dependents.
+  The head stores' alias sets decide which fields get extra dependents.
+  Ties go to the store with more dependents, then the earlier one.
+- After 32 pending memory references, sched1 flushes at the next store,
+  and that store becomes a full barrier. This happens at the last header's
+  second store, so its first two stores and every earlier tie depend on
+  which field comes first in that header (size first in the original).
+- sched2 runs per block. The frame counter load has alias set 0 there, and
+  in each header it waits for the stores scheduled before it.
+- Single-header orders and per-store casts plateaued at eight differences.
+  The match required the struct type change and a frozen last-header order.
+
+Search tools for this kind of problem (store order × access form, with
+annealing and exhaustive per-header passes) were scratch scripts; the
+approach is worth repeating for other store-schedule guards. No permuter
+results adopted. The full ROM comparison passed.
