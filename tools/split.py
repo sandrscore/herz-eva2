@@ -197,7 +197,8 @@ for t, name in text_only:
     text_lines.append(f"      - [0x{t - 0x100000:06X}, {'c' if text_c else 'asm'}, {name}]")
 text_lines.sort(key=lambda l: int(l.split("[")[1].split(",")[0], 16))
 if rows[0][2] != 0x100000:   # code before the first TU with rodata refs
-    text_lines.insert(0, "      - [0x000000, asm, crt0]")
+    kind = "c" if "crt0" in c_files or "crt0" in c_text_only else "asm"
+    text_lines.insert(0, f"      - [0x000000, {kind}, crt0]")
 
 with open(f"{ROOT}/notes/tu_split.tsv", "w") as o:
     for k, name, t, r in rows:

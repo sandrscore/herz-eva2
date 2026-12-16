@@ -740,7 +740,19 @@ int func_0017D368(const char *name)
     return (name[13] - '0') * 10 + (name[14] - '0') - 1;
 }
 
-#ifdef NON_MATCHING /* registers and control flow in the slot updates and error paths */
+/* The writer needs GCC to see the scan definition to schedule its error
+ * branch. In the default build assemble only the original scan and literals.
+ * The draft still differs in slot addressing and the error paths. */
+#ifdef NON_MATCHING
+/* Assemble the C scan for the function matcher. */
+#else
+INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D388);
+INCLUDE_RODATA("asm/nonmatchings/saveload", D_002105C0);
+INCLUDE_RODATA("asm/nonmatchings/saveload", D_002105C8);
+INCLUDE_RODATA("asm/nonmatchings/saveload", D_002105D0);
+INCLUDE_RODATA("asm/nonmatchings/saveload", D_00210600);
+__asm__(".if 0");
+#endif
 /* The original uses a second base at the first directory entry's name. */
 typedef union SaveNameView {
     char names[11][sizeof(McDir)];
@@ -828,12 +840,8 @@ int func_0017D388(void)
                       D_0031E7C0.slot[i].press, D_0031E7C0.slot[i].exist);
     return cnt[1];
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D388);
-INCLUDE_RODATA("asm/nonmatchings/saveload", D_002105C0);
-INCLUDE_RODATA("asm/nonmatchings/saveload", D_002105C8);
-INCLUDE_RODATA("asm/nonmatchings/saveload", D_002105D0);
-INCLUDE_RODATA("asm/nonmatchings/saveload", D_00210600);
+#ifndef NON_MATCHING
+__asm__(".endif\n.text");
 #endif
 
 int func_0017D6A0(void)
@@ -1326,7 +1334,6 @@ INCLUDE_RODATA("asm/nonmatchings/saveload", D_00210888);
 
 INCLUDE_RODATA("asm/nonmatchings/saveload", D_002108A0);
 
-#ifdef NON_MATCHING /* matches in match.py; with the directory scan func_0017D388 in asm one branch becomes branch-likely */
 /* Writes the game state and the icon description as save number no. */
 int func_0017EA40(int no)
 {
@@ -1370,19 +1377,9 @@ int func_0017EA40(int no)
         return r;
     return 0;
 }
-#else
-INCLUDE_RODATA("asm/nonmatchings/saveload", D_002108B0);
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017EA40);
-#endif
 
 /* The file name string is emitted by func_0017EA40's first assert. */
-#ifdef NON_MATCHING
-#define SL_FILE __FILE__
-#else
-extern char D_002108B0[];                                       /* "saveload.c" */
-#define SL_FILE D_002108B0
-#endif
-#define SL_ASSERT(e) ((e) ? (void)0 : func_001051D0(SL_FILE, __LINE__, #e))
+#define SL_ASSERT(e) ((e) ? (void)0 : func_001051D0(__FILE__, __LINE__, #e))
 
 INCLUDE_RODATA("asm/nonmatchings/saveload", D_00210900);
 
@@ -1469,7 +1466,6 @@ int func_0017ED10(int no)
     return 0;
 }
 
-#ifdef NON_MATCHING /* matches in match.py; needs func_0017EA40 in C (with it in asm the switch's branches change) */
 /* Saves into slot k: writes a new save, or deletes and rewrites an old one. Returns a func_0017CAF8 code. */
 int func_0017EF98(int k)
 {
@@ -1512,9 +1508,6 @@ int func_0017EF98(int k)
     func_0017CD68(k);
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017EF98);
-#endif
 
 /* Loads the save/load screen's sheets and starts its background. */
 void func_0017F0C0(void)

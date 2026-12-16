@@ -3001,3 +3001,37 @@ No permuter results adopted. The full ROM comparison passed.
   An `int w[25]` view of the slot made D_0031E7E0 a hoisted register, which
   the original never has (134-143). Plain or `info`-relative spellings are
   worse too (114-131).
+
+## Save writer and EE startup (2026-12-16)
+
+The game tracker reached 3756/3771 functions and 527748/556108 bytes.
+The two new C matches are saveload `func_0017EA40` and `func_0017EF98`
+(696 bytes total). Both had zero differences with NON_MATCHING. In the
+default build GCC also needs to see the directory scanner definition
+to emit bltz at 0x17EB94. Keep the original scanner and its literals in
+the #else branch. The assembler skips the compiler's draft output with
+`.if 0` through `.endif`. Once the scan matches, remove both assembler
+directives and the fallback together. The scanner still has 72 differences.
+The filename now comes from the writer's first assertion.
+
+The three other entries are handwritten EE startup code (464 bytes).
+`src/crt0.c` initializes registers, clears BSS, sets up the stack and heap,
+calls the runtime and main, and supplies the exit stubs. The zero-status
+stub expressed as a C tail call acquired an extra stack frame. The tracker
+counts the three source assembly routines like the particle context switch.
+The remaining `func_00100000` label is the address of eight padding bytes.
+The scan counts the first word as a function. Keep this as data.
+
+After regenerating the split, old as corrupted the high relocations for
+D_001DA5C8 at 0x157EB4 and 0x1596C8. Two alignment directives before
+func_00157EA8, removal of the one before func_001583F8 and an alignment
+before func_001596C8 restored the full ROM comparison.
+
+The guarded MotionLink handler `func_001354C0` went from 45 differences
+to 32 in a local variant search. The back cursor and the forward frame
+can share a0 because their lifetimes are disjoint. The back loop writes
+through keyp and the forward loop writes through the cursor union. Adding
+the byte index as an integer in the final frame test fixes the operand
+order. From the lookup at 0x13559C through the return all instructions
+match. The forward loop still reloads the frame and clip, and the first
+dispatch setup differs. No decomp-permuter results adopted.

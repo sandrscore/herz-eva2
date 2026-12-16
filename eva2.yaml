@@ -45,7 +45,7 @@ segments:
     subalign: null
     subsegments:
       # BEGIN TU text (tools/split.py)
-      - [0x000000, asm, crt0]
+      - [0x000000, c, crt0]
       - [0x0001D8, c, unk_1f6300]
       - [0x0004D0, c, unk_1f6410]
       - [0x0014C8, c, unk_1f6ac0]

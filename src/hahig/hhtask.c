@@ -57,7 +57,7 @@ typedef struct HHMotionLink {
 void func_001354B8(void) {
 }
 
-#ifdef NON_MATCHING /* 45 diffs: the seek's key and frame registers and the dispatch loop's key register (the switch read now adds i + key; the end test does not) */
+#ifdef NON_MATCHING /* 32 differences in the seek registers, clip reloads and first dispatch setup */
 typedef union HHTaskKeyCursor { short *s; void *v; } HHTaskKeyCursor;
 
 /* Track: play (0), stop (1) or follow (2) another object's motion, by ID; every key at the
@@ -67,9 +67,11 @@ void func_001354C0(HHObject *self, int track, short **keyp)
     HHTaskKeyCursor *cursor = (HHTaskKeyCursor *)keyp;
     short *key = cursor->s;
     HHMotionData *m = self->motion;
-    int frame = m->frame.part.whole;
-    short *p, *q;
-    int next, f;
+    int frame = ((short *)&m->frame)[1];
+    register short *q __asm__("$4");
+    short *p;
+    int next;
+    register int f __asm__("$4");
     short nx;
     int i;
 
@@ -78,9 +80,9 @@ void func_001354C0(HHObject *self, int track, short **keyp)
         do {
             p = q - 4;
             q = p;
-        } while (frame < p[0]);
+            *keyp = p;
+        } while (((short *)&m->frame)[1] < p[0]);
         key = p;
-        cursor->s = key;
     }
     {
         short *s = key, *t;
@@ -90,12 +92,12 @@ void func_001354C0(HHObject *self, int track, short **keyp)
         if (f >= next) {
             if (next != m->clip->end) {
                 do {
+                    nx = s[8];
                     t = s + 4;
-                    nx = t[4];
                     next = nx;
                     s = t;
-                    *keyp = t;
-                } while (f >= next && next != m->clip->end);
+                    cursor->s = t;
+                } while (m->frame.part.whole >= next && next != m->clip->end);
                 key = t;
             }
         }
@@ -132,7 +134,7 @@ void func_001354C0(HHObject *self, int track, short **keyp)
         }
         key = *keyp;
         i += 8;
-    } while (*(short *)(i + (char *)key) == key[0]);
+    } while (*(short *)(i + (int)key) == key[0]);
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_001354C0);

@@ -2002,7 +2002,8 @@ void func_00157E88(int cid)
     func_00157C48(cid, 0, (void *)func_00157E30);
 }
 
-__asm__(".align 3");             /* old-as bug: keeps a lui below from becoming lb */
+/* Old as needs both directives to preserve the lui at 0x157EB4. */
+__asm__(".align 3\n.align 3");
 void func_00157EA8(Mem *m)
 {
     if (D_001DA5C8[m->kind] > 0)
@@ -2155,7 +2156,6 @@ int func_001583A0(int cid)
     return D_001DBC88[cid].team;
 }
 
-__asm__(".align 3");             /* old-as bug: keeps a lui below from becoming lh */
 int func_001583F8(int cid)
 {
 #line 61 "cpconst.c"
@@ -2702,6 +2702,7 @@ int func_001596B0(int kind)
     return D_001DA588[kind];
 }
 
+__asm__(".align 3");             /* old-as bug: keeps a lui below from becoming lb */
 int func_001596C8(int kind)
 {
     return D_001DA5C8[kind];
