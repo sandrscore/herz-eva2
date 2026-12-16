@@ -158,7 +158,6 @@ char *func_001527C8(int v)
     return D_00314F08;
 }
 
-#ifdef NON_MATCHING /* partition and insertion loop scheduling and register allocation */
 /* Sort key[0..n-1] ascending, moving val[] along: quicksort down to runs of 9, then insertion. */
 void func_001527F8(int *key, int n, Mem **val)
 {
@@ -181,8 +180,8 @@ void func_001527F8(int *key, int n, Mem **val)
 
 pop:
     sp--;
-    r = hi[sp];
     l = lo[sp];
+    r = hi[sp];
 partition:
     pivot = key[(l + r) / 2];
     i = l;
@@ -229,19 +228,16 @@ partition:
 
 insertion:
     for (i = 1; i < n; i++) {
-        t = key[i];
+        pivot = key[i];
         tv = val[i];
-        for (j = i - 1; j >= 0 && t < key[j]; j--) {
+        for (j = i - 1; j >= 0 && pivot < key[j]; j--) {
             key[j + 1] = key[j];
             val[j + 1] = val[j];
         }
-        key[j + 1] = t;
+        key[j + 1] = pivot;
         val[j + 1] = tv;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_206778", func_001527F8);
-#endif
 
 /* A random permutation of 0..n-1. */
 int *func_00152A90(int *a, int n)

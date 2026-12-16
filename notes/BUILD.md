@@ -2807,3 +2807,10 @@ it. HH_INIT_PTR uses word stores on EE and typed pointers elsewhere.
 This batch from 2589749 adds ten matches and 5,576 bytes of new C.
 The progress scan adds 5,672 bytes including the 96 bytes of the already
 matched task after func_001018C8. No permuter results adopted.
+
+## Memory key sort (2026-12-15)
+
+The 660-byte func_001527F8 matches. Pop the lower bound first and use
+pivot for the insertion key as well as the partition pivot. The exchange
+temporary stays separate. These two changes reproduce all the registers
+without any register bindings. The fresh ROM comparison passed.
