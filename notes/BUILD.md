@@ -2877,3 +2877,27 @@ Search tools for this kind of problem (store order × access form, with
 annealing and exhaustive per-header passes) were scratch scripts; the
 approach is worth repeating for other store-schedule guards. No permuter
 results adopted. The full ROM comparison passed.
+
+## Memory desire feed (2026-12-15)
+
+Matched cpget `func_001560F8` (520 bytes), which feeds recent memories
+into a character's desires. Four changes took it from 95 differences to 0:
+- `who` is `unsigned int`. Then the second loop tests `who & (1 << id[i])`
+  with `sllv`/`and` at the top of the loop, as the original does. The signed
+  form folds to `srav`/`andi`.
+- The second loop counts with its own variable (`nid`). This sets the
+  `beql` operand order and the count register.
+- The first loop computes `m = &c->mem[i]` from the index and reads
+  `m->kind` into a local at the top. A pointer advanced in the `for` header
+  schedules the global table addresses after the first load instead.
+- The original's `mult`, `movn` and `xori` come from a second test of the
+  same bits inside the outer test. cse1 folds `if (bits)` inside
+  `if (bits)`. Tests in other forms (`(unsigned)bits > 0`, `bits != 0`, a
+  flag set before the test) fold too, or are scheduled differently. Testing
+  `hit = -bits` inside the outer test survives cse, and ifcvt turns it into
+  the original's `movn` (`ce` runs after combine). Look for this wherever
+  the original has a `movn` guarded by a value already known to be nonzero.
+
+The full build then changed a `lui` into `lh` in `func_001583F8` (the
+old-as bug). `__asm__(".align 3");` before that function fixes it. No
+permuter results adopted. The full ROM comparison passed.

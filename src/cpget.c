@@ -1262,11 +1262,10 @@ void func_00155C10(int cid)
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00155C10);
 #endif
 
-#ifdef NON_MATCHING /* registers and scheduling: the original if-converts a second bits test into movn */
 /* Feed the recent memories into the desires. */
 void func_001560F8(int cid)
 {
-    int who = 0;
+    unsigned int who = 0;
     int bad = 0;
     int other = 0;
     int neg = 0;
@@ -1281,6 +1280,9 @@ void func_001560F8(int cid)
     int w;
     int pw;
     int bits;
+    int nid;
+    int kind;
+    int hit;
     int id[20];
 
     c = func_001596F8(cid);
@@ -1291,28 +1293,31 @@ void func_001560F8(int cid)
     func_00158C08(cid, 0);
     func_00158D50();
     n = func_00158108(cid);
-    for (i = 0, m = c->mem; i < n; i++, m++) {
+    for (i = 0; i < n; i++) {
+        m = &c->mem[i];
         pw = m->power;
+        kind = m->kind;
         if (now - m->time < 31) {
-            w = D_001DA488[m->kind];
+            w = D_001DA488[kind];
             if (w < 0) {
                 neg += pw;
                 who |= m->who | m->what;
             }
-            pos += (D_001DA588[m->kind] > 0) * pw;
+            pos += (D_001DA588[kind] > 0) * pw;
             if (other > 0) {
                 bits = (m->who | m->what) & (1 << other);
                 if (bits) {
-                    if (bits)
+                    hit = -bits;    /* a second, redundant test (if-converted into movn) */
+                    if (hit)
                         bad += w * pw;
                     all += w * pw;
                 }
             }
         }
     }
-    n = func_00159560(func_00159538(cid), id);
-    for (i = 0; i < n; i++) {
-        if (id[i] == cid)
+    nid = func_00159560(func_00159538(cid), id);
+    for (i = 0; i < nid; i++) {
+        if (cid == id[i])
             continue;
         if (who & (1 << id[i])) {
             c->desire[4] += neg;
@@ -1323,9 +1328,6 @@ void func_001560F8(int cid)
     c->desire[12] += all;
     c->desire[15] += bad;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/cpget", func_001560F8);
-#endif
 
 /* Run each desire's update. */
 void func_00156300(int cid)
@@ -2153,6 +2155,7 @@ int func_001583A0(int cid)
     return D_001DBC88[cid].team;
 }
 
+__asm__(".align 3");             /* old-as bug: keeps a lui below from becoming lh */
 int func_001583F8(int cid)
 {
 #line 61 "cpconst.c"
