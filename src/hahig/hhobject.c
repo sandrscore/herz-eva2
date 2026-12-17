@@ -165,13 +165,12 @@ static inline HHSortEnt *hhSortEntry(int i)
     return HHOB_SORTBUF + i;
 }
 
-#ifdef NON_MATCHING /* The sort buffer head and priority index use different registers. */
 /* Sort the draw chain objects of priority `prio` back to front. */
 void func_0011F858(int prio)
 {
     HHObject *last;
     HHSortEnt t;
-    int i, j, q;
+    int i, j;
     HHObject *o, *first;
     HHSortEnt *slot;
     int n;
@@ -218,28 +217,25 @@ void func_0011F858(int prio)
         buf[i].obj->dnext = buf[i + 1].obj;
     HHOB_SORTBUF[n - 1].obj->dnext = last;
 
-    head = HHOB_SORTBUF[0].obj;
+    head = buf[0].obj;
     if (head != D_002BF2F0[prio]) {
-        q = prio + 1;
-        if (q < HHOB_DRAW_OT_SIZE) {
-            save = head;
+        i = prio + 1;
+        if (i < HHOB_DRAW_OT_SIZE) {
+            save = HHOB_SORTBUF[0].obj;
             do {
-                if (D_002BF2F0[q] != NULL) {
-                    o = D_002BF2F0[q];
-                    while (o->dnext->drawprio == q)
+                if (D_002BF2F0[i] != NULL) {
+                    o = D_002BF2F0[i];
+                    while (o->dnext->drawprio == i)
                         o = o->dnext;
                     o->dnext = save;
-                    head = HHOB_SORTBUF[0].obj;
+                    head = buf[0].obj;
                     break;
                 }
-            } while (++q < HHOB_DRAW_OT_SIZE);
+            } while (++i < HHOB_DRAW_OT_SIZE);
         }
         D_002BF2F0[prio] = head;
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_0011F858);
-#endif
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200608);
 
@@ -1789,7 +1785,6 @@ void func_00123AB8(HHObject *self, sceVu0FVECTOR out)
 
 #define HHOB_MOTION_NOTE 0x14
 
-#ifdef NON_MATCHING /* The fixed-point frame comparisons use different temporaries. */
 int hhObjectNoteCurrentCountGet(HHObject *self)
 {
     HHMotionData *motion;
@@ -1798,7 +1793,7 @@ int hhObjectNoteCurrentCountGet(HHObject *self)
     HHMotionData *active, *after;
     short *key, *nextKey, *result;
     int current, i;
-    int frame;
+    int frame, nextFrame;
 
 #line 3104
     HHOB_ASSERT_SELF();
@@ -1816,11 +1811,12 @@ int hhObjectNoteCurrentCountGet(HHObject *self)
             frame = key[0];
             current = func_001272F0(self);
             after = self->motion;
-            if (current - after->step * 16 >= frame * 65536)
+            frame *= 65536;
+            if (current - after->step * 16 >= frame)
                 return 0;
             nextKey = after->tracks[i].key;
-            frame = nextKey[0];
-            if (func_001272F0(self) < frame * 65536)
+            nextFrame = nextKey[0];
+            if (func_001272F0(self) < nextFrame * 65536)
                 return 0;
             result = self->motion->tracks[i].key;
             return result[result[1]];
@@ -1829,9 +1825,6 @@ int hhObjectNoteCurrentCountGet(HHObject *self)
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectNoteCurrentCountGet);
-#endif
 
 void *hhObjectNoteCurrentDataGet(HHObject *self, int index)
 {

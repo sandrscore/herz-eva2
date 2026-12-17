@@ -189,7 +189,10 @@ void *hh_mem_alloc(HHMemHeap *heap, void **adi, int size, int high)
     return ret;
 }
 
-#ifdef NON_MATCHING /* The block size load and copy setup use different registers. */
+/* Owner slots can hold an integer address (hhMemReduce) or a pointer
+ * (hhMemFreePtr). Write a full address in either case. */
+typedef __SIZE_TYPE__ HHMemAddress __attribute__((__may_alias__));
+
 /* Compaction step: slide the first movable block (one with an owner pointer) down into the
  * free gap before it, update the owner and notify the block's callback. */
 void func_00118D90(HHMemHeap *heap)
@@ -199,15 +202,17 @@ void func_00118D90(HHMemHeap *heap)
     HHMemBlk *end, *old;
     int *src, *dst;
     int i, n;
+    HHMemAddress *owner;
 
     for (prev = heap->used; prev->next != NULL; prev = mb) {
         mb = prev->next;
         old = (HHMemBlk *)mb;
         if ((HHMemBlock *)((char *)prev + prev->size) == mb)
             continue;
-        if (mb->adi == NULL)
+        owner = (HHMemAddress *)mb->adi;
+        if (owner == NULL)
             continue;
-        *mb->adi = (char *)prev + prev->size + sizeof(HHMemBlock);
+        *owner = (HHMemAddress)((char *)prev + prev->size + sizeof(HHMemBlock));
         if (mb->user != NULL)
             mb->user(2, mb + 1);
         fb = *(HHMemBlk *)((char *)prev + prev->size);
@@ -236,9 +241,6 @@ void func_00118D90(HHMemHeap *heap)
     }
     func_00119D60(heap);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmem", func_00118D90);
-#endif
 
 /* Heap create in `mem` (`size` bytes): free-list head/tail and used-list start/end sentinels
  * around one free block; registered in the first empty heap slot. */
@@ -455,14 +457,14 @@ HHMemPool *func_00119868(void *heap, int size)
     return pool;
 }
 
-#ifdef NON_MATCHING /* The first chunk test is merged with the loop. */
 void *hhMemPoolAlloc(HHMemPool *pool)
 {
-    HHMemChunk *blk = pool->chunk;
+    HHMemChunk *blk;
     HHMemChunk *c;
     void **obj;
 
     if (pool->nfree == 0) {
+        blk = pool->chunk;
         while (blk->next != NULL)
             blk = blk->next;
         c = func_00119740(pool);
@@ -471,6 +473,7 @@ void *hhMemPoolAlloc(HHMemPool *pool)
         pool->nfree += c->nfree;
         blk = blk->next;
     } else {
+        blk = pool->chunk;
         if (blk->nfree == 0) {
             do {
                 blk = blk->next;
@@ -489,9 +492,6 @@ void *hhMemPoolAlloc(HHMemPool *pool)
     }
     return obj;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmem", hhMemPoolAlloc);
-#endif
 
 /* Return `obj` to its pool; a chunk whose elements are all free goes back to the heap. */
 void hhMemPoolFree(HHMemPool *pool, void *obj)

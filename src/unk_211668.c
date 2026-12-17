@@ -879,7 +879,6 @@ int func_00185000(Mpeg *mp, MpegCbErr *cb, void *data)
         ;
 }
 
-#ifdef NON_MATCHING /* The compiler hoists the full buffer address across the read loop. */
 /* Reads more of the file when the buffer is used up (waiting for data if wait), then
  * passes what is left to the demuxer; returns the bytes it took. */
 int func_00185038(Mpeg *mp, int wait)
@@ -893,21 +892,15 @@ int func_00185038(Mpeg *mp, int wait)
         do {
             n = D_0031FD28(D_0031FD40, sizeof(D_0031FD40));
             D_00323D40 = n;
-            if (n) {
-                p = D_0031FD40;
-                goto feed;
-            }
-        } while (wait);
-        return n;
+        } while (!n && wait);
+        if (!n)
+            return n;
+        p = D_0031FD40;
     }
-feed:
     n = sceMpegDemuxPss(mp, p, D_00323D40);
     D_00323D40 -= n;
     return n;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_211668", func_00185038);
-#endif
 
 /* Fills both frame buffers with one colour. */
 void func_001850F8(int color)

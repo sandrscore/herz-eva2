@@ -32,16 +32,14 @@ extern int WaitSema(int sema);                             /* WaitSema */
 extern int SetAlarm(unsigned short time, void (*f)(int, unsigned short, void *), void *arg); /* SetAlarm */
 void func_00107D08(int id, unsigned short time, void *arg);
 
-#ifdef NON_MATCHING /* The CD request pointer uses a different register. */
 void func_00107A30(void)
 {
     CdReq *r;
     CdReq *part;
     CdReq *head;
-    CdReq *next, *request;
+    CdReq *next;
     CdReq **active;
     int lsn, lsn_after, state_after;
-    void *buf;
     char *buffer_after;
     unsigned int n, sectors, remaining;
 
@@ -50,7 +48,7 @@ void func_00107A30(void)
         break;
     case 1:
         active = &D_00219838;
-        r = *active;
+        r = D_00219838;
         if (r->off != 0)
             goto scratch;
         r->state = 3;
@@ -82,13 +80,13 @@ void func_00107A30(void)
     case 3:
         active = &D_00219838;
     body:
-        request = *active;
-        sectors = request->size >> 11;
+        r = *active;
+        sectors = r->size >> 11;
         if (sectors == 0) {
-            request->state = 5;
+            r->state = 5;
             goto tail;
         }
-        if (sceCdRead(request->lsn, sectors, request->buf, &D_001D3BE8) != 0)
+        if (sceCdRead(r->lsn, sectors, r->buf, &D_001D3BE8) != 0)
             (*active)->state++;
         break;
     case 4:
@@ -114,15 +112,14 @@ void func_00107A30(void)
     case 5:
     tail:
         active = &D_00219838;
-        r = *active;
+        r = D_00219838;
         if (r->size == 0) {
             goto done;
         }
     scratch:
         lsn = r->lsn;
-        buf = D_00219010;
         sectors = 1;
-        if (sceCdRead(lsn, sectors, buf, &D_001D3BE8) != 0)
+        if (sceCdRead(lsn, sectors, D_00219010, &D_001D3BE8) != 0)
             (*active)->state++;
         break;
     case 6:
@@ -147,9 +144,6 @@ void func_00107A30(void)
     }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/cdqueue", func_00107A30);
-#endif
 
 void func_00107CA0(void)
 {

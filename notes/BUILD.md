@@ -3133,3 +3133,26 @@ functions (98.83%) and from 529788 to 513728/556108 bytes (92.38%).
   0x129A68. The audit counts only calls and reports it missing. The default
   ROM compared byte-for-byte after a fresh split. Drafts were compile-checked
   without runtime testing. No new decomp-permuter results were adopted.
+
+## Ten clean game matches
+
+Game progress is 3737/3771 functions (99.10%) and 518028/556108 bytes
+(93.15%). These ten functions recovered 4300 bytes after the audit.
+
+- In cdqueue `func_00107A30`, keep one request pointer for all three parts
+  of the transfer. In malloc `func_0014A420`, save the requested size and
+  round the working size in place. The frame counter uses the same ordinary
+  unsigned declaration as gmmain.
+- In hhmem `func_00118D90`, the owner slot can hold an integer or a pointer.
+  Write an address-sized word. In `hhMemPoolAlloc`, read the first chunk in
+  each path. The C assertion now owns the reference to D_001FFA38.
+- In hhobject `func_0011F858`, reuse the index in the priority walk and
+  reload the head after relinking. In `hhObjectNoteCurrentCountGet`, use
+  separate outputs for the current and next frame.
+- In text `func_001477F8`, index the table directly. In unk_211668
+  `func_00185038`, test the wait flag at the bottom of the loop. In
+  unk_212260 `func_00189310`, clear and update through the count pointer.
+- In kanoh `func_00104EB8`, keep the original AT for the event direction
+  and use the absolute difference for both the stop test and the power.
+
+Verified by a full ROM comparison. No decomp-permuter results adopted.

@@ -3,12 +3,7 @@
 #include "common.h"
 #include "game/viewer.h"
 
-#ifdef NON_MATCHING
 #define SEQ_FORMAT "%3dv→%2d×%2d"
-#else
-extern const char D_00212340[];
-#define SEQ_FORMAT D_00212340
-#endif
 
 /* An entry editor's number-input callback argument. */
 typedef struct SeqArg {
@@ -67,12 +62,12 @@ void func_001892A0(Viewer *c)
 void func_00189308(void) {
 }
 
-#ifdef NON_MATCHING /* The compiler hoists the sequence count address out of the menu loop. */
 /* The sequence menu: clear, add, delete, play, then one line per entry to edit it. */
 void func_00189310(Viewer *c)
 {
     int menu, sel, i;
     ViewSeq *seq;
+    int *count;
 
     c->i30 = 1;
     c->i38 = 0;
@@ -96,10 +91,12 @@ void func_00189310(Viewer *c)
             return;
         switch (sel) {
         case 0:
-            c->i34 = 0;
+            count = &c->i34;
+            *count = 0;
             break;
         case 1:
-            seq = &c->seq[c->i34++];
+            count = &c->i34;
+            seq = &c->seq[(*count)++];
             seq->i4 = 0;
             seq->rate = 0;
             seq->i8 = 1;
@@ -116,10 +113,6 @@ void func_00189310(Viewer *c)
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_212260", func_00189310);
-INCLUDE_RODATA("asm/nonmatchings/unk_212260", D_00212340);
-#endif
 
 /* Edits one entry: blend frames, motion number and repeat count. */
 void func_00189510(ViewSeq *seq, Viewer *c)

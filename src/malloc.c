@@ -44,7 +44,7 @@ typedef struct MemStat {
 #define NEXTBLK(b) ((MemBlk *)((char *)(b) + (b)->size + sizeof(MemBlk)))
 
 extern MemHeap D_002CAAC8;
-extern volatile unsigned int D_001D3A38;                               /* frame counter */
+extern unsigned int D_001D3A38;                               /* frame counter */
 extern char D_1E00000[];                                        /* end of the heap */
 extern char D_39ADE0[];                                         /* end of the program */
 extern int func_001433A8(const char *fmt, ...);                 /* printf */
@@ -146,12 +146,11 @@ void func_0014A328(int small)
     my.last = p;
 }
 
-#ifdef NON_MATCHING /* The block split uses different registers for requested and remaining sizes. */
-/* The first frame read in each path can be scheduled freely. The split
- * block needs a second, independent read for the allocated header. */
+/* Keep the requested byte count in the header even when the allocation
+ * rounds up to a whole block. */
 void *func_0014A420(unsigned int n)
 {
-    unsigned int size;
+    unsigned int req;
     unsigned int rest;
     unsigned int frame, last;
     void *ra;
@@ -165,17 +164,18 @@ void *func_0014A420(unsigned int n)
 #else
     ra = __builtin_return_address(0);
 #endif
-    size = (n + MEMORY_ALIGN - 1) / MEMORY_ALIGN * MEMORY_ALIGN;
+    req = n;
+    n = (n + MEMORY_ALIGN - 1) / MEMORY_ALIGN * MEMORY_ALIGN;
     prev = my.heapadrs;
-    if (my.small != NULL && size <= 0x400)
+    if (my.small != NULL && n <= 0x400)
         prev = my.small;
     for (b = prev->next; b->next != NULL; prev = b, b = b->next) {
         next = b->next;
-        if (b->size >= size) {
-            rest = b->size - size;
+        if (b->size >= n) {
+            rest = b->size - n;
             if (rest >= sizeof(MemBlk)) {
-                frame = *(unsigned int *)&D_001D3A38;
-                nb = (MemBlk *)((char *)b + size + sizeof(MemBlk));
+                frame = D_001D3A38;
+                nb = (MemBlk *)((char *)b + n + sizeof(MemBlk));
                 nb->name[0] = 0;
                 nb->size = rest - sizeof(MemBlk);
                 nb->req = rest - sizeof(MemBlk);
@@ -183,15 +183,16 @@ void *func_0014A420(unsigned int n)
                 nb->next = next;
                 nb->ra = 0;
                 prev->next = nb;
-                b->size = size;
+                b->size = n;
                 b->next = USED;
-                b->req = n;
+                b->req = req;
                 b->frame = D_001D3A38;
                 b->ra = ra;
             } else {
-                last = *(unsigned int *)&D_001D3A38;
+                /* The whole-block path takes a single frame snapshot. */
+                last = D_001D3A38;
                 prev->next = next;
-                b->req = n;
+                b->req = req;
                 b->next = USED;
                 b->ra = ra;
                 b->frame = last;
@@ -203,9 +204,6 @@ void *func_0014A420(unsigned int n)
     func_001433A8("[!] malloc: Cannot Allocate Momory.\n");
     return NULL;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/malloc", func_0014A420);
-#endif
 
 void func_0014A530(void *p)
 {
