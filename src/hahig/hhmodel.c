@@ -302,25 +302,23 @@ void func_0011A800(HHModel *self, int track, short **cursor)
                        (t * (key[7] - key[3]) + key[3]) * (1.0f / 1024.0f));
 }
 
-#ifdef NON_MATCHING /* The texture key loop uses a single offset instead of two counters. */
 /* Motion track 0x30: material texture changes; every key at the current frame applies. */
 void func_0011A968(HHModel *self, int track, short **cursor)
 {
+    enum { TEXTURE_KEY_SHORTS = 2 };
     HHMoMotion *motion = self->motion;
-    short *key = hh_model_motion_seek(motion, cursor, 2);
-    int offset = 0;
+    int stride = TEXTURE_KEY_SHORTS;
+    short *key = hh_model_motion_seek(motion, cursor, TEXTURE_KEY_SHORTS);
+    int i = 0;
 
     do {
-        unsigned char *pair = (unsigned char *)&key[offset + 1];
+        unsigned char *pair = (unsigned char *)&key[i * stride] + sizeof(short);
 
         hhModelMaterialTextureChange(self->owner, pair[0], pair[1]);
         key = *cursor;
-        offset -= 2;
-    } while (key[0] == key[offset]);
+        i--;
+    } while (key[0] == key[i * stride]);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", func_0011A968);
-#endif
 
 void func_0011E130(HHModel *self, int i, void *light);
 void func_0011F1A0(HHModel *self, int v);

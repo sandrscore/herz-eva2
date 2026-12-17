@@ -3244,3 +3244,15 @@ with 15 differences and stays guarded.
 
 Game progress is 3746/3771 functions (99.34%) and 524088/556108 bytes
 (94.24%). No decomp-permuter results adopted.
+
+## Backward material texture walk
+
+The model texture handler `func_0011A968` matches all 73 instructions.
+Set the two-short stride before the seek and initialize the index after
+it. Use the same key width constant for the seek. Decrement the index
+once per change and use the product of the index and stride for both
+the payload and the frame comparison. GCC emits the negation and the
+two running offsets from this single index.
+
+Game progress is 3747/3771 functions (99.36%) and 524380/556108 bytes
+(94.29%). No decomp-permuter results adopted.
