@@ -1158,7 +1158,6 @@ void func_00155BC0(int cid, int v)
     c->nhist++;
 }
 
-#ifdef NON_MATCHING /* registers: the original keeps four counters in memory and two in t0/t1 (frame 256, not 288) */
 /* Set the desires from the base table, the parameters and the memories. */
 void func_00155C10(int cid)
 {
@@ -1186,11 +1185,11 @@ void func_00155C10(int cid)
 
     c = func_001596F8(cid);
     d = func_00157688(cid);
+    c->desire[1] = d->d1;
+    c->desire[2] = d->d2;
     c->desire[3] = d->d3;
     c->desire[6] = d->d6;
     c->desire[7] = d->d7;
-    c->desire[2] = d->d2;
-    c->desire[1] = d->d1;
     c->desire[8] = func_00152BC8(cid);
     c->desire[14] = d->d14;
     v = func_00159880(cid);
@@ -1203,14 +1202,14 @@ void func_00155C10(int cid)
     c->desire[15] = func_00158B68(cid, id, 1, 0) > 0 ? func_00152C08(cid, id[0]) : 0;
     c->desire[16] = func_00158B68(cid, id, 1, 2) > 0 ? func_00152C78(cid, id[0]) : 0;
 
-    score = 0;
     neg_sum = 0;
-    cnt = 0;
+    now = func_0015ABD0();
+    n = func_00158108(cid);
     neg_cnt = 0;
     pos_sum = 0;
-    now = func_0015ABD0();
     pos_cnt = 0;
-    n = func_00158108(cid);
+    score = 0;
+    cnt = 0;
     a_sum = 0;
     a_cnt = 0;
     b_sum = 0;
@@ -1226,8 +1225,9 @@ void func_00155C10(int cid)
         }
         if (func_00165588(m->tag)) {
             if (D_001DA488[k] < 0) {
+                int rank = cp_rank(now - m->time);
                 cnt++;
-                score += pw * D_001DA470[1][cp_rank(now - m->time)];
+                score += pw * D_001DA470[1][rank];
             } else if (maxpos < pw) {
                 maxpos = pw;
             }
@@ -1246,7 +1246,8 @@ void func_00155C10(int cid)
         }
     }
     if (cnt > 0) {
-        score = score / (cnt * 10) * ((int)sqrtf(cnt) + 3) / 4;
+        score /= cnt * 10;
+        score = score * ((int)sqrtf(cnt) + 3) / 4;
         if (score < maxpos)
             score = 0;
     }
@@ -1258,9 +1259,6 @@ void func_00155C10(int cid)
     for (i = 0; i < 16; i++)
         D_00317204[cid].v[i] = c->desire[i + 1];
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00155C10);
-#endif
 
 /* Feed the recent memories into the desires. */
 void func_001560F8(int cid)
@@ -2235,12 +2233,12 @@ int func_00158658(int cid)
     return D_001DBC88[cid].mem_l;
 }
 
+__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lb */
 int func_001586B0(int cid)
 {
     return D_001DBC88[cid].b3;
 }
 
-__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
 int func_001586C8(int cid)
 {
     return D_001DBC88[cid].xC;

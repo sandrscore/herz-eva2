@@ -114,13 +114,11 @@ extern SaveCursor D_0031F140;                                   /* list cursors 
 extern SaveCursor D_0031F150;
 
 extern char D_002101A0[];
-extern char D_002105C0[];                                       /* "/%s/*" (first user func_0017D388) */
-extern char D_002105C8[];
 extern char D_00210888[];                                       /* "/%s-%02d/%s-%02d" */
 extern char D_002108A0[];                                       /* "BISLPS-25299" */
 extern char D_00210900[];                                       /* "/%s-%02d/icon.sys" */
 extern char D_00210960[];                                       /* "/%s-%02d" */
-extern IconSys D_001DE738;                                       /* "/%s/%s", emitted with func_0017D388 */
+extern IconSys D_001DE738;
 extern struct PadWork D_00215800;
 #define PAD_TRG (((unsigned short *)&D_00215800)[2])
 extern unsigned short D_00215814;                               /* pad: repeat */
@@ -740,29 +738,12 @@ int func_0017D368(const char *name)
     return (name[13] - '0') * 10 + (name[14] - '0') - 1;
 }
 
-/* The writer needs GCC to see the scan definition to schedule its error
- * branch. In the default build assemble only the original scan and literals.
- * The draft differs only in the success block: the original stores file
- * through a reloaded 0x31E7E0 base (sw -28), this spelling through info.
- * notes/BUILD.md, "Save directory scan allocation", has the variant that
- * gets the original allocation and success block. */
-#ifdef NON_MATCHING
-/* Assemble the C scan for the function matcher. */
-#else
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017D388);
-INCLUDE_RODATA("asm/nonmatchings/saveload", D_002105C0);
-INCLUDE_RODATA("asm/nonmatchings/saveload", D_002105C8);
-INCLUDE_RODATA("asm/nonmatchings/saveload", D_002105D0);
-INCLUDE_RODATA("asm/nonmatchings/saveload", D_00210600);
-__asm__(".if 0");
-#endif
-/* Reads the card's save directories into the 11 slots; returns the number of good saves. */
+/* Read the card's save directories and count the valid slots. */
 int func_0017D388(void)
 {
     int i, r;
-    int cnt[2];
+    int total, count;
     int press, mode;
-    int size = sizeof(SaveInfo);
 
     if (!D_0031E7C0.saving) {
         press = 0;
@@ -783,16 +764,16 @@ int func_0017D388(void)
     r = func_00140FD0("/BISLPS-25299*", 0, 11, D_0031E7C0.list);
     if (r < 0)
         return r;
-    cnt[0] = r;
-    cnt[1] = 0;
-    for (i = 0; i < cnt[0]; i++) {
+    total = r;
+    count = 0;
+    for (i = 0; i < total; i++) {
+        int size = sizeof(SaveInfo);
         int k = func_0017D368(D_0031E7C0.list[i].name);
         SaveInfo *info;
-        const char *name;
+        const char *name = D_0031E7C0.list[i].name;
 
         info = &D_0031E7C0.slot[k].info;
-        func_001BE248(D_0031E7C0.buf, "/%s/*", D_0031E7C0.list[i].name);
-        name = D_0031E7C0.list[i].name;
+        func_001BE248(D_0031E7C0.buf, "/%s/*", name);
         r = func_00140FD0(D_0031E7C0.buf, 0, 7, D_0031E7C0.dir);
         if (r == -6) {
             D_0031E7C0.slot[k].mode = 4;
@@ -813,7 +794,7 @@ int func_0017D388(void)
             continue;
         }
         func_001BE248(D_0031E7C0.buf, "/%s/%s", name, name);
-        r = func_0017CEE0(D_0031E7C0.buf, info, sizeof(SaveInfo));
+        r = func_0017CEE0(D_0031E7C0.buf, info, size);
         if (r < 0)
             return r;
         if (r != size) {
@@ -826,21 +807,18 @@ int func_0017D388(void)
             D_0031E7C0.slot[k].exist = 2;
             continue;
         }
-        (&D_0031E7C0.slot[k])->file = i;
+        D_0031E7C0.slot[k].file = i;
         D_0031E7C0.slot[k].press = 1;
-        cnt[1]++;
+        count++;
         D_0031E7C0.slot[k].mode = 0;
         D_0031E7C0.slot[k].exist = 1;
     }
-    func_001433A8("port:(%d) files:(%d) count:(%d) free:(%d)\n", func_00140B10(), cnt[0], cnt[1], D_0031E7C0.free);
+    func_001433A8("port:(%d) files:(%d) count:(%d) free:(%d)\n", func_00140B10(), total, count, D_0031E7C0.free);
     for (i = 0; i < 11; i++)
         func_001433A8("[%2d] index:(%2d) press:(%d) exist:(%d)\n", i, D_0031E7C0.slot[i].file,
                       D_0031E7C0.slot[i].press, D_0031E7C0.slot[i].exist);
-    return cnt[1];
+    return count;
 }
-#ifndef NON_MATCHING
-__asm__(".endif\n.text");
-#endif
 
 int func_0017D6A0(void)
 {
@@ -942,7 +920,7 @@ int func_0017D9C0(int port)
     n = func_00140FD0("/*", 0, 18, root);
     for (i = 0; i < n; i++) {
         func_001433A8("|\n+---[%6d] (%16s)\n", root[i].size, root[i].name);
-        func_001BE248(path, D_002105C0, root[i].name);
+        func_001BE248(path, "/%s/*", root[i].name);
         m = func_00140FD0(path, 0, 18, sub);
         for (j = 0; j < m; j++)
             func_001433A8("| +-[%6d] (%16s)\n", sub[j].size, sub[j].name);
@@ -1312,7 +1290,7 @@ int func_0017E950(int k)
     int r;
     int size = 0x66EE8;                 /* the whole game state */
 
-    func_001BE248(D_0031E7C0.buf, D_002105C8, name, name);
+    func_001BE248(D_0031E7C0.buf, "/%s/%s", name, name);
     func_0017C838("データをロードしています。\nメモリーカード（ＰＳ２）を抜かないでください。");
     r = func_0017CEE0(D_0031E7C0.buf, &D_00333A30, size);
     func_0017C8F8();

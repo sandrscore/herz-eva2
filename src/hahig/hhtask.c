@@ -57,64 +57,72 @@ typedef struct HHMotionLink {
 void func_001354B8(void) {
 }
 
-#ifdef NON_MATCHING /* 32 differences in the seek registers, clip reloads and first dispatch setup */
-typedef union HHTaskKeyCursor { short *s; void *v; } HHTaskKeyCursor;
+#ifdef NON_MATCHING /* Seek registers and first dispatch scheduling differ. */
+typedef struct HHTaskKey {
+    short frame;
+    short command;
+    unsigned char id[4];        /* the track is only halfword aligned */
+} HHTaskKey;
 
 /* Track: play (0), stop (1) or follow (2) another object's motion, by ID; every key at the
  * current frame applies. A MotionLink stands for the object it carries. */
-void func_001354C0(HHObject *self, int track, short **keyp)
+void func_001354C0(HHObject *self, int track, HHTaskKey **keyp)
 {
-    HHTaskKeyCursor *cursor = (HHTaskKeyCursor *)keyp;
-    short *key = cursor->s;
+    HHTaskKey *key = *keyp;
     HHMotionData *m = self->motion;
-    int frame = ((short *)&m->frame)[1];
-    register short *q __asm__("$4");
-    short *p;
+    HHTaskKey *dispatch;
+    int frame = m->frame.part.whole;
+    HHTaskKey *q;
+    HHTaskKey *p;
     int next;
-    register int f __asm__("$4");
+    int f;
     short nx;
     int i;
 
     q = key;
-    if (frame < key[0]) {
+    if (frame < key->frame) {
         do {
-            p = q - 4;
+            p = q - 1;
             q = p;
-            *keyp = p;
-        } while (((short *)&m->frame)[1] < p[0]);
+        } while (m->frame.part.whole < p->frame);
         key = p;
+        *keyp = p;
     }
     {
-        short *s = key, *t;
+        HHTaskKey *s = key, *t;
 
-        next = key[4];
+        next = key[1].frame;
         f = m->frame.part.whole;
         if (f >= next) {
-            if (next != m->clip->end) {
+            HHMotionClip *clip = m->clip;
+
+            if (next != clip->end) {
                 do {
-                    nx = s[8];
-                    t = s + 4;
+                    nx = s[2].frame;
+                    t = s + 1;
                     next = nx;
+                    *keyp = t;
                     s = t;
-                    cursor->s = t;
-                } while (m->frame.part.whole >= next && next != m->clip->end);
+                } while (m->frame.part.whole >= next && next != clip->end);
                 key = t;
             }
         }
     }
+
+    dispatch = key;
     i = 0;
     do {
         HHObject *obj, *target;
         int id;
 
-        __builtin_memcpy(&id, i + (char *)key + 4, 4);
+        __builtin_memcpy(&id, dispatch[i].id, sizeof(id));
         obj = func_001214A8(self, id);
         if (obj != NULL && obj->objtype == 0x4C4D)
             target = ((HHMotionLink *)obj->work)->obj;
         else
             target = obj;
         if (obj != NULL) {
-            switch (*(short *)(i + (int)*keyp + 2)) {
+            switch ((*keyp)[i].command) {
             case 0:
                 if (!(target->flags & 1))
                     func_00127648(target);
@@ -132,9 +140,9 @@ void func_001354C0(HHObject *self, int track, short **keyp)
                 break;
             }
         }
-        key = *keyp;
-        i += 8;
-    } while (*(short *)(i + (int)key) == key[0]);
+        dispatch = *keyp;
+        i++;
+    } while (dispatch[i].frame == dispatch->frame);
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_001354C0);

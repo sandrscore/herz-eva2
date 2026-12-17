@@ -3081,3 +3081,30 @@ Tools for this kind of problem were kept in scratch only. They were a
 priority table from the `-dl`/`-dg` dumps and a sweep that reports each
 variant's s6/s7/s8 owners. No decomp-permuter results adopted. The `if (i)`
 duplicate is recorded above as a lead only.
+
+## Desire update and save directory scan (2026-12-16)
+
+Game progress is 3758/3771 functions (99.66%) and 529788/556108 bytes
+(95.27%). The two matches add 2,040 bytes of C.
+
+- In cpget `func_00155C10`, initialize the negative sum, read the clock and
+  memory count, then initialize the negative count and the positive sum and
+  count before the score accumulators. This gives the original 256-byte
+  frame. Read the rank before incrementing the score count and divide the
+  score by the count times ten before the square root. Move the existing
+  alignment directive from before `func_001586C8` to before `func_001586B0`.
+  Otherwise old as encodes the lui at 0x1586B4 as lb.
+- In saveload `func_0017D388`, use separate integers for the directory total
+  and the valid save count. Initialize the record size inside the loop and
+  use it for the read and the length check. Keep the name in a local for both
+  paths. The compiler now shares the broken-slot stores and emits the original
+  success block. The scanner emits the format strings, and the later calls
+  reuse the same literals. The assembly suppression around the C body is gone.
+- The guarded MotionLink handler `func_001354C0` uses an eight-byte key with
+  a halfword frame, a halfword command and four unaligned ID bytes. The
+  register pins are gone. The draft has 129 instructions with 29 differences
+  in the seek and transition to dispatch. Both particle builders still differ
+  in loop hoisting and scheduling. Keep all three assembly fallbacks.
+
+No decomp-permuter results were adopted. See [the separate review of older
+matches](MATCH_AUDIT.md) for the existing EE compiler workarounds.
