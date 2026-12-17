@@ -13,7 +13,7 @@
 #define HHPA_OBJTYPE 0x4150
 
 /* An assert whose expression text differs from the code (the original's field names). */
-/* The file name string is emitted by the first (assembly) function, so C uses its symbol. */
+/* The quad builder emits the file name shared with the assembly routines. */
 extern const char D_00202CF0[];                                 /* "../hahig/hhpartic.c" */
 #define HH_ASSERTMSG_S(e, str, msg) \
     ((e) ? 0 : (D_00215848 = str, D_00215844 = __FUNCTION__, D_0021583C = D_00202CF0, \
@@ -133,8 +133,6 @@ void func_0013B450(HHObject *self, void *work);                 /* draw */
 void hh_particle_init(HHObject *self, int num, int len, int mode);
 void *func_0013BB10(HHObject *self);
 
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhpartic", D_00202CB0);
-
 typedef unsigned long u_long;   /* EE: 64-bit */
 typedef struct {
     u_long NLOOP:15; u_long EOP:1; u_long pad16:16; u_long id:14; u_long PRE:1;
@@ -154,7 +152,34 @@ extern char D_001C9420[];                                       /* VU1 microprog
     ((e) ? 0 : (D_00215848 = #e, D_00215844 = fn, D_0021583C = __FILE__, \
                 D_00215840 = __LINE__, func_00134B58 msg))
 
-#ifdef NON_MATCHING /* only loop.c hoisting differs: the assert addresses and two packet constants are reloaded in the loop in the original */
+/* EE packet words hold either command bits or a 32-bit chain address. */
+typedef union HHPacketWord {
+    unsigned int bits;
+    const void *address;
+} HHPacketWord;
+
+static inline unsigned int *hh_particle_put_word(unsigned int *dp, HHPacketWord value)
+{
+    unsigned int word;
+
+    __builtin_memcpy(&word, &value, sizeof(word));
+    *dp = word;
+    return dp + 1;
+}
+
+static inline unsigned int *hh_particle_put_command(unsigned int *dp, unsigned int command)
+{
+    HHPacketWord value;
+
+    value.bits = command;
+    return hh_particle_put_word(dp, value);
+}
+
+static inline void hh_particle_set_point(HHParticle *pd, int k, int buffer, int trailSize, float *point)
+{
+    pd->emit[k / trailSize].points[buffer][k % trailSize] = point;
+}
+
 /* Build the quad packet for both frame buffers: matrices, texture registers, then trail
  * points in blocks of 52, four quadwords each. Save each vertex record on its emitter. */
 void func_00139280(HHObject *self)
@@ -162,26 +187,28 @@ void func_00139280(HHObject *self)
     HHParticle *pd = self->work;
     unsigned int *dp;
     float *fp;
-    int i1, j, k, m, num;
+    HHPacketWord chain;
+    int i1, j, k, num;
     int blk;
     float c = 255.0f;
 
     for (i1 = 0; i1 < 2; i1++) {
+        chain.address = D_001C9420;
         dp = (unsigned int *)pd->pktbuf[i1];
-        *dp++ = 0x10000013;
-        *dp++ = 0;
-        *dp++ = 0x03000018;
-        *dp++ = 0x6C130000;
+        dp = hh_particle_put_command(dp, 0x10000013);
+        dp = hh_particle_put_command(dp, 0);
+        dp = hh_particle_put_command(dp, 0x03000018);
+        dp = hh_particle_put_command(dp, 0x6C130000);
         dp += 48;               /* world, world-to-screen and clip matrices (filled by the draw) */
-        *dp++ = 0;
-        *dp++ = 0;
-        *dp++ = 0;
-        *dp++ = 0x18;
+        dp = hh_particle_put_command(dp, 0);
+        dp = hh_particle_put_command(dp, 0);
+        dp = hh_particle_put_command(dp, 0);
+        dp = hh_particle_put_command(dp, 0x18);
         ((float *)dp)[0] = 1.0f;
         ((float *)dp)[1] = 1.0f;
         dp += 2;
-        *dp++ = 1;
-        *dp++ = 0xD2;
+        dp = hh_particle_put_command(dp, 1);
+        dp = hh_particle_put_command(dp, 0xD2);
         __builtin_memcpy(dp, D_001D83A0, 16);
         dp += 4;
         ((float *)dp)[0] = c;
@@ -189,31 +216,31 @@ void func_00139280(HHObject *self)
         ((float *)dp)[2] = c;
         ((float *)dp)[3] = 128.0f;
         dp += 16;               /* colour, then texture registers (filled by the draw) */
-        *dp++ = 0x50000000;
-        *dp++ = (unsigned int)D_001C9420;
-        *dp++ = 0;
-        *dp++ = 0;
-        *dp++ = 0x10000000;
-        *dp++ = 0;
-        *dp++ = 0x020001F4;
-        *dp++ = 0x14000000;
+        dp = hh_particle_put_command(dp, 0x50000000);
+        dp = hh_particle_put_word(dp, chain);
+        dp = hh_particle_put_command(dp, 0);
+        dp = hh_particle_put_command(dp, 0);
+        dp = hh_particle_put_command(dp, 0x10000000);
+        dp = hh_particle_put_command(dp, 0);
+        dp = hh_particle_put_command(dp, 0x020001F4);
+        dp = hh_particle_put_command(dp, 0x14000000);
         k = 0;
         for (j = 0; j < (pd->num * (pd->len + 1) + 0x33) / 0x34; j++) {
             blk = 0x34;
             num = pd->len * pd->num + pd->num - j * 0x34;
             if (num > 0x34)
                 num = blk;
-            *dp++ = 0x10000000 | (num * 4 + 1);
+            dp = hh_particle_put_command(dp, 0x10000000 | (num * 4 + 1));
             *dp++ = 0;
             *dp++ = 0;
-            *dp++ = ((num * 4 + 1) << 16) | 0x6C008000;
+            dp = hh_particle_put_command(dp, ((num * 4 + 1) << 16) | 0x6C008000);
             D_001D83B0.NLOOP = num;
             __builtin_memcpy(dp, &D_001D83B0, 16);
             dp += 4;
             if (num > 0) {
                 do {
                     fp = (float *)dp;
-                    pd->emit[k / (pd->len + 1)].points[i1][k % (pd->len + 1)] = fp;
+                    hh_particle_set_point(pd, k, i1, pd->len + 1, fp);
                     k++;
                     fp[0] = 0;
                     fp[1] = 0;
@@ -226,11 +253,11 @@ void func_00139280(HHObject *self)
                     dp += 8;
                     *dp++ = 0;
                     *dp++ = 0;
-                    *dp++ = 1;
+                    dp = hh_particle_put_command(dp, 1);
                     *dp++ = 0;
-                    *dp++ = 0x400;
-                    *dp++ = 0x400;
-                    *dp++ = 1;
+                    dp = hh_particle_put_command(dp, 0x400);
+                    dp = hh_particle_put_command(dp, 0x400);
+                    dp = hh_particle_put_command(dp, 1);
                     *dp++ = 0;
                 } while (--num);
             }
@@ -247,46 +274,39 @@ void func_00139280(HHObject *self)
                        ("確保されたパケットバッファのサイズが違います"));
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_00139280);
-#endif
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhpartic", D_00202CF0);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhpartic", D_00202D08);
 
 extern unsigned int D_001D83C0[4];                              /* A+D GIF tag (lines) */
 extern sceGifTag D_001D83D0;                                    /* line vertex GIF tag */
 extern char D_001D1030[];                                       /* VU1 microprogram DMA chain (lines) */
 
-#ifdef NON_MATCHING /* block setup adds one instruction, and GIF tag and assert scheduling differ */
 /* The line version: blocks hold whole trails (at most 122 points), two quadwords a point. */
 void hh_particle_line_packet_create(HHObject *self)
 {
     HHParticle *pd = self->work;
     unsigned int *dp;
     float *fp;
-    int i1, j, k, m, num;
+    HHPacketWord chain;
+    int i1, j, k, num;
     int blk;
     float c = 255.0f;
 
     blk = 0x7A / (pd->len + 1) * (pd->len + 1);
     for (i1 = 0; i1 < 2; i1++) {
         dp = (unsigned int *)pd->pktbuf[i1];
-        *dp++ = 0x10000013;
+        dp = hh_particle_put_command(dp, 0x10000013);
         *dp++ = 0;
-        *dp++ = 0x03000018;
-        *dp++ = 0x6C130000;
+        dp = hh_particle_put_command(dp, 0x03000018);
+        dp = hh_particle_put_command(dp, 0x6C130000);
         dp += 48;               /* world, world-to-screen and clip matrices (filled by the draw) */
         *dp++ = 0;
         *dp++ = 0;
         *dp++ = 0;
-        *dp++ = 0x18;
+        dp = hh_particle_put_command(dp, 0x18);
         ((float *)dp)[0] = 1.0f;
         ((float *)dp)[1] = 1.0f;
         dp += 2;
-        *dp++ = 1;
-        *dp++ = 0xF6;
+        dp = hh_particle_put_command(dp, 1);
+        dp = hh_particle_put_command(dp, 0xF6);
         __builtin_memcpy(dp, D_001D83C0, 16);
         dp += 4;
         ((float *)dp)[0] = c;
@@ -296,23 +316,24 @@ void hh_particle_line_packet_create(HHObject *self)
         dp += 14;
         *dp += pd->len + 1;
         dp += 2;
-        *dp++ = 0x50000000;
-        *dp++ = (unsigned int)D_001D1030;
+        dp = hh_particle_put_command(dp, 0x50000000);
+        chain.address = D_001D1030;
+        dp = hh_particle_put_word(dp, chain);
         *dp++ = 0;
         *dp++ = 0;
-        *dp++ = 0x10000000;
+        dp = hh_particle_put_command(dp, 0x10000000);
         *dp++ = 0;
-        *dp++ = 0x020001F4;
-        *dp++ = 0x14000000;
+        dp = hh_particle_put_command(dp, 0x020001F4);
+        dp = hh_particle_put_command(dp, 0x14000000);
         k = 0;
         for (j = 0; j < (pd->num * (pd->len + 1) + blk - 1) / blk; j++) {
             num = pd->len * pd->num + pd->num - j * blk;
             if (num > blk)
                 num = blk;
-            *dp++ = 0x10000000 | (num * 2 + 1);
+            dp = hh_particle_put_command(dp, 0x10000000 | (num * 2 + 1));
             *dp++ = 0;
             *dp++ = 0;
-            *dp++ = ((num * 2 + 1) << 16) | 0x6C008000;
+            dp = hh_particle_put_command(dp, ((num * 2 + 1) << 16) | 0x6C008000);
             D_001D83D0.NLOOP = num;
             __builtin_memcpy(dp, &D_001D83D0, 16);
             dp += 4;
@@ -321,7 +342,7 @@ void hh_particle_line_packet_create(HHObject *self)
 
                 do {
                     fp = (float *)dp;
-                    pd->emit[k / trailSize].points[i1][k % trailSize] = fp;
+                    hh_particle_set_point(pd, k, i1, trailSize, fp);
                     k++;
                     fp[0] = 0;
                     fp[1] = 0;
@@ -346,9 +367,6 @@ void hh_particle_line_packet_create(HHObject *self)
         HH_ASSERTMSG(i1==1 || dp==pd->pktbuf[1], ("確保されたパケットバッファのサイズが違います"));
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", hh_particle_line_packet_create);
-#endif
 
 extern int func_00127708(HHObject *self);                       /* motion flags */
 void func_0013BA60(HHObject *self);

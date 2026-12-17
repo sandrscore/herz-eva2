@@ -3180,3 +3180,20 @@ is gone. The full ROM comparison verified the jump table, strings and all
 
 Game progress is 3739/3771 functions (99.15%) and 519364/556108 bytes
 (93.39%). No decomp-permuter results adopted.
+
+## Particle packet writers
+
+Both hhpartic packet builders now match in C. The quad builder
+`func_00139280` sets up the microprogram chain address at the start of
+each buffer. The line builder `hh_particle_line_packet_create` sets it
+when writing the link. Both use a packet word union for command bits
+and EE addresses, and record each vertex with the same trail index helper.
+The inline writers change which constants GCC hoists from the nested
+loops. Neither function uses assembly barriers.
+
+The quad builder emits the shared assertion strings. D_00202CF0 names
+the file string for assembly references. The full ROM comparison checks
+the string placement and the two microprogram addresses.
+
+Game progress is 3741/3771 functions (99.20%) and 521496/556108 bytes
+(93.78%). No decomp-permuter results adopted.
