@@ -3197,3 +3197,14 @@ the string placement and the two microprogram addresses.
 
 Game progress is 3741/3771 functions (99.20%) and 521496/556108 bytes
 (93.78%). No decomp-permuter results adopted.
+
+## Object pool sentinels
+
+The object initializer `func_00122088` matches. The tail work slot uses
+a pointer-sized address type following the heap compaction code. The free
+list starts at object 2 after the two sentinels. Copying that pointer in
+the inline free list helper preserves the order of the priority table
+addresses. The full ROM comparison checked all four fuzzy relocations.
+
+Game progress is 3742/3771 functions (99.23%) and 522068/556108 bytes
+(93.88%). No decomp-permuter results adopted.

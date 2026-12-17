@@ -1080,7 +1080,20 @@ extern void func_0011F818(void);
 void func_00122880(HHObject *self, void (*on)(HHObject *, void *));
 void hhObjectUpdatePrioSet(HHObject *self, unsigned int prio);
 
-#ifdef NON_MATCHING /* Pointer stores and the draw and update table addresses are scheduled differently. */
+#ifdef __UINTPTR_TYPE__
+typedef __UINTPTR_TYPE__ HHObjAddress __attribute__((__may_alias__));
+#else
+typedef __SIZE_TYPE__ HHObjAddress;
+#endif
+
+/* The first two objects in the initial block are the root and tail sentinels. */
+static inline void hh_object_set_free_head(HHObjBlock *blk, int index)
+{
+    HHObject *first = &blk->obj[index];
+
+    __builtin_memcpy(&blk->free, &first, sizeof(first));
+}
+
 void func_00122088(void)
 {
     typedef HHObject sHOBJECT;
@@ -1089,6 +1102,7 @@ void func_00122088(void)
     HHObject **draw;
     HHObject **update;
     HHObject *obj;
+    HHObjAddress *tailWork;
 
     func_001433A8("hhobject %d \n", sizeof(sHOBJECT));
     if (!(sizeof( sHOBJECT ) % 16 == 0)) {
@@ -1117,10 +1131,11 @@ void func_00122088(void)
     D_002BF2D8[1] = -2;
     blk->freecount -= 2;
     D_002BF2E0.tail->iE0 = (int)func_0011F818;
-    D_002BF2E0.tail->work = &D_002BF2D8[1];
+    tailWork = (HHObjAddress *)&D_002BF2E0.tail->work;
+    *tailWork = (HHObjAddress)&D_002BF2D8[1];
     D_002BF2E0.root->work = &D_002BF2D8[0];
     i = 0;
-    blk->free = &blk->obj[2];
+    hh_object_set_free_head(blk, 2);
     D_00215830 = 0;
     D_0021582C = 0;
     for (; i < HHOB_DRAW_OT_SIZE; i++) {
@@ -1152,9 +1167,6 @@ void func_00122088(void)
     D_002BFDC8 = 0;
     D_002BFED0 = 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00122088);
-#endif
 
 void func_001222C8(void) {
 }
