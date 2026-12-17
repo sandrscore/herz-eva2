@@ -1,5 +1,21 @@
 # Earlier game matches and modding
 
+## Cleanup on 2026-12-16
+
+Removed all 36 register pins, 26 empty asm statements and seven C workarounds
+listed below. The changes cover 35 game functions in 25 files. Four still
+match in clean C, verified in the full build.
+
+- `func_00105930` and `func_001474A8` needed only ordinary locals.
+- `func_00120E50` saves the next sibling before reparenting each child.
+- `hhObjectGroupMasterSet` walks the group ring with a separate cursor.
+
+The other 31 functions keep their C implementations under `NON_MATCHING`
+and use the original assembly by default. See “Audited game code cleanup”
+in [BUILD.md](BUILD.md) for verification and linker details.
+
+## Original inventory
+
 Reviewed the matching game source at `fd878e9` on 2026-12-16. This inventory
 counts source sites once, including those in macros and inline helpers. It
 excludes drafts with an `INCLUDE_ASM` fallback, startup assembly, hardware
@@ -7,14 +23,10 @@ instructions and file-scope assembler directives.
 
 ## EE compiler workarounds
 
-The 21 files below have 36 register pins and 26 empty asm statements. No
-literal inline `nop` appeared in this set. All 62 sites are conditional on
-`__R5900__`. A build that leaves it undefined skips those statements.
-On the EE, changing the surrounding C can conflict with a register pin or
-change the instruction order around a barrier. Removing a constraint can
-also remove an assignment. For example, the EE path in `func_0011A968`
-initializes `step` through an asm operand. Keep the ordinary C initialization
-when testing a replacement.
+These 21 files contained 36 register pins and 26 empty asm statements.
+All 62 sites were conditional on `__R5900__`. There were no literal inline
+`nop` instructions in this inventory. In `func_0011A968` the asm operand
+also initialized `step`. The cleaned code initializes it directly in C.
 
 | Source under src | Pins | Empty asm | Function or helper |
 | --- | ---: | ---: | --- |
@@ -40,27 +52,18 @@ when testing a replacement.
 | [hahig/hhmem.c](../src/hahig/hhmem.c) | 0 | 1 | `hhMemPoolAlloc` |
 | [unk_2043c0.c](../src/unk_2043c0.c) | 0 | 1 | `func_001443C0` |
 
-For a cleanup pass, start with `hh_object_motion_seek_cached` because both
-`func_00124128` and `func_00125760` use it. Check both callers after any edit.
-The seven sites in `func_001379F8` are all in one fade track. The two glyph
-functions in hhfont can be checked independently. `MC_INFO_ASSERT` expands
-twice in the same memory card function.
+Both users of `hh_object_motion_seek_cached`, `func_00124128` and
+`func_00125760`, needed guards. Both expansions of `MC_INFO_ASSERT`
+belonged to `func_001410F0`.
 
-## C constructs to review separately
+## Seven additional C workarounds removed
 
-These examples came from reviewing source comments about permuter results.
-They are outside the asm count. The list is not exhaustive.
-
-- [soundbgm.c](../src/soundbgm.c), [hhmem.c](../src/hahig/hhmem.c),
-  [hhobject.c](../src/hahig/hhobject.c) and [unk_212260.c](../src/unk_212260.c)
-  increment and immediately decrement `st`, `prev`, `first` and `c` respectively.
-  Changing either half of a pair would change the pointer used afterward.
-- In [unk_211668.c](../src/unk_211668.c), `func_00185038` tests `n` again
-  inside its nonzero branch. Both paths assign the same input buffer and
-  jump to `feed`.
-- [evseq.c](../src/evseq.c) and [hhobject.c](../src/hahig/hhobject.c)
-  assign `D_001DE41C` and `D_002BF2E8` to themselves. Review these before
-  making either global volatile.
-
-This audit leaves the earlier matches in place. Check proposed replacements
-with the function matcher and a fresh `tools/ok.sh` build.
+| Source | Function | Removed code |
+| --- | --- | --- |
+| soundbgm.c | `func_00110B90` | Increment and decrement of `st` |
+| hahig/hhmem.c | `func_00118D90` | Increment and decrement of `prev` |
+| hahig/hhobject.c | `hhObjectGroupMasterSet` | Increment and decrement of `first` |
+| unk_212260.c | `func_00189310` | Increment and decrement of `c` |
+| unk_211668.c | `func_00185038` | Repeated test of `n` with identical branches |
+| evseq.c | `func_00170390` | Self-assignment of `D_001DE41C` |
+| hahig/hhobject.c | `func_001214E0` | Self-assignment of `D_002BF2E8` |

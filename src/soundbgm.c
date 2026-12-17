@@ -158,37 +158,28 @@ int func_00110B78(void)
     return bgm_stat != 4;
 }
 
+#ifdef NON_MATCHING /* Fade state and volume loads are scheduled differently. */
 /* Steps the fade; stops the BGM when it reaches silence. */
 void func_00110B90(void)
 {
-    int going;
-    int tgt;
-    signed char *st = (signed char *)&bgm_stat;
+    if (bgm_stat == BGM_FADE) {
+        int going;
 
-    if (*st == 4) {
-        int *lv = &D_002883C4;
-
-        *lv += D_002883CC;
-        if (D_002883CC >= 0) {
-            tgt = D_002883C8;
-            going = D_002883C4 < tgt;
-        } else {
-            tgt = D_002883C8;
-            going = tgt < D_002883C4;
-        }
-        st++;                   /* (permuter) no-op pair: keeps st in its own register */
-        st--;
+        D_002883C4 += D_002883CC;
+        going = D_002883CC >= 0 ? D_002883C4 < D_002883C8 : D_002883C8 < D_002883C4;
         if (!going) {
-            *lv = tgt;
-            *st = 2;
+            D_002883C4 = D_002883C8;
+            bgm_stat = BGM_PLAY;
         }
-        if (D_002883C4 == 0) {
+        if (D_002883C4 == 0)
             func_00110848();
-        } else {
+        else
             func_0010E860(bgm.track_id, D_002883C4 >> 16);
-        }
     }
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/soundbgm", func_00110B90);
+#endif
 /* Nonzero if the BGM number is out of range or a streamed piece. */
 int func_00110C38(int no)
 {

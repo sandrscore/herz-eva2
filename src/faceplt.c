@@ -138,6 +138,7 @@ static inline void hhObjectTransAdd(HHObject *self, float *v)
     self->flags |= 0x440000;
 }
 
+#ifdef NON_MATCHING /* Zoom height and alpha constants use swapped float registers. */
 /* Per-frame task: advance the state and animation, then draw the plate. */
 void func_00163CE0(int task, FacePlt *self)
 {
@@ -266,12 +267,7 @@ void func_00163CE0(int task, FacePlt *self)
         PlateDraw d;
         int w, a;
         float s;
-#ifdef __R5900__
-        /* EE GCC otherwise swaps the equally live height and alpha constants. */
-        register float height __asm__("$f3");
-#else
         float height;
-#endif
 
         t = self->timer;
         t /= self->dur;
@@ -370,6 +366,20 @@ void func_00163CE0(int task, FacePlt *self)
         }
     }
 }
+#else
+INCLUDE_RODATA("asm/nonmatchings/faceplt", D_00209C10);
+INCLUDE_ASM("asm/nonmatchings/faceplt", func_00163CE0);
+INCLUDE_RODATA("asm/nonmatchings/faceplt", D_00209C40);
+INCLUDE_RODATA("asm/nonmatchings/faceplt", jtbl_00209C70);
+INCLUDE_RODATA("asm/nonmatchings/faceplt", jtbl_00209C90);
+INCLUDE_RODATA("asm/nonmatchings/faceplt", jtbl_00209CB0);
+INCLUDE_RODATA("asm/nonmatchings/faceplt", jtbl_00209CD0);
+
+/* Share the task's file name with the loader assertions. */
+extern const char D_00209C10[];
+#undef ASSERT
+#define ASSERT(e) ((e) ? (void)0 : func_001051D0(D_00209C10, __LINE__, #e))
+#endif
 
 void func_001643A0(FacePlt *self)
 {

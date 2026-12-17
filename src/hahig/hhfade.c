@@ -179,84 +179,37 @@ void func_001378F8(HHObject *self, int track, short **cursor)
     }
 }
 
+#ifdef NON_MATCHING /* The two seek loops advance the key and reload the frame differently. */
 /* 'F' track (10-byte keys): curve, duration, value and period; each key passed restarts the curve. */
 void func_001379F8(HHObject *self, int track, short **cursor)
 {
-#ifdef __R5900__
-    register HHFadeCtrl *w __asm__("$16");
-    register char *cur __asm__("$4");
-#else
+    HHMotionData *m = self->motion;
     HHFadeCtrl *w;
-    char *cur;
-#endif
-    HHMotionData *m;
-    short **keys = cursor;
-    short *k;
-    int next, whole;
-    long step = 10;             /* byte stride kept in a register across the frame calls */
+    short *key = *cursor;
 
-    k = *keys;
-    m = self->motion;
-    cur = (char *)*cursor;
-    if (m->frame.part.whole < k[0]) {
-        do {
-#ifdef __R5900__
-            register int frame __asm__("$2");
-#else
-            int frame;
-#endif
-
-            *cursor = (short *)(cur - (int)step);
-            w = self->work;
-            frame = func_001272F0(self);
-            m = self->motion;
-            k = *keys;
-            frame /= 0x10000;
-            whole = m->frame.part.whole;
-#ifdef __R5900__
-            /* Keep the two frame reads and cursor copy ahead of the store. */
-            __asm__("" : "+r"(whole));
-#endif
-            next = k[0];
-            cur = (char *)*cursor;
-#ifdef __R5900__
-            __asm__("" : "+r"(frame) : "r"(cur));
-#endif
-            w->start = frame;
-        } while (whole < next);
+    while (m->frame.part.whole < key[0]) {
+        *cursor = key - 5;
+        w = self->work;
+        w->start = func_001272F0(self) / 0x10000;
+        m = self->motion;
+        key = *cursor;
     }
-    {
-        int look = k[5];
-#ifdef __R5900__
-        register char *forward __asm__("$4") = (char *)k;
-        register int stride __asm__("$19") = 10;
-#else
-        char *forward = (char *)k;
-        int stride = 10;
-#endif
-
-        if (((short *)&m->frame)[1] >= look && look != m->clip->end) {
-            do {
-                *cursor = (short *)(forward + stride);
-                w = self->work;
-                w->start = func_001272F0(self) / 0x10000;
-                k = *keys;
-                m = self->motion;
-#ifdef __R5900__
-                next = *(short *)(stride + (unsigned int)k);
-#else
-                next = *(short *)((char *)k + stride);
-#endif
-                forward = (char *)*keys;
-            } while (((short *)&m->frame)[1] >= next && next != m->clip->end);
-        }
+    while (m->frame.part.whole >= key[5] && key[5] != m->clip->end) {
+        *cursor = key + 5;
+        w = self->work;
+        w->start = func_001272F0(self) / 0x10000;
+        key = *cursor;
+        m = self->motion;
     }
-    func_001388A0(self, k[1]);
+    func_001388A0(self, key[1]);
     func_001388B0(self, (*cursor)[2]);
     func_001388C0(self, (*cursor)[3]);
     func_001388D0(self, (*cursor)[4]);
     func_00137B88(self, self->work);
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhfade", func_001379F8);
+#endif
 
 void func_00137B68(HHObject *self, void *work)
 {

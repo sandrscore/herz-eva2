@@ -165,6 +165,7 @@ static inline HHSortEnt *hhSortEntry(int i)
     return HHOB_SORTBUF + i;
 }
 
+#ifdef NON_MATCHING /* The sort buffer head and priority index use different registers. */
 /* Sort the draw chain objects of priority `prio` back to front. */
 void func_0011F858(int prio)
 {
@@ -175,11 +176,7 @@ void func_0011F858(int prio)
     HHSortEnt *slot;
     int n;
     HHSortEnt *buf;
-#ifdef __R5900__
-    register HHObject *head __asm__("$5");
-#else
     HHObject *head;
-#endif
     HHObject *save;
 
     first = D_002BF2F0[prio];
@@ -240,6 +237,9 @@ void func_0011F858(int prio)
         D_002BF2F0[prio] = head;
     }
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_0011F858);
+#endif
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200608);
 
@@ -722,29 +722,17 @@ void func_00120E50(HHObject *self)
     if (self->update_func != NULL || self->motion != NULL)
         hh_object_update_chain_del(self);
     {
-        HHObjWork *work;
-        HHObject *child;
+        HHObject *child = self->child;
 
-        child = self->child;
         if (child == NULL)
             goto children_done;
         ob = child;
-        work = &D_002BF2E0;
-        /* Fetch the sibling before reparenting can change the links. */
         do {
+            /* Reparenting changes the sibling links. */
             n = ob->sibling;
-        } while (0);
-        do {
-            HHObject *root = work->root;
-
-            child = ob;
-#ifdef __R5900__
-            /* Keep the child in a register before advancing the sibling cursor. */
-            __asm__("" : : "r"(child));
-#endif
+            func_001214E0(ob, D_002BF2E0.root);
             ob = n;
-            func_001214E0(child, root);
-        } while (ob && (n = ob->sibling, 1));
+        } while (ob != NULL);
     }
 children_done:
     if (self->parent != NULL) {
@@ -872,6 +860,7 @@ extern const char D_00200848[], D_00200870[];
 #define HHOB_ASSERT_PS(e, estr, msg)                                                              \
     ((e) ? 0 : (D_00215848 = estr, D_00215844 = "hhObjectParentSet", D_0021583C = D_00200650,              \
                 D_00215840 = __LINE__, func_00134B58 msg))
+#ifdef NON_MATCHING /* The compiler tail-calls the draw layer refresh. */
 void func_001214E0(HHObject *self, HHObject *parent)
 {
     HHObject *obj;
@@ -887,7 +876,6 @@ void func_001214E0(HHObject *self, HHObject *parent)
         return;
     }
     if (self->parent != NULL) {
-        D_002BF2E8 = D_002BF2E8;    /* (permuter) a no-op store gcc deletes; it only shifts register choice */
         obj = self->parent->child;
         if (obj == self)
             self->parent->child = self->sibling;
@@ -901,14 +889,13 @@ void func_001214E0(HHObject *self, HHObject *parent)
         }
     }
     self->parent = parent;
-    if (parent != NULL) {
-        self->sibling = parent->child;
-        parent->child = self;
-    } else
-        self->sibling = NULL;
+    self->sibling = parent->child;
+    parent->child = self;
     func_00129A68(self);
-    do { } while (0);
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001214E0);
+#endif
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200A68);
 
@@ -1097,23 +1084,13 @@ extern void func_0011F818(void);
 void func_00122880(HHObject *self, void (*on)(HHObject *, void *));
 void hhObjectUpdatePrioSet(HHObject *self, unsigned int prio);
 
-/* The EE compiler schedules these pointer stores as 32-bit words. */
-#ifdef __R5900__
-#define HH_INIT_PTR(field, value) (*(int *)&(field) = (int)(value))
-#else
-#define HH_INIT_PTR(field, value) ((field) = (value))
-#endif
-
+#ifdef NON_MATCHING /* Pointer stores and the draw and update table addresses are scheduled differently. */
 void func_00122088(void)
 {
     typedef HHObject sHOBJECT;
     HHObjBlock *blk;
     int i, empty;
-#ifdef __R5900__
-    register HHObject **draw __asm__("$6");
-#else
     HHObject **draw;
-#endif
     HHObject **update;
     HHObject *obj;
 
@@ -1144,10 +1121,10 @@ void func_00122088(void)
     D_002BF2D8[1] = -2;
     blk->freecount -= 2;
     D_002BF2E0.tail->iE0 = (int)func_0011F818;
-    HH_INIT_PTR(D_002BF2E0.tail->work, &D_002BF2D8[1]);
+    D_002BF2E0.tail->work = &D_002BF2D8[1];
     D_002BF2E0.root->work = &D_002BF2D8[0];
     i = 0;
-    HH_INIT_PTR(blk->free, &blk->obj[2]);
+    blk->free = &blk->obj[2];
     D_00215830 = 0;
     D_0021582C = 0;
     for (; i < HHOB_DRAW_OT_SIZE; i++) {
@@ -1157,26 +1134,19 @@ void func_00122088(void)
 
     draw = D_002BF2F0;
     update = D_002BF6F0;
-    HH_INIT_PTR(draw[255], D_002BF2E0.root);
-    HH_INIT_PTR(update[0], D_002BF2E0.root);
+    draw[255] = D_002BF2E0.root;
+    update[0] = D_002BF2E0.root;
     D_002BF2E0.root->drawprio = 255;
     D_002BF2E0.root->updateprio = 0;
-    HH_INIT_PTR(draw[0], D_002BF2E0.tail);
-    HH_INIT_PTR(update[255], D_002BF2E0.tail);
+    draw[0] = D_002BF2E0.tail;
+    update[255] = D_002BF2E0.tail;
     D_002BF2E0.tail->drawprio = 0;
     D_002BF2E0.tail->updateprio = 255;
 
     empty = -1;
     for (i = 15; i >= 0; i--)
         D_002BFB70[i] = empty;
-#ifdef __R5900__
-    /* Keep the update table address live through the clear loop. */
-    __asm__ volatile ("" : : "m"(D_002BF6F0[0]));
-#endif
     obj = hhObjectCreate();
-#ifdef __R5900__
-    __asm__("" : "+r"(obj));
-#endif
     D_002BFBB8 = obj;
     func_00122880(D_002BFBB8, (void (*)(HHObject *, void *))func_00122000);
     hhObjectUpdatePrioSet(D_002BFBB8, 0x80);
@@ -1186,7 +1156,9 @@ void func_00122088(void)
     D_002BFDC8 = 0;
     D_002BFED0 = 0;
 }
-#undef HH_INIT_PTR
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_00122088);
+#endif
 
 void func_001222C8(void) {
 }
@@ -1246,13 +1218,11 @@ void hhObjectGroupMasterSet(HHObject *self, HHObject *master)
         return;
     }
     first = self->group;
-    o = first;
-    if (o != self) {
-        first++;    /* permuter: keeps first out of the walk's first load */
-        first--;
+    if (first != self) {
+        o = first;
         while (o->group != self)
             o = o->group;
-        o->group = first;
+        o->group = self->group;
         self->group = self;
     }
     if (master != NULL) {
@@ -1484,7 +1454,6 @@ void func_00122E30(HHObject *self, void (*fn)(HHObject *, void *), void *arg)
         fn(c, arg);
 }
 
-__asm__(".align 3"); /* old-as bug: unaligned HHQuat copy above corrupts a later %lo store macro */
 void hhObjectUserParamFuncSet(void *func, int a, int b)
 {
     int i;
@@ -1820,6 +1789,7 @@ void func_00123AB8(HHObject *self, sceVu0FVECTOR out)
 
 #define HHOB_MOTION_NOTE 0x14
 
+#ifdef NON_MATCHING /* The fixed-point frame comparisons use different temporaries. */
 int hhObjectNoteCurrentCountGet(HHObject *self)
 {
     HHMotionData *motion;
@@ -1828,11 +1798,7 @@ int hhObjectNoteCurrentCountGet(HHObject *self)
     HHMotionData *active, *after;
     short *key, *nextKey, *result;
     int current, i;
-#ifdef __R5900__
-    register int frame __asm__("$16");
-#else
     int frame;
-#endif
 
 #line 3104
     HHOB_ASSERT_SELF();
@@ -1863,6 +1829,9 @@ int hhObjectNoteCurrentCountGet(HHObject *self)
     }
     return 0;
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hhObjectNoteCurrentCountGet);
+#endif
 
 void *hhObjectNoteCurrentDataGet(HHObject *self, int index)
 {

@@ -118,59 +118,29 @@ void *hhObjectNoteCurrentDataGet(HHObject *self, int index);
  * Only the two-short note track keeps the initial frame for the forward test. */
 static inline short *hh_object_motion_seek_cached(HHMotionData *motion, short **cur, int stride)
 {
-    HHKeyCursor *cursor = (HHKeyCursor *)cur;
-    short *key = cursor->s;
+    short *key = *cur;
     int frame = motion->frame.part.whole;
-    short *p, *q;
     int next;
-#ifdef __R5900__
-    register int f __asm__("$7");
-#else
-    int f;
-#endif
-    short nx;
 
-    q = key;
     if (frame < key[0]) {
         do {
-            p = q - stride;
-            q = p;
-        } while (motion->frame.part.whole < p[0]);
-        *cur = p;
-        key = p;
+            key -= stride;
+        } while (motion->frame.part.whole < key[0]);
+        *cur = key;
     }
-    {
-        short *s = key, *t;     /* the forward loop's own key copy, made before the tests */
-
+    frame = motion->frame.part.whole;
+    next = key[stride];
+    while (frame >= next && next != motion->clip->end) {
+        key += stride;
         next = key[stride];
-        f = ((short *)&motion->frame)[1];
-        if (f >= next) {
-            if (next != motion->clip->end) {
-                do {
-                    if (stride == 2) {
-                        next = s[stride * 2];
-                    } else {
-                        nx = s[stride * 2];
-                        next = nx;
-                    }
-                    do {
-                        t = s + stride;
-                        *cur = t;
-                        s = t;
-                    } while (0);
-                    key = t;
-                } while ((stride == 2 ? f : ((short *)&motion->frame)[1]) >= next &&
-                         next != motion->clip->end);
-#ifdef __R5900__
-                /* Keep the advance pointer live through the exit branch. */
-                __asm__ volatile ("" : : "r"(t));
-#endif
-            }
-        }
+        *cur = key;
+        if (stride != 2)
+            frame = motion->frame.part.whole;
     }
     return key;
 }
 
+#ifdef NON_MATCHING /* The note key seek differs in frame and cursor handling. */
 void func_00124128(HHObject *self, int track, short **cursor)
 {
     short *key;
@@ -193,6 +163,9 @@ void func_00124128(HHObject *self, int track, short **cursor)
     for (i = 0; i < count; i++)
         func_00122C40(self, 8, (int)hhObjectNoteCurrentDataGet(self, i));
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00124128);
+#endif
 
 /* Position track: linear keys {frame, x, y, z}; the result is scaled by the clip's scale
  * (+0xC) and offset by its origin (+0x0). */
@@ -529,6 +502,7 @@ typedef struct HHPosKeyF {
 extern int D_001D8144;                                          /* spline position keys enabled */
 extern void func_00133898(float *out, float *p1, float *p2, float *p0, float *p3, float t); /* Catmull-Rom */
 
+#ifdef NON_MATCHING /* The float position key seek uses different registers. */
 /* Float position track: keys {frame, x, y, z}; Catmull-Rom through the neighbouring keys when
  * the object asks for it (flag 0x80000) and splines are enabled, linear otherwise. */
 void func_00125760(HHObject *self, int track, short **cursor)
@@ -564,6 +538,9 @@ void func_00125760(HHObject *self, int track, short **cursor)
     }
     self->flags |= 0x440000;
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00125760);
+#endif
 
 /* Bezier position key (38 bytes): frame, position, incoming and outgoing control points. */
 typedef struct HHBezKey {
@@ -1530,69 +1507,41 @@ float func_00128470(HHObject *self)
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobjmot", D_00201320);
 
+#ifdef NON_MATCHING /* Marker iteration and clip reloads differ. */
 /* 1-based index of the marker key with this ID, 0 if none. Marker keys are {frame, id} pairs
  * terminated by a frame at or past the clip end. */
 int hhObjectMotionMarkerIndexGet(HHObject *self, unsigned short id)
 {
     HHMotionData *motion;
-#ifdef __R5900__
-    register HHMotionClip *clip __asm__("$11");
-    register HHMotionClip *first __asm__("$2");
-    register int i __asm__("$7");
-#else
-    HHMotionClip *clip, *first;
-    int i;
-#endif
-    int count, limit, marker;
-    void **slot, **track;
-    unsigned short *offset;
+    HHMotionClip *clip;
     unsigned char *base;
+    int i;
 
 #line 2190
     HHMOT_ASSERT_SELF();
     motion = self->motion;
-    if (motion == 0)
+    if (motion == NULL)
         return 0;
 
-    first = motion->clip;
-    base = (unsigned char *)first + 0x10;
-    i = 0;
-    count = first->track_count;
-    if (count) {
-        clip = first;
-        slot = &motion->tracks[0].key;
-        limit = count;
-        marker = HHMOT_TRACK_MARKER;
-        offset = clip->track_offset;
-        track = slot;
-#ifdef __R5900__
-        __asm__("" : "+r"(count));
-#endif
-        do {
-            if (base[*offset++] == marker) {
-                short *key = *slot;
-                int n = 0;
+    clip = motion->clip;
+    base = (unsigned char *)clip + 0x10;
+    for (i = 0; i < clip->track_count; i++) {
+        if (base[clip->track_offset[i]] == HHMOT_TRACK_MARKER) {
+            short *key = motion->tracks[i].key;
+            int index = 1;
 
-                if (key[0] < clip->end) {
-                    unsigned short end = motion->clip->end;
-                    short *nextKey = *track;
-
-                    do {
-                        if ((unsigned short)nextKey[1] == id)
-                            return n + 1;
-                        nextKey += 2;
-                        n++;
-                    } while (nextKey[0] < end);
-                }
-                return 0;
+            for (; key[0] < clip->end; key += 2, index++) {
+                if ((unsigned short)key[1] == id)
+                    return index;
             }
-            i++;
-            slot = (void **)((char *)slot + sizeof(HHMotionTrack));
-            track = (void **)((char *)track + sizeof(HHMotionTrack));
-        } while (i < limit);
+            return 0;
+        }
     }
     return 0;
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", hhObjectMotionMarkerIndexGet);
+#endif
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobjmot", D_00201350);
 

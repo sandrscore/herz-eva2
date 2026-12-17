@@ -1681,10 +1681,12 @@ INCLUDE_RODATA("asm/nonmatchings/evseq", D_0020DDD8);
 
 INCLUDE_RODATA("asm/nonmatchings/evseq", D_0020DE58);
 
+#ifdef NON_MATCHING /* The prefix table replaces the original switch and shared formatter. */
 /* Loads the event's script: event/<prefix><id>.har (not for types 2 and 9) and
  * <prefix><id>.evs, which starts with ".EVS", the step count and the steps. */
 int func_00170390(Event *ev, void *a, void *b)
 {
+    static const char *const prefixes[] = { "f", "bs", "ba", "bb", "bk", "n", "a", "s", "e", "d" };
     char name[16];
     char path[48];
     int size;
@@ -1695,41 +1697,9 @@ int func_00170390(Event *ev, void *a, void *b)
     EVSEQ->unk4 = b;
     EVSEQ->ev = ev;
     func_0017A120(ev->type, ev->id);
-    switch (ev->type) {
-    default:
+    if ((unsigned int)ev->type >= sizeof(prefixes) / sizeof(prefixes[0]))
         goto fail;
-    case 0:
-        func_001BE248(name, "%s%3.3d", "f", ev->id);
-        break;
-    case 1:
-        func_001BE248(name, "%s%3.3d", "bs", ev->id);
-        break;
-    case 2:
-        func_001BE248(name, "%s%3.3d", "ba", ev->id);
-        break;
-    case 3:
-        func_001BE248(name, "%s%3.3d", "bb", ev->id);
-        break;
-    case 4:
-        func_001BE248(name, "%s%3.3d", "bk", ev->id);
-        break;
-    case 5:
-        func_001BE248(name, "%s%3.3d", "n", ev->id);
-        break;
-    case 6:
-        func_001BE248(name, "%s%3.3d", "a", ev->id);
-        break;
-    case 7:
-        func_001BE248(name, "%s%3.3d", "s", ev->id);
-        break;
-    case 8:
-        func_001BE248(name, "%s%3.3d", "e", ev->id);
-        break;
-    case 9:
-        func_001BE248(name, "%s%3.3d", "d", ev->id);
-        D_001DE41C = D_001DE41C;    /* (permuter) a no-op store gcc deletes; it makes case 9 the cross-jump target */
-        break;
-    }
+    func_001BE248(name, "%s%3.3d", prefixes[ev->type], ev->id);
     func_001BE248(path, "%s%s.har", D_0020DC80, name);
     if (ev->type != 2 && ev->type != 9) {
         if (!func_0017A5D0(path))
@@ -1773,6 +1743,9 @@ fail:
     func_0016FDC8("Create");
     return 1;
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/evseq", func_00170390);
+#endif
 
 void func_00170668(void)
 {

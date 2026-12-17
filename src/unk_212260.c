@@ -3,6 +3,13 @@
 #include "common.h"
 #include "game/viewer.h"
 
+#ifdef NON_MATCHING
+#define SEQ_FORMAT "%3dv→%2d×%2d"
+#else
+extern const char D_00212340[];
+#define SEQ_FORMAT D_00212340
+#endif
+
 /* An entry editor's number-input callback argument. */
 typedef struct SeqArg {
     int *field;                     /* the entry field being edited */
@@ -60,6 +67,7 @@ void func_001892A0(Viewer *c)
 void func_00189308(void) {
 }
 
+#ifdef NON_MATCHING /* The compiler hoists the sequence count address out of the menu loop. */
 /* The sequence menu: clear, add, delete, play, then one line per entry to edit it. */
 void func_00189310(Viewer *c)
 {
@@ -80,7 +88,7 @@ void func_00189310(Viewer *c)
         func_0014DD50(menu, "●実行");
         for (i = 0; i < c->i34; i++) {
             seq = &c->seq[i];
-            func_0014DD50(menu, "%3dv→%2d×%2d", seq->rate, seq->i4, seq->i8);
+            func_0014DD50(menu, SEQ_FORMAT, seq->rate, seq->i4, seq->i8);
         }
         sel = func_0014DDF8(menu, sel);
         func_0014DC50(menu);
@@ -103,15 +111,15 @@ void func_00189310(Viewer *c)
         case 3:
             return;
         default:
-            /* A no-op (permuter find): with c set inside the loop, loop.c keeps the add
-             * case's &c->i34 in the loop as the original does. */
-            c++;
-            c--;
             func_00189510(&c->seq[sel - 4], c);
             break;
         }
     }
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/unk_212260", func_00189310);
+INCLUDE_RODATA("asm/nonmatchings/unk_212260", D_00212340);
+#endif
 
 /* Edits one entry: blend frames, motion number and repeat count. */
 void func_00189510(ViewSeq *seq, Viewer *c)
@@ -195,7 +203,7 @@ void func_001897F8(Viewer *c)
         func_0014E3C0(menu);
         for (i = 0; i < c->i34; i++) {
             seq = &c->seq[i];
-            func_0014DD50(menu, "%3dv→%2d×%2d", seq->rate, seq->i4, seq->i8);
+            func_0014DD50(menu, SEQ_FORMAT, seq->rate, seq->i4, seq->i8);
         }
         sel = func_0014DDF8(menu, sel);
         func_0014DC50(menu);

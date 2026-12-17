@@ -1368,6 +1368,7 @@ void func_00104E18(void)
     func_00140990(&work);
 }
 
+#ifdef NON_MATCHING /* The event kind is selected later in the loop. */
 /* Move a character's AT toward a target in steps. */
 void func_00104EB8(int cid, int target)
 {
@@ -1379,20 +1380,16 @@ void func_00104EB8(int cid, int target)
         func_001433A8("_at = %d, %d\n", at, func_0010CC00(10));
         below = at < target;
         at -= target;
-#ifdef __R5900__
-        /* Keep the comparison and difference ahead of the event constant. */
-        __asm__("" : : "r"(at), "r"(below));
-#endif
         decrease = 0x3B;
-#ifdef __R5900__
-        __asm__("" : : "r"(decrease), "r"(at));
-#endif
         if (at < 0) at = -at;
         if (at < 5) break;
         kind = below ? 0x3A : decrease;
         func_001579C8(cid, -1, 0, cid, cid, n++, kind, at * 5);
     }
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/kanoh", func_00104EB8);
+#endif
 
 /* Load the test save and raise every character's AT to 50. */
 void func_00104F80(void)

@@ -153,11 +153,7 @@ void func_001474A8(int t, char *word, char *repl)
             char *lengths, *strings, *last;
             char **replPtr;
             int *wordLen;
-#ifdef __R5900__
-            register int offset __asm__("$3");
-#else
             int offset;
-#endif
             int replacement, replacementLen;
 
             q = tbls[t];
@@ -217,6 +213,7 @@ void func_00147668(int t, char *src, char *dst)
     }
 }
 
+#ifdef NON_MATCHING /* The initial table lookup and callback loop differ. */
 /* Call ev->func for each entry of table t with ev's key (once per distinct data). */
 void func_001477F8(int t, TextEv *ev)
 {
@@ -234,10 +231,6 @@ void func_001477F8(int t, TextEv *ev)
         k = 0;
         if (k < h->count) {
             tp = init;
-#ifdef __R5900__
-            /* Keep the initial table lookup separate from the copy held across callbacks. */
-            __asm__ volatile ("" : "+r"(init));
-#endif
             do {
                 ep = &e[k];
                 ek = ep;
@@ -262,6 +255,9 @@ void func_001477F8(int t, TextEv *ev)
         }
     }
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/text", func_001477F8);
+#endif
 
 /* Text size in characters (2 bytes each) and lines. */
 void func_00147960(int *w, int *h, const char *s)

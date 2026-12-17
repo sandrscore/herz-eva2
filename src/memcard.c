@@ -221,38 +221,18 @@ int func_00141068(const char *path)
 }
 
 
+#ifdef NON_MATCHING /* The retry path and assertion argument setup differ. */
 /* Get the card info; a failed wait is retried once. */
-/* Both GetInfo assertions set up the two strings before the line number. */
-#ifdef __R5900__
-#define MC_INFO_ASSERT(e) do { \
-    if (!(e)) { \
-        const char *file = __FILE__; \
-        const char *expr = #e; \
-        __asm__ volatile ("" : "+r"(file), "+r"(expr)); \
-        func_001051D0(file, __LINE__, expr); \
-    } \
-} while (0)
-#else
-#define MC_INFO_ASSERT(e) ASSERT(e)
-#endif
-
 int func_001410F0(int *type, int *free, int *format)
 {
     int result, result2;
-#ifdef __R5900__
-    register int ret __asm__("$17");
-#else
     int ret;
-#endif
     int cmd;
 
     ret = sceMcGetInfo(my.port, my.slot, type, free, format);
 #line 428
-    MC_INFO_ASSERT(ret==0);
+    ASSERT(ret==0);
     cmd = 1;
-#ifdef __R5900__
-    __asm__("" : "+r"(ret));
-#endif
     my.func = cmd;
     if (my.mode == 1)
         return ret;
@@ -260,23 +240,18 @@ int func_001410F0(int *type, int *free, int *format)
     if (result >= 0)
         goto finish;
 
-#ifdef __R5900__
-    __asm__("");
-#endif
     ret = sceMcGetInfo(my.port, my.slot, type, free, format);
 #line 439
-    MC_INFO_ASSERT(ret==0);
+    ASSERT(ret==0);
     func_00140BE0(&result2);
     func_001433A8("MemoryCardGetInfo: retry(%d->%d)\n", result, result2);
-#ifdef __R5900__
-    /* The game reloads both results here but returns the first one. */
-    __asm__ volatile ("" : : "r"(result2));
-#endif
 finish:
     return result;
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/memcard", func_001410F0);
+#endif
 
-#undef MC_INFO_ASSERT
 
 int func_001411F8(void)
 {

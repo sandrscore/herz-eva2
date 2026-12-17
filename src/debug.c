@@ -337,11 +337,7 @@ void func_00105868(void)
 /* The controller state machine (after the pad library sample). */
 void func_00105930(PadState *p)
 {
-#ifdef __R5900__
-    register int state __asm__("$17");
-#else
     int state;
-#endif
     int phase, id, ext, j, pad;
 
     state = scePadGetState(p->port, p->slot);

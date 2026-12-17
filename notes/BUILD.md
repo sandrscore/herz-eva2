@@ -3108,3 +3108,28 @@ Game progress is 3758/3771 functions (99.66%) and 529788/556108 bytes
 
 No decomp-permuter results were adopted. See [the separate review of older
 matches](MATCH_AUDIT.md) for the existing EE compiler workarounds.
+
+## Audited game code cleanup
+
+Removed the 62 EE compiler workarounds and seven C constructs listed in
+[MATCH_AUDIT.md](MATCH_AUDIT.md). Four of the 35 functions still match.
+Removing the register pins was enough for debug `func_00105930` and text
+`func_001474A8`. In hhobject, `func_00120E50` saves the next sibling before
+reparenting and `hhObjectGroupMasterSet` uses a separate traversal cursor.
+
+The other 31 functions use their original assembly by default and retain
+editable C under `NON_MATCHING`. Game progress fell from 3758 to 3727/3771
+functions (98.83%) and from 529788 to 513728/556108 bytes (92.38%).
+
+- The hhmem and hhobject assembly references C strings at `D_001FFA38`,
+  `D_00200900` and `D_00200918` through config/undefined_syms.txt. The
+  faceplt fallback supplies the filename, shake table and four jump tables.
+  The sequence formatter in unk_212260 shares `D_00212340`.
+- With these fallbacks, the old assembler needs file-scope alignment before
+  cpget `func_00158E40`. The alignment before `hhObjectUserParamFuncSet`
+  is no longer needed.
+- Checked all 35 C functions with the matcher and all 31 drafts with the call
+  audit. In `func_001214E0`, GCC emits the final refresh as a tail jump to
+  0x129A68. The audit counts only calls and reports it missing. The default
+  ROM compared byte-for-byte after a fresh split. Drafts were compile-checked
+  without runtime testing. No new decomp-permuter results were adopted.

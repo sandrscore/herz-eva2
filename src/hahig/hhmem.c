@@ -189,6 +189,7 @@ void *hh_mem_alloc(HHMemHeap *heap, void **adi, int size, int high)
     return ret;
 }
 
+#ifdef NON_MATCHING /* The block size load and copy setup use different registers. */
 /* Compaction step: slide the first movable block (one with an owner pointer) down into the
  * free gap before it, update the owner and notify the block's callback. */
 void func_00118D90(HHMemHeap *heap)
@@ -209,8 +210,6 @@ void func_00118D90(HHMemHeap *heap)
         *mb->adi = (char *)prev + prev->size + sizeof(HHMemBlock);
         if (mb->user != NULL)
             mb->user(2, mb + 1);
-        prev++;     /* permuter: a no-op that keeps prev's register */
-        prev--;
         fb = *(HHMemBlk *)((char *)prev + prev->size);
         src = (int *)mb;
         dst = (int *)((char *)prev + prev->size);
@@ -237,6 +236,9 @@ void func_00118D90(HHMemHeap *heap)
     }
     func_00119D60(heap);
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhmem", func_00118D90);
+#endif
 
 /* Heap create in `mem` (`size` bytes): free-list head/tail and used-list start/end sentinels
  * around one free block; registered in the first empty heap slot. */
@@ -453,6 +455,7 @@ HHMemPool *func_00119868(void *heap, int size)
     return pool;
 }
 
+#ifdef NON_MATCHING /* The first chunk test is merged with the loop. */
 void *hhMemPoolAlloc(HHMemPool *pool)
 {
     HHMemChunk *blk = pool->chunk;
@@ -469,10 +472,6 @@ void *hhMemPoolAlloc(HHMemPool *pool)
         blk = blk->next;
     } else {
         if (blk->nfree == 0) {
-#ifdef __R5900__
-            /* Keep the first chunk test separate from the loop back edge. */
-            __asm__("" : "+r"(blk));
-#endif
             do {
                 blk = blk->next;
             } while (blk->nfree == 0);
@@ -490,6 +489,9 @@ void *hhMemPoolAlloc(HHMemPool *pool)
     }
     return obj;
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhmem", hhMemPoolAlloc);
+#endif
 
 /* Return `obj` to its pool; a chunk whose elements are all free goes back to the heap. */
 void hhMemPoolFree(HHMemPool *pool, void *obj)

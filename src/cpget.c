@@ -1503,30 +1503,26 @@ int func_001569D8(int cid, int v)
     return v;
 }
 
+#ifdef NON_MATCHING /* The character ID is preserved differently across the adjustment calls. */
 int func_00156AB8(int cid, int v)
 {
     int adjust;
-#ifdef __R5900__
-    register int who __asm__("$4");
-#else
-    int who;
-#endif
     int n;
     int i;
 
     if (func_001674F8(cid))
         v = func_001576A8(v, 9, 1);
     adjust = func_001677A8(cid);
-    who = cid;
-    if (adjust) {
+    if (adjust)
         v = func_001576A8(v, 9, 2);
-        do { who = cid; } while (0);
-    }
-    n = func_00165F58(who, 6);
+    n = func_00165F58(cid, 6);
     for (i = 0; i < n; i++)
         v = v * 12 / 10;
     return v;
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/cpget", func_00156AB8);
+#endif
 
 int func_00156B70(int cid, int v)
 {
@@ -2448,6 +2444,7 @@ void func_00158D60(int cid, int *id, int n, CpCmp cmp)
     }
 }
 
+__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
 void func_00158E40(int cid, int *id, int n, int k)
 {
     func_00158D60(cid, id, n, D_001DBDC0[k]);

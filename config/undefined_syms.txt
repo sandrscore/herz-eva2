@@ -134,3 +134,6 @@ func_001BD148 = memset;
 func_001B9A70 = __fixunssfdi;
 D_00200848 = 0x00200848; /* "self->objtype != HHOB_INVALIDOBJTYPE", from C (hh_object_free), used by func_001214E0 */
 D_00200870 = 0x00200870; /* "invalid object passed", from C (hh_object_free), used by func_001214E0 */
+D_001FFA38 = 0x001FFA38; /* "../hahig/hhmem.c" used by hhMemPoolAlloc */
+D_00200900 = 0x00200900; /* parent setter name shared with func_00120E50 */
+D_00200918 = 0x00200918; /* broken object link diagnostic shared with func_00120E50 */

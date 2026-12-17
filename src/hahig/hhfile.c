@@ -738,6 +738,7 @@ int func_00115188(char *buf, int size)
     return -1;
 }
 
+#ifdef NON_MATCHING /* The archive search and string offsets use different registers. */
 /* The name of the file with this ID, from the hash table's long names if there is one. */
 void func_001151E0(int id, char *dst, int max)
 {
@@ -746,18 +747,11 @@ void func_001151E0(int id, char *dst, int max)
     HHArcEntry *e;
     unsigned short idx = 0;
     int i;
-#ifdef __R5900__
-    register int j __asm__("$9");
-#else
     int j;
-#endif
     int mask = 0x7FFFFFFF;
 
     *dst = 0;
     id &= mask;
-#ifdef __R5900__
-    __asm__("" : "+r"(id));
-#endif
     for (i = 0; i < 64; i++, pp++) {
         HHArchive *a = *pp;
 
@@ -779,20 +773,11 @@ void func_001151E0(int id, char *dst, int max)
             }
         }
         if (e != NULL) {
-#ifdef __R5900__
-            /* Reload the selected archive after searching its entries. */
-            __asm__("" : "+r"(pp));
-#endif
             har = *pp;
             if (har->flags & 1) {
                 if (har->flags & 2) {
-#ifdef __R5900__
-                    register unsigned char *strs __asm__("$16") = (unsigned char *)har + 8;
-                    register int k __asm__("$6");
-#else
                     unsigned char *strs = (unsigned char *)har + 8;
                     int k;
-#endif
                     unsigned char *off;
                     int n;
 
@@ -823,6 +808,9 @@ void func_001151E0(int id, char *dst, int max)
         }
     }
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhfile", func_001151E0);
+#endif
 
 /* A file's ID: its archive ID, or one made from the first four letters of its base name.
  * The archive lookup sits after the hash, as in the original's block order. */

@@ -1360,6 +1360,7 @@ INCLUDE_RODATA("asm/nonmatchings/unk_1f6ea0", D_001F8780);
 
 INCLUDE_RODATA("asm/nonmatchings/unk_1f6ea0", D_001F8788);
 
+#ifdef NON_MATCHING /* Event fields are loaded and stored in a different order. */
 /* Battle sync test. */
 void func_00103888(void)
 {
@@ -1431,35 +1432,12 @@ refill:
     case 0:
         func_00159D30(cid, "dummyBattleSyncTest");
         func_0014DC50(menu);
-        {
-#ifdef __R5900__
-            register int type __asm__("$5");
-            register int pilot __asm__("$2");
-#else
-            int type, pilot;
-#endif
-            int value;
-            int (*check)(int);
-
-            pilot = cid;
-            type = 1;
-            check = func_00103420;
-            value = D_001F77D8[tod][2];
-#ifdef __R5900__
-            __asm__("" : : "r"(type));
-#endif
-            ev.tod = value;
-            value = 6;
-            ev.type = type;
-            ev.check = check;
-            ev.partner = value;
-            ev.id = id;
-#ifdef __R5900__
-            /* Keep the pilot store in the following call's delay slot. */
-            __asm__("" : "+r"(id) : "m"(ev.id));
-#endif
-            ev.pilot = pilot;
-        }
+        ev.tod = D_001F77D8[tod][2];
+        ev.type = 1;
+        ev.check = func_00103420;
+        ev.partner = 6;
+        ev.id = id;
+        ev.pilot = cid;
         func_0016FE28(&ev, &res, func_00101B80());
         func_001433A8("result->action = %d\n", res.action);
         if (func_00180038(&ev, &res))
@@ -1473,6 +1451,9 @@ refill:
     func_0014DC50(menu);
     func_00159D30(saved, "dummyBattleSyncTest");
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/unk_1f6ea0", func_00103888);
+#endif
 
 INCLUDE_RODATA("asm/nonmatchings/unk_1f6ea0", D_001F87F0);
 

@@ -172,6 +172,7 @@ typedef struct HHFontImage {
     char data[0x10000];
 } HHFontImage;
 
+#ifdef NON_MATCHING /* Glyph mask updates and dimension reloads differ. */
 /* Draw glyph `glyph` (1 bit per pixel) into cell `cell` of the current font texture
  * (4 bits per pixel, 128 bytes per row), then upload it and mark the other buffer dirty. */
 void func_00116180(HHFontSet *self, int cell, int glyph)
@@ -180,11 +181,7 @@ void func_00116180(HHFontSet *self, int cell, int glyph)
     int col, row;
     unsigned int mask;
     int x, y, pitch, width, height;
-#ifdef __R5900__
-    register unsigned char *dims __asm__("$7");
-#else
     unsigned char *dims;
-#endif
     unsigned char *info;
 
     if (self->aC[D_00215828])
@@ -204,11 +201,7 @@ void func_00116180(HHFontSet *self, int cell, int glyph)
         if (dims[6]) {
             x = 0;
             do {
-#ifdef __R5900__
-                register int v __asm__("$4") = 0xF;
-#else
                 int v = 0xF;
-#endif
                 int bit;
 
                 if (!(*src & mask))
@@ -228,10 +221,6 @@ void func_00116180(HHFontSet *self, int cell, int glyph)
                 info = self->info;
             } while ((x += 2) < info[6]);
         }
-#ifdef __R5900__
-        /* Reload the dimensions after writing the row. */
-        __asm__ volatile ("" : "+r"(info));
-#endif
         width = info[6];
         dims = info;
         height = dims[7];
@@ -243,6 +232,9 @@ void func_00116180(HHFontSet *self, int cell, int glyph)
     self->aC[D_00215828] = 0;
     self->aC[1 - D_00215828] = 1;
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_00116180);
+#endif
 
 #define FONTLINKTEXMAX 64
 extern const char D_001FF3F8[];
@@ -869,6 +861,7 @@ extern HHSceneLights *func_00139138(void);
 extern void func_00117DB0(HHObject *self, float f);
 extern int func_00117E70(); /* called with no arguments: a0-a2 still hold the message */
 
+#ifdef NON_MATCHING /* Packed colour extraction and float register allocation differ. */
 /* Light object message handler. */
 int func_001176C0(HHObject *self, int msg, void *data)
 {
@@ -892,23 +885,11 @@ int func_001176C0(HHObject *self, int msg, void *data)
     case 0x23:
         {
             HHColVal *c = data;
-            /* Match the message handler's register allocation for the packed colour. */
-#ifdef __R5900__
-            register int blue __asm__("$7");
-            register float scale __asm__("$f3");
-            register float red __asm__("$f0");
-#else
-            int blue;
-            float scale, red;
-#endif
-            int rg = (short)c->rg;
+            unsigned short rg = c->rg;
 
-            blue = c->b;
-            scale = 255.0f;
-            red = rg & 0xFF;
-            col.v[0] = red / scale;
-            col.v[1] = (unsigned char)(rg >> 8) / scale;
-            col.v[2] = blue / scale;
+            col.v[0] = (rg & 0xFF) / 255.0f;
+            col.v[1] = (rg >> 8) / 255.0f;
+            col.v[2] = c->b / 255.0f;
         }
         hhLightColorSet(self, col.v);
         break;
@@ -925,6 +906,9 @@ int func_001176C0(HHObject *self, int msg, void *data)
     }
     return r;
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001176C0);
+#endif
 
 typedef void (*HHFontTrackFunc)(HHObject *self, int type, void *key);
 void func_001172E8();

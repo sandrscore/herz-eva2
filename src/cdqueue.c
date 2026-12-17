@@ -32,13 +32,10 @@ extern int WaitSema(int sema);                             /* WaitSema */
 extern int SetAlarm(unsigned short time, void (*f)(int, unsigned short, void *), void *arg); /* SetAlarm */
 void func_00107D08(int id, unsigned short time, void *arg);
 
+#ifdef NON_MATCHING /* The CD request pointer uses a different register. */
 void func_00107A30(void)
 {
-#ifdef __R5900__
-    register CdReq *r __asm__("$3");
-#else
     CdReq *r;
-#endif
     CdReq *part;
     CdReq *head;
     CdReq *next, *request;
@@ -150,6 +147,9 @@ void func_00107A30(void)
     }
     }
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/cdqueue", func_00107A30);
+#endif
 
 void func_00107CA0(void)
 {

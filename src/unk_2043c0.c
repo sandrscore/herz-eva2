@@ -96,6 +96,9 @@ void func_00144360(const char *name, const char *path)
 
 
 
+char *func_001443C0(unsigned char a, unsigned char b, unsigned char c, unsigned char d);
+
+#ifdef NON_MATCHING /* The cancellation test and return value selection differ. */
 /* Edit an IP address (left/right: field, up/down: value); returns it quoted and padded, or
  * NULL when cancelled. */
 char *func_001443C0(unsigned char a, unsigned char b, unsigned char c, unsigned char d)
@@ -107,8 +110,6 @@ char *func_001443C0(unsigned char a, unsigned char b, unsigned char c, unsigned 
     FontSize *font;
     unsigned char sel = 0;
     int cancel;
-    int zero = 0;
-    char *result;
 
     ip[0] = a;
     ip[1] = b;
@@ -152,13 +153,11 @@ char *func_001443C0(unsigned char a, unsigned char b, unsigned char c, unsigned 
     func_0014F000(cur);
     func_001BE248(quoted, "\"%d.%d.%d.%d\"", ip[0], ip[1], ip[2], ip[3]);
     func_001BE248(D_002C9FE0, "%-17s", quoted);
-    result = cancel != zero ? NULL : D_002C9FE0;
-#ifdef __R5900__
-    /* Keep the selected address in its register until the return. */
-    __asm__("" : "+r"(result));
-#endif
-    return result;
+    return cancel ? NULL : D_002C9FE0;
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/unk_2043c0", func_001443C0);
+#endif
 
 /* Create /BWNETCNF on the card if needed and put `ip` in ifc003.cnf. 0, or -1 (no card),
  * -2 (mkdir failed), -3 (open failed). */
