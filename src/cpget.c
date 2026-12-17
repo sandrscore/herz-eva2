@@ -1503,7 +1503,6 @@ int func_001569D8(int cid, int v)
     return v;
 }
 
-#ifdef NON_MATCHING /* The character ID is preserved differently across the adjustment calls. */
 int func_00156AB8(int cid, int v)
 {
     int adjust;
@@ -1512,7 +1511,7 @@ int func_00156AB8(int cid, int v)
 
     if (func_001674F8(cid))
         v = func_001576A8(v, 9, 1);
-    adjust = func_001677A8(cid);
+    adjust = func_001677A8(cid) != 0;
     if (adjust)
         v = func_001576A8(v, 9, 2);
     n = func_00165F58(cid, 6);
@@ -1520,9 +1519,6 @@ int func_00156AB8(int cid, int v)
         v = v * 12 / 10;
     return v;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00156AB8);
-#endif
 
 int func_00156B70(int cid, int v)
 {

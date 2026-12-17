@@ -3208,3 +3208,13 @@ addresses. The full ROM comparison checked all four fuzzy relocations.
 
 Game progress is 3742/3771 functions (99.23%) and 522068/556108 bytes
 (93.88%). No decomp-permuter results adopted.
+
+## Second desire adjustment flag
+
+The cpget function `func_00156AB8` matches with a boolean local for
+the second flag test. Set `adjust = func_001677A8(cid) != 0` before the
+branch. GCC then prepares the character ID for the item count call
+in the original delay slot. The matcher verified all 46 instructions.
+
+Game progress is 3743/3771 functions (99.26%) and 522252/556108 bytes
+(93.91%). No decomp-permuter results adopted.
