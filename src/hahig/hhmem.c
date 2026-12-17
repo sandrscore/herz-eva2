@@ -191,7 +191,11 @@ void *hh_mem_alloc(HHMemHeap *heap, void **adi, int size, int high)
 
 /* Owner slots can hold an integer address (hhMemReduce) or a pointer
  * (hhMemFreePtr). Write a full address in either case. */
-typedef __SIZE_TYPE__ HHMemAddress __attribute__((__may_alias__));
+#ifdef __UINTPTR_TYPE__
+typedef __UINTPTR_TYPE__ HHMemAddress __attribute__((__may_alias__));
+#else
+typedef __SIZE_TYPE__ HHMemAddress;
+#endif
 
 /* Compaction step: slide the first movable block (one with an owner pointer) down into the
  * free gap before it, update the owner and notify the block's callback. */
