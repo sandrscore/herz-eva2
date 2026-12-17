@@ -3256,3 +3256,18 @@ two running offsets from this single index.
 
 Game progress is 3747/3771 functions (99.36%) and 524380/556108 bytes
 (94.29%). No decomp-permuter results adopted.
+
+## Marker key scan and nine game matches
+
+In `hhObjectMotionMarkerIndexGet`, declare the clip offset index before
+the motion pointer. Keep the runtime slot cursor for the initial frame
+test and read the indexed track for the marker scan. Advance the slot
+before incrementing the track index. The original reloads the clip end
+and the key pointer when entering the scan. The matcher found no
+instruction differences and eight fuzzy relocation fields. The full
+build and direct ROM comparison verified those fields.
+
+Since `1ae939a`, nine game functions moved from guarded drafts to the
+default C build, adding 5,332 matched bytes. Game progress is 3748/3771
+functions (99.39%) and 524696/556108 bytes (94.35%). There are 23 game
+functions left. No decomp-permuter results adopted.

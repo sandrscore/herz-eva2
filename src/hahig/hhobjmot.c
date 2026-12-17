@@ -518,7 +518,7 @@ typedef struct HHPosKeyF {
 extern int D_001D8144;                                          /* spline position keys enabled */
 extern void func_00133898(float *out, float *p1, float *p2, float *p0, float *p3, float t); /* Catmull-Rom */
 
-#ifdef NON_MATCHING /* The float position key seek uses different registers. */
+#ifdef NON_MATCHING /* The forward seek copies the active key after the loop instead of in the exit delay slot. */
 /* Float position track: keys {frame, x, y, z}; Catmull-Rom through the neighbouring keys when
  * the object asks for it (flag 0x80000) and splines are enabled, linear otherwise. */
 void func_00125760(HHObject *self, int track, short **cursor)
@@ -1523,15 +1523,17 @@ float func_00128470(HHObject *self)
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobjmot", D_00201320);
 
-#ifdef NON_MATCHING /* Marker iteration and clip reloads differ. */
 /* 1-based index of the marker key with this ID, 0 if none. Marker keys are {frame, id} pairs
  * terminated by a frame at or past the clip end. */
 int hhObjectMotionMarkerIndexGet(HHObject *self, unsigned short id)
 {
+    int offsetIndex;
     HHMotionData *motion;
-    HHMotionClip *clip;
+    HHMotionClip *header, *clip;
+    int count, limit;
+    void **slot;
+    int track;
     unsigned char *base;
-    int i;
 
 #line 2190
     HHMOT_ASSERT_SELF();
@@ -1539,25 +1541,45 @@ int hhObjectMotionMarkerIndexGet(HHObject *self, unsigned short id)
     if (motion == NULL)
         return 0;
 
-    clip = motion->clip;
-    base = (unsigned char *)clip + 0x10;
-    for (i = 0; i < clip->track_count; i++) {
-        if (base[clip->track_offset[i]] == HHMOT_TRACK_MARKER) {
-            short *key = motion->tracks[i].key;
-            int index = 1;
+    header = motion->clip;
+    base = (unsigned char *)header + 0x10;
+    offsetIndex = 0;
+    count = header->track_count;
+    if (count) {
+        __builtin_memcpy(&clip, &motion->clip, sizeof(clip));
+        /* Walk the clip offsets and the matching runtime key slots in lockstep. */
+        slot = &motion->tracks[0].key;
+        limit = clip->track_count;
+        track = 0;
+        do {
+            if (base[header->track_offset[offsetIndex]] == HHMOT_TRACK_MARKER) {
+                short *key = *slot;
+                int n = 0;
 
-            for (; key[0] < clip->end; key += 2, index++) {
-                if ((unsigned short)key[1] == id)
-                    return index;
+                if (key[0] < clip->end) {
+                    HHMotionClip *active;
+                    unsigned short end;
+                    short *pair;
+
+                    /* Reload the clip end and key pair for the marker scan. */
+                    __builtin_memcpy(&active, &motion->clip, sizeof(active));
+                    end = active->end;
+                    pair = motion->tracks[track].key;
+                    do {
+                        if ((unsigned short)pair[1] == id)
+                            return n + 1;
+                        pair += 2;
+                        n++;
+                    } while (pair[0] < end);
+                }
+                return 0;
             }
-            return 0;
-        }
+            slot = (void **)((char *)slot + sizeof(HHMotionTrack));
+            track++;
+        } while (++offsetIndex < limit);
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", hhObjectMotionMarkerIndexGet);
-#endif
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobjmot", D_00201350);
 
