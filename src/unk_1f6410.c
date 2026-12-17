@@ -470,7 +470,6 @@ INCLUDE_RODATA("asm/nonmatchings/unk_1f6410", D_001F6858);
 
 void func_00100F48(void);
 
-#ifdef NON_MATCHING /* The flag offset and loop counter use swapped registers. */
 /* Memory card test: reads the eight debug saves on both ports and adds their run counts and
  * flags into the game data. */
 void func_00100F48(void)
@@ -505,11 +504,12 @@ void func_00100F48(void)
                         for (i = 0; i < 3; i++)
                             for (j = 0; j < 1000; j++)
                                 D_00333A44.run[i * 4 + j] += ((DbgGameData *)(buf + 0x14))->run[i * 4 + j];
-                        {
-                            int idx;
-                            for (idx = 0; idx < 0x8000; idx++) {
-                                D_00333A44.flag[idx] += ((DbgGameData *)(buf + 0x14))->flag[idx];
-                            }
+                        for (i = 0; i < 0x8000; i++) {
+                            const DbgGameData *save = (const DbgGameData *)(buf + 0x14);
+                            const unsigned char *data = (const unsigned char *)save;
+                            int offset = save->flag - data;
+
+                            D_00333A44.flag[i] += data[offset + i];
                         }
                     }
                     func_0014A530(buf);
@@ -527,9 +527,6 @@ void func_00100F48(void)
     func_0014C7A0(win);
     func_0014C610(win);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_1f6410", func_00100F48);
-#endif
 
 INCLUDE_RODATA("asm/nonmatchings/unk_1f6410", D_001F68D8);
 

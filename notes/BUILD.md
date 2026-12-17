@@ -3156,3 +3156,15 @@ Game progress is 3737/3771 functions (99.10%) and 518028/556108 bytes
   and use the absolute difference for both the stop test and the power.
 
 Verified by a full ROM comparison. No decomp-permuter results adopted.
+
+## Memory card flag loop
+
+The debug save test in unk_1f6410 `func_00100F48` matches in C. Reuse
+the run pass index for the flag loop. Read the serialized bytes using
+the offset of `save->flag` from the start of the data, and add them to
+the typed destination field. GCC hoists the offset out of the loop.
+The first pass still advances four words between runs.
+
+The full ROM comparison resolved all 12 fuzzy fields. Game progress is
+3738/3771 functions (99.12%) and 518636/556108 bytes (93.26%). No
+decomp-permuter results adopted.
