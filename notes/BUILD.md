@@ -3168,3 +3168,15 @@ The first pass still advances four words between runs.
 The full ROM comparison resolved all 12 fuzzy fields. Game progress is
 3738/3771 functions (99.12%) and 518636/556108 bytes (93.26%). No
 decomp-permuter results adopted.
+
+## Event script filename switch
+
+The event loader in evseq `func_00170390` matches again. Keep the invalid
+event case last and return through `evseq_load_failed` for every failure.
+This lets the compiler share the formatter call at the end of case 9.
+The local macro lists each type and prefix once. The previous self-assignment
+is gone. The full ROM comparison verified the jump table, strings and all
+53 relocation fields reported by the matcher.
+
+Game progress is 3739/3771 functions (99.15%) and 519364/556108 bytes
+(93.39%). No decomp-permuter results adopted.

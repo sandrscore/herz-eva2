@@ -1681,12 +1681,16 @@ INCLUDE_RODATA("asm/nonmatchings/evseq", D_0020DDD8);
 
 INCLUDE_RODATA("asm/nonmatchings/evseq", D_0020DE58);
 
-#ifdef NON_MATCHING /* The prefix table replaces the original switch and shared formatter. */
+static inline int evseq_load_failed(void)
+{
+    func_00170680();
+    return 0;
+}
+
 /* Loads the event's script: event/<prefix><id>.har (not for types 2 and 9) and
  * <prefix><id>.evs, which starts with ".EVS", the step count and the steps. */
 int func_00170390(Event *ev, void *a, void *b)
 {
-    static const char *const prefixes[] = { "f", "bs", "ba", "bb", "bk", "n", "a", "s", "e", "d" };
     char name[16];
     char path[48];
     int size;
@@ -1697,31 +1701,44 @@ int func_00170390(Event *ev, void *a, void *b)
     EVSEQ->unk4 = b;
     EVSEQ->ev = ev;
     func_0017A120(ev->type, ev->id);
-    if ((unsigned int)ev->type >= sizeof(prefixes) / sizeof(prefixes[0]))
-        goto fail;
-    func_001BE248(name, "%s%3.3d", prefixes[ev->type], ev->id);
+    switch (ev->type) {
+#define EVENT_NAME_CASE(type, prefix) \
+    case type: \
+        func_001BE248(name, "%s%3.3d", prefix, ev->id); \
+        break
+    EVENT_NAME_CASE(0, "f");
+    EVENT_NAME_CASE(1, "bs");
+    EVENT_NAME_CASE(2, "ba");
+    EVENT_NAME_CASE(3, "bb");
+    EVENT_NAME_CASE(4, "bk");
+    EVENT_NAME_CASE(5, "n");
+    EVENT_NAME_CASE(6, "a");
+    EVENT_NAME_CASE(7, "s");
+    EVENT_NAME_CASE(8, "e");
+    EVENT_NAME_CASE(9, "d");
+#undef EVENT_NAME_CASE
+    default:
+        return evseq_load_failed();
+    }
     func_001BE248(path, "%s%s.har", D_0020DC80, name);
     if (ev->type != 2 && ev->type != 9) {
         if (!func_0017A5D0(path))
-            goto fail;
+            return evseq_load_failed();
         EVSEQ->arc = hhFileArchiveLoad(path);
     }
     func_001BE248(path, "%s.evs", name);
     size = func_00114A30(path);
     EVSEQ->unk10 = size;
     if (size <= 0)
-        goto fail;
+        return evseq_load_failed();
     buf = func_0014A420(size);
     EVSEQ->buf = buf;
     if (buf == NULL)
-        goto fail;
+        return evseq_load_failed();
     hhFileLoadByName(path, buf);
     h = EVSEQ->buf;
-    if (func_001BCF00(h, D_0020DC88, 4) != 0) {
-fail:
-        func_00170680();
-        return 0;
-    }
+    if (func_001BCF00(h, D_0020DC88, 4) != 0)
+        return evseq_load_failed();
     switch (ev->type) {
     case 1:
         if (ev->id != 0x62)
@@ -1743,9 +1760,6 @@ fail:
     func_0016FDC8("Create");
     return 1;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/evseq", func_00170390);
-#endif
 
 void func_00170668(void)
 {
