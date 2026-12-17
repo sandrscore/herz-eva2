@@ -3218,3 +3218,18 @@ in the original delay slot. The matcher verified all 46 instructions.
 
 Game progress is 3743/3771 functions (99.26%) and 522252/556108 bytes
 (93.91%). No decomp-permuter results adopted.
+
+## Glyph drawing and IP editing
+
+In hhfont `func_00116180`, copy the font parameter pointer into the
+typed glyph view before drawing and after each output byte. Each byte
+combines two four-bit pixels. An unsigned byte accumulator lets the
+second bit set the high nibble directly.
+
+In unk_2043c0 `func_001443C0`, the padded IP address occupies 18 bytes
+including the terminator. The result union provides both a pointer to
+the whole field for formatting and a string pointer for the caller.
+Cancellation still formats the field before returning NULL.
+
+Game progress is 3745/3771 functions (99.31%) and 523720/556108 bytes
+(94.18%). No decomp-permuter results adopted.

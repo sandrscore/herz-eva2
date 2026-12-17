@@ -9,8 +9,15 @@
  * host address entered in a debug window. The files are stored compressed in the ELF. */
 typedef struct FontSize { int w, h; } FontSize;
 
+/* Quoted dotted decimal, padded to 17 characters plus the terminator. */
+typedef char IPField[18];
+typedef union IPAddress {
+    char *text;
+    IPField *field;
+} IPAddress;
+
 extern int *D_001DA228[];                                       /* packed files: size, data */
-extern char D_002C9FE0[];                                       /* the entered address */
+extern IPField D_002C9FE0;                                       /* the entered address */
 extern unsigned short D_00215814;                               /* pad: repeat */
 extern unsigned short D_00215804;                               /* pad: trigger */
 extern int func_001BE594(const char *a, const char *b);         /* strcmp */
@@ -98,7 +105,6 @@ void func_00144360(const char *name, const char *path)
 
 char *func_001443C0(unsigned char a, unsigned char b, unsigned char c, unsigned char d);
 
-#ifdef NON_MATCHING /* The cancellation test and return value selection differ. */
 /* Edit an IP address (left/right: field, up/down: value); returns it quoted and padded, or
  * NULL when cancelled. */
 char *func_001443C0(unsigned char a, unsigned char b, unsigned char c, unsigned char d)
@@ -110,6 +116,7 @@ char *func_001443C0(unsigned char a, unsigned char b, unsigned char c, unsigned 
     FontSize *font;
     unsigned char sel = 0;
     int cancel;
+    IPAddress buf;
 
     ip[0] = a;
     ip[1] = b;
@@ -152,12 +159,11 @@ char *func_001443C0(unsigned char a, unsigned char b, unsigned char c, unsigned 
     func_0014D0A0(txt);
     func_0014F000(cur);
     func_001BE248(quoted, "\"%d.%d.%d.%d\"", ip[0], ip[1], ip[2], ip[3]);
-    func_001BE248(D_002C9FE0, "%-17s", quoted);
-    return cancel ? NULL : D_002C9FE0;
+    buf.field = &D_002C9FE0;
+    func_001BE248(*buf.field, "%-17s", quoted);
+    buf = cancel ? (IPAddress){NULL} : buf;
+    return buf.text;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_2043c0", func_001443C0);
-#endif
 
 /* Create /BWNETCNF on the card if needed and put `ip` in ifc003.cnf. 0, or -1 (no card),
  * -2 (mkdir failed), -3 (open failed). */
