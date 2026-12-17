@@ -3233,3 +3233,14 @@ Cancellation still formats the field before returning NULL.
 
 Game progress is 3745/3771 functions (99.31%) and 523720/556108 bytes
 (94.18%). No decomp-permuter results adopted.
+
+## Note track cursor advance
+
+The note handler `func_00124128` matches all 92 instructions. In the
+shared seek, read the following frame before advancing the scan and
+saved cursor together with `HH_ADVANCE_KEY`. Assign the active key after
+the loop. The float position handler has the original 178 instructions
+with 15 differences and stays guarded.
+
+Game progress is 3746/3771 functions (99.34%) and 524088/556108 bytes
+(94.24%). No decomp-permuter results adopted.

@@ -114,33 +114,52 @@ static inline short *hh_object_motion_seek(HHMotionData *motion, short **cur, in
 int func_00127708(); /* motion flags (one caller passes no argument) */
 void *hhObjectNoteCurrentDataGet(HHObject *self, int index);
 
-/* The note and float position tracks copy the current key inside the loop.
- * Only the two-short note track keeps the initial frame for the forward test. */
+/* Advance the local scan and the track's saved cursor together. */
+#define HH_ADVANCE_KEY(cur, scan, stride)                                                       \
+    do {                                                                                         \
+        short *advanced = (scan) + (stride);                                                     \
+        *(cur) = advanced;                                                                       \
+        (scan) = advanced;                                                                       \
+    } while (0)
+
+/* Note and float position tracks keep the active key while scanning ahead. */
 static inline short *hh_object_motion_seek_cached(HHMotionData *motion, short **cur, int stride)
 {
-    short *key = *cur;
+    HHKeyCursor *cursor = (HHKeyCursor *)cur;
+    short *key = cursor->s;
     int frame = motion->frame.part.whole;
-    int next;
+    short *prev, *scan;
+    int next, current;
 
+    scan = key;
     if (frame < key[0]) {
         do {
-            key -= stride;
-        } while (motion->frame.part.whole < key[0]);
-        *cur = key;
+            prev = scan - stride;
+            scan = prev;
+        } while (motion->frame.part.whole < prev[0]);
+        *cur = prev;
+        key = prev;
     }
-    frame = motion->frame.part.whole;
-    next = key[stride];
-    while (frame >= next && next != motion->clip->end) {
-        key += stride;
-        next = key[stride];
-        *cur = key;
-        if (stride != 2)
-            frame = motion->frame.part.whole;
+    {
+        short *forward = key;
+
+        next = forward[stride];
+        current = ((short *)&motion->frame)[1];
+        if (current >= next) {
+            if (next != motion->clip->end) {
+                do {
+                    short following = forward[stride * 2];
+
+                    next = following;
+                    HH_ADVANCE_KEY(cur, forward, stride);
+                } while (((short *)&motion->frame)[1] >= next && next != motion->clip->end);
+                key = forward;
+            }
+        }
     }
     return key;
 }
 
-#ifdef NON_MATCHING /* The note key seek differs in frame and cursor handling. */
 void func_00124128(HHObject *self, int track, short **cursor)
 {
     short *key;
@@ -163,9 +182,6 @@ void func_00124128(HHObject *self, int track, short **cursor)
     for (i = 0; i < count; i++)
         func_00122C40(self, 8, (int)hhObjectNoteCurrentDataGet(self, i));
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00124128);
-#endif
 
 /* Position track: linear keys {frame, x, y, z}; the result is scaled by the clip's scale
  * (+0xC) and offset by its origin (+0x0). */
