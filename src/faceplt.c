@@ -138,15 +138,12 @@ static inline void hhObjectTransAdd(HHObject *self, float *v)
     self->flags |= 0x440000;
 }
 
-#ifdef NON_MATCHING /* Zoom height and alpha constants use swapped float registers. */
 /* Per-frame task: advance the state and animation, then draw the plate. */
 void func_00163CE0(int task, FacePlt *self)
 {
     const FaceKey *table = NULL;
     int table_count = 0;
     int x, y, i, part;
-    HHObject **o;
-    float t;
 
     self->timer++;
     switch (self->state) {
@@ -267,16 +264,13 @@ void func_00163CE0(int task, FacePlt *self)
         PlateDraw d;
         int w, a;
         float s;
-        float height;
+        float t;
 
         t = self->timer;
         t /= self->dur;
-        s = t * 1.5707963f;
-        t = t * t;
-        s = func_001B51E8(s);
-        a = (1.0f - t) * 255.0f;
-        height = 146.0f;
-        w = s * height;
+        s = func_001B51E8(t * 1.5707963f);
+        a = (1.0f - t * t) * 255.0f;
+        w = s * 146.0f;
         func_001BD148(&d, 0, sizeof(d));
         d.obj = self->obj[0];
         d.x = x + 192;
@@ -290,6 +284,7 @@ void func_00163CE0(int task, FacePlt *self)
     }
     case 3: {
         PlateDraw d;
+        float t;
 
         t = self->timer;
         t /= self->dur;
@@ -305,6 +300,7 @@ void func_00163CE0(int task, FacePlt *self)
     }
     case 4: {
         PlateDraw d;
+        float t;
 
         t = self->timer;
         t /= self->dur;
@@ -366,20 +362,6 @@ void func_00163CE0(int task, FacePlt *self)
         }
     }
 }
-#else
-INCLUDE_RODATA("asm/nonmatchings/faceplt", D_00209C10);
-INCLUDE_ASM("asm/nonmatchings/faceplt", func_00163CE0);
-INCLUDE_RODATA("asm/nonmatchings/faceplt", D_00209C40);
-INCLUDE_RODATA("asm/nonmatchings/faceplt", jtbl_00209C70);
-INCLUDE_RODATA("asm/nonmatchings/faceplt", jtbl_00209C90);
-INCLUDE_RODATA("asm/nonmatchings/faceplt", jtbl_00209CB0);
-INCLUDE_RODATA("asm/nonmatchings/faceplt", jtbl_00209CD0);
-
-/* Share the task's file name with the loader assertions. */
-extern const char D_00209C10[];
-#undef ASSERT
-#define ASSERT(e) ((e) ? (void)0 : func_001051D0(D_00209C10, __LINE__, #e))
-#endif
 
 void func_001643A0(FacePlt *self)
 {
