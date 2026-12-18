@@ -3445,3 +3445,10 @@ Leads from the same session:
 - faceplt `func_00163CE0`: the 146 and 255 constants tie (2 refs, live
   length 10). A `float height = 146.0f;` initializer, dropping the
   variable, or a `full` local for 255 did not flip them.
+
+## Memory card info retry (2026-12-17)
+
+Matched memcard `func_001410F0` under the first documented exception to the
+no-hacks rule. The new “Allowed exceptions” section of notes/MATCH_AUDIT.md
+gives the criteria and evidence. A `result2 >= 0` test with equal arms
+follows the retry message. Game progress is 3753/3771 functions (99.52%).

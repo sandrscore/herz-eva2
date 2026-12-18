@@ -14,6 +14,26 @@ The other 31 functions keep their C implementations under `NON_MATCHING`
 and use the original assembly by default. See “Audited game code cleanup”
 in [BUILD.md](BUILD.md) for verification and linker details.
 
+## Allowed exceptions
+
+The no-hacks rule still holds. Inline asm, register pins, literal `nop`s and
+code that only steers the compiler stay banned. A construct that would
+otherwise count as dead or duplicated code is allowed only when all of these
+hold:
+
+1. The original binary shows evidence of the construct. Steering the
+   compiler toward the right output is not enough.
+2. The code is plainly equivalent: same behaviour on every path.
+3. A comment at the site cites the evidence and points here.
+4. It is listed in the table below.
+
+An unused stack slot does not qualify. It shows that a variable existed, not
+what the code did with it (unk_1f6ac0 `func_001018C8` stays guarded).
+
+| Source | Function | Construct | Evidence in the original |
+| --- | --- | --- | --- |
+| [memcard.c](../src/memcard.c) | `func_001410F0` | `if (result2 >= 0) return result;` before `return result;` (equal arms), allowed 2026-12-17 | After the retry message the original loads `result2` (`lw v1,4(sp)`) and never uses it. Its extra blocks keep sched1 from hoisting the call arguments above the assert branches. gcc cross-jumps the two arms after register allocation and leaves both traces. Dead stores on one arm do not reproduce them. |
+
 ## Original inventory
 
 Reviewed the matching game source at `fd878e9` on 2026-12-16. This inventory
