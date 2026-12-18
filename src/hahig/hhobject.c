@@ -43,12 +43,11 @@ typedef struct HHObjBlock {
 typedef struct HHVec8 { float f[4]; } __attribute__((aligned(8))) HHVec8;    /* 8-aligned copy unit */
 
 /* Assert strings shared by several functions stay in asm until their first user is C. */
-extern const char D_00200650[];                                /* "../hahig/hhobject.c" */
 extern const char D_00200728[], D_00200758[];                  /* "self != NULL", message */
 extern const char D_00200BF8[], D_00200C18[], D_00200C60[];    /* "fh != -1", by ID / by name */
 extern const char D_00200C90[], D_00200CC0[];                  /* "strlen( nodename ) == 4" */
 #define HHOB_ASSERT(e, estr, msg)                                                                 \
-    ((e) ? 0 : (D_00215848 = estr, D_00215844 = __FUNCTION__, D_0021583C = D_00200650,            \
+    ((e) ? 0 : (D_00215848 = estr, D_00215844 = __FUNCTION__, D_0021583C = __FILE__,               \
                 D_00215840 = __LINE__, func_00134B58 msg))
 #define HHOB_ASSERT_SELF() HHOB_ASSERT(self != NULL, D_00200728, (D_00200758))
 
@@ -86,7 +85,7 @@ void hh_object_update_chain_del(HHObject *self);
 typedef struct HHQuat { float x, y, z, w; } HHQuat;
 void hhObjectQuatSet(HHObject *self, HHQuat *quat);
 #define HHOB_ASSERT_E(e, msg)                                                                     \
-    ((e) ? 0 : (D_00215848 = #e, D_00215844 = __FUNCTION__, D_0021583C = D_00200650,              \
+    ((e) ? 0 : (D_00215848 = #e, D_00215844 = __FUNCTION__, D_0021583C = __FILE__,                 \
                 D_00215840 = __LINE__, func_00134B58 msg))
 /* Ring member whose group link points at `self`, starting the walk at `o`. */
 static inline HHObject *hh_object_group_prev(HHObject *o, HHObject *self)
@@ -124,7 +123,7 @@ void hhObjectGroupMasterSet(HHObject *self, HHObject *master);
 /* Assert with an explicit function-name literal: func_00120E50 and hhObjectParentSet share
  * "hhObjectParentSet", so neither uses __FUNCTION__ (a separate, unshared variable). */
 #define HHOB_ASSERT_FN(e, fn, msg)                                                                \
-    ((e) ? 0 : (D_00215848 = #e, D_00215844 = fn, D_0021583C = D_00200650,                         \
+    ((e) ? 0 : (D_00215848 = #e, D_00215844 = fn, D_0021583C = __FILE__,                            \
                 D_00215840 = __LINE__, func_00134B58 msg))
 extern int D_002BFDC8;                                         /* destroyed objects this frame */
 extern HHObject *D_002BFCC8[64];
@@ -241,7 +240,6 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200608);
 
 #define HHOB_OBJTYPE_SP 0x5053 /* 'SP' */
 
-#ifdef NON_MATCHING /* 566 vs. 632 instructions in the loader; stack layout and switch code differ */
 #define MAXLOADOBJ 512
 #define HHOB_LOAD_PENDING_MAX 16
 
@@ -252,8 +250,8 @@ typedef struct HHObjFileHeader {
 } HHObjFileHeader;
 
 typedef struct HHObjFileProperty {
-    unsigned char code;
-    unsigned char size;         /* low seven bits give the payload length */
+    unsigned short code : 8;
+    unsigned short size : 7;    /* payload length in bytes */
 } HHObjFileProperty;
 
 typedef struct HHObjFileObject {
@@ -263,26 +261,21 @@ typedef struct HHObjFileObject {
     HHObjFileProperty properties[1];
 } HHObjFileObject;
 
-typedef struct HHObjFileVector {
-    unsigned char bytes[12];
-} HHObjFileVector;
-
 enum HHObjLoadBuffer {
     HHOB_LOAD_NONE,
-    HHOB_LOAD_PACKET,
+    HHOB_LOAD_MALLOC,
     HHOB_LOAD_HEAP
 };
 
 extern int hhFileSizeGet(int fh);
 extern int func_001143F0(int fh, void *dst, int size);        /* read an open file */
 extern int func_0011A0C0(void);
-extern void *func_0014A420();                                 /* packet buffer allocation */
+extern void *func_0014A420(unsigned int n);                  /* malloc */
 extern void func_0014A530(void *buf);
 extern void func_00134020(HHObject *obj, int alpha);
 extern HHObject *func_0013BB10(HHObject *obj);
 extern void func_00133E08(HHObject *obj, int mode);
 extern void hhModelAlphaSet(HHObject *obj, int slot, int alpha);
-extern const char D_00200668[], D_002006A8[], D_002006C8[];
 int hhObjectDrawPrioSet(HHObject *self, int prio);
 void func_00122A40(HHObject *self, int layer);
 void func_00122910(HHObject *self, int flags);
@@ -290,20 +283,21 @@ void func_00123280(HHObject *self, int on);
 void func_00123FB0(HHObject *self, int value);
 void func_00123FC8(HHObject *self, int value);
 
-static inline int hh_object_file_id(const unsigned char *data)
+static inline int hh_object_file_id(const signed char *data)
 {
     const unsigned short *id = (const unsigned short *)data;
 
     return id[0] | ((unsigned int)id[1] << 16);
 }
 
-static inline int hh_object_file_signed_id(const unsigned char *data)
+static inline int hh_object_file_signed_id(const signed char *data)
 {
     const short *id = (const short *)data;
 
     return id[0] | (id[1] * 65536);
 }
 
+/* Create the group in file order and resolve forward references as objects arrive. */
 HHObject *hh_object_get_by_handle(int fh)
 {
     HHMemStat stats;
@@ -313,10 +307,11 @@ HHObject *hh_object_get_by_handle(int fh)
     int pending_id[HHOB_LOAD_PENDING_MAX];
     unsigned char *buf;
     HHObjFileHeader *mhed;
-    enum HHObjLoadBuffer allocation;
-    int pending_count;
-    int size = hhFileSizeGet(fh);
     int i, j, k;
+    HHObjReg *reg;
+    int pending_count;
+    enum HHObjLoadBuffer allocation;
+    int size = hhFileSizeGet(fh);
 
     func_00119E48(&stats);
     pending_count = 0;
@@ -328,33 +323,32 @@ HHObject *hh_object_get_by_handle(int fh)
         hhMemCommentSet(buf, "Object Load Temp");
     }
     if (buf == NULL) {
-        allocation = HHOB_LOAD_PACKET;
-        buf = func_0014A420(size, 1);
+        allocation = HHOB_LOAD_MALLOC;
+        buf = func_0014A420(size);
         if (buf == NULL) {
             buf = func_001191C0(NULL, size);
             allocation = HHOB_LOAD_HEAP;
             hhMemCommentSet(buf, "Object Load Temp");
 #line 244
-            HHOB_ASSERT_E(buf != NULL, (D_00200668));
+            HHOB_ASSERT_E(buf != NULL, ("オブジェクト読み込みテンポラリのメモリ確保に失敗しました。"));
         }
     }
     func_001143F0(fh, buf, 0);
     mhed = (HHObjFileHeader *)buf;
     if (mhed->objcount > MAXLOADOBJ)
-        func_001051D0(D_00200650, 252, D_002006A8);
+        func_001051D0(__FILE__, 252, "mhed->objcount<=MAXLOADOBJ");
 
     for (i = 0; i < mhed->objcount; i++) {
-        HHObjReg *reg = NULL;
-        HHObjFileObject *record = (HHObjFileObject *)(buf + mhed->offsets[i]);
-        HHObject *obj, *target;
-        unsigned char *data;
+        HHObject *target;
+        signed char *data;
         const short *words;
-        int code, alpha, id;
+        int code;
 
-        records[i] = record;
-        for (j = 0; j < D_00215830; j++) {
-            if ((unsigned short)D_00330BA0[j].type == records[i]->type) {
-                reg = &D_00330BA0[j];
+        reg = NULL;
+        records[i] = (HHObjFileObject *)(buf + mhed->offsets[i]);
+        for (k = 0; k < D_00215830; k++) {
+            if ((unsigned short)D_00330BA0[k].type == records[i]->type) {
+                reg = &D_00330BA0[k];
                 break;
             }
         }
@@ -362,165 +356,143 @@ HHObject *hh_object_get_by_handle(int fh)
             objects[i] = (HHObject *)reg->message(NULL, 0x10001, NULL);
         else
             objects[i] = hhObjectCreate();
-        obj = objects[i];
         if (i > 0)
-            hhObjectGroupMasterSet(obj, objects[0]);
-        func_00123FC8(obj, (int)objects[0]);
-        obj->id = records[i]->id;
+            hhObjectGroupMasterSet(objects[i], objects[0]);
+        func_00123FC8(objects[i], (int)objects[0]);
+        objects[i]->id = records[i]->id;
 
         for (j = 0; j < pending_count; j++) {
             if (pending_id[j] == records[i]->id) {
-                --pending_count;
-                func_00123FB0(pending[j], (int)obj);
-                pending[j] = pending[pending_count];
-                pending_id[j] = pending_id[pending_count];
+                func_00123FB0(pending[j], (int)objects[i]);
+                pending[j] = pending[pending_count - 1];
+                pending_id[j] = pending_id[pending_count - 1];
+                pending_count--;
             }
         }
 
-        record = records[i];
-        data = (unsigned char *)(record->properties + record->property_count);
-        for (j = 0; j < record->property_count; j++) {
-            code = record->properties[j].code;
+        data = (signed char *)(records[i]->properties + records[i]->property_count);
+        for (j = 0; j < records[i]->property_count; j++) {
+            code = records[i]->properties[j].code;
             words = (const short *)data;
             if (code < 0x20) {
                 switch (code) {
                 case 4:
-                    obj->quat[0] = (float)words[0] / 32000.0f;
-                    obj->quat[3] = (float)words[3] / 32000.0f;
-                    obj->quat[1] = (float)words[1] / 32000.0f;
-                    obj->quat[2] = (float)words[2] / 32000.0f;
+                    objects[i]->quat[0] = (float)words[0] / 32000.0f;
+                    objects[i]->quat[1] = (float)words[1] / 32000.0f;
+                    objects[i]->quat[2] = (float)words[2] / 32000.0f;
+                    objects[i]->quat[3] = (float)words[3] / 32000.0f;
                     break;
                 case 6:
-                    obj->pos[0] = words[0];
-                    obj->pos[1] = words[1];
+                    objects[i]->pos[0] = words[0];
+                    objects[i]->pos[1] = words[1];
                     break;
                 case 11:
-                    hhObjectDrawPrioSet(obj, words[0]);
+                    hhObjectDrawPrioSet(objects[i], words[0]);
                     break;
                 case 9:
                     target = func_001214A8(objects[0], hh_object_file_signed_id(data));
                     if (target != NULL)
-                        func_001214E0(obj, target);
+                        func_001214E0(objects[i], target);
                     break;
                 case 10:
-                    func_00122A40(obj, words[0]);
+                    func_00122A40(objects[i], words[0]);
                     break;
                 case 12:
-                    *(HHObjFileVector *)obj->pos = *(const HHObjFileVector *)data;
+                    __builtin_memcpy(objects[i]->pos, data, 12);
                     break;
                 case 13:
-                    *(HHObjFileVector *)obj->scale = *(const HHObjFileVector *)data;
-                    obj->flags = (obj->flags & ~0x200000) |
-                        ((obj->scale[0] != 1.0f || obj->scale[1] != 1.0f ||
-                          obj->scale[2] != 1.0f) << 21);
+                    __builtin_memcpy(objects[i]->scale, data, 12);
+                    objects[i]->flags = (objects[i]->flags & ~0x200000) |
+                        ((objects[i]->scale[0] != 1.0f || objects[i]->scale[1] != 1.0f ||
+                          objects[i]->scale[2] != 1.0f) << 21);
                     break;
                 case 15:
-                    alpha = (signed char)data[0];
-                    if (obj->objtype == HHOB_OBJTYPE_SP)
-                        func_00134020(*(HHObject **)obj->work, 255 - alpha * 255 / 128);
-                    else if (obj->objtype == HHMO_OBJTYPE)
-                        hhModelAlphaSet(obj, -1, alpha);
-                    func_00123280(obj, alpha != 0);
+                    if (objects[i]->objtype == HHOB_OBJTYPE_SP)
+                        func_00134020(*(HHObject **)objects[i]->work, 255 - data[0] * 255 / 128);
+                    else if (objects[i]->objtype == HHMO_OBJTYPE)
+                        hhModelAlphaSet(objects[i], -1, data[0]);
+                    func_00123280(objects[i], data[0] != 0);
                     break;
                 case 23:
-                    if (obj->objtype == HHOB_OBJTYPE_PA) {
-                        if ((signed char)data[0] == 0)
-                            func_00133E08(func_0013BB10(obj), 0);
+                    if (objects[i]->objtype == HHOB_OBJTYPE_PA) {
+                        if (data[0] == 0)
+                            func_00133E08(func_0013BB10(objects[i]), 0);
                         else
-                            func_00133E08(func_0013BB10(obj), 2);
+                            func_00133E08(func_0013BB10(objects[i]), 2);
                     }
                     break;
                 case 17:
                     target = func_001214A8(objects[0], hh_object_file_id(data));
                     if (target != NULL)
-                        obj->ringCC = target;
+                        objects[i]->ringCC = target;
                     break;
                 case 18:
-                    obj->i100 = hh_object_file_id(data);
+                    objects[i]->i100 = hh_object_file_id(data);
                     break;
                 case 24:
-                    if (func_001234C8(obj) != NULL &&
-                        func_001234C8(obj)->objtype == HHOB_OBJTYPE_LM &&
-                        *(HHObject **)func_001234C8(obj)->work != NULL) {
-                        target = func_001214A8(*(HHObject **)func_001234C8(obj)->work,
+                    if (func_001234C8(objects[i]) != NULL &&
+                        func_001234C8(objects[i])->objtype == HHOB_OBJTYPE_LM &&
+                        *(HHObject **)func_001234C8(objects[i])->work != NULL) {
+                        target = func_001214A8(*(HHObject **)func_001234C8(objects[i])->work,
                                               hh_object_file_signed_id(data));
                         if (target == NULL) {
-                            HHObject *ring;
-
-                            if (obj->objtype == HHOB_OBJTYPE_LM && *(HHObject **)obj->work != NULL) {
-                                ring = *(HHObject **)func_001234C8(obj)->work;
-                                id = (*(HHObject **)obj->work)->id;
+                            if (objects[i]->objtype == HHOB_OBJTYPE_LM && *(HHObject **)objects[i]->work != NULL) {
+                                target = func_001214A8(*(HHObject **)func_001234C8(objects[i])->work,
+                                                      (*(HHObject **)objects[i]->work)->id);
                             } else {
-                                ring = *(HHObject **)func_001234C8(obj)->work;
-                                id = obj->id;
+                                target = func_001214A8(*(HHObject **)func_001234C8(objects[i])->work,
+                                                      objects[i]->id);
                             }
-                            target = func_001214A8(ring, id);
                         }
                         if (target != NULL)
-                            func_001214E0(obj, target);
+                            func_001214E0(objects[i], target);
                     }
                     break;
                 case 22:
-                    id = hh_object_file_id(data);
-                    target = func_001214A8(objects[0], id);
+                    target = func_001214A8(objects[0], hh_object_file_id(data));
                     if (target != NULL) {
-                        func_00123FB0(obj, (int)target);
+                        func_00123FB0(objects[i], (int)target);
                     } else {
-                        pending_id[pending_count] = id;
-                        pending[pending_count++] = obj;
+                        pending[pending_count] = objects[i];
+                        pending_id[pending_count] = hh_object_file_id(data);
+                        pending_count++;
                     }
                     break;
                 case 25:
                     if (data[0] & 2)
-                        func_00122910(obj, 0x80000);
+                        func_00122910(objects[i], 0x80000);
                     break;
                 }
             } else if (code < 0x80 && reg != NULL) {
-                reg->message(obj, code, data);
+                reg->message(objects[i], code, data);
             } else {
                 for (k = 0; k < 16; k++) {
                     if (D_002BFB30[k] <= code && code <= D_002BFB70[k]) {
                         void (*callback)(HHObject *, int, void *) =
                             (void (*)(HHObject *, int, void *))D_002BFAF0[k];
-                        callback(obj, code - 0x80, data);
+                        callback(objects[i], code - 0x80, data);
                     }
                 }
             }
-            record = records[i];
-            data += record->properties[j].size & 0x7F;
+            data += records[i]->properties[j].size;
         }
         if (reg != NULL)
-            reg->message(obj, 0x10002, NULL);
+            reg->message(objects[i], 0x10002, NULL);
     }
 
     switch (allocation) {
-    case HHOB_LOAD_PACKET:
+    case HHOB_LOAD_MALLOC:
         func_0014A530(buf);
         break;
     case HHOB_LOAD_HEAP:
         hhMemFree(buf);
         break;
     default:
-        func_001051D0(D_00200650, 465, D_002006C8);
+        func_001051D0(__FILE__, 465, "0");
         break;
     }
     return objects[0];
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", hh_object_get_by_handle);
-#endif
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200650);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200668);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_002006A8);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_002006C8);
-
-#ifndef NON_MATCHING
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", jtbl_002006D0);
-#endif
 
 /* Insert into the update chain after the last object of priority `prio`. */
 void hh_object_update_chain_add(HHObject *self, int prio)
@@ -644,7 +616,7 @@ void hh_object_draw_chain_del(HHObject *self)
  * with the int declaration gcc keeps the line store below the others. */
 extern void hh_assert_v(const char *fmt, ...) __asm__("func_00134B58");
 #define HHOB_ASSERT_V(e, msg)                                                                     \
-    ((e) ? (void)0 : (D_00215848 = #e, D_00215844 = __FUNCTION__, D_0021583C = D_00200650,        \
+    ((e) ? (void)0 : (D_00215848 = #e, D_00215844 = __FUNCTION__, D_0021583C = __FILE__,           \
                       D_00215840 = __LINE__, hh_assert_v msg))
 /* Return an object to its pool block; an all-free block goes back to the heap. */
 void hh_object_free(HHObject *self)
@@ -854,7 +826,7 @@ HHObject *func_001214A8(HHObject *self, int id)
 /* hhObjectParentSet shares the reparenting diagnostic with the destroy loop. */
 extern const char D_00200848[], D_00200870[];
 #define HHOB_ASSERT_PS(e, estr, msg)                                                              \
-    ((e) ? 0 : (D_00215848 = estr, D_00215844 = "hhObjectParentSet", D_0021583C = D_00200650,              \
+    ((e) ? 0 : (D_00215848 = estr, D_00215844 = "hhObjectParentSet", D_0021583C = __FILE__,                 \
                 D_00215840 = __LINE__, func_00134B58 msg))
 /* Reparent self as the first child of parent (the root when parent is NULL). Keeping the work
  * inside one if stops gcc from tail-calling the draw layer refresh.
@@ -1113,7 +1085,7 @@ void func_00122088(void)
     if (!(sizeof( sHOBJECT ) % 16 == 0)) {
         D_00215848 = "sizeof( sHOBJECT ) % 16 == 0";
         D_00215844 = "hhObjectInit";
-        D_0021583C = D_00200650;
+        D_0021583C = __FILE__;
         D_00215840 = __LINE__;
         func_00134B58("sHOBJECTのサイズが16の倍数になっていません。");
     }
@@ -1467,6 +1439,8 @@ void func_00122E30(HHObject *self, void (*fn)(HHObject *, void *), void *arg)
         fn(c, arg);
 }
 
+/* Old EE as otherwise corrupts the lui at 0x122F2C. */
+__asm__(".align 3");
 void hhObjectUserParamFuncSet(void *func, int a, int b)
 {
     int i;
@@ -1557,7 +1531,7 @@ void func_00123110(HHObject *self, float *euler, HHObject *src)
         master = self;
     }
     if (master3 == NULL)
-        func_001051D0(D_00200650, 2422, "master3 != NULL");
+        func_001051D0(__FILE__, 2422, "master3 != NULL");
     func_001333D8(quat, master3->world);
     func_00133068(inv, quat);
     func_001339E0(inv, inv);

@@ -3807,3 +3807,26 @@ local that shifted every spill slot. What the original showed:
 
 Left, with differences: hhobject `hh_object_get_by_handle` (586), hhmodel
 `hh_model_mesh_block_packet_create` (762) and `HahiGModelDraw` (1192).
+
+## Object file loader (2026-12-18)
+
+Game progress is 3768/3771 functions (99.92%) and 547700/556108 bytes
+(98.49%). The two guarded functions left are hhmodel
+`hh_model_mesh_block_packet_create` and `HahiGModelDraw`. The image-base
+padding label also remains.
+
+`hh_object_get_by_handle` matches all 632 instructions in plain C. No
+decomp-permuter result was used. The full build and byte comparison passed.
+
+- Index `objects[i]` and `records[i]` directly. Calls can change the values
+  GCC reloads. The property header has an 8-bit code and a 7-bit length
+  in a halfword. Use a signed byte pointer for the payload and copy the
+  two 12-byte vectors with `__builtin_memcpy`.
+- Read both pending arrays at `pending_count - 1` before decrementing the
+  count. GCC then keeps the byte offset in s2. Append the pointer first.
+- `func_0014A420` takes one argument, as defined in malloc.c. The 1 in a1
+  goes to the allocation kind in the call's delay slot.
+- Case 24 calls `func_001214A8` in each fallback arm. GCC merges the calls.
+  A shared call with local arguments differed in six instructions.
+- The old assembler corrupted the lui at 0x122F2C. File-scope alignment
+  before `hhObjectUserParamFuncSet` fixed the two differing ROM bytes.
