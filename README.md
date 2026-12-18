@@ -7,7 +7,9 @@ toolchains (`tools/compilers`, `tools/bin`, `.venv`) are not committed.
 ## Native PC port
 
 The [port plan and readiness audit](notes/NATIVE_PORT.md) track native tests,
-runtime dependencies and the next integration milestone.
+runtime dependencies and the next integration milestone. `tools/native_build.py` builds
+the game source as a native module and `tools/native_compare.py` checks it against the
+recompiled game.
 
 ## Build
 
