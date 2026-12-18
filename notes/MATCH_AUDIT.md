@@ -16,16 +16,17 @@ in [BUILD.md](BUILD.md) for verification and linker details.
 
 ## Allowed exceptions
 
-The owner approved exceptions to the no-hacks rule for exactly these two
-functions on 2026-12-18. Neither changes behavior. The rule still
+The owner approved exceptions to the no-hacks rule for exactly these three
+functions on 2026-12-18. None changes behavior. The rule still
 applies everywhere else, and only the owner can add to this table.
 
 | Source | Function | What it contains |
 | --- | --- | --- |
 | [memcard.c](../src/memcard.c) | `func_001410F0` | `if (result2 >= 0) return result;` before `return result;` |
 | [hahig/hhobject.c](../src/hahig/hhobject.c) | `func_001214E0` | `D_002BF2E8 = D_002BF2E8;` before the unlink |
+| [hahig/hhmodel.c](../src/hahig/hhmodel.c) | `HahiGModelDraw` | `__asm__("" : "+r"(mats));` before the block texture loop |
 
-The evidence for each is in “Face plate task and archive long names” in
+See “Face plate task and archive long names” and “Model draw callback” in
 [BUILD.md](BUILD.md). An earlier exception for `func_001410F0` was withdrawn
 on 2026-12-17, before the owner approved this one.
 

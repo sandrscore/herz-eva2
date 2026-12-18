@@ -3847,3 +3847,27 @@ progress is 3769/3771 functions (99.95%) and 551192/556108 bytes (99.12%).
   into the preceding branch. The high halfword's meaning is unknown.
 - The old assembler now needs the alignment before func_0011F820 removed.
   D_002000B0 is shared with the remaining draw assembly. No permuter used.
+
+## Model draw callback (2026-12-18)
+
+`HahiGModelDraw` matches all 1,228 instructions. The full image matches
+after removing the assembly fallback and the D_002000B0 linker definition.
+Game progress is 3770/3771 functions and 556104/556108 bytes. Only the
+four-byte image-base padding label remains.
+
+- The four morph weights include the base weight. Directional and ambient
+  colours come from the light object's work pointer at +228, then +16.
+  The alpha pass tests i392 and the low two bits of i396. GCC combines
+  these adjacent fields into a single 64-bit load.
+- Read both GS registers before writing either half of each packet pair.
+  The second mipmap pair reads MIPTBP2 first.
+- The plain C cursor that advances from the texture list to the materials
+  differs only at 0x11CDB4 and 0x11CDBC, using s8 for the intermediate
+  address instead of v0. A trial link confirmed three differing bytes.
+  With separate pointers the material base has 15 weighted references
+  across 841 instructions. Its allocation priority falls below that of
+  self->local (4 over 132), so GCC spills the material base.
+- The owner approved one empty read/write register constraint on mats
+  before the texture loop. It adds two references and emits no code.
+  GCC keeps the material base in s8 and spills self->local to 228(sp).
+  No decomp-permuter result was used.

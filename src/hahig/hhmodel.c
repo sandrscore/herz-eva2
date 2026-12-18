@@ -48,8 +48,7 @@ typedef struct HHModelWork {
     unsigned short *blkofs;      /* +340 per-block packet end (words) */
     unsigned short *texofs;      /* +344 per-block texture-tag offset in chainA */
     char pad348[356 - 348];
-    float morphscale;            /* +356 base vertex scale for morphing (mesh flag 0x40) */
-    float morphw[3];             /* +360 morph target weights */
+    float morphw[4];             /* +356 base vertex scale and three morph target weights */
     void *ext;                   /* +372 mesh data after the material records */
     HHModelLightMode lightx[4];  /* +376 per-slot parameter */
     int i392;                    /* +392 alpha double disable */
@@ -61,8 +60,8 @@ typedef struct HHModelWork {
     int i416;                    /* +416 */
     HHMaterial **mat;            /* +420 material per mesh material slot */
     float f424;                  /* +424 */
-    unsigned short zflags;       /* +428 bit 0 z-write, bits 0-1 z-test */
-    unsigned short uvflags;      /* +430 bit 0: UV offset in use */
+    short zflags;                /* +428 bit 0 z-write, bits 0-1 z-test */
+    short uvflags;               /* +430 bit 0: UV offset in use */
     unsigned int *chainA[2];     /* +432 DMA call chains into pktbuf[0..1] (with texture tags) */
     unsigned int *chainB[2];     /* +440 DMA call chains into pktbuf[2..3] */
 } HHModelWork;
@@ -70,8 +69,13 @@ typedef struct HHScene { void *camera; void *light[4]; } HHScene;
 extern HHScene *func_00139138(void);                          /* current scene */
 /* Material record in the mesh file. */
 typedef struct HHMeshMat { int id; unsigned char tex, b5, b6, flags; } HHMeshMat;
+typedef struct HHVec8 { float f[4]; } __attribute__((aligned(8))) HHVec8;
 typedef struct HHModel {
-    char pad0[196];
+    char pad0[64];
+    float local[4][4];           /* +64 */
+    char pad128[160 - 128];
+    HHVec8 scale;                /* +160 */
+    char pad176[196 - 176];
     struct HHModel *next;        /* +196 ring of grouped objects */
     char pad1[204 - 200];
     struct HHModel *owner;       /* +204 the model a node belongs to */
@@ -270,10 +274,10 @@ void func_0011A4A8(HHModel *self, int track, short **cursor)
     float t;
 
     HHMO_KEY_T(t, motion, key, 5);
-    w->morphscale = (t * (key[6] - key[1]) + key[1]) * (1.0f / 4096.0f);
-    w->morphw[0] = (t * (key[7] - key[2]) + key[2]) * (1.0f / 4096.0f);
-    w->morphw[1] = (t * (key[8] - key[3]) + key[3]) * (1.0f / 4096.0f);
-    w->morphw[2] = (t * (key[9] - key[4]) + key[4]) * (1.0f / 4096.0f);
+    w->morphw[0] = (t * (key[6] - key[1]) + key[1]) * (1.0f / 4096.0f);
+    w->morphw[1] = (t * (key[7] - key[2]) + key[2]) * (1.0f / 4096.0f);
+    w->morphw[2] = (t * (key[8] - key[3]) + key[3]) * (1.0f / 4096.0f);
+    w->morphw[3] = (t * (key[9] - key[4]) + key[4]) * (1.0f / 4096.0f);
 }
 
 /* Motion track 0x3F: the 0x3F message's three parameters, the last two interpolated. */
@@ -989,11 +993,10 @@ void func_0011C990(void)
 __asm__(".section .rodata\n\t.align 4\n\t.previous");
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_002001B0);
 
-#ifdef NON_MATCHING /* model draw packet construction and register allocation still differ */
 #include "game/texture.h"
-typedef struct HHVec8 { float f[4]; } __attribute__((aligned(8))) HHVec8;
-#define HH_ABS(x) ((x) < 0.0f ? -(x) : (x))
-#define HH_MAX(a, b) ((a) < (b) ? (b) : (a))
+typedef struct HHLightWork { float dir[4], col[4]; } HHLightWork;
+typedef struct HHLight { char pad0[228]; HHLightWork *work; } HHLight;
+
 /* Engine/library calls used by the draw (names inferred from use). */
 extern unsigned int func_00134040(HHMaterial *mat);            /* material RGBA (alpha in bits 24..31) */
 extern float (*func_00111B38(void *camera))[4];                /* camera world->clip matrix */
@@ -1012,7 +1015,7 @@ static inline void hhVu0UnitMatrix(sceVu0FMATRIX m) { sceVu0UnitMatrix(m); }
 static inline void hhVu0InversMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { sceVu0InversMatrix(m0, m1); }
 static inline void hhVu0TransposeMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { sceVu0TransposeMatrix(m0, m1); }
 static inline void hhVu0ScaleVector(float *v0, float *v1, float t) { sceVu0ScaleVector(v0, v1, t); }
-static inline void hhVu0_198AE8(float *v0, float *v1, float *v2) { sceVu0AddVector(v0, v1, v2); }
+static inline void hhVu0AddVector(float *v0, float *v1, float *v2) { sceVu0AddVector(v0, v1, v2); }
 extern void func_00135180(HHModel *self, float *lightdir);     /* bone matrices */
 extern void func_0011C590(sceVu0FMATRIX m0, sceVu0FMATRIX m1); /* inverse */
 extern float func_0013C880(void);                              /* fog far */
@@ -1020,9 +1023,9 @@ extern float func_0013C870(void);                              /* fog near */
 extern void func_0010A518(void);
 extern void func_0010A528(void);
 extern void func_00142BA0(unsigned int *tag);
-extern void func_001099D8(void);
-extern void func_001097F0(int addr, void *q, int n);
-extern void func_00109490(unsigned int *chain);                /* DMA kick */
+extern int func_001099D8(void);
+extern int func_001097F0(int addr, void *q, int n);
+extern int func_00109490(unsigned int *chain);                /* DMA kick */
 extern void func_0013FE00(void *gs, int on);
 extern void func_0013FC20(void *gs, int a, int b, int on);
 extern int func_001BDCE0(void);                                /* rand */
@@ -1032,6 +1035,20 @@ extern float D_001D8040[4];
 extern char D_001D7FF0[];
 extern char D_00333980[];
 
+#define HHMO_DRAW_LIGHT(slot) {                                                                   \
+    if (md->lightx[slot].value && !(mats->flags & 2)) {                                           \
+        func_00118060(md->light[slot], (float *)(pkt + 20 + slot * 4), self);                     \
+        func_00117EF8(md->light[slot], (float *)(pkt + 68 + slot * 4), self, md->lightw[slot]);   \
+    } else if (md->light[slot] != NULL && !(mats->flags & 2)) {                                   \
+        func_00117E30(md->light[slot], (float *)(pkt + 20 + slot * 4));                           \
+        *(HHQword *)(pkt + 68 + slot * 4) = *(HHQword *)((HHLight *)md->light[slot])->work->col;  \
+    } else {                                                                                      \
+        ((float *)pkt)[68 + slot * 4] = 0;                                                        \
+        ((float *)pkt)[69 + slot * 4] = 0;                                                        \
+        ((float *)pkt)[70 + slot * 4] = 0;                                                        \
+    }                                                                                             \
+}
+
 /* Draw callback: cull by bounding sphere, fill this frame's packet header (VU mem[0..31]: matrices,
  * lights, fog, microprogram reference), set block textures, then kick the DMA chains (plus extra
  * passes for md->i400). */
@@ -1039,17 +1056,18 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
 {
     HHMesh *mh;
     HHMeshMat *mats;
-    unsigned int *pkt, *chain;
+    int *textures;
+    unsigned int *pkt, *q;
     float (*ws)[4];
     float (*lightdir)[4];
-    float *m40;
     sceVu0FMATRIX inv, mt;
     sceVu0FVECTOR c, o;
-    float v[3];
+    HHVec8 sv;
     float uv[2];
-    void *last;
+    sceVu0FVECTOR v;
+    TexInfo **last;
     unsigned char *hdr;
-    int i, blk, k, f;
+    int i, k, f, j;
 
 #line 2850
     HH_CHECK(md != NULL);
@@ -1059,8 +1077,7 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
         return;
     mh = md->mesh;
     if ((self->flags >> 1) & 1) {
-        float w, r, sc, rad;
-        HHVec8 sv;
+        float w, r, rad;
 
         ws = func_00111B20(func_00139138()->camera);
         hhVu0UnitMatrix(mt);
@@ -1074,35 +1091,45 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
         o[3] = 1.0f;
         hhVu0ApplyMatrix(c, mt, o);
         w = 1.0f / c[3];
-        sv = *(HHVec8 *)((char *)self + 0xA0);
-        r = HH_ABS(sv.f[0]);
         c[0] = c[0] * w - 2048.0f + 256.0f;
         c[1] = c[1] * w - 2048.0f + 224.0f;
-        r = HH_MAX(r, HH_ABS(sv.f[1]));
-        r = HH_MAX(r, HH_ABS(sv.f[2]));
-        w = HH_ABS(w);
-        sc = mh->scale;
-        rad = sc * 32768.0f * r * w * func_00112FF8(func_00139138()->camera) * 1.06f;
+        sv = self->scale;
+        if (sv.f[0] < 0.0f)
+            r = -sv.f[0];
+        else
+            r = sv.f[0];
+        if (sv.f[1] < 0.0f) {
+            if (r < -sv.f[1])
+                r = -sv.f[1];
+        } else if (r < sv.f[1])
+            r = sv.f[1];
+        if (sv.f[2] < 0.0f) {
+            if (r < -sv.f[2])
+                r = -sv.f[2];
+        } else if (r < sv.f[2])
+            r = sv.f[2];
+        if (w < 0.0f)
+            w = -w;
+        rad = mh->scale * 32768.0f * r * w * func_00112FF8(func_00139138()->camera) * 1.06f;
         if (c[0] < -rad || rad + 512.0f < c[0] || c[1] < -rad * 512.0f / 448.0f ||
-            rad * 512.0f / 448.0f + 448.0f < c[1] || c[3] < -sc * 32768.0f * r)
+            rad * 512.0f / 448.0f + 448.0f < c[1] || c[3] < -mh->scale * 32768.0f * r)
             return;
     }
     func_0012E410("HahiGModelDraw");
-    mats = (HHMeshMat *)(mh->tbl + mh->n6 + mh->texturecount);
+    textures = mh->tbl + mh->n6;
+    mats = (HHMeshMat *)(textures + mh->texturecount);
     pkt = md->i416 ? md->pktbuf[D_00215828] : md->pktbuf[2 + D_00215828];
     if (mh->flags & 0x40) {
-        short *src = (short *)md->ext;
-        short *dst = (short *)md->ver;
+        short *dst = md->ver;
 
         for (i = 0; i < mh->nver; i++) {
-            v[0] = src[i * 3 + 1] * md->morphscale;
-            v[1] = src[i * 3 + 2] * md->morphscale;
-            v[2] = src[i * 3 + 3] * md->morphscale;
-            for (k = 1; k < src[0]; k++) {
-                short *t = src + (mh->nver * k + i) * 3;
-                v[0] += t[1] * md->morphw[k - 1];
-                v[1] += t[2] * md->morphw[k - 1];
-                v[2] += t[3] * md->morphw[k - 1];
+            v[0] = ((short *)md->ext)[i * 3 + 1] * md->morphw[0];
+            v[1] = ((short *)md->ext)[i * 3 + 2] * md->morphw[0];
+            v[2] = ((short *)md->ext)[i * 3 + 3] * md->morphw[0];
+            for (k = 1; k < ((short *)md->ext)[0]; k++) {
+                v[0] += ((short *)md->ext)[(mh->nver * k + i) * 3 + 1] * md->morphw[k];
+                v[1] += ((short *)md->ext)[(mh->nver * k + i) * 3 + 2] * md->morphw[k];
+                v[2] += ((short *)md->ext)[(mh->nver * k + i) * 3 + 3] * md->morphw[k];
             }
             dst[i * 4 + 0] = v[0] + 0.5f;
             dst[i * 4 + 1] = v[1] + 0.5f;
@@ -1110,76 +1137,44 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
         }
     }
     hhVu0CopyMatrix((float (*)[4])(pkt + 4), func_00121C00(self));
-    lightdir = (float (*)[4])(pkt + 20);
-    if (md->lightx[0].value && !(mats->flags & 2)) {
-        func_00118060(md->light[0], lightdir[0], self);
-        func_00117EF8(md->light[0], (float *)(pkt + 68), self, md->lightw[0]);
-    } else if (md->light[0] == NULL || (mats->flags & 2)) {
-        ((float *)pkt)[68] = 0;
-        ((float *)pkt)[69] = 0;
-        ((float *)pkt)[70] = 0;
-    } else {
-        func_00117E30(md->light[0], lightdir[0]);
-        *(HHQword *)(pkt + 68) = *(HHQword *)((char *)md->light[0] + 16);
-    }
-    if (md->lightx[1].value && !(mats->flags & 2)) {
-        func_00118060(md->light[1], lightdir[1], self);
-        func_00117EF8(md->light[1], (float *)(pkt + 72), self, md->lightw[1]);
-    } else if (md->light[1] == NULL || (mats->flags & 2)) {
-        ((float *)pkt)[72] = 0;
-        ((float *)pkt)[73] = 0;
-        ((float *)pkt)[74] = 0;
-    } else {
-        func_00117E30(md->light[1], lightdir[1]);
-        *(HHQword *)(pkt + 72) = *(HHQword *)((char *)md->light[1] + 16);
-    }
-    if (md->lightx[2].value && !(mats->flags & 2)) {
-        func_00118060(md->light[2], lightdir[2], self);
-        func_00117EF8(md->light[2], (float *)(pkt + 76), self, md->lightw[2]);
-    } else if (md->light[2] == NULL || (mats->flags & 2)) {
-        ((float *)pkt)[76] = 0;
-        ((float *)pkt)[77] = 0;
-        ((float *)pkt)[78] = 0;
-    } else {
-        func_00117E30(md->light[2], lightdir[2]);
-        *(HHQword *)(pkt + 76) = *(HHQword *)((char *)md->light[2] + 16);
-    }
-    m40 = (float *)((char *)self + 0x40);
+    HHMO_DRAW_LIGHT(0);
+    HHMO_DRAW_LIGHT(1);
+    HHMO_DRAW_LIGHT(2);
     if (mh->flags & 4) {
-        float *rim = (float *)(pkt + 108);
         float (*cm)[4] = func_00121C00(func_00139138()->camera);
         float (*om)[4] = func_00121C00(self);
 
-        rim[0] = cm[3][0] - om[3][0];
-        rim[1] = cm[3][1] - om[3][1];
-        rim[3] = 1.0f;
-        rim[2] = cm[3][2] - om[3][2];
-        hhVu0Normalize(rim, rim);
-        hhVu0_198AE8(rim, lightdir[0], rim);
-        hhVu0ScaleVector(rim, rim, 0.5f);
-        hhVu0Normalize(rim, rim);
-        hhVu0InversMatrix(inv, (float (*)[4])m40);
-        hhVu0ApplyMatrix(rim, inv, rim);
+        ((float *)pkt)[108] = cm[3][0] - om[3][0];
+        ((float *)pkt)[109] = cm[3][1] - om[3][1];
+        ((float *)pkt)[110] = cm[3][2] - om[3][2];
+        ((float *)pkt)[111] = 1.0f;
+        hhVu0Normalize((float *)(pkt + 108), (float *)(pkt + 108));
+        hhVu0AddVector((float *)(pkt + 108), (float *)(pkt + 20), (float *)(pkt + 108));
+        hhVu0ScaleVector((float *)(pkt + 108), (float *)(pkt + 108), 0.5f);
+        hhVu0Normalize((float *)(pkt + 108), (float *)(pkt + 108));
+        hhVu0InversMatrix(inv, self->local);
+        hhVu0ApplyMatrix((float *)(pkt + 108), inv, (float *)(pkt + 108));
     }
-    lightdir[3][0] = 0.0f;
-    lightdir[3][3] = 1.0f;
-    lightdir[3][2] = 0.0f;
-    lightdir[3][1] = 0.0f;
+    lightdir = (float (*)[4])(pkt + 20);
+    ((float *)pkt)[32] = ((float *)pkt)[33] = ((float *)pkt)[34] = 0.0f;
+    ((float *)pkt)[35] = 1.0f;
     hhVu0TransposeMatrix(lightdir, lightdir);
     {
-        float *amb = (float *)(pkt + 80);
         HHMaterial *mat0;
         unsigned int a;
 
-        if (md->light[3] == NULL || md->i400 != 0 || (mats->flags & 2)) {
+        if (md->light[3] != NULL && md->i400 == 0 && !(mats->flags & 2)) {
+            *(HHQword *)(pkt + 80) = *(HHQword *)((HHLight *)md->light[3])->work->col;
             mat0 = md->mat[0];
-            amb[2] = amb[0] = amb[1] = mat0->tex ? 1.0f : 1.9921875f;
         } else {
-            *(HHQword *)amb = *(HHQword *)((char *)md->light[3] + 16);
             mat0 = md->mat[0];
+            if (!mat0->tex)
+                ((float *)pkt)[82] = ((float *)pkt)[81] = ((float *)pkt)[80] = 1.9921875f;
+            else
+                ((float *)pkt)[82] = ((float *)pkt)[81] = ((float *)pkt)[80] = 1.0f;
         }
         a = func_00134040(mat0) >> 24;
-        amb[3] = a * (1.0f / 128.0f);
+        ((float *)pkt)[83] = a * (1.0f / 128.0f);
     }
     if (mh->local)
         func_00135180(self, (float *)lightdir);
@@ -1190,7 +1185,7 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
         func_0011C590(D_002A9280, func_00111B20(func_00139138()->camera));
         hhVu0MulMatrix((float (*)[4])(pkt + 52), func_00111B38(func_00139138()->camera), D_002A9280);
     }
-    hhVu0CopyMatrix((float (*)[4])(pkt + 84), (float (*)[4])m40);
+    hhVu0CopyMatrix((float (*)[4])(pkt + 84), self->local);
     hhVu0CopyVector((float *)(pkt + 104), D_001D8040);
     {
         float far = func_0013C880();
@@ -1206,20 +1201,22 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
         *pkt = 0;
         pkt[1] = prog[3];
     }
+    /* Approved matching exception. Keep the material table in s8 across the block loop. */
+    __asm__("" : "+r"(mats));
     func_0010A518();
-    chain = md->i416 ? md->chainA[D_00215828] : md->chainB[D_00215828];
-    for (i = 0; i < mh->n6; i++) {
+    pkt = md->i416 ? md->chainA[D_00215828] : md->chainB[D_00215828];
+    for (j = 0; j < mh->n6; j++) {
         TexInfo **tex;
         unsigned int *q;
 
-        blk = D_001D7FE8 ? mh->n6 - i - 1 : i;
-        hdr = (unsigned char *)md->mesh + mh->blk[blk];
+        i = D_001D7FE8 ? mh->n6 - j - 1 : j;
+        hdr = (unsigned char *)md->mesh + mh->blk[i];
         tex = (TexInfo **)md->mat[*hdr]->tex;
         if (tex == NULL) {
             if (md->i416)
-                q = md->pktbuf[D_00215828] + md->blkofs[blk];
+                q = md->pktbuf[D_00215828] + md->blkofs[i];
             else
-                q = md->pktbuf[2 + D_00215828] + md->blkofs[blk];
+                q = md->pktbuf[2 + D_00215828] + md->blkofs[i];
             ((float *)q)[10] = (float)(mats[*hdr].b6 >> 7);
             ((float *)q)[54] = (float)(mats[*hdr].b6 >> 7);
         } else {
@@ -1228,19 +1225,27 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
             if (md->i416) {
                 if (last != tex && func_0010A5A8(*tex)) {
                     last = tex;
-                    func_00142BA0(chain + md->texofs[i]);
+                    func_00142BA0(pkt + md->texofs[j]);
                 } else
-                    chain[md->texofs[i]] = 0x10000000;
+                    pkt[md->texofs[j]] = 0x10000000;
             }
             if (md->i416)
-                q = md->pktbuf[D_00215828] + md->blkofs[blk];
+                q = md->pktbuf[D_00215828] + md->blkofs[i];
             else
-                q = md->pktbuf[2 + D_00215828] + md->blkofs[blk];
+                q = md->pktbuf[2 + D_00215828] + md->blkofs[i];
             t = *tex;
-            ((unsigned long *)q)[0] = t->tex0.v;
-            ((unsigned long *)q)[1] = t->tex1.v;
-            ((unsigned long *)q)[22] = t->tex0.v;
-            ((unsigned long *)q)[23] = t->tex1.v;
+            {
+                unsigned long x = t->tex0.v, y = t->tex1.v;
+
+                ((unsigned long *)q)[0] = x;
+                ((unsigned long *)q)[1] = y;
+            }
+            {
+                unsigned long x = t->tex0.v, y = t->tex1.v;
+
+                ((unsigned long *)q)[22] = x;
+                ((unsigned long *)q)[23] = y;
+            }
             if (md->uvflags & 1) {
                 HHMaterial *m0 = md->mat[0];
                 uv[0] = m0->u;
@@ -1251,17 +1256,25 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
                 ((float *)q)[9] = uv[1];
             }
             if (t->mip > 0) {
-                ((unsigned long *)q)[6] = t->miptbp1;
-                ((unsigned long *)q)[7] = t->miptbp2;
-                ((unsigned long *)q)[28] = t->miptbp1;
-                ((unsigned long *)q)[29] = t->miptbp2;
+                {
+                    unsigned long x = t->miptbp1, y = t->miptbp2;
+
+                    ((unsigned long *)q)[6] = x;
+                    ((unsigned long *)q)[7] = y;
+                }
+                {
+                    unsigned long y = t->miptbp2, x = t->miptbp1;
+
+                    ((unsigned long *)q)[28] = x;
+                    ((unsigned long *)q)[29] = y;
+                }
             }
         }
     }
     func_0010A528();
     func_001099D8();
     if (md->i400 > 0) {
-        unsigned int *q = func_0010A070(16);
+        q = (unsigned int *)func_0010A070(16);
         q[0] = 0;
         ((float *)q)[3] = 1.0f;
         func_001097F0(0x20, q, 1);
@@ -1269,7 +1282,8 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
     if (!(md->zflags & 2))
         func_0013FAD8(D_00333870, 1, 6, 0, 0, 0, 0, 1, 1);
     else {
-        if (!((func_00134040(md->mat[0]) >> 24) == 0x80 || (mats->flags & 1) || (md->i392 & 3))) {
+        if (!((func_00134040(md->mat[0]) >> 24) == 0x80 || (mats->flags & 1) ||
+              md->i392 || (md->i396 & 3))) {
             func_0013FAD8(D_00333870, 1, 0, 0, 2, 0, 0, 1, 3);
             func_00109130();
             if (md->i416)
@@ -1317,13 +1331,11 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
         func_0013F9C8(D_00333870, 0, 2, 0, 1, 0);
         func_0013FAD8(D_00333870, 1, 5, 0x80, 1, 0, 0, 1, 3);
         func_00109130();
-        for (k = 0; k < md->i400;) {
-            unsigned int *q;
+        for (i = 0; i < md->i400; i++) {
             int r;
 
-            k++;
-            q = func_0010A070(16);
-            ((float *)q)[0] = k * (md->f404 / md->i400);
+            q = (unsigned int *)func_0010A070(16);
+            ((float *)q)[0] = (i + 1) * (md->f404 / md->i400);
             {
                 unsigned int a = func_00134040(md->mat[0]) >> 24;
                 r = func_001BDCE0();
@@ -1358,9 +1370,7 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
     func_001099D8();
     func_0012E5E0("HahiGModelDraw");
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", HahiGModelDraw);
-#endif
+#undef HHMO_DRAW_LIGHT
 
 extern HHModel *hhObjectCreate(void);
 extern void func_00122820(void *obj, void *draw);              /* draw callback set */
