@@ -102,7 +102,7 @@ typedef struct Rel {
 /* A character's relations to the others, derived from memories (cprel.c). */
 typedef struct RelOut {
     int n;                          /* +0x000 memories found */
-    RelVal x4[PID_MAX];             /* +0x004 */
+    int x4[PID_MAX][3];             /* +0x004 memories naming each character, by relation */
     int lim[PID_MAX][3];            /* +0x0D0 memories counted per character */
 } RelOut;
 
@@ -659,54 +659,48 @@ void func_00153D80(int cid)
     } while (0);
 }
 
-/* Add a memory to the relation work list, keyed by its power plus the power curve. */
-#define REL_GATHER(w, m)                                                \
-    do {                                                                \
-        if ((m)->type) {                                                \
-            unsigned int p = (m)->power;                                \
-                                                                        \
-            w->list[w->out.n] = (m);                                    \
-            w->key[w->out.n] = p;                                       \
-            if (p < 300)                                                \
-                w->key[w->out.n] += D_00316D50[p];                      \
-            w->out.n++;                                                 \
-        }                                                               \
-    } while (0)
+/* Add a memory to the relation work list, keyed by its power plus the power curve.
+ * (Plain blocks, not do-while: the loop form adds alignment padding.) */
+#define REL_GATHER(w, m)                                                    \
+    {                                                                       \
+        if ((m)->type) {                                                    \
+            unsigned int p = (m)->power;                                    \
+                                                                            \
+            (w)->list[(w)->out.n] = (m);                                    \
+            (w)->key[(w)->out.n] = p;                                       \
+            if (p < 300)                                                    \
+                (w)->key[(w)->out.n] += D_00316D50[p];                      \
+            (w)->out.n++;                                                   \
+        }                                                                   \
+    }
 
-/* Count a memory naming character j toward the j's per-kind totals. */
-#define REL_COUNT(x, m, bit)                                            \
-    do {                                                                \
-        if ((m)->type && (((m)->who | (m)->what) & (bit))) {            \
-            int k = (m)->kind;                                          \
-                                                                        \
-            (x)->a += D_001DA4C8[k] != 0;                               \
-            (x)->b += D_001DA508[k] != 0;                               \
-            (x)->c += D_001DA548[k] != 0;                               \
-        }                                                               \
-    } while (0)
+/* Count a memory that names character j toward j's totals; uses the caller's j, k and bit. */
+#define REL_COUNT(w, m)                                                     \
+    {                                                                       \
+        if ((m)->type && (((m)->who | (m)->what) & bit)) {                  \
+            k = (m)->kind;                                                  \
+            (w)->out.x4[j][0] += D_001DA4C8[k] != 0;                        \
+            (w)->out.x4[j][1] += D_001DA508[k] != 0;                        \
+            (w)->out.x4[j][2] += D_001DA548[k] != 0;                        \
+        }                                                                   \
+    }
 
-#ifdef NON_MATCHING /* register allocation in the gather loop and the count and limit table bases */
 /* Gather a person's memories eight slots at a time, count them per character and
  * kind, and set from the counts how many each relation may use. */
 void func_00153F60(RelWork *w)
 {
-    RelVal *counts = w->out.x4;
-    RelVal *limits = w->out.lim;
     Chara *c;
     int n;
     int i;
     int j;
     int k;
     Mem *m[8];
-    int lo;
-    int hi;
-    int div;
-    int mul;
+    int lo, hi, div, mul;
 
     c = func_001596F8(w->cid);
     n = func_00158108(w->cid);
     for (i = 0; i < n; i += 8) {
-        m[0] = &c->mem[i + 0];
+        m[0] = &c->mem[i];
         m[1] = &c->mem[i + 1];
         m[2] = &c->mem[i + 2];
         m[3] = &c->mem[i + 3];
@@ -724,47 +718,29 @@ void func_00153F60(RelWork *w)
         REL_GATHER(w, m[7]);
         for (j = 1; j < PID_MAX; j++) {
             int bit = 1 << j;
-            RelVal *x = &w->out.x4[j];
 
-            REL_COUNT(x, m[0], bit);
-            REL_COUNT(x, m[1], bit);
-            REL_COUNT(x, m[2], bit);
-            REL_COUNT(x, m[3], bit);
-            REL_COUNT(x, m[4], bit);
-            REL_COUNT(x, m[5], bit);
-            REL_COUNT(x, m[6], bit);
-            REL_COUNT(x, m[7], bit);
+            REL_COUNT(w, m[0]);
+            REL_COUNT(w, m[1]);
+            REL_COUNT(w, m[2]);
+            REL_COUNT(w, m[3]);
+            REL_COUNT(w, m[4]);
+            REL_COUNT(w, m[5]);
+            REL_COUNT(w, m[6]);
+            REL_COUNT(w, m[7]);
         }
     }
     lo = func_00167AF8(0);
     hi = func_00167AF8(1);
     div = func_00167AF8(2);
     mul = func_00167AF8(3);
-    j = PID_BEGIN;
-limits_for_person:
-    {
-        const char *count = (const char *)&counts[j];
-        char *limit = (char *)&limits[j];
+    for (j = 1; j < PID_MAX; j++) {
+        for (i = 0; i < 3; i++) {
+            int cap = func_001523D8(w->out.x4[j][i] / div * mul, lo, hi);
 
-        k = 2;
-    limits_for_kind:
-        {
-            int cap = func_001523D8(*(const int *)count / div * mul, lo, hi);
-            int value = *(const int *)count;
-
-            count += sizeof(int);
-            *(int *)limit = value * (100 - cap) / 100;
-            limit += sizeof(int);
+            w->out.lim[j][i] = w->out.x4[j][i] * (100 - cap) / 100;
         }
-        if (--k >= 0)
-            goto limits_for_kind;
     }
-    if (++j < PID_MAX)
-        goto limits_for_person;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00153F60);
-#endif
 
 static __inline__ int cp_age_weight(int set, int age)
 {
