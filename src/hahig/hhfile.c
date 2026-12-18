@@ -738,7 +738,6 @@ int func_00115188(char *buf, int size)
     return -1;
 }
 
-#ifdef NON_MATCHING /* The hash path reloads the entry count into t0 instead of v0. */
 /* The name of the file with this ID, from the hash table's long names if there is one. */
 void func_001151E0(int id, char *dst, int max)
 {
@@ -746,7 +745,7 @@ void func_001151E0(int id, char *dst, int max)
     unsigned char *cursor;
     HHArcEntry *e;
     unsigned short idx = 0;
-    int count, i, j;
+    int i, j;
     int mask = 0x7FFFFFFF;
 
     *dst = 0;
@@ -760,10 +759,10 @@ void func_001151E0(int id, char *dst, int max)
             continue;
         {
             int *ofs = a->ofs;
+            char *base = (char *)a;     /* entry offsets are from the archive's start */
 
-            count = a->count;
-            for (j = 0; j < count; j++) {
-                HHArcEntry *t = (HHArcEntry *)((char *)a + *ofs);
+            for (j = 0; j < a->count; j++) {
+                HHArcEntry *t = (HHArcEntry *)(base + *ofs);
 
                 if ((t->id & mask) == id) {
                     e = t;
@@ -783,9 +782,9 @@ void func_001151E0(int id, char *dst, int max)
                 if (har->flags & 2) {
                     int k;
                     unsigned char *off;
+                    int count = har->count;
                     int n;
 
-                    count = har->count;
                     cursor += 8;
                     cursor += count * 4;
                     n = func_001139F0(count);
@@ -814,9 +813,6 @@ void func_001151E0(int id, char *dst, int max)
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfile", func_001151E0);
-#endif
 
 /* A file's ID: its archive ID, or one made from the first four letters of its base name.
  * The archive lookup sits after the hash, as in the original's block order. */
