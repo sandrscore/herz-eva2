@@ -1176,25 +1176,28 @@ void func_0017E600(int top)
         func_0014B458(D_0031E7C0.down);
 }
 
-#ifdef NON_MATCHING /* The selected cursor and port use different registers across the polling loop. */
-/* Lets the player pick a slot; returns its number, -1 on cancel, -2 when the card changed. */
+/* Lets the player pick a slot; returns its number, -1 on cancel, -2 when the card changed.
+ * Each list restores from its own cursor; the slot test takes its pointers from the work base. */
 int func_0017E680(void)
 {
-    int top = 0, otop = 0, orow = 0, row = 0;
+    int top = 0, otop = 0, row = 0, orow = 0;
     int port = func_00140B10();
-    SaveCursor *c;
-    const unsigned short *trigger = &PAD_TRG;
     int r;
 
-    if (!D_0031E7C0.saving)
-        c = &D_0031F140;
-    else
-        c = &D_0031F150;
-    if (port == c->port) {
-        top = c->top;
-        row = c->row;
-        orow = row;
-        otop = top;
+    if (!D_0031E7C0.saving) {
+        if (port == D_0031F140.port) {
+            top = D_0031F140.top;
+            row = D_0031F140.row;
+            orow = row;
+            otop = top;
+        }
+    } else {
+        if (port == D_0031F150.port) {
+            top = D_0031F150.top;
+            row = D_0031F150.row;
+            orow = row;
+            otop = top;
+        }
     }
     func_0017E160(top, row);
     func_0017E600(top);
@@ -1206,20 +1209,21 @@ int func_0017E680(void)
             r = -2;
             goto done;
         }
-        buttons = *trigger;
+        buttons = PAD_TRG;
         if (buttons & 0x43)
             break;
         if (buttons & 0x2C) {
             int k = top + row;
-            SaveSlot *slot = &D_0031E7C0.slot[k];
+            SaveWork *w = &D_0031E7C0;
+            int *press = &w->slot[k].press;
 
-            if (slot->press) {
+            if (*press) {
                 func_0017E5D0();
-                if (!D_0031E7C0.saving) {
+                if (!w->saving) {
                     func_0010FBB0(0x3D);
                     r = func_0017D6A0();
                 } else {
-                    switch (slot->press) {
+                    switch (*press) {
                     case 2:
                         func_0010FBB0(0x3E);
                         r = func_0017D720();
@@ -1281,9 +1285,6 @@ done:
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/saveload", func_0017E680);
-#endif
 
 /* Loads the save in slot k into the game state; returns a func_0017CAF8 code. */
 int func_0017E950(int k)
