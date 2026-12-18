@@ -5,7 +5,8 @@ typedef struct DbgVec { float v[4]; } DbgVec;                  /* word-aligned c
 typedef struct DbgSizes {
     struct { const char *name; int size; } e[4];
 } DbgSizes;
-typedef struct DbgPoints { sceVu0FVECTOR v[16]; } DbgPoints;
+typedef struct DbgPoint { float x, y, z, w; } DbgPoint;        /* word-aligned: gcc keeps &v[0].y and &v[0].z in registers */
+typedef struct DbgPoints { DbgPoint v[16]; } __attribute__((aligned(16))) DbgPoints;
 typedef struct GmDate { int year, month, day, hour, min, wday; } GmDate;
 typedef struct HHScene HHScene;
 
@@ -198,15 +199,14 @@ void func_001018C0(void) {
 __asm__("# EVA2-ASM-BEGIN\n.section .rodata\n.balign 16\n# EVA2-ASM-END\n"); /* a vector table */
 INCLUDE_RODATA("asm/nonmatchings/unk_1f6ac0", D_001F6D60);
 
-#ifdef NON_MATCHING /* Vector indexing and the matrix stack frame differ. */
 /* Debug program "map model": transforms sixteen points by a fixed matrix and prints them. */
 void func_001018C8(void)
 {
     DbgPoints p = D_001F6D60;
     sceVu0FVECTOR out;
     sceVu0FMATRIX m;
+    sceVu0FMATRIX work;             /* unused; the original reserves its 64 bytes */
     int i;
-    float *x;
 
     m[0][0] = -0.892856970429f;
     m[0][1] = -0.0f;
@@ -225,17 +225,14 @@ void func_001018C8(void)
     m[3][2] = -3.10499984026f;
     m[3][3] = 1.0f;
     for (i = 0; i < 16; i++) {
-        x = p.v[i];
-        hhVu0ApplyMatrix(out, m, x);
+        hhVu0ApplyMatrix(out, m, &p.v[i].x);
         func_001433A8("[%2d] <%9.6f, %9.6f, %9.6f> <%9.6f, %9.6f, %9.6f>\n", i, out[0], out[1], out[2],
-                      x[0], x[1], x[2]);
+                      p.v[i].x, p.v[i].y, p.v[i].z);
     }
     for (;;)
         hhTaskTrans();
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_1f6ac0", func_001018C8);
-#endif
+
 /* The game's main task. */
 void func_00101AC8(void)
 {
