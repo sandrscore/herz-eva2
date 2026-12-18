@@ -55,11 +55,13 @@ def scan_asm():
 if "--rescan" in sys.argv:
     import shutil
     y = open(f"{ROOT}/eva2.yaml").read()
-    # one all-asm .text and one .rodata subsegment, as in the original baseline split
+    # Start at _start. crt0 owns the eight bytes of image-base padding before it.
     tmp = re.sub(r"      # BEGIN TU text.*?# END TU text\n",
-                 "      - [0x000000, asm, scan_text]\n", y, flags=re.S)
+                 "      - [0x000008, asm, scan_text]\n", y, flags=re.S)
     tmp = re.sub(r"      # BEGIN TU rodata.*?# END TU rodata\n",
                  "      - [0x0F6300, rodata, scan_rodata]\n", tmp, flags=re.S)
+    # A scan only needs the disassembly. Leave the EE assembler headers intact.
+    tmp = tmp.replace("options:\n", "options:\n  generate_asm_macros_files: False\n", 1)
     for a, b in (("asm_path: asm", "asm_path: build/scan_asm"), ("base_path: .", "base_path: .."),
                  ("ld_script_path: build/eva2.ld", "ld_script_path: build/scan.ld"),
                  ("build/undefined_funcs_auto.txt", "build/scan_undef_funcs.txt"),

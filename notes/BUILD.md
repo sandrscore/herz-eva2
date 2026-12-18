@@ -3871,3 +3871,16 @@ four-byte image-base padding label remains.
   before the texture loop. It adds two references and emits no code.
   GCC keeps the material base in s8 and spills self->local to 228(sp).
   No decomp-permuter result was used.
+
+## Image-base padding (2026-12-18)
+
+The original entry point is 0x100008. The eight zero bytes before it
+are already emitted by crt0 as an object, now named `eva2_image_base`.
+SetupThread and the USB overlay loader use its address as a size. The old
+scan counted the first four bytes as a function and the rest as alignment.
+
+The all-assembly scan now starts at `_start`. Refreshing it also picked
+up 12 existing function boundaries in config/symbol_addrs.txt after
+endless loops. This separates another 12 bytes of alignment from code.
+Game progress is 3782/3782 functions and 556092/556092 bytes (100%).
+The SDK and library counts are separate. The full ROM comparison passes.

@@ -3,7 +3,7 @@
 
 /* Overlay loader: a 1 MB code area at 0x1F00000 (the symbols give the address and the size). */
 extern void func_1F00000(int arg);                              /* overlay entry */
-extern const char func_00100000[];                                    /* address 0x100000: the area size */
+extern const char eva2_image_base[];                             /* address 0x100000: the area size */
 extern int D_001D3910;                                          /* debug flags */
 extern void func_001088D0(const char *name, void *dst);         /* load from the host */
 extern void func_00146FA8(const char *name, void *dst);         /* load from disc */
@@ -215,7 +215,7 @@ void func_001408A8(void) {
 
 int func_001408B0(const char *name)
 {
-    func_001BD148(func_1F00000, 0, (int)func_00100000);
+    func_001BD148(func_1F00000, 0, (int)eva2_image_base);
     if (D_001D3910 & 0x10) {
         func_001088D0(name, func_1F00000);
         return 0;
@@ -226,7 +226,7 @@ int func_001408B0(const char *name)
 
 int func_00140928(void *src, int size)
 {
-    func_001BD148(func_1F00000, 0, (int)func_00100000);
+    func_001BD148(func_1F00000, 0, (int)eva2_image_base);
     func_001BCF94(func_1F00000, src, size);
     return 0;
 }

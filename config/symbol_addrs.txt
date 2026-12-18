@@ -1,4 +1,5 @@
 // splat symbols. Names from assert strings (config/symbols.txt) + manual entries.
+eva2_image_base = 0x00100000; // size:0x8
 _start = 0x00100008; // type:func
 PaddataRead = 0x00105CA0; // type:func  assert-derived, unverified
 PadActSet = 0x00106440; // type:func  assert-derived, unverified

@@ -15,6 +15,8 @@ try:
 except FileNotFoundError:
     subprocess.run([sys.executable, f"{ROOT}/tools/split.py", "--rescan"], check=True, stdout=subprocess.DEVNULL)
     text = open(scan, encoding="utf-8").read()
+# Older cached scans treated the zero padding before the entry point as a function.
+text = text[text.index("nonmatching _start,"):]
 funcs = {}
 for m in re.finditer(r"^nonmatching (\S+), 0x([0-9A-F]+)\n\n(?:glabel|.*\n)*?\s*/\* [0-9A-F]+ ([0-9A-F]{8})",
                      text, re.M):

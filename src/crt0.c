@@ -7,7 +7,7 @@
 
 /* This label denotes the image base, used as the stack size by SetupThread.
  * The first two words are padding before the actual entry point. */
-const char func_00100000[8] __attribute__((section(".text"), aligned(8))) = {0};
+const char eva2_image_base[8] __attribute__((section(".text"), aligned(8))) = {0};
 
 __asm__(
     ".text\n"
@@ -58,12 +58,12 @@ __asm__(
     /* SetupThread(gp, stack, stack size, args, exit handler). */
     LOAD_ADDR_HI(4,D_0021D770)
     LOAD_ADDR_HI(5,D_1E00000)
-    LOAD_ADDR_HI(6,func_00100000)
+    LOAD_ADDR_HI(6,eva2_image_base)
     LOAD_ADDR_HI(7,D_00215880)
     LOAD_ADDR_HI(8,func_001001D0)
     LOAD_ADDR_LO(4,D_0021D770)
     LOAD_ADDR_LO(5,D_1E00000)
-    LOAD_ADDR_LO(6,func_00100000)
+    LOAD_ADDR_LO(6,eva2_image_base)
     LOAD_ADDR_LO(7,D_00215880)
     LOAD_ADDR_LO(8,func_001001D0)
     "    daddu $gp,$4,$0\n"
