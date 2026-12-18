@@ -3581,3 +3581,27 @@ pay off. New ideas are needed. Candidates, roughly in order of evidence:
 
 Until one of these works, guards stay as they are and no exceptions are
 added.
+
+## Archive filename lookup and compiler flag sweep (2026-12-18)
+
+Game progress remains 3752/3771 functions and 527156/556108 bytes. No new
+exact matches. No permuter results adopted.
+
+The guarded hhfile `func_001151E0` now has 26 differences, down from 60,
+at the original 99 instructions. Index `D_0032F958[i]` for both the
+search and the selected archive. Take a byte pointer to the selected
+archive before testing the flags. Save the count once, advance the
+pointer by the header size and then the offset table size, and pass the
+saved count to `func_001139F0`. This restores the reload at 0x115294.
+From 0x115298 through 0x11533C the instructions match, including the hash
+lookup and both copies. The table cursor still gets t2 instead of s0,
+the count and inner index swap t0/t1, and the mask and outer index move
+up one register. The call audit reported no discrepancies.
+
+A single-flag sweep across the 18 guarded drafts using the candidates
+in tools/flagsearch.py and additional EE compiler options found no
+exact candidate. In particular, a full link of im.c with both buffer
+uses written directly and `-fno-cse-skip-blocks` changed bytes in
+`func_00168CC8` and `func_00169160` (first differences at 0x168CD4 and
+0x16917A respectively). The earlier isolated result does not establish
+a per-file flag. The build flags are unchanged.

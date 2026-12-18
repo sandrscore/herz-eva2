@@ -738,12 +738,10 @@ int func_00115188(char *buf, int size)
     return -1;
 }
 
-#ifdef NON_MATCHING /* The archive search and string offsets use different registers. */
+#ifdef NON_MATCHING /* Archive table and loop registers differ through the selected archive load. */
 /* The name of the file with this ID, from the hash table's long names if there is one. */
 void func_001151E0(int id, char *dst, int max)
 {
-    HHArchive **pp = D_0032F958;
-    HHArchive *har;
     HHArcEntry *e;
     unsigned short idx = 0;
     int i;
@@ -752,8 +750,8 @@ void func_001151E0(int id, char *dst, int max)
 
     *dst = 0;
     id &= mask;
-    for (i = 0; i < 64; i++, pp++) {
-        HHArchive *a = *pp;
+    for (i = 0; i < 64; i++) {
+        HHArchive *a = D_0032F958[i];
 
         e = NULL;
         if (a == NULL)
@@ -773,16 +771,19 @@ void func_001151E0(int id, char *dst, int max)
             }
         }
         if (e != NULL) {
-            har = *pp;
+            HHArchive *har = D_0032F958[i];
+            unsigned char *strs = (unsigned char *)har;
+
             if (har->flags & 1) {
                 if (har->flags & 2) {
-                    unsigned char *strs = (unsigned char *)har + 8;
                     int k;
                     unsigned char *off;
                     int n;
+                    int count = har->count;
 
-                    strs += har->count * 4;
-                    n = func_001139F0(har->count);
+                    strs += 8;
+                    strs += count * 4;
+                    n = func_001139F0(count);
                     off = (unsigned char *)&((HHDbgHash *)strs)->off;
                     strs += n * 4;
 
