@@ -3493,3 +3493,42 @@ follows the retry message. Game progress is 3753/3771 functions (99.52%).
   from a copy of the reloaded key (`daddu a0,a3`). That is a gcse copy of
   `*cursor`. Ours instead partially eliminates the frame load (the `lhu`
   plus shifts), and `&(*cursor)[stride]` changes nothing.
+
+## Leads from the third 2026-12-17 round (no new matches)
+
+- faceplt `func_00163CE0` (4 differences): the `.17.sched` dump
+  (`-dS -fsched-verbose=4`) shows the first scheduling pass putting the
+  146.0f load (insn 606) ahead of the 255.0f load (insn 600). The 146 load
+  has the higher priority because the `w = s * height` chain behind it is
+  longer. Local allocation then gives f2 to 146; the original has 255 in f2.
+  None of these moved it: 47 statement and expression variants, 16 type
+  variants, the memset written as an inline wrapper, as `sizeof(PlateDraw)`,
+  as `memset` or as `__builtin_memset`.
+- hhobject `func_001214E0` (5): the old parent (pseudo 128, 7 refs over 8
+  insns) is allocated first by priority and gets v1. The original puts it
+  in another register. It conflicts only with 84, 85, 86 and v0, so it needs
+  a v1 conflict or an a0 preference. Every `op` local spelling tried gives
+  the same allocation.
+- hhtask `func_001354C0`: on the cached-seek base (124 instructions) the
+  permuter scored 540 to 460 in 45 minutes. Its gains were only
+  `do { } while (0)` wrappers and dead stores, which were rejected. Testing
+  `dispatch[i].frame == key->frame` gives the original's seek shape (key in
+  its own register with all copies), but key then crosses the calls, and
+  the test is not equivalent (130 instructions, 40 differences). Key needs
+  a lower allocation priority without living across a call. The original
+  allocates it (a2) after the frame, q, current, forward and clip.
+- hhobjmot `func_00125760` (15): the forward loop's `daddu t1,v1` copy is
+  the original's bne delay slot. In ours, regmove rewrites
+  `*cur = advanced` to store the copy (`reg 98`), not `reg 95`. The
+  `sw` then sinks into the delay slot and `t1 = v1` moves to the exit.
+  These were tried without success:
+  - all six orders of the `key`/`*cur`/`forward` statements with an
+    explicit `t`;
+  - each statement wrapped in its own `do { } while (0)`;
+  - renaming the back loop's `prev` to `t`.
+  None of them beat 15 (16 or 18; the explicit-`next` orders gave 176
+  instructions and 155 or more differences).
+- hhfile `func_001151E0` (60): the original reloads `*pp` (`lw s0,0(s0)`)
+  where ours reuses `a`. Rereading `*pp` in the test, in the loop bound or
+  in the entry base, and reading through a volatile view, all give 56 to
+  97 differences. Indexing `D_0032F958[i]` and `har = a` do no better.
