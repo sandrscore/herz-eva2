@@ -3452,3 +3452,44 @@ Matched memcard `func_001410F0` under the first documented exception to the
 no-hacks rule. The new “Allowed exceptions” section of notes/MATCH_AUDIT.md
 gives the criteria and evidence. A `result2 >= 0` test with equal arms
 follows the retry message. Game progress is 3753/3771 functions (99.52%).
+
+## Leads from the second 2026-12-17 round (no new matches)
+
+- hhobjmot `func_00125760`: in the original, the active key is copied
+  inside the forward loop: `daddu t1,v1` sits in the first exit's delay
+  slot, and the exit target has no copy. Two drafts come close, neither
+  committed:
+  - A seek of its own with `short *advanced = forward + stride;`,
+    `*cur = advanced; forward = advanced; key = advanced;` gives the
+    original's instruction order with permuted registers (16 differences).
+    cse rewrites `key = advanced` to `key = forward`.
+  - A function-scope `t` (`do { next = following; t = forward + stride; }
+    while (0); forward = t; *cur = t;`, `key = t;` after the loop) gives the
+    original's registers. The store then lands in the delay slot, and the
+    copy lands at the exit (15).
+
+  The first exit's delay slot needs a copy of the advanced pointer before
+  the branch. func_00124128 shares the cached seek, so try changes in a
+  separate inline.
+- im `func_00168CC8`: with the two buffer uses written directly
+  (`D_0031C420.buf` in both calls), `-fno-cse-skip-blocks` gives the
+  original exactly. With the `dst` local it does not. In plain C,
+  `who = person == im->face.chara ? im->face.slot : -1;` (or the if/else
+  form), with no early `who = -1`, ends cse's block and reproduces the
+  shared `lui s0` with a low half at each use. The `-1` then moves late,
+  so the function is 47 instructions, not 52. The original sets `who = -1`
+  before the first call and still has the block break. An early `-1` plus
+  the if/else, a self-assigning else and an inline helper all fall back to
+  the skip-blocks path.
+- faceplt: `D_00209A88 = {128, 146}` has no users, but 2.96 does not fold
+  `const` array reads (not even `static const`), so it is not where the
+  zoom height's 146.0f comes from.
+- hhtask `func_001354C0`: the permuter base built by
+  `tools/permute_setup.py` compiles to 195 instructions (the file's own
+  build gives 129), so its scores for this file mean nothing. Moving
+  hhobjmot's cached seek into this function gives the original's forward
+  loop, but loses the back loop's frame and key copies (125 instructions).
+- hhfade `func_001379F8`: the original's back loop subtracts the stride
+  from a copy of the reloaded key (`daddu a0,a3`). That is a gcse copy of
+  `*cursor`. Ours instead partially eliminates the frame load (the `lhu`
+  plus shifts), and `&(*cursor)[stride]` changes nothing.
