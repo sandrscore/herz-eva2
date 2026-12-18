@@ -3271,3 +3271,25 @@ Since `1ae939a`, nine game functions moved from guarded drafts to the
 default C build, adding 5,332 matched bytes. Game progress is 3748/3771
 functions (99.39%) and 524696/556108 bytes (94.35%). There are 23 game
 functions left. No decomp-permuter results adopted.
+
+## Fade curve keys and cursor movement (guarded)
+
+The F track in hhfade `func_001379F8` uses a ten-byte key with five
+signed halfwords. Advance the byte cursor by the size of the key and
+restart the curve at each crossing. The forward loop stops before the
+clip end marker. The parameter setters read the saved cursor again
+after each call.
+
+The draft grew from 78 to the original 92 instructions. The matcher
+reports 43 differences, down from 86. At 0x137A18 the original loads
+the key before the motion pointer. It keeps a separate scan pointer
+in a0 and stores the start frame in the backward branch delay slot.
+The C version stores it before reading the key frame.
+
+A temporary instruction interpreter compared the two disassemblies
+on 3,216 cases with stubbed calls. Cursor positions, start frames and
+setter arguments agreed for forward and backward seeks, repeated
+frames and clip end markers. The assembly fallback remains active.
+
+Game progress stays at 3748/3771 functions and 524696/556108 bytes.
+No decomp-permuter results adopted.
