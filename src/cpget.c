@@ -103,7 +103,7 @@ typedef struct Rel {
 typedef struct RelOut {
     int n;                          /* +0x000 memories found */
     RelVal x4[PID_MAX];             /* +0x004 */
-    RelVal lim[PID_MAX];            /* +0x0D0 memories counted per character */
+    int lim[PID_MAX][3];            /* +0x0D0 memories counted per character */
 } RelOut;
 
 typedef struct RelWork {
@@ -119,7 +119,10 @@ extern void *func_0014A740(int n, int size);                    /* calloc */
 extern void func_0014A530(void *p);                             /* free */
 extern void func_001527F8(int *key, int n, Mem **val);          /* sort */
 extern int func_001523D8(int v, int lo, int hi);                /* clamp */
-extern int D_001DA648[3][2];                                    /* relation scale: same team, other */
+/* relation scales, in percent: [0] same team, [1] other team */
+extern int D_001DA648[2];
+extern int D_001DA650[2];
+extern int D_001DA658[2];
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
 extern int func_00167AF8(unsigned int i);                       /* cpreport.c */
 extern unsigned int func_0015ABD0(void);                        /* now */
@@ -763,17 +766,23 @@ limits_for_person:
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00153F60);
 #endif
 
-#ifdef NON_MATCHING /* The inner loops use different table bases and registers for the character index. */
-#define REL_ACCUMULATE(field, index, weights)                                   \
+static __inline__ int cp_age_weight(int set, int age)
+{
+    return D_001DA470[set][cp_rank(age)];
+}
+
+/* Add one memory to column `column` of the relation toward everyone it names. */
+#define REL_ACCUMULATE(field, column, weights)                                  \
     do {                                                                        \
         if (weights[k]) {                                                       \
-            RelVal *limit = w->out.lim;                                         \
-            for (j = PID_BEGIN; j < PID_MAX; j++) {                             \
+            for (j = 1; j < PID_MAX; j++) {                                     \
+                int n = column;                                                 \
                 int bit = 1 << j;                                               \
-                RelVal *count = &cnt[j];                                        \
-                if (((m->who | m->what) & bit) && count->field < limit[j].field) {\
-                    c->rel[j].field += v * r.link[index][weights[k]][j] / 10;   \
-                    count->field++;                                             \
+                if (((m->who | m->what) & bit) && cnt[j][n] < w->out.lim[j][n]) { \
+                    weight = weights[k];                                        \
+                    rel = &c->rel[j];                                           \
+                    rel->field += v * r.link[column][weight][j] / 10;           \
+                    cnt[j][n]++;                                                \
                 }                                                               \
             }                                                                   \
         }                                                                       \
@@ -783,7 +792,7 @@ INCLUDE_ASM("asm/nonmatchings/cpget", func_00153F60);
  * up to the per-character limit, then each total is averaged and scaled. */
 void func_00154850(RelWork *w)
 {
-    RelVal cnt[PID_MAX];
+    int cnt[PID_MAX][3];
     Rel r;
     Chara *c;
     unsigned int now;
@@ -792,6 +801,8 @@ void func_00154850(RelWork *w)
     Mem *m;
     int k;
     int v;
+    int weight;
+    RelVal *rel;
     int x;
 
     func_00155680(w->cid, &r);
@@ -800,42 +811,34 @@ void func_00154850(RelWork *w)
     func_001BD148(c->rel, 0, sizeof(c->rel));
     func_001BD148(cnt, 0, sizeof(cnt));
     for (i = w->out.n - 1; i >= 0; i--) {
-        int rank;
-        int set = 2;
-
         m = w->list[i];
+        v = m->power * cp_age_weight(2, now - m->time);
         k = m->kind;
-        rank = cp_rank(now - m->time);
-        v = m->power * D_001DA470[set][rank];
         REL_ACCUMULATE(a, 0, D_001DA4C8);
         REL_ACCUMULATE(b, 1, D_001DA508);
         REL_ACCUMULATE(c, 2, D_001DA548);
     }
     for (j = 1; j < PID_MAX; j++) {
-        RelVal *rel = &c->rel[j];
-
+        rel = &c->rel[j];
         x = func_001583A0(w->cid) ^ func_001583A0(j);
-        if (w->out.lim[j].a > 0)
-            rel->a /= w->out.lim[j].a;
+        if (w->out.lim[j][0] > 0)
+            rel->a /= w->out.lim[j][0];
         rel->a /= 10;
-        rel->a = rel->a * D_001DA648[0][x] / 100;
+        rel->a = rel->a * D_001DA648[x] / 100;
         rel->a = func_001523D8(rel->a, -1000, 1000);
-        if (w->out.lim[j].b > 0)
-            rel->b /= w->out.lim[j].b;
+        if (w->out.lim[j][1] > 0)
+            rel->b /= w->out.lim[j][1];
         rel->b /= 10;
-        rel->b = rel->b * D_001DA648[1][x] / 100;
+        rel->b = rel->b * D_001DA650[x] / 100;
         rel->b = func_001523D8(rel->b, -1000, 1000);
-        if (w->out.lim[j].c > 0)
-            rel->c /= w->out.lim[j].c;
+        if (w->out.lim[j][2] > 0)
+            rel->c /= w->out.lim[j][2];
         rel->c /= 10;
-        rel->c = rel->c * D_001DA648[2][x] / 100;
+        rel->c = rel->c * D_001DA658[x] / 100;
         rel->c = func_001523D8(rel->c, -1000, 1000);
     }
 }
 #undef REL_ACCUMULATE
-#else
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00154850);
-#endif
 
 #ifdef NON_MATCHING /* register allocation: the original spills c and now and keeps the count table base in two registers */
 extern unsigned char D_001D3914;                                /* scenario */
@@ -874,7 +877,7 @@ void func_00154DA8(RelWork *w)
         if (D_001DA4C8[k]) {
             for (j = 1; j < PID_MAX; j++) {
                 if ((m->who | m->what) & (1 << j)) {
-                    if (cnt[j][0][0] + cnt[j][0][1] + cnt[j][0][2] < w->out.lim[j].a) {
+                    if (cnt[j][0][0] + cnt[j][0][1] + cnt[j][0][2] < w->out.lim[j][0]) {
                         sum[j][D_001DA4C8[k] + 1].a += v * r.link[0][D_001DA4C8[k]][j] / 10;
                         cnt[j][0][D_001DA4C8[k] + 1]++;
                     }
@@ -885,7 +888,7 @@ void func_00154DA8(RelWork *w)
         if (D_001DA508[k]) {
             for (j = 1; j < PID_MAX; j++) {
                 if ((m->who | m->what) & (1 << j)) {
-                    if (cnt[j][1][0] + cnt[j][1][1] + cnt[j][1][2] < w->out.lim[j].b) {
+                    if (cnt[j][1][0] + cnt[j][1][1] + cnt[j][1][2] < w->out.lim[j][1]) {
                         sum[j][D_001DA508[k] + 1].b += v * r.link[1][D_001DA508[k]][j] / 10;
                         cnt[j][1][D_001DA508[k] + 1]++;
                     }
@@ -896,7 +899,7 @@ void func_00154DA8(RelWork *w)
         if (D_001DA548[k]) {
             for (j = 1; j < PID_MAX; j++) {
                 if ((m->who | m->what) & (1 << j)) {
-                    if (cnt[j][2][0] + cnt[j][2][1] + cnt[j][2][2] < w->out.lim[j].c) {
+                    if (cnt[j][2][0] + cnt[j][2][1] + cnt[j][2][2] < w->out.lim[j][2]) {
                         sum[j][D_001DA548[k] + 1].c += v * r.link[2][D_001DA548[k]][j] / 10;
                         cnt[j][2][D_001DA548[k] + 1]++;
                     }
@@ -923,7 +926,7 @@ void func_00154DA8(RelWork *w)
             d += all[j][0][2] * 7;
         }
         c->rel[j].a /= 10;
-        c->rel[j].a = c->rel[j].a * D_001DA648[0][x] / 100;
+        c->rel[j].a = c->rel[j].a * D_001DA648[x] / 100;
         c->rel[j].a += func_001523D8(d, -300, 300);
         c->rel[j].a = func_001523D8(c->rel[j].a, -1000, 1000);
         d = 0;
@@ -942,7 +945,7 @@ void func_00154DA8(RelWork *w)
             d += all[j][1][2] * 7;
         }
         c->rel[j].b /= 10;
-        c->rel[j].b = c->rel[j].b * D_001DA648[1][x] / 100;
+        c->rel[j].b = c->rel[j].b * D_001DA650[x] / 100;
         c->rel[j].b += func_001523D8(d, -300, 300);
         c->rel[j].b = func_001523D8(c->rel[j].b, -1000, 1000);
         d = 0;
@@ -961,7 +964,7 @@ void func_00154DA8(RelWork *w)
             d += all[j][2][2] * 7;
         }
         c->rel[j].c /= 10;
-        c->rel[j].c = c->rel[j].c * D_001DA648[2][x] / 100;
+        c->rel[j].c = c->rel[j].c * D_001DA658[x] / 100;
         c->rel[j].c += func_001523D8(d, -300, 300);
         c->rel[j].c = func_001523D8(c->rel[j].c, -1000, 1000);
         if (D_001D3914 == 5) {
@@ -2226,7 +2229,6 @@ int func_00158658(int cid)
     return D_001DBC88[cid].mem_l;
 }
 
-__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lb */
 int func_001586B0(int cid)
 {
     return D_001DBC88[cid].b3;
