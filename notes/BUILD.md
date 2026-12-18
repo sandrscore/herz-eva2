@@ -3605,3 +3605,14 @@ uses written directly and `-fno-cse-skip-blocks` changed bytes in
 `func_00168CC8` and `func_00169160` (first differences at 0x168CD4 and
 0x16917A respectively). The earlier isolated result does not establish
 a per-file flag. The build flags are unchanged.
+
+## IM speaker selection in clean C (2026-12-18)
+
+Matched `func_00168CC8` (52 instructions, 208 bytes) with the standard
+`-O2 -G0` flags. Game progress is 3753/3771 functions and 527364/556108
+bytes. The text handle is no longer needed after expansion. Reuse its
+local for the face slot, assign both outcomes with a conditional expression
+after the face update, and use `D_0031C420.buf` directly in both calls.
+This gives s2 to both values and keeps only the high half of the buffer
+address in s0. With a separate slot local the same conditional loses the
+early -1 load. No decomp-permuter result adopted.
