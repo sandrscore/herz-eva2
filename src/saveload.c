@@ -1183,7 +1183,8 @@ int func_0017E680(void)
     int top = 0, otop = 0, orow = 0, row = 0;
     int port = func_00140B10();
     SaveCursor *c;
-    int r, k;
+    const unsigned short *trigger = &PAD_TRG;
+    int r;
 
     if (!D_0031E7C0.saving)
         c = &D_0031F140;
@@ -1198,25 +1199,27 @@ int func_0017E680(void)
     func_0017E160(top, row);
     func_0017E600(top);
     for (;;) {
+        unsigned short buttons;
+
         hhTaskTrans();
         if (func_0017D010()) {
             r = -2;
-            break;
+            goto done;
         }
-        if (PAD_TRG & 0x43) {
-            func_0010FBB0(0x4F);
-            r = -1;
+        buttons = *trigger;
+        if (buttons & 0x43)
             break;
-        }
-        if (PAD_TRG & 0x2C) {
-            k = top + row;
-            if (D_0031E7C0.slot[k].press) {
+        if (buttons & 0x2C) {
+            int k = top + row;
+            SaveSlot *slot = &D_0031E7C0.slot[k];
+
+            if (slot->press) {
                 func_0017E5D0();
                 if (!D_0031E7C0.saving) {
                     func_0010FBB0(0x3D);
                     r = func_0017D6A0();
                 } else {
-                    switch (D_0031E7C0.slot[k].press) {
+                    switch (slot->press) {
                     case 2:
                         func_0010FBB0(0x3E);
                         r = func_0017D720();
@@ -1232,10 +1235,10 @@ int func_0017E680(void)
                     }
                 }
                 if (r == -2)
-                    break;
+                    goto done;
                 if (r == 0) {
                     r = k;
-                    break;
+                    goto done;
                 }
                 func_0017E600(top);
             } else {
@@ -1266,6 +1269,9 @@ int func_0017E680(void)
             orow = row;
         }
     }
+    func_0010FBB0(0x4F);
+    r = -1;
+done:
     func_0017E5D0();
     if (r >= 0) {
         D_0031F150.port = port;

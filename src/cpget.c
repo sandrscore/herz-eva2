@@ -763,7 +763,22 @@ limits_for_person:
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00153F60);
 #endif
 
-#ifdef NON_MATCHING /* loops: the original indexes c->rel and cnt with one j*12 offset; gcc here keeps separate pointers */
+#ifdef NON_MATCHING /* The inner loops use different table bases and registers for the character index. */
+#define REL_ACCUMULATE(field, index, weights)                                   \
+    do {                                                                        \
+        if (weights[k]) {                                                       \
+            RelVal *limit = w->out.lim;                                         \
+            for (j = PID_BEGIN; j < PID_MAX; j++) {                             \
+                int bit = 1 << j;                                               \
+                RelVal *count = &cnt[j];                                        \
+                if (((m->who | m->what) & bit) && count->field < limit[j].field) {\
+                    c->rel[j].field += v * r.link[index][weights[k]][j] / 10;   \
+                    count->field++;                                             \
+                }                                                               \
+            }                                                                   \
+        }                                                                       \
+    } while (0)
+
 /* Relations from memories: each memory moves the relation to everyone it names,
  * up to the per-character limit, then each total is averaged and scaled. */
 void func_00154850(RelWork *w)
@@ -785,53 +800,39 @@ void func_00154850(RelWork *w)
     func_001BD148(c->rel, 0, sizeof(c->rel));
     func_001BD148(cnt, 0, sizeof(cnt));
     for (i = w->out.n - 1; i >= 0; i--) {
+        int rank;
+        int set = 2;
+
         m = w->list[i];
         k = m->kind;
-        v = m->power * D_001DA470[2][cp_rank(now - m->time)];
-        if (D_001DA4C8[k]) {
-            for (j = 1; j < PID_MAX; j++) {
-                if (((m->who | m->what) & (1 << j)) && cnt[j].a < w->out.lim[j].a) {
-                    c->rel[j].a += v * r.link[0][D_001DA4C8[k]][j] / 10;
-                    cnt[j].a++;
-                }
-            }
-        }
-        if (D_001DA508[k]) {
-            for (j = 1; j < PID_MAX; j++) {
-                if (((m->who | m->what) & (1 << j)) && cnt[j].b < w->out.lim[j].b) {
-                    c->rel[j].b += v * r.link[1][D_001DA508[k]][j] / 10;
-                    cnt[j].b++;
-                }
-            }
-        }
-        if (D_001DA548[k]) {
-            for (j = 1; j < PID_MAX; j++) {
-                if (((m->who | m->what) & (1 << j)) && cnt[j].c < w->out.lim[j].c) {
-                    c->rel[j].c += v * r.link[2][D_001DA548[k]][j] / 10;
-                    cnt[j].c++;
-                }
-            }
-        }
+        rank = cp_rank(now - m->time);
+        v = m->power * D_001DA470[set][rank];
+        REL_ACCUMULATE(a, 0, D_001DA4C8);
+        REL_ACCUMULATE(b, 1, D_001DA508);
+        REL_ACCUMULATE(c, 2, D_001DA548);
     }
     for (j = 1; j < PID_MAX; j++) {
+        RelVal *rel = &c->rel[j];
+
         x = func_001583A0(w->cid) ^ func_001583A0(j);
         if (w->out.lim[j].a > 0)
-            c->rel[j].a /= w->out.lim[j].a;
-        c->rel[j].a /= 10;
-        c->rel[j].a = c->rel[j].a * D_001DA648[0][x] / 100;
-        c->rel[j].a = func_001523D8(c->rel[j].a, -1000, 1000);
+            rel->a /= w->out.lim[j].a;
+        rel->a /= 10;
+        rel->a = rel->a * D_001DA648[0][x] / 100;
+        rel->a = func_001523D8(rel->a, -1000, 1000);
         if (w->out.lim[j].b > 0)
-            c->rel[j].b /= w->out.lim[j].b;
-        c->rel[j].b /= 10;
-        c->rel[j].b = c->rel[j].b * D_001DA648[1][x] / 100;
-        c->rel[j].b = func_001523D8(c->rel[j].b, -1000, 1000);
+            rel->b /= w->out.lim[j].b;
+        rel->b /= 10;
+        rel->b = rel->b * D_001DA648[1][x] / 100;
+        rel->b = func_001523D8(rel->b, -1000, 1000);
         if (w->out.lim[j].c > 0)
-            c->rel[j].c /= w->out.lim[j].c;
-        c->rel[j].c /= 10;
-        c->rel[j].c = c->rel[j].c * D_001DA648[2][x] / 100;
-        c->rel[j].c = func_001523D8(c->rel[j].c, -1000, 1000);
+            rel->c /= w->out.lim[j].c;
+        rel->c /= 10;
+        rel->c = rel->c * D_001DA648[2][x] / 100;
+        rel->c = func_001523D8(rel->c, -1000, 1000);
     }
 }
+#undef REL_ACCUMULATE
 #else
 INCLUDE_ASM("asm/nonmatchings/cpget", func_00154850);
 #endif

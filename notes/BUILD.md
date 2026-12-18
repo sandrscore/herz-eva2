@@ -3293,3 +3293,26 @@ frames and clip end markers. The assembly fallback remains active.
 
 Game progress stays at 3748/3771 functions and 524696/556108 bytes.
 No decomp-permuter results adopted.
+
+## Guarded save picker and relationship calculation (2026-12-17)
+
+In saveload `func_0017E680`, read the trigger buttons once per poll,
+keep the selected slot across the dialog, and handle cancel after
+the loop. The port now stays in a register. The draft has the original
+179 instructions, down from 182, with 48 differences down from 172.
+The original keeps the high half of the pad address in s8 and the
+port in s7. It also forms the address of the press field separately.
+
+In cpget `func_00154850`, use a character bit and a pointer to the
+count record in each of the three passes. REL_ACCUMULATE shares the
+rule among the three fields. The draft went from 392 instructions to
+345 (original 342) and from 388 differences to 284. The original
+shares a byte offset between the first count and relation accesses.
+
+A temporary instruction interpreter compared the disassemblies with
+stubbed calls. The save picker agreed on calls, cursor writes and
+return values in 11,520 cases. The relationship routine agreed on
+calls and all 51 output values in 270 seeded cases with zero to
+eight memories. Both functions retain their assembly fallbacks.
+A fresh tools/ok.sh passed. Game progress remains 3748/3771 functions
+and 524696/556108 bytes. No decomp-permuter results adopted.
