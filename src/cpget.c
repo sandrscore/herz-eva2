@@ -840,17 +840,66 @@ void func_00154850(RelWork *w)
 }
 #undef REL_ACCUMULATE
 
-#ifdef NON_MATCHING /* register allocation: the original spills c and now and keeps the count table base in two registers */
 extern unsigned char D_001D3914;                                /* scenario */
 
+/* Add one memory to column `column` of the totals for everyone it names. Weights are -1, 0
+ * or 1; the counts are kept per character, column and sign. */
+#define REL_COLLECT(field, column, weights)                                     \
+    do {                                                                        \
+        if (weights[k]) {                                                       \
+            for (j = 1; j < PID_MAX; j++) {                                     \
+                int n = column;                                                 \
+                int bit = 1 << j;                                               \
+                if ((m->who | m->what) & bit) {                                 \
+                    int at = (j * 3 + n) * 3;                                   \
+                    used = cnt[at] + cnt[at + 1] + cnt[at + 2];                 \
+                    weight = weights[k];                                        \
+                    if (used < w->out.lim[j][n]) {                              \
+                        RelVal *signs = sum[0] + weight;                        \
+                        total = signs + j * 3 + 1;                              \
+                        link = r.link[column][weight][j];                       \
+                        total->field += v * link / 10;                          \
+                        cnt[at + weight + 1]++;                                 \
+                    }                                                           \
+                    all[at + weight + 1]++;                                     \
+                }                                                               \
+            }                                                                   \
+        }                                                                       \
+    } while (0)
+
+/* Set a relation value from its negative and positive totals, each averaged over at least
+ * five memories, plus a bonus of up to 300 from the number of memories of each sign. */
+#define REL_SETTLE(field, column, scales)                                       \
+    {                                                                           \
+        row = j * 3 + column;                                                   \
+        bonus = 0;                                                              \
+        if (cnt[row * 3] > 0) {                                                 \
+            count = cnt[row * 3];                                               \
+            if (count < 5)                                                      \
+                count = 5;                                                      \
+            bonus = all[row * 3] * -7;                                          \
+            rel->field += sum[j][0].field / count;                              \
+        }                                                                       \
+        if (cnt[row * 3 + 2] > 0) {                                             \
+            count = cnt[row * 3 + 2];                                           \
+            if (count < 5)                                                      \
+                count = 5;                                                      \
+            bonus += all[row * 3 + 2] * 7;                                      \
+            rel->field += sum[j][2].field / count;                              \
+        }                                                                       \
+        rel->field /= 10;                                                       \
+        rel->field = rel->field * scales[x] / 100;                              \
+        rel->field += func_001523D8(bonus, -300, 300);                          \
+        rel->field = func_001523D8(rel->field, -1000, 1000);                    \
+    }
+
 /* Relations from memories (second rule set): each kind adds to a total by sign, up to the
- * per-character limit; each signed total is averaged over at least five memories, and the
- * counts of every positive and negative memory give a bonus of up to 300. */
+ * per-character limit, and the totals are then averaged and scaled. */
 void func_00154DA8(RelWork *w)
 {
     RelVal sum[PID_MAX][3];
-    int cnt[PID_MAX][3][3];
-    int all[PID_MAX][3][3];
+    int cnt[PID_MAX * 3 * 3];
+    int all[PID_MAX * 3 * 3];
     Rel r;
     Chara *c;
     unsigned int now;
@@ -860,8 +909,14 @@ void func_00154DA8(RelWork *w)
     int k;
     int v;
     int x;
-    int d;
-    int n;
+    int weight;
+    RelVal *total;
+    int used;
+    int link;
+    int row;
+    int count;
+    int bonus;
+    RelVal *rel;
 
     func_00155680(w->cid, &r);
     c = func_001596F8(w->cid);
@@ -872,111 +927,27 @@ void func_00154DA8(RelWork *w)
     func_001BD148(all, 0, sizeof(all));
     for (i = w->out.n - 1; i >= 0; i--) {
         m = w->list[i];
+        v = w->key[i] * cp_age_weight(2, now - m->time);
         k = m->kind;
-        v = w->key[i] * D_001DA470[2][cp_rank(now - m->time)];
-        if (D_001DA4C8[k]) {
-            for (j = 1; j < PID_MAX; j++) {
-                if ((m->who | m->what) & (1 << j)) {
-                    if (cnt[j][0][0] + cnt[j][0][1] + cnt[j][0][2] < w->out.lim[j][0]) {
-                        sum[j][D_001DA4C8[k] + 1].a += v * r.link[0][D_001DA4C8[k]][j] / 10;
-                        cnt[j][0][D_001DA4C8[k] + 1]++;
-                    }
-                    all[j][0][D_001DA4C8[k] + 1]++;
-                }
-            }
-        }
-        if (D_001DA508[k]) {
-            for (j = 1; j < PID_MAX; j++) {
-                if ((m->who | m->what) & (1 << j)) {
-                    if (cnt[j][1][0] + cnt[j][1][1] + cnt[j][1][2] < w->out.lim[j][1]) {
-                        sum[j][D_001DA508[k] + 1].b += v * r.link[1][D_001DA508[k]][j] / 10;
-                        cnt[j][1][D_001DA508[k] + 1]++;
-                    }
-                    all[j][1][D_001DA508[k] + 1]++;
-                }
-            }
-        }
-        if (D_001DA548[k]) {
-            for (j = 1; j < PID_MAX; j++) {
-                if ((m->who | m->what) & (1 << j)) {
-                    if (cnt[j][2][0] + cnt[j][2][1] + cnt[j][2][2] < w->out.lim[j][2]) {
-                        sum[j][D_001DA548[k] + 1].c += v * r.link[2][D_001DA548[k]][j] / 10;
-                        cnt[j][2][D_001DA548[k] + 1]++;
-                    }
-                    all[j][2][D_001DA548[k] + 1]++;
-                }
-            }
-        }
+        REL_COLLECT(a, 0, D_001DA4C8);
+        REL_COLLECT(b, 1, D_001DA508);
+        REL_COLLECT(c, 2, D_001DA548);
     }
     for (j = 1; j < PID_MAX; j++) {
+        rel = &c->rel[j];
         x = func_001583A0(w->cid) ^ func_001583A0(j);
-        d = 0;
-        if (cnt[j][0][0] > 0) {
-            n = cnt[j][0][0];
-            if (n < 5)
-                n = 5;
-            c->rel[j].a += sum[j][0].a / n;
-            d = all[j][0][0] * -7;
-        }
-        if (cnt[j][0][2] > 0) {
-            n = cnt[j][0][2];
-            if (n < 5)
-                n = 5;
-            c->rel[j].a += sum[j][2].a / n;
-            d += all[j][0][2] * 7;
-        }
-        c->rel[j].a /= 10;
-        c->rel[j].a = c->rel[j].a * D_001DA648[x] / 100;
-        c->rel[j].a += func_001523D8(d, -300, 300);
-        c->rel[j].a = func_001523D8(c->rel[j].a, -1000, 1000);
-        d = 0;
-        if (cnt[j][1][0] > 0) {
-            n = cnt[j][1][0];
-            if (n < 5)
-                n = 5;
-            c->rel[j].b += sum[j][0].b / n;
-            d = all[j][1][0] * -7;
-        }
-        if (cnt[j][1][2] > 0) {
-            n = cnt[j][1][2];
-            if (n < 5)
-                n = 5;
-            c->rel[j].b += sum[j][2].b / n;
-            d += all[j][1][2] * 7;
-        }
-        c->rel[j].b /= 10;
-        c->rel[j].b = c->rel[j].b * D_001DA650[x] / 100;
-        c->rel[j].b += func_001523D8(d, -300, 300);
-        c->rel[j].b = func_001523D8(c->rel[j].b, -1000, 1000);
-        d = 0;
-        if (cnt[j][2][0] > 0) {
-            n = cnt[j][2][0];
-            if (n < 5)
-                n = 5;
-            c->rel[j].c += sum[j][0].c / n;
-            d = all[j][2][0] * -7;
-        }
-        if (cnt[j][2][2] > 0) {
-            n = cnt[j][2][2];
-            if (n < 5)
-                n = 5;
-            c->rel[j].c += sum[j][2].c / n;
-            d += all[j][2][2] * 7;
-        }
-        c->rel[j].c /= 10;
-        c->rel[j].c = c->rel[j].c * D_001DA658[x] / 100;
-        c->rel[j].c += func_001523D8(d, -300, 300);
-        c->rel[j].c = func_001523D8(c->rel[j].c, -1000, 1000);
+        REL_SETTLE(a, 0, D_001DA648);
+        REL_SETTLE(b, 1, D_001DA650);
+        REL_SETTLE(c, 2, D_001DA658);
         if (D_001D3914 == 5) {
-            c->rel[j].c = 1000;
-            c->rel[j].a = 1000;
-            c->rel[j].b = 1000;
+            rel->a = 1000;
+            rel->b = 1000;
+            rel->c = 1000;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/cpget", func_00154DA8);
-#endif
+#undef REL_COLLECT
+#undef REL_SETTLE
 
 __asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
 
