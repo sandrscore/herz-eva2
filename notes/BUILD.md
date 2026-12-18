@@ -3640,3 +3640,15 @@ pointer. In the RTL dumps the source changes from the step pointer to the
 scan pointer between .15.ce and .16.regmove. The note handler needs its
 original forward loop, so the two helpers share only the rewind loop.
 No permuter result adopted.
+
+## Archive cursor and count allocation (2026-12-18)
+
+Guarded hhfile `func_001151E0` is down to three differences in 99
+instructions. Initialize the archive table pointer before masking the ID
+and the byte cursor afterward. Walk the table with the cursor, reading
+each slot as an archive for the search and as a byte pointer for the name
+lookup. The cursor then advances past the header, offsets and hash table.
+Sharing the count variable puts the limit in t0 and the index in t1. It
+also keeps the second count in t0 where the original uses v0 at 0x1152B4,
+0x1152BC and 0x1152C0. Separate counts fix those three and swap the two
+inner loop registers. No permuter result adopted.

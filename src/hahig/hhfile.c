@@ -738,20 +738,22 @@ int func_00115188(char *buf, int size)
     return -1;
 }
 
-#ifdef NON_MATCHING /* Archive table and loop registers differ through the selected archive load. */
+#ifdef NON_MATCHING /* The hash path reloads the entry count into t0 instead of v0. */
 /* The name of the file with this ID, from the hash table's long names if there is one. */
 void func_001151E0(int id, char *dst, int max)
 {
+    HHArchive **table = D_0032F958;
+    unsigned char *cursor;
     HHArcEntry *e;
     unsigned short idx = 0;
-    int i;
-    int j;
+    int count, i, j;
     int mask = 0x7FFFFFFF;
 
     *dst = 0;
     id &= mask;
-    for (i = 0; i < 64; i++) {
-        HHArchive *a = D_0032F958[i];
+    cursor = (unsigned char *)table;
+    for (i = 0; i < 64; i++, cursor += sizeof(*table)) {
+        HHArchive *a = *(HHArchive **)cursor;
 
         e = NULL;
         if (a == NULL)
@@ -759,7 +761,8 @@ void func_001151E0(int id, char *dst, int max)
         {
             int *ofs = a->ofs;
 
-            for (j = 0; j < a->count; j++) {
+            count = a->count;
+            for (j = 0; j < count; j++) {
                 HHArcEntry *t = (HHArcEntry *)((char *)a + *ofs);
 
                 if ((t->id & mask) == id) {
@@ -771,21 +774,23 @@ void func_001151E0(int id, char *dst, int max)
             }
         }
         if (e != NULL) {
-            HHArchive *har = D_0032F958[i];
-            unsigned char *strs = (unsigned char *)har;
+            HHArchive *har;
+
+            cursor = *(unsigned char **)cursor;
+            har = (HHArchive *)cursor;
 
             if (har->flags & 1) {
                 if (har->flags & 2) {
                     int k;
                     unsigned char *off;
                     int n;
-                    int count = har->count;
 
-                    strs += 8;
-                    strs += count * 4;
+                    count = har->count;
+                    cursor += 8;
+                    cursor += count * 4;
                     n = func_001139F0(count);
-                    off = (unsigned char *)&((HHDbgHash *)strs)->off;
-                    strs += n * 4;
+                    off = (unsigned char *)&((HHDbgHash *)cursor)->off;
+                    cursor += n * 4;
 
                     k = 0;
                     while (1) {
@@ -794,7 +799,7 @@ void func_001151E0(int id, char *dst, int max)
                         if (k >= n)
                             return;
                         k++;
-                        s = strs + *(unsigned short *)off;
+                        s = cursor + *(unsigned short *)off;
                         off += sizeof(HHDbgHash);
                         if (idx == (s[0] | (s[1] << 8)) && ((char *)s)[4] != 0) {
                             func_001BED68(dst, (char *)s + 4, max);
