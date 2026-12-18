@@ -3383,3 +3383,65 @@ Guarded drafts and leads:
   function by two instructions. Not committed.
 
 No other decomp-permuter results adopted.
+
+## Save slot picker and allocator priorities (2026-12-17)
+
+Matched saveload `func_0017E680` (the save slot picker). Game progress is
+3752/3771 functions (99.50%) and 527156/556108 bytes (94.79%).
+
+- Read the pad trigger directly (`PAD_TRG`). The original keeps only its
+  loop-hoisted `%hi` in s8.
+- In the slot test, take `SaveWork *w = &D_0031E7C0;` and
+  `int *press = &w->slot[k].press;` in the block. gcc then addresses
+  `saving` (+2276) and `press` (+1224) from the base register.
+- Restore each list's cursor in its own arm (`D_0031F140` when loading,
+  `D_0031F150` when saving). The arms really differ. gcc cross-jumps their
+  identical tails after register allocation, which leaves the original's
+  "pick an address, then shared tail" code. Before allocation the port has
+  two compare references.
+- Declare `int top = 0, otop = 0, row = 0, orow = 0;`. The order decides
+  which of row and orow gets s5.
+
+How this was found: the local-alloc dump (`-dl`, `*.lreg`) prints
+"Register N used R times across L insns" for each pseudo. Global allocation
+takes pseudos by floor_log2(R) * R / L, and R counts in-loop references more
+heavily. With one compare, the port (3 refs over 133 insns) lost to the
+work base's shared `%hi` (5 over 242) and the pad `%hi` (4 over 192). With
+4 refs the port wins s7, the pad `%hi` gets s8, and the base `%hi` gets no
+register. Its REG_EQUIV lets reload rebuild `lui` at each use, as in the
+original. A decomp-permuter run found the same effect with duplicated equal
+arms (rejected). The clean per-list form came from that diagnosis.
+
+Leads from the same session:
+
+- memcard `func_001410F0` matches exactly with
+  `if (result2 >= 0) return result;` before the final `return result;`.
+  The equal arms are cross-jumped after allocation, which leaves the dead
+  `lw v1,4(sp)`. The extra blocks also keep sched1 from hoisting the call
+  arguments. Equal-arm code is not allowed, so it stays guarded. Dead
+  stores on one arm (`cmd = 0`, `ret = result2`) do not reproduce it.
+- im `func_00168CC8` compiles to the original's structure with
+  `-fno-cse-skip-blocks`. The `%hi` stays in s0 and each call rebuilds its
+  low half. The game was built with skip-blocks on: functions that match
+  today in saveload, text, hhobject and cpget change under the flag. So the
+  original source has a shape that cse's skip-blocks cannot follow from the
+  first call into the last. Inside the `if`, a goto label, a one-case
+  `switch`, a `while`/`break` and an inline helper all failed, because
+  jump1 deletes the extra labels before cse.
+- unk_1f6ac0 `func_001018C8`: the original indexes `p.v[i][0..2]` directly
+  (not through `x`), with no strength reduction. sp+4 and sp+8 sit in s8
+  and s7, and the format string address is rebuilt in the loop. The frame
+  has an unused 64-byte slot after the matrix (0x150-0x190). Only an unused
+  local reproduces it, so it stays guarded.
+- hhobjmot `func_00125760`: the git draft's loop registers match. The
+  original's sched2 puts the cursor store before the loop test, so reorg
+  fills the exit branch's delay slot with the key copy from the exit block
+  rather than the store. Five spellings of the store in the shared seek did
+  not move it, and some broke `func_00124F50`.
+- hhfile `func_001151E0`: the table pointer `pp` takes s0 in the original
+  although it crosses no call and t4 is free. Reading the archive after
+  the hash-size call gives 49 differences, but loses the original's
+  reload of `*pp`.
+- faceplt `func_00163CE0`: the 146 and 255 constants tie (2 refs, live
+  length 10). A `float height = 146.0f;` initializer, dropping the
+  variable, or a `full` local for 255 did not flip them.
