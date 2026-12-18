@@ -122,7 +122,14 @@ void *hhObjectNoteCurrentDataGet(HHObject *self, int index);
         (scan) = advanced;                                                                       \
     } while (0)
 
-/* Note and float position tracks keep the active key while scanning ahead. */
+/* Rewind either cursor before looking for the next key. */
+#define HH_REWIND_KEY(motion, stride, scan, step)                                                \
+    do {                                                                                         \
+        (step) = (scan) - (stride);                                                              \
+        (scan) = (step);                                                                         \
+    } while ((motion)->frame.part.whole < (step)[0])
+
+/* Note track cursor update. */
 static inline short *hh_object_motion_seek_cached(HHMotionData *motion, short **cur, int stride)
 {
     HHKeyCursor *cursor = (HHKeyCursor *)cur;
@@ -133,10 +140,7 @@ static inline short *hh_object_motion_seek_cached(HHMotionData *motion, short **
 
     scan = key;
     if (frame < key[0]) {
-        do {
-            prev = scan - stride;
-            scan = prev;
-        } while (motion->frame.part.whole < prev[0]);
+        HH_REWIND_KEY(motion, stride, scan, prev);
         *cur = prev;
         key = prev;
     }
@@ -518,13 +522,47 @@ typedef struct HHPosKeyF {
 extern int D_001D8144;                                          /* spline position keys enabled */
 extern void func_00133898(float *out, float *p1, float *p2, float *p0, float *p3, float t); /* Catmull-Rom */
 
-#ifdef NON_MATCHING /* The forward seek copies the active key after the loop instead of in the exit delay slot. */
+#ifdef NON_MATCHING /* The key copy at 0x1257FC reads a1 instead of v1. */
+static inline short *hh_object_motion_seek_position(HHMotionData *motion, short **cur, int stride)
+{
+    HHKeyCursor *cursor = (HHKeyCursor *)cur;
+    short *key = cursor->s;
+    int frame = motion->frame.part.whole;
+    short *step, *scan;
+    int next, current;
+
+    scan = key;
+    if (frame < key[0]) {
+        HH_REWIND_KEY(motion, stride, scan, step);
+        *cur = step;
+        key = step;
+    }
+    {
+        short *forward = key;
+
+        next = forward[stride];
+        current = ((short *)&motion->frame)[1];
+        if (current >= next) {
+            if (next != motion->clip->end) {
+                do {
+                    current = forward[stride * 2];
+                    step = forward + stride;
+                    *cur = step;
+                    forward = step;
+                    key = step;
+                } while (((short *)&motion->frame)[1] >= current && current != motion->clip->end);
+            }
+        }
+    }
+    return key;
+}
+
 /* Float position track: keys {frame, x, y, z}; Catmull-Rom through the neighbouring keys when
  * the object asks for it (flag 0x80000) and splines are enabled, linear otherwise. */
 void func_00125760(HHObject *self, int track, short **cursor)
 {
     HHMotionData *motion = self->motion;
-    HHPosKeyF *key = (HHPosKeyF *)hh_object_motion_seek_cached(motion, cursor, 7);
+    HHPosKeyF *key = (HHPosKeyF *)hh_object_motion_seek_position(motion, cursor, 7);
     float t;
 
     if (key[0].frame == key[1].frame)

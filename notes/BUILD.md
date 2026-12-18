@@ -3627,3 +3627,16 @@ call. The active key now gets a2. The dispatch and both exits match.
 Twelve differences are in the backward scan from 0x1354E4 to 0x135518.
 The other two are the cursor store and the copy at 0x135554 and 0x135560.
 The call audit for hhtask is clean. No decomp-permuter result adopted.
+
+## Float position cursor allocation (2026-12-18)
+
+The guarded hhobjmot `func_00125760` has one difference in 178 instructions,
+down from 15. Reuse the backward step pointer for the forward advance.
+After testing the first following frame, reuse the current frame local for
+the lookahead at twice the stride. Update the cursor, the scan pointer and
+the active key in that order. The copy is now in the exit delay slot at
+0x1257FC, where it reads a1 instead of v1. The two registers hold the same
+pointer. In the RTL dumps the source changes from the step pointer to the
+scan pointer between .15.ce and .16.regmove. The note handler needs its
+original forward loop, so the two helpers share only the rewind loop.
+No permuter result adopted.
