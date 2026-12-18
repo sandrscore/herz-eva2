@@ -66,6 +66,10 @@ Both users of `hh_object_motion_seek_cached`, `func_00124128` and
 `func_00125760`, needed guards. Both expansions of `MC_INFO_ASSERT`
 belonged to `func_001410F0`.
 
+On 2026-12-18 `func_001379F8`, `func_00125760` and `func_001018C8` matched in
+clean C. `func_001018C8` has an unused local matrix, because the original
+reserves its stack space. See “Plain source first” in [BUILD.md](BUILD.md).
+
 ## Seven additional C workarounds removed
 
 | Source | Function | Removed code |

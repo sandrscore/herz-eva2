@@ -3652,3 +3652,66 @@ Sharing the count variable puts the limit in t0 and the index in t1. It
 also keeps the second count in t0 where the original uses v0 at 0x1152B4,
 0x1152BC and 0x1152C0. Separate counts fix those three and swap the two
 inner loop registers. No permuter result adopted.
+
+## Plain source first: eight clean matches (2026-12-18)
+
+Game progress is 3761/3771 functions (99.73%) and 537656/556108 bytes
+(96.68%). Nine guarded game functions and the image-base padding label
+remain. Matched in clean C, with the standard flags and no permuter results:
+hhobjmot `func_00125760`, hhfade `func_001379F8`, hhtask `func_001354C0`,
+unk_1f6ac0 `func_001018C8`, hhpartic `func_0013A600` and `func_00139C88`,
+cpget `func_00154850` and `func_00154DA8`. The call audit is clean.
+
+This corrects “the remaining work needs new ideas” above. Most of the close
+drafts imitated the optimizer's output (hand-made cursors, copied
+pointers, goto loops). Writing the plain source and letting gcc transform
+it worked better than refining them. When a draft has stalled, rewrite it
+from scratch in the plainest form before tuning it.
+
+- **Key seek.** The engine's seek is two plain `while` loops over the
+  cursor (`hh_object_motion_seek` in hhobject.h). loop.c's `load_mems` sinks
+  the rewind store out of its loop and gcse makes the key copies. The older
+  hand-shaped copies in hhfade, hhtask, hhfont, hhsprite, hhmodel, hhpartic
+  and hhcamera still match, but could be converted to it.
+- **Point arrays.** Member access on an array of 4-byte aligned structs
+  puts the member offset in the array base. Each address is then too cheap
+  to strength-reduce (`func_001018C8`). The function also has an unused
+  local matrix: the original reserves its 64 bytes of stack.
+- **Particles.** Write the angle conversion out in each sine and cosine
+  call. Give each random number its own block-scoped local. Share one
+  index variable between the loops. `func_0013A600` fills a new particle's
+  trail through a `do { } while (0)` statement macro.
+- **Variable scope.** A pointer or weight declared at function scope and set
+  in several loops is not replaceable, so loop.c leaves its address alone.
+  A column local declared inside the inner loop is folded by cse1; outside
+  it, only gcse folds it and the address forms change.
+- **Table reads.** Reading a row through an inline accessor with a constant
+  argument (`cp_age_weight(2, age)`) gives the `sym+8` base in one register.
+  Tables at consecutive addresses that the original addresses separately
+  are separate arrays (`D_001DA648`, `D_001DA650`, `D_001DA658`).
+- **Flat count tables (`func_00154DA8`).** `cnt` and `all` are flat arrays
+  with the index computed by hand. The settling pass keeps `row = j * 3 +
+  column` in one function-scope variable for all three columns, which
+  leaves the addresses unreduced. In the collecting pass, take the total
+  of the counts into a local before reading the weight, read the link into
+  a local, and take the sum cell as a pointer to the weight's column plus
+  `j * 3 + 1`. `REL_SETTLE` is a plain block: `do { } while (0)` adds loop
+  notes there and changes the code, while `REL_COLLECT` needs them.
+- **Old assembler bug.** Matching a function can also remove the need for a
+  `.align 3`. After `func_00154850` matched, the one before `func_001586B0`
+  itself caused the corruption and had to go.
+
+How to read the compiler's decisions: run cc1 with `-da`, and add
+`-fsched-verbose=5` for the scheduler's ready lists. In `.09.loop`,
+“giv of insn N not worth while, X vs Y” and “reduced to” show which addresses
+were strength-reduced. Compare them with the pointers the original
+increments. In a long function, first compare opcodes with the registers
+ignored, over one range of instructions at a time.
+
+Remaining, with differences: hhfile `func_001151E0` (3), faceplt
+`func_00163CE0` (4), hhobject `func_001214E0` (5), memcard `func_001410F0`
+(matches only with equal arms, not allowed), cpget `func_00153F60` (487),
+hhobjmot `func_001264E8` (557), hhobject `hh_object_get_by_handle` (586),
+hhmodel `hh_model_mesh_block_packet_create` (762) and `HahiGModelDraw`
+(1192). Start with `func_00153F60`. It has the hand-shaped goto loops that
+its two matched neighbours no longer need, and it fills the same tables.
