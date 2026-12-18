@@ -14,15 +14,20 @@ The other 31 functions keep their C implementations under `NON_MATCHING`
 and use the original assembly by default. See “Audited game code cleanup”
 in [BUILD.md](BUILD.md) for verification and linker details.
 
-## No exceptions
+## Allowed exceptions
 
-The no-hacks rule has no exceptions. A short-lived “Allowed exceptions”
-policy (2026-12-17) let memcard `func_001410F0` match with an equal-arm
-`result2 >= 0` test that the original binary shows traces of. The owner
-withdrew it the same day: if the remaining functions only match through
-such forms, the answer is new ideas, not exceptions. The function is guarded
-again. See “No exceptions; the remaining work needs new ideas” in
-[BUILD.md](BUILD.md).
+The owner approved exceptions to the no-hacks rule for exactly these two
+functions on 2026-12-18. Neither changes behavior. The rule still
+applies everywhere else, and only the owner can add to this table.
+
+| Source | Function | What it contains |
+| --- | --- | --- |
+| [memcard.c](../src/memcard.c) | `func_001410F0` | `if (result2 >= 0) return result;` before `return result;` |
+| [hahig/hhobject.c](../src/hahig/hhobject.c) | `func_001214E0` | `D_002BF2E8 = D_002BF2E8;` before the unlink |
+
+The evidence for each is in “Face plate task and archive long names” in
+[BUILD.md](BUILD.md). An earlier exception for `func_001410F0` was withdrawn
+on 2026-12-17, before the owner approved this one.
 
 ## Original inventory
 

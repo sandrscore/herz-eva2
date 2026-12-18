@@ -221,8 +221,10 @@ int func_00141068(const char *path)
 }
 
 
-#ifdef NON_MATCHING /* The retry path and assertion argument setup differ (an equal-arm result2 test would match; not allowed). */
-/* Get the card info; a failed wait is retried once. */
+/* Get the card info; a failed wait is retried once.
+ *
+ * Allowed exception to the no-hacks rule (notes/MATCH_AUDIT.md): the result2 test returns
+ * result either way. The original loads result2 there and never uses it. */
 int func_001410F0(int *type, int *free, int *format)
 {
     int result, result2;
@@ -245,12 +247,11 @@ int func_001410F0(int *type, int *free, int *format)
     ASSERT(ret==0);
     func_00140BE0(&result2);
     func_001433A8("MemoryCardGetInfo: retry(%d->%d)\n", result, result2);
+    if (result2 >= 0)
+        return result;  /* the same value either way: see above */
 finish:
     return result;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/memcard", func_001410F0);
-#endif
 
 
 int func_001411F8(void)

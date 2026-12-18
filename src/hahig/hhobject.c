@@ -856,9 +856,11 @@ extern const char D_00200848[], D_00200870[];
 #define HHOB_ASSERT_PS(e, estr, msg)                                                              \
     ((e) ? 0 : (D_00215848 = estr, D_00215844 = "hhObjectParentSet", D_0021583C = D_00200650,              \
                 D_00215840 = __LINE__, func_00134B58 msg))
-#ifdef NON_MATCHING /* Only the old parent's register differs (a0 in the original, v1 here). */
 /* Reparent self as the first child of parent (the root when parent is NULL). Keeping the work
- * inside one if stops gcc from tail-calling the draw layer refresh. */
+ * inside one if stops gcc from tail-calling the draw layer refresh.
+ *
+ * Allowed exception to the no-hacks rule (notes/MATCH_AUDIT.md): the root's self-assignment
+ * does nothing, and gcc deletes it after using it to choose the old parent's register. */
 void func_001214E0(HHObject *self, HHObject *parent)
 {
     HHObject *obj;
@@ -873,6 +875,7 @@ void func_001214E0(HHObject *self, HHObject *parent)
             return;
         }
         if (self->parent != NULL) {
+            D_002BF2E8 = D_002BF2E8;    /* no effect: see above */
             obj = self->parent->child;
             if (obj == self)
                 self->parent->child = self->sibling;
@@ -894,9 +897,6 @@ void func_001214E0(HHObject *self, HHObject *parent)
         func_00129A68(self);
     }
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001214E0);
-#endif
 
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhobject", D_00200A68);
 
