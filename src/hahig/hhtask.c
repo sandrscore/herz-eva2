@@ -57,7 +57,6 @@ typedef struct HHMotionLink {
 void func_001354B8(void) {
 }
 
-#ifdef NON_MATCHING /* Backward scan and forward cursor store scheduling differ. */
 typedef struct HHTaskKey {
     short frame;
     short command;
@@ -66,41 +65,12 @@ typedef struct HHTaskKey {
 
 /* Track: play (0), stop (1) or follow (2) another object's motion, by ID; every key at the
  * current frame applies. A MotionLink stands for the object it carries. */
-void func_001354C0(HHObject *self, int track, HHTaskKey **keyp)
+void func_001354C0(HHObject *self, int track, short **cursor)
 {
-    HHTaskKey *key = *keyp;
-    HHMotionData *m = self->motion;
-    HHTaskKey *q, *p, *dispatch;
-    int next, frame, i;
-    short nx;
+    HHTaskKey *key = (HHTaskKey *)hh_object_motion_seek(self, cursor, 4);
+    HHTaskKey *current, *dispatch = key;
+    int i = 0;
 
-    frame = m->frame.part.whole;
-    q = key;
-    if (frame < key->frame) {
-        do {
-            p = q - 1;
-            q = p;
-        } while (m->frame.part.whole < p->frame);
-        *keyp = p;
-        key = p;
-    }
-
-    p = key;
-    next = key[1].frame;
-    frame = ((short *)&m->frame)[1];
-    if (frame >= next && next != m->clip->end) {
-        do {
-            nx = p[2].frame;
-            q = p + 1;
-            next = nx;
-            *keyp = q;
-            p = q;
-        } while (((short *)&m->frame)[1] >= next && next != m->clip->end);
-        key = q;
-    }
-
-    dispatch = key;
-    i = 0;
     do {
         HHObject *obj, *target;
         int id;
@@ -112,8 +82,8 @@ void func_001354C0(HHObject *self, int track, HHTaskKey **keyp)
         else
             target = obj;
         if (obj != NULL) {
-            q = *keyp;
-            switch (q[i].command) {
+            current = (HHTaskKey *)*cursor;
+            switch (current[i].command) {
             case 0:
                 if (!(target->flags & 1))
                     func_00127648(target);
@@ -131,13 +101,10 @@ void func_001354C0(HHObject *self, int track, HHTaskKey **keyp)
                 break;
             }
         }
-        dispatch = *keyp;
+        dispatch = (HHTaskKey *)*cursor;
         i++;
     } while (dispatch[i].frame == dispatch->frame);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhtask", func_001354C0);
-#endif
 
 extern int func_00127708(HHObject *self);                       /* motion flags */
 

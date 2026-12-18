@@ -84,7 +84,7 @@ extern HHObject *func_00139180(void *scene);
 
 HHObject *func_00138248(void);
 void func_001378F8(HHObject *self, int track, short **cursor);
-void func_001379F8(HHObject *self, int track, unsigned char **cursor);
+void func_001379F8(HHObject *self, int track, short **cursor);
 void func_00137B88(HHObject *self, HHFadeCtrl *fc);
 void func_00138870(HHObject *self, int v);
 void func_00138880(HHObject *self, int v);
@@ -179,59 +179,32 @@ void func_001378F8(HHObject *self, int track, short **cursor)
     }
 }
 
-#ifdef NON_MATCHING /* Frame loads and cursor updates are scheduled differently. */
-typedef struct HHFadeKey {
-    short frame;
-    short curve;
-    short duration;
-    short value;
-    short period;
-} HHFadeKey;
-
-/* Track 'F' restarts the curve at each key crossed, in either direction. */
-void func_001379F8(HHObject *self, int track, unsigned char **cursor)
+/* Track 'F' (10-byte keys: frame, curve, duration, value, period) restarts the curve at each
+ * key crossed, in either direction. */
+void func_001379F8(HHObject *self, int track, short **cursor)
 {
-    HHMotionData *motion = self->motion;
-    HHFadeCtrl *ctrl;
-    HHFadeKey *key = (HHFadeKey *)*cursor;
-    unsigned long stride = sizeof(HHFadeKey);
-    int frame, keyFrame, start;
+    int stride = 5;
 
-    if (motion->frame.part.whole < key->frame) {
-        do {
-            *cursor -= stride;
-            ctrl = self->work;
-            ctrl->start = func_001272F0(self) / 0x10000;
-            motion = self->motion;
-            key = (HHFadeKey *)*cursor;
-            frame = motion->frame.part.whole;
-            keyFrame = key->frame;
-        } while (frame < keyFrame);
+    while (HH_MOTION_FRAME(self) < (*cursor)[0]) {
+        HHFadeCtrl *ctrl;
+
+        *cursor -= stride;
+        ctrl = self->work;
+        ctrl->start = func_001272F0(self) / 0x10000;
     }
+    while ((*cursor)[stride] <= HH_MOTION_FRAME(self) && (*cursor)[stride] != self->motion->clip->end) {
+        HHFadeCtrl *ctrl;
 
-    keyFrame = key[1].frame;
-    if (motion->frame.part.whole >= keyFrame && keyFrame != motion->clip->end) {
-        do {
-            *cursor += stride;
-            ctrl = self->work;
-            start = func_001272F0(self) / 0x10000;
-            key = (HHFadeKey *)*cursor;
-            motion = self->motion;
-            keyFrame = ((HHFadeKey *)(*cursor + stride))->frame;
-            frame = motion->frame.part.whole;
-            ctrl->start = start;
-        } while (frame >= keyFrame && keyFrame != motion->clip->end);
+        *cursor += stride;
+        ctrl = self->work;
+        ctrl->start = func_001272F0(self) / 0x10000;
     }
-
-    func_001388A0(self, key->curve);
-    func_001388B0(self, ((HHFadeKey *)*cursor)->duration);
-    func_001388C0(self, ((HHFadeKey *)*cursor)->value);
-    func_001388D0(self, ((HHFadeKey *)*cursor)->period);
+    func_001388A0(self, (*cursor)[1]);
+    func_001388B0(self, (*cursor)[2]);
+    func_001388C0(self, (*cursor)[3]);
+    func_001388D0(self, (*cursor)[4]);
     func_00137B88(self, self->work);
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfade", func_001379F8);
-#endif
 
 void func_00137B68(HHObject *self, void *work)
 {

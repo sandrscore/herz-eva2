@@ -76,4 +76,19 @@ typedef struct HHMotionData {
     HHMotionTrack tracks[1];    /* +0x94 */
 } HHMotionData;
 
+/* Whole part of the motion's 16.16 frame. */
+#define HH_MOTION_FRAME(self) (((short *)&(self)->motion->frame)[1])
+
+/* Move a track's cursor to the key that covers the current frame: back while the frame is
+ * before the key, then forward up to the clip's end marker. Keys start with their frame;
+ * stride is the key size in shorts. */
+static inline short *hh_object_motion_seek(HHObject *self, short **cur, int stride)
+{
+    while (HH_MOTION_FRAME(self) < (*cur)[0])
+        *cur -= stride;
+    while ((*cur)[stride] <= HH_MOTION_FRAME(self) && (*cur)[stride] != self->motion->clip->end)
+        *cur += stride;
+    return *cur;
+}
+
 #endif

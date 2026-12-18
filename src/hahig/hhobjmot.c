@@ -64,112 +64,15 @@ void func_00122C40(HHObject *self, int mask, int arg);           /* send a messa
 void func_00124120(void) {
 }
 
-/* A track's key cursor, read through a union (alias set 0). Both cursor stores are plain
- * `short *` stores: a union store would kill self->motion, which the handlers that copy into
- * self->motion->clip must not reload (func_00124298, func_00124458, func_00124518). */
-typedef union HHKeyCursor { short *s; void *v; } HHKeyCursor;
-
-/* Move the cached cursor to the active key, stopping at the next end marker. */
-static inline short *hh_object_motion_seek(HHMotionData *motion, short **cur, int stride)
-{
-    HHKeyCursor *cursor = (HHKeyCursor *)cur;
-    short *key = cursor->s;
-    int frame = motion->frame.part.whole;
-    short *p, *q;
-    int next, f;
-    short nx;
-
-    q = key;
-    if (frame < key[0]) {
-        do {
-            p = q - stride;
-            q = p;
-        } while (motion->frame.part.whole < p[0]);
-        *cur = p;
-        key = p;
-    }
-    {
-        short *s = key, *t;     /* the forward loop's own key copy, made before the tests */
-
-        next = key[stride];
-        f = ((short *)&motion->frame)[1];
-        if (f >= next) {
-            if (next != motion->clip->end) {
-                do {
-                    nx = s[stride * 2];
-                    do {        /* the empty loop orders the key copy before the store */
-                        next = nx;
-                        t = s + stride;
-                    } while (0);
-                    s = t;
-                    *cur = t;
-                } while (((short *)&motion->frame)[1] >= next && next != motion->clip->end);
-                key = t;
-            }
-        }
-    }
-    return key;
-}
-
 int func_00127708(); /* motion flags (one caller passes no argument) */
 void *hhObjectNoteCurrentDataGet(HHObject *self, int index);
-
-/* Advance the local scan and the track's saved cursor together. */
-#define HH_ADVANCE_KEY(cur, scan, stride)                                                       \
-    do {                                                                                         \
-        short *advanced = (scan) + (stride);                                                     \
-        *(cur) = advanced;                                                                       \
-        (scan) = advanced;                                                                       \
-    } while (0)
-
-/* Rewind either cursor before looking for the next key. */
-#define HH_REWIND_KEY(motion, stride, scan, step)                                                \
-    do {                                                                                         \
-        (step) = (scan) - (stride);                                                              \
-        (scan) = (step);                                                                         \
-    } while ((motion)->frame.part.whole < (step)[0])
-
-/* Note track cursor update. */
-static inline short *hh_object_motion_seek_cached(HHMotionData *motion, short **cur, int stride)
-{
-    HHKeyCursor *cursor = (HHKeyCursor *)cur;
-    short *key = cursor->s;
-    int frame = motion->frame.part.whole;
-    short *prev, *scan;
-    int next, current;
-
-    scan = key;
-    if (frame < key[0]) {
-        HH_REWIND_KEY(motion, stride, scan, prev);
-        *cur = prev;
-        key = prev;
-    }
-    {
-        short *forward = key;
-
-        next = forward[stride];
-        current = ((short *)&motion->frame)[1];
-        if (current >= next) {
-            if (next != motion->clip->end) {
-                do {
-                    short following = forward[stride * 2];
-
-                    next = following;
-                    HH_ADVANCE_KEY(cur, forward, stride);
-                } while (((short *)&motion->frame)[1] >= next && next != motion->clip->end);
-                key = forward;
-            }
-        }
-    }
-    return key;
-}
 
 void func_00124128(HHObject *self, int track, short **cursor)
 {
     short *key;
     int current, frame, count, i;
 
-    hh_object_motion_seek_cached(self->motion, cursor, 2);
+    hh_object_motion_seek(self, cursor, 2);
     if (!(func_00127708(self) & 1))
         return;
 
@@ -192,7 +95,7 @@ void func_00124128(HHObject *self, int track, short **cursor)
 void func_00124298(HHObject *self, int track, short **cursor)
 {
     HHMotionData *motion = self->motion;
-    short *key = hh_object_motion_seek(motion, cursor, 4);
+    short *key = hh_object_motion_seek(self, cursor, 4);
     float *base;
     float t;
 
@@ -218,7 +121,7 @@ typedef struct HHMotionKeyData4 {
 void func_00124458(HHObject *self, int track, short **cursor)
 {
     HHMotionData *motion = self->motion;
-    short *key = hh_object_motion_seek(motion, cursor, 7);
+    short *key = hh_object_motion_seek(self, cursor, 7);
 
     *(HHMotionKeyData12 *)self->motion->clip = *(HHMotionKeyData12 *)(key + 1);
 }
@@ -226,7 +129,7 @@ void func_00124458(HHObject *self, int track, short **cursor)
 void func_00124518(HHObject *self, int track, short **cursor)
 {
     HHMotionData *motion = self->motion;
-    short *key = hh_object_motion_seek(motion, cursor, 3);
+    short *key = hh_object_motion_seek(self, cursor, 3);
 
     *(HHMotionKeyData4 *)(self->motion->clip->initial_values + 0xC) = *(HHMotionKeyData4 *)(key + 1);
 }
@@ -290,46 +193,18 @@ extern void func_00133840(float *out, float *q0, float *q1, float *a, float *b, 
  * key changes the spline points are rebuilt; flag 4 selects squad, otherwise slerp. */
 void func_001248F8(HHObject *self, int track, short **cursor)
 {
-    HHMotionData *motion = self->motion;
-    HHKeyCursor *cur = (HHKeyCursor *)cursor;
-    short *prevKey = cur->s;
-    int frame = motion->frame.part.whole;
     int moved = 0;
-    short *p, *q;
-    int next, f;
-    long five = 5;              /* the stride, kept in a register */
-    short nx, *key;
+    int stride = 5;
+    short *key;
     float t;
 
-    q = prevKey;
-    if (frame < prevKey[0]) {
-        do {
-            p = q - (int)five;
-            q = p;
-            moved = 1;
-        } while (frame < p[0]);
-        *cursor = p;
-        prevKey = p;
+    while (HH_MOTION_FRAME(self) < (*cursor)[0]) {
+        *cursor -= stride;
+        moved = 1;
     }
-    {
-        short *s = prevKey, *u;     /* the forward loop's own key copy, made before the tests */
-
-        next = prevKey[5];
-        f = ((short *)&motion->frame)[1];
-        if (f >= next) {
-            if (next != motion->clip->end) {
-                do {
-                    do {
-                        u = s + (int)five;
-                        moved = 1;
-                        *cursor = u;
-                        nx = u[(int)five];
-                        s = u;
-                    } while (0);
-                    next = nx;
-                } while (((short *)&motion->frame)[1] >= next && next != motion->clip->end);
-            }
-        }
+    while ((*cursor)[stride] <= HH_MOTION_FRAME(self) && (*cursor)[stride] != self->motion->clip->end) {
+        *cursor += stride;
+        moved = 1;
     }
     if (moved)
         func_001245C8(self, cursor);
@@ -373,7 +248,7 @@ void func_001248F8(HHObject *self, int track, short **cursor)
 void func_00124C20(HHObject *self, int track, short **cursor)
 {
     HHMotionData *motion = self->motion;
-    short *key = hh_object_motion_seek(motion, cursor, 4);
+    short *key = hh_object_motion_seek(self, cursor, 4);
     float t;
 
     if (key[0] == key[4])
@@ -392,7 +267,7 @@ void func_00124C20(HHObject *self, int track, short **cursor)
 void func_00124E00(HHObject *self, int track, short **cursor)
 {
     HHMotionData *motion = self->motion;
-    short *key = hh_object_motion_seek(motion, cursor, 3);
+    short *key = hh_object_motion_seek(self, cursor, 3);
     float t;
 
     if (key[0] == key[3])
@@ -418,7 +293,7 @@ static inline float hh_angle_rad(int a)
 void func_00124F50(HHObject *self, int track, short **cursor)
 {
     HHMotionData *motion = self->motion;
-    short *key = hh_object_motion_seek(motion, cursor, 2);
+    short *key = hh_object_motion_seek(self, cursor, 2);
     float q0[4];
     float q1[4];
     float t;
@@ -443,7 +318,7 @@ void func_00124F50(HHObject *self, int track, short **cursor)
 void func_001251D8(HHObject *self, int track, short **cursor)
 {
     HHMotionData *motion = self->motion;
-    short *key = hh_object_motion_seek(motion, cursor, 3);
+    short *key = hh_object_motion_seek(self, cursor, 3);
     float t;
 
     if (key[0] == key[3])
@@ -460,7 +335,7 @@ void func_001251D8(HHObject *self, int track, short **cursor)
 /* Parent track: keys {frame, id low, id high}; id -1 detaches. */
 void func_00125390(HHObject *self, int track, short **cursor)
 {
-    short *key = hh_object_motion_seek(self->motion, cursor, 3);
+    short *key = hh_object_motion_seek(self, cursor, 3);
     int id = key[1] | (key[2] << 16);
 
     if (id == -1) {
@@ -478,7 +353,7 @@ void func_00125390(HHObject *self, int track, short **cursor)
  * in the parent model (falling back to this object's own id). */
 void func_001254D8(HHObject *self, int track, short **cursor)
 {
-    short *key = hh_object_motion_seek(self->motion, cursor, 3);
+    short *key = hh_object_motion_seek(self, cursor, 3);
     int nodeid = key[1] | (key[2] << 16);
     HHObject *target;
 
@@ -503,7 +378,7 @@ void func_00125690(void) {
 
 void func_00125698(HHObject *self, int track, short **cursor)
 {
-    short *key = hh_object_motion_seek(self->motion, cursor, 2);
+    short *key = hh_object_motion_seek(self, cursor, 2);
 
     if (self->drawprio != key[1])
         hhObjectDrawPrioSet(self, key[1]);
@@ -522,47 +397,12 @@ typedef struct HHPosKeyF {
 extern int D_001D8144;                                          /* spline position keys enabled */
 extern void func_00133898(float *out, float *p1, float *p2, float *p0, float *p3, float t); /* Catmull-Rom */
 
-#ifdef NON_MATCHING /* The key copy at 0x1257FC reads a1 instead of v1. */
-static inline short *hh_object_motion_seek_position(HHMotionData *motion, short **cur, int stride)
-{
-    HHKeyCursor *cursor = (HHKeyCursor *)cur;
-    short *key = cursor->s;
-    int frame = motion->frame.part.whole;
-    short *step, *scan;
-    int next, current;
-
-    scan = key;
-    if (frame < key[0]) {
-        HH_REWIND_KEY(motion, stride, scan, step);
-        *cur = step;
-        key = step;
-    }
-    {
-        short *forward = key;
-
-        next = forward[stride];
-        current = ((short *)&motion->frame)[1];
-        if (current >= next) {
-            if (next != motion->clip->end) {
-                do {
-                    current = forward[stride * 2];
-                    step = forward + stride;
-                    *cur = step;
-                    forward = step;
-                    key = step;
-                } while (((short *)&motion->frame)[1] >= current && current != motion->clip->end);
-            }
-        }
-    }
-    return key;
-}
-
 /* Float position track: keys {frame, x, y, z}; Catmull-Rom through the neighbouring keys when
  * the object asks for it (flag 0x80000) and splines are enabled, linear otherwise. */
 void func_00125760(HHObject *self, int track, short **cursor)
 {
     HHMotionData *motion = self->motion;
-    HHPosKeyF *key = (HHPosKeyF *)hh_object_motion_seek_position(motion, cursor, 7);
+    HHPosKeyF *key = (HHPosKeyF *)hh_object_motion_seek(self, cursor, 7);
     float t;
 
     if (key[0].frame == key[1].frame)
@@ -592,9 +432,6 @@ void func_00125760(HHObject *self, int track, short **cursor)
     }
     self->flags |= 0x440000;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhobjmot", func_00125760);
-#endif
 
 /* Bezier position key (38 bytes): frame, position, incoming and outgoing control points. */
 typedef struct HHBezKey {
@@ -609,7 +446,7 @@ typedef struct HHBezKey {
 void func_00125A28(HHObject *self, int track, short **cursor)
 {
     HHMotionData *motion = self->motion;
-    HHBezKey *key = (HHBezKey *)hh_object_motion_seek(motion, cursor, 19);
+    HHBezKey *key = (HHBezKey *)hh_object_motion_seek(self, cursor, 19);
     sceVu0FVECTOR p0, p1, p2, p3;
     float t, s, b0, b1, b2, b3;
     HHVec3P *pa, *pb;
@@ -664,7 +501,7 @@ typedef struct HHRotKeyF {
 void func_00125D90(HHObject *self, int track, short **cursor)
 {
     HHMotionData *motion = self->motion;
-    HHRotKeyF *key = (HHRotKeyF *)hh_object_motion_seek(motion, cursor, 9);
+    HHRotKeyF *key = (HHRotKeyF *)hh_object_motion_seek(self, cursor, 9);
     sceVu0FVECTOR q0, q1;
     float t;
 
@@ -683,7 +520,7 @@ void func_00125D90(HHObject *self, int track, short **cursor)
 void func_00125F08(HHObject *self, int track, short **cursor)
 {
     HHMotionData *motion = self->motion;
-    HHPosKeyF *key = (HHPosKeyF *)hh_object_motion_seek(motion, cursor, 7);
+    HHPosKeyF *key = (HHPosKeyF *)hh_object_motion_seek(self, cursor, 7);
     float t;
 
     if (key[0].frame == key[1].frame)
@@ -712,7 +549,7 @@ void func_00125F08(HHObject *self, int track, short **cursor)
 void func_00126110(HHObject *self, int track, short **cursor)
 {
     HHMotionData *motion = self->motion;
-    short *key = hh_object_motion_seek(motion, cursor, 2);
+    short *key = hh_object_motion_seek(self, cursor, 2);
     float t;
     int alpha;
 
@@ -735,14 +572,14 @@ void func_00126110(HHObject *self, int track, short **cursor)
 
 void func_00126350(HHObject *self, int track, short **cursor)
 {
-    short *key = hh_object_motion_seek(self->motion, cursor, 2);
+    short *key = hh_object_motion_seek(self, cursor, 2);
 
     func_00123280(self, key[1] != 0);
 }
 
 void func_00126400(HHObject *self, int track, short **cursor)
 {
-    short *key = hh_object_motion_seek(self->motion, cursor, 3);
+    short *key = hh_object_motion_seek(self, cursor, 3);
     int nodeid = key[1] | (key[2] * 65536);
     HHObject *node;
 
