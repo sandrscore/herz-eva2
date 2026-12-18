@@ -3749,3 +3749,30 @@ Two close functions remain guarded:
   and never uses it. A non-volatile load with no use comes from source
   whose outcome does not depend on the value, as in the equal-arm form. A
   form that the no-hacks rule allows looks unlikely.
+
+## Relation gatherer and two allowed exceptions (2026-12-18)
+
+Game progress is 3766/3771 functions (99.87%) and 542808/556108 bytes
+(97.61%). Four guarded game functions and the image-base padding label
+remain.
+
+- The owner approved exceptions to the no-hacks rule for hhobject
+  `func_001214E0` and memcard `func_001410F0`. Both match and are listed under
+  “Allowed exceptions” in notes/MATCH_AUDIT.md. This replaces the “remain
+  guarded” entries above.
+- cpget `func_00153F60` matches in plain C, with no permuter result. The old
+  draft (487 differences) used separate table bases, pointer walks and goto
+  loops. The first plain version removed half of the structural differences.
+  The details that mattered:
+  - `RelOut.x4` is `int[PID_MAX][3]`, like `lim`, not an array of structs.
+  - The limit loop is an ordinary nested `for` that reuses `i` for the
+    column. GCC reverses it and makes the pointers itself. Reusing `i` keeps
+    the gather index in a register and the memory count on the stack.
+  - The memory kind goes in the function's `k`, not a block local.
+  - Both macros are plain blocks. With `do { } while (0)`, the loop notes add
+    six alignment nops in the gather code and move one `li` in the count code.
+
+The four drafts left, with differences: hhobjmot `func_001264E8` (557),
+hhobject `hh_object_get_by_handle` (586), hhmodel
+`hh_model_mesh_block_packet_create` (762) and `HahiGModelDraw` (1192).
+Rewrite each in plain C before tuning it, starting with `func_001264E8`.
