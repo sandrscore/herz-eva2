@@ -3616,3 +3616,14 @@ after the face update, and use `D_0031C420.buf` directly in both calls.
 This gives s2 to both values and keeps only the high half of the buffer
 address in s0. With a separate slot local the same conditional loses the
 early -1 load. No decomp-permuter result adopted.
+
+## MotionLink cursor reuse (2026-12-18)
+
+The guarded `func_001354C0` has 14 differences, down from 29, with
+129 instructions and no fuzzy fields. Reuse the two scan pointers in
+reverse roles in the forward loop. Read the whole frame through its
+halfword view there, and reuse q for the command lookup after the ID
+call. The active key now gets a2. The dispatch and both exits match.
+Twelve differences are in the backward scan from 0x1354E4 to 0x135518.
+The other two are the cursor store and the copy at 0x135554 and 0x135560.
+The call audit for hhtask is clean. No decomp-permuter result adopted.

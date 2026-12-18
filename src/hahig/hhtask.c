@@ -57,7 +57,7 @@ typedef struct HHMotionLink {
 void func_001354B8(void) {
 }
 
-#ifdef NON_MATCHING /* Seek registers and first dispatch scheduling differ. */
+#ifdef NON_MATCHING /* Backward scan and forward cursor store scheduling differ. */
 typedef struct HHTaskKey {
     short frame;
     short command;
@@ -70,43 +70,33 @@ void func_001354C0(HHObject *self, int track, HHTaskKey **keyp)
 {
     HHTaskKey *key = *keyp;
     HHMotionData *m = self->motion;
-    HHTaskKey *dispatch;
-    int frame = m->frame.part.whole;
-    HHTaskKey *q;
-    HHTaskKey *p;
-    int next;
-    int f;
+    HHTaskKey *q, *p, *dispatch;
+    int next, frame, i;
     short nx;
-    int i;
 
+    frame = m->frame.part.whole;
     q = key;
     if (frame < key->frame) {
         do {
             p = q - 1;
             q = p;
         } while (m->frame.part.whole < p->frame);
-        key = p;
         *keyp = p;
+        key = p;
     }
-    {
-        HHTaskKey *s = key, *t;
 
-        next = key[1].frame;
-        f = m->frame.part.whole;
-        if (f >= next) {
-            HHMotionClip *clip = m->clip;
-
-            if (next != clip->end) {
-                do {
-                    nx = s[2].frame;
-                    t = s + 1;
-                    next = nx;
-                    *keyp = t;
-                    s = t;
-                } while (m->frame.part.whole >= next && next != clip->end);
-                key = t;
-            }
-        }
+    p = key;
+    next = key[1].frame;
+    frame = ((short *)&m->frame)[1];
+    if (frame >= next && next != m->clip->end) {
+        do {
+            nx = p[2].frame;
+            q = p + 1;
+            next = nx;
+            *keyp = q;
+            p = q;
+        } while (((short *)&m->frame)[1] >= next && next != m->clip->end);
+        key = q;
     }
 
     dispatch = key;
@@ -122,7 +112,8 @@ void func_001354C0(HHObject *self, int track, HHTaskKey **keyp)
         else
             target = obj;
         if (obj != NULL) {
-            switch ((*keyp)[i].command) {
+            q = *keyp;
+            switch (q[i].command) {
             case 0:
                 if (!(target->flags & 1))
                     func_00127648(target);
