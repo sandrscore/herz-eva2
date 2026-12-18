@@ -3830,3 +3830,20 @@ decomp-permuter result was used. The full build and byte comparison passed.
   A shared call with local arguments differed in six instructions.
 - The old assembler corrupted the lui at 0x122F2C. File-scope alignment
   before `hhObjectUserParamFuncSet` fixed the two differing ROM bytes.
+
+## Mesh block packets (2026-12-18)
+
+`hh_model_mesh_block_packet_create` matches all 873 instructions. Game
+progress is 3769/3771 functions (99.95%) and 551192/556108 bytes (99.12%).
+
+- Set PRIM and NREG before the register list, one GIF tag at a time. Use a
+  separate pointer to the texture list to find the mesh material table.
+- Keep dp in the caller. The bone and material writers are block macros.
+  Keep the two VU addresses in separate locals before adding the opcode.
+- Read the start field directly in each DMA and UNPACK calculation. The
+  compiler keeps two forms of the index. The VU address includes bit 15.
+- The header exposes the packed count and its low halfword. Reading that
+  halfword after the conditional size store keeps GCC from moving the load
+  into the preceding branch. The high halfword's meaning is unknown.
+- The old assembler now needs the alignment before func_0011F820 removed.
+  D_002000B0 is shared with the remaining draw assembly. No permuter used.

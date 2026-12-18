@@ -99,13 +99,12 @@ static inline void hhVu0CopyMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1) { sceVu0C
 #define HHMO_GROUPED(o) (((o)->flags >> 11) & 1)
 extern void hhObjectDrawPrioSet(void *obj, int prio);
 
-/* hhObjectTypeGet( self ) == HHMO_OBJTYPE. The expression, message and file strings are first emitted
- * by hh_model_mesh_block_packet_create (still asm), so C refers to them by address until it is C. */
+/* Shared object type assertion strings. */
 #include "hh_assert.h"
-extern const char D_001FFFD8[], D_00200030[], D_002000B0[];
+extern const char D_001FFFD8[], D_00200030[];
 #define HH_ASSERT_S(cond, expr, msg)                                                              \
     ((cond) ? 0                                                                                  \
-     : (D_00215848 = (expr), D_00215844 = __FUNCTION__, D_0021583C = D_002000B0,                 \
+     : (D_00215848 = (expr), D_00215844 = __FUNCTION__, D_0021583C = __FILE__,                    \
         D_00215840 = __LINE__, func_00134B58(msg)))
 #define HHMO_ASSERT_TYPE(self) HH_ASSERT_S((self)->objtype == HHMO_OBJTYPE, D_001FFFD8, D_00200030)
 #define HHMO_ASSERT_SELF(self) HH_ASSERT_S((self) != NULL, "self != NULL", "ヌルオブジェクトが渡されました")
@@ -407,43 +406,46 @@ extern sceGifTag D_001D8060;                                   /* untextured */
 extern sceGifTag D_001D8070;                                   /* textured */
 #define HH_FBITS(x) ({ float _f = (x); *(uint32 *)&_f; })
 
-/* DMA references to this block's bone matrices (both buffers), into VU mem[ofs[5]..]. */
-static inline unsigned int *hhModelBonePacket(unsigned int *dp, HHModelWork *md, HHMesh *mh, unsigned char *hdr,
-                                              int pass, int *ofs)
-{
-    int j;
+typedef struct HHMeshBlock {
+    unsigned char mat, pad;
+    unsigned short start;
+    /* The first two batches read the low halfword directly after the size store. */
+    union {
+        struct { unsigned int count:16, reserved:16; } fields;
+        unsigned short words[2];
+    } range;
+    unsigned char bone[8];
+} HHMeshBlock;
 
-    for (j = 0; j < 8; j++) {
-        if (hdr[8 + j] == 255)
-            continue;
-        *dp++ = 0x30000004;
-        *dp++ = (uint32)md->bonemtx[mh->local * pass + hdr[8 + j]];
-        *dp++ = 0;
-        *dp++ = (ofs[5] + j * 4) | 0x8000 | 0x6C040000;
-        *dp++ = 0x30000004;
-        *dp++ = (uint32)md->bonemtx[mh->local * (pass + 2) + hdr[8 + j]];
-        *dp++ = 0;
-        *dp++ = (ofs[5] + j * 4 + 32) | 0x8000 | 0x6C040000;
-    }
-    return dp;
-}
-/* Material parameters of the block into VU mem[top+6]. */
-static inline unsigned int *hhModelMatPacket(unsigned int *dp, HHMeshMat *mats, unsigned char *hdr)
-{
-    *dp++ = 0x10000001;
-    *dp++ = 0;
-    *dp++ = 0;
-    *dp++ = 0x6C018006;
-    dp[0] = HH_FBITS(mats[hdr[0]].b6);
-    dp[3] = HH_FBITS(1.0f - mats[hdr[0]].b5 * (1.0f / 128.0f));
-    dp += 4;
-    return dp;
+/* Upload the two sets of bone matrices to VU memory starting at ofs[5]. */
+#define HH_MODEL_BONES(dp) {                                                              \
+    int j;                                                                                \
+    int address, next_address;                                                            \
+    for (j = 0; j < 8; j++) {                                                             \
+        if (hdr->bone[j] == 255)                                                          \
+            continue;                                                                     \
+        *dp++ = 0x30000004;                                                               \
+        *dp++ = (uint32)md->bonemtx[pass * mh->local + hdr->bone[j]];                     \
+        *dp++ = 0;                                                                        \
+        address = (ofs[5] + j * 4) | 0x8000;                                              \
+        *dp++ = address | 0x6C040000;                                                     \
+        *dp++ = 0x30000004;                                                               \
+        *dp++ = (uint32)md->bonemtx[(pass + 2) * mh->local + hdr->bone[j]];               \
+        *dp++ = 0;                                                                        \
+        next_address = (ofs[5] + j * 4 + 32) | 0x8000;                                    \
+        *dp++ = next_address | 0x6C040000;                                                \
+    }                                                                                     \
 }
 
-#ifdef NON_MATCHING /* stream count reuse, bone upload scheduling and registers differ */
-static inline int hhModelStreamSkip(unsigned short first, int mask)
-{
-    return first & mask;
+/* Material parameters at VU top + 6. */
+#define HH_MODEL_MATERIAL(dp) {                                                           \
+    *dp++ = 0x10000001;                                                                   \
+    *dp++ = 0;                                                                            \
+    *dp++ = 0;                                                                            \
+    *dp++ = 0x6C018006;                                                                   \
+    dp[0] = HH_FBITS(mats[hdr->mat].b6);                                                  \
+    dp[3] = HH_FBITS(1.0f - mats[hdr->mat].b5 * (1.0f / 128.0f));                         \
+    dp += 4;                                                                              \
 }
 
 /* VIF/DMA for one mesh block: per batch of ofs[6] vertices (strips overlap by 2), the GIF tag and
@@ -454,33 +456,33 @@ unsigned int *hh_model_mesh_block_packet_create(HHModel *self, unsigned int *dp,
 {
     HHModelWork *md = self->work;
     HHMesh *mh = md->mesh;
-    unsigned char *hdr = (unsigned char *)mh + mh->blk[blk];
+    HHMeshBlock *hdr = (HHMeshBlock *)((char *)mh + mh->blk[blk]);
     HHMeshMat *mats;
-    int start;
+    int *tex;
     int b, n;
 
     if (mh->flags & 2) {
-        D_001D8060.REGS0 = 14;
-        D_001D8070.REGS0 = 14;
-        D_001D8060.REGS1 = 2;
-        D_001D8070.REGS1 = 2;
-        D_001D8060.REGS2 = 1;
-        D_001D8070.REGS2 = 1;
-        D_001D8060.REGS3 = 4;
-        D_001D8070.REGS3 = 4;
         D_001D8060.PRIM = 0xCC;
-        D_001D8070.PRIM = 0xDC;
         D_001D8060.NREG = 4;
+        D_001D8060.REGS0 = 14;
+        D_001D8060.REGS1 = 2;
+        D_001D8060.REGS2 = 1;
+        D_001D8060.REGS3 = 4;
+        D_001D8070.PRIM = 0xDC;
         D_001D8070.NREG = 4;
+        D_001D8070.REGS0 = 14;
+        D_001D8070.REGS1 = 2;
+        D_001D8070.REGS2 = 1;
+        D_001D8070.REGS3 = 4;
     } else {
-        D_001D8060.REGS0 = 2;
-        D_001D8070.REGS0 = 2;
-        D_001D8060.REGS1 = 1;
-        D_001D8070.REGS1 = 1;
-        D_001D8060.REGS2 = 4;
-        D_001D8070.REGS2 = 4;
         D_001D8060.NREG = 3;
+        D_001D8060.REGS0 = 2;
+        D_001D8060.REGS1 = 1;
+        D_001D8060.REGS2 = 4;
         D_001D8070.NREG = 3;
+        D_001D8070.REGS0 = 2;
+        D_001D8070.REGS1 = 1;
+        D_001D8070.REGS2 = 4;
         if ((!(mh->flags & 4) && md->i412 == 0) || (mh->flags & 8)) {
             D_001D8060.PRIM = 0x4C;
             D_001D8070.PRIM = 0x5C;
@@ -489,14 +491,19 @@ unsigned int *hh_model_mesh_block_packet_create(HHModel *self, unsigned int *dp,
             D_001D8070.PRIM = 0x7C;
         }
     }
-    mats = (HHMeshMat *)(mh->tbl + mh->n6 + mh->texturecount);
-    D_001D8050 = textured ? D_001D8070 : D_001D8060;
-    for (b = 0; b < (*(unsigned short *)(hdr + 4) + ofs[6] - 3) / ofs[6]; b++) {
+    tex = mh->tbl + mh->n6;
+    mats = (HHMeshMat *)(tex + mh->texturecount);
+    if (textured)
+        D_001D8050 = D_001D8070;
+    else
+        D_001D8050 = D_001D8060;
+
+    for (b = 0; b < (hdr->range.fields.count + ofs[6] - 3) / ofs[6]; b++) {
         if (b < 2) {
             if (b == 0) {
                 if (mh->local)
-                    dp = hhModelBonePacket(dp, md, mh, hdr, pass, ofs);
-                dp = hhModelMatPacket(dp, mats, hdr);
+                    HH_MODEL_BONES(dp);
+                HH_MODEL_MATERIAL(dp);
             }
             *dp++ = 0x10000005;
             *dp++ = 0;
@@ -505,100 +512,103 @@ unsigned int *hh_model_mesh_block_packet_create(HHModel *self, unsigned int *dp,
             if (b == 0)
                 *size = dp - D_002A92D8;
             dp += 4;
-            if ((b + 1) * ofs[6] + 1 < *(unsigned short *)(hdr + 4))
+            if ((b + 1) * ofs[6] + 1 < hdr->range.words[0])
                 n = ofs[6] + 2;
             else
-                n = *(unsigned short *)(hdr + 4) - b * ofs[6];
+                n = hdr->range.words[0] - b * ofs[6];
             D_001D8050.NLOOP = n;
             *(HHQword *)dp = *(HHQword *)&D_001D8050;
             dp += 4;
             *dp++ = 0;
             *dp++ = 0;
-            *(float *)dp++ = mats[hdr[0]].b6 * (1.0f / 128.0f);
+            *(float *)dp++ = mats[hdr->mat].b6 * (1.0f / 128.0f);
             *dp = 0;
             dp += 5;
-            *dp++ = textured ? 92 : 76;
+            if (textured)
+                *dp++ = 92;
+            else
+                *dp++ = 76;
             *dp++ = 0;
             *dp++ = 27;
             *dp++ = 0;
             if (b == 1) {
                 if (mh->local)
-                    dp = hhModelBonePacket(dp, md, mh, hdr, pass, ofs);
-                dp = hhModelMatPacket(dp, mats, hdr);
+                    HH_MODEL_BONES(dp);
+                HH_MODEL_MATERIAL(dp);
             }
         } else {
             *dp++ = 0x10000001;
             *dp++ = 0;
             *dp++ = 0;
             *dp++ = 0x6C018001;
-            if ((b + 1) * ofs[6] + 1 < *(unsigned short *)(hdr + 4))
+            if ((b + 1) * ofs[6] + 1 < hdr->range.fields.count)
                 n = ofs[6] + 2;
             else
-                n = *(unsigned short *)(hdr + 4) - b * ofs[6];
+                n = hdr->range.fields.count - b * ofs[6];
             D_001D8050.NLOOP = n;
             *(HHQword *)dp = *(HHQword *)&D_001D8050;
             dp += 4;
         }
-        start = *(unsigned short *)(hdr + 2);
+
         if (ofs[3]) {
             if (!(mh->flags & 0x10)) {
-                unsigned int unpack_count = (n + hhModelStreamSkip(start, 7) + 7) / 8;
+                unsigned int address;
 
-                *dp++ = ((n + (start & 7) + 7) / 8) | 0x30000000;
-                *dp++ = (uint32)md->col + ((b * ofs[6] + start) / 8) * 16;
+                *dp++ = ((n + (hdr->start & 7) + 7) / 8) | 0x30000000;
+                *dp++ = (uint32)md->col + ((hdr->start + b * ofs[6]) / 8) * 16;
                 *dp++ = 0;
-                *dp++ = (ofs[3] - hhModelStreamSkip(start, 7)) | 0x8000 |
-                        (unpack_count << 19) | 0x6F000000;
+                address = (ofs[3] - (hdr->start & 7)) | 0x8000;
+                *dp++ = address | (((n + (hdr->start & 7) + 7) / 8) << 19) | 0x6F000000;
             } else {
-                unsigned int unpack_count = (n + hhModelStreamSkip(start, 3) + 3) / 4;
+                unsigned int address;
 
-                *dp++ = ((n + (start & 3) + 3) / 4) | 0x30000000;
-                *dp++ = (uint32)md->col + ((b * ofs[6] + start) / 4) * 16;
+                *dp++ = ((n + (hdr->start & 3) + 3) / 4) | 0x30000000;
+                *dp++ = (uint32)md->col + ((hdr->start + b * ofs[6]) / 4) * 16;
                 *dp++ = 0;
-                *dp++ = (ofs[3] - hhModelStreamSkip(start, 3)) | 0x8000 |
-                        (unpack_count << 18) | 0x6E004000;
+                address = (ofs[3] - (hdr->start & 3)) | 0x8000;
+                *dp++ = address | (((n + (hdr->start & 3) + 3) / 4) << 18) | 0x6E004000;
             }
         }
         if (ofs[2]) {
-            unsigned int unpack_count = (n + hhModelStreamSkip(start, 1) + 1) / 2;
+            unsigned int address;
 
-            *dp++ = ((n + (start & 1) + 1) / 2) | 0x30000000;
-            *dp++ = (uint32)md->uv + ((b * ofs[6] + start) / 2) * 16;
+            *dp++ = ((n + (hdr->start & 1) + 1) / 2) | 0x30000000;
+            *dp++ = (uint32)md->uv + ((b * ofs[6] + hdr->start) / 2) * 16;
             *dp++ = 0;
-            *dp++ = (ofs[2] - hhModelStreamSkip(start, 1)) | 0x8000 |
-                    (unpack_count << 17) | 0x6D000000;
+            address = (ofs[2] - (hdr->start & 1)) | 0x8000;
+            *dp++ = address | (((n + (hdr->start & 1) + 1) / 2) << 17) | 0x6D000000;
         }
         if (ofs[1]) {
-            unsigned int unpack_count = (n + hhModelStreamSkip(start, 3) + 3) / 4;
+            unsigned int address;
 
-            *dp++ = ((n + (start & 3) + 3) / 4) | 0x30000000;
-            *dp++ = (uint32)md->nor + ((b * ofs[6] + start) / 4) * 16;
+            *dp++ = ((n + (hdr->start & 3) + 3) / 4) | 0x30000000;
+            *dp++ = (uint32)md->nor + ((b * ofs[6] + hdr->start) / 4) * 16;
             *dp++ = 0;
-            *dp++ = (ofs[1] - hhModelStreamSkip(start, 3)) | 0x8000 |
-                    (unpack_count << 18) | 0x6E000000;
+            address = (ofs[1] - (hdr->start & 3)) | 0x8000;
+            *dp++ = address | (((n + (hdr->start & 3) + 3) / 4) << 18) | 0x6E000000;
         }
         {
-            unsigned int unpack_count = (n + hhModelStreamSkip(start, 1) + 1) / 2;
+            unsigned int address;
 
-            *dp++ = ((n + (start & 1) + 1) / 2) | 0x30000000;
-            *dp++ = (uint32)md->ver + ((b * ofs[6] + start) / 2) * 16;
+            *dp++ = ((n + (hdr->start & 1) + 1) / 2) | 0x30000000;
+            *dp++ = (uint32)md->ver + ((b * ofs[6] + hdr->start) / 2) * 16;
             *dp++ = 0;
-            *dp++ = (ofs[0] - hhModelStreamSkip(start, 1)) | 0x8000 |
-                    (unpack_count << 17) | 0x6D000000;
+            address = (ofs[0] - (hdr->start & 1)) | 0x8000;
+            *dp++ = address | (((n + (hdr->start & 1) + 1) / 2) << 17) | 0x6D000000;
         }
         *dp++ = 0x10000000;
         *dp++ = 0;
         *dp++ = 0;
         *dp++ = 0x17000000;
     }
-    if ((*(unsigned short *)(hdr + 4) + ofs[6] - 3) / ofs[6] == 1) {
+    if ((hdr->range.fields.count + ofs[6] - 3) / ofs[6] == 1) {
         *dp++ = 0x10000004;
         *dp++ = 0;
         *dp++ = 0;
         *dp = 0x6C048000;
         dp += 17;
         if (mh->local)
-            dp = hhModelBonePacket(dp, md, mh, hdr, pass, ofs);
+            HH_MODEL_BONES(dp);
         *dp++ = 0x10000000;
         *dp++ = 0;
         *dp++ = 0;
@@ -608,13 +618,8 @@ unsigned int *hh_model_mesh_block_packet_create(HHModel *self, unsigned int *dp,
     HH_ASSERTMSG((uint32)dp-PACKET_BUFFER <= PACKET_BUFFER_SIZE, ("パケットバッファを使い切りました。確保%dバイト、使用%dバイト", PACKET_BUFFER_SIZE, (uint32)dp-PACKET_BUFFER));
     return dp;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhmodel", hh_model_mesh_block_packet_create);
-#endif
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_002000B0);
-
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_002000C8);
+#undef HH_MODEL_BONES
+#undef HH_MODEL_MATERIAL
 
 extern HHQword D_001D8080;                                     /* GIF tag template (VU mem[24]) */
 extern int D_001D7FE8;                                         /* build mesh blocks in reverse order */
@@ -832,7 +837,7 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhmodel", D_00200160);
 
 /* Checks reported through 0x1051d0 (file string still emitted by asm). */
 extern void func_001051D0(const char *file, int line, const char *expr);
-#define HH_CHECK(e) ((e) ? (void)0 : func_001051D0(D_002000B0, __LINE__, #e))
+#define HH_CHECK(e) ((e) ? (void)0 : func_001051D0(__FILE__, __LINE__, #e))
 extern void func_00133C78(HHMaterial *mat);                   /* material release */
 extern void hhMemFreePtr(void *pp);                            /* free *pp, clear it */
 
@@ -1984,10 +1989,6 @@ void func_0011F818(void) {
 
 extern void *D_002BFBC0[64];
 extern int D_002BFCC0;
-/* Toolchain workaround: our copy of the 2.10-ee assembler mis-encodes this function's `sw a0,sym(a1)`
- * macro (writes the sw opcode over the lui) once hh_model_mesh_packet_create's unaligned 16-byte copies
- * precede it. Starting a new frag here avoids it; the function is 8-aligned already. */
-__asm__(".align 3");
 void func_0011F820(void *p)
 {
     if (D_002BFCC0 < 64)

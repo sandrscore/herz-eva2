@@ -137,3 +137,4 @@ D_00200870 = 0x00200870; /* "invalid object passed", from C (hh_object_free), us
 D_00200900 = 0x00200900; /* parent setter name shared with func_00120E50 */
 D_00200918 = 0x00200918; /* broken object link diagnostic shared with func_00120E50 */
 D_00202CF0 = 0x00202CF0; /* "../hahig/hhpartic.c" from the quad packet builder */
+D_002000B0 = 0x002000B0;
