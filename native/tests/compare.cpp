@@ -22,9 +22,6 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-struct Corrected { uint32_t address; void (*original)(uint8_t *, R5900Context *, PS2Runtime *), (*function)(uint8_t *, R5900Context *, PS2Runtime *); };
-extern const Corrected kCorrected[];        // written by tools/native_compare.py
-
 namespace
 {
     constexpr uint32_t kStack = 0x01E00000, kStackSize = 0x10000, kBuffers = 0x01E10000, kSentinel = 0x01EFFFF0;
@@ -248,14 +245,6 @@ namespace
                     for (const auto &[low, high] : kSystem)
                         if (f.guest >= low && f.guest < high) hooks[f.guest] = &onSystem;
             }
-            // Generated functions with translation errors; see corrected_functions in tools/native_compare.py.
-            std::set<void (*)(uint8_t *, R5900Context *, PS2Runtime *)> corrected;      // the linker folds equal functions
-            const auto isSystem = [](uint32_t a) {
-                return std::any_of(std::begin(kSystem), std::end(kSystem), [a](const auto &r) { return a >= r.first && a < r.second; });
-            };
-            for (const Corrected *c = kCorrected; c->function; ++c)
-                if (!isSystem(c->address) && runtime.lookupFunction(c->address) == c->original && corrected.insert(c->original).second)
-                    hooks.emplace(c->address, reinterpret_cast<Hook>(c->function));
             hookRecompiled(runtime, hooks);
         }
 

@@ -19,43 +19,10 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build/native"
-LIBRARY = 0x18A000
 COLUMNS = "guest name signature cases equal unusable returned assert system fault hang missing wild error first".split()
 
 
-def corrected_functions(port):
-    """Write correct copies of the generated functions that PS2Recomp translates wrongly:
-    LWU zero-extends, and branches on a sign test all 64 bits. The second breaks the SDK's
-    double subtraction, and with it pow()."""
-    home = re.search(r"^CMAKE_HOME_DIRECTORY:\w+=(.*)$", (port / "CMakeCache.txt").read_text(), re.M)[1]
-    lwu = r"// 0x[\da-f]+: 0x[\da-f]+  lwu "
-    out, table = [], []
-    for path in sorted((Path(home) / "ps2xRuntime/src/runner").glob("*.cpp")):
-        if path.name.startswith("eva2_") or "_0x" not in path.name:
-            continue
-        text = path.read_text()
-        uses = len(re.findall(lwu, text))
-        text, loads = re.subn(rf"({lwu}[^\n]*\n[^\n]*\n\s*)SET_GPR_U32\(ctx, (\d+), (.*)\);",
-                              r"\1SET_GPR_U64(ctx, \2, uint64_t{static_cast<uint32_t>(\3)});", text)
-        if loads != uses:
-            sys.exit(f"unexpected LWU translation in {path}")
-        branches = 0
-        if int(path.stem.rsplit("_", 1)[1], 16) >= LIBRARY:     # the game itself only tests 32-bit values
-            text, branches = re.subn(r"(branch_taken_\w+ = \()GPR_S32(\(ctx, \d+\) [<>]=? 0\))", r"\1GPR_S64\2", text)
-        if loads or branches:
-            out.append(re.sub(r"\b%s\b" % path.stem, "corrected_" + path.stem, text))
-            table.append(f"    {{{path.stem.rsplit('_', 1)[1]}, {path.stem}, corrected_{path.stem}}},")
-    print(f"{len(table)} recompiled functions corrected")
-    text = "\n".join(out) + """
-struct Corrected { uint32_t address; void (*original)(uint8_t *, R5900Context *, PS2Runtime *), (*function)(uint8_t *, R5900Context *, PS2Runtime *); };
-extern const Corrected kCorrected[] = {
-""" + "\n".join(table) + "\n    {0, nullptr, nullptr}};\n"
-    if not (OUT / "corrected.cpp").exists() or (OUT / "corrected.cpp").read_text() != text:
-        (OUT / "corrected.cpp").write_text(text)
-
-
 def build(port):
-    corrected_functions(port)
     lib = port / "ps2xRuntime"
     flags = (lib / "CMakeFiles/ps2EntryRunner.dir/flags.make").read_text()
     take = lambda key: shlex.split(re.search(rf"^{key} = ?(.*)$", flags, re.M)[1])
@@ -68,12 +35,8 @@ def build(port):
     subprocess.run(["objcopy", "--redefine-sym", "main=unused_runner_main", str(lib / main), str(runner)], check=True)
     own = []
     for src in ("native/tests/compare.cpp", "native/runtime/bridge.cpp", "native/runtime/arithmetic.cpp",
-                "build/native/corrected.cpp",
                 "native/runtime/switch.S"):
         obj = OUT / "obj" / (Path(src).stem + ".host.o")
-        if src == "build/native/corrected.cpp" and obj.exists() and obj.stat().st_mtime > (ROOT / src).stat().st_mtime:
-            own.append(str(obj))        # slow to compile
-            continue
         extra = compile_flags + ["-Wno-unused-variable"] if src.endswith(".cpp") else []
         done = subprocess.run(["c++", "-Wall", *extra, "-c", str(ROOT / src), "-o", str(obj)], cwd=lib)
         if done.returncode:

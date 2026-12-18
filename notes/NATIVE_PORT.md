@@ -172,24 +172,26 @@ Check these first if live behavior differs.
 - An int returned without a value is undefined in both versions and can differ.
 - INT_MIN / -1 is treated as a division by zero.
 
-### Findings in PS2Recomp (not changed there)
+### Findings in PS2Recomp
 
-- **Sign branches test 32 bits.** `control_flow_emitter.cpp` (lines 445-461)
-  emits `GPR_S32(...)` for BLTZ, BGEZ, BLEZ, BGTZ and their likely forms. The EE
-  tests all 64 bits. This breaks the SDK's double subtraction: `dpsub` returns
-  7.0 for 1.0 - 2.0, and `pow` fails with it. `func_00153CC8` then fills the memory
-  power table with 0 and INT_MAX instead of 25, 24, 23 and so on. 7500 random
-  double operations and the table are right once the branches are corrected.
-- **LWU sign-extends.** `instruction_translator.cpp:196` emits `SET_GPR_U32`.
-  The EE zero-extends. Packet writers that store such a value as 64 bits get a
+Fixed in that checkout on 2026-12-18, uncommitted there, and the game code
+regenerated:
+
+- **Sign branches tested 32 bits.** BLTZ, BGEZ, BLEZ, BGTZ and their likely and
+  link forms test all 64. This broke the SDK's double subtraction (`dpsub`
+  returned 7.0 for 1.0 - 2.0) and `pow`, so `func_00153CC8` filled the memory power
+  table with 0 and INT_MAX instead of 25, 24, 23 and so on.
+- **LWU sign-extended.** Packet writers that store such a value as 64 bits got a
   wrong upper half.
+
+`tools/fix_sign_branches_and_lwu.py` there applies the same edit to generated
+files in place. Run it after adopting overlay code generated before the fix. The
+comparison used to link corrected copies of these functions. It now uses the
+generated code as it is, so builds older than the fix show false differences.
+
+Not changed:
+
 - Division by zero takes its sign from the numerator only. The EE uses both.
 - The MPEG stubs write to fixed addresses from another game (`MPEG.cpp`, 0x1717BC
   and 0x171800). In EVA2 those are code in `func_001716B0`. Recompiled and native
   code do not read it back.
-
-The comparison links corrected copies of the affected generated functions
-(`corrected_functions` in `tools/native_compare.py`). Sign branches are corrected
-only in library code, since the game tests 32-bit values. The live port still has
-all of these errors. Native code calls the same library, so fix the branches
-in PS2Recomp before comparing live behavior.
