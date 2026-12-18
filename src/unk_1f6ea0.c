@@ -1360,8 +1360,7 @@ INCLUDE_RODATA("asm/nonmatchings/unk_1f6ea0", D_001F8780);
 
 INCLUDE_RODATA("asm/nonmatchings/unk_1f6ea0", D_001F8788);
 
-#ifdef NON_MATCHING /* Event fields are loaded and stored in a different order. */
-/* Battle sync test. */
+/* Battle sync test. The partner is a local, which keeps the pilot load before the type. */
 void func_00103888(void)
 {
     DbgEvent ev;
@@ -1369,7 +1368,8 @@ void func_00103888(void)
     EvResult res;
     GmDate date;
     int menu, sel, id, tod, k, n;
-    volatile int saved, cid;
+    int saved, cid;
+    int partner = 6;
 
     sel = 0;
     id = D_001D3020[0].id;
@@ -1432,10 +1432,10 @@ refill:
     case 0:
         func_00159D30(cid, "dummyBattleSyncTest");
         func_0014DC50(menu);
-        ev.tod = D_001F77D8[tod][2];
         ev.type = 1;
+        ev.tod = D_001F77D8[tod][2];
         ev.check = func_00103420;
-        ev.partner = 6;
+        ev.partner = partner;
         ev.id = id;
         ev.pilot = cid;
         func_0016FE28(&ev, &res, func_00101B80());
@@ -1451,9 +1451,6 @@ refill:
     func_0014DC50(menu);
     func_00159D30(saved, "dummyBattleSyncTest");
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/unk_1f6ea0", func_00103888);
-#endif
 
 INCLUDE_RODATA("asm/nonmatchings/unk_1f6ea0", D_001F87F0);
 
