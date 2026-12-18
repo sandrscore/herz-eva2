@@ -455,27 +455,26 @@ static inline void hhVu0AddVector(float *v0, float *v1, float *v2) { sceVu0AddVe
     (((int *)(p))[8] = (c).x * 16 + 16, ((int *)(p))[9] = (c).y * 16 + 16,                       \
      ((int *)(p))[12] = ((c).x + (c).w) * 16, ((int *)(p))[13] = ((c).y + (c).h) * 16)
 
-#ifdef NON_MATCHING /* register allocation: the original spills the emitter pointer and hoists the angle constants */
 /* Update (quads): age every live particle (shift its trail, move the head, fade), then emit
  * f28 new ones a frame in the object's world matrix, with random life, direction and speed. */
 void func_00139C88(HHObject *self, void *work)
 {
-    int parity = D_00215828;
     HHParticle *pd = self->work;
+    HHParticleEmitter *e, *p;
+    int parity = D_00215828;
     HHPaTex *tex = ((HHMaterial *)func_0013BB10(self))->tex;
-    HHPaCell cell;
     float scale = self->scale[0];
+    HHPaCell cell;
     float fade, speed, v;
-    HHParticleEmitter *e;
-    float *p;
-    int i, n;
+    int i, n, k;
     unsigned short a, b;
 
     if (func_001234C8(self) != NULL)
         scale *= func_001234C8(self)->scale[0];
-    for (i = 0, e = pd->emit; i <= pd->i04; i++, e++) {
-        if (e->iF0 == 0)
+    for (i = 0; i <= pd->i04; i++) {
+        if (pd->emit[i].iF0 == 0)
             continue;
+        e = &pd->emit[i];
         fade = (float)e->iF0 / (float)e->iF4;
         func_00130FC0(tex, &cell, (1.0f - fade) * tex->ncells);
         if (pd->i4C == 0)
@@ -484,17 +483,16 @@ void func_00139C88(HHObject *self, void *work)
             e->pos[n] = e->pos[n - 1];
             e->trail[n] = e->trail[n - 1];
             hhVu0CopyVector(e->points[parity][n], e->pos[n].v);
-            p = e->points[parity][n];
-            HHPA_UV(p, cell);
-            p[3] = fade * (pd->len - n + 1) / (pd->len + 1) * e->trail[n];
+            e->points[parity][n][3] = fade * (pd->len - n + 1) / (pd->len + 1) * e->trail[n];
+            HHPA_UV(e->points[parity][n], cell);
         }
-        hhVu0AddVector(pd->emit[i].pos[0].v, pd->emit[i].pos[0].v, e->vel);
-        e->vel[1] -= pd->f30 * scale;
+        p = &pd->emit[i];
+        hhVu0AddVector(pd->emit[i].pos[0].v, pd->emit[i].pos[0].v, p->vel);
+        p->vel[1] -= pd->f30 * scale;
         hhVu0CopyVector(e->points[parity][0], e->pos[0].v);
-        p = e->points[parity][0];
-        HHPA_UV(p, cell);
-        p[3] = fade * e->trail[0];
-        if (--e->iF0 == 0) {
+        HHPA_UV(e->points[parity][0], cell);
+        e->points[parity][0][3] = fade * e->trail[0];
+        if (--p->iF0 == 0) {
             for (n = 0; n < pd->len + 1; n++) {
                 e->trail[n] = 0;
                 e->points[0][n][3] = 0;
@@ -511,31 +509,35 @@ void func_00139C88(HHObject *self, void *work)
         pd->f2C += pd->f28;
         while (pd->f2C >= 1.0f) {
             pd->f2C -= 1.0f;
-            for (i = pd->i08; i < pd->num; i++) {
-                e = &pd->emit[i];
-                if (e->iF0 != 0)
+            for (n = pd->i08; n < pd->num; n++) {
+                if (pd->emit[n].iF0 != 0)
                     continue;
+                e = &pd->emit[n];
                 hhVu0CopyVector(e->pos[0].v, D_002C5E10[3]);
                 e->trail[0] = 1;
-                n = func_0013BFA8(2000);
-                e->iF0 = e->iF4 = pd->i0C * (1.0 - pd->f10 + n * pd->f10 / 1000.0f);
+                {
+                    int r = func_0013BFA8(2000);
+
+                    e->iF0 = e->iF4 = pd->i0C * (1.0 - pd->f10 + r * pd->f10 / 1000.0f);
+                }
                 a = func_0013BFA8(pd->i50) - pd->i50 / 2;
                 b = func_0013BFA8(pd->i50) - pd->i50 / 2;
-                n = func_0013BFA8(2000);
-                speed = scale * pd->f14 * (1.0 - pd->f18 + n * pd->f18 / 1000.0f);
                 {
-                    float ah = hh_pa_angle(a);
-                    float av = hh_pa_angle(b);
+                    int r = func_0013BFA8(2000);
 
-                    e->vel[0] = func_001B51E8(ah);
-                    e->vel[1] = func_001B5010(ah) * func_001B51E8(av);
-                    e->vel[2] = func_001B5010(ah) * func_001B5010(av);
-                    e->vel[3] = 0;
+                    speed = scale * pd->f14 * (1.0 - pd->f18 + r * pd->f18 / 1000.0f);
                 }
+                e->vel[0] = func_001B51E8(hh_pa_angle(a));
+                e->vel[1] = func_001B5010(hh_pa_angle(a)) * func_001B51E8(hh_pa_angle(b));
+                e->vel[2] = func_001B5010(hh_pa_angle(a)) * func_001B5010(hh_pa_angle(b));
+                e->vel[3] = 0;
                 hhVu0ApplyMatrix(e->vel, D_002C5E10, e->vel);
                 e->vel[1] -= pd->f30 * func_0013BFA8(1000) / 1000.0f;
-                n = func_0013BFA8(2000);
-                v = pd->f44 * (1.0 - pd->f48 + n * pd->f48 / 1000.0f);
+                {
+                    int r = func_0013BFA8(2000);
+
+                    v = pd->f44 * (1.0 - pd->f48 + r * pd->f48 / 1000.0f);
+                }
                 {
                     float t = func_0013BFA8(1000) / 1000.0;
 
@@ -547,27 +549,29 @@ void func_00139C88(HHObject *self, void *work)
                 e->vel[1] *= speed;
                 e->vel[2] *= speed;
                 hhVu0CopyVector(e->points[parity][0], e->pos[0].v);
-                n = func_0013BFA8(2000);
-                p = e->points[0][0];
-                p[4] = scale * pd->f1C * (1.0 - pd->f20 + n * pd->f20 / 1000.0f);
-                HHPA_UV(p, cell);
-                for (n = 0; n < pd->len + 1; n++) {
-                    e->points[0][n][4] = p[4];
-                    e->points[0][n][5] = p[4];
-                    e->points[1][n][4] = p[4];
-                    e->points[1][n][5] = p[4];
-                    e->points[0][n][8] = p[8];
-                    e->points[0][n][9] = p[9];
-                    e->points[0][n][12] = p[12];
-                    e->points[0][n][13] = p[13];
-                    e->points[1][n][8] = p[8];
-                    e->points[1][n][9] = p[9];
-                    e->points[1][n][12] = p[12];
-                    e->points[1][n][13] = p[13];
+                {
+                    int r = func_0013BFA8(2000);
+
+                    e->points[0][0][4] = scale * pd->f1C * (1.0 - pd->f20 + r * pd->f20 / 1000.0f);
                 }
-                pd->i08 = i;
-                if (pd->i04 < i)
-                    pd->i04 = i;
+                HHPA_UV(e->points[0][0], cell);
+                for (k = 0; k < pd->len + 1; k++) {
+                    e->points[0][k][4] = e->points[0][0][4];
+                    e->points[0][k][5] = e->points[0][0][4];
+                    e->points[1][k][4] = e->points[0][0][4];
+                    e->points[1][k][5] = e->points[0][0][4];
+                    e->points[0][k][8] = e->points[0][0][8];
+                    e->points[0][k][9] = e->points[0][0][9];
+                    e->points[0][k][12] = e->points[0][0][12];
+                    e->points[0][k][13] = e->points[0][0][13];
+                    e->points[1][k][8] = e->points[0][0][8];
+                    e->points[1][k][9] = e->points[0][0][9];
+                    e->points[1][k][12] = e->points[0][0][12];
+                    e->points[1][k][13] = e->points[0][0][13];
+                }
+                pd->i08 = n;
+                if (pd->i04 < n)
+                    pd->i04 = n;
                 pd->i38++;
                 break;
             }
@@ -576,10 +580,6 @@ void func_00139C88(HHObject *self, void *work)
     if (pd->i3C > 0)
         pd->i40--;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhpartic", func_00139C88);
-INCLUDE_RODATA("asm/nonmatchings/hahig/hhpartic", D_00202D58);
-#endif
 
 extern sceVu0FMATRIX D_002C5E50;
 
