@@ -3316,3 +3316,70 @@ calls and all 51 output values in 270 seeded cases with zero to
 eight memories. Both functions retain their assembly fallbacks.
 A fresh tools/ok.sh passed. Game progress remains 3748/3771 functions
 and 524696/556108 bytes. No decomp-permuter results adopted.
+
+## Light handler, BGM fade and battle sync test (2026-12-17)
+
+Matched three game functions. Game progress is 3751/3771 functions (99.47%)
+and 526440/556108 bytes (94.67%).
+
+- hhfont `func_001176C0` (light message handler). In the colour case
+  (0x23), keep the message pointer in `c`, then reuse `data` for the
+  converted vector (`data = col.v`) before the colour call and
+  `hhLightColorSet(self, data)`. Reusing the parameter variable changes the
+  float register choice. This comes from a decomp-permuter result.
+- soundbgm `func_00110B90` (BGM fade step). Give each fade direction its own
+  arrival block (`*volume = target; *status = BGM_PLAY;`). gcc cross-jumps
+  the two blocks after register allocation. The extra references
+  beforehand change allocation priority, so the shared-block form allocates
+  differently.
+- unk_1f6ea0 `func_00103888` (battle sync test). The save slot and character
+  id are plain `int`s (not `volatile`). The time-of-day store follows the
+  event type. The partner constant comes from `int partner = 6;`.
+  A decomp-permuter result first found this with a `char` temporary. `int`,
+  `short` and `unsigned char` match the same way. A sweep of all 720 orders
+  of the six event stores, without the partner local, stayed at 8 differences.
+
+Guarded drafts and leads:
+
+- hhobject `func_001214E0` (parent set) is down from 44 to 5 differences.
+  The body sits inside `if (self != parent && self->parent != parent)`
+  rather than after an early `return`. This stops gcc from tail-calling the
+  draw-layer refresh. The NULL-parent arm (`self->sibling = NULL`) exists in
+  the original at 0x121688. Only the old parent's register differs: a0 in
+  the original, v1 here. In the global allocator dump, pseudo 128 conflicts
+  only with v0, and no allocno prefers v1. The original must have a
+  conflict or preference on v1 that our RTL lacks. A local, a nested `if`,
+  reordered tests, a goto loop, a helper inline and four unlink spellings
+  all stayed at 5. The permuter's best (score 25) reads `self->child`
+  instead of the parent's child, which changes behavior, so it was rejected.
+- hhobjmot `func_00125760`: the original copies the active key inside the
+  forward loop, in the exit branch's delay slot. A seek inline that
+  assigns `key = advanced` in the loop gives that shape, but it leaves 16
+  register differences, against 15 for the current draft. The frame, the
+  forward pointer and the clip are permuted over v1/a0/a1. Not committed.
+- hhtask `func_001354C0`: the original's a2 tracks the value of `*keyp`.
+  It is loaded at entry and copied after each cursor store, and the
+  dispatch loop reloads it. The hhobjmot seek inline (stride 4, typed or
+  `short *`) and a typed copy of it both give 125 of the original's 129
+  instructions. Starting the dispatch from `*keyp` gives 32 differences,
+  worse than the current 29.
+- im `func_00168CC8`: the original keeps only `%hi(D_0031C428)` in s0 and
+  rebuilds the low half for each call. Ours keeps the full address. RTL
+  dumps show gcse PRE merging the two `high`s (1 substitution). cse2 then
+  merges the two `lo_sum`s, because `-fcse-skip-blocks` follows the skipped
+  `if (person == im->face.chara)` block into the last call. An if/else for
+  `who`, an early `return`, a `do { } while (0)` around the first call and
+  using `D_0031C428` directly did not separate them.
+- faceplt `func_00163CE0`: in local allocation, the 146.0 and 255.0
+  constants tie on priority (2 refs and the same live length). Making 255
+  born first (a `full` local) still gives it f3, so birth order is not what
+  decides. Operand order, a separate `1.0f - t` and nine statement orders
+  all kept 4 or more differences.
+- memcard `func_001410F0`: after the retry message the original loads
+  both results (`lw v1,4(sp)` is dead). Neither a volatile `result2` nor an
+  if-block form explains it.
+- hhfile `func_001151E0`: indexing `D_0032F958[i]` directly instead of
+  walking a pointer gives 53 differences, down from 60, but grows the
+  function by two instructions. Not committed.
+
+No other decomp-permuter results adopted.

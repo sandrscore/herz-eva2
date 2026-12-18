@@ -856,7 +856,9 @@ extern const char D_00200848[], D_00200870[];
 #define HHOB_ASSERT_PS(e, estr, msg)                                                              \
     ((e) ? 0 : (D_00215848 = estr, D_00215844 = "hhObjectParentSet", D_0021583C = D_00200650,              \
                 D_00215840 = __LINE__, func_00134B58 msg))
-#ifdef NON_MATCHING /* The compiler tail-calls the draw layer refresh. */
+#ifdef NON_MATCHING /* Only the old parent's register differs (a0 in the original, v1 here). */
+/* Reparent self as the first child of parent (the root when parent is NULL). Keeping the work
+ * inside one if stops gcc from tail-calling the draw layer refresh. */
 void func_001214E0(HHObject *self, HHObject *parent)
 {
     HHObject *obj;
@@ -865,29 +867,32 @@ void func_001214E0(HHObject *self, HHObject *parent)
     HHOB_ASSERT_PS(self != NULL, D_00200728, (D_00200758));
 #line 1091
     HHOB_ASSERT_PS(self->objtype != HHOB_INVALIDOBJTYPE, D_00200848, (D_00200870));
-    if (self == parent || self->parent == parent)
-        return;
-    if (parent == NULL) {
-        func_001214E0(self, D_002BF2E8);
-        return;
-    }
-    if (self->parent != NULL) {
-        obj = self->parent->child;
-        if (obj == self)
-            self->parent->child = self->sibling;
-        else {
-            while (obj->sibling != self) {
-                obj = obj->sibling;
-#line 1127
-                HHOB_ASSERT_PS(obj != NULL, D_00200A68, ("オブジェクトのリンクが壊れています"));
-            }
-            obj->sibling = self->sibling;
+    if (self != parent && self->parent != parent) {
+        if (parent == NULL) {
+            func_001214E0(self, D_002BF2E8);
+            return;
         }
+        if (self->parent != NULL) {
+            obj = self->parent->child;
+            if (obj == self)
+                self->parent->child = self->sibling;
+            else {
+                while (obj->sibling != self) {
+                    obj = obj->sibling;
+#line 1127
+                    HHOB_ASSERT_PS(obj != NULL, D_00200A68, ("オブジェクトのリンクが壊れています"));
+                }
+                obj->sibling = self->sibling;
+            }
+        }
+        self->parent = parent;
+        if (parent != NULL) {
+            self->sibling = parent->child;
+            parent->child = self;
+        } else
+            self->sibling = NULL;
+        func_00129A68(self);
     }
-    self->parent = parent;
-    self->sibling = parent->child;
-    parent->child = self;
-    func_00129A68(self);
 }
 #else
 INCLUDE_ASM("asm/nonmatchings/hahig/hhobject", func_001214E0);
