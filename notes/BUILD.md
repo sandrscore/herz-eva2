@@ -3776,3 +3776,34 @@ The four drafts left, with differences: hhobjmot `func_001264E8` (557),
 hhobject `hh_object_get_by_handle` (586), hhmodel
 `hh_model_mesh_block_packet_create` (762) and `HahiGModelDraw` (1192).
 Rewrite each in plain C before tuning it, starting with `func_001264E8`.
+
+## Motion file loader (2026-12-18)
+
+Game progress is 3767/3771 functions (99.89%) and 545172/556108 bytes
+(98.03%). Three guarded game functions and the image-base padding label
+remain.
+
+hhobjmot `func_001264E8` matches in plain C, with no permuter result. The old
+draft showed 557 differences, but most came from a missing 0x20-byte stack
+local that shifted every spill slot. What the original showed:
+
+- Spill slots follow declaration order. Read the order of the original's
+  locals from the stack offsets: `size`, `i`, `maxend`, `step`, `mem`, `data`,
+  `wp`, `base`. The second allocation goes into `wp`, not `mem`.
+- `sp+0x430 + len - sp+0x420` is an address difference on a local clip header
+  that is only measured. It needs an inline helper with the length first.
+- One `k` serves as the counter for both registry loops and the key fill. This
+  keeps it in s1. A block-local counter takes a0 and shifts the reload
+  registers in the rest of the function.
+- Calling `memcpy` by name lets GCC form the destination as sp + index +
+  constant. Through `func_001BCF94` the address is built from a shared base.
+- The handler fallback is a statement expression. It makes GCC compute the
+  track address before the conditional move.
+- A constant set before the first call changes which instruction fills that
+  call's cycle. Set 0xB0 just before its use. As a literal, GCC expands the
+  multiply to shifts.
+- Read `type` and `n` straight from `data[offset]`. A `key` pointer there puts
+  the track count in v1 instead of a0.
+
+Left, with differences: hhobject `hh_object_get_by_handle` (586), hhmodel
+`hh_model_mesh_block_packet_create` (762) and `HahiGModelDraw` (1192).
