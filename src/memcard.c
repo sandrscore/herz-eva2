@@ -221,14 +221,8 @@ int func_00141068(const char *path)
 }
 
 
-/* Get the card info; a failed wait is retried once.
- *
- * Documented exception to the no-equal-arms rule (notes/MATCH_AUDIT.md, "Allowed
- * exceptions"). The original tests result2 after the retry message: it loads result2
- * (lw v1,4(sp)) and never uses it, and the extra blocks keep sched1 from hoisting the
- * call arguments. Both arms return result, so behaviour is unchanged. The original's
- * arms probably differed in source (debug code compiled out) and were merged after
- * register allocation; this test reproduces that. */
+#ifdef NON_MATCHING /* The retry path and assertion argument setup differ (an equal-arm result2 test would match; not allowed). */
+/* Get the card info; a failed wait is retried once. */
 int func_001410F0(int *type, int *free, int *format)
 {
     int result, result2;
@@ -251,11 +245,12 @@ int func_001410F0(int *type, int *free, int *format)
     ASSERT(ret==0);
     func_00140BE0(&result2);
     func_001433A8("MemoryCardGetInfo: retry(%d->%d)\n", result, result2);
-    if (result2 >= 0)
-        return result;  /* the same value either way: see the comment above */
 finish:
     return result;
 }
+#else
+INCLUDE_ASM("asm/nonmatchings/memcard", func_001410F0);
+#endif
 
 
 int func_001411F8(void)

@@ -3446,12 +3446,12 @@ Leads from the same session:
   length 10). A `float height = 146.0f;` initializer, dropping the
   variable, or a `full` local for 255 did not flip them.
 
-## Memory card info retry (2026-12-17)
+## Memory card info retry (2026-12-17, withdrawn)
 
-Matched memcard `func_001410F0` under the first documented exception to the
-no-hacks rule. The new “Allowed exceptions” section of notes/MATCH_AUDIT.md
-gives the criteria and evidence. A `result2 >= 0` test with equal arms
-follows the retry message. Game progress is 3753/3771 functions (99.52%).
+memcard `func_001410F0` was briefly matched under a documented exception
+(a `result2 >= 0` test with equal arms after the retry message). The
+exception was withdrawn the same day and the function is guarded again;
+see “No exceptions; the remaining work needs new ideas” below.
 
 ## Leads from the second 2026-12-17 round (no new matches)
 
@@ -3532,3 +3532,52 @@ follows the retry message. Game progress is 3753/3771 functions (99.52%).
   where ours reuses `a`. Rereading `*pp` in the test, in the loop bound or
   in the entry base, and reading through a volatile view, all give 56 to
   97 differences. Indexing `D_0032F958[i]` and `har = a` do no better.
+
+## No exceptions; the remaining work needs new ideas (2026-12-17)
+
+The owner withdrew the “Allowed exceptions” policy. memcard
+`func_001410F0` is guarded again. Game progress is 3752/3771 functions
+(99.50%) and 527156/556108 bytes (94.79%). The 18 guarded game functions
+and the image-base padding label remain.
+
+Three rounds of near-miss passes on 2026-12-17 matched nothing after the
+save slot picker. In every close case the logic and instruction count
+already agree. What remains is a decision inside the compiler:
+
+- the scheduler's order of two independent loads (faceplt);
+- which hard register one pseudo gets (hhobject, hhtask, hhfile);
+- regmove or reorg placing one copy (hhobjmot, hhfade);
+- cse's block boundaries (im).
+
+Plain respellings of statements, expressions, types and declarations do
+not move these. The only forms found so far that do are excluded (pins,
+barriers, equal arms, dead stores). Rewording the C further is unlikely to
+pay off. New ideas are needed. Candidates, roughly in order of evidence:
+
+1. **Per-unit compiler flags.** im `func_00168CC8` matches exactly with
+   `-fno-cse-skip-blocks` when the buffer address is written at both uses.
+   If all of im.c still matches under that flag, the original unit was
+   probably built with different options. That would be a build-config
+   fact, not a hack. Sweep single `-f`/`-fno-` flags per remaining unit,
+   and accept only flags that keep every other function in the unit
+   matching.
+2. **The exact compiler build.** The 2.96 build in tools/ may not be the
+   game's exact release. A different patch level changes scheduling and
+   allocation heuristics. Compare against other EE toolchain releases of
+   the period, if obtainable, on these functions.
+3. **An instrumented compiler.** Build ee-gcc 2.96 from source with tracing
+   in local-alloc, global-alloc, regmove and sched. That shows which input
+   difference (insn order, ref counts, live lengths, uid order) decides each
+   choice, so the source can be solved backward instead of searched.
+4. **Original header shapes.** The engine's real inline wrappers and macros
+   (hhVu0*, assert and debug-print macros, seek helpers) fix uid order and
+   block structure. Matching another copy of the same helper elsewhere
+   (as the key seek did) is the strongest lever found so far.
+5. **A constrained search.** The permuter mostly finds banned forms
+   (`do { } while (0)`, dead stores, self-assignments). A search limited
+   to equivalence-preserving rewrites (declaration order, scope nesting,
+   temporaries, plain `register`, operand order, index versus pointer)
+   run long on each function would cover the space more honestly.
+
+Until one of these works, guards stay as they are and no exceptions are
+added.
