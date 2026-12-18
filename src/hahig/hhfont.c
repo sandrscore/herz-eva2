@@ -860,8 +860,7 @@ extern HHSceneLights *func_00139138(void);
 extern void func_00117DB0(HHObject *self, float f);
 extern int func_00117E70(); /* called with no arguments: a0-a2 still hold the message */
 
-#ifdef NON_MATCHING /* Packed colour extraction and float register allocation differ. */
-/* Light object message handler. */
+/* Light object message handler. The colour case reuses data for the converted vector. */
 int func_001176C0(HHObject *self, int msg, void *data)
 {
     HHVec4P col;
@@ -884,13 +883,11 @@ int func_001176C0(HHObject *self, int msg, void *data)
     case 0x23:
         {
             HHColVal *c = data;
-            unsigned short rg = c->rg;
 
-            col.v[0] = (rg & 0xFF) / 255.0f;
-            col.v[1] = (rg >> 8) / 255.0f;
-            col.v[2] = c->b / 255.0f;
+            data = col.v;
+            hh_font_col_set(data, c->rg, c->b);
         }
-        hhLightColorSet(self, col.v);
+        hhLightColorSet(self, data);
         break;
     case 0x35:
         col = *(HHVec4P *)data;
@@ -905,9 +902,6 @@ int func_001176C0(HHObject *self, int msg, void *data)
     }
     return r;
 }
-#else
-INCLUDE_ASM("asm/nonmatchings/hahig/hhfont", func_001176C0);
-#endif
 
 typedef void (*HHFontTrackFunc)(HHObject *self, int type, void *key);
 void func_001172E8();
