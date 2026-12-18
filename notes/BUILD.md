@@ -3715,3 +3715,37 @@ hhobjmot `func_001264E8` (557), hhobject `hh_object_get_by_handle` (586),
 hhmodel `hh_model_mesh_block_packet_create` (762) and `HahiGModelDraw`
 (1192). Start with `func_00153F60`. It has the hand-shaped goto loops that
 its two matched neighbours no longer need, and it fills the same tables.
+
+## Face plate task and archive long names (2026-12-18)
+
+Game progress is 3763/3771 functions (99.79%) and 539776/556108 bytes
+(97.06%). Seven guarded game functions and the image-base padding label
+remain.
+
+- faceplt `func_00163CE0`: declare `t` inside each case and write
+  `(1.0f - t * t) * 255.0f` in one expression. The zoom height needs no
+  local. This was in a sweep of 6096 combinations of plain forms. The earlier
+  sweeps kept `t` at function scope.
+- hhfile `func_001151E0`: add the entry offsets to `char *base = (char *)a;`
+  and test `j < a->count` in the loop. The second count is its own local.
+  **The byte pointer came from a decomp-permuter result.** It is ordinary C
+  with no dead code, and nine spellings of it match.
+- A global pseudo's live length doubles each time an insn sets it to the same
+  constant (`update_equiv_regs` in local-alloc.c). That halves its
+  priority in global-alloc. Include this when computing
+  floor_log2(refs) * refs / life from the `-dl` dump.
+
+Two close functions remain guarded:
+
+- hhobject `func_001214E0` (5): the old parent gets v1 and the original has
+  a0. In the withdrawn self-assignment match, temporaries in v0 and v1 were
+  live alongside the old parent. Reload then found the store redundant and
+  the temporaries went away. The original source must have something there
+  with the same effect. Combinations of eight guard shapes, seven
+  return and recursion forms, thirteen unlink forms, five insert forms and two
+  root spellings gave at best the same 5 differences. So did 237,000
+  permuter iterations with the no-op mutations turned off.
+- memcard `func_001410F0`: the original loads `result2` into v1 at 0x1411D0
+  and never uses it. A non-volatile load with no use comes from source
+  whose outcome does not depend on the value, as in the equal-arm form. A
+  form that the no-hacks rule allows looks unlikely.
