@@ -343,7 +343,7 @@ extern int func_00152CB0(int id, int i);                                 /* cpge
 extern void func_00152D08(int id, int *dst);                             /* cpget.c */
 extern unsigned char func_00152DE0(int cid, int rank);                   /* cpget.c */
 extern void func_00152E68(int cid);                                      /* cpget.c */
-extern unsigned char func_00152E90(int cid);                             /* cpget.c */
+extern int func_00152E90(int cid);                                       /* cpget.c */
 extern void func_00152EB0(int cid, int v);                               /* cpget.c */
 extern void func_00152ED8(int cid);                                      /* cpget.c */
 extern void func_00153010(int cid);                                      /* cpget.c */
@@ -921,11 +921,36 @@ extern int fc_im_itemsel_npc(int cid, int other, ImNext *next, int n);   /* fcim
 extern void fc_im_normal_move_mode_npc_plan(Im *im, MovePlan *plan);     /* fcimfunc.c */
 extern void fc_im_pre(Im *im);                                           /* fcim.c */
 extern void fmCategoryTimeForward(int cid, int minutes);                 /* fmcatgor.c */
+extern int fmCharaAlphaGet(int cid);                                     /* fmstatus.c */
+extern void fmCharaAlphaSet(int cid, int alpha);                         /* fmstatus.c */
+extern float fmCharaBackspeedGet(int cid);                               /* fmstatus.c */
+extern void fmCharaBackspeedSet(int cid, float speed);                   /* fmstatus.c */
+extern int fmCharaDoorOpenIDGet(int cid);                                /* fmstatus.c */
+extern void fmCharaHitcheckExtentionReset(int cid);                      /* fmstatus.c */
+extern void fmCharaHitcheckExtentionSet(int cid, Zone *zone);            /* fmstatus.c */
+extern void fmCharaLookSettingDiscard(int cid);                          /* fmstatus.c */
 extern void fmCharaMotionControl(int cid, int now, int reason);          /* fmmotion.c */
+extern unsigned char fmCharaMotionNotetrackSEONIgnoreGet(int cid);       /* fmstatus.c */
+extern void fmCharaMotionNotetrackSEONIgnoreSet(int cid, int ignore);    /* fmstatus.c */
+extern int fmCharaMotionPauseEnd(void);                                  /* fmstatus.c */
+extern float fmCharaMotionSpeedGet(int cid);                             /* fmstatus.c */
+extern void fmCharaMotionSpeedSet(int cid, float speed);                 /* fmstatus.c */
+extern void fmCharaPosGet(int cid, void *pos);                           /* fmstatus.c */
+extern int fmCharaPrevMap(int cid);                                      /* fmstatus.c */
+extern int fmCharaRotGet(int cid);                                       /* fmstatus.c */
+extern float fmCharaRunspeedGet(int cid);                                /* fmstatus.c */
+extern void fmCharaRunspeedSet(int cid, float speed);                    /* fmstatus.c */
+extern float fmCharaSidespeedGet(int cid);                               /* fmstatus.c */
+extern void fmCharaSidespeedSet(int cid, float speed);                   /* fmstatus.c */
+extern float fmCharaWalkHekomiSpeedGet(int cid);                         /* fmstatus.c */
+extern void fmCharaWalkHekomiSpeedSet(int cid, float speed);             /* fmstatus.c */
+extern float fmCharaWalkNormalSpeedGet(int cid);                         /* fmstatus.c */
+extern void fmCharaWalkNormalSpeedSet(int cid, float speed);             /* fmstatus.c */
 extern int fmLocalDoorAuto(int cid, int cut);                            /* fmdoor.c */
 extern int fmLocalDoorProc(int cid, int cut);                            /* fmdoor.c */
 extern int fmLocalDoorUpdate(int cid);                                   /* fmdoor.c */
 extern void fmOnInterpolateEnd(void);                                    /* fmdoor.c */
+extern void fmWarningPopup(void);                                        /* fmwarning.c */
 extern int fm_chara_mapchange_forced(int myself, int dstmap, int leave, int enter); /* fmchange.c */
 extern void fm_motion_ctrl_state_transit(int cid, MotionTransit *t, int motion, int now, int reason); /* fmmotion.c */
 extern int fm_motion_play(int cid, int motion);                          /* fmmotion.c */
@@ -2455,6 +2480,24 @@ extern int func_free_01F49300(int id);                                   /* fmdo
 extern void func_free_01F49328(void);                                    /* fmdoor.c */
 extern void func_free_01F49340(void);                                    /* fmdoor.c */
 extern void func_free_01F49358(void);                                    /* fmdoor.c */
+extern int func_free_01F4AD58(void);                                     /* fmwarning.c */
+extern int func_free_01F4AE30(int cid);                                  /* fmwarning.c */
+extern int func_free_01F4AEA0(void);                                     /* fmwarning.c */
+extern void func_free_01F4AEC0(void);                                    /* fmpause.c */
+extern void func_free_01F4AEF0(void);                                    /* fmpause.c */
+extern void func_free_01F4AF28(void);                                    /* fmpause.c */
+extern void func_free_01F4AF58(void);                                    /* fmpause.c */
+extern int func_free_01F4AF90(int cid);                                  /* fmexit.c */
+extern int func_free_01F4AFA8(int cid);                                  /* fmexit.c */
+extern void func_free_01F4AFC0(int cid);                                 /* fmexit.c */
+extern int func_free_01F4AFE0(int cid);                                  /* fmexit.c */
+extern int func_free_01F4B020(int cid);                                  /* fmexit.c */
+extern int func_free_01F4B0A0(int cid);                                  /* fmexit.c */
+extern int func_free_01F4B0B8(int cid);                                  /* fmexit.c */
+extern int func_free_01F4D088(void);                                     /* fmstatus.c */
+extern int func_free_01F4D128(int cid);                                  /* fmstatus.c */
+extern int func_free_01F4D168(int map, int *list);                       /* fmstatus.c */
+extern int func_free_01F4D2A8(int cid);                                  /* fmstatus.c */
 extern void imBodyEffect(Im *im);                                        /* im_body.c */
 extern void imEffect(Im *im);                                            /* im_effect.c */
 extern void imEffectKiss(Im *im);                                        /* im_effect.c */
@@ -2594,17 +2637,6 @@ extern int func_free_01F4ABF0();
 extern void func_free_01F4AC78();
 extern int func_free_01F4ACB8();
 extern int func_free_01F4AD08();
-extern int func_free_01F4AD58();
-extern void fmWarningPopup();
-extern int func_free_01F4AE30();
-extern int func_free_01F4AEA0();
-extern void func_free_01F4AEC0();
-extern void func_free_01F4AEF0();
-extern void func_free_01F4AF28();
-extern void func_free_01F4AF58();
-extern void func_free_01F4AFE0();
-extern int func_free_01F4B020();
-extern void func_free_01F4B0A0();
 extern void fmCharaOnMapSwitch();
 extern int fmCharaManualMove();
 extern int func_free_01F4B320();
@@ -2656,34 +2688,6 @@ extern void fm_chara_automove_update_by_chara();
 extern void fm_chara_automove_inmaporder();
 extern int fm_chara_automove_inmapproc();
 extern unsigned char fmCharaMoveCheck();
-extern void fmCharaWalkNormalSpeedSet(float);
-extern float fmCharaWalkNormalSpeedGet();
-extern void fmCharaWalkHekomiSpeedSet(float);
-extern float fmCharaWalkHekomiSpeedGet();
-extern void fmCharaRunspeedSet(float);
-extern float fmCharaRunspeedGet();
-extern void fmCharaBackspeedSet(float);
-extern float fmCharaBackspeedGet();
-extern void fmCharaSidespeedSet(float);
-extern float fmCharaSidespeedGet();
-extern void fmCharaMotionSpeedSet(int, float);
-extern float fmCharaMotionSpeedGet();
-extern int func_free_01F4D088();
-extern int fmCharaMotionPauseEnd();
-extern int func_free_01F4D128();
-extern int fmCharaPrevMap();
-extern int func_free_01F4D168();
-extern void fmCharaPosGet();
-extern int fmCharaRotGet();
-extern int func_free_01F4D2A8();
-extern int fmCharaDoorOpenIDGet();
-extern void fmCharaAlphaSet();
-extern int fmCharaAlphaGet();
-extern void fmCharaLookSettingDiscard();
-extern void fmCharaMotionNotetrackSEONIgnoreSet();
-extern unsigned char fmCharaMotionNotetrackSEONIgnoreGet();
-extern void fmCharaHitcheckExtentionSet();
-extern void fmCharaHitcheckExtentionReset();
 extern void func_free_01F4D468();
 extern void func_free_01F4D478();
 extern void func_free_01F4D4C0();

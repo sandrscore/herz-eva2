@@ -22,7 +22,6 @@ extern int D_free_01FB6000;                         /* hundred last picked */
 extern int D_free_01FB6004;
 extern TestWork D_free_01FB6008;
 
-extern void fmCharaPosGet(int cid, float *pos);
 extern int func_free_01F70138(int map, int cid, int no, NavRect **r, int n);
 
 const char *D_free_01F7A900[20] = {

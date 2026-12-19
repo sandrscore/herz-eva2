@@ -7,8 +7,8 @@
 
 /* Metres a frame. */
 typedef struct Speeds {
-    float walk, run, back, side;
-    float hekomi;                   /* walking when down */
+    float hekomi, walk, run, back;
+    float side;
 } Speeds;
 
 static Speeds D_free_01F81190[CP_MAX] = {
@@ -93,11 +93,11 @@ void func_free_01F2FF90(void)
         }
         geom = &env->geom;
         geom->map = map;
-        geom->run = D_free_01F81190[cid].run;
         geom->walk = D_free_01F81190[cid].walk;
+        geom->hekomi = D_free_01F81190[cid].hekomi;
+        geom->run = D_free_01F81190[cid].run;
         geom->back = D_free_01F81190[cid].back;
         geom->side = D_free_01F81190[cid].side;
-        geom->hekomi = D_free_01F81190[cid].hekomi;
         geom->speed = 1.0f;
         geom->x44 = 1;
         geom->blend = 0;

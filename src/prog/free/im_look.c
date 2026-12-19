@@ -3,7 +3,6 @@
 
 /* Turning towards each other. */
 
-extern void fmCharaPosGet(int cid, float *pos);
 
 void func_free_01F02140(int cid, int at)
 {

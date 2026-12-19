@@ -70,25 +70,40 @@ struct AIEnv {
     int script_backup_index;        /* +0x31C */
 };
 
+typedef struct LookSetting {
+    int active;
+    char pad4[0x2C];
+} LookSetting;
+
+typedef struct GimmickRewrite {
+    int from, to;
+} GimmickRewrite;
+
 /* Where a person is: fmchara.c. */
 struct GeomEnv {
     int map;
     char pad4[9];
     unsigned char atdoor;           /* +0x0D going through a door */
-    char padE[0x36];
+    unsigned char xE;
+    unsigned char ignoreSE;
+    Vec4 pos;                       /* +0x10 */
+    char pad20[0x20];
+    int rot;                        /* +0x40 */
     short x44;
     short pad46;
-    float run;                      /* +0x48 metres a frame */
-    float walk;                     /* +0x4C */
-    float back;                     /* +0x50 */
-    float side;                     /* +0x54 */
-    float hekomi;                   /* +0x58 walking when down */
+    float walk;                      /* +0x48 metres a frame */
+    float hekomi;                     /* +0x4C walking when down */
+    float run;                     /* +0x50 */
+    float back;                     /* +0x54 */
+    float side;                   /* +0x58 */
     float speed;                    /* +0x5C of the motion */
     int motion;                     /* +0x60 the one wanted */
     int loops;                      /* +0x64 times it has been played */
     int blend;                      /* +0x68 frames to blend into the next one */
     int x6C, x70;
-    char pad74[0x28];
+    int x74;
+    int alpha;                      /* +0x78 */
+    char pad7C[0x20];
     int next;                       /* +0x9C the map one goes to by itself */
     char padA0[0x80];
     char path[0xC90];               /* +0x120 */
@@ -100,7 +115,12 @@ struct GeomEnv {
     int doorid;                     /* +0xDC4 */
     int doorignore;                 /* +0xDC8 the AI state before */
     int doormotion;                 /* +0xDCC */
-    char padDD0[0x540];
+    char padDD0[8];
+    GimmickRewrite rewrite[4];      /* +0xDD8 */
+    char padDF8[0x78];
+    LookSetting look[3];            /* +0xE70 */
+    Zone *extension;                /* +0xF00 */
+    char padF04[0x40C];
 };
 
 struct TimeForward {

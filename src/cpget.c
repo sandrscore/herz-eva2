@@ -165,7 +165,7 @@ extern int func_0015C830(void);
 extern int func_00167928(int cid);
 extern int func_0015C8A0(void);
 extern int func_0015AF80(void);
-unsigned char func_00152E90(int cid);
+int func_00152E90(int cid);
 
 #define GM_PERSON_DESIRE_MAX 17
 
@@ -390,7 +390,7 @@ void func_00152E68(int cid)
     func_00153D80(cid);
 }
 
-unsigned char func_00152E90(int cid)
+int func_00152E90(int cid)
 {
     return func_001596F8(cid)->b2C;
 }

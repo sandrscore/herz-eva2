@@ -82,6 +82,8 @@ data    1f86f88 fmdogma
 data    1f87ca0 fmmotion
 data    1f88c38 fmdoor
 data    1f88ca8
+data    1f88e28 fmwarning
+data    1f88e40
 rodata  1f8ea80
 bss     1fb6000 2000000
 unit    main      1f00000  1f9a6a0  c
@@ -312,3 +314,9 @@ unit    fmdogma   1f46278  1fae480  c
 unit    fmmotion  1f47030  1fae898  c
 unit    fmdoor    1f488e0  1faea90  c
 unit    rest2     1f493e8  1faec10
+unit    fmwarning 1f4ad58  1faefc0  c
+unit    fmpause   1f4aec0  1faf088  c
+unit    fmexit    1f4af90  1faf150  c
+unit    rest3     1f4b0c0  1faf208
+unit    fmstatus  1f4ce50  1faf620  c
+unit    rest4     1f4d468  1faf960
