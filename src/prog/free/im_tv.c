@@ -4,9 +4,9 @@
 
 /* Watching television: one of eight programmes by the hour. */
 
-void func_free_01F12DF8(int cid, int seat, int other)
+int func_free_01F12DF8(int cid, int seat, int other)
 {
-    func_free_01F16BE8(cid, seat, other);
+    return func_free_01F16BE8(cid, seat, other);
 }
 
 int func_free_01F12E10(void)

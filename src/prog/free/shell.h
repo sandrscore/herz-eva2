@@ -109,7 +109,7 @@ struct GimmickSpot {
     short viewpos[3];               /* +0x48 for the player: centimetres and degrees */
     short viewrot[3];               /* +0x4E */
     unsigned char view;             /* +0x54 use them */
-    char pad55;
+    unsigned char on;               /* +0x55 0 ends the table */
     unsigned char thing;            /* +0x56 */
     char pad57[5];
     unsigned char count;            /* +0x5C points in path */

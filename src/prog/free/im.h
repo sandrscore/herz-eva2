@@ -109,8 +109,9 @@ extern int func_free_01F38D70();
 /* fclocate.c, fcbusy.c: im0215.c and im_join.c leave out arguments. */
 extern int func_free_01F3C630();
 extern void func_free_01F3CD80();
-/* fcdelay.c, fcbgm.c: im_cure.c and im0593.c pass arguments that they do not take. */
+/* fcdelay.c, fcbgm.c, fmmap.c: some events pass arguments that they do not take. */
 extern int func_free_01F40AF8();
+extern void func_free_01F41388();
 extern void func_free_01F40DF8();
 
 /* What im0045.c asks for. */
@@ -142,10 +143,10 @@ struct Zone {
 };
 
 /* Which parts of the map count, and a zone to keep out of. */
-typedef struct ZoneFilter {
-    char on[4];
+struct ZoneFilter {
+    unsigned char on[4];
     Zone *zone;
-} ZoneFilter;
+};
 
 /* A spot with a map (unk: func_free_01F3D058). */
 struct Place {

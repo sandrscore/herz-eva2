@@ -22,7 +22,6 @@ extern int D_free_01FB6000;                         /* hundred last picked */
 extern int D_free_01FB6004;
 extern TestWork D_free_01FB6008;
 
-extern int func_free_01F41450(int map, float *pos);
 extern void fmCharaPosGet(int cid, float *pos);
 extern int func_free_01F70138(int map, int cid, int no, NavRect **r, int n);
 
@@ -70,7 +69,7 @@ void func_free_01F00688(HHObject *self, void *work)
 
     rot = ang2deg(fmCharaRotGet(PLAYER));
     fmCharaPosGet(PLAYER, pos);
-    hit = func_free_01F41450(func_free_01F4D128(PLAYER), pos);
+    hit = func_free_01F41450(func_free_01F4D128(PLAYER), (Vec4 *)pos);
     func_001BE248(buf, "POS:[%5.2f,%5.2f,%5.2f]\nROT:[%3d]       HIT:[%d]", pos[0], pos[1], pos[2], rot, hit);
     hhTextCls(D_free_01FB6008.text);
     hhTextPrintf(D_free_01FB6008.text, buf);
@@ -334,7 +333,7 @@ void func_free_01F012D8(int cid, int no)
         pos[0] = (r->x0 + r->x1) * 0.005f;
         pos[1] = 0.0f;
         pos[2] = (r->y0 + r->y1) * 0.005f;
-        if (func_free_01F41450(map, pos) == 0) {
+        if (func_free_01F41450(map, (Vec4 *)pos) == 0) {
             fmCharaPosSet(cid, pos);
             return;
         }
@@ -343,7 +342,7 @@ void func_free_01F012D8(int cid, int no)
                 pos[0] = x / 100.0f;
                 pos[1] = 0.0f;
                 pos[2] = y / 100.0f;
-                if (func_free_01F41450(map, pos) == 0) {
+                if (func_free_01F41450(map, (Vec4 *)pos) == 0) {
                     fmCharaPosSet(cid, pos);
                     return;
                 }

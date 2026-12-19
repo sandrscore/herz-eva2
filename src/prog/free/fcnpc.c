@@ -1,4 +1,7 @@
 /* What the others choose to do (fcnpc.c). */
+/* Declared before everything else: where gcc keeps the name decides how
+ * fc_ai_npc_actsel_rewrite_by_leave_on_guest addresses the table. */
+extern unsigned char D_free_01F817C8[];
 #include "common.h"
 #include "prog.h"
 #include "im.h"
@@ -373,15 +376,17 @@ void func_free_01F356A8(int cid)
     GM_NO_SIBCALL(end);
 }
 
+/* Areas that are nobody's home. */
+unsigned char D_free_01F817C8[] = { 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0 };
+
 /* Nobody who lives here is at home: leave. */
 void fc_ai_npc_actsel_rewrite_by_leave_on_guest(int cid)
 {
-    static unsigned char public[] = { 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0 };
     AIEnv *aienv;
     int i;
     int area = func_free_01F42B60(func_free_01F4D128(cid));
 
-    if (public[area])
+    if (D_free_01F817C8[area])
         return;
     for (i = CP_SHINJI; i < CP_MAX; i++) {
         if (i == CP_PENPEN)
