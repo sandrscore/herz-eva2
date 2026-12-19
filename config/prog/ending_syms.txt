@@ -1,0 +1,13 @@
+// splat symbols of ENDING.BIN: NAME = ADDRESS; // type:func
+viewer_open = 0x01F00F00; // type:func
+viewer_close = 0x01F00F28; // type:func
+viewer_ambient_set = 0x01F00F48; // type:func
+viewer_gradient_toggle = 0x01F00F78; // type:func
+viewer_ambient_edit = 0x01F00FC8; // type:func
+viewer_ambient_input = 0x01F01040; // type:func
+viewer_ambient_menu = 0x01F01098; // type:func
+viewer_camera = 0x01F012B0; // type:func
+viewer_menu = 0x01F017B8; // type:func
+viewer_select = 0x01F01818; // type:func
+viewer_load = 0x01F018A0; // type:func
+viewer_free = 0x01F01A70; // type:func

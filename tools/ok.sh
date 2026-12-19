@@ -1,3 +1,4 @@
 #!/bin/bash
-# full build check without a stale OK file; exit status reflects the result
-cd /home/deck/eva2-decomp && rm -f build/eva2.ok && .venv/bin/ninja >/dev/null 2>&1; if [ -f build/eva2.ok ]; then echo "BUILD OK"; else echo "BUILD FAILED"; exit 1; fi
+# full build check without stale OK files; exit status reflects the result
+cd /home/deck/eva2-decomp && rm -f build/eva2.ok build/prog/*.ok && .venv/bin/ninja >build/ninja.log 2>&1 && [ -f build/eva2.ok ] \
+    && echo "BUILD OK (eva2$(cd build/prog 2>/dev/null && printf ' %s' *.ok | sed 's/\.ok//g; s/ \*//'))" || { echo "BUILD FAILED (build/ninja.log)"; exit 1; }

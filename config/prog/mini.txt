@@ -1,0 +1,6 @@
+file    MINIGAME.BIN 577e56730f5e879e947472dbd502e7f7ce70cdd2
+reginfo 1f023f8
+data    1f02480
+rodata  1f02500
+bss     1f02900 1f04000
+unit    scan      1f00000  1f02500

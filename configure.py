@@ -7,7 +7,7 @@
 C files compile with the original Sony compiler (ee-gcc 2.96 by default, per-file
 overrides in FILE_CC). splat's .s files assemble with modern decompals binutils.
 """
-import argparse, os, re, subprocess, sys
+import argparse, glob, os, re, subprocess, sys
 import ninja_syntax
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -93,7 +93,6 @@ def drop_header_block_includes():
     - block = warning only: same, and mark the file EVA2_NO_HHMODEL
     - no block at the TU's rodata start: mark the file EVA2_NO_HEADER_STRINGS
     Files already marked or already without the INCLUDE_RODATA are left alone."""
-    import glob
     rom = open("build/eva2.rom", "rb").read()
     marker = HEADER_MARKER.encode("shift_jis")
     starts = tu_rodata_starts()
@@ -158,6 +157,28 @@ def patch_ld(path):
     open(path, "w").write("/* eva2-patched */\n" + s)
 
 
+def overlay(n, name, headers):
+    """Rules for one mode overlay (tools/prog_split.py): its own link against the main ELF's symbols."""
+    from tools.prog_split import Layout
+    lay, out = Layout(name), f"build/prog/{name}"
+    objs = ld_inputs(f"{out}.ld")
+    shared = sorted(glob.glob("src/prog/*.inc.c"))      # sources linked into several overlays
+    for obj in objs:
+        src = obj[len("build/"):-2]
+        if src.startswith("src/"):
+            src += ".c"
+            nm = f"asm/prog/{name}/nonmatchings/{os.path.basename(src)[:-2]}"
+            n.build(obj, "cc", src, variables={"cc": DEFAULT_CC, "cflags": CFLAGS},
+                    implicit=headers + sorted(glob.glob(nm + "/*.s")) + shared)
+        else:
+            n.build(obj, "as", src + ".s")
+    n.build(f"{out}.elf", "ldprog", objs, variables={"name": name},
+            implicit=[f"{out}.ld", "build/eva2.elf", f"config/prog/{name}_undef.txt"])
+    n.build(f"{out}.bin", "bin", f"{out}.elf")
+    n.build(f"{out}.ok", "checkprog", f"{out}.bin", variables={"size": len(lay.raw), "sum": lay.sha1})
+    return f"{out}.ok"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", action="store_true")
@@ -171,8 +192,11 @@ def main():
         subprocess.run([OBJCOPY, "-O", "binary", "--gap-fill=0x00", "eva2.elf", "build/eva2.rom"], check=True)
         subprocess.run([sys.executable, "-m", "splat", "split", "eva2.yaml"], check=True)
         drop_header_block_includes()
+        if glob.glob("disc/PROG/*.BIN") and os.path.exists("build/eva2.elf"):
+            subprocess.run([sys.executable, "tools/prog_split.py"], check=True)
     patch_labels_inc("include/labels.inc")
     patch_ld("build/eva2.ld")
+    overlays = sorted(os.path.basename(p)[:-3] for p in glob.glob("build/prog/*.ld"))
 
     with open("build.ninja", "w") as f:
         n = ninja_syntax.Writer(f, width=120)
@@ -187,9 +211,15 @@ def main():
         n.rule("bin", f"{OBJCOPY} -O binary --gap-fill=0x00 $in $out", description="OBJCOPY $out")
         n.rule("check", f"echo '{SHA1}  $in' | sha1sum -c --quiet && echo OK: matches > $out",
                description="SHA1 $in")
+        # An overlay's file ends with its last byte, before the linker's padding.
+        n.rule("ldprog", f"{LD} -EL -T build/prog/$name.ld -T build/prog/${{name}}_undefined_syms.txt "
+                         f"-T build/prog/${{name}}_undefined_funcs.txt -T config/prog/${{name}}_undef.txt "
+                         f"-R build/eva2.elf -Map build/prog/$name.map --no-check-sections -o $out $in",
+               description="LD $out")
+        n.rule("checkprog", "head -c $size $in | sha1sum | grep -q $sum && echo OK: matches > $out",
+               description="SHA1 $in")
         n.rule("configure", f"{sys.executable} configure.py", generator=True)
 
-        import glob
         headers = sorted(glob.glob("include/**/*.h", recursive=True)) + ["tools/cc.sh", "tools/sjis_src.py"]
         objs = []
         for obj in ld_inputs("build/eva2.ld"):
@@ -206,8 +236,10 @@ def main():
                 implicit=["build/eva2.ld", "config/linker_extra.ld", "config/undefined_syms.txt"])
         n.build("build/eva2.z", "bin", "build/eva2.elf")
         n.build("build/eva2.ok", "check", "build/eva2.z")
-        n.build("build.ninja", "configure", implicit=["configure.py", "eva2.yaml", "build/eva2.ld"])
-        n.default("build/eva2.ok")
+        oks = ["build/eva2.ok"] + [overlay(n, name, headers) for name in overlays]
+        n.build("build.ninja", "configure", implicit=["configure.py", "eva2.yaml", "build/eva2.ld"]
+                + [f"build/prog/{name}.ld" for name in overlays])
+        n.default(oks)
     print(f"wrote build.ninja ({len(objs)} objects)")
 
 

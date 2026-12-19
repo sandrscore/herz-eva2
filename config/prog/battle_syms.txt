@@ -1,0 +1,1 @@
+// splat symbols of BATTLE.BIN: NAME = ADDRESS; // type:func

@@ -1,0 +1,14 @@
+// splat symbols of TITLE.BIN: NAME = ADDRESS; // type:func
+viewer_open = 0x01F029B0; // type:func
+viewer_close = 0x01F029D8; // type:func
+viewer_ambient_set = 0x01F029F8; // type:func
+viewer_gradient_toggle = 0x01F02A28; // type:func
+viewer_ambient_edit = 0x01F02A78; // type:func
+viewer_ambient_input = 0x01F02AF0; // type:func
+viewer_ambient_menu = 0x01F02B48; // type:func
+viewer_camera = 0x01F02D60; // type:func
+viewer_menu = 0x01F03268; // type:func
+viewer_select = 0x01F032C8; // type:func
+viewer_load = 0x01F03350; // type:func
+viewer_free = 0x01F03520; // type:func
+viewer_work = 0x01F056C0; // size:0x28

@@ -14,6 +14,7 @@ unknown names cannot be resolved; those fields are masked and reported as
 usage: match.py FILE.c FUNC [--cc CC] [--flags "-O2 -G0"] [-v]
 FUNC must be named like name_00123456 or be listed in config/symbols.txt.
 """
+import glob
 import argparse, os, re, struct, subprocess, sys, tempfile
 from contextlib import contextmanager, nullcontext
 from functools import lru_cache
@@ -26,12 +27,14 @@ ADDR_RE = re.compile(r"_([0-9A-Fa-f]{8})$")
 R_MIPS_32, R_MIPS_26, R_MIPS_HI16, R_MIPS_LO16 = 2, 4, 5, 6
 
 
-def load_symbols():
+def load_symbols(overlay=None):
     syms = {}
-    p = os.path.join(ROOT, "config", "symbols.txt")
-    if os.path.exists(p):
+    files = ["symbols.txt"] + ([f"prog/{overlay}_syms.txt"] if overlay else [])
+    for p in (os.path.join(ROOT, "config", f) for f in files):
+        if not os.path.exists(p):
+            continue
         for line in open(p):
-            line = line.split("#", 1)[0].strip()
+            line = re.split("#|//", line)[0].strip()
             m = re.match(r"(\w+)\s*=\s*(0x[0-9A-Fa-f]+)", line)
             if m:
                 syms[m.group(1)] = int(m.group(2), 16)
@@ -45,14 +48,20 @@ def sym_addr(name, table):
     return int(m.group(1), 16) if m else None
 
 
-@lru_cache(maxsize=1)
-def original_sizes():
-    scan = os.path.join(ROOT, "build", "scan_asm", "scan_text.s")
-    try:
-        with open(scan, encoding="utf-8") as stream:
-            text = stream.read()
-    except FileNotFoundError:
-        return {}
+def overlay_of(src):
+    """The mode overlay a source belongs to (src/prog/NAME/unit.c), else None."""
+    m = re.search(r"src/prog/(\w+)/", os.path.abspath(src))
+    return m[1] if m else None
+
+
+@lru_cache(maxsize=8)
+def original_sizes(overlay=None):
+    # tools/prog_split.py writes the overlays' scans.
+    scan = os.path.join("prog", "scan", overlay, "*.s") if overlay else os.path.join("scan_asm", "scan_text.s")
+    text = ""
+    for path in glob.glob(os.path.join(ROOT, "build", scan)):
+        with open(path, encoding="utf-8") as stream:
+            text += stream.read()
     # The scan also labels switch destinations with jlabel. Only glabel
     # entries identify complete functions.
     entries = re.finditer(r"^nonmatching [^,\s]+, 0x([0-9A-Fa-f]+)[ \t]*\n"
@@ -74,6 +83,16 @@ class Game:
                 self.f.seek(off + addr - va)
                 return self.f.read(n)
         raise ValueError(f"address {addr:#x} not in a loaded segment")
+
+
+class Overlay:
+    """Same reads from a mode overlay's file, loaded at 0x01F00000."""
+    def __init__(self, name):
+        with open(os.path.join(ROOT, "build", "prog", name + ".img"), "rb") as f:
+            self.raw = f.read()
+
+    def read(self, addr, n):
+        return self.raw[addr - 0x1F00000:addr - 0x1F00000 + n]
 
 
 def words(b):
@@ -135,7 +154,7 @@ def compiled_object(src, cc, flags):
 
 def match(src, func, cc, flags, verbose, *, obj=None, summary=False):
     src = os.path.abspath(src)
-    table = load_symbols()
+    table = load_symbols(overlay_of(src))
     addr = sym_addr(func, table)
     if addr is None:
         sys.exit(f"cannot determine address of {func}")
@@ -213,8 +232,9 @@ def match(src, func, cc, flags, verbose, *, obj=None, summary=False):
                     mine[k] = (w & 0xFFFF0000) | (v & 0xFFFF)
                 else:
                     mask[k] = 0; notes[k] = f"fuzzy reloc type {rt} {label}"
-    expected_size = original_sizes().get(addr)
-    game = Game()
+    overlay = overlay_of(src)
+    expected_size = original_sizes(overlay).get(addr)
+    game = Overlay(overlay) if overlay else Game()
     theirs = words(game.read(addr, size if expected_size is None else expected_size))
     overlap = min(len(mine), len(theirs))
     bad = [k for k in range(overlap) if (mine[k] ^ theirs[k]) & mask[k]]

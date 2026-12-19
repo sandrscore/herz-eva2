@@ -1,0 +1,1 @@
+// splat symbols of MINIGAME.BIN: NAME = ADDRESS; // type:func

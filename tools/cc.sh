@@ -8,11 +8,14 @@ cc=$1; flags=$2; in=$3; out=$4
 R=$PWD
 D=$R/tools/compilers/$cc
 nm="asm/nonmatchings/${in#src/}"; nm="${nm%.c}"
+case "$in" in src/prog/*) o=${in#src/prog/}; nm="asm/prog/${o%%/*}/nonmatchings/$(basename "$in" .c)" ;; esac
 roots="include src"; [ -d "$nm" ] && roots="$roots $nm"
 .venv/bin/python tools/sjis_src.py $roots -o build/esc
 ln -sfn src/hahig "$R/build/esc/hahig"
 rel=${in#src/}
+dir=$R/build/esc/src
 case "$rel" in
+    prog/*)  dir=$dir/$(dirname "$rel"); name=$(basename "$rel") ;;
     hahig/*) name="../$rel" ;;
     *)       name="$rel" ;;
 esac
@@ -23,7 +26,7 @@ else    # Windows builds (2.95.x): run under wine (inside the ps2dev distrobox)
     gcc=(env WINEDEBUG=-all "WINEDLLOVERRIDES=mscoree=;mshtml=" DISPLAY= wine "$D/bin/ee-gcc.exe")
 fi
 mkdir -p "$(dirname "$out")"
-cd "$R/build/esc/src"
+cd "$dir"
 # compile to assembly, restore gcc's believed section after inline-asm blocks, then assemble
 s1="$R/$out.raw.s"; s2="$R/$out.fix.s"
 "${gcc[@]}" -S $flags -I"$R/build/esc/include" -I"$R/build/esc/src" "$name" -o "$s1"

@@ -1,0 +1,6 @@
+file    ENDING.BIN 18886e1fbf3d30c27db0e0914d043b1fd919b86d
+reginfo 1f01ad4
+data    1f01b00
+rodata  1f02300
+bss     1f02700 1f04000
+unit    scan      1f00000  1f02300

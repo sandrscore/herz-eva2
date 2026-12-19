@@ -1,0 +1,1 @@
+// splat symbols of FREE.BIN: NAME = ADDRESS; // type:func

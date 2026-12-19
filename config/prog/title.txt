@@ -1,0 +1,15 @@
+file    TITLE.BIN 9418f72fbac094142147c0fc511ecbd94b79e1f5
+reginfo 1f03920
+data    1f03980 opening
+data    1f03990 scenasel
+data    1f03af0 viewer
+data    1f03b80 scenario
+data    1f03c60 cardmix
+rodata  1f04280
+bss     1f05600 1f05700
+unit    title     1f00000  1f04280  c   # entry, mode selection
+unit    opening   1f00440  1f04348  c   # maker logos, opening movie, title menu
+unit    scenasel  1f01540  1f044c0  c   # scenario plates and the development list
+unit    viewer    1f029b0  1f04fe0  c   # camera/ambient viewer, also linked into ENDING.BIN
+unit    scenario  1f03580  1f05140  c   # scenario files and names ("scenario.c")
+unit    cardmix   1f03688  1f054d0  c

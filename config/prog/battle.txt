@@ -1,0 +1,6 @@
+file    BATTLE.BIN e34903b3f2730d1095ead4fd7a31a9138970f194
+reginfo 1f5a8a8
+data    1f5a900
+rodata  1f64700
+bss     1f78f00 2000000
+unit    scan      1f00000  1f64700

@@ -1,0 +1,6 @@
+file    FREE.BIN 88afe5e96e52736107d8e27fce88103b38411b98
+reginfo 1f7a884
+data    1f7a900
+rodata  1f8ea80
+bss     1fb6000 2000000
+unit    scan      1f00000  1f8ea80

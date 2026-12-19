@@ -17,3 +17,4 @@ build.ninja
 .ninja_deps
 tools/decomp-permuter/
 tools/m2c/
+disc
