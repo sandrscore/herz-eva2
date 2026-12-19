@@ -74,6 +74,7 @@ def main():
         if path.endswith("protos.h"):
             continue
         new = sub(open(path, encoding="utf-8").read())
+        assert "\ufffd" not in new, f"{path}: text damaged by a lossy decoding"
         write(path, new)
         if not path.endswith(".c"):
             continue
@@ -92,7 +93,7 @@ def main():
     own = {sym for sym, _ in pasm.functions(name).values()}
     types, out = set(), []
 
-    def add(proto, note):
+    def add(proto, note, shown=True):
         fn = re.search(r"(\w+)\s*\(", proto)[1]
         args = proto[proto.index("("):]
         for w in re.findall(r"\b([A-Za-z_]\w*)\b(?=\s*\*|\s+\**\w+\s*[,)\[]|\s+\**\w+\s*\()", proto.replace("struct ", "struct_")):
@@ -100,7 +101,8 @@ def main():
                 continue
             if w not in BUILTIN and w not in SKIP and w != fn:
                 types.add(w)
-        out.append(f"extern {proto};".ljust(72) + f" /* {note} */")
+        if shown:
+            out.append(f"extern {proto};".ljust(72) + f" /* {note} */")
 
     for c in sorted(calls):
         p = main_protos.get(c)
@@ -112,8 +114,8 @@ def main():
         add(sig.replace("extern ", "").strip(), note.replace("*/", "").strip() or "main ELF")
     n_main = len(out)
     for c in sorted(defs):
-        if c not in hand and c in calls or c.startswith("func_"):
-            add(defs[c][0], defs[c][1])
+        if c in calls or c.startswith("func_"):
+            add(defs[c][0], defs[c][1], c not in hand)
     n_def = len(out)
     path = f"{ROOT}/build/prog/guess_{name}.txt"
     if os.path.exists(path):

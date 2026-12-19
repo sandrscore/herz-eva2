@@ -32,14 +32,20 @@ typedef struct ImText {
     void *buffer;
 } ImText;
 
+/* The two, as fcim.c puts them aside. */
+typedef struct ImBackup {
+    ImCode code;
+    ImText text;
+} ImBackup;
+
 typedef struct ImSprite {
     int handle[4];                  /* -1 when none */
 } ImSprite;
 
 /* A follow-up event. */
 struct ImNext {
-    short number;
-    short arg;
+    unsigned short number;
+    unsigned short arg;
 };
 
 struct ImInfo {
@@ -73,7 +79,12 @@ struct Im {
     char padC0[4];
     int xC4;
     int state;                      /* +0xC8 1 and 2: to undo at the end */
-    char padCC[4];
+    struct {                        /* +0xCC event 1: where to */
+        unsigned int arg : 12;      /* the kind of thing, or the spot */
+        unsigned int next : 12;     /* the event to play there */
+        unsigned int flags : 2;     /* 1: arg is a spot; 2: to where it last went */
+        unsigned int map : 6;
+    } go;
     unsigned char topic;            /* +0xD0 what im_ask.c asks */
     unsigned char about;            /* +0xD1 the person asked about */
     unsigned char nazo;             /* +0xD2 im0044.c: the mystery */
@@ -90,6 +101,11 @@ struct Im {
     signed char answer;             /* +0xED */
     char padEE[0x16];
 };
+
+/* im_test.c. fcim.c calls it without its argument. */
+extern int func_free_01F00CA0();
+/* fc_cron.c. im_phone.c calls it with an argument. */
+extern int func_free_01F38D70();
 
 /* What im0045.c asks for. */
 typedef enum Favour {

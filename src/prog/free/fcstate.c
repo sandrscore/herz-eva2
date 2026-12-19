@@ -35,11 +35,11 @@ void fcAIStateInit(void)
             func_00166BA0(i, 0);
         func_00166BA0(func_00159D20(), 1);
         aienv = func_free_01F301E8(CP_HIKARI, __FUNCTION__);
-        aienv->x134 = 1;
-        aienv->x136 = 0;
-        aienv->x138 = 1;
-        aienv->x13A = 0;
-        aienv->x174 = 1;
+        aienv->reserve[0].number = 1;
+        aienv->reserve[0].who = 0;
+        aienv->reserve[0].map = 1;
+        aienv->reserve[0].arg = 0;
+        aienv->reserves = 1;
     }
     func_free_01F31058(__FUNCTION__);
     GM_NO_SIBCALL(end);

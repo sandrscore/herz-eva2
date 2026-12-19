@@ -79,10 +79,10 @@ extern int hhFileArchiveSet(struct HHArchive *har, int size);   /* the size is i
 extern int func_00159588(int cid, int other);                   /* the second argument is ignored */
 
 /* Cast members. */
-enum {
-    CP_NONE, CP_SHINJI, CP_ASUKA, CP_REI, CP_MISATO, CP_GENDO, CP_FUYUTSUKI, CP_RITSUKO, CP_MAYA,
+typedef enum Pid {
+    CP_NONE, PID_None = CP_NONE, CP_SHINJI, CP_ASUKA, CP_REI, CP_MISATO, CP_GENDO, CP_FUYUTSUKI, CP_RITSUKO, CP_MAYA,
     CP_HYUGA, CP_AOBA, CP_KAJI, CP_HIKARI, CP_TOJI, CP_KENSUKE, CP_KAWORU, CP_PENPEN, CP_MAX,
     PID_BEGIN = CP_SHINJI, PID_MAX = CP_MAX
-};
+} Pid;
 
 #endif

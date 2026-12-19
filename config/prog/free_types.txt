@@ -3,3 +3,6 @@ func_39AC8 int
 func_398A8 int
 func_401F8 int
 func_41410 int
+func_6D7E8 struct NpcTable *
+func_6D838 struct RoomTable *
+func_70500 struct GimmickSpot *

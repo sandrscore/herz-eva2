@@ -51,7 +51,16 @@ data    1f81178 dbgprint
 data    1f81190 shell
 data    1f81350 fcyroul
 data    1f81380 fcsp
-data    1f81770
+data    1f81770 fcnpc
+data    1f817d8 npcscript
+data    1f81890 npcedit
+data    1f819a8 npccond
+data    1f81d28 fcnpcrm
+data    1f81d38 fcplayer
+data    1f81d58  fc_cron
+data    1f81d78  fcim
+data    1f82d08  fcimfunc
+data    1f82d10
 rodata  1f8ea80
 bss     1fb6000 2000000
 unit    main      1f00000  1f9a6a0  c
@@ -240,4 +249,13 @@ unit    shell0    1f302c0  1fa41d8  c
 unit    fcyroul   1f302c8  1fa4290  c
 unit    fcstate   1f30720  1fa4360  c
 unit    fcsp      1f31b28  1fa4a30  c
-unit    rest2     1f349f8  1fa5110
+unit    fcnpc     1f349f8  1fa5110  c
+unit    npcscript 1f35918  1fa5450  c
+unit    npcedit   1f36098  1fa5568  c
+unit    npccond   1f364d0  1fa58e8  c
+unit    fcnpcrm   1f37028  1fa59c0  c
+unit    fcplayer  1f37630  1fa5ac0  c
+unit    fc_cron   1f37d10  1fa5be8  c
+unit    fcim      1f38da0  1fa5da0  c
+unit    fcimfunc  1f39f30  1fa5fd0  c
+unit    rest2     1f3aac8  1fa6148

@@ -3,6 +3,31 @@
 /* What the free mode keeps about each person (freedb.c). */
 #include "im.h"
 
+/* An event. Its own type: the stores show that the original did not use int here. */
+typedef enum ImNumber { IM_NUMBER_NONE = -1, IM_NUMBER_WAIT, IM_NUMBER_GO } ImNumber;
+
+typedef struct AIReserve {
+    short number, who, map, arg;
+} AIReserve;
+
+/* Where a person walks to. */
+typedef enum MoveKind { MOVE_NONE, MOVE_MAP, MOVE_SPOT } MoveKind;
+
+struct MovePlan {
+    MoveKind kind;
+    int x4;
+    int x8;
+    int map;                        /* +0x0C */
+    int x10;
+    int count;                      /* +0x14 points in path */
+    unsigned short flags;           /* +0x18 1: use the thing on the spot */
+    unsigned short gimmick;         /* +0x1A */
+    Vec4 pos;                       /* +0x20 */
+    struct {
+        float x, y, z, w;
+    } path[5];                      /* +0x30 */
+};
+
 /* What a person is doing: fcstate.c. */
 struct AIEnv {
     int npc;                        /* not the player */
@@ -15,20 +40,25 @@ struct AIEnv {
     unsigned char playing;          /* +0x11C */
     unsigned char suspended;        /* +0x11D */
     short x11E;
-    int first;                      /* +0x120 */
-    int x124;
+    ImNumber first;                 /* +0x120 the event chosen */
+    Pid partner;                    /* +0x124 and with whom */
     int ignore;                     /* +0x128 not to be taken into events */
     int nearmiss;                   /* +0x12C */
     int next;                       /* +0x130 the event reserved */
-    short x134, x136, x138, x13A;
-    char pad13C[0x38];
-    int x174;
+    AIReserve reserve[8];           /* +0x134 what to do next, the last first */
+    int reserves;                   /* +0x174 */
     int interval[6];                /* +0x178 */
     int elapsed[6];                 /* +0x190 */
     short prevmap;                  /* +0x1A8 */
-    char pad1AA[0x96];
+    unsigned char desire;           /* +0x1AA */
+    unsigned char x1AB;
+    unsigned short desirelog[3];    /* +0x1AC the last ones */
+    unsigned short numberlog[3];    /* +0x1B2 */
+    MovePlan plan;                  /* +0x1C0 the last one */
     int nearflag;                   /* +0x240 */
-    char pad244[0xC];
+    int map;                        /* +0x244 where it last meant to go */
+    int arg;
+    int flags;
     int reentry;                    /* +0x250 */
     unsigned char waitable;         /* +0x254 */
     unsigned char locked;           /* +0x255 */
@@ -36,7 +66,8 @@ struct AIEnv {
     unsigned char keep;             /* +0x257 what ignore becomes after a restart */
     unsigned short wait776;         /* +0x258 */
     unsigned short wait777;         /* +0x25A */
-    char pad25C[0xC4];
+    ImBackup backup[8];             /* +0x25C the scripts of the events around this one */
+    int script_backup_index;        /* +0x31C */
 };
 
 /* Where a person is: fmchara.c. */
@@ -68,10 +99,28 @@ extern AIEnv *func_free_01F301E8(int cid, const char *who);
 extern GeomEnv *func_free_01F30240(int cid, const char *who);
 extern Im *_fcAIStateIMArgGet(int cid, const char *who);
 
+/* A spot from which a thing on the map is used: units are centimetres. */
+typedef struct GimmickSpot {
+    short x0;
+    unsigned short number;          /* +0x02 */
+    struct {
+        short x, z;
+    } pos[22];                      /* +0x04 where each person stands */
+    unsigned char count;            /* +0x5C points in path */
+    char pad5D[0xF];
+    struct {
+        short x, z;
+    } path[4];                      /* +0x6C */
+    char pad7C[2];
+    unsigned char attr;             /* +0x7E 1: the thing is used */
+} GimmickSpot;
+
 /* A thing on the map to be used. */
 typedef struct Gimmick {
     unsigned char x0, x1, x2;
     unsigned char kind;
+    unsigned char x4;
+    unsigned char map;
 } Gimmick;
 
 #define PID_OK(cid) ((cid) >= CP_SHINJI && (cid) < CP_MAX)

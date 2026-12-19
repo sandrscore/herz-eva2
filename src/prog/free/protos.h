@@ -8,6 +8,7 @@ typedef struct CodeFunc CodeFunc;
 typedef struct CodeState CodeState;
 typedef struct CpHead CpHead;
 typedef struct CpRel CpRel;
+typedef struct CronAngel CronAngel;
 typedef struct DbgDesc DbgDesc;
 typedef struct DebugItem DebugItem;
 typedef struct EvEnd EvEnd;
@@ -34,17 +35,24 @@ typedef struct HHTask HHTask;
 typedef struct HHTex HHTex;
 typedef struct HeartFog HeartFog;
 typedef struct Im Im;
+typedef struct ImArgs ImArgs;
 typedef struct ImInfo ImInfo;
 typedef struct ImNext ImNext;
 typedef struct Mem Mem;
 typedef struct MemClock MemClock;
 typedef struct MemStat MemStat;
 typedef struct ModelSet ModelSet;
+typedef struct MovePlan MovePlan;
 typedef struct NeedRange NeedRange;
+typedef struct NpcScript NpcScript;
+typedef struct NpcSel NpcSel;
 typedef struct Pair Pair;
 typedef struct PersonPick PersonPick;
 typedef struct Rect Rect;
 typedef struct RelOut RelOut;
+typedef struct RoomList RoomList;
+typedef struct RoomTable RoomTable;
+typedef struct RoomTime RoomTime;
 typedef struct SpIm SpIm;
 typedef struct SpIntercept SpIntercept;
 typedef struct SpParam SpParam;
@@ -52,7 +60,9 @@ typedef struct SpRel SpRel;
 typedef struct SprTex SprTex;
 typedef struct Vec4 Vec4;
 typedef struct Zone Zone;
+struct GimmickSpot;
 struct HHTextFont;
+struct NpcTable;
 
 /* main ELF */
 extern float cosf(float x);                                              /* main ELF */
@@ -824,6 +834,8 @@ extern void sceVu0Normalize(float *v0, float *v1);                       /* sceV
 /* overlay */
 extern void LabyrinthOfHeart(Im *im);                                    /* im0035.c */
 extern void LabyrinthOfHeartText(Im *im);                                /* im0035.c */
+extern void fcAINPCActselDesireSatisfy(int cid);                         /* fcnpc.c */
+extern int fcAIPlayerActsel(int cid);                                    /* fcplayer.c */
 extern int fcAIStateAbort(int cid);                                      /* fcstate.c */
 extern void fcAIStateAbortAll(void);                                     /* fcstate.c */
 extern int fcAIStateActionGet(int cid);                                  /* fcstate.c */
@@ -867,8 +879,28 @@ extern int fcAIStateTrapWaitEnableGet(int cid);                          /* fcst
 extern void fcAIStateTrapWaitEnableSet(int cid, int v);                  /* fcstate.c */
 extern int fcAIStateTrapWaitUsedCheck(int cid);                          /* fcstate.c */
 extern int fcAIStateTrapped(int cid);                                    /* fcstate.c */
+extern int fcDebugChoose(int cid);                                       /* fcim.c */
+extern void fcIMFlow(void);                                              /* fcim.c */
+extern int fcIMFlowExec(int cid, int pas, int number);                   /* fcim.c */
+extern int fcIMFlowExecWithScriptBackup(int cid, int pas, int number);   /* fcim.c */
+extern void fc_ai_npc_actsel(SpIm *spim, int act, int pas, NpcSel *sel); /* fcnpc.c */
+extern void fc_ai_npc_actsel_by_desire(int cid);                         /* fcnpc.c */
+extern void fc_ai_npc_actsel_by_virtualhomemap(int cid);                 /* fcnpc.c */
+extern void fc_ai_npc_actsel_desire_satisfy(int cid, int desire);        /* fcnpc.c */
+extern int fc_ai_npc_actsel_drive(int cid);                              /* fcnpc.c */
+extern void fc_ai_npc_actsel_logging(int cid);                           /* fcnpc.c */
+extern void fc_ai_npc_actsel_rewrite_by_im0353(int cid);                 /* fcnpc.c */
+extern void fc_ai_npc_actsel_rewrite_by_im0354(int cid);                 /* fcnpc.c */
+extern void fc_ai_npc_actsel_rewrite_by_leave_on_guest(int cid);         /* fcnpc.c */
 extern void fc_ai_state_task_start(int cid);                             /* fcstate.c */
 extern void fc_ai_state_trapwait_system_lock_set(int cid, int v);        /* fcstate.c */
+extern void fc_cron_on_init_hospital_leave(void);                        /* fc_cron.c */
+extern void fc_cron_oneminute_update(void);                              /* fc_cron.c */
+extern void fc_cron_satis_update(int k);                                 /* fc_cron.c */
+extern int fc_cron_school_delay(void);                                   /* fc_cron.c */
+extern int fc_im_itemsel_npc(int cid, int other, ImNext *next, int n);   /* fcim.c */
+extern void fc_im_normal_move_mode_npc_plan(Im *im, MovePlan *plan);     /* fcimfunc.c */
+extern void fc_im_pre(Im *im);                                           /* fcim.c */
 extern void *frShellGeomPathenvGet(int cid);                             /* shell.c */
 extern int func_free_01F00000(FreeWork *work);                           /* main.c */
 extern void func_free_01F00270(Im *im);                                  /* init.c */
@@ -879,7 +911,6 @@ extern void func_free_01F008B0(void);                                    /* im_t
 extern int func_free_01F00908(int start);                                /* im_test.c */
 extern int func_free_01F009A8(int who, int start);                       /* im_test.c */
 extern void func_free_01F00AB8(void);                                    /* im_test.c */
-extern int func_free_01F00CA0(int kind);                                 /* im_test.c */
 extern int func_free_01F00E68(void);                                     /* im_test.c */
 extern int func_free_01F00F58(void);                                     /* im_test.c */
 extern int func_free_01F00FE8(void);                                     /* im_test.c */
@@ -1764,8 +1795,6 @@ extern const char *func_free_01F2FE90(int slot);                         /* dbgm
 extern int func_free_01F2FEE8(int slot);                                 /* dbgm.c */
 extern int func_free_01F2FF40(int slot);                                 /* dbgm.c */
 extern void func_free_01F2FF90(void);                                    /* shell.c */
-extern AIEnv *func_free_01F301E8(int cid, const char *who);              /* shell.c */
-extern GeomEnv *func_free_01F30240(int cid, const char *who);            /* shell.c */
 extern void func_free_01F302C0(void);                                    /* shell0.c */
 extern void func_free_01F302C8(void);                                    /* fcyroul.c */
 extern void func_free_01F302F0(void);                                    /* fcyroul.c */
@@ -1934,6 +1963,76 @@ extern int func_free_01F34908(SpIm *spim, int act, int pas);             /* fcsp
 extern int func_free_01F34930(SpIm *spim, int act, int pas);             /* fcsp.c */
 extern int func_free_01F34938(SpIm *spim, int act, int pas);             /* fcsp.c */
 extern int func_free_01F349F0(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern void func_free_01F349F8(void);                                    /* fcnpc.c */
+extern void func_free_01F34B28(void);                                    /* fcnpc.c */
+extern int func_free_01F34B30(int cid);                                  /* fcnpc.c */
+extern int func_free_01F351E0(int cid);                                  /* fcnpc.c */
+extern int func_free_01F35660(int cid);                                  /* fcnpc.c */
+extern void func_free_01F35698(int stop);                                /* fcnpc.c */
+extern void func_free_01F356A8(int cid);                                 /* fcnpc.c */
+extern void func_free_01F36098(void);                                    /* npcedit.c */
+extern RoomTime *func_free_01F371A8(RoomTable *table);                   /* fcnpcrm.c */
+extern RoomList *func_free_01F37270(RoomTime *time, int cid);            /* fcnpcrm.c */
+extern int func_free_01F37B68(int cid);                                  /* fcplayer.c */
+extern void func_free_01F37D10(void);                                    /* fc_cron.c */
+extern void func_free_01F37E80(void);                                    /* fc_cron.c */
+extern void func_free_01F380F8(void);                                    /* fc_cron.c */
+extern void func_free_01F38130(void);                                    /* fc_cron.c */
+extern void func_free_01F38500(void);                                    /* fc_cron.c */
+extern void func_free_01F38550(void);                                    /* fc_cron.c */
+extern void func_free_01F38668(void);                                    /* fc_cron.c */
+extern void func_free_01F38680(void);                                    /* fc_cron.c */
+extern int func_free_01F38698(void);                                     /* fc_cron.c */
+extern int func_free_01F386C8(void);                                     /* fc_cron.c */
+extern void func_free_01F38728(void);                                    /* fc_cron.c */
+extern int func_free_01F387B0(void);                                     /* fc_cron.c */
+extern void func_free_01F38820(void);                                    /* fc_cron.c */
+extern int func_free_01F388C8(CronAngel *angel);                         /* fc_cron.c */
+extern int func_free_01F38948(CronAngel *angel);                         /* fc_cron.c */
+extern int func_free_01F38988(CronAngel *angel);                         /* fc_cron.c */
+extern void func_free_01F389C8(void);                                    /* fc_cron.c */
+extern void func_free_01F38A18(void);                                    /* fc_cron.c */
+extern int func_free_01F38B90(void);                                     /* fc_cron.c */
+extern int func_free_01F38BA0(void);                                     /* fc_cron.c */
+extern int func_free_01F38BB0(void);                                     /* fc_cron.c */
+extern int func_free_01F38BC0(void);                                     /* fc_cron.c */
+extern void func_free_01F38BF0(void);                                    /* fc_cron.c */
+extern void func_free_01F38CA0(void);                                    /* fc_cron.c */
+extern int func_free_01F38D60(void);                                     /* fc_cron.c */
+extern void func_free_01F38DA0(void);                                    /* fcim.c */
+extern void func_free_01F38E38(void);                                    /* fcim.c */
+extern void func_free_01F39408(Im *im);                                  /* fcim.c */
+extern void func_free_01F395B8(Im *im);                                  /* fcim.c */
+extern void func_free_01F395D0(Im *im);                                  /* fcim.c */
+extern void func_free_01F395E8(Im *im);                                  /* fcim.c */
+extern void func_free_01F39600(Im *im);                                  /* fcim.c */
+extern void func_free_01F39738(Im *im);                                  /* fcim.c */
+extern int func_free_01F39770(int cid, int other, ImNext *next, int n);  /* fcim.c */
+extern int func_free_01F39800(int cid, int other, ImNext *next, int n);  /* fcim.c */
+extern void func_free_01F39968(Im *im);                                  /* fcim.c */
+extern int func_free_01F39A30(int cid, unsigned int number);             /* fcim.c */
+extern int func_free_01F39A58(int cid, unsigned int number);             /* fcim.c */
+extern int func_free_01F39A80(int cid, unsigned int number);             /* fcim.c */
+extern void func_free_01F39AA8(int on);                                  /* fcim.c */
+extern int func_free_01F39AB8(void);                                     /* fcim.c */
+extern int func_free_01F39AC8(int other, ImNext *next, int n);           /* fcim.c */
+extern void func_free_01F39C80(void *arg);                               /* fcim.c */
+extern int func_free_01F39CB8(int cid, int other, ImNext *next);         /* fcim.c */
+extern void func_free_01F39D88(Im *im);                                  /* fcim.c */
+extern void func_free_01F39F30(Im *im);                                  /* fcimfunc.c */
+extern int func_free_01F39F78(Im *imarg, ImArgs *args);                  /* fcimfunc.c */
+extern void func_free_01F3A0B8(Im *im);                                  /* fcimfunc.c */
+extern void func_free_01F3A118(Im *im);                                  /* fcimfunc.c */
+extern void func_free_01F3A168(Im *im);                                  /* fcimfunc.c */
+extern int func_free_01F3A318(Im *im, MovePlan *plan);                   /* fcimfunc.c */
+extern int func_free_01F3A388(Im *im, MovePlan *plan);                   /* fcimfunc.c */
+extern int func_free_01F3A3E0(Im *im, MovePlan *plan);                   /* fcimfunc.c */
+extern int func_free_01F3A788(Im *im, MovePlan *plan);                   /* fcimfunc.c */
+extern int func_free_01F3A810(Im *im, MovePlan *plan);                   /* fcimfunc.c */
+extern int func_free_01F3A8B0(int cid, int map);                         /* fcimfunc.c */
+extern void func_free_01F3A940(Im *im);                                  /* fcimfunc.c */
+extern void func_free_01F3A990(Im *im);                                  /* fcimfunc.c */
+extern void func_free_01F3A9C8(Im *im);                                  /* fcimfunc.c */
 extern void imBodyEffect(Im *im);                                        /* im_body.c */
 extern void imEffect(Im *im);                                            /* im_effect.c */
 extern void imEffectKiss(Im *im);                                        /* im_effect.c */
@@ -2012,110 +2111,26 @@ extern void func_free_01F2B8B8();
 extern void func_free_01F2D498();
 extern void func_free_01F2D560();
 extern void func_free_01F2E0F8();
-extern void func_free_01F34B30();
-extern int fc_ai_npc_actsel_drive();
-extern void fc_ai_npc_actsel_by_desire();
-extern void fc_ai_npc_actsel_by_virtualhomemap();
-extern int func_free_01F351E0();
-extern void fc_ai_npc_actsel_logging();
-extern void fc_ai_npc_actsel();
-extern void fc_ai_npc_actsel_desire_satisfy();
-extern void fcAINPCActselDesireSatisfy();
-extern int func_free_01F35660();
-extern void func_free_01F35698();
-extern void func_free_01F356A8();
-extern void fc_ai_npc_actsel_rewrite_by_leave_on_guest();
-extern void fc_ai_npc_actsel_rewrite_by_im0353();
-extern void fc_ai_npc_actsel_rewrite_by_im0354();
-extern int func_free_01F35918();
 extern void func_free_01F35B58();
 extern int func_free_01F35B88();
 extern int func_free_01F35F58();
 extern void func_free_01F36220();
-extern int func_free_01F364D0();
-extern int func_free_01F36520();
 extern int func_free_01F36608();
 extern int func_free_01F36B38();
 extern int func_free_01F36C38();
 extern int func_free_01F36F90();
-extern int func_free_01F37028();
 extern int func_free_01F37110();
-extern void *func_free_01F371A8();
-extern int func_free_01F37270();
 extern int func_free_01F372C8();
 extern int func_free_01F373C0();
 extern int func_free_01F373F0();
 extern int func_free_01F37568();
-extern int fcAIPlayerActsel();
 extern void func_free_01F37728();
 extern void func_free_01F377A0();
 extern int func_free_01F37880();
 extern void func_free_01F37A00();
 extern void func_free_01F37A20();
 extern void func_free_01F37AB0();
-extern int func_free_01F37B68();
 extern int func_free_01F37BA0();
-extern void func_free_01F37D10();
-extern void func_free_01F38130();
-extern void fc_cron_on_init_hospital_leave();
-extern void fc_cron_oneminute_update();
-extern void func_free_01F38500();
-extern void func_free_01F38550();
-extern void fc_cron_satis_update();
-extern void func_free_01F38668();
-extern void func_free_01F38680();
-extern void func_free_01F38698();
-extern int func_free_01F386C8();
-extern void func_free_01F38728();
-extern int func_free_01F387B0();
-extern void func_free_01F38820();
-extern int func_free_01F388C8();
-extern void func_free_01F389C8();
-extern void func_free_01F38A18();
-extern int func_free_01F38BB0();
-extern int func_free_01F38BC0();
-extern void func_free_01F38BF0();
-extern void fc_cron_school_delay();
-extern void func_free_01F38CA0();
-extern int func_free_01F38D60();
-extern int func_free_01F38D70();
-extern void func_free_01F38DA0();
-extern void fcIMFlow();
-extern int fcIMFlowExecWithScriptBackup();
-extern int fcIMFlowExec();
-extern void fc_im_pre();
-extern void func_free_01F39408();
-extern void func_free_01F395D0();
-extern void func_free_01F395E8();
-extern void func_free_01F39600();
-extern void func_free_01F39738();
-extern int func_free_01F39770();
-extern unsigned short func_free_01F39800();
-extern int fc_im_itemsel_npc();
-extern void func_free_01F39968();
-extern int func_free_01F39A30();
-extern int func_free_01F39A58();
-extern int func_free_01F39A80();
-extern void func_free_01F39AA8();
-extern int func_free_01F39AB8();
-extern int func_free_01F39AC8();
-extern int fcDebugChoose();
-extern void func_free_01F39C80();
-extern unsigned short func_free_01F39CB8();
-extern void func_free_01F39D88();
-extern int func_free_01F39F78();
-extern void func_free_01F3A118();
-extern void func_free_01F3A168();
-extern void fc_im_normal_move_mode_npc_plan();
-extern void func_free_01F3A318();
-extern int func_free_01F3A388();
-extern int func_free_01F3A3E0();
-extern int func_free_01F3A788();
-extern int func_free_01F3A810();
-extern int func_free_01F3A8B0();
-extern void func_free_01F3A940();
-extern void func_free_01F3A990();
-extern void func_free_01F3A9C8();
 extern void *func_free_01F3AAC8();
 extern void func_free_01F3AAF0();
 extern void func_free_01F3AB68();
@@ -3111,12 +3126,12 @@ extern void *func_free_01F6D610();
 extern int func_free_01F6D630();
 extern void *func_free_01F6D680();
 extern int func_free_01F6D6D8();
-extern int func_free_01F6D7E8();
+extern struct NpcTable * func_free_01F6D7E8();
 extern int func_free_01F6D7F8();
 extern int func_free_01F6D808();
 extern int func_free_01F6D818();
 extern int func_free_01F6D828();
-extern int func_free_01F6D838();
+extern struct RoomTable * func_free_01F6D838();
 extern int func_free_01F6D848();
 extern int func_free_01F6D858();
 extern int func_free_01F6D868();
@@ -3155,7 +3170,7 @@ extern void *func_free_01F6FFD0();
 extern int func_free_01F70138();
 extern int func_free_01F70268();
 extern int func_free_01F703A8();
-extern void *func_free_01F70500();
+extern struct GimmickSpot * func_free_01F70500();
 extern void *func_free_01F70698();
 extern void func_free_01F709D8();
 extern void func_free_01F70B80();
