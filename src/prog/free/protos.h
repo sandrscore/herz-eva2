@@ -45,6 +45,10 @@ typedef struct Pair Pair;
 typedef struct PersonPick PersonPick;
 typedef struct Rect Rect;
 typedef struct RelOut RelOut;
+typedef struct SpIm SpIm;
+typedef struct SpIntercept SpIntercept;
+typedef struct SpParam SpParam;
+typedef struct SpRel SpRel;
 typedef struct SprTex SprTex;
 typedef struct Vec4 Vec4;
 typedef struct Zone Zone;
@@ -1793,6 +1797,143 @@ extern void func_free_01F316F0(void);                                    /* fcst
 extern void func_free_01F31778(int cid);                                 /* fcstate.c */
 extern int func_free_01F318B8(void);                                     /* fcstate.c */
 extern int func_free_01F31A80(void);                                     /* fcstate.c */
+extern void func_free_01F31B28(void);                                    /* fcsp.c */
+extern void func_free_01F31E50(void);                                    /* fcsp.c */
+extern void *func_free_01F31E58(void);                                   /* fcsp.c */
+extern int func_free_01F31E68(void);                                     /* fcsp.c */
+extern SpIm *func_free_01F31E78(void);                                   /* fcsp.c */
+extern int func_free_01F31E88(int number);                               /* fcsp.c */
+extern int func_free_01F31EE0(int act, int number);                      /* fcsp.c */
+extern int func_free_01F32010(int number);                               /* fcsp.c */
+extern int func_free_01F32060(int number);                               /* fcsp.c */
+extern int func_free_01F320B8(int number, int act, int pas);             /* fcsp.c */
+extern void func_free_01F321A0(void (*func)(SpIm *spim, int act, int pas, void *work), int act, void *work); /* fcsp.c */
+extern int func_free_01F32330(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F32428(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F32628(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F32670(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F326D8(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F32710(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F327B0(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F32820(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F32888(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F32950(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F32A08(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F32A80(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F32AE8(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F32B50(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F32BE0(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F32C98(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F32D58(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F32D98(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F32E08(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F32E70(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F32EC8(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F32F38(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F32FD0(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F33120(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F33160(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F33190(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F331F0(SpIm *spim, SpIntercept *icpt, int act, int pas); /* fcsp.c */
+extern int func_free_01F331F8(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F33200(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F33248(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F33278(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F332A8(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F332F0(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F33320(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F33350(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F33380(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F333B0(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F333E0(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F33410(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F33430(int act, int pas, int wall);               /* fcsp.c */
+extern void func_free_01F33478(int act);                                 /* fcsp.c */
+extern int func_free_01F335D8(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F33608(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F33638(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F336D0(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F336F0(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F33718(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33720(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F337C0(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F337C8(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33868(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33888(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33950(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F339A8(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F339D8(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33A00(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33A58(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33A70(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33A88(SpParam *p, int cid, int other, int kind); /* fcsp.c */
+extern int func_free_01F33B40(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33B60(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33B80(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33BA0(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33BC0(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33BE0(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33C18(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33C78(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33CB0(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33CD0(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33D68(void);                                     /* fcsp.c */
+extern int func_free_01F33D80(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33DA0(SpParam *p, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33DC0(SpRel *rel, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33DC8(SpRel *rel, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33E20(SpRel *rel, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33E78(SpRel *rel, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33ED0(SpRel *rel, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33F28(SpRel *rel, int cid, int other);           /* fcsp.c */
+extern int func_free_01F33FA0(SpRel *rel, int cid, int other);           /* fcsp.c */
+extern int func_free_01F34010(SpRel *rel, int cid, int other);           /* fcsp.c */
+extern int func_free_01F34030(SpRel *rel, int cid, int other);           /* fcsp.c */
+extern int func_free_01F34038(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F34040(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F34060(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F34088(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F340A8(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F340C8(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F340E8(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F34188(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F341A0(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F341E0(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F34230(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F34280(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F342D0(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F34320(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F34338(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F34368(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F34388(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F343A0(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F343B8(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F343F8(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F345F0(void);                                     /* fcsp.c */
+extern int func_free_01F345F8(void);                                     /* fcsp.c */
+extern int func_free_01F34600(void);                                     /* fcsp.c */
+extern int func_free_01F34608(SpIm *spim, int act);                      /* fcsp.c */
+extern int func_free_01F34610(SpIm *spim, int act);                      /* fcsp.c */
+extern int func_free_01F34678(SpIm *spim, int act);                      /* fcsp.c */
+extern int func_free_01F346C8(SpIm *spim, int act);                      /* fcsp.c */
+extern int func_free_01F346D0(SpIm *spim, int act);                      /* fcsp.c */
+extern int func_free_01F346F0(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F346F8(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F34710(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F34728(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F34788(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F347A8(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F347C8(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F347E8(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F34808(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F34828(int cid, int number);                      /* fcsp.c */
+extern int func_free_01F34880(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F34898(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F348C0(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F34908(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F34930(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F34938(SpIm *spim, int act, int pas);             /* fcsp.c */
+extern int func_free_01F349F0(SpIm *spim, int act, int pas);             /* fcsp.c */
 extern void imBodyEffect(Im *im);                                        /* im_body.c */
 extern void imEffect(Im *im);                                            /* im_effect.c */
 extern void imEffectKiss(Im *im);                                        /* im_effect.c */
@@ -1871,25 +2012,6 @@ extern void func_free_01F2B8B8();
 extern void func_free_01F2D498();
 extern void func_free_01F2D560();
 extern void func_free_01F2E0F8();
-extern void func_free_01F31B28();
-extern void func_free_01F31E50();
-extern void *func_free_01F31E58();
-extern int func_free_01F31E68();
-extern int func_free_01F31E78();
-extern int func_free_01F31E88();
-extern int func_free_01F31EE0();
-extern int func_free_01F320B8();
-extern void func_free_01F321A0();
-extern int func_free_01F32330();
-extern int func_free_01F32670();
-extern int func_free_01F33430();
-extern void func_free_01F33478();
-extern int func_free_01F33A88();
-extern int func_free_01F33D68();
-extern int func_free_01F33DC8();
-extern int func_free_01F33E20();
-extern int func_free_01F33E78();
-extern int func_free_01F34828();
 extern void func_free_01F34B30();
 extern int fc_ai_npc_actsel_drive();
 extern void fc_ai_npc_actsel_by_desire();
@@ -2107,7 +2229,7 @@ extern void func_free_01F40158();
 extern int func_free_01F401B0();
 extern void func_free_01F401C0();
 extern void func_free_01F401D8();
-extern unsigned char func_free_01F401F8();
+extern int func_free_01F401F8();
 extern void func_free_01F40230();
 extern int func_free_01F403C0();
 extern int func_free_01F404C0();
@@ -2142,7 +2264,7 @@ extern void func_free_01F41248();
 extern void func_free_01F41388();
 extern int func_free_01F413A8();
 extern void func_free_01F413F0();
-extern unsigned char func_free_01F41410();
+extern int func_free_01F41410();
 extern void func_free_01F41428();
 extern int func_free_01F41450();
 extern int func_free_01F41470();

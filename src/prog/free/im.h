@@ -43,7 +43,9 @@ struct ImNext {
 };
 
 struct ImInfo {
-    char pad0[8];
+    char pad0[3];
+    unsigned char kind;             /* +0x03 spim.h: intercept */
+    char pad4[4];
     ImNext next[4];                 /* +0x08 */
 };
 

@@ -68,6 +68,12 @@ extern AIEnv *func_free_01F301E8(int cid, const char *who);
 extern GeomEnv *func_free_01F30240(int cid, const char *who);
 extern Im *_fcAIStateIMArgGet(int cid, const char *who);
 
+/* A thing on the map to be used. */
+typedef struct Gimmick {
+    unsigned char x0, x1, x2;
+    unsigned char kind;
+} Gimmick;
+
 #define PID_OK(cid) ((cid) >= CP_SHINJI && (cid) < CP_MAX)
 
 #endif
