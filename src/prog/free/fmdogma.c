@@ -421,7 +421,7 @@ int func_free_01F46F08(int cid, int map, int minutes)
     fmAutoMoveInit(cid);
     env = func_free_01F30240(cid, "DogmaAutomoveNextmapSet");
     env->until = func_0015ABD0() + minutes;
-    return env->next = map;
+    return env->move.plan.map = map;
 }
 
 int fmDogmaAutomoveUpdate(int cid)
@@ -429,8 +429,8 @@ int fmDogmaAutomoveUpdate(int cid)
     GeomEnv *env = func_free_01F30240(cid, __FUNCTION__);
     int map = func_free_01F4D128(cid);
 
-    if (env->next == 0) {
-        func_001433A8("セントラルドグマ脱出！？(%d)\n", env->next);
+    if (env->move.plan.map == 0) {
+        func_001433A8("セントラルドグマ脱出！？(%d)\n", env->move.plan.map);
         return fmAutoMoveDone(cid, 0);
     }
     if (func_0015ABD0() >= env->until) {

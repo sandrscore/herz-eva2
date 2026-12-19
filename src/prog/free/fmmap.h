@@ -4,6 +4,39 @@
 #include "im.h"
 #include "shell.h"
 
+/* One set of character operations for each map mode, including the two
+ * implementations for ordinary maps with and without a model. */
+struct CharaOps {
+    int (*manual)(int);
+    int (*move)(int, MovePlan *, int);
+    void (*update)(int);
+    int (*jump)(int, int);
+    int (*motion)(int, int, int);
+    int (*play)(int, int);
+    int (*wait)(int);
+    int (*check)(int);
+    int (*end)(int);
+    int (*busy)(int);
+    int (*reset)(int);
+    int (*current)(int);
+    int (*turn)(int, int);
+    int (*turn_check)(int);
+    int (*turn_wait)(int);
+    int (*position)(int, void *);
+    int (*rotation)(int, int);
+    void (*display)(int, int);
+    int (*visible)(int, int, int);
+    int (*proximity)(int, int);
+    int (*distance)(int, int);
+    void (*look)(int, int, int, int);
+    int (*look_set)(int, int);
+    int (*look_check)(int, int);
+    int (*look_wait)(int, int);
+    int (*clear)(int);
+    void (*show)(int, int);
+    int (*node)(int, int, int, int);
+};
+
 /* A triangle of a map's floor. */
 typedef struct MapTri {
     short pt[3];

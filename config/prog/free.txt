@@ -321,7 +321,7 @@ unit    fmwarning 1f4ad58  1faefc0  c
 unit    fmpause   1f4aec0  1faf088  c
 unit    fmexit    1f4af90  1faf150  c
 unit    fmchara   1f4b0c0  1faf208  c
-unit    rest3     1f4c340  1faf400
+unit    fmchmove  1f4c340  1faf400  c
 unit    fmstatus  1f4ce50  1faf620  c
 unit    rest4     1f4d468  1faf960
 unit    fm3don    1f4f5d8  1fafcf8  c

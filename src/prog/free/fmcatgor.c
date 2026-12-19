@@ -189,7 +189,7 @@ int fmCategoryAutomoveUpdate(int cid)
     int map = func_free_01F4D128(cid);
     struct NpcGateway *gate;
 
-    if (env->next == 0)
+    if (env->move.plan.map == 0)
         return fmAutoMoveDone(cid, 0);
     gate = func_free_01F44750(cid);
     if (gate) {

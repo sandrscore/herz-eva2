@@ -857,6 +857,7 @@ extern void LabyrinthOfHeart(Im *im);                                    /* im00
 extern void LabyrinthOfHeartText(Im *im);                                /* im0035.c */
 extern int _fmCharaMotionDelayIP(int cid, int motion, int blend, const char *who); /* fmchara.c */
 extern int _fmCharaMotionJump(int cid, int motion, const char *who);     /* fmchara.c */
+extern void _fmCharaMovePause(const char *who, int cid, int paused);     /* fmchmove.c */
 extern void fcAINPCActselDesireSatisfy(int cid);                         /* fcnpc.c */
 extern int fcAIPlayerActsel(int cid);                                    /* fcplayer.c */
 extern int fcAIStateAbort(int cid);                                      /* fcstate.c */
@@ -946,6 +947,12 @@ extern int fmCharaMotionPauseEnd(void);                                  /* fmst
 extern int fmCharaMotionRelax(int cid);                                  /* fmchara.c */
 extern float fmCharaMotionSpeedGet(int cid);                             /* fmstatus.c */
 extern void fmCharaMotionSpeedSet(int cid, float speed);                 /* fmstatus.c */
+extern void fmCharaMoveAbort(int cid);                                   /* fmchmove.c */
+extern int fmCharaMoveAuto(int cid, MovePlan *plan);                     /* fmchmove.c */
+extern unsigned char fmCharaMoveCheck(int cid);                          /* fmchmove.c */
+extern int fmCharaMoveDestMapGet(int cid);                               /* fmchmove.c */
+extern void fmCharaMoveLastcellClear(int cid);                           /* fmchmove.c */
+extern unsigned char fmCharaMoveSync(int cid);                           /* fmchmove.c */
 extern void fmCharaOnMapSwitch(int map);                                 /* fmchara.c */
 extern void fmCharaPosGet(int cid, void *pos);                           /* fmstatus.c */
 extern int fmCharaPosSet(int cid, void *pos);                            /* fmchara.c */
@@ -966,7 +973,12 @@ extern int fmLocalDoorProc(int cid, int cut);                            /* fmdo
 extern int fmLocalDoorUpdate(int cid);                                   /* fmdoor.c */
 extern void fmOnInterpolateEnd(void);                                    /* fmdoor.c */
 extern void fmWarningPopup(void);                                        /* fmwarning.c */
+extern int fm_chara_automove_inmaporder(int cid);                        /* fmchmove.c */
+extern int fm_chara_automove_inmapproc(int cid);                         /* fmchmove.c */
+extern void fm_chara_automove_task_level(int cid);                       /* fmchmove.c */
+extern void fm_chara_automove_update_by_chara(int cid);                  /* fmchmove.c */
 extern int fm_chara_mapchange_forced(int myself, int dstmap, int leave, int enter); /* fmchange.c */
+extern void fm_chara_move_update(HHObject *self, void *work);            /* fmchmove.c */
 extern void fm_chara_player_map_switch(int cid, int map, int from, int reset); /* fmchara.c */
 extern int fm_gimmick_id_rewrite_by_chara(int id, int cid);              /* fmgimic.c */
 extern void fm_motion_ctrl_state_transit(int cid, MotionTransit *t, int motion, int now, int reason); /* fmmotion.c */
@@ -2567,6 +2579,16 @@ extern int func_free_01F4C018(int cid);                                  /* fmch
 extern void func_free_01F4C208(int cid, int visible);                    /* fmchara.c */
 extern int func_free_01F4C2B8(int cid);                                  /* fmchara.c */
 extern CharaOps *func_free_01F4C308(int cid);                            /* fmchara.c */
+extern int func_free_01F4C340(int cid, MovePlan *plan);                  /* fmchmove.c */
+extern int func_free_01F4C468(int cid, void *pos);                       /* fmchmove.c */
+extern int func_free_01F4C498(int cid, int map, void *pos, int mode);    /* fmchmove.c */
+extern int func_free_01F4C4C8(int cid, int map, void *pos, int mode);    /* fmchmove.c */
+extern int func_free_01F4C4E8(int cid, int map, void *pos, int rot, int mode); /* fmchmove.c */
+extern int func_free_01F4C518(int cid, int map, void *pos, int rot, int mode); /* fmchmove.c */
+extern int func_free_01F4C530(int cid, int map, void *pos, int rot, int mode, int flags); /* fmchmove.c */
+extern int func_free_01F4C600(int cid, void *pos);                       /* fmchmove.c */
+extern int func_free_01F4CAE0(int cid);                                  /* fmchmove.c */
+extern int func_free_01F4CE10(void);                                     /* fmchmove.c */
 extern int func_free_01F4D088(void);                                     /* fmstatus.c */
 extern int func_free_01F4D128(int cid);                                  /* fmstatus.c */
 extern int func_free_01F4D168(int map, int *list);                       /* fmstatus.c */
@@ -2742,24 +2764,6 @@ extern int func_free_01F49DF8();
 extern void func_free_01F49E68();
 extern int func_free_01F49F48();
 extern int func_free_01F4A030();
-extern int func_free_01F4C340();
-extern int fmCharaMoveAuto();
-extern void fmCharaMoveLastcellClear();
-extern int func_free_01F4C498();
-extern void func_free_01F4C4C8();
-extern void func_free_01F4C518();
-extern int func_free_01F4C530();
-extern int func_free_01F4C600();
-extern int fmCharaMoveDestMapGet();
-extern void _fmCharaMovePause();
-extern void fmCharaMoveAbort();
-extern unsigned char fmCharaMoveSync();
-extern void fm_chara_automove_task_level();
-extern void fm_chara_move_update();
-extern void fm_chara_automove_update_by_chara();
-extern void fm_chara_automove_inmaporder();
-extern int fm_chara_automove_inmapproc();
-extern unsigned char fmCharaMoveCheck();
 extern void func_free_01F4D468();
 extern void func_free_01F4D478();
 extern void func_free_01F4D4C0();

@@ -88,14 +88,26 @@ typedef struct GimmickRewrite {
 } GimmickRewrite;
 
 /* Where a person is: fmchara.c. */
+typedef struct AutoMove {
+    int flags;
+    int state;
+    char pad8[8];
+    MovePlan plan;                  /* +0x10 */
+    short gateway;                  /* +0x90 next map, zero at destination */
+    char pad92[14];
+} AutoMove;
+
 struct GeomEnv {
     int map;
-    char pad4[9];
+    char pad4[4];
+    unsigned char moving, result, in_motion, failure;
+    unsigned char paused;
     unsigned char atdoor;           /* +0x0D going through a door */
     unsigned char xE;
     unsigned char ignoreSE;
     Vec4 pos;                       /* +0x10 */
-    char pad20[0x20];
+    int last_cell;
+    char pad24[0x1C];
     int rot;                        /* +0x40 */
     short x44;
     short display_action;
@@ -111,9 +123,8 @@ struct GeomEnv {
     int x6C, x70;
     int x74;
     int alpha;                      /* +0x78 */
-    char pad7C[0x20];
-    int next;                       /* +0x9C the map one goes to by itself */
-    char padA0[0x80];
+    char pad7C[4];
+    AutoMove move;                  /* +0x80 */
     char path[0xC90];               /* +0x120 */
     unsigned int since;             /* +0xDB0 time spent between areas */
     unsigned int until;             /* +0xDB4 */
@@ -125,7 +136,9 @@ struct GeomEnv {
     int doormotion;                 /* +0xDCC */
     char padDD0[8];
     GimmickRewrite rewrite[4];      /* +0xDD8 */
-    char padDF8[0x78];
+    char padDF8[0x68];
+    int xE60;
+    char padE64[12];
     LookSetting look[3];            /* +0xE70 */
     Zone *extension;                /* +0xF00 */
     char padF04[0x40C];
