@@ -21,7 +21,7 @@ struct MovePlan {
     int x10;
     int count;                      /* +0x14 points in path */
     unsigned short flags;           /* +0x18 1: use the thing on the spot */
-    unsigned short gimmick;         /* +0x1A */
+    unsigned short rot;             /* +0x1A */
     Vec4 pos;                       /* +0x20 */
     struct {
         float x, y, z, w;
@@ -100,20 +100,29 @@ extern GeomEnv *func_free_01F30240(int cid, const char *who);
 extern Im *_fcAIStateIMArgGet(int cid, const char *who);
 
 /* A spot from which a thing on the map is used: units are centimetres. */
-typedef struct GimmickSpot {
-    short x0;
-    unsigned short number;          /* +0x02 */
+struct GimmickSpot {
+    unsigned short id;              /* the event it is for */
+    unsigned short rot;             /* +0x02 */
     struct {
         short x, z;
-    } pos[22];                      /* +0x04 where each person stands */
+    } pos[CP_MAX];                  /* +0x04 where each person stands */
+    short viewpos[3];               /* +0x48 for the player: centimetres and degrees */
+    short viewrot[3];               /* +0x4E */
+    unsigned char view;             /* +0x54 use them */
+    char pad55;
+    unsigned char thing;            /* +0x56 */
+    char pad57[5];
     unsigned char count;            /* +0x5C points in path */
-    char pad5D[0xF];
+    char pad5D[0xB];
+    struct {
+        short x, z;
+    } out;                          /* +0x68 */
     struct {
         short x, z;
     } path[4];                      /* +0x6C */
     char pad7C[2];
-    unsigned char attr;             /* +0x7E 1: the thing is used */
-} GimmickSpot;
+    unsigned char attr;             /* +0x7E 1: the thing is used, 2: for many, 8 */
+};
 
 /* A thing on the map to be used. */
 typedef struct Gimmick {
@@ -122,6 +131,13 @@ typedef struct Gimmick {
     unsigned char x4;
     unsigned char map;
 } Gimmick;
+
+/* A kind of thing: the map data holds a list. */
+typedef struct ThingKind {
+    char pad0[5];
+    unsigned char x5;
+    char pad6[26];
+} ThingKind;
 
 #define PID_OK(cid) ((cid) >= CP_SHINJI && (cid) < CP_MAX)
 

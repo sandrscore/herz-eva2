@@ -60,7 +60,10 @@ data    1f81d38 fcplayer
 data    1f81d58  fc_cron
 data    1f81d78  fcim
 data    1f82d08  fcimfunc
-data    1f82d10
+data    1f82d10 imtitle
+data    1f85a28 fctime
+data    1f85a30 fcvisit
+data    1f85aa0
 rodata  1f8ea80
 bss     1fb6000 2000000
 unit    main      1f00000  1f9a6a0  c
@@ -258,4 +261,10 @@ unit    fcplayer  1f37630  1fa5ac0  c
 unit    fc_cron   1f37d10  1fa5be8  c
 unit    fcim      1f38da0  1fa5da0  c
 unit    fcimfunc  1f39f30  1fa5fd0  c
-unit    rest2     1f3aac8  1fa6148
+unit    imtitle   1f3aac8  1fa6148  c
+unit    imflow    1f3aec8  1fab920  c
+unit    fctime    1f3b170  1fab9d8  c
+unit    fcvisit   1f3b330  1fabaa0  c
+unit    fclocate  1f3b998  1fabb58  c
+unit    fcbusy    1f3ccf0  1fabe28  c
+unit    rest2     1f3cde0  1fabee0

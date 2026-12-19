@@ -18,6 +18,7 @@ typedef struct Event Event;
 typedef struct FreeWork FreeWork;
 typedef struct GameCount GameCount;
 typedef struct GeomEnv GeomEnv;
+typedef struct GimmickSpot GimmickSpot;
 typedef struct GmBattleEvent GmBattleEvent;
 typedef struct GmDate GmDate;
 typedef struct GmMenuItem GmMenuItem;
@@ -58,11 +59,12 @@ typedef struct SpIntercept SpIntercept;
 typedef struct SpParam SpParam;
 typedef struct SpRel SpRel;
 typedef struct SprTex SprTex;
+typedef struct TimeForward TimeForward;
 typedef struct Vec4 Vec4;
 typedef struct Zone Zone;
-struct GimmickSpot;
 struct HHTextFont;
 struct NpcTable;
+struct ThingKind;
 
 /* main ELF */
 extern float cosf(float x);                                              /* main ELF */
@@ -441,8 +443,6 @@ extern void *func_0015CA08(void);                                        /* gmma
 extern int func_0015CA38(int n);                                         /* gmmain.c */
 extern int func_0015CA88(void);                                          /* gmmain.c */
 extern void func_0015CAA8(void);                                         /* gmmain.c */
-extern int func_0015CAD8(void);                                          /* gmmain.c */
-extern int func_0015CAF8(void);                                          /* gmmain.c */
 extern void func_0015CB08(int v);                                        /* gmmain.c */
 extern int func_0015CB38(void);                                          /* gmmain.c */
 extern void func_0015CB48(int v);                                        /* gmmain.c */
@@ -782,7 +782,6 @@ extern void func_001BD2D8(void *base, int n, int size, int (*cmp)(const void *, 
 extern int func_001BE594(const char *a, const char *b);                  /* strcmp */
 extern char *func_001BE6D8(char *dst, const char *src);                  /* strcpy */
 extern unsigned int func_001BE7EC(const char *s);                        /* strlen */
-extern int func_001BEF78(const char *a, const char *b);                  /* main ELF */
 extern int func_001C0FA0(const char *fmt, hh_va_list ap);                /* vprintf */
 extern void hhDbgPrintBegin(const char *name);                           /* hahig/hhdprint.c */
 extern int hhFileArchiveLoad(const char *name);                          /* hahig/hhfile.c */
@@ -883,6 +882,8 @@ extern int fcDebugChoose(int cid);                                       /* fcim
 extern void fcIMFlow(void);                                              /* fcim.c */
 extern int fcIMFlowExec(int cid, int pas, int number);                   /* fcim.c */
 extern int fcIMFlowExecWithScriptBackup(int cid, int pas, int number);   /* fcim.c */
+extern void fcLocateFree(int cid);                                       /* fclocate.c */
+extern void fcTimeForwardEx(Im *im, int minutes, TimeForward *opt);      /* fctime.c */
 extern void fc_ai_npc_actsel(SpIm *spim, int act, int pas, NpcSel *sel); /* fcnpc.c */
 extern void fc_ai_npc_actsel_by_desire(int cid);                         /* fcnpc.c */
 extern void fc_ai_npc_actsel_by_virtualhomemap(int cid);                 /* fcnpc.c */
@@ -2033,6 +2034,56 @@ extern int func_free_01F3A8B0(int cid, int map);                         /* fcim
 extern void func_free_01F3A940(Im *im);                                  /* fcimfunc.c */
 extern void func_free_01F3A990(Im *im);                                  /* fcimfunc.c */
 extern void func_free_01F3A9C8(Im *im);                                  /* fcimfunc.c */
+extern const char *func_free_01F3AAC8(unsigned int number);              /* imtitle.c */
+extern int func_free_01F3AAF0(unsigned int number, int cid, char *buf);  /* imtitle.c */
+extern void func_free_01F3AB68(int number, char *buf);                   /* imtitle.c */
+extern void func_free_01F3AB88(unsigned int number, int cid, char *buf); /* imtitle.c */
+extern const char *func_free_01F3AC18(int number);                       /* imtitle.c */
+extern void func_free_01F3AC30(int number, int cid, char *buf);          /* imtitle.c */
+extern int func_free_01F3AC78(char *buf, int cid);                       /* imtitle.c */
+extern void func_free_01F3AD98(int number, int cid, char *buf);          /* imtitle.c */
+extern void func_free_01F3AE30(int number, int cid, char *buf);          /* imtitle.c */
+extern void func_free_01F3AEC8(Im *im);                                  /* imflow.c */
+extern void func_free_01F3AF18(Im *im);                                  /* imflow.c */
+extern int func_free_01F3B080(Im *im);                                   /* imflow.c */
+extern void func_free_01F3B150(Im *im);                                  /* imflow.c */
+extern void func_free_01F3B170(Im *im, int minutes);                     /* fctime.c */
+extern void func_free_01F3B300(void);                                    /* fctime.c */
+extern void func_free_01F3B318(void);                                    /* fctime.c */
+extern void func_free_01F3B330(void);                                    /* fcvisit.c */
+extern void func_free_01F3B338(void);                                    /* fcvisit.c */
+extern int func_free_01F3B340(void);                                     /* fcvisit.c */
+extern int func_free_01F3B348(void);                                     /* fcvisit.c */
+extern int func_free_01F3B998(int cid, GimmickSpot *locate);             /* fclocate.c */
+extern int func_free_01F3BA88(int cid, GimmickSpot *locate);             /* fclocate.c */
+extern void func_free_01F3BB80(int cid, GimmickSpot **list, int count);  /* fclocate.c */
+extern void func_free_01F3BCA8(int cid, GimmickSpot *locate);            /* fclocate.c */
+extern void func_free_01F3BEB0(void);                                    /* fclocate.c */
+extern void func_free_01F3BED8(void);                                    /* fclocate.c */
+extern int func_free_01F3BF00(int cid, int number);                      /* fclocate.c */
+extern int func_free_01F3BF18(int cid, int number);                      /* fclocate.c */
+extern int func_free_01F3BFE8(int cid, int number);                      /* fclocate.c */
+extern void func_free_01F3C190(int cid, int gimmick);                    /* fclocate.c */
+extern void func_free_01F3C3D0(int cid, Vec4 *pos, void *unused);        /* fclocate.c */
+extern void func_free_01F3C5F8(int cid);                                 /* fclocate.c */
+extern int func_free_01F3C690(int cid);                                  /* fclocate.c */
+extern int func_free_01F3C6B8(int cid);                                  /* fclocate.c */
+extern void func_free_01F3C788(int cid);                                 /* fclocate.c */
+extern int func_free_01F3C7E0(int cid);                                  /* fclocate.c */
+extern void func_free_01F3C850(int cid, Vec4 *pos, int *rot);            /* fclocate.c */
+extern void func_free_01F3C898(int cid, Vec4 *pos, int *rot);            /* fclocate.c */
+extern void func_free_01F3C8E8(int cid, int on);                         /* fclocate.c */
+extern void func_free_01F3C9E0(int cid);                                 /* fclocate.c */
+extern int func_free_01F3CA50(int cid, int number);                      /* fclocate.c */
+extern int func_free_01F3CAB8(int cid);                                  /* fclocate.c */
+extern void func_free_01F3CAE0(int cid);                                 /* fclocate.c */
+extern void func_free_01F3CB98(int cid);                                 /* fclocate.c */
+extern void func_free_01F3CC40(int cid, int other);                      /* fclocate.c */
+extern void func_free_01F3CCF0(void);                                    /* fcbusy.c */
+extern void func_free_01F3CD18(void);                                    /* fcbusy.c */
+extern int func_free_01F3CD40(int what);                                 /* fcbusy.c */
+extern void func_free_01F3CD98(int cid);                                 /* fcbusy.c */
+extern void func_free_01F3CDB0(int id, int on);                          /* fcbusy.c */
 extern void imBodyEffect(Im *im);                                        /* im_body.c */
 extern void imEffect(Im *im);                                            /* im_effect.c */
 extern void imEffectKiss(Im *im);                                        /* im_effect.c */
@@ -2131,55 +2182,6 @@ extern void func_free_01F37A00();
 extern void func_free_01F37A20();
 extern void func_free_01F37AB0();
 extern int func_free_01F37BA0();
-extern void *func_free_01F3AAC8();
-extern void func_free_01F3AAF0();
-extern void func_free_01F3AB68();
-extern void func_free_01F3AB88();
-extern int func_free_01F3AC18();
-extern void func_free_01F3AC30();
-extern void func_free_01F3AC78();
-extern void func_free_01F3AE30();
-extern void func_free_01F3AEC8();
-extern void func_free_01F3AF18();
-extern void func_free_01F3B080();
-extern void func_free_01F3B150();
-extern void func_free_01F3B170();
-extern void fcTimeForwardEx();
-extern void func_free_01F3B300();
-extern void func_free_01F3B318();
-extern int func_free_01F3B348();
-extern int func_free_01F3B998();
-extern int func_free_01F3BA88();
-extern float func_free_01F3BB80();
-extern void func_free_01F3BCA8();
-extern void func_free_01F3BEB0();
-extern void func_free_01F3BED8();
-extern int func_free_01F3BF00();
-extern int func_free_01F3BF18();
-extern int func_free_01F3BFE8();
-extern void func_free_01F3C190();
-extern void fcLocateFree();
-extern void func_free_01F3C3D0();
-extern void func_free_01F3C5F8();
-extern int func_free_01F3C630();
-extern unsigned short func_free_01F3C690();
-extern int func_free_01F3C6B8();
-extern void func_free_01F3C788();
-extern unsigned char func_free_01F3C7E0();
-extern void func_free_01F3C850();
-extern void func_free_01F3C8E8();
-extern void func_free_01F3C9E0();
-extern int func_free_01F3CA50();
-extern unsigned short func_free_01F3CAB8();
-extern void func_free_01F3CAE0();
-extern void func_free_01F3CB98();
-extern void func_free_01F3CC40();
-extern void func_free_01F3CCF0();
-extern void func_free_01F3CD18();
-extern int func_free_01F3CD40();
-extern void func_free_01F3CD80();
-extern void func_free_01F3CD98();
-extern void func_free_01F3CDB0();
 extern int func_free_01F3CDE0(int, float, float);
 extern void func_free_01F3CEE8();
 extern void *func_free_01F3D058();
@@ -3155,7 +3157,7 @@ extern int func_free_01F6F060();
 extern int func_free_01F6F1E0();
 extern void *func_free_01F6F348();
 extern int func_free_01F6F390();
-extern int func_free_01F6F3A8();
+extern struct ThingKind * func_free_01F6F3A8();
 extern int func_free_01F6F3B8();
 extern void func_free_01F6F3C8();
 extern void func_free_01F6F5B8();

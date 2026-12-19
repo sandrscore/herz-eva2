@@ -106,6 +106,9 @@ struct Im {
 extern int func_free_01F00CA0();
 /* fc_cron.c. im_phone.c calls it with an argument. */
 extern int func_free_01F38D70();
+/* fclocate.c, fcbusy.c: im0215.c and im_join.c leave out arguments. */
+extern int func_free_01F3C630();
+extern void func_free_01F3CD80();
 
 /* What im0045.c asks for. */
 typedef enum Favour {

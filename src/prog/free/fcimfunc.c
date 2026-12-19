@@ -221,7 +221,7 @@ int func_free_01F3A3E0(Im *im, MovePlan *plan)
     plan->count = spot->count;
     if (isUsed(spot)) {
         plan->flags |= 1;
-        plan->gimmick = spot->number;
+        plan->rot = spot->rot;
     }
     for (i = 0; i < spot->count; i++) {
         plan->path[i].x = spot->path[i].x / 100.0f;

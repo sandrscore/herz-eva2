@@ -56,6 +56,9 @@ extern unsigned char D_001D3914;             /* whose debug output */
 extern unsigned short D_00215814;           /* pad: pressed or repeated */
 
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
+extern unsigned int func_0015CAD8(void);             /* the minutes since the start */
+extern unsigned int func_0015CAF8(void);
+extern char *func_001BEF78(const char *s, const char *sub);     /* strstr */
 extern int func_001BE248(char *buf, const char *fmt, ...);      /* sprintf */
 extern char *func_001BED68(char *d, const char *s, int n);      /* strncpy */
 extern float floorf(float x);
