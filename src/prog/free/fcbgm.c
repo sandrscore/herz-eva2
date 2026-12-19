@@ -90,7 +90,7 @@ void func_free_01F40DA0(int frames)
     }
 }
 
-void func_free_01F40DF8(void)
+void func_free_01F40DF8(int frames)
 {
     if (func_free_01F41018())
         func_00110AC8(0, 120);

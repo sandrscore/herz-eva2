@@ -98,7 +98,7 @@ struct GeomEnv {
     char pad20[0x20];
     int rot;                        /* +0x40 */
     short x44;
-    short pad46;
+    short display_action;
     float walk;                      /* +0x48 metres a frame */
     float hekomi;                     /* +0x4C walking when down */
     float run;                     /* +0x50 */

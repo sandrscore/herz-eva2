@@ -128,7 +128,6 @@ extern void func_free_01F3CD80();
 /* fcdelay.c, fcbgm.c, fmmap.c: some events pass arguments that they do not take. */
 extern int func_free_01F40AF8();
 extern void func_free_01F41388();
-extern void func_free_01F40DF8();
 
 /* What im0045.c asks for. */
 typedef enum Favour {

@@ -11,13 +11,12 @@ typedef struct System {
 } System;
 
 typedef struct GmHooks {
-    int (*f0)(int cid);
+    int (*f0)(int cid, int other);
     int (*place)(int cid);          /* where a person is */
     int (*here)(int place, int *id); /* who is at a place */
     void (*fC)(void);
 } GmHooks;
 
-extern int func_free_01F4BCE0(int cid);
 extern int D_free_01FB6224;                 /* give up */
 
 extern void func_free_01F40BE8(void);
@@ -41,8 +40,6 @@ extern void func_free_01F79D18(void);
 extern void func_free_01F79D28(void);
 extern void func_free_01F41150(void);
 extern void func_free_01F41380(void);
-extern void func_free_01F4B0C0(void);
-extern void func_free_01F4B120(void);
 extern void func_free_01F43330(void);
 extern void func_free_01F43360(void);
 extern void func_free_01F43570(void);
