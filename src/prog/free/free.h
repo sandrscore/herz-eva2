@@ -30,6 +30,23 @@ struct Mem {
     unsigned short power;
 };
 
+/* Handed over by the main ELF (GmModeWork). */
+struct FreeWork {
+    int prev;                       /* the mode before */
+    union {
+        int arg[16];                /* +0x04 */
+        struct {
+            int x4;
+            int x8;
+            char xC;
+            unsigned char xD;
+        };
+    };
+    int uid;                        /* +0x44 the angel to fight */
+    int kind;                       /* +0x48 */
+    int count;                      /* +0x4C how many have come */
+};
+
 extern int D_001D3910;                      /* debug switches */
 extern unsigned int D_001D3A38;                      /* frame counter */
 extern unsigned short D_00215804;           /* pad: pressed */
@@ -56,6 +73,7 @@ extern void func_00133E10(void *mat, int u, int v, int w, int h);
 extern char *func_0016DA78(void);                               /* message buffer */
 extern void func_0016DA90(char *buf);
 extern void func_0014CC18(int win, int mode);                   /* window wait; ignores mode */
+extern int hhFileArchiveSet(struct HHArchive *har, int size);   /* the size is ignored */
 extern int func_00159588(int cid, int other);                   /* the second argument is ignored */
 
 /* Cast members. */

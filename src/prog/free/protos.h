@@ -4,6 +4,7 @@
 
 typedef struct Chara Chara;
 typedef struct CodeFunc CodeFunc;
+typedef struct CodeState CodeState;
 typedef struct CpHead CpHead;
 typedef struct CpRel CpRel;
 typedef struct DbgDesc DbgDesc;
@@ -12,6 +13,8 @@ typedef struct EvEnd EvEnd;
 typedef struct EvMark EvMark;
 typedef struct EvResult EvResult;
 typedef struct Event Event;
+typedef struct FreeWork FreeWork;
+typedef struct GameCount GameCount;
 typedef struct GmBattleEvent GmBattleEvent;
 typedef struct GmDate GmDate;
 typedef struct GmMenuItem GmMenuItem;
@@ -769,7 +772,6 @@ extern int func_001BEF78(const char *a, const char *b);                  /* main
 extern int func_001C0FA0(const char *fmt, hh_va_list ap);                /* vprintf */
 extern void hhDbgPrintBegin(const char *name);                           /* hahig/hhdprint.c */
 extern int hhFileArchiveLoad(const char *name);                          /* hahig/hhfile.c */
-extern int hhFileArchiveSet(HHArchive *har);                             /* hahig/hhfile.c */
 extern void hhFileClose(int fh);                                         /* hahig/hhfile.c */
 extern void hhFileLoadByName(const char *name, void *dst);               /* hahig/hhfile.c */
 extern int hhFileSeek(int fh, int ofs, int whence);                      /* hahig/hhfile.c */
@@ -818,6 +820,7 @@ extern void sceVu0Normalize(float *v0, float *v1);                       /* sceV
 /* overlay */
 extern void LabyrinthOfHeart(Im *im);                                    /* im0035.c */
 extern void LabyrinthOfHeartText(Im *im);                                /* im0035.c */
+extern int func_free_01F00000(FreeWork *work);                           /* main.c */
 extern void func_free_01F00270(Im *im);                                  /* init.c */
 extern void func_free_01F00608(Im *im);                                  /* init.c */
 extern void func_free_01F00688(HHObject *self, void *work);              /* im_test.c */
@@ -1628,6 +1631,71 @@ extern void func_free_01F1E0B0(Im *im);                                  /* im_n
 extern void func_free_01F1E0C8(Im *im);                                  /* im_nap.c */
 extern void func_free_01F1E100(Im *im);                                  /* im_nap.c */
 extern void func_free_01F1E118(Im *im);                                  /* im_nap.c */
+extern void func_free_01F1E130(void);                                    /* testers.c */
+extern void func_free_01F1E148(void);                                    /* testers.c */
+extern void func_free_01F1E160(unsigned char *who);                      /* testers.c */
+extern void func_free_01F1E1C0(void);                                    /* anno.c */
+extern void func_free_01F1E430(void);                                    /* anno.c */
+extern int func_free_01F1E438(void);                                     /* anno.c */
+extern void func_free_01F1E570(int mode);                                /* anno.c */
+extern void func_free_01F1E580(int mode);                                /* anno.c */
+extern int func_free_01F1E5B0(void);                                     /* anno.c */
+extern void func_free_01F1E5C0(FreeWork *work);                          /* anno.c */
+extern void func_free_01F1E5D8(int uid, int kind);                       /* anno.c */
+extern void func_free_01F1E5F0(void);                                    /* anno.c */
+extern int func_free_01F1E6A8(void);                                     /* anno.c */
+extern int func_free_01F1E6D0(FreeWork *work);                           /* anno.c */
+extern void func_free_01F1E6F8(void);                                    /* anno.c */
+extern void func_free_01F1E708(HHArchive *buf, int size);                /* anno.c */
+extern void func_free_01F1E788(void);                                    /* anno.c */
+extern void func_free_01F1E8B8(int arc);                                 /* anno.c */
+extern void func_free_01F1E928(int arc);                                 /* anno.c */
+extern void func_free_01F1EAA8(int arc);                                 /* anno.c */
+extern void func_free_01F1EC48(int arc);                                 /* anno.c */
+extern int func_free_01F1ED10(int arc);                                  /* anno.c */
+extern void func_free_01F1EDE0(void);                                    /* code.c */
+extern void func_free_01F1EE00(void);                                    /* code.c */
+extern void func_free_01F1EE20(CodeState *st);                           /* fn.c */
+extern void func_free_01F1EE88(CodeState *st);                           /* fn.c */
+extern void func_free_01F1EEB0(CodeState *st);                           /* fn.c */
+extern void func_free_01F1EEF0(CodeState *st);                           /* fn.c */
+extern void func_free_01F1EF30(CodeState *st);                           /* fn.c */
+extern void func_free_01F1EFA8(CodeState *st);                           /* fn.c */
+extern void func_free_01F1F040(CodeState *st);                           /* fn.c */
+extern void func_free_01F1F080(CodeState *st);                           /* fn.c */
+extern void func_free_01F1F0C8(CodeState *st);                           /* fn.c */
+extern void func_free_01F1F118(CodeState *st);                           /* fn.c */
+extern void func_free_01F1F190(CodeState *st);                           /* fn.c */
+extern void func_free_01F1F1E8(CodeState *st);                           /* fn.c */
+extern void func_free_01F1F238(CodeState *st);                           /* fn.c */
+extern void func_free_01F1F290(CodeState *st);                           /* fn.c */
+extern void func_free_01F1F2D0(CodeState *st);                           /* fn.c */
+extern void func_free_01F1F310(CodeState *st);                           /* fn.c */
+extern void func_free_01F1F328(CodeState *st);                           /* fn.c */
+extern void func_free_01F1F340(CodeState *st);                           /* fn.c */
+extern void func_free_01F1F358(CodeState *st);                           /* fn.c */
+extern void func_free_01F1F370(CodeState *st);                           /* fn.c */
+extern void func_free_01F1F388(CodeState *st);                           /* fn.c */
+extern GameCount *func_free_01F1F460(void);                              /* mode.c */
+extern int func_free_01F1F470(int cid, int other);                       /* mode.c */
+extern int func_free_01F1F4A8(int cid);                                  /* mode.c */
+extern void func_free_01F1F4D0(int mode);                                /* mode.c */
+extern void func_free_01F1F4F8(void);                                    /* mode.c */
+extern void func_free_01F1F5B0(void);                                    /* mode.c */
+extern void func_free_01F1F660(void);                                    /* mode.c */
+extern int func_free_01F1F890(Im *im);                                   /* mode.c */
+extern int func_free_01F1F990(int map);                                  /* system.c */
+extern int func_free_01F1F9B8(void);                                     /* system.c */
+extern int func_free_01F1FA18(void);                                     /* system.c */
+extern void func_free_01F1FBE0(void);                                    /* system.c */
+extern int func_free_01F1FBF0(void);                                     /* system.c */
+extern void func_free_01F1FC80(void);                                    /* system.c */
+extern int func_free_01F1FDE8(void);                                     /* system.c */
+extern int func_free_01F1FE28(void);                                     /* system.c */
+extern int func_free_01F1FE98(void);                                     /* system.c */
+extern int func_free_01F1FEF0(int ev);                                   /* system.c */
+extern void func_free_01F1FF88(void);                                    /* system.c */
+extern int func_free_01F200E8(void);                                     /* system.c */
 extern void imBodyEffect(Im *im);                                        /* im_body.c */
 extern void imEffect(Im *im);                                            /* im_effect.c */
 extern void imEffectKiss(Im *im);                                        /* im_effect.c */
@@ -1643,44 +1711,7 @@ extern void imSwap(Im *im);                                              /* init
 extern void imTrap(Im *im);                                              /* init.c */
 
 /* not converted yet: guessed by tools/pguess.py */
-extern void func_free_01F1E130();
-extern void func_free_01F1E148();
-extern void func_free_01F1E160();
-extern int func_free_01F1E438();
-extern void func_free_01F1E570();
-extern void func_free_01F1E580();
-extern int func_free_01F1E5B0();
-extern void func_free_01F1E5C0();
-extern void func_free_01F1E5D8();
-extern void func_free_01F1E5F0();
-extern int func_free_01F1E6A8();
-extern int func_free_01F1E6D0();
-extern void func_free_01F1E6F8();
-extern void func_free_01F1E788();
-extern int func_free_01F1ED10();
-extern void func_free_01F1EDE0();
-extern void func_free_01F1EE00();
 extern void func_free_01F1F3E0(int, void *, long, long, long, long, long, float, float, float, float, float, float, float, float);
-extern void *func_free_01F1F460();
-extern int func_free_01F1F470();
-extern int func_free_01F1F4A8();
-extern void func_free_01F1F4D0();
-extern void func_free_01F1F4F8();
-extern void func_free_01F1F5B0();
-extern void func_free_01F1F660();
-extern void func_free_01F1F890();
-extern int func_free_01F1F990();
-extern void func_free_01F1F9B8();
-extern int func_free_01F1FA18();
-extern void func_free_01F1FBE0();
-extern void func_free_01F1FBF0();
-extern void func_free_01F1FC80();
-extern void func_free_01F1FDE8();
-extern void func_free_01F1FE28();
-extern void func_free_01F1FE98();
-extern void func_free_01F1FEF0();
-extern void func_free_01F1FF88();
-extern void func_free_01F200E8();
 extern void func_free_01F20170();
 extern unsigned int func_free_01F202B0();
 extern int func_free_01F206C0();

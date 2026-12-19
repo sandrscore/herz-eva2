@@ -40,10 +40,16 @@ data    1f7da10 im_vending
 data    1f7da58 im_report
 data    1f7da80 im_report2
 data    1f7dab0 im_hack
-data    1f7dac0
+data    1f7dac0 main
+data    1f7dad0
+data    1f7dae0 anno
+data    1f7dbc8 code
+data    1f7dd30 fn
+data    1f7ecd0 system
+data    1f7ee30
 rodata  1f8ea80
 bss     1fb6000 2000000
-unit    main      1f00000  1f9a6a0
+unit    main      1f00000  1f9a6a0  c
 unit    init      1f001b8  1f8ea80  c   # "../im/init.c"
 unit    im_test   1f00688  1f8eca0  c   # "../im/test.c"
 unit    im_face   1f01d00  1f8f0b8  c
@@ -214,4 +220,10 @@ unit    im0915    1f1d7c8  1f9a300  c
 unit    im_side1  1f1dbf8  1f9a400  c
 unit    im_side2  1f1dd70  1f9a4c8  c
 unit    im_nap    1f1dee8  1f9a590  c
-unit    rest2     1f1e130  1f9a7a0
+unit    testers   1f1e130  1f9a7a0  c
+unit    anno      1f1e1c0  1f9a858  c
+unit    code      1f1ede0  1f9aab8  c
+unit    fn        1f1ee20  1f9ac98  c
+unit    mode      1f1f460  1f9ae70  c
+unit    system    1f1f990  1f9af58  c
+unit    rest1     1f20170  1f9b348
