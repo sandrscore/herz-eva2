@@ -94,6 +94,12 @@ typedef enum Favour {
     FAVOUR_MONEY, FAVOUR_ITEM, FAVOUR_MESSAGE, FAVOUR_FRIEND
 } Favour;
 
+/* What a person may choose, and who would. */
+typedef struct ImChoice {
+    unsigned short value;
+    unsigned short who;             /* person bits, from the first person up */
+} ImChoice;
+
 /* A place on a map: units are centimetres. */
 typedef struct MapPoint {
     short x, z;

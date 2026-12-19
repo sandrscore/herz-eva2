@@ -1,1 +1,3 @@
 func_4EE20 int
+func_39AC8 int
+func_398A8 int

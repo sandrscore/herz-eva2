@@ -37,7 +37,10 @@ data    1f7d988 im_hello
 data    1f7d9c0 im_register
 data    1f7d9d0 im_magi
 data    1f7da10 im_vending
-data    1f7da58
+data    1f7da58 im_report
+data    1f7da80 im_report2
+data    1f7dab0 im_hack
+data    1f7dac0
 rodata  1f8ea80
 bss     1fb6000 2000000
 unit    main      1f00000  1f9a6a0
@@ -192,5 +195,23 @@ unit    im0797    1f1ae80  1f990e8  c
 unit    im_message 1f1aed8  1f991b0  c
 unit    im_message2 1f1af30  1f99280  c
 unit    im0809    1f1afd0  1f99358  c
-unit    rest1     1f1b0a0  1f99458
-unit    rest2     1f1e0f0  1f9a7a0
+unit    im0811    1f1b0a0  1f99458  c
+unit    im_pasmot 1f1b418  1f995a8  c
+unit    im_report 1f1b438  1f99670  c
+unit    im_report2 1f1b6e0  1f99850  c
+unit    im_hack   1f1b950  1f99950  c
+unit    im_learn  1f1bc60  1f99a80  c
+unit    im_learn2 1f1be80  1f99b58  c
+unit    im_facing 1f1c090  1f99c30  c
+unit    im_facing2 1f1c180  1f99cf8  c
+unit    im_terminal4 1f1c1b0  1f99dc0  c
+unit    im0909    1f1c1e0  1f99e88  c
+unit    im_drop1  1f1c370  1f99f60  c
+unit    im_drop2  1f1c990  1f9a048  c
+unit    im_drop3  1f1cd88  1f9a130  c
+unit    im_drop4  1f1d2a8  1f9a218  c
+unit    im0915    1f1d7c8  1f9a300  c
+unit    im_side1  1f1dbf8  1f9a400  c
+unit    im_side2  1f1dd70  1f9a4c8  c
+unit    im_nap    1f1dee8  1f9a590  c
+unit    rest2     1f1e130  1f9a7a0
