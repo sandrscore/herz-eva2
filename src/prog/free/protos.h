@@ -22,6 +22,7 @@ typedef struct FreeWork FreeWork;
 typedef struct GameCount GameCount;
 typedef struct GeomEnv GeomEnv;
 typedef struct Gimmick Gimmick;
+typedef struct GimmickPos GimmickPos;
 typedef struct GimmickSpot GimmickSpot;
 typedef struct GmBattleEvent GmBattleEvent;
 typedef struct GmDate GmDate;
@@ -82,6 +83,7 @@ typedef struct ZoneFilter ZoneFilter;
 struct HHTextFont;
 struct NpcGateway;
 struct NpcTable;
+struct ObjectInfo;
 struct ThingKind;
 
 /* main ELF */
@@ -952,6 +954,7 @@ extern int fmLocalDoorUpdate(int cid);                                   /* fmdo
 extern void fmOnInterpolateEnd(void);                                    /* fmdoor.c */
 extern void fmWarningPopup(void);                                        /* fmwarning.c */
 extern int fm_chara_mapchange_forced(int myself, int dstmap, int leave, int enter); /* fmchange.c */
+extern int fm_gimmick_id_rewrite_by_chara(int id, int cid);              /* fmgimic.c */
 extern void fm_motion_ctrl_state_transit(int cid, MotionTransit *t, int motion, int now, int reason); /* fmmotion.c */
 extern int fm_motion_play(int cid, int motion);                          /* fmmotion.c */
 extern void *frShellGeomPathenvGet(int cid);                             /* shell.c */
@@ -2480,6 +2483,32 @@ extern int func_free_01F49300(int id);                                   /* fmdo
 extern void func_free_01F49328(void);                                    /* fmdoor.c */
 extern void func_free_01F49340(void);                                    /* fmdoor.c */
 extern void func_free_01F49358(void);                                    /* fmdoor.c */
+extern void func_free_01F4A0E0(void);                                    /* fmgimic.c */
+extern void func_free_01F4A198(void);                                    /* fmgimic.c */
+extern void func_free_01F4A1A0(int map);                                 /* fmgimic.c */
+extern void func_free_01F4A238(int id, int state);                       /* fmgimic.c */
+extern void func_free_01F4A2A8(int id, int state, int cid);              /* fmgimic.c */
+extern void func_free_01F4A370(int id, int state, int cid);              /* fmgimic.c */
+extern unsigned char func_free_01F4A398(int id);                         /* fmgimic.c */
+extern int func_free_01F4A3B8(int id);                                   /* fmgimic.c */
+extern void func_free_01F4A3E0(int id, int cid);                         /* fmgimic.c */
+extern void func_free_01F4A438(int id, int cid);                         /* fmgimic.c */
+extern void func_free_01F4A458(int id, int cid);                         /* fmgimic.c */
+extern void func_free_01F4A4F0(int id, int cid);                         /* fmgimic.c */
+extern void func_free_01F4A548(int id, int cid);                         /* fmgimic.c */
+extern void func_free_01F4A5B0(int id, int cid);                         /* fmgimic.c */
+extern void func_free_01F4A610(int cid);                                 /* fmgimic.c */
+extern void func_free_01F4A6A8(int cid, int id);                         /* fmgimic.c */
+extern void func_free_01F4A728(int cid, int reset);                      /* fmgimic.c */
+extern void func_free_01F4A7C0(int cid, int id);                         /* fmgimic.c */
+extern void func_free_01F4A840(int cid);                                 /* fmgimic.c */
+extern int func_free_01F4A8B0(int id);                                   /* fmgimic.c */
+extern int func_free_01F4A8F8(int id, int cid);                          /* fmgimic.c */
+extern int func_free_01F4A9E0(int id, int cid);                          /* fmgimic.c */
+extern int func_free_01F4ABF0(int id);                                   /* fmgimic.c */
+extern void func_free_01F4AC78(int id, GimmickPos *pos);                 /* fmgimic.c */
+extern void func_free_01F4ACB8(int id, GimmickPos *pos);                 /* fmgimic.c */
+extern void func_free_01F4AD08(int id, GimmickPos *pos);                 /* fmgimic.c */
 extern int func_free_01F4AD58(void);                                     /* fmwarning.c */
 extern int func_free_01F4AE30(int cid);                                  /* fmwarning.c */
 extern int func_free_01F4AEA0(void);                                     /* fmwarning.c */
@@ -2612,31 +2641,6 @@ extern int func_free_01F49DF8();
 extern void func_free_01F49E68();
 extern int func_free_01F49F48();
 extern int func_free_01F4A030();
-extern void func_free_01F4A1A0();
-extern void func_free_01F4A238();
-extern void func_free_01F4A2A8();
-extern void func_free_01F4A370();
-extern unsigned char func_free_01F4A398();
-extern int func_free_01F4A3B8();
-extern void func_free_01F4A3E0();
-extern void func_free_01F4A438();
-extern void func_free_01F4A458();
-extern void func_free_01F4A4F0();
-extern void func_free_01F4A548();
-extern void func_free_01F4A5B0();
-extern void func_free_01F4A610();
-extern void func_free_01F4A6A8();
-extern void func_free_01F4A728();
-extern void func_free_01F4A7C0();
-extern void func_free_01F4A840();
-extern int func_free_01F4A8B0();
-extern int func_free_01F4A8F8();
-extern int fm_gimmick_id_rewrite_by_chara();
-extern unsigned short func_free_01F4A9E0();
-extern int func_free_01F4ABF0();
-extern void func_free_01F4AC78();
-extern int func_free_01F4ACB8();
-extern int func_free_01F4AD08();
 extern void fmCharaOnMapSwitch();
 extern int fmCharaManualMove();
 extern int func_free_01F4B320();
@@ -3277,7 +3281,7 @@ extern int func_free_01F6D828();
 extern struct RoomTable * func_free_01F6D838();
 extern int func_free_01F6D848();
 extern int func_free_01F6D858();
-extern int func_free_01F6D868();
+extern struct ObjectInfo * func_free_01F6D868();
 extern float func_free_01F6D888();
 extern int func_free_01F6DEC0();
 extern void *func_free_01F6DF30();

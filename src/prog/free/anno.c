@@ -12,11 +12,6 @@ typedef struct Received {
     int file;                       /* what its archive holds */
 } Received;
 
-typedef struct ObjectInfo {
-    int pad0[5];
-    int file;                       /* +0x14 */
-} ObjectInfo;
-
 extern int D_001D7FE8;
 extern int D_free_01FB6200;                 /* the mode to go to next */
 extern FreeWork *D_free_01FB6204;
@@ -339,7 +334,7 @@ void func_free_01F1EC48(int arc)
     int i;
 
     for (i = 1; i < 347; i++) {
-        if (func_00115038(arc, 0x90000000 + ((ObjectInfo *)func_free_01F6D868(i))->file)) {
+        if (func_00115038(arc, 0x90000000 + func_free_01F6D868(i)->file)) {
             n = i;
             break;
         }
@@ -367,7 +362,7 @@ int func_free_01F1ED10(int arc)
             return 2;
     }
     for (j = 1; j < 347; j++) {
-        if (func_00115038(arc, 0x90000000 + ((ObjectInfo *)func_free_01F6D868(j))->file))
+        if (func_00115038(arc, 0x90000000 + func_free_01F6D868(j)->file))
             return 3;
     }
     return 0;

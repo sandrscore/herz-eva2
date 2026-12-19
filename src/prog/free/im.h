@@ -4,6 +4,20 @@
  * drops in (trd). */
 #include "free.h"
 
+/* Default position and resource for a map object. */
+struct ObjectInfo {
+    unsigned char kind;
+    char pad1[3];
+    float x, y, z;
+    char pad10[4];
+    int file;                       /* +0x14 */
+    char pad18[0xE];
+    unsigned char x26;
+    char pad27[0x19];
+    unsigned short replaces[2];     /* +0x40 */
+    char pad44[0x1C];
+};
+
 typedef struct ImFace {
     int slot;                       /* +0x58 face plate, -1 when none */
     int chara;                      /* +0x5C */

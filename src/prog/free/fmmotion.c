@@ -8,18 +8,6 @@
 
 #define STAND 0x30
 
-/* What a person holds: fvchara.c. */
-typedef struct MotionSlot {
-    int thing;
-    char pad4[0x18];
-} MotionSlot;
-
-typedef struct CharaEnv {
-    char pad0[0x574];
-    MotionSlot slot[3];
-    char pad5C8[0xA8];
-} CharaEnv;
-
 typedef void MotionCtrl(int cid, int motion, int now, int reason);
 typedef int MotionCond(int cid, int from, int state);
 

@@ -2,6 +2,7 @@
 /* Declared before everything else: where gcc keeps the name decides how
  * fc_ai_npc_actsel_rewrite_by_leave_on_guest addresses the table. */
 extern unsigned char D_free_01F817C8[];
+static int idle[4];
 #include "common.h"
 #include "prog.h"
 #include "im.h"
@@ -351,9 +352,10 @@ void fcAINPCActselDesireSatisfy(int cid)
 }
 
 /* What to do for want of anything better. */
+static int idle[4] = { 0, 0xD0, 0xD6, 0xF0 };
+
 int func_free_01F35660(int cid)
 {
-    static int idle[4] = { 0, 0xD0, 0xD6, 0xF0 };
     unsigned int mode = fcAIStateModeGet(cid);
 
     if (mode >= 4)

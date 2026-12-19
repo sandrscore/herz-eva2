@@ -81,7 +81,7 @@ data    1f86cf8 fmcatgor
 data    1f86f88 fmdogma
 data    1f87ca0 fmmotion
 data    1f88c38 fmdoor
-data    1f88ca8
+data    1f88ca8 fmgimic
 data    1f88e28 fmwarning
 data    1f88e40
 rodata  1f8ea80
@@ -314,6 +314,7 @@ unit    fmdogma   1f46278  1fae480  c
 unit    fmmotion  1f47030  1fae898  c
 unit    fmdoor    1f488e0  1faea90  c
 unit    rest2     1f493e8  1faec10
+unit    fmgimic   1f4a0e0  1faee90  c
 unit    fmwarning 1f4ad58  1faefc0  c
 unit    fmpause   1f4aec0  1faf088  c
 unit    fmexit    1f4af90  1faf150  c

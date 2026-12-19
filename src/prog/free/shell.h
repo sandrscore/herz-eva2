@@ -153,7 +153,9 @@ struct GimmickSpot {
     unsigned char thing;            /* +0x56 */
     char pad57[5];
     unsigned char count;            /* +0x5C points in path */
-    char pad5D[0xB];
+    char pad5D;
+    unsigned short objects;         /* +0x5E */
+    unsigned short object[4];
     struct {
         short x, z;
     } out;                          /* +0x68 */

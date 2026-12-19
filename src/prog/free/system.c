@@ -43,8 +43,6 @@ extern void func_free_01F41150(void);
 extern void func_free_01F41380(void);
 extern void func_free_01F4B0C0(void);
 extern void func_free_01F4B120(void);
-extern void func_free_01F4A0E0(void);
-extern void func_free_01F4A198(void);
 extern void func_free_01F43330(void);
 extern void func_free_01F43360(void);
 extern void func_free_01F43570(void);

@@ -17,4 +17,18 @@ struct MapMesh {
     MapTri *tri;
 };
 
+/* The three objects held by a character model (fvchara.c). */
+typedef struct MotionSlot {
+    int thing;
+    short x4;
+    short state;                    /* 2 requests removal */
+    char pad8[0x14];
+} MotionSlot;
+
+typedef struct CharaEnv {
+    char pad0[0x574];
+    MotionSlot slot[3];
+    char pad5C8[0xA8];
+} CharaEnv;
+
 #endif
