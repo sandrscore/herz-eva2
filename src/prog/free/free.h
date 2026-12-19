@@ -4,6 +4,7 @@
 #include "hahig/hhobject.h"
 #include "game_assert.h"
 typedef __builtin_va_list hh_va_list;
+typedef unsigned long u_long;
 #include "protos.h"
 
 #ifndef NULL
@@ -73,13 +74,15 @@ extern void func_00133E10(void *mat, int u, int v, int w, int h);
 extern char *func_0016DA78(void);                               /* message buffer */
 extern void func_0016DA90(char *buf);
 extern void func_0014CC18(int win, int mode);                   /* window wait; ignores mode */
+extern long func_00137680(struct HHTask *t);                    /* the thread's stack pointer */
 extern int hhFileArchiveSet(struct HHArchive *har, int size);   /* the size is ignored */
 extern int func_00159588(int cid, int other);                   /* the second argument is ignored */
 
 /* Cast members. */
 enum {
     CP_NONE, CP_SHINJI, CP_ASUKA, CP_REI, CP_MISATO, CP_GENDO, CP_FUYUTSUKI, CP_RITSUKO, CP_MAYA,
-    CP_HYUGA, CP_AOBA, CP_KAJI, CP_HIKARI, CP_TOJI, CP_KENSUKE, CP_KAWORU, CP_PENPEN, CP_MAX
+    CP_HYUGA, CP_AOBA, CP_KAJI, CP_HIKARI, CP_TOJI, CP_KENSUKE, CP_KAWORU, CP_PENPEN, CP_MAX,
+    PID_BEGIN = CP_SHINJI, PID_MAX = CP_MAX
 };
 
 #endif

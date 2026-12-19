@@ -47,6 +47,10 @@ data    1f7dbc8 code
 data    1f7dd30 fn
 data    1f7ecd0 system
 data    1f7ee30
+data    1f81178 dbgprint
+data    1f81190 shell
+data    1f81350 fcyroul
+data    1f81380
 rodata  1f8ea80
 bss     1fb6000 2000000
 unit    main      1f00000  1f9a6a0  c
@@ -227,3 +231,11 @@ unit    fn        1f1ee20  1f9ac98  c
 unit    mode      1f1f460  1f9ae70  c
 unit    system    1f1f990  1f9af58  c
 unit    rest1     1f20170  1f9b348
+unit    dbgc      1f2f630  1fa3dd8  c
+unit    dbgprint  1f2fa80  1fa3ea0  c
+unit    dbgm      1f2fc40  1fa3fb8  c
+unit    shell     1f2ff90  1fa40d0  c
+unit    shell0    1f302c0  1fa41d8  c
+unit    fcyroul   1f302c8  1fa4290  c
+unit    fcstate   1f30720  1fa4360  c
+unit    rest2     1f31b28  1fa4a30

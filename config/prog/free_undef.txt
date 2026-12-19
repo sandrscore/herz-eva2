@@ -1,1 +1,3 @@
 /* Symbols now emitted by C but still used by INCLUDE_ASM functions, and aliases. */
+D_free_01FA4348 = 0x01FA4348;
+D_free_01FA4358 = 0x01FA4358;

@@ -15,10 +15,9 @@ struct GmBattleEvent {
 };
 
 extern int func_free_01F3EB68(int);
-extern void func_free_01F2F7A8(void);
 extern unsigned char D_0038C0B8[2];
 
-GmBattleEvent D_free_01F7DAC0 = {func_free_01F3EB68, func_free_01F2F7A8, func_free_01F31678};
+GmBattleEvent D_free_01F7DAC0 = {func_free_01F3EB68, (void (*)(void))func_free_01F2F7A8, func_free_01F31678};
 
 int func_free_01F00000(FreeWork *work)
 {

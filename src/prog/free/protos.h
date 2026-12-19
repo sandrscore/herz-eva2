@@ -2,6 +2,7 @@
 #ifndef FREE_PROTOS_H
 #define FREE_PROTOS_H
 
+typedef struct AIEnv AIEnv;
 typedef struct Chara Chara;
 typedef struct CodeFunc CodeFunc;
 typedef struct CodeState CodeState;
@@ -15,6 +16,7 @@ typedef struct EvResult EvResult;
 typedef struct Event Event;
 typedef struct FreeWork FreeWork;
 typedef struct GameCount GameCount;
+typedef struct GeomEnv GeomEnv;
 typedef struct GmBattleEvent GmBattleEvent;
 typedef struct GmDate GmDate;
 typedef struct GmMenuItem GmMenuItem;
@@ -46,7 +48,6 @@ typedef struct RelOut RelOut;
 typedef struct SprTex SprTex;
 typedef struct Vec4 Vec4;
 typedef struct Zone Zone;
-typedef struct u_long u_long;
 struct HHTextFont;
 
 /* main ELF */
@@ -168,7 +169,6 @@ extern void func_00137248(HHTask *t);                                    /* hahi
 extern int func_00137600(HHTask *t);                                     /* hahig/hhtask.c */
 extern void func_00137658(HHTask *t, const char *name);                  /* hahig/hhtask.c */
 extern u_long func_00137678(HHTask *t);                                  /* hahig/hhtask.c */
-extern char *func_00137680(HHTask *t);                                   /* hahig/hhtask.c */
 extern long func_00137688(HHTask *t);                                    /* hahig/hhtask.c */
 extern void func_001382D8(void);                                         /* hahig/hhfade.c */
 extern void func_00138370(int id, int time);                             /* hahig/hhfade.c */
@@ -820,6 +820,52 @@ extern void sceVu0Normalize(float *v0, float *v1);                       /* sceV
 /* overlay */
 extern void LabyrinthOfHeart(Im *im);                                    /* im0035.c */
 extern void LabyrinthOfHeartText(Im *im);                                /* im0035.c */
+extern int fcAIStateAbort(int cid);                                      /* fcstate.c */
+extern void fcAIStateAbortAll(void);                                     /* fcstate.c */
+extern int fcAIStateActionGet(int cid);                                  /* fcstate.c */
+extern void fcAIStateDebugPauseStart(void);                              /* fcstate.c */
+extern int fcAIStateDebugTaskAlive(int cid);                             /* fcstate.c */
+extern void fcAIStateDebugTaskRestart(int cid);                          /* fcstate.c */
+extern int fcAIStateIM0776IntervalGet(int cid);                          /* fcstate.c */
+extern void fcAIStateIM0776IntervalSet(int cid, int v);                  /* fcstate.c */
+extern int fcAIStateIM0777IntervalGet(int cid);                          /* fcstate.c */
+extern void fcAIStateIM0777IntervalSet(int cid, int v);                  /* fcstate.c */
+extern int fcAIStateInterrupt(int cid, int who, int event);              /* fcstate.c */
+extern int fcAIStateInterruptAccept(int cid, Im *im);                    /* fcstate.c */
+extern int fcAIStateLastIMGet(int cid);                                  /* fcstate.c */
+extern int fcAIStateLastTargetGet(int cid);                              /* fcstate.c */
+extern int fcAIStateModeGet(int cid);                                    /* fcstate.c */
+extern void fcAIStateModeSet(int cid, int v);                            /* fcstate.c */
+extern void fcAIStateNPCPauseStart(void);                                /* fcstate.c */
+extern int fcAIStateNearmissFlagGet(int cid);                            /* fcstate.c */
+extern void fcAIStateNearmissFlagSet(int cid, int v);                    /* fcstate.c */
+extern int fcAIStateNearmissStateGet(int cid);                           /* fcstate.c */
+extern void fcAIStateNearmissStateSet(int cid, int v);                   /* fcstate.c */
+extern void fcAIStateNextReserve(int cid, int v);                        /* fcstate.c */
+extern int fcAIStateNextReserveGet(int cid);                             /* fcstate.c */
+extern int fcAIStatePrevActselMap(int cid);                              /* fcstate.c */
+extern void fcAIStatePrevActselMapSet(int cid, int v);                   /* fcstate.c */
+extern int fcAIStatePrevInitalIMGet(int cid);                            /* fcstate.c */
+extern int fcAIStateReentryforbiddenStateGet(int cid);                   /* fcstate.c */
+extern void fcAIStateReentryforbiddenStateSet(int cid, int v);           /* fcstate.c */
+extern int fcAIStateRelease(int cid);                                    /* fcstate.c */
+extern void fcAIStateResume(int cid);                                    /* fcstate.c */
+extern void fcAIStateSufUpdateIntervalSet(int cid, int kind, int interval); /* fcstate.c */
+extern void fcAIStateSuspend(int cid);                                   /* fcstate.c */
+extern int fcAIStateSuspendStatusGet(int cid);                           /* fcstate.c */
+extern int fcAIStateTrap(int cid, Im *im);                               /* fcstate.c */
+extern int fcAIStateTrapIgnore(int cid, int ignore);                     /* fcstate.c */
+extern int fcAIStateTrapIgnoreCheck(int cid);                            /* fcstate.c */
+extern int fcAIStateTrapIgnoreGet(int cid);                              /* fcstate.c */
+extern int fcAIStateTrapIgnoreOnRestartGet(int cid);                     /* fcstate.c */
+extern void fcAIStateTrapIgnoreOnRestartSet(int cid, int keep);          /* fcstate.c */
+extern int fcAIStateTrapWaitEnableGet(int cid);                          /* fcstate.c */
+extern void fcAIStateTrapWaitEnableSet(int cid, int v);                  /* fcstate.c */
+extern int fcAIStateTrapWaitUsedCheck(int cid);                          /* fcstate.c */
+extern int fcAIStateTrapped(int cid);                                    /* fcstate.c */
+extern void fc_ai_state_task_start(int cid);                             /* fcstate.c */
+extern void fc_ai_state_trapwait_system_lock_set(int cid, int v);        /* fcstate.c */
+extern void *frShellGeomPathenvGet(int cid);                             /* shell.c */
 extern int func_free_01F00000(FreeWork *work);                           /* main.c */
 extern void func_free_01F00270(Im *im);                                  /* init.c */
 extern void func_free_01F00608(Im *im);                                  /* init.c */
@@ -1696,6 +1742,57 @@ extern int func_free_01F1FE98(void);                                     /* syst
 extern int func_free_01F1FEF0(int ev);                                   /* system.c */
 extern void func_free_01F1FF88(void);                                    /* system.c */
 extern int func_free_01F200E8(void);                                     /* system.c */
+extern void func_free_01F2F630(void);                                    /* dbgc.c */
+extern void func_free_01F2F6A8(void);                                    /* dbgc.c */
+extern void func_free_01F2F718(const char *file, int line, const char *fmt, ...); /* dbgc.c */
+extern void func_free_01F2F7A8(const char *text);                        /* dbgc.c */
+extern void func_free_01F2F7D0(void);                                    /* dbgc.c */
+extern void *func_free_01F2F9D8(void);                                   /* dbgc.c */
+extern void func_free_01F2FA80(void);                                    /* dbgprint.c */
+extern void func_free_01F2FC20(int cid, char *buf, int size);            /* dbgprint.c */
+extern void func_free_01F2FC40(void);                                    /* dbgm.c */
+extern void func_free_01F2FC88(void);                                    /* dbgm.c */
+extern void func_free_01F2FCA0(void);                                    /* dbgm.c */
+extern void func_free_01F2FD00(int slot, const char *name);              /* dbgm.c */
+extern void func_free_01F2FD98(int slot);                                /* dbgm.c */
+extern int func_free_01F2FE38(int slot);                                 /* dbgm.c */
+extern const char *func_free_01F2FE90(int slot);                         /* dbgm.c */
+extern int func_free_01F2FEE8(int slot);                                 /* dbgm.c */
+extern int func_free_01F2FF40(int slot);                                 /* dbgm.c */
+extern void func_free_01F2FF90(void);                                    /* shell.c */
+extern AIEnv *func_free_01F301E8(int cid, const char *who);              /* shell.c */
+extern GeomEnv *func_free_01F30240(int cid, const char *who);            /* shell.c */
+extern void func_free_01F302C0(void);                                    /* shell0.c */
+extern void func_free_01F302C8(void);                                    /* fcyroul.c */
+extern void func_free_01F302F0(void);                                    /* fcyroul.c */
+extern void func_free_01F302F8(void);                                    /* fcyroul.c */
+extern void func_free_01F30438(void);                                    /* fcyroul.c */
+extern void func_free_01F30440(int how, EvEnd *end, EvResult *res);      /* fcyroul.c */
+extern void func_free_01F30540(void);                                    /* fcyroul.c */
+extern void func_free_01F30560(void);                                    /* fcyroul.c */
+extern void func_free_01F30578(void);                                    /* fcyroul.c */
+extern void func_free_01F30598(void);                                    /* fcyroul.c */
+extern void func_free_01F305B0(void);                                    /* fcyroul.c */
+extern void func_free_01F305D0(void);                                    /* fcyroul.c */
+extern void func_free_01F305E8(void);                                    /* fcyroul.c */
+extern void func_free_01F30608(void);                                    /* fcyroul.c */
+extern void func_free_01F30620(void);                                    /* fcyroul.c */
+extern void func_free_01F30640(void);                                    /* fcyroul.c */
+extern void func_free_01F30658(int event);                               /* fcyroul.c */
+extern int func_free_01F30700(void);                                     /* fcyroul.c */
+extern void func_free_01F31058(const char *who);                         /* fcstate.c */
+extern void func_free_01F31100(void);                                    /* fcstate.c */
+extern void func_free_01F31218(void);                                    /* fcstate.c */
+extern int func_free_01F312C8(int cid);                                  /* fcstate.c */
+extern int func_free_01F312E8(int number);                               /* fcstate.c */
+extern void func_free_01F31658(void);                                    /* fcstate.c */
+extern void func_free_01F31668(void);                                    /* fcstate.c */
+extern int func_free_01F31678(void);                                     /* fcstate.c */
+extern void func_free_01F31688(int off);                                 /* fcstate.c */
+extern void func_free_01F316F0(void);                                    /* fcstate.c */
+extern void func_free_01F31778(int cid);                                 /* fcstate.c */
+extern int func_free_01F318B8(void);                                     /* fcstate.c */
+extern int func_free_01F31A80(void);                                     /* fcstate.c */
 extern void imBodyEffect(Im *im);                                        /* im_body.c */
 extern void imEffect(Im *im);                                            /* im_effect.c */
 extern void imEffectKiss(Im *im);                                        /* im_effect.c */
@@ -1774,90 +1871,6 @@ extern void func_free_01F2B8B8();
 extern void func_free_01F2D498();
 extern void func_free_01F2D560();
 extern void func_free_01F2E0F8();
-extern void func_free_01F2F630();
-extern void func_free_01F2F6A8();
-extern void func_free_01F2F718(void *, int, void *, long, long, long, long, long, float, float, float, float, float, float, float, float);
-extern void func_free_01F2F7D0();
-extern void *func_free_01F2F9D8();
-extern void func_free_01F2FC40();
-extern void func_free_01F2FC88();
-extern void func_free_01F2FCA0();
-extern int func_free_01F2FE38();
-extern int func_free_01F2FE90();
-extern int func_free_01F2FEE8();
-extern int func_free_01F2FF40();
-extern void *func_free_01F301E8();
-extern void *func_free_01F30240();
-extern int frShellGeomPathenvGet();
-extern void func_free_01F302F8();
-extern void func_free_01F30438();
-extern void func_free_01F30440();
-extern void func_free_01F30560();
-extern void func_free_01F30598();
-extern void func_free_01F305D0();
-extern void func_free_01F30608();
-extern void func_free_01F30640();
-extern void func_free_01F30658();
-extern int func_free_01F30700();
-extern void fc_ai_state_task_start();
-extern int fcAIStateTrap();
-extern int fcAIStateTrapIgnore();
-extern int fcAIStateTrapIgnoreGet();
-extern int fcAIStateTrapIgnoreCheck();
-extern void fcAIStateTrapWaitEnableSet();
-extern unsigned char fcAIStateTrapWaitEnableGet();
-extern void fc_ai_state_trapwait_system_lock_set();
-extern unsigned char fcAIStateTrapWaitUsedCheck();
-extern int fcAIStateInterrupt();
-extern int fcAIStateInterruptAccept();
-extern int fcAIStateRelease();
-extern void fcAIStateSuspend();
-extern void func_free_01F31058();
-extern void fcAIStateResume();
-extern void func_free_01F31100();
-extern unsigned char fcAIStateSuspendStatusGet();
-extern void fcAIStateNextReserve();
-extern int fcAIStateNextReserveGet();
-extern void fcAIStateNPCPauseStart();
-extern void func_free_01F31218();
-extern short fcAIStateActionGet();
-extern int fcAIStateLastIMGet();
-extern int fcAIStateLastTargetGet();
-extern int func_free_01F312C8();
-extern int func_free_01F312E8();
-extern int fcAIStateTrapped();
-extern void *_fcAIStateIMArgGet();
-extern int fcAIStateAbort();
-extern void fcAIStateAbortAll();
-extern int fcAIStateModeGet();
-extern void fcAIStateModeSet();
-extern void func_free_01F31658();
-extern void func_free_01F31668();
-extern int func_free_01F31678();
-extern void func_free_01F31688();
-extern int fcAIStateDebugTaskAlive();
-extern void fcAIStateDebugPauseStart();
-extern void func_free_01F316F0();
-extern void fcAIStateSufUpdateIntervalSet();
-extern void func_free_01F31778();
-extern int fcAIStatePrevInitalIMGet();
-extern short fcAIStatePrevActselMap();
-extern void fcAIStatePrevActselMapSet();
-extern void fcAIStateDebugTaskRestart();
-extern int func_free_01F318B8();
-extern int fcAIStateNearmissStateGet();
-extern void fcAIStateNearmissStateSet();
-extern int fcAIStateNearmissFlagGet();
-extern void fcAIStateNearmissFlagSet();
-extern int fcAIStateReentryforbiddenStateGet();
-extern void fcAIStateReentryforbiddenStateSet();
-extern void fcAIStateIM0776IntervalSet();
-extern unsigned short fcAIStateIM0776IntervalGet();
-extern void fcAIStateIM0777IntervalSet();
-extern unsigned short fcAIStateIM0777IntervalGet();
-extern int func_free_01F31A80();
-extern unsigned char fcAIStateTrapIgnoreOnRestartGet();
-extern void fcAIStateTrapIgnoreOnRestartSet();
 extern void func_free_01F31B28();
 extern void func_free_01F31E50();
 extern void *func_free_01F31E58();

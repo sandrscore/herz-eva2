@@ -15,7 +15,7 @@ import pasm
 from pdraft import BUILTIN
 from prog_split import ROOT
 
-SKIP = {"HHObject", "sceVu0FVECTOR", "sceVu0FMATRIX", "size_t", "hh_va_list"}
+SKIP = {"HHObject", "sceVu0FVECTOR", "sceVu0FMATRIX", "size_t", "hh_va_list", "u_long"}
 
 
 def write(path, text):

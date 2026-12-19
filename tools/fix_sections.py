@@ -65,8 +65,9 @@ BRANCH = re.compile(r"^\s*(j|jal|jalr|b|beq|bne|beql|bnel|blez|bgtz|bltz|bgez|be
 MOVE = re.compile(r"^\s*move\s")
 # A coprocessor-1 conversion or move right before a branch or jump: no cvt/trunc/mtc1/mfc1
 # sits in any delay slot of the original binary, so its assembler never moved one there
-# (pad func_001060C0: "cvt.s.w $f13; jal atan2f; nop").
-FPMOVE = re.compile(r"^\s*(cvt\.\w+\.\w+|trunc\.\w+\.\w+|mtc1|mfc1|ctc1|cfc1)\s")
+# (pad func_001060C0: "cvt.s.w $f13; jal atan2f; nop"). Nor does the dsra32 that ends a
+# sign extension (FREE.BIN free_debug_print_entry: "dsll32; dsra32; jal; nop").
+FPMOVE = re.compile(r"^\s*(dsra\s+\$\w+,\s*\$\w+,\s*32\b|cvt\.\w+\.\w+|trunc\.\w+\.\w+|mtc1\s|mfc1\s|ctc1\s|cfc1\s)")
 # An instruction that follows an unaligned store (the sdl/sdr of a struct copy) and comes
 # right before a branch: the original assembler left the branch's slot empty
 # (gmbattle func_0015D880, unk_20fa10 func_0017B448: "sdr; sw; jr; nop").

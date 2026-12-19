@@ -55,7 +55,7 @@ struct Im {
     short list[32];                 /* +0x10 */
     unsigned char count;            /* +0x50 entries in list */
     unsigned char busy;             /* +0x51 */
-    unsigned char pad52[2];
+    short x52;                      /* +0x52 the event that breaks in */
     unsigned char act;              /* +0x54 */
     unsigned char pas;              /* +0x55 */
     unsigned char trd;              /* +0x56 */
