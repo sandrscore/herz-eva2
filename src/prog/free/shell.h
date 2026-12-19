@@ -72,7 +72,15 @@ struct AIEnv {
 
 typedef struct LookSetting {
     int active;
-    char pad4[0x2C];
+    char pad4[0xC];
+    union {
+        int angle;
+        Vec4 target;
+        struct {
+            int person, node, offset;
+        };
+    };
+    char pad20[0x10];
 } LookSetting;
 
 typedef struct GimmickRewrite {

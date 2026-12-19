@@ -13,9 +13,11 @@ struct ObjectInfo {
     int file;                       /* +0x14 */
     char pad18[0xE];
     unsigned char x26;
-    char pad27[0x19];
+    char pad27[0x18];
+    unsigned char movable;
     unsigned short replaces[2];     /* +0x40 */
-    char pad44[0x1C];
+    float start[3], end[3];
+    char pad5C[4];
 };
 
 typedef struct ImFace {

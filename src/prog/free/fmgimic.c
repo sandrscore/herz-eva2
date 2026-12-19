@@ -10,10 +10,6 @@ typedef struct GimmickState {
     unsigned char cid, state, users;
 } GimmickState;
 
-struct GimmickPos {
-    float x, y, z, w;
-};
-
 extern GimmickState D_free_01FD5590[347];
 extern short D_free_01FD70B0[CP_MAX];
 extern short D_free_01FD70D8[CP_MAX];

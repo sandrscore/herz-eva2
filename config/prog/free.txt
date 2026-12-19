@@ -84,6 +84,8 @@ data    1f88c38 fmdoor
 data    1f88ca8 fmgimic
 data    1f88e28 fmwarning
 data    1f88e40
+data    1f8a1e0 fm3doff
+data    1f8a2a0
 rodata  1f8ea80
 bss     1fb6000 2000000
 unit    main      1f00000  1f9a6a0  c
@@ -321,3 +323,6 @@ unit    fmexit    1f4af90  1faf150  c
 unit    rest3     1f4b0c0  1faf208
 unit    fmstatus  1f4ce50  1faf620  c
 unit    rest4     1f4d468  1faf960
+unit    fm3don    1f4f5d8  1fafcf8  c
+unit    fm3doff   1f4fd80  1fafdd0  c
+unit    rest5     1f50b80  1faff30

@@ -31,4 +31,8 @@ typedef struct CharaEnv {
     char pad5C8[0xA8];
 } CharaEnv;
 
+struct GimmickPos {
+    float x, y, z, w;
+};
+
 #endif

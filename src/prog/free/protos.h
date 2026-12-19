@@ -53,6 +53,7 @@ typedef struct MemClock MemClock;
 typedef struct MemStat MemStat;
 typedef struct ModelSet ModelSet;
 typedef struct MotionTransit MotionTransit;
+typedef struct MotionWait MotionWait;
 typedef struct MovePlan MovePlan;
 typedef struct NeedRange NeedRange;
 typedef struct NpcScript NpcScript;
@@ -922,6 +923,7 @@ extern int fc_cron_school_delay(void);                                   /* fc_c
 extern int fc_im_itemsel_npc(int cid, int other, ImNext *next, int n);   /* fcim.c */
 extern void fc_im_normal_move_mode_npc_plan(Im *im, MovePlan *plan);     /* fcimfunc.c */
 extern void fc_im_pre(Im *im);                                           /* fcim.c */
+extern void fm3DOffMotionGimmickLogicSync(int cid, int motion);          /* fm3doff.c */
 extern void fmCategoryTimeForward(int cid, int minutes);                 /* fmcatgor.c */
 extern int fmCharaAlphaGet(int cid);                                     /* fmstatus.c */
 extern void fmCharaAlphaSet(int cid, int alpha);                         /* fmstatus.c */
@@ -2527,6 +2529,63 @@ extern int func_free_01F4D088(void);                                     /* fmst
 extern int func_free_01F4D128(int cid);                                  /* fmstatus.c */
 extern int func_free_01F4D168(int map, int *list);                       /* fmstatus.c */
 extern int func_free_01F4D2A8(int cid);                                  /* fmstatus.c */
+extern int func_free_01F4F620(int cid, int motion);                      /* fm3don.c */
+extern void func_free_01F4F690(int result, MotionWait *wait);            /* fm3don.c */
+extern int func_free_01F4F6A0(int cid);                                  /* fm3don.c */
+extern int func_free_01F4F728(int cid);                                  /* fm3don.c */
+extern int func_free_01F4F740(int cid);                                  /* fm3don.c */
+extern int func_free_01F4F758(int cid);                                  /* fm3don.c */
+extern int func_free_01F4F770(int cid);                                  /* fm3don.c */
+extern int func_free_01F4F790(int cid, int rot);                         /* fm3don.c */
+extern int func_free_01F4F7B0(int cid);                                  /* fm3don.c */
+extern int func_free_01F4F7E8(int cid);                                  /* fm3don.c */
+extern int func_free_01F4F800(int cid, Vec4 *pos);                       /* fm3don.c */
+extern int func_free_01F4F820(int cid, int rot);                         /* fm3don.c */
+extern int func_free_01F4F840(int cid, int other, int ignore_angle);     /* fm3don.c */
+extern int func_free_01F4F970(int cid, int other);                       /* fm3don.c */
+extern int func_free_01F4F988(int cid, int other);                       /* fm3don.c */
+extern void func_free_01F4FA60(int cid, int part, int yaw, int pitch);   /* fm3don.c */
+extern int func_free_01F4FC48(int cid, int part);                        /* fm3don.c */
+extern int func_free_01F4FC68(int cid, int part);                        /* fm3don.c */
+extern int func_free_01F4FCD8(int cid);                                  /* fm3don.c */
+extern int func_free_01F4FCF8(int cid);                                  /* fm3don.c */
+extern void func_free_01F4FD10(int cid, int visible);                    /* fm3don.c */
+extern int func_free_01F4FD28(int cid, int other, int node, int offset); /* fm3don.c */
+extern int func_free_01F4FD80(int cid, int motion);                      /* fm3doff.c */
+extern int func_free_01F4FD98(int cid, int motion);                      /* fm3doff.c */
+extern float func_free_01F50418(int cid, int motion);                    /* fm3doff.c */
+extern void func_free_01F504E0(int cid);                                 /* fm3doff.c */
+extern void func_free_01F50538(int cid);                                 /* fm3doff.c */
+extern int func_free_01F50580(int cid);                                  /* fm3doff.c */
+extern int func_free_01F505C0(int cid);                                  /* fm3doff.c */
+extern void func_free_01F50640(int id, float distance);                  /* fm3doff.c */
+extern void func_free_01F50798(int id, int cid);                         /* fm3doff.c */
+extern void func_free_01F507E0(int cid, int motion);                     /* fm3doff.c */
+extern void func_free_01F50808(int cid);                                 /* fm3doff.c */
+extern int func_free_01F508E8(int cid);                                  /* fm3doff.c */
+extern int func_free_01F508F0(int cid);                                  /* fm3doff.c */
+extern int func_free_01F508F8(int cid);                                  /* fm3doff.c */
+extern int func_free_01F50900(int cid);                                  /* fm3doff.c */
+extern int func_free_01F50908(int cid);                                  /* fm3doff.c */
+extern int func_free_01F50910(int cid);                                  /* fm3doff.c */
+extern int func_free_01F50918(int cid, int rot);                         /* fm3doff.c */
+extern int func_free_01F50938(int cid);                                  /* fm3doff.c */
+extern int func_free_01F50940(int cid);                                  /* fm3doff.c */
+extern int func_free_01F50948(int cid, Vec4 *pos);                       /* fm3doff.c */
+extern int func_free_01F50950(int cid, int rot);                         /* fm3doff.c */
+extern int func_free_01F50958(int cid, int other, int ignore_angle);     /* fm3doff.c */
+extern int func_free_01F50960(int cid, int other);                       /* fm3doff.c */
+extern int func_free_01F50968(int cid, int other);                       /* fm3doff.c */
+extern void func_free_01F50970(int cid, int part, int yaw, int pitch);   /* fm3doff.c */
+extern int func_free_01F50978(int cid, int part);                        /* fm3doff.c */
+extern int func_free_01F50980(int cid);                                  /* fm3doff.c */
+extern int func_free_01F50998(int cid, int rot);                         /* fm3doff.c */
+extern int func_free_01F509B8(int cid);                                  /* fm3doff.c */
+extern void func_free_01F509E8(int cid, int visible);                    /* fm3doff.c */
+extern void func_free_01F50A90(void);                                    /* fm3doff.c */
+extern void func_free_01F50AC8(void);                                    /* fm3doff.c */
+extern void func_free_01F50AD0(Zone *zone);                              /* fm3doff.c */
+extern void func_free_01F50B40(Zone *zone);                              /* fm3doff.c */
 extern void imBodyEffect(Im *im);                                        /* im_body.c */
 extern void imEffect(Im *im);                                            /* im_effect.c */
 extern void imEffectKiss(Im *im);                                        /* im_effect.c */
@@ -2720,7 +2779,7 @@ extern void func_free_01F4ED58();
 extern void func_free_01F4EDF0();
 extern void func_free_01F4EE08();
 extern int func_free_01F4EE20();
-extern void func_free_01F4EEC8();
+extern int func_free_01F4EEC8();
 extern int func_free_01F4EF60();
 extern int func_free_01F4EFA0();
 extern void func_free_01F4EFE8();
@@ -2734,23 +2793,6 @@ extern int func_free_01F4F248();
 extern int func_free_01F4F2C8();
 extern void func_free_01F4F3F0();
 extern void func_free_01F4F488();
-extern void func_free_01F4F690();
-extern int func_free_01F4F840();
-extern int func_free_01F4FD98();
-extern void fm3DOffMotionGimmickLogicSync();
-extern float func_free_01F50418();
-extern void func_free_01F504E0();
-extern void func_free_01F50538();
-extern int func_free_01F50580();
-extern int func_free_01F505C0();
-extern void func_free_01F50640(int, float);
-extern void func_free_01F50798();
-extern void func_free_01F507E0();
-extern void func_free_01F50808();
-extern void func_free_01F50A90();
-extern void func_free_01F50AC8();
-extern void func_free_01F50AD0();
-extern void func_free_01F50B40();
 extern int fm3DManualMove_impl();
 extern int fm_3dctrl_at_stop();
 extern int fm_3dctrl_at_walk();
@@ -3101,7 +3143,7 @@ extern void func_free_01F668F0();
 extern void func_free_01F66900();
 extern void func_free_01F66910();
 extern float func_free_01F66950();
-extern unsigned char func_free_01F66A58();
+extern int func_free_01F66A58();
 extern void func_free_01F66A78();
 extern void func_free_01F66B28();
 extern void func_free_01F66B88();
