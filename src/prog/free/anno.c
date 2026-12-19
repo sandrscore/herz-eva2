@@ -1,3 +1,6 @@
+/* Declared before everything else: where gcc keeps the name decides how func_free_01F1EAA8
+ * addresses the table (notes/BUILD.md, cse hashes a symbol by its name's address). */
+extern const char *D_free_01F7DB80[];
 #include "common.h"
 #include "im.h"
 

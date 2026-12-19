@@ -122,8 +122,10 @@ void func_free_01F1F660(void)
 }
 
 /* An event the player was in. */
-int func_free_01F1F890(Im *im)
+void func_free_01F1F890(Im *im)
 {
+    int end;
+
     if (im->act == func_00159D20() || im->pas == func_00159D20()) {
         int act = im->act;
         int pas = im->pas;
@@ -140,4 +142,5 @@ int func_free_01F1F890(Im *im)
         if (func_001681B8(act, pas))
             func_00167F58(5, 4);
     }
+    GM_NO_SIBCALL(end);
 }

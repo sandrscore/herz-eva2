@@ -63,7 +63,11 @@ data    1f82d08  fcimfunc
 data    1f82d10 imtitle
 data    1f85a28 fctime
 data    1f85a30 fcvisit
-data    1f85aa0
+data    1f85aa0 fcplace
+data    1f85b90 fcse
+data    1f85d08 fcevent
+data    1f85dc8 fcangel
+data    1f85df0
 rodata  1f8ea80
 bss     1fb6000 2000000
 unit    main      1f00000  1f9a6a0  c
@@ -267,4 +271,9 @@ unit    fctime    1f3b170  1fab9d8  c
 unit    fcvisit   1f3b330  1fabaa0  c
 unit    fclocate  1f3b998  1fabb58  c
 unit    fcbusy    1f3ccf0  1fabe28  c
-unit    rest2     1f3cde0  1fabee0
+unit    fcplace   1f3cde0  1fabee0  c
+unit    fcse      1f3d1a0  1fabfb0  c
+unit    fcpresent 1f3d828  1fac068  c
+unit    fcevent   1f3d9a0  1fac120  c
+unit    fcangel   1f3e9e8  1fac2b8  c
+unit    rest2     1f3ef10  1fac390

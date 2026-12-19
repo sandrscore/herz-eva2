@@ -44,7 +44,6 @@ void func_free_01F3AF18(Im *im)
     GM_NO_SIBCALL(end);
 }
 
-#ifdef NON_MATCHING /* the first act is loaded into v1 (diff 3) */
 /* The event becomes another one. */
 int func_free_01F3B080(Im *im)
 {
@@ -53,9 +52,6 @@ int func_free_01F3B080(Im *im)
     PERSONS(im, func_free_01F31778);
     PERSONS(im, TRAPOFF);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/imflow", func_free_01F3B080);
-#endif
 
 void func_free_01F3B150(Im *im)
 {

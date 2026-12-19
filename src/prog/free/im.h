@@ -145,10 +145,11 @@ typedef struct ZoneFilter {
 } ZoneFilter;
 
 /* A spot with a map (unk: func_free_01F3D058). */
-typedef struct Place {
+struct Place {
     int map;
     char pad4[0xC];
     Vec4 pos;                       /* +0x10 */
-} Place;
+    int rot;                        /* +0x20 */
+};
 
 #endif

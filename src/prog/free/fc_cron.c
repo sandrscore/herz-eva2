@@ -59,8 +59,8 @@ void func_free_01F37E80(void)
         func_00164C18(0xB23, 1);
         func_00164C18(0xB25, 1);
         func_0015CB08(func_0015CAD8());
-        D_00333A30.body.x5868A = 0;
-        D_00333A30.body.x58698 = 0;
+        D_00333A30.body.event_min = 0;
+        D_00333A30.body.next_angel = 0;
         D_00333A30.body.started = 1;
         func_free_01F37D10();
         func_001BD148(D_00333A30.body.imscene, 0, sizeof(D_00333A30.body.imscene));

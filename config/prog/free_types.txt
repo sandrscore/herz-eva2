@@ -7,3 +7,5 @@ func_6D7E8 struct NpcTable *
 func_6D838 struct RoomTable *
 func_70500 struct GimmickSpot *
 func_6F3A8 struct ThingKind *
+func_6D7F8 struct EventEntry *
+func_6D808 struct AngelEntry *

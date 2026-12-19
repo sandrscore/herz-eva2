@@ -1940,22 +1940,16 @@ const char *func_free_01F3AAC8(unsigned int number)
     return state;
 }
 
-#ifdef NON_MATCHING /* the index is scaled after the range test and the registers swap (diff 8) */
 /* The command in two lines. */
 int func_free_01F3AAF0(unsigned int number, int cid, char *buf)
 {
-    ImTitle *title = &titles[number];
-
     if (number >= IMMAX) {
         *buf = 0;
     } else {
-        func_001BE248(buf, "%s\n%s", title->line1, title->line2);
+        func_001BE248(buf, "%s\n%s", (&titles[number])->line1, (&titles[number])->line2);
         func_free_01F3AC78(buf, cid);
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/imtitle", func_free_01F3AAF0);
-#endif
 
 void func_free_01F3AB68(int number, char *buf)
 {
