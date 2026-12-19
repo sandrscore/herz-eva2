@@ -67,7 +67,10 @@ data    1f85aa0 fcplace
 data    1f85b90 fcse
 data    1f85d08 fcevent
 data    1f85dc8 fcangel
-data    1f85df0
+data    1f85df0 fcdebug
+data    1f85fc8 fclevel
+data    1f85fe0 fcowner
+data    1f86020
 rodata  1f8ea80
 bss     1fb6000 2000000
 unit    main      1f00000  1f9a6a0  c
@@ -276,4 +279,14 @@ unit    fcse      1f3d1a0  1fabfb0  c
 unit    fcpresent 1f3d828  1fac068  c
 unit    fcevent   1f3d9a0  1fac120  c
 unit    fcangel   1f3e9e8  1fac2b8  c
-unit    rest2     1f3ef10  1fac390
+unit    fcdebug   1f3ef10  1fac390  c
+unit    fcwarning 1f40038  1facc70  c
+unit    fclevel   1f401f8  1facd28  c
+unit    fcowner   1f403c0  1facde0  c
+unit    fcinterval 1f40530  1face98  c
+unit    fcintedit 1f405d0  1facf50  c
+unit    fcstudy   1f40860  1fad058  c
+unit    fcdelay   1f40940  1fad110  c
+unit    fcbgm     1f40bd8  1fad1e8  c
+unit    fcnext    1f410f8  1fad2a0  c
+unit    rest2     1f41150  1fad358

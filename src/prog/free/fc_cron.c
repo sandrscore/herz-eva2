@@ -28,17 +28,17 @@ void func_free_01F37D10(void)
     rate = func_0014FBD0(func_00152BC8(func_00159D20()), 1, 96);
     now = func_0015ABD0();
     t = now + (int)((float)(n * 960) / sqrtf((float)rate));
-    D_00333A30.body.angel_time = t;
+    D_00333A30.free.angel_time = t;
     func_0015ACB0(&d, t);
     {
-        int days = D_00333A30.body.angel_time / 1440 - now / 1440;
+        int days = D_00333A30.free.angel_time / 1440 - now / 1440;
 
-        D_00333A30.body.angel_min = d.min;
-        D_00333A30.body.angel_hour = d.hour;
-        D_00333A30.body.angel_days = days;
+        D_00333A30.free.angel_min = d.min;
+        D_00333A30.free.angel_hour = d.hour;
+        D_00333A30.free.angel_days = days;
     }
     func_001433A8("使徒は %d 日後の %02d:%02d に出現する予定です。\n",
-                  D_00333A30.body.angel_days, D_00333A30.body.angel_hour, D_00333A30.body.angel_min);
+                  D_00333A30.free.angel_days, D_00333A30.free.angel_hour, D_00333A30.free.angel_min);
 }
 
 void func_free_01F37E80(void)
@@ -55,16 +55,16 @@ void func_free_01F37E80(void)
     func_0015B198(func_free_01F38CA0, 10, 0, 0x1000);
     func_0015B198(func_free_01F389C8, 480, 0, 0x1000);
     fc_cron_oneminute_update();
-    if (!D_00333A30.body.started) {
+    if (!D_00333A30.free.started) {
         func_00164C18(0xB23, 1);
         func_00164C18(0xB25, 1);
         func_0015CB08(func_0015CAD8());
-        D_00333A30.body.event_min = 0;
-        D_00333A30.body.next_angel = 0;
-        D_00333A30.body.started = 1;
+        D_00333A30.free.event_min = 0;
+        D_00333A30.free.next_angel = 0;
+        D_00333A30.free.started = 1;
         func_free_01F37D10();
-        func_001BD148(D_00333A30.body.imscene, 0, sizeof(D_00333A30.body.imscene));
-        func_001BD148(D_00333A30.body.imtoday, 0, sizeof(D_00333A30.body.imtoday));
+        func_001BD148(D_00333A30.free.imscene, 0, sizeof(D_00333A30.free.imscene));
+        func_001BD148(D_00333A30.free.imtoday, 0, sizeof(D_00333A30.free.imtoday));
         func_free_01F3DA10();
         func_free_01F3DA50();
         func_free_01F38130();
@@ -247,7 +247,7 @@ int func_free_01F386C8(void)
 
 void func_free_01F38728(void)
 {
-    if (D_free_01FD2BB0.state == 0 && func_0015ABD0() >= D_00333A30.body.angel_time
+    if (D_free_01FD2BB0.state == 0 && func_0015ABD0() >= D_00333A30.free.angel_time
         && !func_00164CA0(0xA17) && func_00167EE0() != 10) {
         if (func_free_01F386C8()) {
             func_free_01F1F4D0(10);
@@ -373,24 +373,24 @@ void func_free_01F38A18(void)
             func_00166BE8(i, 0);
         }
     }
-    func_001BD148(D_00333A30.body.imtoday, 0, sizeof(D_00333A30.body.imtoday));
+    func_001BD148(D_00333A30.free.imtoday, 0, sizeof(D_00333A30.free.imtoday));
     func_00164C18(0xA19, 0);
     GM_NO_SIBCALL(end);
 }
 
 int func_free_01F38B90(void)
 {
-    return D_00333A30.body.angel_days;
+    return D_00333A30.free.angel_days;
 }
 
 int func_free_01F38BA0(void)
 {
-    return D_00333A30.body.angel_hour;
+    return D_00333A30.free.angel_hour;
 }
 
 int func_free_01F38BB0(void)
 {
-    return D_00333A30.body.angel_time;
+    return D_00333A30.free.angel_time;
 }
 
 /* The minutes left. */

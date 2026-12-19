@@ -171,8 +171,6 @@ void fc_im_pre(Im *im)
 
 void func_free_01F39408(Im *im)
 {
-    GmGame *game;
-    GmGameBody *body;
     int who;
 
     im->list[im->count & 31] = im->number;
@@ -182,11 +180,9 @@ void func_free_01F39408(Im *im)
         func_001677E8(im->pas, im->act, 1);
     }
     who = ((1 << im->act) | (1 << im->pas) | (1 << im->trd)) >> 1;
-    game = &D_00333A30;
-    body = &game->body;
-    body->imtoday[im->number] |= who;
-    body->imscene[im->number] |= who;
-    body->imever[im->number] |= who;
+    D_00333A30.free.imtoday[im->number] |= who;
+    D_00333A30.free.imscene[im->number] |= who;
+    D_00333A30.free.imever[im->number] |= who;
     if (im->act == func_00159D20() && im->pas)
         func_00168F50(im->pas, im->number);
     if (im->number >= 2 && im->number != 595 && im->number != 601)
@@ -331,17 +327,17 @@ void func_free_01F39968(Im *im)
 /* Whether anybody was in event number: since the last angel, ever and today. */
 int func_free_01F39A30(int cid, unsigned int number)
 {
-    return number < 0x400 && D_00333A30.body.imscene[number] != 0;
+    return number < 0x400 && D_00333A30.free.imscene[number] != 0;
 }
 
 int func_free_01F39A58(int cid, unsigned int number)
 {
-    return number < 0x400 && D_00333A30.body.imever[number] != 0;
+    return number < 0x400 && D_00333A30.free.imever[number] != 0;
 }
 
 int func_free_01F39A80(int cid, unsigned int number)
 {
-    return number < 0x400 && D_00333A30.body.imtoday[number] != 0;
+    return number < 0x400 && D_00333A30.free.imtoday[number] != 0;
 }
 
 void func_free_01F39AA8(int on)

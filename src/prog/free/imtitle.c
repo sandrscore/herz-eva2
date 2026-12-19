@@ -1,6 +1,15 @@
 #include "common.h"
-#include "im.h"
-#include "shell.h"
+
+/* Only what this file needs: with the other headers, the place where gcc keeps the name of
+ * the table in func_free_01F3AC78 changes, and with it how the table is addressed. */
+extern int func_001BE248(char *buf, const char *fmt, ...);      /* sprintf */
+extern char *func_001BE6D8(char *dst, const char *src);         /* strcpy */
+extern char *func_001BEF78(const char *s, const char *sub);     /* strstr */
+extern int func_00168F08(int k, int n);
+extern int func_00169000(int n, int k);
+#define CP_MAX 17
+#define PID_OK(cid) ((cid) >= 1 && (cid) < CP_MAX)
+#define GM_NO_SIBCALL(v) { void *no_sibcall_ = &(v); }
 
 /* The names of the events: as a command (two lines), and as what a person is seen doing. The
  * words "能動者" and "受動者" (the one acting, the one acted on) stand for a person. */

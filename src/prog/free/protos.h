@@ -2154,6 +2154,69 @@ extern int func_free_01F3EBF0(AngelEntry *entry);                        /* fcan
 extern int func_free_01F3ED18(AngelEntry *entry);                        /* fcangel.c */
 extern int func_free_01F3EE58(void);                                     /* fcangel.c */
 extern int func_free_01F3EEC0(int cid);                                  /* fcangel.c */
+extern void func_free_01F3EF10(void);                                    /* fcdebug.c */
+extern void func_free_01F3EFD0(void);                                    /* fcdebug.c */
+extern void func_free_01F3F060(void);                                    /* fcdebug.c */
+extern void func_free_01F3F088(void);                                    /* fcdebug.c */
+extern void func_free_01F3F0B8(void);                                    /* fcdebug.c */
+extern void func_free_01F3F0E8(void);                                    /* fcdebug.c */
+extern void func_free_01F3F1E8(void);                                    /* fcdebug.c */
+extern void func_free_01F3F238(void);                                    /* fcdebug.c */
+extern void func_free_01F3F3B8(void);                                    /* fcdebug.c */
+extern void func_free_01F3F430(void);                                    /* fcdebug.c */
+extern void func_free_01F3F448(void);                                    /* fcdebug.c */
+extern void func_free_01F3F570(void);                                    /* fcdebug.c */
+extern void func_free_01F3F6E8(void);                                    /* fcdebug.c */
+extern void func_free_01F3F700(void);                                    /* fcdebug.c */
+extern void func_free_01F3F848(void);                                    /* fcdebug.c */
+extern void func_free_01F3F970(void);                                    /* fcdebug.c */
+extern void func_free_01F3F9F0(void);                                    /* fcdebug.c */
+extern void func_free_01F3FAA8(void);                                    /* fcdebug.c */
+extern void func_free_01F3FB28(void);                                    /* fcdebug.c */
+extern void func_free_01F3FBA0(void);                                    /* fcdebug.c */
+extern void func_free_01F3FBD0(void);                                    /* fcdebug.c */
+extern void func_free_01F3FD70(void);                                    /* fcdebug.c */
+extern void func_free_01F3FF10(void);                                    /* fcdebug.c */
+extern void func_free_01F3FF48(void);                                    /* fcdebug.c */
+extern void func_free_01F3FF70(void);                                    /* fcdebug.c */
+extern void func_free_01F40038(void);                                    /* fcwarning.c */
+extern void func_free_01F40158(void);                                    /* fcwarning.c */
+extern void func_free_01F40180(void);                                    /* fcwarning.c */
+extern void func_free_01F401A8(void);                                    /* fcwarning.c */
+extern int func_free_01F401B0(void);                                     /* fcwarning.c */
+extern void func_free_01F401C0(void);                                    /* fcwarning.c */
+extern int func_free_01F401D8(int cid);                                  /* fcwarning.c */
+extern int func_free_01F401F8(void);                                     /* fclevel.c */
+extern void func_free_01F40230(void);                                    /* fclevel.c */
+extern int func_free_01F403C0(int *map, int maps, int *who, int count);  /* fcowner.c */
+extern int func_free_01F404C0(int map);                                  /* fcowner.c */
+extern void func_free_01F40530(int cid, int k, int rate);                /* fcinterval.c */
+extern void func_free_01F40580(int cid);                                 /* fcinterval.c */
+extern void func_free_01F406A8(void);                                    /* fcintedit.c */
+extern void func_free_01F40860(int cid, int rate);                       /* fcstudy.c */
+extern void func_free_01F408D0(int cid);                                 /* fcstudy.c */
+extern int func_free_01F40940(void);                                     /* fcdelay.c */
+extern int func_free_01F40988(void (*func)(void));                       /* fcdelay.c */
+extern void func_free_01F409D8(void);                                    /* fcdelay.c */
+extern void func_free_01F40A18(void);                                    /* fcdelay.c */
+extern void func_free_01F40A40(void (*func)(void), int prio);            /* fcdelay.c */
+extern void func_free_01F40BC0(void);                                    /* fcdelay.c */
+extern int func_free_01F40BD8(int no);                                   /* fcbgm.c */
+extern void func_free_01F40BE8(void);                                    /* fcbgm.c */
+extern void func_free_01F40C28(void);                                    /* fcbgm.c */
+extern int func_free_01F40C50(int no);                                   /* fcbgm.c */
+extern int func_free_01F40D00(int no);                                   /* fcbgm.c */
+extern void func_free_01F40DA0(int frames);                              /* fcbgm.c */
+extern void func_free_01F40E30(void);                                    /* fcbgm.c */
+extern int func_free_01F40E98(int no);                                   /* fcbgm.c */
+extern int func_free_01F40F18(void);                                     /* fcbgm.c */
+extern void func_free_01F40F80(void);                                    /* fcbgm.c */
+extern void func_free_01F40FD8(void);                                    /* fcbgm.c */
+extern int func_free_01F41018(void);                                     /* fcbgm.c */
+extern int func_free_01F41030(void);                                     /* fcbgm.c */
+extern void func_free_01F41048(void);                                    /* fcbgm.c */
+extern int func_free_01F410A8(void);                                     /* fcbgm.c */
+extern void func_free_01F410F8(int unused);                              /* fcnext.c */
 extern void imBodyEffect(Im *im);                                        /* im_body.c */
 extern void imEffect(Im *im);                                            /* im_effect.c */
 extern void imEffectKiss(Im *im);                                        /* im_effect.c */
@@ -2253,41 +2316,7 @@ extern void func_free_01F37A20();
 extern void func_free_01F37AB0();
 extern int func_free_01F37BA0();
 extern void func_free_01F3FA18();
-extern void func_free_01F40038();
-extern void func_free_01F40158();
-extern int func_free_01F401B0();
-extern void func_free_01F401C0();
-extern void func_free_01F401D8();
-extern int func_free_01F401F8();
-extern void func_free_01F40230();
-extern int func_free_01F403C0();
-extern int func_free_01F404C0();
-extern void func_free_01F40530();
-extern void func_free_01F40580();
 extern void func_free_01F405D0();
-extern void func_free_01F406A8();
-extern void func_free_01F40860();
-extern void func_free_01F408D0();
-extern int func_free_01F40940();
-extern int func_free_01F40988();
-extern void func_free_01F409D8();
-extern void func_free_01F40A40();
-extern int func_free_01F40AF8();
-extern void func_free_01F40BC0();
-extern int func_free_01F40BD8();
-extern int func_free_01F40D00();
-extern void func_free_01F40DA0();
-extern void func_free_01F40DF8();
-extern void func_free_01F40E30();
-extern int func_free_01F40E98();
-extern char func_free_01F40F18();
-extern void func_free_01F40F80();
-extern void func_free_01F40FD8();
-extern int func_free_01F41018();
-extern int func_free_01F41030();
-extern void func_free_01F41048();
-extern char func_free_01F410A8();
-extern void func_free_01F410F8();
 extern void func_free_01F411B0();
 extern void func_free_01F41248();
 extern void func_free_01F41388();

@@ -44,7 +44,7 @@ static int (*conditions[])(EventEntry *) = { func_free_01F3DE10, func_free_01F3D
 extern EventEntry *D_free_01FD3440;         /* the table */
 extern int D_free_01FD3444;                 /* an event is running */
 
-#define GAME D_00333A30.body
+#define GAME D_00333A30.free
 
 void func_free_01F3D9A0(void)
 {
@@ -97,7 +97,7 @@ void func_free_01F3DAA0(void)
             if (n <= 3)
                 GAME.entry[n - 1] = entry->number;
             else if (func_0010CC00(n) >= n - 3)
-                (&GAME)->entry[func_0010CC00(3)] = entry->number;
+                GAME.entry[func_0010CC00(3)] = entry->number;
         }
     }
 }

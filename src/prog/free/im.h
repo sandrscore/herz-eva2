@@ -109,6 +109,9 @@ extern int func_free_01F38D70();
 /* fclocate.c, fcbusy.c: im0215.c and im_join.c leave out arguments. */
 extern int func_free_01F3C630();
 extern void func_free_01F3CD80();
+/* fcdelay.c, fcbgm.c: im_cure.c and im0593.c pass arguments that they do not take. */
+extern int func_free_01F40AF8();
+extern void func_free_01F40DF8();
 
 /* What im0045.c asks for. */
 typedef enum Favour {

@@ -37,10 +37,10 @@ int func_free_01F3EA50(void)
     ANGEL_ASSERT(101, _entrydat!=NULL);
     if (func_free_01F3EE58())
         return 0;
-    if (D_00333A30.body.next_angel) {
-        int uid = D_00333A30.body.next_angel;
+    if (D_00333A30.free.next_angel) {
+        int uid = D_00333A30.free.next_angel;
 
-        D_00333A30.body.next_angel = 0;
+        D_00333A30.free.next_angel = 0;
         return uid;
     }
     pick = 0;
@@ -61,12 +61,12 @@ int func_free_01F3EA50(void)
 
 void func_free_01F3EB48(int uid)
 {
-    D_00333A30.body.next_angel = uid;
+    D_00333A30.free.next_angel = uid;
 }
 
 int func_free_01F3EB58(void)
 {
-    return D_00333A30.body.next_angel;
+    return D_00333A30.free.next_angel;
 }
 
 /* Is there an angel that may come? */
