@@ -1,0 +1,115 @@
+#ifndef IM_H
+#define IM_H
+/* Events between people ("im%04d"): the actor (act), the one acted on (pas) and a third who
+ * drops in (trd). */
+#include "free.h"
+
+typedef struct ImFace {
+    int slot;                       /* +0x58 face plate, -1 when none */
+    int chara;                      /* +0x5C */
+    int expr;                       /* +0x60 */
+    int size;                       /* +0x64 */
+    int ofs;                        /* +0x68 expression set */
+} ImFace;
+
+/* Posture of the two main persons. */
+typedef struct ImPose {
+    int who[2];                     /* +0x6C */
+    int partner[2];                 /* +0x74 */
+    int enter[2];                   /* +0x7C motions */
+    int leave[2];                   /* +0x84 */
+} ImPose;
+
+typedef struct ImCode {
+    int handle;                     /* script slot, -1 when none */
+    int number;
+    char *buffer;
+} ImCode;
+
+typedef struct ImText {
+    int handle;                     /* text table, -1 when none */
+    int number;
+    void *buffer;
+} ImText;
+
+typedef struct ImSprite {
+    int handle[4];                  /* -1 when none */
+} ImSprite;
+
+/* A follow-up event. */
+struct ImNext {
+    short number;
+    short arg;
+};
+
+struct ImInfo {
+    char pad0[8];
+    ImNext next[4];                 /* +0x08 */
+};
+
+struct Im {
+    short number;                   /* +0x00 */
+    short pad2;
+    short next[4];                  /* +0x04 follow-up events */
+    short padC[2];
+    short list[32];                 /* +0x10 */
+    unsigned char count;            /* +0x50 entries in list */
+    unsigned char busy;             /* +0x51 */
+    unsigned char pad52[2];
+    unsigned char act;              /* +0x54 */
+    unsigned char pas;              /* +0x55 */
+    unsigned char trd;              /* +0x56 */
+    unsigned char x57;
+    ImFace face;                    /* +0x58 */
+    ImPose pose;                    /* +0x6C */
+    ImCode code;                    /* +0x8C */
+    ImText text;                    /* +0x98 */
+    ImSprite sprite;                /* +0xA4 */
+    int kind;                       /* +0xB4 the player's part: 1 act, 2 pas, 4 trd, 0 none */
+    int xB8;
+    int rider;                      /* +0xBC who func_free_01F030A8 was called for */
+    char padC0[8];
+    int state;                      /* +0xC8 1 and 2: to undo at the end */
+    char padCC[4];
+    unsigned char topic;            /* +0xD0 what im_ask.c asks */
+    unsigned char about;            /* +0xD1 the person asked about */
+    unsigned char nazo;             /* +0xD2 im0044.c: the mystery */
+    unsigned char favour;           /* +0xD3 im0045.c: what is asked for */
+    unsigned char whom;             /* +0xD4 */
+    unsigned char detail;           /* +0xD5 */
+    unsigned char feel;             /* +0xD6 */
+    unsigned char advice;           /* +0xD7 im0049.c: what about */
+    char padD8[0x15];
+    signed char answer;             /* +0xED */
+    char padEE[0x16];
+};
+
+/* What im0045.c asks for. */
+typedef enum Favour {
+    FAVOUR_MONEY, FAVOUR_ITEM, FAVOUR_MESSAGE, FAVOUR_FRIEND
+} Favour;
+
+/* A place on a map: units are centimetres. */
+typedef struct MapPoint {
+    short x, z;
+    int attr;
+} MapPoint;
+
+typedef struct MapArea {
+    short attr;
+    short count;                    /* corners, after the centre */
+    MapPoint pt[9];
+} MapArea;
+
+struct Zone {
+    int map;
+    MapArea area;
+};
+
+/* Which parts of the map count, and a zone to keep out of. */
+typedef struct ZoneFilter {
+    char on[4];
+    Zone *zone;
+} ZoneFilter;
+
+#endif

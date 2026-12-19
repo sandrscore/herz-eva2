@@ -15,9 +15,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OBJDUMP = f"{ROOT}/tools/bin/mips-ps2-decompals-objdump"
 
 
-def target_asm(func):
-    """Function body from the all-asm scan (build/scan_asm), as a standalone .s."""
+def target_asm(func, src):
+    """Function body from the all-asm scan (build/scan_asm, or the overlay's), as a standalone .s."""
     scan = f"{ROOT}/build/scan_asm/scan_text.s"
+    m = re.search(r"src/prog/(\w+)/(\w+)\.c", os.path.abspath(src))
+    if m:
+        scan = f"{ROOT}/build/prog/scan/{m[1]}/{m[2]}.s"
     if not os.path.exists(scan):
         subprocess.run([sys.executable, f"{ROOT}/tools/split.py", "--rescan"], check=True,
                        stdout=subprocess.DEVNULL)
@@ -67,7 +70,7 @@ def main():
     os.makedirs(d)
 
     # target.o via the normal asm path (Shift-JIS, modern as, splat macros)
-    open(f"{d}/target.s", "w", encoding="utf-8").write(target_asm(a.func))
+    open(f"{d}/target.s", "w", encoding="utf-8").write(target_asm(a.func, a.src))
     subprocess.run([f"{ROOT}/tools/as.sh", f"{d}/target.s", f"{d}/target.o"], check=True, cwd=ROOT)
 
     # base.c: escaped mirror, preprocessed by the original compiler's cpp with PERMUTER defined
@@ -78,7 +81,7 @@ def main():
     env = dict(os.environ, COMPILER_PATH=f"{cc}/ee/bin")
     name = f"../{src_rel}" if src_rel.startswith("hahig/") else src_rel
     pre = subprocess.run([f"{cc}/bin/ee-gcc", "-E", "-P", "-DPERMUTER", "-DNON_MATCHING", f"-I{ROOT}/build/esc/include",
-                          f"-I{ROOT}/build/esc/src", name], check=True, capture_output=True,
+                          f"-I{ROOT}/build/esc/src", f"-I{ROOT}/build/esc/{os.path.dirname(os.path.relpath(os.path.abspath(a.src), ROOT))}", name], check=True, capture_output=True,
                          cwd=f"{ROOT}/build/esc/src", env=env).stdout
     # raw Shift-JIS bytes -> octal escapes (the permuter only compares code, and parses UTF-8)
     # a Shift-JIS trail byte can be '\\', '{' or '}': escape both bytes of each character

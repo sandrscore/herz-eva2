@@ -1,1 +1,16 @@
 // splat symbols of FREE.BIN: NAME = ADDRESS; // type:func
+imLookDouble = 0x01F02170; // type:func
+imBodyEffect = 0x01F03648; // type:func
+imFadeIn = 0x01F04390; // type:func
+imFadeInTrap = 0x01F04440; // type:func
+imFadeInWithBgm = 0x01F044D8; // type:func
+imInit = 0x01F001B8; // type:func
+imExit = 0x01F004A8; // type:func
+imSwap = 0x01F00540; // type:func
+imTrap = 0x01F005A0; // type:func
+imMotionAuto = 0x01F052B0; // type:func
+imMotionSet = 0x01F05348; // type:func
+imEffect = 0x01F05038; // type:func
+imEffectKiss = 0x01F051F8; // type:func
+LabyrinthOfHeart = 0x01F09680; // type:func
+LabyrinthOfHeartText = 0x01F09AB0; // type:func

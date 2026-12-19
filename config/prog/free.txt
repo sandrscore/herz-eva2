@@ -1,6 +1,85 @@
 file    FREE.BIN 88afe5e96e52736107d8e27fce88103b38411b98
 reginfo 1f7a884
-data    1f7a900
+data    1f7a900 im_test
+data    1f7aa38 im_face
+data    1f7aa58 im_pose
+data    1f7aa70 im_cond
+data    1f7aaa0
+data    1f7c8f8 im_call
+data    1f7c9a8 im_debug
+data    1f7ca80 im_ask
+data    1f7ca90 im0035
+data    1f7cbf0 im0044
+data    1f7cd10 im0045
+data    1f7cee8 im0049
+data    1f7cef8 im0215
+data    1f7cf98 im0216
+data    1f7cfe0 im0223
+data    1f7d058 im0225
+data    1f7d060 im_snack
+data    1f7d068 im0239
+data    1f7d108
 rodata  1f8ea80
 bss     1fb6000 2000000
-unit    scan      1f00000  1f8ea80
+unit    main      1f00000  1f9a6a0
+unit    init      1f001b8  1f8ea80  c   # "../im/init.c"
+unit    im_test   1f00688  1f8eca0  c   # "../im/test.c"
+unit    im_face   1f01d00  1f8f0b8  c
+unit    im_wait   1f02078  1f8f180  c
+unit    im_look   1f02140  1f8f238  c
+unit    im_pose   1f02510  1f8f300  c
+unit    im_misc   1f029a8  1f8f3b8  c
+unit    im_join   1f02b70  1f8f470  c
+unit    im_body   1f03320  1f8f550  c
+unit    im_turn   1f03740  1f8f658  c
+unit    im_code   1f03910  1f8f710  c
+unit    im_text   1f03938  1f8f7d8  c
+unit    im_time   1f03ad8  1f8f8a0  c
+unit    im_cond   1f03be0  1f8f998  c
+unit    im_fade   1f04358  1f8fa90  c
+unit    im_bgm    1f04560  1f8fb88  c
+unit    im_effect 1f04710  1f8fc40  c
+unit    im_motion 1f052b0  1f8fd60  c
+unit    im_select 1f05540  1f8fe38  c
+unit    im_call   1f059a0  1f8ff60  c
+unit    im_sprite 1f065b0  1f90460  c
+unit    im_greet  1f067d0  1f90578  c
+unit    im_debug  1f06848  1f90640  c
+unit    im_talk   1f08648  1f910b0  c
+unit    im_ask    1f08998  1f911f0  c
+unit    im_answer 1f08d30  1f91338  c
+unit    im_beg    1f091e8  1f91420  c
+unit    im_relate 1f09230  1f914e8  c
+unit    im_near   1f09398  1f915a8  c
+unit    im0035    1f093f8  1f91690  c
+unit    im_askback 1f0a1a8 1f918f0  c
+unit    im_reask  1f0a1d0  1f919b0  c
+unit    im0044    1f0a238  1f91a78  c
+unit    im0045    1f0a7e0  1f91cf0  c
+unit    im0049    1f0b1b0  1f92008  c
+unit    im_kneel  1f0b2a0  1f92110  c
+unit    im0050    1f0b2c0  1f921d8  c
+unit    im0054    1f0b5e8  1f92300  c
+unit    im0065    1f0b7d8  1f923e8  c
+unit    im_kiss   1f0bb38  1f92518  c
+unit    im_none   1f0bb50  1f925e0  c
+unit    im0096    1f0bb58  1f926a8  c
+unit    im0097    1f0bd30  1f927c0  c
+unit    im_recall 1f0be88  1f928d8  c
+unit    im0200    1f0bfc0  1f929a8  c
+unit    im_trap   1f0c190  1f92a80  c
+unit    im_slap   1f0c1c0  1f92b38  c
+unit    im0215    1f0c208  1f92c00  c
+unit    im0216    1f0c8a8  1f92ce0  c
+unit    im0222    1f0c948  1f92f70  c
+unit    im0252    1f0cb28  1f93070  c
+unit    im0223    1f0ce10  1f93140  c
+unit    im0225    1f0d460  1f93390  c
+unit    im_tvoff  1f0d528  1f93470  c
+unit    im_tvend  1f0d5c0  1f93538  c
+unit    im_snack  1f0d640  1f93600  c
+unit    im_bye    1f0d798  1f936d0  c
+unit    im0238    1f0d860  1f937a0  c
+unit    im0239    1f0df60  1f93cd0  c
+unit    rest1     1f0e448  1f93e10
+unit    rest2     1f1e0f0  1f9a7a0

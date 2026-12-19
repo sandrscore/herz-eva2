@@ -12,7 +12,7 @@ import os
 from pathlib import Path
 import re
 
-from match import compiled_object, match, unit_cc
+from match import compiled_object, load_symbols, match, overlay_of, unit_cc
 
 
 def main():
@@ -29,8 +29,10 @@ def main():
         fallbacks = set(re.findall(r'INCLUDE_ASM\("[^"]+",\s*(\w+)\);', src))
         names = [name for name in names if name in fallbacks]
     else:
+        overlay = overlay_of(args.src)
+        known = load_symbols(overlay) if overlay else {}
         names = [name for name in names
-                 if re.search(r"_[0-9A-F]{8}$", name) or name.startswith("hh")]
+                 if name in known or re.search(r"_[0-9A-F]{8}$", name) or name.startswith("hh")]
 
     counts = Counter()
     if names:

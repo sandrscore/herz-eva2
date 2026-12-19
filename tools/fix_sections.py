@@ -13,10 +13,11 @@ for the last instruction of a multi-instruction macro (la, absolute-address load
 and the mflo/mfhi after a division)."""
 import re, sys
 # Multi-instruction macros the original assembler never split across a delay slot: la with a
-# symbol, loads/stores at a constant address too large for one instruction, and the unaligned
+# symbol, loads/stores at a constant address too large for one instruction or at a symbol
+# indexed by a register (sym($4)), and the unaligned
 # load/store macros (uld/usd etc., from packed fields). gcc writes the mflo/mfhi that ends a
 # division macro as its own instruction; the original never has one in a delay slot.
-MACRO = re.compile(r"^\s*(la\s+\$\w+,\s*[A-Za-z_.$]|(lb|lbu|lh|lhu|lw|lwu|ld|sb|sh|sw|sd|l\.s|s\.s)\s+\$\w+,\s*-?\d{5,}\s*$|(uld|usd|ulw|usw|ulh|ulhu|ush)\s|(mflo|mfhi)1?\s)")
+MACRO = re.compile(r"^\s*(la\s+\$\w+,\s*[A-Za-z_.$]|(lb|lbu|lh|lhu|lw|lwu|ld|sb|sh|sw|sd|l\.s|s\.s)\s+\$\w+,\s*-?\d{5,}\s*$|(lb|lbu|lh|lhu|lw|lwu|ld|sb|sh|sw|sd|l\.s|s\.s)\s+\$\w+,\s*[A-Za-z_.$][\w.$+-]*\(\$\w+\)|(uld|usd|ulw|usw|ulh|ulhu|ush)\s|(mflo|mfhi)1?\s)")
 # A load or store whose offset from a base register does not fit in 16 bits is also a macro
 # (lui $at; addu $at,base; op): gcc writes these for fields far into a large struct.
 BIGOFF = re.compile(r"^\s*(lb|lbu|lh|lhu|lw|lwu|ld|sb|sh|sw|sd|lq|sq|l\.s|s\.s)\s+\$\w+,\s*(-?\d+)\(\$\w+\)\s*$")

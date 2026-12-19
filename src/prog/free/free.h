@@ -1,0 +1,50 @@
+#ifndef FREE_H
+#define FREE_H
+/* Free-roaming mode (PROG/FREE.BIN). Include after common.h. */
+#include "hahig/hhobject.h"
+#include "game_assert.h"
+typedef __builtin_va_list hh_va_list;
+#include "protos.h"
+
+#ifndef NULL
+#define NULL 0
+#endif
+
+#define PI 3.1415926f
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+
+/* A position or direction in metres. */
+typedef struct Vec4 { float x, y, z, w; } __attribute__((aligned(16))) Vec4;
+
+extern int D_001D3910;                      /* debug switches */
+extern unsigned int D_001D3A38;                      /* frame counter */
+extern unsigned short D_00215804;           /* pad: pressed */
+extern unsigned short D_00215808;           /* pad: held */
+
+extern void *func_001BD148(void *p, int c, int n);              /* memset */
+extern int func_001BE248(char *buf, const char *fmt, ...);      /* sprintf */
+extern char *func_001BED68(char *d, const char *s, int n);      /* strncpy */
+extern float floorf(float x);
+extern float sqrtf(float x);
+extern float func_001B51E8(float x);                            /* sinf */
+extern float func_001B5378(float y, float x);                   /* atan2f */
+
+/* The last call was not a tail call: some address of a local was taken. */
+#define GM_NO_SIBCALL(v) { void *no_sibcall_ = &(v); }
+
+/* Asserts that name the original's file and line. */
+#define ASSERT_AT(file, line, e) ((e) ? (void)0 : func_001051D0(file, line, #e))
+
+extern char *func_0016DA78(void);                               /* message buffer */
+extern void func_0016DA90(char *buf);
+extern void func_0014CC18(int win, int mode);                   /* window wait; ignores mode */
+extern int func_00159588(int cid, int other);                   /* the second argument is ignored */
+
+/* Cast members. */
+enum {
+    CP_NONE, CP_SHINJI, CP_ASUKA, CP_REI, CP_MISATO, CP_GENDO, CP_FUYUTSUKI, CP_RITSUKO, CP_MAYA,
+    CP_HYUGA, CP_AOBA, CP_KAJI, CP_HIKARI, CP_TOJI, CP_KENSUKE, CP_KAWORU, CP_PENPEN, CP_MAX
+};
+
+#endif

@@ -43,7 +43,7 @@ def literal(raw, addr):
     if end - off >= 2:
         try:
             s = raw[off:end].decode("shift_jis")
-            if all(c.isprintable() or c in "\n\t" for c in s):
+            if all(c.isprintable() or c in "\n\t\u3000" for c in s):
                 return '"' + s.replace("\n", "\\n") + '"'
         except UnicodeDecodeError:
             pass
@@ -113,4 +113,5 @@ def main():
                 print(protos.get(c, c + " ?"))
 
 
-main()
+if __name__ == "__main__":
+    main()
