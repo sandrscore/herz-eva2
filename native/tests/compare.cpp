@@ -68,6 +68,7 @@ namespace
         uint64_t fault = 0;
         std::vector<std::pair<uint32_t, uint8_t>> changes;  // scratchpad at 0x70000000
         std::string text;
+        std::vector<std::pair<uint32_t, uint32_t>> freeOwners;
         bool same(const Result &o) const { return end == o.end && value == o.value && changes == o.changes; }
 
         // The debug heap records its caller's address, which is in the module for native code.
@@ -210,6 +211,8 @@ namespace
     {
     public:
         PS2Runtime runtime;
+        uint32_t stack = kStack;
+        bool archiveIds = false;
         std::vector<uint8_t> initial;
         std::vector<uint8_t> initialPad;
         uint8_t *ram = nullptr, *pad = nullptr;
@@ -227,7 +230,7 @@ namespace
             if (ram != g_shared[0] || !pad) throw std::runtime_error("guest memory is not shared");
             // Records for pointer arguments: small integers, floats and pointers to each other.
             std::mt19937 rng(1);
-            for (uint32_t a = kBuffers; a < kBuffers + 0x8000; a += 4)
+            for (uint32_t a = kBuffers; !archiveIds && a < kBuffers + 0x8000; a += 4)
             {
                 uint32_t v = rng();
                 if (v % 8 < 5) v = (v >> 8) % 20;
@@ -259,10 +262,10 @@ namespace
             Result r;
             context = R5900Context{};
             context.pc = c.function->guest;
-            SET_GPR_U32(&context, 29, kStack);
+            SET_GPR_U32(&context, 29, stack);
             SET_GPR_U32(&context, 31, kSentinel);
             size_t integers = 0, floats = 0;
-            uint32_t slot = kStack;         // integers and floats past the eighth
+            uint32_t slot = stack;         // integers and floats past the eighth
             for (const char *a = c.function->signature.c_str() + 2; *a; ++a)
             {
                 const void *const value = *a == 'f' ? static_cast<const void *>(&c.floats[floats]) : &c.integers[integers];
@@ -320,9 +323,37 @@ namespace
                 else if (type == 'd' || type == 'l') r.value = GPR_U64(&context, 2);
                 else if (type != 'v') r.value = GPR_U64(&context, 2);
             }
+            if (archiveIds) recordFreeOwners(r);
             collect(r);
             r.normalizeCodeAddresses(initial);
             return r;
+        }
+
+        // A released HHMemBlock becomes an HHMemBlk. Its old owner slot
+        // (+0x30) can still point into the caller's stack. Report these
+        // addresses for diagnosis without removing them from comparison.
+        void recordFreeOwners(Result &r) const
+        {
+            const auto word = [&](size_t offset) {
+                uint32_t v = 0;
+                if (offset <= initial.size() - sizeof(v)) std::memcpy(&v, ram + offset, sizeof(v));
+                return v;
+            };
+            for (unsigned i = 0; i < 4; ++i)
+            {
+                const size_t heap = word(0x2A9268 + i * 4);
+                if (!heap) continue;
+                size_t prev = word(heap + 8);
+                const size_t tail = word(heap + 12);
+                if (prev != heap + 0x18 || tail >= initial.size()) continue;
+                for (size_t p = word(prev); p > prev && p < tail; prev = p, p = word(p))
+                {
+                    if (word(p + 4) != prev || word(p) <= p || word(p) > tail || word(p + 8) < 64) break;
+                    const uint32_t owner = word(p + 0x30);
+                    if (owner >= stack - kStackSize && owner < stack)
+                        r.freeOwners.emplace_back(p + 0x30, owner);
+                }
+            }
         }
 
         // Record and undo every change to guest memory.
@@ -333,7 +364,7 @@ namespace
             {
                 if (std::memcmp(ram + p, &initial[p], page) == 0) continue;
                 // The stack, and inflate's tables: they are scratch space and their padding is stack garbage.
-                if ((p < kStack - kStackSize || p >= kStack) && (p < kInflate || p >= kInflate + kInflateSize))
+                if ((p < stack - kStackSize || p >= stack) && (p < kInflate || p >= kInflate + kInflateSize))
                     for (uint32_t a = p; a < p + page; ++a)
                         if (ram[a] != initial[a]) r.changes.emplace_back(a, ram[a]);
                 std::memcpy(ram + p, &initial[p], page);
@@ -360,16 +391,61 @@ namespace
         };
         one("recompiled", c.expected);
         one("native", native);
-        const std::set<std::pair<uint32_t, uint8_t>> a(c.expected.changes.begin(), c.expected.changes.end()),
-            b(native.changes.begin(), native.changes.end());
+        // normalizeCodeAddresses sorts changes. Avoid copying two large
+        // asset buffers into trees to print just the first few differences.
+        const auto &a = c.expected.changes;
+        const auto &b = native.changes;
         int shown = 0;
         for (const auto &[only, other, tag] : {std::tuple{&a, &b, "r"}, std::tuple{&b, &a, "n"}})
             for (const auto &x : *only)
-                if ((all || !other->count(x)) && shown++ < g_show) out << ' ' << tag << x.first << '=' << unsigned{x.second};
+            {
+                if (shown >= g_show) break;
+                if (all || !std::binary_search(other->begin(), other->end(), x))
+                {
+                    out << ' ' << tag << x.first << '=' << unsigned{x.second};
+                    ++shown;
+                }
+            }
+        for (const auto &[tag, result] : {std::pair{"ref", &c.expected}, std::pair{"native", &native}})
+            for (const auto &[slot, owner] : result->freeOwners)
+                out << ' ' << tag << "-free-owner[" << slot << "]=" << owner;
         std::string s = out.str();
         std::replace(s.begin(), s.end(), '\n', ' ');
         std::replace(s.begin(), s.end(), '\t', ' ');
         return s;
+    }
+
+#include "packet_cases.inc"
+
+    // Exercise the successful lookup path with IDs in the snapshot's mounted
+    // HHArchive tables. Layout and tag mask follow hhfile.c, func_00115100.
+    std::vector<Case> archiveCases(eva2_native::Function &f, const std::vector<uint8_t> &ram, unsigned count)
+    {
+        const bool texture = f.name == "func_00130A98";
+        const uint32_t tag = texture ? 0x10000000u : 0x11000000u;
+        const auto word = [&](size_t offset) {
+            uint32_t value;
+            if (offset > ram.size() - sizeof(value)) throw std::runtime_error("invalid archive offset");
+            std::memcpy(&value, ram.data() + offset, sizeof(value));
+            return value;
+        };
+        std::set<uint32_t> seen;
+        std::vector<Case> out;
+        for (unsigned slot = 0; slot < 64 && out.size() < count; ++slot)
+        {
+            const size_t base = word(0x32F958 + 4 * slot);
+            if (!base) continue;
+            const unsigned entries = word(base + 4) >> 16;
+            for (unsigned i = 0; i < entries && out.size() < count; ++i)
+            {
+                const uint32_t id = word(base + word(base + 8 + 4 * i) + 12);
+                if ((id & 0x7F000000u) != tag || !seen.insert(id & 0xFFFFFFu).second) continue;
+                Case c{&f, std::vector<uint64_t>(texture ? 2 : 1), {}, {}};
+                c.integers[0] = id & 0xFFFFFFu;
+                out.push_back(std::move(c));
+            }
+        }
+        return out;
     }
 
     std::vector<Case> makeCases(eva2_native::Function &f, unsigned count)
@@ -420,7 +496,19 @@ try
 
     std::ofstream report(option.at("--report"), std::ios::app);
     static Harness h;
+    h.archiveIds = option.count("--archive-ids");
     h.start(option.at("--ram"), option.at("--elf"), option.at("--table"));
+
+    const bool packets = option.count("--packets");
+    if (h.archiveIds || packets)
+    {
+        // malloc.c allocates up to 0x1E00000, including the default test stack.
+        // Use a vacant region above the heap and below the live thread stacks.
+        h.stack = 0x1ED0000;
+        if (std::any_of(h.initial.begin() + h.stack - kStackSize, h.initial.begin() + h.stack,
+                        [](uint8_t x) { return x != 0; }))
+            throw std::runtime_error("fixture stack is occupied in this snapshot");
+    }
 
     if (option.count("--call"))
     {
@@ -466,7 +554,8 @@ try
     if (option.count("--native"))
         std::erase_if(enabled, [&](auto *f) { return ("," + option["--native"] + ",").find("," + f->name + ",") == std::string::npos; });
     const auto test = [&](eva2_native::Function &f) {
-        std::vector<Case> cases = makeCases(f, count);
+        auto cases = packets ? packetCases(f, h) :
+                     h.archiveIds ? archiveCases(f, h.initial, count) : makeCases(f, count);
         for (Case &c : cases)
         {
             c.expected = h.run(c);
@@ -483,7 +572,12 @@ try
             const Result r = h.run(c);
             if (r.end == End::Wild) { ++unusable; continue; }
             if (c.expected.same(r)) { ++equal; if (option.count("--all")) std::cerr << f.name << ' ' << describe(c, r, true) << '\n'; }
-            else if (first.empty()) { first = describe(c, r); failed = &c; }
+            else if (first.empty() || option.count("--all"))
+            {
+                const auto detail = describe(c, r);
+                if (first.empty()) { first = detail; failed = &c; }
+                if (option.count("--all")) std::cerr << f.name << " differs " << detail << '\n';
+            }
         }
         if (failed && option.count("--bisect"))
         {
@@ -505,6 +599,7 @@ try
     unsigned position = 0;
     for (eva2_native::Function *f : natives)
     {
+        if (h.archiveIds && f->name != "func_00130A98" && f->name != "hhObjectGetByID") continue;
         if (!f->bridgeable() || !h.recompiled.count(f->guest)) continue;
         if (only.empty() ? position++ % shards != shard : !only.count(f->name)) continue;
         report << std::hex << f->guest << std::dec << '\t' << f->name << '\t' << f->signature << '\t' << std::flush;

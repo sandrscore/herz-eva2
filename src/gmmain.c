@@ -2,7 +2,9 @@
 #include "game_assert.h"
 #include "hahig/hhmem.h"
 
+#ifndef NULL
 #define NULL 0
+#endif
 #define Arraysize(a) (sizeof(a) / sizeof((a)[0]))
 
 /* gmmain.c: the game's mode loop. Each mode is an overlay in prog/; its entry returns the
@@ -38,6 +40,12 @@ typedef struct GmWorld {
 } GmWorld;
 
 /* The part of the game state (D_00333A30) that gmmain owns. */
+#ifdef EVA2_DESKTOP
+#include "state.h"
+#include "loop.h"
+#include "tasks.h"
+int func_0015C5D0(void);
+#else
 typedef struct GmGame {
     char pad0[0x50C88];
     int unk50C88, unk50C8C, unk50C90;   /* 0x3846B8.. */
@@ -49,12 +57,15 @@ typedef struct GmGame {
     char unk50CB8[0x18];
     int unk50CD0, unk50CD4, unk50CD8;
 } GmGame;
+#endif
 
 extern GmGame D_00333A30;
 
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
 extern void func_001433A8(const char *fmt, ...);                /* debug print */
+#ifndef EVA2_DESKTOP
 extern void hhTaskSleep(int n);
+#endif
 extern void hhTaskTrans(void);
 extern unsigned int D_001D3A38;                                 /* frame counter (not volatile here) */
 extern void func_0014AF30(MemStat *st);
@@ -82,7 +93,11 @@ void func_0015C6A0(void);
 int func_0015C830(void);
 
 extern int D_00317BE8;                  /* current mode */
+#ifdef EVA2_DESKTOP
+GmModeWork D_00317BF0;
+#else
 extern GmModeWork D_00317BF0;
+#endif
 extern const char *D_001DC338[];        /* overlay of each mode */
 extern unsigned int D_001DC330, D_001DC334;
 extern MemStat D_00317C58[8];           /* heapstat */
@@ -112,8 +127,10 @@ static __inline__ const char *gm_overlay(int mode)
 
 void func_0015C348(void)
 {
+#ifndef EVA2_DESKTOP
     MemStat before, after;
     unsigned int frame0, frame1;
+#endif
     const char *name;
     int mode, next;
 
@@ -121,18 +138,28 @@ void func_0015C348(void)
     D_00317BF0.prev = 0;
     while (1) {
         D_00317BE8 = 1;
+#ifdef EVA2_DESKTOP
+        while (!func_0015C5D0())
+            hhTaskTrans();
+#else
         func_0015D960();
         func_0015C6A0();
         func_0017F420();
         func_0017C3F8();
+#endif
         while (1) {
             name = D_001DC338[mode = D_00317BE8];
             if (name == NULL) {
                 func_001433A8("No overlay module.\n");
+#ifdef EVA2_DESKTOP
+                return;
+#else
                 func_0015DAE8();
+#endif
                 break;
             }
             hhTaskSleep(4);
+#ifndef EVA2_DESKTOP
             frame0 = D_001D3A38;
             func_0014AF30(&before);
             D_00317C58[D_001DC330] = before;
@@ -141,22 +168,31 @@ void func_0015C348(void)
             func_00119E48(&D_00317D18[D_001DC334]);
             if (++D_001DC334 >= 8)
                 D_001DC334 = 0;
+#endif
             hhTaskSleep(4);
             func_001433A8("overlay '%s' loading...\n", name);
+#ifdef EVA2_DESKTOP
+            next = desktop_mode(name, D_00317BF0.prev);
+#else
             func_001408B0(name);
             next = func_00140990(&D_00317BF0);
+#endif
             D_00317BF0.prev = mode;
             D_00317BE8 = next;
             hhTaskSleep(4);
+#ifndef EVA2_DESKTOP
             func_0014AF30(&after);
             frame1 = D_001D3A38;
+#endif
             hhTaskSleep(4);
+#ifndef EVA2_DESKTOP
             if (before.count < after.count || before.used < after.used)
                 func_0014A7D8();
             func_001433A8("＜モードで確保したメモリ＞\n");
             func_0014A7F8(frame0, frame1);
             func_001433A8("＜メモリ状況＞\n開始時：%4d 領域（%8d Ｂｙｔｅｓ）\n終了時：%4d 領域（%8d Ｂｙｔｅｓ）\n最大連続開き領域   %8d Ｂｙｔｅｓ\n",
                           before.count, before.used, after.count, after.used, after.maxfree);
+#endif
         }
     }
 }

@@ -330,18 +330,32 @@ void func_001068C0(void)
     func_00109110();
 }
 
+#ifdef EVA2_DESKTOP
+#include "loop.h"
+#endif
+
 void func_00106950(void)
 {
+#ifndef EVA2_DESKTOP
     int late = 0;
     int last;
+#endif
     int n;
 
     D_00219000 = NULL;
     D_00219004 = 0;
+#ifndef EVA2_DESKTOP
     func_0010A280();
     func_001090D0(0);
     last = D_001D3A3C;
+#endif
     while (D_00219004 == 0) {
+#ifdef EVA2_DESKTOP
+        if (!desktop_begin_frame())
+            break;
+        D_001D3A38++;
+        n = 1; /* regular play without the debug pause/speed controls */
+#else
         D_001D3A38++;
         func_001BDCE0();
         if ((unsigned int)(D_001D3A3C - last - 2) < 2) {
@@ -363,13 +377,18 @@ void func_00106950(void)
         func_0010B630();
         func_0010B698();
         func_0012E410("Game");
+#endif
         while (n > 0) {
+#ifndef EVA2_DESKTOP
             func_0012E410("GameTask");
+#endif
             func_00137250();
+#ifndef EVA2_DESKTOP
             func_0012E5E0("GameTask");
             func_0012E410("UpdateAll");
             func_00121C08();
             func_0012E5E0("UpdateAll");
+#endif
             if (D_00219000 != NULL) {
                 D_00219000();
             }
@@ -379,6 +398,9 @@ void func_00106950(void)
             }
             D_001D3A4C = 0;
         }
+#ifdef EVA2_DESKTOP
+        desktop_end_frame();
+#else
         func_0012E5E0("Game");
         func_001180E0();
         func_00107A30();
@@ -401,6 +423,7 @@ void func_00106950(void)
                 func_00106F68();
             }
         } while (func_00106FE0() != 0);
+#endif
     }
 }
 

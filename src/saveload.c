@@ -33,20 +33,7 @@ typedef struct McDir {
     char name[32];                  /* +0x20 */
 } McDir;
 
-/* The head of the game state: the head of a save file and the caption of its slot. */
-typedef struct SaveInfo {
-    int magic;                      /* +0x00 0x20030729 */
-    int chara;                      /* +0x04 slot picture, 1..12 */
-    int face;                       /* +0x08 face picture, 1..16 */
-    int flags;                      /* +0x0C */
-    int kind;                       /* +0x10 1 playing, 2 episode cleared, 3 scenario cleared */
-    int episode;                    /* +0x14 */
-    int day;                        /* +0x18 */
-    int time;                       /* +0x1C minutes of the day */
-    char unk20[0x1C];
-    int saves;                      /* +0x3C times saved */
-    int size;                       /* +0x40 size of the save */
-} SaveInfo;
+#include "game/save_info.h"
 
 /* The card icon description (icon.sys). */
 typedef struct IconSys {
@@ -153,11 +140,16 @@ extern signed char D_001DEB00[40];                              /* arrow bob */ 
 
 
 /* The game state (gmmain.c). */
+#ifdef EVA2_DESKTOP
+#include "state.h"
+#include "loop.h"
+#else
 typedef struct GmGame {
     SaveInfo head;                  /* +0x00 */
     int unk44;
     long unk48;
 } GmGame;
+#endif
 extern GmGame D_00333A30;
 
 extern char *func_001507C8(char *d, const char *fmt, ...);      /* sprintf, returns the end */
@@ -1289,6 +1281,10 @@ done:
 /* Loads the save in slot k into the game state; returns a func_0017CAF8 code. */
 int func_0017E950(int k)
 {
+#ifdef EVA2_DESKTOP
+    int size = sizeof(D_00333A30);
+    int r = desktop_read_slot(k, &D_00333A30, size);
+#else
     char *name = D_0031E7C0.list[D_0031E7C0.slot[k].file].name;
     int r;
     int size = 0x66EE8;                 /* the whole game state */
@@ -1297,6 +1293,7 @@ int func_0017E950(int k)
     func_0017C838("データをロードしています。\nメモリーカード（ＰＳ２）を抜かないでください。");
     r = func_0017CEE0(D_0031E7C0.buf, &D_00333A30, size);
     func_0017C8F8();
+#endif
     if (r < -10)
         return 5;
     if (r != size)
@@ -1305,7 +1302,11 @@ int func_0017E950(int k)
         return 11;
     if (D_00333A30.head.size != r)
         return 12;
+#ifdef EVA2_DESKTOP
+    desktop_loaded_slot(k);
+#else
     func_0017CD68(k);
+#endif
     return 0;
 }
 

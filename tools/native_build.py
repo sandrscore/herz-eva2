@@ -58,6 +58,27 @@ DEFINES = ["-DM2CTX", "-D__builtin_stdarg_start=__builtin_va_start",
 SKIP_UNITS = {"crt0"}
 # These reach DMA registers through a pointer from sceDmaGetChan. Native code has only RAM and scratchpad.
 HARDWARE_POINTERS = {"func_00109370", "func_001093E0", "func_00109E58", "func_00109EA0", "func_00133B80"}
+# HiG archive IDs share their high byte with MMIO. Restrict these exceptions
+# to the reviewed immediate operands of file lookup and enumeration calls.
+ARCHIVE_IDS = {
+    "func_00130A98": (0x10000000,),
+    "hhObjectGetByID": (0x11000000,),
+    "hhObjectLoadByID": (0x11000000,),
+    "func_00127490": (0x12000000,),
+    "hhObjectMotionLoadByIDWithIP": (0x12000000,),
+    "func_0016C8D0": (0x10000000, 0x11000000),
+}
+# These packet writers put DMA tags and VIF commands in RAM. Some overlap
+# the MMIO range numerically. HahiGModelDraw stays recompiled because its
+# rand return address is used by the renderer and replay instrumentation.
+PACKET_WORDS = {
+    "func_001099D8": (0x11000000,),
+    "hh_model_mesh_block_packet_create": (0x10000000, 0x10000001, 0x10000004, 0x10000005),
+    "hh_model_mesh_packet_create": (0x10000000, 0x10000020),
+    "func_00139280": (0x10000000, 0x10000013, 0x100000D1),
+    "hh_particle_line_packet_create": (0x10000000, 0x10000013),
+    "hh_particle_mesh_packet_create": (0x10000000, 0x10000001, 0x10000012),
+}
 # GCC 2.96 accepted calls before a conflicting declaration. For the host, declare these first:
 # a full prototype goes at the top, a bare name is redeclared from its definition before its first user.
 PROTOTYPES = {
@@ -350,6 +371,30 @@ WIDTH = {b".long": 4, b".value": 2, b".byte": 1, b".quad": 8}
 HARDWARE = re.compile(rb"(?<![\w.])(0x1[0-2]0[0-9a-f]{5}|2[67]\d{7}|28\d{7}|29\d{7}|30[0-2]\d{6})(?!\w)", re.I)
 
 
+def data_immediate(name, code, match, value):
+    """Recognize reviewed data words without exempting any memory address."""
+    if value not in ARCHIVE_IDS.get(name, ()) and value not in PACKET_WORDS.get(name, ()):
+        return False
+    line = code[code.rfind(b"\n", 0, match.start()) + 1:].split(b"\n", 1)[0].strip()
+    parts = re.fullmatch(rb"(\w+)\s+\$" + match[0] + rb",\s*(\S+)", line)
+    if not parts:
+        return False
+    op, dest = parts.groups()
+    if name in ARCHIVE_IDS:
+        if name == "func_0016C8D0":
+            return (op, dest) == (b"movl", b"%edx")
+        return (op, dest) == (b"orl", b"%edi")
+    if op in (b"movl", b"movq"):
+        if re.fullmatch(rb"\d*\(%r(?:ax|bx|cx|8)\)", dest):
+            return True
+        if name == "hh_model_mesh_packet_create" and re.fullmatch(rb"D_002A92D8(?:\+\d+)?\(%rip\)", dest):
+            return True
+    # Particle loops build CNT tags in a temporary before storing.
+    return (value == 0x10000000 and name in ("func_00139280", "hh_particle_line_packet_create",
+                                              "hh_particle_mesh_packet_create")
+            and op in (b"movl", b"orl") and dest in (b"%eax", b"%edx"))
+
+
 class Unit:
     def __init__(self, guest, name):
         self.guest, self.name = guest, name
@@ -436,7 +481,7 @@ class Unit:
         out = [b"\t.text"]
         for name, body in functions:
             code = b"\n".join(body)
-            why = "hardware pointer" if name in HARDWARE_POINTERS else self.reject(code)
+            why = "hardware pointer" if name in HARDWARE_POINTERS else self.reject(name, code)
             addr = self.symbol(name)
             if why and addr is None and not name.startswith("func_"):
                 # An out-of-line copy of an inline helper: its users contain the code too.
@@ -475,14 +520,18 @@ class Unit:
         code = re.sub(rb"(?<![\w.])(memcpy|memset|memmove|memcmp|abs)(?![\w$])", rb"native_lib.\1", code)
         return code
 
-    def reject(self, code):
+    @staticmethod
+    def reject(name, code):
         if re.search(rb"\bfunc_0013C0D4\b", code):
             return "setjmp"             # returns twice, the second time to a native frame that is gone
         for block in re.findall(rb"#APP\n(.*?)#NO_APP", code, re.S):
             if re.search(rb"^\s*[a-z][\w.]*(\s|$)", block, re.M):
                 return "EE asm"
-        for m in HARDWARE.finditer(re.sub(rb"#[^\n]*", b"", code)):
+        code = re.sub(rb"#[^\n]*", b"", code)
+        for m in HARDWARE.finditer(code):
             value = int(m[0], 0)
+            if data_immediate(name, code, m, value):
+                continue
             if 0x10000000 <= value <= 0x12FFFFFF and value != 0x10624DD3:   # that one divides by 1000
                 return f"hardware register {value:#x}"
         return None

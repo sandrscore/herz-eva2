@@ -1,3 +1,4 @@
+#ifndef EVA2_DESKTOP_TASKS
 #include "common.h"
 
 extern HHObject *hhObjectCreate(void);
@@ -783,11 +784,15 @@ int func_00136EB0(InfState *st)
     return r;
 }
 
+#endif
+
 /* Cooperative tasks: each has a saved context (func_0013C0D4/func_0013C18C, setjmp and longjmp),
  * its own stack with a check word at the top, a priority and a sleep count. */
 #define HHTASK_PRIO_HI 0
 #define HHTASK_PRIO_LOW 0xFFFF
+#ifndef USHRT_MAX
 #define USHRT_MAX 0xFFFF
+#endif
 #define STACK_CHK_DATA 0xDDDDDDDD
 #define HHTASK_STACK 16*1024     /* unparenthesized: idx * 16 folds into the exact division */
 #define HHTASK_NUM 32
@@ -875,6 +880,15 @@ char *func_00137088(HHTask *t)
 
 
 /* Switch to the next runnable task (in priority order), counting down sleepers. */
+#ifdef EVA2_DESKTOP_TASKS
+static void desktop_transfer(int finish)
+{
+    HHTask *from = tasknow;
+    HHTask *next = from->next;
+    if (finish)
+        hhTaskKill(from);       /* kill repurposes next for the free list */
+    for (tasknow = next; tasknow != NULL; tasknow = tasknow->next) {
+#else
 void hhTaskTrans(void)
 {
     u_long ra;
@@ -890,6 +904,7 @@ void hhTaskTrans(void)
             return;
     }
     for (tasknow = tasknow->next; tasknow != NULL; tasknow = tasknow->next) {
+#endif
         if (tasknow->sleep != 0xFFFF && tasknow->sleep != 0)
             tasknow->sleep--;
         if (tasknow->sleep == 0)
@@ -897,11 +912,20 @@ void hhTaskTrans(void)
     }
     if (tasknow == NULL)
         tasknow = &D_002C5C70;
+#ifdef EVA2_DESKTOP_TASKS
+    desktop_switch(from, tasknow);
+}
+
+void hhTaskTrans(void)
+{
+    desktop_transfer(0);
+#else
     func_00136FB8();
     func_0013C18C(tasknow, 1);
     do {
         func_00136FB8();
     } while (0);
+#endif
 }
 
 void func_001371E8(HHTask *t)
@@ -960,7 +984,11 @@ HHTask *hhTaskMake(void (*func)(void), int prio)
 #line 429
     HH_ASSERTMSG(prio<=HHTASK_PRIO_LOW, (""));
     t = hh_task_free_get();
+#ifdef EVA2_DESKTOP_TASKS
+    desktop_prepare(t);
+#else
     func_0013C0D4(t);
+#endif
     t->entry = func;
     hh_task_set_stack(t, D_002C5C60 + (t - D_002C3060) * HHTASK_STACK, HHTASK_STACK);
     t->prio = prio;
@@ -1036,8 +1064,12 @@ void func_00137628(void) {
 /* End the current task. */
 void func_00137630(void)
 {
+#ifdef EVA2_DESKTOP_TASKS
+    desktop_transfer(1);
+#else
     hhTaskKill(tasknow);
     hhTaskTrans();
+#endif
 }
 
 void func_00137658(HHTask *t, const char *name)
@@ -1061,9 +1093,14 @@ long func_00137688(HHTask *t)
     int ofs = (t - D_002C3060 + 1) * HHTASK_STACK;
     char *top = D_002C5C60 + ofs;
 
+#ifdef EVA2_DESKTOP_TASKS
+    return (long)(top - func_00137680(t));
+#else
     return (long)top - (long)func_00137680(t);
+#endif
 }
 
+#ifndef EVA2_DESKTOP_TASKS
 typedef struct HHTaskCount {
     char *name;
     int count;
@@ -1109,3 +1146,4 @@ void func_001376E0(void)
     func_001137C8(1, y, "Total:%d", D_002C5DD4);
     func_00113620();
 }
+#endif

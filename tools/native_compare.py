@@ -63,11 +63,24 @@ def main():
     ap.add_argument("--jobs", type=int, default=os.cpu_count())
     ap.add_argument("--show", default="12", help="changed bytes to list per function")
     ap.add_argument("--native", help="comma-separated functions to run natively (default: all)")
+    ap.add_argument("--packets", action="store_true",
+                    help="compare DMA, model and particle writers on fixed packet fixtures")
+    ap.add_argument("--archive-ids", action="store_true",
+                    help="test texture and object lookup using IDs from mounted archives in the RAM image")
     ap.add_argument("--extreme", action="store_true", help="generate floats with exponent 255 too, which x86 calls NaN or infinity")
     ap.add_argument("--all", action="store_true", help="also print equal cases to the worker logs")
     ap.add_argument("--bisect", action="store_true", help="name the native function behind each difference")
     ap.add_argument("--no-build", action="store_true")
     args = ap.parse_args()
+    if args.packets:
+        if args.functions or args.extreme or args.archive_ids or args.native:
+            ap.error("--packets selects its own functions, native set and arguments")
+        args.functions = ("func_001099D8,hh_model_mesh_block_packet_create,hh_model_mesh_packet_create,"
+                          "func_00139280,hh_particle_line_packet_create,hh_particle_mesh_packet_create")
+    if args.archive_ids:
+        if args.functions or args.extreme:
+            ap.error("--archive-ids selects its own functions and arguments")
+        args.functions = "func_00130A98,hhObjectGetByID"
     if not args.no_build:
         build(args.port_build.resolve())
     ram = args.ram.resolve()
@@ -84,6 +97,8 @@ def main():
         log = open(work / f"{n}.log", "w")
         procs.append(subprocess.Popen(
             [str(OUT / "compare"), "--ram", str(ram), "--elf", str(OUT / "game.elf"), "--table", str(OUT / "game.tsv"),
+             *(["--packets", "1"] if args.packets else []),
+             *(["--archive-ids", "1"] if args.archive_ids else []),
              "--report", str(work / f"{n}.tsv"), "--cases", args.cases, "--show", args.show, *(["--all", "1"] if args.all else []), *(["--extreme", "1"] if args.extreme else []), *(["--native", args.native] if args.native else []), *(["--bisect", "1"] if args.bisect else []), "--shard", f"{n}/{jobs}",
              *(["--functions", args.functions] if args.functions else [])], cwd=work, stdout=log, stderr=log))
     bad = [n for n, p in enumerate(procs) if p.wait()]
@@ -108,6 +123,14 @@ def main():
     print(dict(total))
     for n in bad:
         print(f"worker {n} failed with {procs[n].returncode}:", (work / f"{n}.log").read_text()[-500:])
+    if args.archive_ids and (len(rows) != 2 or any(int(r[3]) == 0 for r in rows)):
+        sys.exit("missing object or texture cases, check the RAM image and worker logs")
+    if args.packets:
+        expected = {name: 6 for name in args.functions.split(",")}
+        expected["func_001099D8"] = 1
+        if ({r[1]: int(r[3]) for r in rows} != expected
+                or any(r[3] != r[4] or r[3] != r[6] for r in rows)):
+            sys.exit("missing, unequal or non-returning packet cases")
     return bool(bad)
 
 
