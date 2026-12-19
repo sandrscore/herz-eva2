@@ -1,6 +1,9 @@
 file    ENDING.BIN 18886e1fbf3d30c27db0e0914d043b1fd919b86d
 reginfo 1f01ad4
-data    1f01b00
+data    1f01b00 staff
+data    1f02208 viewer
 rodata  1f02300
-bss     1f02700 1f04000
-unit    scan      1f00000  1f02300
+bss     1f02700 1f02780
+unit    ending  1f00000  1f02300  c   # entry: ending event, staff roll, save of the cleared game
+unit    staff   1f001b0  1f023c0  c   # staff roll ("staff.c")
+unit    viewer  1f00f00  1f02570  c   # shared with TITLE.BIN

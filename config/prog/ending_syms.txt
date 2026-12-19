@@ -11,3 +11,5 @@ viewer_menu = 0x01F017B8; // type:func
 viewer_select = 0x01F01818; // type:func
 viewer_load = 0x01F018A0; // type:func
 viewer_free = 0x01F01A70; // type:func
+viewer_work = 0x01F02700; // size:0x28
+staff = 0x01F02200;
