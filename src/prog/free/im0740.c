@@ -80,7 +80,7 @@ void func_free_01F18758(Im *im)
 void func_free_01F18798(int cid, int map, int way)
 {
     if (func_free_01F18540(cid, map, way) && cid != func_00159D20())
-        func_free_01F38F08(cid, 0, 0x2E4);
+        fcIMFlowExecWithScriptBackup(cid, 0, 0x2E4);
     if (func_0015C928() == 1 && cid == func_00159D20() && way == 0x1F) {
         func_00164C18(0xA10, 1);
         func_00164C18(0xA11, 1);

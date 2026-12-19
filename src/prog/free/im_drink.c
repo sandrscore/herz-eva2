@@ -106,7 +106,7 @@ void func_free_01F13130(Im *im)
     }
     func_free_01F04358(im);
     func_free_01F03AD8(im, 2);
-    func_free_01F3C218(cid);
+    fcLocateFree(cid);
     imFadeIn(im);
 }
 

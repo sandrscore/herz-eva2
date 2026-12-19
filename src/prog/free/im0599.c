@@ -170,7 +170,7 @@ void func_free_01F151D0(Im *im)
         if (cid == func_00159D20())
             func_free_01F40FD8();
         func_free_01F052E8(im->act, 0x30002D0);
-        func_free_01F4D430(im->act);
+        fmCharaHitcheckExtentionReset(im->act);
     }
     func_free_01F10088(im->act, func_free_01F151B0);
 }

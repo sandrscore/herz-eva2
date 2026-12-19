@@ -67,8 +67,8 @@ extern void func_free_01F38DA0(void);
 extern void func_free_01F38E38(void);
 extern void func_free_01F37E80(void);
 extern void func_free_01F380F8(void);
-extern void func_free_01F30720(void);
-extern void func_free_01F309E8(void);
+extern void fcAIStateInit(void);
+extern void fcAIStateExit(void);
 extern void func_free_01F40180(void);
 extern void func_free_01F401A8(void);
 extern void func_free_01F302C8(void);
@@ -99,7 +99,7 @@ System D_free_01F7ECD0[27] = {
     {func_free_01F349F8, func_free_01F34B28, "[Ctrl ] ＮＰＣ処理"},
     {func_free_01F38DA0, func_free_01F38E38, "[Ctrl ] ＩＭフロー処理"},
     {func_free_01F37E80, func_free_01F380F8, "[Ctrl ] 各種定時処理"},
-    {func_free_01F30720, func_free_01F309E8, "[Ctrl ] ＡＩコントローラ"},
+    {fcAIStateInit, fcAIStateExit, "[Ctrl ] ＡＩコントローラ"},
     {func_free_01F40180, func_free_01F401A8, "[Ctrl ] もうだめぽ警告処理"},
     {func_free_01F302C8, func_free_01F302F0, "[Ctrl ] イロウル戦処理"},
 };

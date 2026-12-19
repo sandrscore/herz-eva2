@@ -134,11 +134,11 @@ void func_free_01F0FF58(Im *im)
     if (cid == func_00159D20()) {
         func_free_01F04358(im);
         func_free_01F3C850(cid, &pos, &dir);
-        func_free_01F4BB70(cid, &pos);
-        func_free_01F4BBF0(cid, dir);
+        fmCharaPosSet(cid, &pos);
+        fmCharaRotSet(cid, dir);
         func_free_01F3C8E8(cid, 1);
         func_free_01F10150(cid, 12, 0x1000310);
-        func_free_01F4B850(cid, 0x1000310, "imLocateMoveNervDining");
+        _fmCharaMotionJump(cid, 0x1000310, "imLocateMoveNervDining");
         imFadeIn(im);
     } else {
         func_free_01F3C6B8(cid);
@@ -171,16 +171,16 @@ void func_free_01F10088(int cid, void *hook)
             func_free_01F3C850(cid, &pos, &dir);
             func_free_01F3C3D0(cid, &pos, &dir);
         }
-        func_free_01F3C218(cid);
+        fcLocateFree(cid);
         if (seated) {
-            func_free_01F4BB70(cid, &pos);
-            func_free_01F4BBF0(cid, dir);
+            fmCharaPosSet(cid, &pos);
+            fmCharaRotSet(cid, dir);
             n = func_free_01F6D158(func_00159538(cid), &pos, -1);
             if (n >= 0)
                 func_free_01F5A378(n);
         }
     } else {
-        func_free_01F3C218(cid);
+        fcLocateFree(cid);
     }
 }
 
@@ -209,7 +209,7 @@ void func_free_01F101A8(int cid, int meal)
         stick = 0x79;
         break;
     }
-    func_free_01F4F170(cid, 0x7B, stick);
+    fmCharaGimmickRewriteSet(cid, 0x7B, stick);
     n = 0;
     seat = func_free_01F4A8F8(12, cid) - 0x42;
     if (seat < 30) {
@@ -232,7 +232,7 @@ void func_free_01F101A8(int cid, int meal)
             break;
         }
     }
-    func_free_01F4F170(cid, 0x7E, n);
+    fmCharaGimmickRewriteSet(cid, 0x7E, n);
 }
 
 void func_free_01F10280(Im *im)
@@ -260,5 +260,5 @@ void func_free_01F102D0(Im *im)
 void func_free_01F10358(Im *im)
 {
     func_free_01F038E8(im, 0);
-    func_free_01F31188(im->act, 0x15E);
+    fcAIStateNextReserve(im->act, 0x15E);
 }

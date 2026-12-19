@@ -12,16 +12,16 @@ void func_free_01F16338(int cid)
 
     func_free_01F3C850(cid, &pos, &dir);
     dir = (dir + 0x8000) % 0x10000;
-    func_free_01F4BB70(cid, &pos);
-    func_free_01F4BBF0(cid, dir);
+    fmCharaPosSet(cid, &pos);
+    fmCharaRotSet(cid, dir);
 }
 
 void func_free_01F163B0(int cid)
 {
     Vec4 pos = {1.0f, 0.0f, -4.0f, 1.0f};
 
-    func_free_01F4BB70(cid, &pos);
-    func_free_01F4BBF0(cid, 0);
+    fmCharaPosSet(cid, &pos);
+    fmCharaRotSet(cid, 0);
 }
 
 void func_free_01F16400(Im *im, void (*act)(Im *))
@@ -35,7 +35,7 @@ void func_free_01F16400(Im *im, void (*act)(Im *))
         func_free_01F16338(cid);
         imFadeIn(im);
         func_free_01F02C38(im, cid, 1, cid, 0);
-        func_free_01F3C218(cid);
+        fcLocateFree(cid);
     } else {
         func_free_01F02C38(im, 0, 5, 0, 0);
     }
@@ -114,7 +114,7 @@ void func_free_01F16728(Im *im, int (*urgent)(Im *), void (*act)(Im *))
             func_free_01F4A2A8(0x71, 2, im->act);
             func_free_01F16338(cid);
         }
-        func_free_01F3C218(cid);
+        fcLocateFree(cid);
     }
     GM_NO_SIBCALL(im);
 }

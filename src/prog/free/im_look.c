@@ -3,7 +3,7 @@
 
 /* Turning towards each other. */
 
-extern void func_free_01F4D1E8(int cid, float *pos);
+extern void fmCharaPosGet(int cid, float *pos);
 
 void func_free_01F02140(int cid, int at)
 {
@@ -51,9 +51,9 @@ void func_free_01F022D0(int a, int b, int c, float *out)
 {
     float pa[4], pb[4], pc[4], m[4];
 
-    func_free_01F4D1E8(a, pa);
-    func_free_01F4D1E8(b, pb);
-    func_free_01F4D1E8(c, pc);
+    fmCharaPosGet(a, pa);
+    fmCharaPosGet(b, pb);
+    fmCharaPosGet(c, pc);
     vec_mid(m, pa, pb);
     vec_mid(out, pc, m);
 }

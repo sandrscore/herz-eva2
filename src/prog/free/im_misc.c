@@ -27,9 +27,9 @@ int func_free_01F02A78(Im *im, int frames)
 {
     int r;
 
-    func_free_01F4D3A0(im->act, 1);
+    fmCharaMotionNotetrackSEONIgnoreSet(im->act, 1);
     r = func_free_01F029F0(im, frames);
-    func_free_01F4D3A0(im->act, 0);
+    fmCharaMotionNotetrackSEONIgnoreSet(im->act, 0);
     return r;
 }
 

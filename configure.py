@@ -162,7 +162,8 @@ def overlay(n, name, headers):
     from tools.prog_split import Layout
     lay, out = Layout(name), f"build/prog/{name}"
     objs = ld_inputs(f"{out}.ld")
-    shared = sorted(glob.glob("src/prog/*.inc.c"))      # sources linked into several overlays
+    # sources linked into several overlays, and the overlay's own headers
+    shared = sorted(glob.glob("src/prog/*.inc.c") + glob.glob(f"src/prog/{name}/*.h"))
     for obj in objs:
         src = obj[len("build/"):-2]
         if src.startswith("src/"):

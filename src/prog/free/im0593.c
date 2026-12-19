@@ -25,11 +25,11 @@ void func_free_01F13E18(Im *im)
         func_free_01F04358(im);
         func_free_01F40E30();
         func_free_01F3C850(cid, &pos, &dir);
-        func_free_01F4BB70(cid, &pos);
-        func_free_01F4BBF0(cid, dir);
+        fmCharaPosSet(cid, &pos);
+        fmCharaRotSet(cid, dir);
         func_free_01F3C8E8(cid, 1);
         func_free_01F02C38(im, cid, 1, cid, 0);
-        func_free_01F4B850(cid, 0x10002D0, "im0593");
+        _fmCharaMotionJump(cid, 0x10002D0, "im0593");
         imFadeIn(im);
         func_free_01F052D0(cid, 0x10002D0);
     } else {
@@ -38,7 +38,7 @@ void func_free_01F13E18(Im *im)
         func_free_01F3C6B8(cid);
         func_free_01F052E8(cid, 0x20002D0);
     }
-    func_free_01F31188(cid, 0x257);
+    fcAIStateNextReserve(cid, 0x257);
 }
 
 /* Move the player off Misato's bed. */
@@ -49,7 +49,7 @@ void func_free_01F13F30(Im *im)
     int x, z;
 
     while (func_free_01F4D128(func_00159D20()) == 6) {
-        func_free_01F4D1E8(func_00159D20(), &pos);
+        fmCharaPosGet(func_00159D20(), &pos);
         x = map_unit(pos.x);
         z = map_unit(pos.z);
         if (func_free_01F6E460(x, z, &D_free_01F7D428.area, D_free_01F7D428.area.pt) == 0)
@@ -58,8 +58,8 @@ void func_free_01F13F30(Im *im)
             func_free_01F02B70(im, 1);
             func_00169C48(0x1F, 0x30);
             pos = off;
-            func_free_01F4BB70(func_00159D20(), &pos);
-            func_free_01F4BBF0(func_00159D20(), 0x8000);
+            fmCharaPosSet(func_00159D20(), &pos);
+            fmCharaRotSet(func_00159D20(), 0x8000);
             func_00169BE0("im0593_misato_futon", 0x1F, 0x30);
             func_free_01F02B70(im, 0);
             break;
@@ -67,5 +67,5 @@ void func_free_01F13F30(Im *im)
         hhTaskTrans();
     }
 out:
-    func_free_01F4D3F8(im->act, &D_free_01F7D428);
+    fmCharaHitcheckExtentionSet(im->act, &D_free_01F7D428);
 }

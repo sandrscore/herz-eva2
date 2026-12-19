@@ -158,6 +158,8 @@ def split(name):
     open(f"build/prog/{name}.img", "wb").write(lay.raw + bytes(-len(lay.raw) % 4))
     os.makedirs(f"src/prog/{name}", exist_ok=True)
     os.makedirs(f"build/prog/scan/{name}", exist_ok=True)
+    for path in glob.glob(f"build/prog/scan/{name}/**/*.s", recursive=True):
+        os.remove(path)             # units that were renamed or split since
     for path, text in ((f"build/prog/{name}.yaml", lay.yaml()), (f"build/prog/scan/{name}.yaml", lay.yaml(scan=True))):
         open(path, "w").write(text)
         r = subprocess.run([sys.executable, "-m", "splat", "split", path], capture_output=True, text=True)

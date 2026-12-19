@@ -3,7 +3,7 @@
 
 usage: pguess.py NAME     writes build/prog/guess_NAME.txt ("address return-type (params)")
 """
-import os, re, subprocess, sys, tempfile
+import glob, os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pasm
@@ -13,8 +13,8 @@ from prog_split import ROOT
 name = sys.argv[1]
 funcs = pasm.functions(name)
 protos = {k: v for k, v in pasm.prototypes().items() if name not in k}
-path = f"{ROOT}/build/prog/scan/{name}/data/scan.rodata.s"
-rodata = open(path, encoding="utf-8").read()
+rodata = "".join(open(p, encoding="utf-8").read()
+                 for p in sorted(glob.glob(f"{ROOT}/build/prog/scan/{name}/data/*.rodata.s")))
 
 
 def guess(item):

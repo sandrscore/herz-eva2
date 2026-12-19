@@ -140,12 +140,12 @@ void func_free_01F1A2A0(Im *im)
     imFadeIn(im);
     if (r) {
         func_free_01F02C38(im, 0, 5, 0, 0);
-        if (func_free_01F31600(cid) == 3)
+        if (fcAIStateModeGet(cid) == 3)
             func_free_01F0E2E8(im);
     } else {
         int v;
 
-        func_free_01F319D0(cid, 120);
+        fcAIStateIM0776IntervalSet(cid, 120);
         v = func_00165A38(cid, 2);
         if (func_0010CC00(100) < v && func_00165C68(cid) < 16) {
             func_free_01F02C38(im, cid, 3, cid, 0);
@@ -170,12 +170,12 @@ void func_free_01F1A548(Im *im)
 
         func_free_01F052E8(cid, func_free_01F0E020(cid));
         if (func_free_01F02A78(im, func_free_01F03B98(im))) {
-            if (func_free_01F31600(cid) == 3)
+            if (fcAIStateModeGet(cid) == 3)
                 func_free_01F0E2E8(im);
         } else {
             int v;
 
-            func_free_01F319D0(cid, 120);
+            fcAIStateIM0776IntervalSet(cid, 120);
             v = func_00165A38(cid, 2);
             if (func_0010CC00(100) < v) {
                 if (func_00165C68(cid) >= 16)

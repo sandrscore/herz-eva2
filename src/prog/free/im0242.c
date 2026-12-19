@@ -43,7 +43,7 @@ void func_free_01F0E448(Im *im)
         func_free_01F3C850(cid, &pos, &dir);
         dir = (dir + 0x4000) % 0x10000;
         if (im->kind) {
-            func_free_01F4BBF0(cid, dir);
+            fmCharaRotSet(cid, dir);
         } else {
             func_free_01F4BA88(cid, dir);
             func_free_01F4DF78(cid);
@@ -80,7 +80,7 @@ void func_free_01F0E448(Im *im)
     none:
         func_free_01F029A8(im, 0, "何も見つからない。");
     }
-    func_free_01F3C218(cid);
+    fcLocateFree(cid);
 }
 
 void func_free_01F0E6A0(Im *im)

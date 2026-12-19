@@ -33,9 +33,9 @@ void func_free_01F10700(Im *im, int cid)
     if (im->kind == 0) {
         while (!func_free_01F4AEA0())
             func_free_01F03AD8(im, 1);
-        mode = func_free_01F30CF8(func_00159D20());
-        func_free_01F30CB8(func_00159D20(), -1);
-        func_free_01F30FE8(func_00159D20());
+        mode = fcAIStateTrapIgnoreGet(func_00159D20());
+        fcAIStateTrapIgnore(func_00159D20(), -1);
+        fcAIStateSuspend(func_00159D20());
     }
     func_00169C48(0x3F, 0x30);
     spr = func_0014B898(func_free_01F10680("im03590"), 0x4000, 0x4000, 0x30);
@@ -46,10 +46,10 @@ void func_free_01F10700(Im *im, int cid)
     func_0014B988(spr);
     if (cid != func_00159D20()) {
         func_001BD148(&pos, 0, sizeof(pos));
-        func_free_01F4C130(cid, 0x1F, &pos, 0);
+        fmCharaWarp(cid, 0x1F, &pos, 0);
         func_00169BE0("imGoAwayEffect", 0x3F, 0x30);
-        func_free_01F30CB8(func_00159D20(), mode);
-        func_free_01F310A0(func_00159D20());
+        fcAIStateTrapIgnore(func_00159D20(), mode);
+        fcAIStateResume(func_00159D20());
     }
 }
 
@@ -57,7 +57,7 @@ void func_free_01F10880(Im *im, int cid)
 {
     func_free_01F4AF28();
     if (func_free_01F387B0())
-        func_free_01F31188(cid, 0x169);
+        fcAIStateNextReserve(cid, 0x169);
     else
         func_free_01F03238(im);
     func_free_01F4AF58();

@@ -96,20 +96,20 @@ int func_free_01F11A90(Im *im)
     dir2 = (dir2 + 0x5555) % 0x10000;
     if (im->kind) {
         func_free_01F04358(im);
-        func_free_01F4BB70(sit, &pos);
-        func_free_01F4BBF0(sit, dir);
-        func_free_01F4BB70(stand, &pos2);
-        func_free_01F4BBF0(stand, dir2);
+        fmCharaPosSet(sit, &pos);
+        fmCharaRotSet(sit, dir);
+        fmCharaPosSet(stand, &pos2);
+        fmCharaRotSet(stand, dir2);
         func_free_01F10150(sit, 12, 0x580);
-        func_free_01F4B850(sit, 0x1000580, "LocateKeep_im0501");
-        func_free_01F4B850(stand, 0x600, "LocateKeep_im0501");
+        _fmCharaMotionJump(sit, 0x1000580, "LocateKeep_im0501");
+        _fmCharaMotionJump(stand, 0x600, "LocateKeep_im0501");
         func_free_01F3C8E8(sit, 1);
         imFadeIn(im);
     } else {
         func_free_01F4C518(sit, 0x15, &pos, dir, 0);
         func_free_01F4C518(stand, 0x15, &pos2, dir2, 0);
-        func_free_01F4C880(sit);
-        func_free_01F4C880(stand);
+        fmCharaMoveSync(sit);
+        fmCharaMoveSync(stand);
         func_free_01F052E8(sit, 0x580);
     }
     return sit;

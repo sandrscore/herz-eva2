@@ -73,7 +73,7 @@ void func_free_01F142B8(Im *im)
         func_free_01F3CAE0(im->act);
         imFadeInWithBgm(im);
         func_free_01F02C38(im, im->act, 1, im->act, im->act);
-        func_free_01F3C218(im->act);
+        fcLocateFree(im->act);
     }
     if (n > 0)
         func_free_01F02C38(im, 0, 5, 0, 0);
@@ -144,7 +144,7 @@ void func_free_01F14398(Im *im)
         func_free_01F3CAE0(im->act);
     }
     if (n == 0)
-        func_free_01F3C218(im->act);
+        fcLocateFree(im->act);
 }
 #else
 INCLUDE_ASM("asm/prog/free/nonmatchings/im0595", func_free_01F14398);

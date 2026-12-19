@@ -60,9 +60,9 @@ void func_free_01F05430(Im *im)
 
     func_free_01F05320(im->number, mot);
     if (mot[0])
-        func_free_01F4C258(im->act);
+        fmCharaMotionRelax(im->act);
     if (mot[1])
-        func_free_01F4C258(im->pas);
+        fmCharaMotionRelax(im->pas);
 }
 
 /* Both do the same motion; wait until it ends. */

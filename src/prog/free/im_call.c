@@ -47,7 +47,7 @@ void func_free_01F059A0(Im *im)
     switch (im->number) {
     case 848:
     case 21:
-        if (!func_free_01F31600(im->act))
+        if (!fcAIStateModeGet(im->act))
             func_free_01F4EE20(im->act, im->pas, 0);
         func_001BE248(buf, "%sの様子を%sが見ている。", name[1], name[0]);
         break;
@@ -65,7 +65,7 @@ void func_free_01F059A0(Im *im)
         func_001BE248(buf, "誰か訪ねてきた、来客のようだ。");
         break;
     default:
-        if (!func_free_01F31600(im->act))
+        if (!fcAIStateModeGet(im->act))
             func_free_01F4EE20(im->act, im->pas, 0);
         func_001BE248(buf, "%sが話し掛けてきた。", name[0]);
         break;

@@ -78,7 +78,7 @@ void func_free_01F192C8(Im *im)
     else
         func_free_01F19288(im);
     func_free_01F03BB0(im);
-    func_free_01F3C218(cid);
+    fcLocateFree(cid);
 }
 
 /* Talking to the shopkeeper. */
@@ -101,5 +101,5 @@ void func_free_01F19398(Im *im)
         func_free_01F02C38(im, 0x13, i, 0x13, cid);
     func_free_01F19030(2);
     func_free_01F01F80(im);
-    func_free_01F3C218(cid);
+    fcLocateFree(cid);
 }

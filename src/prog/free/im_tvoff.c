@@ -10,8 +10,8 @@ void func_free_01F0D528(Im *im)
     }
     func_free_01F030D8(im);
     func_free_01F05488(im->act, im->pas, 0x3000370);
-    func_free_01F3C218(im->act);
-    func_free_01F3C218(im->pas);
+    fcLocateFree(im->act);
+    fcLocateFree(im->pas);
     GM_NO_SIBCALL(im);
 }
 

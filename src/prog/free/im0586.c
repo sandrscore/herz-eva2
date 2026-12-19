@@ -150,7 +150,7 @@ void func_free_01F13810(int cid, int food)
     int i, n, x, z, d, min, no;
     Thing *near;
 
-    func_free_01F4F1F8(cid);
+    fmCharaGimmickRewriteClear(cid);
     func_001433A8("FoodGimick(%d,%d)\n", cid, food);
     switch (food) {
     case 0:
@@ -164,7 +164,7 @@ void func_free_01F13810(int cid, int food)
         break;
     }
     func_001433A8("LeftHandObj = %d\n", left);
-    func_free_01F4F170(cid, 0x7C, left);
+    fmCharaGimmickRewriteSet(cid, 0x7C, left);
 #line 480
     FOOD_TRACE();
     table = 0;
@@ -174,7 +174,7 @@ void func_free_01F13810(int cid, int food)
         FOOD_TRACE();
         near = 0;
         min = 0x7FFFFFFF;
-        func_free_01F4D1E8(cid, &pos);
+        fmCharaPosGet(cid, &pos);
         x = pos.x * 100.0f;
         z = pos.z * 100.0f;
         for (i = 0; i < n; i++) {
@@ -219,5 +219,5 @@ void func_free_01F13810(int cid, int food)
         }
     }
     func_001433A8("TableObj = %d\n", table);
-    func_free_01F4F170(cid, 0xF6, table);
+    fmCharaGimmickRewriteSet(cid, 0xF6, table);
 }

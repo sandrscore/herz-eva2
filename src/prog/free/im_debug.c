@@ -76,8 +76,8 @@ void func_free_01F06AA0(int cid)
     func_00166BA0(cid, 4);
     func_00166BE8(cid, 2);
     func_001BE248(buf, "%sは死んだ。", func_001697A8(cid));
-    func_free_01F313B0(cid);
-    func_free_01F4C130(cid, 0x1F, pos, 0);
+    fcAIStateAbort(cid);
+    fmCharaWarp(cid, 0x1F, pos, 0);
     func_00161CF8(0, buf);
 }
 
@@ -93,9 +93,9 @@ void func_free_01F06B60(int cid)
         return;
     if (!func_free_01F42CC0(room, cid))
         return;
-    if (func_free_01F31240(cid) != 1)
+    if (fcAIStateActionGet(cid) != 1)
         return;
-    func_free_01F4D1E8(func_00159D20(), pos);
+    fmCharaPosGet(func_00159D20(), pos);
     func_free_01F4C4C8(cid, room, pos, 0);
     func_001BE248(buf, "%sを召喚した。", func_001697A8(cid));
     func_00161CF8(0, buf);

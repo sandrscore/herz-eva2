@@ -28,7 +28,7 @@ void func_free_01F0EB10(Im *im)
 
 void func_free_01F0EB50(Im *im)
 {
-    func_free_01F185C0(im, func_free_01F4F130(im->act), 20, func_free_01F0EB10);
+    func_free_01F185C0(im, fmCharaMapChangeDestGet(im->act), 20, func_free_01F0EB10);
 }
 
 int func_free_01F0EB90(int cid, int b, int c)
@@ -45,5 +45,5 @@ int func_free_01F0EB90(int cid, int b, int c)
 void func_free_01F0EBE0(int cid, int b, int c)
 {
     if (func_free_01F0EB90(cid, b, c) && cid != func_00159D20())
-        func_free_01F38F08(cid, 0, 262);
+        fcIMFlowExecWithScriptBackup(cid, 0, 262);
 }

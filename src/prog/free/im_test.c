@@ -23,7 +23,7 @@ extern int D_free_01FB6004;
 extern TestWork D_free_01FB6008;
 
 extern int func_free_01F41450(int map, float *pos);
-extern void func_free_01F4D1E8(int cid, float *pos);
+extern void fmCharaPosGet(int cid, float *pos);
 extern int func_free_01F70138(int map, int cid, int no, NavRect **r, int n);
 
 const char *D_free_01F7A900[20] = {
@@ -68,8 +68,8 @@ void func_free_01F00688(HHObject *self, void *work)
     char buf[256];
     int rot, hit;
 
-    rot = ang2deg(func_free_01F4D228(PLAYER));
-    func_free_01F4D1E8(PLAYER, pos);
+    rot = ang2deg(fmCharaRotGet(PLAYER));
+    fmCharaPosGet(PLAYER, pos);
     hit = func_free_01F41450(func_free_01F4D128(PLAYER), pos);
     func_001BE248(buf, "POS:[%5.2f,%5.2f,%5.2f]\nROT:[%3d]       HIT:[%d]", pos[0], pos[1], pos[2], rot, hit);
     hhTextCls(D_free_01FB6008.text);
@@ -335,7 +335,7 @@ void func_free_01F012D8(int cid, int no)
         pos[1] = 0.0f;
         pos[2] = (r->y0 + r->y1) * 0.005f;
         if (func_free_01F41450(map, pos) == 0) {
-            func_free_01F4BB70(cid, pos);
+            fmCharaPosSet(cid, pos);
             return;
         }
         for (x = r->x0; x < r->x1; x++) {
@@ -344,7 +344,7 @@ void func_free_01F012D8(int cid, int no)
                 pos[1] = 0.0f;
                 pos[2] = y / 100.0f;
                 if (func_free_01F41450(map, pos) == 0) {
-                    func_free_01F4BB70(cid, pos);
+                    fmCharaPosSet(cid, pos);
                     return;
                 }
             }
@@ -410,7 +410,7 @@ int *func_free_01F01640(int rx, int ry, int dist)
 
     float d;
 
-    func_free_01F4D1E8(PLAYER, pos);
+    fmCharaPosGet(PLAYER, pos);
     d = dist / 100.0f;
     eye[0] = pos[0] + dist / 100.0f * func_001B51E8(deg2rad(rx)) * cosf(deg2rad(ry));
     eye[2] = pos[2] + d * cosf(deg2rad(rx)) * cosf(deg2rad(ry));
@@ -424,7 +424,7 @@ void func_free_01F017F0(int rx, int ry, int dist)
 
     float d;
 
-    func_free_01F4D1E8(PLAYER, pos);
+    fmCharaPosGet(PLAYER, pos);
     d = dist / 100.0f;
     eye[0] = pos[0] + dist / 100.0f * func_001B51E8(deg2rad(rx)) * cosf(deg2rad(ry));
     eye[1] = pos[1] + d * func_001B51E8(deg2rad(ry)) + 1.2f;
@@ -446,7 +446,7 @@ void func_free_01F01990(void)
             float pos[4];
             int *dir;
 
-            func_free_01F4D1E8(PLAYER, pos);
+            fmCharaPosGet(PLAYER, pos);
             dir = func_free_01F01640(rx, ry, dist);
             if (D_00215808 & dir[0])
                 pos[0] += 0.002f;
@@ -456,7 +456,7 @@ void func_free_01F01990(void)
                 pos[2] -= 0.002f;
             if (D_00215808 & dir[3])
                 pos[2] += 0.002f;
-            func_free_01F4BB70(PLAYER, pos);
+            fmCharaPosSet(PLAYER, pos);
         } else {
             if (D_00215808 & 0x8000)
                 rx--;
@@ -507,9 +507,9 @@ void func_free_01F01B80(void)
 void func_free_01F01C08(Im *im)
 {
     if (D_001D3910 & 0x20 && im->kind) {
-        func_free_01F30CB8(im->act, 0);
-        func_free_01F30CB8(im->pas, 0);
-        func_free_01F30CB8(im->trd, 0);
+        fcAIStateTrapIgnore(im->act, 0);
+        fcAIStateTrapIgnore(im->pas, 0);
+        fcAIStateTrapIgnore(im->trd, 0);
         for (;;) {
             hhTaskTrans();
             if (D_00215804 & 0x20)
@@ -517,8 +517,8 @@ void func_free_01F01C08(Im *im)
             if (D_001D3A38 % 60 == 0)
                 func_free_01F3B170(im, 11);
         }
-        func_free_01F30CB8(im->act, -1);
-        func_free_01F30CB8(im->pas, -1);
-        func_free_01F30CB8(im->trd, -1);
+        fcAIStateTrapIgnore(im->act, -1);
+        fcAIStateTrapIgnore(im->pas, -1);
+        fcAIStateTrapIgnore(im->trd, -1);
     }
 }

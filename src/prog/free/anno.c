@@ -68,7 +68,7 @@ void func_free_01F1E1C0(void)
         func_00152EB0(CP_HIKARI, 2);
         func_00152EB0(CP_MISATO, 2);
         func_00169BB0(4);
-        func_free_01F30CB8(func_00159D20(), -1);
+        fcAIStateTrapIgnore(func_00159D20(), -1);
         for (i = 1; i < CP_MAX; i++) {
             int n = func_00165C68(i);
             int j;
@@ -285,7 +285,7 @@ void func_free_01F1E928(int arc)
     func_free_01F30240(func_00159D20(), "usb_recv_map");
     func_free_01F43E30(func_00159D20(), map);
     func_free_01F415C8(map, &pos);
-    func_free_01F4BB70(func_00159D20(), &pos);
+    fmCharaPosSet(func_00159D20(), &pos);
 }
 
 const char *D_free_01F7DB80[CP_MAX] = {
@@ -313,13 +313,13 @@ void func_free_01F1EAA8(int arc)
         func_0014C6B0(D_free_01F7DBC4, "%sの変身(%d)\n", D_free_01F7DB80[cid], cid);
         func_0014C7A0(D_free_01F7DBC4);
         func_0014C610(D_free_01F7DBC4);
-        func_free_01F4D1E8(cid, &pos);
+        fmCharaPosGet(cid, &pos);
         func_free_01F61CC0(cid);
-        func_free_01F62510(cid);
+        fvCharaDisperse(cid);
         hhTaskSleep(10);
-        func_free_01F61D38(cid, arc, cid);
+        fvCharaSummonArchive(cid, arc, cid);
         func_free_01F66158(cid, 1);
-        func_free_01F4BB70(cid, &pos);
+        fmCharaPosSet(cid, &pos);
     } else {
         D_free_01F7DBC4 = func_0014C5D0(10, 10, 20, 1, -1);
         func_0014C6B0(D_free_01F7DBC4, "変身できません %d\n", cid);

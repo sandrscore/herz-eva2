@@ -96,12 +96,12 @@ void func_free_01F0E158(Im *im)
     func_free_01F3C6B8(cid);
     zone = func_free_01F0E3E0(im);
     if (im->number == 239 && zone != NULL) {
-        func_free_01F4D3F8(im->act, zone);
+        fmCharaHitcheckExtentionSet(im->act, zone);
         func_free_01F0C620(im, zone);
     }
-    func_free_01F31628(cid, 3);
+    fcAIStateModeSet(cid, 3);
     func_free_01F052E8(cid, func_free_01F0DF60(cid));
-    func_free_01F4D430(im->act);
+    fmCharaHitcheckExtentionReset(im->act);
 }
 
 void func_free_01F0E278(Im *im)
@@ -124,7 +124,7 @@ void func_free_01F0E2E8(Im *im)
     int mot;
 
     if (im->number == 241 && zone != NULL) {
-        func_free_01F4D3F8(im->act, zone);
+        fmCharaHitcheckExtentionSet(im->act, zone);
         func_free_01F0C620(im, zone);
     }
     mot = func_free_01F0E088(cid);
@@ -132,11 +132,11 @@ void func_free_01F0E2E8(Im *im)
     if (mot == 0x4000590)
         func_free_01F50640(func_free_01F4A8F8(46, cid), 0.0f);
     if (func_free_01F4D128(cid) == 9)
-        func_free_01F3C218(cid);
+        fcLocateFree(cid);
     else
         func_free_01F10088(im->act, func_free_01F0E290);
-    func_free_01F31628(cid, 0);
-    func_free_01F4D430(im->act);
+    fcAIStateModeSet(cid, 0);
+    fmCharaHitcheckExtentionReset(im->act);
     GM_NO_SIBCALL(im);
 }
 

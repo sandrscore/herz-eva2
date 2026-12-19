@@ -18,7 +18,7 @@ void func_free_01F0C208(Im *im)
 {
     func_free_01F038E8(im, 0);
     func_free_01F052E8(im->act, 0x2000610);
-    func_free_01F31188(im->act, 0x255);
+    fcAIStateNextReserve(im->act, 0x255);
 }
 
 void func_free_01F0C248(Im *im)
@@ -32,7 +32,7 @@ void func_free_01F0C280(Im *im)
 {
     func_free_01F038E8(im, 0);
     func_free_01F052E8(im->act, 0x2000610);
-    func_free_01F31188(im->act, 0x255);
+    fcAIStateNextReserve(im->act, 0x255);
 }
 
 void func_free_01F0C2C0(Im *im)
@@ -41,14 +41,14 @@ void func_free_01F0C2C0(Im *im)
     Zone *zone = func_free_01F0C840(im);
 
     if (im->number == 212 && zone != NULL) {
-        func_free_01F4D3F8(im->act, zone);
+        fmCharaHitcheckExtentionSet(im->act, zone);
         func_free_01F0C620(im, zone);
     }
-    func_free_01F31628(im->act, 2);
+    fcAIStateModeSet(im->act, 2);
     func_free_01F3BFE8(im->act, im->number);
     func_free_01F3C6B8(im->act);
     func_free_01F052E8(act, act == CP_MISATO ? 0x310 : 0x580);
-    func_free_01F4D430(im->act);
+    fmCharaHitcheckExtentionReset(im->act);
     GM_NO_SIBCALL(im);
 }
 
@@ -99,14 +99,14 @@ void func_free_01F0C558(Im *im)
     Zone *zone = func_free_01F0C840(im);
 
     if (im->number == 215 && zone != NULL) {
-        func_free_01F4D3F8(im->act, zone);
+        fmCharaHitcheckExtentionSet(im->act, zone);
         func_free_01F0C620(im, zone);
     }
     func_free_01F052E8(act, act == CP_MISATO ? 0x4000310 : 0x4000580);
     func_free_01F50640(func_free_01F4A8F8(12, act), 0.0f);
     func_free_01F10088(im->act, func_free_01F0C368);
-    func_free_01F4D430(im->act);
-    func_free_01F31628(im->act, 0);
+    fmCharaHitcheckExtentionReset(im->act);
+    fcAIStateModeSet(im->act, 0);
     GM_NO_SIBCALL(im);
 }
 
@@ -123,8 +123,8 @@ static inline ZoneFilter zoneFilter(Zone *zone)
     ZoneFilter f = {1, 1, 1, 1, zone};
     return f;
 }
-static inline void posOf(int cid, float *p) { func_free_01F4D1E8(cid, p); }
-static inline void playerPos(float *p) { func_free_01F4D1E8(func_00159D20(), p); }
+static inline void posOf(int cid, float *p) { fmCharaPosGet(cid, p); }
+static inline void playerPos(float *p) { fmCharaPosGet(func_00159D20(), p); }
 static inline int route(int map, float *pos, ZoneFilter *f, float *to) { return func_free_01F41708(map, pos, f, to); }
 #ifdef NON_MATCHING /* stack slots and order of the zone filter */
 /* Wait until nobody stands in the zone; move the player out of it. */
@@ -146,7 +146,7 @@ void func_free_01F0C620(Im *im, Zone *zone)
                 who = id[i];
                 if (!func_free_01F590A0(zone->map, func_free_01F4D128(who)))
                     continue;
-                func_free_01F4D1E8(who, to);
+                fmCharaPosGet(who, to);
                 if (func_free_01F49C98(&zone->area, to)) {
                     hit = 1;
                     break;
@@ -156,7 +156,7 @@ void func_free_01F0C620(Im *im, Zone *zone)
         who = func_00159D20();
         if (!func_free_01F590A0(zone->map, func_free_01F4D128(who)))
             return;
-        func_free_01F4D1E8(who, to);
+        fmCharaPosGet(who, to);
         if (!func_free_01F49C98(&zone->area, to))
             return;
     } while (!func_free_01F4AEA0());
@@ -173,7 +173,7 @@ void func_free_01F0C620(Im *im, Zone *zone)
         posOf(func_00159D20(), pos);
         if (func_free_01F41708(map, pos, &f, to))
             func_free_01F415E8(func_free_01F4D128(func_00159D20()), to, &f);
-        func_free_01F4BB70(func_00159D20(), to);
+        fmCharaPosSet(func_00159D20(), to);
         func_00169BE0("im0215_wait_zone_clear", 0x1F, 48);
         func_free_01F02B70(im, 0);
     }

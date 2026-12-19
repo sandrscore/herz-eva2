@@ -89,6 +89,7 @@ def main():
     for _, (sym, t) in pasm.functions(name).items():
         calls |= set(re.findall(r"(?:jal|j)\s+(\w+)", t)) | set(re.findall(r"%lo\((\w+)\)", t))
     main_protos = pasm.prototypes()
+    own = {sym for sym, _ in pasm.functions(name).values()}
     types, out = set(), []
 
     def add(proto, note):
@@ -103,7 +104,7 @@ def main():
 
     for c in sorted(calls):
         p = main_protos.get(c)
-        if not p or name in c or c in defs or c in hand or c.startswith("D_"):
+        if not p or name in c or c in own or c in defs or c in hand or c.startswith("D_"):
             continue
         sig, _, note = p.partition("  //" if "  //" in p else "  /*")
         if re.search(r"\(\s*\)$", sig) or not re.match(rf"[A-Za-z_][\w\s*]*[\s*]{c}\s*\(", sig) or "inline" in sig:

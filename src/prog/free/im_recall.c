@@ -2,20 +2,7 @@
 #include "im.h"
 #include "im_trace.h"
 
-/* A memory the player is shown. */
-
-struct Mem {
-    unsigned int time;
-    int who;
-    int what;
-    unsigned char type;             /* +0x0C */
-    unsigned char sub;
-    unsigned short tag;
-    unsigned char kind;
-    unsigned char rate;
-    unsigned short power;
-};
-
+/* The memory the player is shown. */
 extern Mem D_free_01FB60E8;
 
 void func_free_01F0BE88(Im *im, Mem *mem)

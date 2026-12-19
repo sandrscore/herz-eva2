@@ -33,7 +33,7 @@ void func_free_01F00270(Im *im)
     who[1] = im->pas;
     who[2] = im->trd;
     for (i = 0; i < 3; i++) {
-        if (who[i] && !func_free_01F311B8(who[i]) && !func_free_01F31600(who[i])) {
+        if (who[i] && !fcAIStateNextReserveGet(who[i]) && !fcAIStateModeGet(who[i])) {
             place = func_free_01F3CAB8(who[i]);
             if (place != 0)
                 func_001501B0("place==0", "../im/init.c", 93,
@@ -92,6 +92,6 @@ void func_free_01F00608(Im *im)
     who[2] = im->trd;
     for (i = 0; i < 3; i++)
         if (func_free_01F3CAB8(who[i]))
-            func_free_01F3C218(who[i]);
+            fcLocateFree(who[i]);
     func_free_01F030D8(im);
 }

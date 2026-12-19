@@ -36,5 +36,5 @@ void func_free_01F12E50(Im *im)
     }
     func_free_01F030D8(im);
     func_free_01F052E8(im->act, 0x3000370);
-    func_free_01F3C218(im->act);
+    fcLocateFree(im->act);
 }

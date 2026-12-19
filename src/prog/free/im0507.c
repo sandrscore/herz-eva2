@@ -38,11 +38,11 @@ int func_free_01F122E8(Im *im, int sit, int stand)
         func_free_01F748D0();
         func_00169C48(0x1F, 0x30);
         func_free_01F58178(0);
-        func_free_01F4C130(stand, map, &pos2, dir2);
-        func_free_01F4C130(sit, map, &pos, dir);
+        fmCharaWarp(stand, map, &pos2, dir2);
+        fmCharaWarp(sit, map, &pos, dir);
         func_free_01F10150(sit, 0x2E, func_free_01F0DF60(sit));
-        func_free_01F4B850(sit, func_free_01F0DFB8(sit), "LocateKeep_im0507");
-        func_free_01F4B850(stand, 0x600, "LocateKeep_im0507");
+        _fmCharaMotionJump(sit, func_free_01F0DFB8(sit), "LocateKeep_im0507");
+        _fmCharaMotionJump(stand, 0x600, "LocateKeep_im0507");
         func_free_01F74830();
         func_free_01F58178(1);
         func_free_01F74AE8(0);

@@ -89,7 +89,7 @@ void func_free_01F15B38(void)
         for (i = 0; i < 2; i++) {
             n = func_free_01F4D168(D_free_01F7D950[i], list);
             for (j = 0; j < n; j++) {
-                func_free_01F4D1E8(list[j], &pos);
+                fmCharaPosGet(list[j], &pos);
                 if (func_free_01F6E460((int)floorf(pos.x * 100.0f + 0.5f), (int)floorf(pos.z * 100.0f + 0.5f), &area,
                                area.pt))
                     return;
@@ -124,7 +124,7 @@ void func_free_01F15CF0(Im *im)
         func_free_01F3CAE0(im->act);
         imFadeInWithBgm(im);
         func_free_01F02C38(im, im->act, 1, im->act, 0);
-        func_free_01F3C218(im->act);
+        fcLocateFree(im->act);
     }
     if (n > 0)
         func_free_01F02C38(im, 0, 4, 0, 0);
@@ -157,7 +157,7 @@ static inline int askIn(Im *im)
         func_00169C48(0x1F, 0x30);
         func_free_01F3D078(func_00159D20(), 0);
         func_free_01F02C18(im);
-        func_free_01F4BB70(im->act, &D_free_01F7D940);
+        fmCharaPosSet(im->act, &D_free_01F7D940);
         func_00169BE0("im0601_npc", 0x1F, 0x30);
     }
     func_free_01F02B70(im, 0);
@@ -170,7 +170,7 @@ void func_free_01F15DE0(Im *im)
     Vec4 pos;
     int n;
 
-    func_free_01F4D1E8(im->act, &pos);
+    fmCharaPosGet(im->act, &pos);
     n = func_free_01F3BF18(im->act, im->number);
     if (n == 0) {
         go = 1;
@@ -192,7 +192,7 @@ void func_free_01F15DE0(Im *im)
             func_00169C48(0x1F, 0x30);
         }
         func_free_01F02C18(im);
-        func_free_01F4BB70(im->act, &D_free_01F7D940);
+        fmCharaPosSet(im->act, &D_free_01F7D940);
         func_free_01F4A2A8(0x72, 1, im->act);
         func_free_01F4A2A8(0x74, 1, im->act);
         if (func_free_01F62730(im->act))
@@ -217,7 +217,7 @@ void func_free_01F15DE0(Im *im)
                 }
                 func_00169C48(0x1F, 0x30);
                 func_free_01F3D078(func_00159D20(), 0);
-                func_free_01F4BB70(im->act, &pos);
+                fmCharaPosSet(im->act, &pos);
                 func_free_01F02BF8(im);
                 func_00169BE0("im0601_npc", 0x1F, 0x30);
                 func_free_01F02B70(im, 0);
@@ -234,7 +234,7 @@ void func_free_01F15DE0(Im *im)
         func_free_01F4A2A8(0x74, 2, im->act);
         if (func_free_01F62730(im->act))
             func_free_01F02098(im, 30);
-        func_free_01F4BB70(im->act, &pos);
+        fmCharaPosSet(im->act, &pos);
         func_free_01F02BF8(im);
         if (go) {
             func_00169BE0("im0601_npc", 0x1F, 0x30);
@@ -242,7 +242,7 @@ void func_free_01F15DE0(Im *im)
         }
     }
     if (n == 0)
-        func_free_01F3C218(im->act);
+        fcLocateFree(im->act);
 }
 
 void func_free_01F16288(Im *im)

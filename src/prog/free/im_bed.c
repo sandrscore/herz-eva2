@@ -11,14 +11,14 @@ void func_free_01F10F08(Im *im)
 {
     func_free_01F038E8(im, 0);
     func_free_01F052E8(im->act, 0x2000340);
-    func_free_01F31188(im->act, 0x1E4);
+    fcAIStateNextReserve(im->act, 0x1E4);
 }
 
 void func_free_01F10F48(Im *im)
 {
     func_free_01F038E8(im, 0);
     func_free_01F052E8(im->act, 0x2000340);
-    func_free_01F31188(im->act, 0x1E4);
+    fcAIStateNextReserve(im->act, 0x1E4);
 }
 
 void func_free_01F10F88(Im *im)

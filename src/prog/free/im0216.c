@@ -19,7 +19,7 @@ void func_free_01F0C8A8(Im *im)
     int need = func_001805D8(im->act);
     int mild = func_00180300(im->act, need) >= 10;
 
-    if (!func_free_01F31600(im->act))
+    if (!fcAIStateModeGet(im->act))
         func_free_01F4B708(im->act, D_free_01F7CFC8[need], "im0216");
     func_00161CF8(0, D_free_01F7CF98[mild][need]);
 }

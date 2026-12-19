@@ -60,7 +60,7 @@ void func_free_01F16A30(Im *im)
     int i;
 
     func_free_01F04578(im, 0x13);
-    door = func_free_01F4F130(im->act);
+    door = fmCharaMapChangeDestGet(im->act);
     for (i = 0; i < 20; i++) {
         int cid = func_free_01F404C0(door);
 
@@ -117,19 +117,19 @@ int func_free_01F16BE8(int cid, int from, int to)
 
             if (n == 0x25D) {
                 if (cid == func_00159D20()) {
-                    r = func_free_01F39090(cid, 0, 0x25D);
+                    r = fcIMFlowExec(cid, 0, 0x25D);
                 } else if (!func_free_01F3CD40(3)) {
                     func_free_01F3CD80(cid, 3);
-                    r = func_free_01F39090(cid, 0, 0x25D);
+                    r = fcIMFlowExec(cid, 0, 0x25D);
                     func_free_01F3CD98(cid);
                 }
             }
             if (n == 0x240) {
                 if (cid == func_00159D20()) {
-                    r = func_free_01F39090(cid, 0, 0x240);
+                    r = fcIMFlowExec(cid, 0, 0x240);
                 } else if (!func_free_01F3CD40(2)) {
                     func_free_01F3CD80(cid, 3);
-                    r = func_free_01F39090(cid, 0, 0x240);
+                    r = fcIMFlowExec(cid, 0, 0x240);
                     func_free_01F3CD98(cid);
                 }
             }

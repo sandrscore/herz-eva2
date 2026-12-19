@@ -90,7 +90,7 @@ int func_free_01F152D8(int cid, int *list)
         d = func_free_01F4BD50(cid, i);
         if (d < 0)
             continue;
-        im = func_free_01F31348(i, "im0600_target_list");
+        im = _fcAIStateIMArgGet(i, "im0600_target_list");
         if (im->pas == i || im->number < 2 || D_free_01F7D508[im->number] >= 11)
             continue;
         near[n].cid = i;
@@ -179,7 +179,7 @@ static inline float wave(int v)
 
 Mem *func_free_01F15668(int cid, int other)
 {
-    Im *im = func_free_01F31348(other, "target_memory_make");
+    Im *im = _fcAIStateIMArgGet(other, "target_memory_make");
     int v = func_00152CB0(cid, other);
     int rel = relation(v);
     int col = D_free_01F7D508[im->number];

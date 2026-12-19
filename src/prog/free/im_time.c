@@ -6,9 +6,9 @@
 
 void func_free_01F03AD8(Im *im, int minutes)
 {
-    func_free_01F30CB8(im->act, 0);
-    func_free_01F30CB8(im->pas, 0);
-    func_free_01F30CB8(im->trd, 0);
+    fcAIStateTrapIgnore(im->act, 0);
+    fcAIStateTrapIgnore(im->pas, 0);
+    fcAIStateTrapIgnore(im->trd, 0);
     if (im->kind) {
         func_001433A8("imTimeForward start.\n");
         func_free_01F3D808();
@@ -18,9 +18,9 @@ void func_free_01F03AD8(Im *im, int minutes)
         func_free_01F3D818();
         func_001433A8("imTimeForward end.\n");
     }
-    func_free_01F30CB8(im->act, -1);
-    func_free_01F30CB8(im->pas, -1);
-    func_free_01F30CB8(im->trd, -1);
+    fcAIStateTrapIgnore(im->act, -1);
+    fcAIStateTrapIgnore(im->pas, -1);
+    fcAIStateTrapIgnore(im->trd, -1);
 }
 
 int func_free_01F03B98(Im *im)

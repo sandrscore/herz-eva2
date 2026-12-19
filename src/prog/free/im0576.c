@@ -57,7 +57,7 @@ void func_free_01F12CB0(Im *im)
 
 void func_free_01F12CD0(Im *im)
 {
-    int door = func_free_01F4F130(im->act);
+    int door = fmCharaMapChangeDestGet(im->act);
     int mine = im->act == func_00159D20();
     int i;
 

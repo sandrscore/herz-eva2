@@ -30,7 +30,7 @@ void func_free_01F10388(Im *im)
     if (other)
         imMotionAuto(other, 0x4000310);
     func_free_01F052D0(cid, 0x4000310);
-    func_free_01F3C218(cid);
+    fcLocateFree(cid);
     if (other)
-        func_free_01F3C218(other);
+        fcLocateFree(other);
 }

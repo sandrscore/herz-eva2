@@ -8,9 +8,9 @@ void func_free_01F105E0(Im *im)
     func_free_01F78860(im->act);
     func_free_01F74AE8(0);
     func_free_01F748D0();
-    func_free_01F311E0();
+    fcAIStateNPCPauseStart();
     if (func_free_01F62730(func_00159D20()))
-        func_free_01F62510(func_00159D20());
+        fvCharaDisperse(func_00159D20());
     func_free_01F3E098(30);
     func_free_01F74830();
     func_free_01F74AE8(1);

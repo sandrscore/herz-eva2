@@ -22,9 +22,9 @@ void func_free_01F0F2E0(Im *im, int off)
             func_free_01F41388(map, 1);
             func_001433A8("明り付ける\n");
         }
-        func_free_01F3C218(im->act);
+        fcLocateFree(im->act);
         if (map == 4)
-            func_free_01F4BB70(im->act, &D_free_01F7D170);
+            fmCharaPosSet(im->act, &D_free_01F7D170);
     }
     GM_NO_SIBCALL(im);
 }

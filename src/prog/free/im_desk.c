@@ -27,9 +27,9 @@ void func_free_01F13D10(Im *im)
     func_free_01F3BFE8(im->act, im->number);
     func_free_01F04488(im);
     func_free_01F15CB0(im);
-    func_free_01F4BBF0(im->act, func_free_01F13CC0(im));
+    fmCharaRotSet(im->act, func_free_01F13CC0(im));
     imFadeInWithBgm(im);
-    func_free_01F3C218(im->act);
+    fcLocateFree(im->act);
 }
 
 void func_free_01F13D70(Im *im)
@@ -39,7 +39,7 @@ void func_free_01F13D70(Im *im)
     func_free_01F3CB98(im->act);
     func_free_01F15CB0(im);
     func_free_01F3CAE0(im->act);
-    func_free_01F3C218(im->act);
+    fcLocateFree(im->act);
 }
 
 void func_free_01F13DC0(Im *im)

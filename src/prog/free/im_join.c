@@ -8,7 +8,7 @@ void func_free_01F02B70(Im *im, int join)
 {
     if (!join) {
         func_free_01F3B318();
-        func_free_01F30F58(im->pas);
+        fcAIStateRelease(im->pas);
         im->pas = 0;
         im->kind &= ~2;
         func_free_01F747C0();
@@ -16,19 +16,19 @@ void func_free_01F02B70(Im *im, int join)
         func_free_01F747F0();
         im->pas = func_00159D20();
         im->kind |= 2;
-        func_free_01F30E88(im->pas, im);
+        fcAIStateInterruptAccept(im->pas, im);
         func_free_01F3B300();
     }
 }
 
 void func_free_01F02BF8(Im *im)
 {
-    func_free_01F4C060(im->act, 1);
+    fmCharaDisp(im->act, 1);
 }
 
 void func_free_01F02C18(Im *im)
 {
-    func_free_01F4C060(im->act, 0);
+    fmCharaDisp(im->act, 0);
 }
 
 void func_free_01F02C38(Im *im, int on, int a, int b, int c)
@@ -52,7 +52,7 @@ void func_free_01F02CF8(Im *im)
     if (im->kind) {
         func_free_01F41428(0);
         for (i = 1; i < CP_MAX; i++)
-            func_free_01F4C060(i, 0);
+            fmCharaDisp(i, 0);
     }
 }
 
@@ -80,7 +80,7 @@ void func_free_01F02DE8(Im *im, int cid)
         func_free_01F747F0();
     }
     im->pas = cid;
-    func_free_01F30E88(im->pas, im);
+    fcAIStateInterruptAccept(im->pas, im);
     func_free_01F3AEC8(im);
 }
 
@@ -129,8 +129,8 @@ int func_free_01F02F70(Im *im)
 
 void func_free_01F03000(Im *im)
 {
-    func_free_01F30CB8(im->act, 0);
-    func_free_01F30D70(im->act, 1);
+    fcAIStateTrapIgnore(im->act, 0);
+    fcAIStateTrapWaitEnableSet(im->act, 1);
 }
 
 void func_free_01F03038(int cid, int ino)
@@ -138,8 +138,8 @@ void func_free_01F03038(int cid, int ino)
     int model = func_001653F8(ino);
 
     if (model != 0x1F) {
-        func_free_01F4F1F8(cid);
-        func_free_01F4F170(cid, 0x1F, model);
+        fmCharaGimmickRewriteClear(cid);
+        fmCharaGimmickRewriteSet(cid, 0x1F, model);
     }
 }
 

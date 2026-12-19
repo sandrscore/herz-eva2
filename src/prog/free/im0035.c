@@ -74,13 +74,13 @@ void func_free_01F09538(Im *im)
     int i;
 
     if (im->kind == 0) {
-        D_free_01FB60D0 = func_free_01F30CF8(func_00159D20());
-        func_free_01F30CB8(func_00159D20(), -1);
-        func_free_01F30FE8(func_00159D20());
+        D_free_01FB60D0 = fcAIStateTrapIgnoreGet(func_00159D20());
+        fcAIStateTrapIgnore(func_00159D20(), -1);
+        fcAIStateSuspend(func_00159D20());
     }
     for (i = 1; i < CP_MAX; i++)
         if (i != func_00159D20() && i != im->act && i != im->pas)
-            func_free_01F30FE8(i);
+            fcAIStateSuspend(i);
     func_free_01F3B300();
 }
 
@@ -90,12 +90,12 @@ void func_free_01F095E0(Im *im)
 
     func_free_01F3B318();
     if (im->kind == 0) {
-        func_free_01F30CB8(func_00159D20(), D_free_01FB60D0);
-        func_free_01F310A0(func_00159D20());
+        fcAIStateTrapIgnore(func_00159D20(), D_free_01FB60D0);
+        fcAIStateResume(func_00159D20());
     }
     for (i = 1; i < CP_MAX; i++)
         if (i != func_00159D20() && i != im->act && i != im->pas)
-            func_free_01F310A0(i);
+            fcAIStateResume(i);
 }
 
 void LabyrinthOfHeart(Im *im)
@@ -115,16 +115,16 @@ void LabyrinthOfHeart(Im *im)
         return;
     func_free_01F09538(im);
     map = func_free_01F4D128(act);
-    func_free_01F4D1E8(act, pos);
-    dir = func_free_01F4D228(act);
+    fmCharaPosGet(act, pos);
+    dir = fmCharaRotGet(act);
     func_free_01F43E30(act, MAP_HEART);
     func_001433A8("心の迷宮予約\n");
     if (im->kind)
         func_free_01F01F80(im);
     if (act != func_00159D20()) {
         pmap = func_free_01F4D128(func_00159D20());
-        func_free_01F4D1E8(func_00159D20(), ppos);
-        pdir = func_free_01F4D228(func_00159D20());
+        fmCharaPosGet(func_00159D20(), ppos);
+        pdir = fmCharaRotGet(func_00159D20());
         func_001433A8("-------------im0035 save map player(%d)[map = %d] \n", func_00159D20(),
                       func_free_01F4D128(func_00159D20()));
     }
@@ -135,9 +135,9 @@ void LabyrinthOfHeart(Im *im)
     func_free_01F43E30(act, MAP_HEART);
     func_free_01F435B8(MAP_HEART, 0);
     D_free_01F7CB10.z = height[act];
-    func_free_01F4BB70(act, &D_free_01F7CB10);
-    func_free_01F4BBF0(act, 0);
-    func_free_01F4B850(act, 0x320, __FUNCTION__);
+    fmCharaPosSet(act, &D_free_01F7CB10);
+    fmCharaRotSet(act, 0);
+    _fmCharaMotionJump(act, 0x320, __FUNCTION__);
     hhTaskSleep(10);
     func_free_01F627F0(act, "PELV");
     func_free_01F5AAB0(0);
@@ -152,13 +152,13 @@ void LabyrinthOfHeart(Im *im)
     }
     func_free_01F435B8(curmap, 0);
     if (act != func_00159D20()) {
-        func_free_01F4BB70(func_00159D20(), ppos);
-        func_free_01F4BBF0(func_00159D20(), pdir);
+        fmCharaPosSet(func_00159D20(), ppos);
+        fmCharaRotSet(func_00159D20(), pdir);
         func_free_01F4B708(func_00159D20(), 0x30, __FUNCTION__);
     }
-    func_free_01F4BB70(act, pos);
-    func_free_01F4BBF0(act, dir);
-    func_free_01F4B850(act, 0x30, __FUNCTION__);
+    fmCharaPosSet(act, pos);
+    fmCharaRotSet(act, dir);
+    _fmCharaMotionJump(act, 0x30, __FUNCTION__);
     func_free_01F5A378(light);
     func_00169BE0(__FUNCTION__, 0x5F, 20);
     func_free_01F74830();

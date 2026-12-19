@@ -6,7 +6,7 @@ Symbols print without the overlay's name (func_02078, D_B6008); tools/pexpand.py
 -c adds casts. Functions m2c cannot do are printed as compact assembly. The draft is a reference:
 check it against tools/pasm.py where a call's arguments or a type look wrong.
 """
-import os, re, subprocess, sys, tempfile
+import glob, os, re, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pasm
 from prog_split import ROOT, Layout
@@ -65,8 +65,8 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("-")]
     name, lay = args[0], Layout(args[0])
     funcs = pasm.functions(name)
-    path = f"{ROOT}/build/prog/scan/{name}/data/scan.rodata.s"
-    rodata = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
+    rodata = "".join(open(p, encoding="utf-8").read()
+                     for p in sorted(glob.glob(f"{ROOT}/build/prog/scan/{name}/data/*.rodata.s")))
     picked = []
     for a in args[1:]:
         lo, _, hi = a.partition("-")

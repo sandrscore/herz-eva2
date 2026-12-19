@@ -44,7 +44,7 @@ void func_free_01F1BCA8(Im *im)
         }
     } else {
         func_free_01F02C38(im, 0, 10, 0, 0);
-        if (func_free_01F31600(cid) == 3)
+        if (fcAIStateModeGet(cid) == 3)
             func_free_01F0E2E8(im);
         return;
     }

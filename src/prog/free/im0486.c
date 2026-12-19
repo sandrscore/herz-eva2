@@ -18,7 +18,7 @@ void func_free_01F10FF0(Im *im)
         func_00169BC8(0x64);
     } else {
         func_free_01F03AD8(im, 2);
-        func_free_01F4C130(cid, 0x15, &D_free_01F7D320, 0);
+        fmCharaWarp(cid, 0x15, &D_free_01F7D320, 0);
         n = func_free_01F439C8(0x1F, 0x15, cid);
         if (n >= 0)
             func_free_01F6D278(0x1F, n, &pos);
@@ -36,14 +36,14 @@ void func_free_01F110A8(Im *im)
     cid = im->act;
     func_free_01F0F800(cid, 0x1F, &pos);
     func_free_01F4C4C8(cid, 0x1F, &pos, 0);
-    func_free_01F4C880(cid);
+    fmCharaMoveSync(cid);
     func_free_01F03BB0(im);
-    func_free_01F4C130(cid, 0x15, &zero, 0);
+    fmCharaWarp(cid, 0x15, &zero, 0);
 }
 
 void func_free_01F11138(int cid)
 {
-    func_free_01F31188(cid, 0x1FD);
+    fcAIStateNextReserve(cid, 0x1FD);
 }
 
 void func_free_01F11150(Im *im)
@@ -85,8 +85,8 @@ void func_free_01F112A8(Im *im)
 {
     int pas = im->pas;
 
-    func_free_01F31188(im->act, 0x201);
-    func_free_01F31188(pas, 0x201);
+    fcAIStateNextReserve(im->act, 0x201);
+    fcAIStateNextReserve(pas, 0x201);
 }
 
 void func_free_01F112E0(Im *im)

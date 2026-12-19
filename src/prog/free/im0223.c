@@ -36,7 +36,7 @@ void func_free_01F0CE10(Im *im)
     func_00168950(im);
     pos = func_free_01F0D200(act);
     func_free_01F43E50(act, 0x1F);
-    func_free_01F4C130(act, 0x15, pos, 0);
+    fmCharaWarp(act, 0x15, pos, 0);
     *script = save;
 }
 
@@ -97,7 +97,7 @@ void func_free_01F0D100(Im *im)
     int act = im->act;
 
     if (act != func_00159D20())
-        func_free_01F4C820(act);
+        fmCharaMoveAbort(act);
     func_free_01F0D158(act);
     if (act == func_00159D20())
         func_free_01F5A4D8();
@@ -109,12 +109,12 @@ void func_free_01F0D158(int cid)
 
     if (pos) {
     func_001433A8("imSchoolPosAuto(%d)\n", cid);
-    func_free_01F4BB70(cid, pos);
-    func_free_01F4C430(cid);
+    fmCharaPosSet(cid, pos);
+    fmCharaMoveLastcellClear(cid);
     if (cid == CP_REI || cid == CP_KAWORU)
-        func_free_01F4BBF0(cid, 0xC000);
+        fmCharaRotSet(cid, 0xC000);
     else
-        func_free_01F4BBF0(cid, 0);
+        fmCharaRotSet(cid, 0);
     }
 }
 
@@ -152,7 +152,7 @@ void func_free_01F0D2A0(Im *im)
         return;
     func_free_01F0CF08(act);
     if (act != func_00159D20())
-        func_free_01F4C820(act);
+        fmCharaMoveAbort(act);
     func_free_01F4B708(act, 0x30, "im0223");
     if (im->kind) {
         func_free_01F06640(im, 0, "im/im022301.zpt", 0x4000, 0x4000, 0x30);
@@ -168,7 +168,7 @@ void func_free_01F0D2A0(Im *im)
     func_00152ED8(act);
     func_free_01F0D100(im);
     if (im->kind) {
-        func_free_01F311E0();
+        fcAIStateNPCPauseStart();
         func_00161CF8(0, D_free_01F7D050);
         if (n > 0)
             func_free_01F031B8(im, act, n);
@@ -178,7 +178,7 @@ void func_free_01F0D2A0(Im *im)
         func_free_01F066D8(im, 0);
         func_free_01F31218();
     }
-    func_free_01F35628(act);
+    fcAINPCActselDesireSatisfy(act);
     func_free_01F0CF70(act);
 }
 #else

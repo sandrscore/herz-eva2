@@ -38,11 +38,11 @@ int func_free_01F113C0(Im *im, int sit, int stand)
     pos2.z -= 0.2f;
     if (im->kind) {
         func_free_01F04358(im);
-        func_free_01F4C130(sit, map, &pos, dir);
-        func_free_01F4C130(stand, map, &pos2, dir2);
+        fmCharaWarp(sit, map, &pos, dir);
+        fmCharaWarp(stand, map, &pos2, dir2);
         func_free_01F10150(sit, 12, 0x580);
-        func_free_01F4B850(sit, 0x1000580, "LocateKeep_im0492");
-        func_free_01F4B850(stand, 0x600, "LocateKeep_im0492");
+        _fmCharaMotionJump(sit, 0x1000580, "LocateKeep_im0492");
+        _fmCharaMotionJump(stand, 0x600, "LocateKeep_im0492");
         func_free_01F038B0(im, stand != im->act);
         func_free_01F3C8E8(sit, 1);
         func_free_01F41388(map, 1);

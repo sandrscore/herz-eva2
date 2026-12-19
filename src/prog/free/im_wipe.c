@@ -25,7 +25,7 @@ void func_free_01F12908(Im *im)
     func_free_01F3CC40(im->act, im->pas);
     func_free_01F12898(im->act, im->pas);
     imFadeInTrap(im);
-    func_free_01F31188(im->pas, 0x257);
+    fcAIStateNextReserve(im->pas, 0x257);
 }
 
 void func_free_01F12950(Im *im)
@@ -47,9 +47,9 @@ void func_free_01F129C0(Im *im)
         func_free_01F40FD8();
     func_free_01F128C8(im->pas, im->act);
     func_free_01F052E8(im->act, 0x30002D0);
-    func_free_01F4D430(im->act);
-    func_free_01F31188(im->act, 0);
-    func_free_01F3C218(im->act);
+    fmCharaHitcheckExtentionReset(im->act);
+    fcAIStateNextReserve(im->act, 0);
+    fcLocateFree(im->act);
 }
 
 void func_free_01F12A38(Im *im)

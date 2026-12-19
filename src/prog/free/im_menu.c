@@ -13,6 +13,6 @@ void func_free_01F18378(Im *im)
     func_free_01F7A5A0();
     func_00169C48(0x1F, 0x30);
     func_00169D08(0x1F, 0x30);
-    func_free_01F3C218(im->act);
+    fcLocateFree(im->act);
     func_free_01F74830();
 }

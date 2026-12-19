@@ -163,8 +163,8 @@ void func_free_01F0F920(Im *im)
         func_free_01F066D8(im, 0);
     }
     if (im->kind) {
-        func_free_01F31188(pas, 0x14B);
-        func_free_01F31188(act, 0x14B);
+        fcAIStateNextReserve(pas, 0x14B);
+        fcAIStateNextReserve(act, 0x14B);
     } else {
         func_free_01F43E30(pas, 0x20);
         func_free_01F43E30(act, 0x20);

@@ -4,7 +4,7 @@
 
 /* The face plate of the player's partner. */
 
-extern int func_free_01F31600(int cid);
+extern int fcAIStateModeGet(int cid);
 
 /* Expression for a person's strongest emotion. */
 int D_free_01F7AA38[8] = {0, 1, 4, 3, 2, 9, 5, 6};
@@ -39,9 +39,9 @@ int func_free_01F01DF8(int a, int b)
 {
     int n;
 
-    if (func_free_01F31600(a) == 1)
+    if (fcAIStateModeGet(a) == 1)
         return 1;
-    if (func_free_01F31600(b) == 1)
+    if (fcAIStateModeGet(b) == 1)
         return 1;
     n = func_00159588(a, b);
     if (n == 1)

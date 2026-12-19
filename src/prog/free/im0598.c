@@ -66,7 +66,7 @@ void func_free_01F147D8(Im *im)
     switch (how) {
     case 1:
         func_free_01F066D8(im, 0);
-        func_free_01F31188(cid, 0x169);
+        fcAIStateNextReserve(cid, 0x169);
         break;
     case 2:
         func_free_01F066D8(im, 0);
@@ -85,7 +85,7 @@ void func_free_01F147D8(Im *im)
         func_free_01F43E30(cid, map);
         func_free_01F435D8(map, 1, 1);
         func_free_01F14770(cid, func_free_01F4D128(cid), 0x1F, &pos);
-        func_free_01F4BB70(cid, &pos);
+        fmCharaPosSet(cid, &pos);
         imFadeIn(im);
         func_free_01F74830();
         func_free_01F02C38(im, cid, 8, cid, 0);
@@ -102,12 +102,12 @@ void func_free_01F14B08(Im *im)
     Vec4 pos;
 
     func_free_01F4C4C8(cid, 0x1F, &D_free_01F7D490, 0);
-    func_free_01F4C880(cid);
+    fmCharaMoveSync(cid);
     func_free_01F03AD8(im, 120);
     map = func_free_01F14730(cid);
     func_free_01F14770(cid, map, 0x1F, &pos);
     func_free_01F4C4C8(cid, map, &pos, 0);
-    func_free_01F4C880(cid);
+    fmCharaMoveSync(cid);
 }
 
 void func_free_01F14BA0(Im *im)
