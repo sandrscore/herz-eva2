@@ -21,6 +21,8 @@ extern int D_001D3910;                      /* debug switches */
 extern unsigned int D_001D3A38;                      /* frame counter */
 extern unsigned short D_00215804;           /* pad: pressed */
 extern unsigned short D_00215808;           /* pad: held */
+extern unsigned char D_001D3914;             /* whose debug output */
+extern unsigned short D_00215814;           /* pad: pressed or repeated */
 
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
 extern int func_001BE248(char *buf, const char *fmt, ...);      /* sprintf */
@@ -32,6 +34,8 @@ extern float func_001B5378(float y, float x);                   /* atan2f */
 
 /* The last call was not a tail call: some address of a local was taken. */
 #define GM_NO_SIBCALL(v) { void *no_sibcall_ = &(v); }
+
+extern void func_00133E10(void *mat, int u, int v, int w, int h);
 
 /* Asserts that name the original's file and line. */
 #define ASSERT_AT(file, line, e) ((e) ? (void)0 : func_001051D0(file, line, #e))

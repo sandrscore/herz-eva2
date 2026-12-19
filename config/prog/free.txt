@@ -18,7 +18,19 @@ data    1f7cfe0 im0223
 data    1f7d058 im0225
 data    1f7d060 im_snack
 data    1f7d068 im0239
-data    1f7d108
+data    1f7d108 im0242
+data    1f7d150 im0260
+data    1f7d170 im_lamp
+data    1f7d180 im0331
+data    1f7d1a0 im0341
+data    1f7d288 im0423
+data    1f7d2d0 im0447
+data    1f7d320 im0486
+data    1f7d330 im0586
+data    1f7d428 im0593
+data    1f7d480 im0598
+data    1f7d4a0 im0599
+data    1f7d508
 rodata  1f8ea80
 bss     1fb6000 2000000
 unit    main      1f00000  1f9a6a0
@@ -81,5 +93,52 @@ unit    im_snack  1f0d640  1f93600  c
 unit    im_bye    1f0d798  1f936d0  c
 unit    im0238    1f0d860  1f937a0  c
 unit    im0239    1f0df60  1f93cd0  c
-unit    rest1     1f0e448  1f93e10
+unit    im0242    1f0e448  1f93e10  c
+unit    im_hand   1f0e6c8  1f93f30  c
+unit    im_phone  1f0e7b8  1f94010  c
+unit    im0260    1f0e9b0  1f940d8  c
+unit    im_arrive 1f0ea70  1f941f8  c
+unit    im_opinion 1f0ec38  1f942c0  c
+unit    im_wake   1f0f028  1f943d8  c
+unit    im0296    1f0f068  1f944a0  c
+unit    im0297    1f0f108  1f94570  c
+unit    im0298    1f0f208  1f94638  c
+unit    im0299    1f0f248  1f946f0  c
+unit    im_ritsuko 1f0f260  1f947a8  c
+unit    im_flag   1f0f2c0  1f94870  c
+unit    im_lamp   1f0f2e0  1f94938  c
+unit    im0331    1f0f468  1f94a20  c
+unit    im0341    1f0fbb0  1f94b90  c
+unit    im0350    1f10388  1f94d68  c
+unit    im_rest1  1f10500  1f94e58  c
+unit    im_story1 1f10550  1f94f20  c
+unit    im_story2 1f10580  1f94fe8  c
+unit    im_story3 1f105b0  1f950b0  c
+unit    im_gohome 1f105e0  1f95178  c
+unit    im0359    1f10680  1f95240  c
+unit    im_cure   1f10990  1f95388  c
+unit    im_training 1f109a8  1f95450  c
+unit    im0400    1f10a10  1f95518  c
+unit    im0423    1f10be8  1f95618  c
+unit    im0447    1f10d68  1f95720  c
+unit    im_bed    1f10ee8  1f95828  c
+unit    im0486    1f10ff0  1f958f0  c
+unit    im0492    1f11350  1f959c8  c
+unit    im0501    1f11890  1f95ac0  c
+unit    im0504    1f11e18  1f95c00  c
+unit    im0507    1f12280  1f95d40  c
+unit    im_wipe   1f12898  1f95e38  c
+unit    im0576    1f12a80  1f95f00  c
+unit    im_tv     1f12df8  1f96000  c
+unit    im_drink  1f12f70  1f960c8  c
+unit    im_seat   1f13348  1f961c0  c
+unit    im0586    1f133b0  1f96290  c
+unit    im_diary  1f13a68  1f96428  c
+unit    im_desk   1f13cc0  1f964f0  c
+unit    im0593    1f13e18  1f965c0  c
+unit    im0595    1f140b8  1f966b8  c
+unit    im_study  1f14648  1f967c8  c
+unit    im0598    1f14730  1f96890  c
+unit    im0599    1f14bf0  1f969a0  c
+unit    rest1     1f15268  1f96ae8
 unit    rest2     1f1e0f0  1f9a7a0

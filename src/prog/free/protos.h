@@ -41,6 +41,7 @@ typedef struct PersonPick PersonPick;
 typedef struct Rect Rect;
 typedef struct RelOut RelOut;
 typedef struct SprTex SprTex;
+typedef struct Vec4 Vec4;
 typedef struct Zone Zone;
 typedef struct u_long u_long;
 struct HHTextFont;
@@ -153,7 +154,6 @@ extern void func_00132EC8(float *q, int rx, int ry, int rz);             /* hahi
 extern void func_00133068(float m[4][4], float *q);                      /* hahig/hhtext.c */
 extern void func_00133318(float *out, void *q);                          /* hahig/hhtext.c */
 extern void func_001339E0(float out[4][4], float m[4][4]);               /* hahig/hhtext.c */
-extern void func_00133E10(HHMaterial *m, short u0, short v0, short u1, short v1); /* hahig/hhmater.c */
 extern void func_00133F08(HHMaterial *m, HHTex *tex);                    /* hahig/hhmater.c */
 extern void func_001349D0(HHObject *self, int alpha);                    /* hahig/hhdrawlk.c */
 extern int func_00134B58(const char *fmt, ...);                          /* hahig/hhdrawlk.c */
@@ -896,7 +896,7 @@ extern void func_free_01F02F00(Im *im);                                  /* im_j
 extern int func_free_01F02F70(Im *im);                                   /* im_join.c */
 extern void func_free_01F03000(Im *im);                                  /* im_join.c */
 extern void func_free_01F03038(int cid, int ino);                        /* im_join.c */
-extern void func_free_01F030A8(Im *im);                                  /* im_join.c */
+extern void func_free_01F030A8(Im *im, int unused);                      /* im_join.c */
 extern void func_free_01F030D8(Im *im);                                  /* im_join.c */
 extern int func_free_01F03108(Im *im, int cid);                          /* im_join.c */
 extern int func_free_01F03158(Im *im, int cid);                          /* im_join.c */
@@ -1202,6 +1202,212 @@ extern void func_free_01F0E278(Im *im);                                  /* im02
 extern void func_free_01F0E290(int cid, float *pos);                     /* im0239.c */
 extern void func_free_01F0E2E8(Im *im);                                  /* im0239.c */
 extern Zone *func_free_01F0E3E0(Im *im);                                 /* im0239.c */
+extern void func_free_01F0E448(Im *im);                                  /* im0242.c */
+extern void func_free_01F0E6A0(Im *im);                                  /* im0242.c */
+extern void func_free_01F0E6C8(Im *im);                                  /* im_hand.c */
+extern void func_free_01F0E6E0(Im *im);                                  /* im_hand.c */
+extern void func_free_01F0E6F8(Im *im);                                  /* im_hand.c */
+extern void func_free_01F0E710(Im *im);                                  /* im_hand.c */
+extern void func_free_01F0E728(Im *im, int ino);                         /* im_hand.c */
+extern void func_free_01F0E7B8(Im *im, int who);                         /* im_phone.c */
+extern void func_free_01F0E8C8(Im *im);                                  /* im_phone.c */
+extern void func_free_01F0E940(Im *im);                                  /* im_phone.c */
+extern void func_free_01F0E9B0(Im *im);                                  /* im0260.c */
+extern void func_free_01F0E9C8(Im *im);                                  /* im0260.c */
+extern void func_free_01F0EA28(Im *im);                                  /* im0260.c */
+extern void func_free_01F0EA70(Im *im);                                  /* im_arrive.c */
+extern void func_free_01F0EB10(Im *im);                                  /* im_arrive.c */
+extern void func_free_01F0EB50(Im *im);                                  /* im_arrive.c */
+extern int func_free_01F0EB90(int cid, int b, int c);                    /* im_arrive.c */
+extern void func_free_01F0EBE0(int cid, int b, int c);                   /* im_arrive.c */
+extern int func_free_01F0EC38(int cid, int *list);                       /* im_opinion.c */
+extern void func_free_01F0ECC8(int cid, int *list, int n);               /* im_opinion.c */
+extern void func_free_01F0EFD0(Im *im);                                  /* im_opinion.c */
+extern void func_free_01F0F028(Im *im);                                  /* im_wake.c */
+extern void func_free_01F0F068(Im *im);                                  /* im0296.c */
+extern void func_free_01F0F108(Im *im);                                  /* im0297.c */
+extern void func_free_01F0F170(Im *im);                                  /* im0297.c */
+extern void func_free_01F0F1B8(Im *im);                                  /* im0297.c */
+extern void func_free_01F0F208(Im *im);                                  /* im0298.c */
+extern void func_free_01F0F230(Im *im);                                  /* im0298.c */
+extern void func_free_01F0F248(Im *im);                                  /* im0299.c */
+extern void func_free_01F0F260(Im *im);                                  /* im_ritsuko.c */
+extern void func_free_01F0F290(Im *im);                                  /* im_ritsuko.c */
+extern void func_free_01F0F2A8(Im *im);                                  /* im_ritsuko.c */
+extern void func_free_01F0F2C0(Im *im);                                  /* im_flag.c */
+extern void func_free_01F0F2E0(Im *im, int off);                         /* im_lamp.c */
+extern void func_free_01F0F3C0(Im *im);                                  /* im_lamp.c */
+extern void func_free_01F0F450(Im *im);                                  /* im_lamp.c */
+extern void func_free_01F0F468(HHObject *prim, int v, int alpha);        /* im0331.c */
+extern void func_free_01F0F4E8(int cid, int gain);                       /* im0331.c */
+extern void func_free_01F0F800(int cid, int kind, Vec4 *pos);            /* im0331.c */
+extern void func_free_01F0F888(int a, int b);                            /* im0331.c */
+extern void func_free_01F0F920(Im *im);                                  /* im0331.c */
+extern void func_free_01F0FB60(Im *im);                                  /* im0331.c */
+extern const char *func_free_01F0FBB0(int meal);                         /* im0341.c */
+extern int func_free_01F0FC00(void);                                     /* im0341.c */
+extern void func_free_01F0FC60(Im *im, int meal);                        /* im0341.c */
+extern int func_free_01F0FCD0(Im *im);                                   /* im0341.c */
+extern void func_free_01F0FDB0(Im *im);                                  /* im0341.c */
+extern void func_free_01F0FF58(Im *im);                                  /* im0341.c */
+extern void func_free_01F10028(int cid, Vec4 *pos, int *dir);            /* im0341.c */
+extern void func_free_01F10068(Im *im);                                  /* im0341.c */
+extern void func_free_01F10088(int cid, void *hook);                     /* im0341.c */
+extern void func_free_01F10150(int cid, int part, int mot);              /* im0341.c */
+extern void func_free_01F101A8(int cid, int meal);                       /* im0341.c */
+extern void func_free_01F10280(Im *im);                                  /* im0341.c */
+extern void func_free_01F102D0(Im *im);                                  /* im0341.c */
+extern void func_free_01F10358(Im *im);                                  /* im0341.c */
+extern void func_free_01F10388(Im *im);                                  /* im0350.c */
+extern void func_free_01F10500(Im *im);                                  /* im_rest1.c */
+extern void func_free_01F10550(Im *im);                                  /* im_story1.c */
+extern void func_free_01F10580(Im *im);                                  /* im_story2.c */
+extern void func_free_01F105B0(Im *im);                                  /* im_story3.c */
+extern void func_free_01F105E0(Im *im);                                  /* im_gohome.c */
+extern char *func_free_01F10680(const char *name);                       /* im0359.c */
+extern void func_free_01F10700(Im *im, int cid);                         /* im0359.c */
+extern void func_free_01F10880(Im *im, int cid);                         /* im0359.c */
+extern void func_free_01F108E0(Im *im, int cid);                         /* im0359.c */
+extern void func_free_01F10960(Im *im);                                  /* im0359.c */
+extern void func_free_01F10978(Im *im);                                  /* im0359.c */
+extern void func_free_01F10990(Im *im);                                  /* im_cure.c */
+extern void func_free_01F109A8(Im *im);                                  /* im_training.c */
+extern void func_free_01F109C0(Im *im);                                  /* im_training.c */
+extern void func_free_01F109D8(Im *im);                                  /* im_training.c */
+extern void func_free_01F109F0(Im *im);                                  /* im_training.c */
+extern void func_free_01F10A10(int cid, int from);                       /* im0400.c */
+extern void func_free_01F10AB0(int cid);                                 /* im0400.c */
+extern void func_free_01F10B00(Im *im);                                  /* im0400.c */
+extern void func_free_01F10B48(Im *im);                                  /* im0400.c */
+extern void func_free_01F10B68(Im *im);                                  /* im0400.c */
+extern void func_free_01F10B80(Im *im);                                  /* im0400.c */
+extern void func_free_01F10BC8(Im *im);                                  /* im0400.c */
+extern void func_free_01F10BE8(Im *im);                                  /* im0423.c */
+extern void func_free_01F10CA8(Im *im);                                  /* im0423.c */
+extern void func_free_01F10CC0(Im *im);                                  /* im0423.c */
+extern void func_free_01F10CD8(Im *im);                                  /* im0423.c */
+extern void func_free_01F10CF0(Im *im);                                  /* im0423.c */
+extern void func_free_01F10D08(Im *im);                                  /* im0423.c */
+extern void func_free_01F10D20(Im *im);                                  /* im0423.c */
+extern void func_free_01F10D38(Im *im);                                  /* im0423.c */
+extern void func_free_01F10D50(Im *im);                                  /* im0423.c */
+extern void func_free_01F10D68(Im *im);                                  /* im0447.c */
+extern void func_free_01F10E28(Im *im);                                  /* im0447.c */
+extern void func_free_01F10E40(Im *im);                                  /* im0447.c */
+extern void func_free_01F10E58(Im *im);                                  /* im0447.c */
+extern void func_free_01F10E70(Im *im);                                  /* im0447.c */
+extern void func_free_01F10E88(Im *im);                                  /* im0447.c */
+extern void func_free_01F10EA0(Im *im);                                  /* im0447.c */
+extern void func_free_01F10EB8(Im *im);                                  /* im0447.c */
+extern void func_free_01F10ED0(Im *im);                                  /* im0447.c */
+extern void func_free_01F10EE8(Im *im);                                  /* im_bed.c */
+extern void func_free_01F10F08(Im *im);                                  /* im_bed.c */
+extern void func_free_01F10F48(Im *im);                                  /* im_bed.c */
+extern void func_free_01F10F88(Im *im);                                  /* im_bed.c */
+extern void func_free_01F10FF0(Im *im);                                  /* im0486.c */
+extern void func_free_01F110A8(Im *im);                                  /* im0486.c */
+extern void func_free_01F11138(int cid);                                 /* im0486.c */
+extern void func_free_01F11150(Im *im);                                  /* im0486.c */
+extern void func_free_01F112A8(Im *im);                                  /* im0486.c */
+extern void func_free_01F112E0(Im *im);                                  /* im0486.c */
+extern void func_free_01F11320(Im *im);                                  /* im0486.c */
+extern void func_free_01F11338(Im *im);                                  /* im0486.c */
+extern int func_free_01F11350(int cid);                                  /* im0492.c */
+extern int func_free_01F113C0(Im *im, int sit, int stand);               /* im0492.c */
+extern void func_free_01F115C8(Im *im, int *sit, int *stand);            /* im0492.c */
+extern void func_free_01F11600(Im *im);                                  /* im0492.c */
+extern void func_free_01F117B0(int cid, Vec4 *pos);                      /* im0492.c */
+extern void func_free_01F11818(Im *im);                                  /* im0492.c */
+extern void func_free_01F11840(Im *im);                                  /* im0492.c */
+extern void func_free_01F11868(Im *im);                                  /* im0492.c */
+extern void func_free_01F11890(int cid, Vec4 *pos);                      /* im0501.c */
+extern void func_free_01F118C8(Im *im);                                  /* im0501.c */
+extern int func_free_01F11940(int cid);                                  /* im0501.c */
+extern int func_free_01F11988(int a, int b);                             /* im0501.c */
+extern int func_free_01F119F8(int cid);                                  /* im0501.c */
+extern int func_free_01F11A90(Im *im);                                   /* im0501.c */
+extern void func_free_01F11C78(Im *im);                                  /* im0501.c */
+extern int func_free_01F11E18(int cid, int other);                       /* im0504.c */
+extern int func_free_01F11E60(int a, int b);                             /* im0504.c */
+extern void func_free_01F11EE0(Im *im, int cid, int slot, int pri);      /* im0504.c */
+extern void func_free_01F11FE8(Im *im);                                  /* im0504.c */
+extern void func_free_01F12228(Im *im);                                  /* im0504.c */
+extern void func_free_01F12258(Im *im);                                  /* im0504.c */
+extern int func_free_01F12280(Im *im);                                   /* im0507.c */
+extern int func_free_01F122E8(Im *im, int sit, int stand);               /* im0507.c */
+extern void func_free_01F12490(Im *im);                                  /* im0507.c */
+extern void func_free_01F12718(Im *im);                                  /* im0507.c */
+extern int func_free_01F12740(int cid);                                  /* im0507.c */
+extern int func_free_01F127C8(Im *im, int cid);                          /* im0507.c */
+extern void func_free_01F12828(Im *im);                                  /* im0507.c */
+extern void func_free_01F12898(int cid, int other);                      /* im_wipe.c */
+extern void func_free_01F128C8(int cid, int other);                      /* im_wipe.c */
+extern void func_free_01F12908(Im *im);                                  /* im_wipe.c */
+extern void func_free_01F12950(Im *im);                                  /* im_wipe.c */
+extern void func_free_01F12970(Im *im);                                  /* im_wipe.c */
+extern void func_free_01F129C0(Im *im);                                  /* im_wipe.c */
+extern void func_free_01F12A38(Im *im);                                  /* im_wipe.c */
+extern void func_free_01F12A58(Im *im);                                  /* im_wipe.c */
+extern int func_free_01F12A80(Im *im);                                   /* im0576.c */
+extern void func_free_01F12BC0(Im *im);                                  /* im0576.c */
+extern void func_free_01F12C28(Im *im);                                  /* im0576.c */
+extern void func_free_01F12CB0(Im *im);                                  /* im0576.c */
+extern void func_free_01F12CD0(Im *im);                                  /* im0576.c */
+extern void func_free_01F12DF8(int cid, int seat, int other);            /* im_tv.c */
+extern int func_free_01F12E10(void);                                     /* im_tv.c */
+extern void func_free_01F12E50(Im *im);                                  /* im_tv.c */
+extern int func_free_01F12F70(int cid);                                  /* im_drink.c */
+extern int func_free_01F12FA0(int cid);                                  /* im_drink.c */
+extern int func_free_01F12FD8(int cid);                                  /* im_drink.c */
+extern int func_free_01F13078(int ino);                                  /* im_drink.c */
+extern void func_free_01F130F0(Im *im);                                  /* im_drink.c */
+extern void func_free_01F13130(Im *im);                                  /* im_drink.c */
+extern void func_free_01F13300(Im *im);                                  /* im_drink.c */
+extern void func_free_01F13348(Im *im);                                  /* im_seat.c */
+extern int func_free_01F133B0(void);                                     /* im0586.c */
+extern int func_free_01F13418(int v);                                    /* im0586.c */
+extern int func_free_01F13440(int cid);                                  /* im0586.c */
+extern int func_free_01F13460(int cid);                                  /* im0586.c */
+extern void func_free_01F13510(int cid, int food);                       /* im0586.c */
+extern void func_free_01F13588(Im *im);                                  /* im0586.c */
+extern void func_free_01F136D0(Im *im);                                  /* im0586.c */
+extern void func_free_01F13810(int cid, int food);                       /* im0586.c */
+extern int func_free_01F13A68(int cid, int *list);                       /* im_diary.c */
+extern int func_free_01F13AF0(Im *im);                                   /* im_diary.c */
+extern int func_free_01F13B60(int cid);                                  /* im_diary.c */
+extern void func_free_01F13BC0(Im *im);                                  /* im_diary.c */
+extern int func_free_01F13CC0(Im *im);                                   /* im_desk.c */
+extern void func_free_01F13D10(Im *im);                                  /* im_desk.c */
+extern void func_free_01F13D70(Im *im);                                  /* im_desk.c */
+extern void func_free_01F13DC0(Im *im);                                  /* im_desk.c */
+extern void func_free_01F13DE8(Im *im);                                  /* im_desk.c */
+extern void func_free_01F13E00(Im *im);                                  /* im_desk.c */
+extern void func_free_01F13E18(Im *im);                                  /* im0593.c */
+extern void func_free_01F13F30(Im *im);                                  /* im0593.c */
+extern void func_free_01F140B8(Im *im);                                  /* im0595.c */
+extern int func_free_01F14198(void);                                     /* im0595.c */
+extern void func_free_01F141C8(void);                                    /* im0595.c */
+extern void func_free_01F14210(Im *im, int soap);                        /* im0595.c */
+extern void func_free_01F142B8(Im *im);                                  /* im0595.c */
+extern void func_free_01F14398(Im *im);                                  /* im0595.c */
+extern void func_free_01F145F8(Im *im);                                  /* im0595.c */
+extern void func_free_01F14648(Im *im);                                  /* im_study.c */
+extern void func_free_01F146E8(Im *im);                                  /* im_study.c */
+extern int func_free_01F14730(int cid);                                  /* im0598.c */
+extern void func_free_01F14770(int cid, int map, int from, Vec4 *pos);   /* im0598.c */
+extern void func_free_01F147D8(Im *im);                                  /* im0598.c */
+extern void func_free_01F14B08(Im *im);                                  /* im0598.c */
+extern void func_free_01F14BA0(Im *im);                                  /* im0598.c */
+extern int func_free_01F14BF0(int cid);                                  /* im0599.c */
+extern int func_free_01F14C00(int cid);                                  /* im0599.c */
+extern void func_free_01F14D98(int cid);                                 /* im0599.c */
+extern void func_free_01F14E48(Im *im, int half);                        /* im0599.c */
+extern int func_free_01F14F70(void);                                     /* im0599.c */
+extern void func_free_01F14FD0(void);                                    /* im0599.c */
+extern int func_free_01F15080(Im *im);                                   /* im0599.c */
+extern int func_free_01F15150(Im *im);                                   /* im0599.c */
+extern void func_free_01F151B0(int cid, Vec4 *pos);                      /* im0599.c */
+extern void func_free_01F151D0(Im *im);                                  /* im0599.c */
 extern void imBodyEffect(Im *im);                                        /* im_body.c */
 extern void imEffect(Im *im);                                            /* im_effect.c */
 extern void imEffectKiss(Im *im);                                        /* im_effect.c */
@@ -1217,117 +1423,6 @@ extern void imSwap(Im *im);                                              /* init
 extern void imTrap(Im *im);                                              /* init.c */
 
 /* not converted yet: guessed by tools/pguess.py */
-extern void func_free_01F0E448();
-extern void func_free_01F0E728();
-extern void func_free_01F0E7B8();
-extern void func_free_01F0E8C8();
-extern void func_free_01F0E9C8();
-extern void func_free_01F0EB10();
-extern int func_free_01F0EB90();
-extern void func_free_01F0EBE0();
-extern int func_free_01F0EC38();
-extern void func_free_01F0ECC8();
-extern void func_free_01F0F170();
-extern void func_free_01F0F1B8();
-extern void func_free_01F0F208();
-extern void func_free_01F0F260();
-extern void func_free_01F0F2E0();
-extern void func_free_01F0F468();
-extern void func_free_01F0F4E8();
-extern void func_free_01F0F800();
-extern void func_free_01F0F888();
-extern int func_free_01F0FBB0();
-extern int func_free_01F0FC00();
-extern void func_free_01F0FC60();
-extern int func_free_01F0FCD0();
-extern void func_free_01F0FF58();
-extern void func_free_01F10028();
-extern void func_free_01F10068();
-extern void func_free_01F10088();
-extern void func_free_01F10150();
-extern void func_free_01F101A8();
-extern void *func_free_01F10680();
-extern void func_free_01F10700();
-extern void func_free_01F10880();
-extern void func_free_01F108E0();
-extern void func_free_01F10A10();
-extern void func_free_01F10AB0();
-extern void func_free_01F10BE8();
-extern void func_free_01F10D68();
-extern void func_free_01F11138();
-extern void func_free_01F11150();
-extern void func_free_01F112A8();
-extern void func_free_01F112E0();
-extern int func_free_01F11350();
-extern int func_free_01F113C0();
-extern void func_free_01F115C8();
-extern void func_free_01F11600();
-extern void func_free_01F117B0();
-extern void func_free_01F11890();
-extern void func_free_01F118C8();
-extern int func_free_01F11940();
-extern int func_free_01F11988();
-extern int func_free_01F119F8();
-extern unsigned char func_free_01F11A90();
-extern int func_free_01F11E18();
-extern int func_free_01F11E60();
-extern void func_free_01F11EE0();
-extern void func_free_01F11FE8();
-extern void func_free_01F12228();
-extern int func_free_01F12280();
-extern int func_free_01F122E8();
-extern void func_free_01F12490();
-extern int func_free_01F12740();
-extern int func_free_01F127C8();
-extern void func_free_01F12898();
-extern void func_free_01F128C8();
-extern void func_free_01F12A58();
-extern int func_free_01F12A80();
-extern void func_free_01F12BC0();
-extern void func_free_01F12C28();
-extern void func_free_01F12CB0();
-extern int func_free_01F12DF8();
-extern int func_free_01F12E10();
-extern int func_free_01F12F70();
-extern int func_free_01F12FA0();
-extern int func_free_01F12FD8();
-extern int func_free_01F13078();
-extern void func_free_01F130F0();
-extern void func_free_01F13130();
-extern int func_free_01F133B0();
-extern int func_free_01F13418();
-extern int func_free_01F13440();
-extern int func_free_01F13460();
-extern void func_free_01F13510();
-extern void func_free_01F13810();
-extern int func_free_01F13A68();
-extern int func_free_01F13AF0();
-extern int func_free_01F13B60();
-extern void func_free_01F13BC0();
-extern int func_free_01F13CC0();
-extern void func_free_01F13D10();
-extern void func_free_01F13D70();
-extern void func_free_01F13DC0();
-extern void func_free_01F13F30();
-extern void func_free_01F140B8();
-extern int func_free_01F14198();
-extern void func_free_01F141C8();
-extern void func_free_01F14210();
-extern void func_free_01F142B8();
-extern void func_free_01F14398();
-extern int func_free_01F14730();
-extern void func_free_01F14770();
-extern void func_free_01F147D8();
-extern void func_free_01F14B08();
-extern int func_free_01F14BF0();
-extern int func_free_01F14C00();
-extern void func_free_01F14D98();
-extern void func_free_01F14E48();
-extern int func_free_01F14F70();
-extern void func_free_01F14FD0();
-extern int func_free_01F15080();
-extern int func_free_01F15150();
-extern void func_free_01F151B0();
 extern int func_free_01F152C8();
 extern int func_free_01F152D8();
 extern int func_free_01F15458();

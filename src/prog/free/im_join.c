@@ -143,7 +143,7 @@ void func_free_01F03038(int cid, int ino)
     }
 }
 
-void func_free_01F030A8(Im *im)
+void func_free_01F030A8(Im *im, int unused)
 {
     func_free_01F3CD80(im->act);
     im->rider = im->act;

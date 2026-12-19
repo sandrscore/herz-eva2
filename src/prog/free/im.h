@@ -68,7 +68,8 @@ struct Im {
     int kind;                       /* +0xB4 the player's part: 1 act, 2 pas, 4 trd, 0 none */
     int xB8;
     int rider;                      /* +0xBC who func_free_01F030A8 was called for */
-    char padC0[8];
+    char padC0[4];
+    int xC4;
     int state;                      /* +0xC8 1 and 2: to undo at the end */
     char padCC[4];
     unsigned char topic;            /* +0xD0 what im_ask.c asks */
@@ -79,7 +80,8 @@ struct Im {
     unsigned char detail;           /* +0xD5 */
     unsigned char feel;             /* +0xD6 */
     unsigned char advice;           /* +0xD7 im0049.c: what about */
-    char padD8[0x15];
+    unsigned char food;             /* +0xD8 im0586.c */
+    char padD9[0x14];
     signed char answer;             /* +0xED */
     char padEE[0x16];
 };
@@ -111,5 +113,12 @@ typedef struct ZoneFilter {
     char on[4];
     Zone *zone;
 } ZoneFilter;
+
+/* A spot with a map (unk: func_free_01F3D058). */
+typedef struct Place {
+    int map;
+    char pad4[0xC];
+    Vec4 pos;                       /* +0x10 */
+} Place;
 
 #endif
