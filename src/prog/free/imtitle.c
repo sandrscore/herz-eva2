@@ -1950,13 +1950,16 @@ const char *func_free_01F3AAC8(unsigned int number)
 }
 
 /* The command in two lines. */
-int func_free_01F3AAF0(unsigned int number, int cid, char *buf)
+void func_free_01F3AAF0(unsigned int number, int cid, char *buf)
 {
+    int end;
+
     if (number >= IMMAX) {
         *buf = 0;
     } else {
         func_001BE248(buf, "%s\n%s", (&titles[number])->line1, (&titles[number])->line2);
         func_free_01F3AC78(buf, cid);
+        GM_NO_SIBCALL(end);
     }
 }
 

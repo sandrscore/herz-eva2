@@ -2,10 +2,6 @@
 #include "im.h"
 #include "shell.h"
 
-struct TimeForward {
-    int alone;                      /* only the player's part: the others go on */
-};
-
 /* The event takes some minutes. */
 void func_free_01F3B170(Im *im, int minutes)
 {

@@ -61,10 +61,13 @@ typedef struct Potential Potential;
 typedef struct PotentialMove PotentialMove;
 typedef struct Rect Rect;
 typedef struct RelOut RelOut;
+typedef struct Room Room;
 typedef struct RoomList RoomList;
 typedef struct RoomTable RoomTable;
 typedef struct RoomTime RoomTime;
 typedef struct Route Route;
+typedef struct Secret Secret;
+typedef struct Site Site;
 typedef struct SpIm SpIm;
 typedef struct SpIntercept SpIntercept;
 typedef struct SpParam SpParam;
@@ -76,6 +79,7 @@ typedef struct Zone Zone;
 typedef struct ZoneFilter ZoneFilter;
 struct Gimmick;
 struct HHTextFont;
+struct NpcGateway;
 struct NpcTable;
 struct ThingKind;
 
@@ -915,6 +919,7 @@ extern int fc_cron_school_delay(void);                                   /* fc_c
 extern int fc_im_itemsel_npc(int cid, int other, ImNext *next, int n);   /* fcim.c */
 extern void fc_im_normal_move_mode_npc_plan(Im *im, MovePlan *plan);     /* fcimfunc.c */
 extern void fc_im_pre(Im *im);                                           /* fcim.c */
+extern void fmCategoryTimeForward(int cid, int minutes);                 /* fmcatgor.c */
 extern int fm_chara_mapchange_forced(int myself, int dstmap, int leave, int enter); /* fmchange.c */
 extern void *frShellGeomPathenvGet(int cid);                             /* shell.c */
 extern int func_free_01F00000(FreeWork *work);                           /* main.c */
@@ -2049,7 +2054,7 @@ extern void func_free_01F3A940(Im *im);                                  /* fcim
 extern void func_free_01F3A990(Im *im);                                  /* fcimfunc.c */
 extern void func_free_01F3A9C8(Im *im);                                  /* fcimfunc.c */
 extern const char *func_free_01F3AAC8(unsigned int number);              /* imtitle.c */
-extern int func_free_01F3AAF0(unsigned int number, int cid, char *buf);  /* imtitle.c */
+extern void func_free_01F3AAF0(unsigned int number, int cid, char *buf); /* imtitle.c */
 extern void func_free_01F3AB68(int number, char *buf);                   /* imtitle.c */
 extern void func_free_01F3AB88(unsigned int number, int cid, char *buf); /* imtitle.c */
 extern const char *func_free_01F3AC18(int number);                       /* imtitle.c */
@@ -2331,6 +2336,61 @@ extern int func_free_01F44280(int cid);                                  /* fmch
 extern int func_free_01F442A0(int cid);                                  /* fmchange.c */
 extern int func_free_01F44360(int cid, int from, int to);                /* fmchange.c */
 extern int func_free_01F44468(void);                                     /* fmchange.c */
+extern int func_free_01F44470(int cid);                                  /* fmcatgor.c */
+extern int func_free_01F446A0(int cid, int map);                         /* fmcatgor.c */
+extern int func_free_01F446F8(int cid, int map);                         /* fmcatgor.c */
+extern struct NpcGateway *func_free_01F44750(int cid);                   /* fmcatgor.c */
+extern int func_free_01F447C8(void);                                     /* fmcatgor.c */
+extern int func_free_01F44810(int area, int *list);                      /* fmcatgor.c */
+extern void func_free_01F44908(int title0, int title1);                  /* fmcatgor.c */
+extern void func_free_01F44B40(const char *sheet, const char *titles);   /* fmcatgor.c */
+extern void func_free_01F44B90(const char *name);                        /* fmcatgor.c */
+extern int func_free_01F44BC0(int i);                                    /* fmcatgor.c */
+extern void func_free_01F44BD8(int t, int n, int step);                  /* fmcatgor.c */
+extern void func_free_01F44D30(void);                                    /* fmcatgor.c */
+extern void func_free_01F44F70(void);                                    /* fmcatgor.c */
+extern char *func_free_01F45000(int cid);                                /* fmcatgor.c */
+extern void func_free_01F45040(int area);                                /* fmcatgor.c */
+extern void func_free_01F45120(void);                                    /* fmcatgor.c */
+extern int func_free_01F451A0(int sel, int (*show)(int i));              /* fmcatgor.c */
+extern void func_free_01F45318(int place, int map, int part, int y);     /* fmcatgor.c */
+extern int func_free_01F453F8(int from, Site *places, int n, int dy, int y); /* fmcatgor.c */
+extern void func_free_01F45570(int cid);                                 /* fmcatgor.c */
+extern void func_free_01F45690(int task);                                /* fmcatgor.c */
+extern void func_free_01F457A8(void);                                    /* fmcatgor.c */
+extern void func_free_01F457E8(void);                                    /* fmcatgor.c */
+extern int func_free_01F45828(int i);                                    /* fmcatgor.c */
+extern int func_free_01F45918(int cid);                                  /* fmcatgor.c */
+extern int func_free_01F45AE8(int i);                                    /* fmcatgor.c */
+extern int func_free_01F45C00(int cid);                                  /* fmcatgor.c */
+extern void func_free_01F45D88(int flag, const char *text);              /* fmcatgor.c */
+extern void func_free_01F45DF8(void);                                    /* fmcatgor.c */
+extern void func_free_01F45E58(int cid, int map);                        /* fmcatgor.c */
+extern int func_free_01F45E78(int map);                                  /* fmcatgor.c */
+extern int func_free_01F45F10(int cid);                                  /* fmcatgor.c */
+extern int func_free_01F45F30(int map);                                  /* fmcatgor.c */
+extern int func_free_01F45F68(int cid, int map);                         /* fmcatgor.c */
+extern const char *func_free_01F45FA0(int map);                          /* fmcatgor.c */
+extern int func_free_01F460F8(int cid, int map);                         /* fmcatgor.c */
+extern int func_free_01F46208(int place, int map);                       /* fmcatgor.c */
+extern const char *func_free_01F46260(int map);                          /* fmcatgor.c */
+extern int func_free_01F46340(int way);                                  /* fmdogma.c */
+extern void func_free_01F463A8(int card);                                /* fmdogma.c */
+extern int func_free_01F46428(int cid, Room *room, int *minutes);        /* fmdogma.c */
+extern void func_free_01F468B0(int number);                              /* fmdogma.c */
+extern void func_free_01F468D8(int cid, int number);                     /* fmdogma.c */
+extern int func_free_01F46998(int cid);                                  /* fmdogma.c */
+extern int func_free_01F46AE8(int no);                                   /* fmdogma.c */
+extern void func_free_01F46B68(int spr);                                 /* fmdogma.c */
+extern void func_free_01F46BE0(int no, const char *text);                /* fmdogma.c */
+extern void func_free_01F46C20(void);                                    /* fmdogma.c */
+extern void func_free_01F46C50(void);                                    /* fmdogma.c */
+extern int func_free_01F46C90(int cid, Secret *s);                       /* fmdogma.c */
+extern void func_free_01F46CF0(int cid, Secret *s);                      /* fmdogma.c */
+extern int func_free_01F46D10(int cid);                                  /* fmdogma.c */
+extern int func_free_01F46F08(int cid, int map, int minutes);            /* fmdogma.c */
+extern int func_free_01F47020(void);                                     /* fmdogma.c */
+extern int func_free_01F47028(void);                                     /* fmdogma.c */
 extern void imBodyEffect(Im *im);                                        /* im_body.c */
 extern void imEffect(Im *im);                                            /* im_effect.c */
 extern void imEffectKiss(Im *im);                                        /* im_effect.c */
@@ -2431,53 +2491,6 @@ extern void func_free_01F37AB0();
 extern int func_free_01F37BA0();
 extern void func_free_01F3FA18();
 extern void func_free_01F405D0();
-extern void *func_free_01F44750();
-extern void fmCategoryTimeForward();
-extern int func_free_01F44810();
-extern void func_free_01F44908();
-extern void func_free_01F44B40();
-extern void func_free_01F44B90();
-extern int func_free_01F44BC0();
-extern void func_free_01F44BD8();
-extern void func_free_01F44D30();
-extern void func_free_01F44F70();
-extern void *func_free_01F45000();
-extern void func_free_01F45040();
-extern void func_free_01F45120();
-extern int func_free_01F451A0();
-extern void func_free_01F45318();
-extern int func_free_01F453F8();
-extern void func_free_01F45570();
-extern void func_free_01F45690();
-extern void func_free_01F457A8();
-extern void func_free_01F457E8();
-extern int func_free_01F45828();
-extern int func_free_01F45AE8();
-extern void func_free_01F45D88();
-extern void func_free_01F45DF8();
-extern void func_free_01F45E58();
-extern int func_free_01F45E78();
-extern int func_free_01F45F10();
-extern int func_free_01F45F30();
-extern int func_free_01F45F68();
-extern void *func_free_01F45FA0();
-extern int func_free_01F460F8();
-extern int func_free_01F46208();
-extern int func_free_01F46260();
-extern int func_free_01F46340();
-extern void func_free_01F463A8();
-extern int func_free_01F46428();
-extern void func_free_01F468B0();
-extern void func_free_01F468D8();
-extern int func_free_01F46998();
-extern int func_free_01F46AE8();
-extern void func_free_01F46B68();
-extern void func_free_01F46BE0();
-extern void func_free_01F46C20();
-extern void func_free_01F46C50();
-extern int func_free_01F46C90();
-extern void func_free_01F46CF0();
-extern int func_free_01F46F08();
 extern void fmCharaMotionControl();
 extern void func_free_01F47120();
 extern unsigned char func_free_01F47178();
@@ -2739,7 +2752,7 @@ extern int func_free_01F54360();
 extern int func_free_01F54430();
 extern int func_free_01F545C0();
 extern void fmAutoMoveInit();
-extern void fmAutoMoveDone();
+extern int fmAutoMoveDone();
 extern float func_free_01F54640();
 extern int func_free_01F54748();
 extern void func_free_01F54810();

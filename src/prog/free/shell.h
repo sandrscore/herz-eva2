@@ -83,8 +83,17 @@ struct GeomEnv {
     float hekomi;                   /* +0x58 walking when down */
     float speed;                    /* +0x5C of the motion */
     int x60, x64, x68, x6C, x70;
-    char pad74[0xAC];
-    char path[0x11F0];              /* +0x120 */
+    char pad74[0x28];
+    int next;                       /* +0x9C the map one goes to by itself */
+    char padA0[0x80];
+    char path[0xC90];               /* +0x120 */
+    unsigned int since;             /* +0xDB0 time spent between areas */
+    unsigned int until;             /* +0xDB4 */
+    char padDB8[0x558];
+};
+
+struct TimeForward {
+    int alone;                      /* only the player's part: the others go on */
 };
 
 typedef struct ShellEnv {
