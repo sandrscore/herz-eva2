@@ -63,6 +63,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=os.cpu_count())
     ap.add_argument("--show", default="12", help="changed bytes to list per function")
     ap.add_argument("--native", help="comma-separated functions to run natively (default: all)")
+    ap.add_argument("--extreme", action="store_true", help="generate floats with exponent 255 too, which x86 calls NaN or infinity")
     ap.add_argument("--all", action="store_true", help="also print equal cases to the worker logs")
     ap.add_argument("--bisect", action="store_true", help="name the native function behind each difference")
     ap.add_argument("--no-build", action="store_true")
@@ -83,7 +84,7 @@ def main():
         log = open(work / f"{n}.log", "w")
         procs.append(subprocess.Popen(
             [str(OUT / "compare"), "--ram", str(ram), "--elf", str(OUT / "game.elf"), "--table", str(OUT / "game.tsv"),
-             "--report", str(work / f"{n}.tsv"), "--cases", args.cases, "--show", args.show, *(["--all", "1"] if args.all else []), *(["--native", args.native] if args.native else []), *(["--bisect", "1"] if args.bisect else []), "--shard", f"{n}/{jobs}",
+             "--report", str(work / f"{n}.tsv"), "--cases", args.cases, "--show", args.show, *(["--all", "1"] if args.all else []), *(["--extreme", "1"] if args.extreme else []), *(["--native", args.native] if args.native else []), *(["--bisect", "1"] if args.bisect else []), "--shard", f"{n}/{jobs}",
              *(["--functions", args.functions] if args.functions else [])], cwd=work, stdout=log, stderr=log))
     bad = [n for n, p in enumerate(procs) if p.wait()]
     rows = [line.split("\t") for n in range(jobs) for line in (work / f"{n}.tsv").read_text().splitlines()]

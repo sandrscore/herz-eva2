@@ -42,7 +42,8 @@ CFLAGS = """-mx32 -maddress-mode=long -mstringop-strategy=libcall -fno-jump-tabl
 -fno-inline-small-functions -fno-inline-functions -fno-inline-functions-called-once
 -fno-partial-inlining -fno-ipa-cp -fno-ipa-sra -fno-ipa-icf -fno-ipa-ra -fno-ipa-pure-const
 -fno-if-conversion -fno-if-conversion2 -fno-ssa-phiopt -fno-tree-vectorize
--fno-reorder-blocks-and-partition -fno-common -fno-toplevel-reorder""".split()
+-fno-reorder-blocks-and-partition -fno-common -fno-toplevel-reorder
+-ffixed-r11 -ffixed-xmm15""".split()
 # Guest time, in units of 8 cycles as PS2Recomp charges it: 1 per call and 4 per loop pass. Native
 # code counts down the budget at BUDGET (bridge.cpp) and lets the scheduler in when it runs out, so a
 # loop that waits for an interrupt ends. The spellings keep an else with its if and while (0) free.
@@ -275,13 +276,38 @@ def through_window(code):
 NEAREST, TRUNCATE = BUDGET + 0x10, BUDGET + 0x14      # MXCSR values, from bridge.cpp
 
 
+def flags_live(lines, i):
+    """Whether an instruction after line i reads the flags as they are there."""
+    for _ in range(200):
+        i += 1
+        if i >= len(lines):
+            return False
+        m = re.match(rb"\t([a-z]\w*)(?:\t(.*))?$", lines[i])
+        if not m:
+            continue
+        op, args = m[1], m[2] or b""
+        if op == b"jmp":
+            if args.startswith(b"*"):
+                return False
+            if args + b":" not in lines:        # a tail call
+                return False
+            i = lines.index(args + b":")
+        elif op[:1] == b"j" or re.match(rb"set|cmov|adc|sbb|rc[lr]|lahf|pushf", op):
+            return True
+        elif op in (b"call", b"ret") or re.match(rb"(add|sub|cmp|test|and|or|xor|neg)[bwlq]$|u?comis[sd]$", op):
+            return False
+    return True
+
+
 def ee_arithmetic(code, tag):
     """Exponent 255 holds ordinary large numbers on the EE, and the game uses 0x7fffffff as the
-    largest float. Correct compares with what x86 calls NaN, out of line. The other differences in
-    arithmetic trap (arithmetic.cpp). Doubles are software on the EE and truncate. Single
-    precision rounds as PS2Recomp does."""
+    largest float. x86 calls these NaN or infinity. Correct compares with them, and sums and
+    products that give one, out of line. The other differences in arithmetic trap
+    (arithmetic.cpp). Doubles are software on the EE and truncate. Single precision rounds as
+    PS2Recomp does. %r11 and %xmm15 are free: GCC does not use them."""
     out, fixes = [], []
-    for line in code.split(b"\n"):
+    lines = code.split(b"\n")
+    for number, line in enumerate(lines):
         m = re.match(rb"\t([a-z]\w*)\t(.*)$", line)
         if m and re.match(rb"(min|max|cmp\w*)s[sd]$|cmp\w*p[sd]$", m[1]):
             raise ValueError("float compare is not corrected: " + line.decode())
@@ -290,6 +316,20 @@ def ee_arithmetic(code, tag):
             continue
         if m and re.match(rb"v?(add|sub|mul|div|sqrt|cvt)\w*pd|cvtpd2", m[1]):
             raise ValueError("double operation does not truncate: " + line.decode())
+        if m and re.match(rb"v?(add|sub|mul|hadd|hsub)\w*ps$|vf\w+ss$|v(add|sub|mul)ss$", m[1]):
+            raise ValueError("float operation is not corrected: " + line.decode())
+        if m and m[1] in (b"addss", b"subss", b"mulss"):
+            b, a = split_operands(m[2])
+            fix, back = (b".Lee_%s%d.%d" % (k, len(fixes), tag) for k in (b"fix", b"back"))
+            live = flags_live(lines, number)
+            out += [b"\tmovaps\t" + a + b", %xmm15", line] + [b"\tpushfq"] * live + [
+                b"\tmovd\t" + a + b", %r11d", b"\taddl\t%r11d, %r11d", b"\tcmpl\t$0xFF000000, %r11d",
+                b"\tjae\t" + fix] + [b"\tpopfq"] * live + [back + b":"]
+            fixes += [[fix + b":"] + [b"\tpopfq"] * live +
+                      [b"\tmovss\t" + (b"%xmm15" if b == a else b) + b", " + a,
+                       b"\tmovss\t" + a + b", -40(%rsp)", b"\tmovss\t%xmm15, -36(%rsp)",
+                       b"\tcall\tnative_lib." + m[1], b"\tmovss\t-40(%rsp), " + a, b"\tjmp\t" + back]]
+            continue
         if not m or m[1] not in (b"comiss", b"ucomiss"):
             out.append(line)
             continue

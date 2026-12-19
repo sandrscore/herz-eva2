@@ -188,7 +188,9 @@ run `tools/native_build.py`; the port itself only needs a rebuild after changes 
 | `PS2X_EVA2_NATIVE` | Unset or `0`: off. `all`, or a list of names, addresses and ranges; a leading `-` excludes, later items win: `all,-0x111000-0x113000,hhTaskSleep` |
 | `PS2X_EVA2_NATIVE_DIR` | Folder with another `game.elf` and `game.tsv` |
 | `PS2X_EVA2_NATIVE_REPORT` | File for call counts from recompiled into native code |
+| `PS2X_EVA2_NATIVE_FROM` | VBlank at which native code turns on, so that two runs share a starting state |
 | `PS2X_EVA2_STATE_DUMP` | `DIR:VBLANK,...` writes guest RAM, native or not |
+| `PS2X_PAD_REPLAY_SYNC` | `rand()` trace of a reference run. `PS2X_PAD_REPLAY` then follows that run's count of random numbers instead of VBlanks, and the log names the first two numbers in a row that differ |
 
 The launcher has it as Diagnostics, "Native game code". If the module is missing,
 stale or the list is wrong, the log says why and the whole game runs recompiled.
@@ -211,21 +213,78 @@ pad script with and without native code, 275 s each on the development PC:
 - EE thread busy time on the battle map fell from 119 to 106 ms per second at
   4:3, and from 123 to 116 at 16:9 (one run each; VU and GS work is unchanged).
 
-Not tested: saving and loading, battle actions, free movement, the other
-overlays, sessions over five minutes, the Steam Deck.
+Saving, loading, free roam and the tutorial battle, 2026-12-18, replayed on the
+Vulkan renderer (recordings do not stay in step on OpenGL). Except where noted,
+these ran before the float fix below:
 
-Two faults showed up only in the live game, because the function comparison stops at
+- **Save.** From the Tokyo-3 map to a new FILE 11, native from VBlank 2400: the save
+  is byte-identical to the recompiled one. Native from boot it differed in 31 of
+  421,608 bytes. Two recompiled saves with inputs a few frames apart differ in the
+  same tables. Repeated with the float fix, native from 2400: all 50 card files and
+  56,460 random numbers equal the recompiled run's.
+- **Load.** Recompiled and native code each loaded the save made by either. All four
+  put the saved 421,608 bytes into RAM exactly and left the card unchanged. With the float fix one native load
+  reached "Loading complete" without errors, but its RAM was not compared (the dump
+  came too early).
+- **Free roam.** A recorded session ran natively from boot without a crash. A
+  scripted walk into Misato's apartment took the same path with the same clock and
+  menus. The pictures showed stray slivers on Shinji (see the float fault below).
+  With the fix they are gone.
+- **Tutorial battle: not equal yet.** Four minutes of battle ran without a crash or
+  assert, but Unit-01 lost and the credits played in all three native runs (from
+  VBlank 3700 before and after the float fix, from 7000 after it). The one
+  recompiled run wins, as the recording did. The float fix does not matter here: the
+  runs before and after it start the first five battle scenes at the same random
+  numbers. Native from 3700, the first scene is as long as in the reference (379
+  random numbers) but starts 164 sooner, at draw 33407. Native from 7000, the second
+  starts 274 sooner, at 34316. Every later roll then differs. Loads that end sooner would explain it,
+  but that is not shown to be the cause. Missing control: recompiled runs with
+  shifted inputs, to see whether the battle is lost there too.
+
+Not tested: a won battle, the other overlays, sessions over eight minutes, the
+Steam Deck.
+
+A float fault also got past the comparison, because its generated memory held no
+such values. Unused motion keys are filled with 0xFFFFFFFF. The EE reads a large
+negative number, which `t = 0` cancels. x86 reads a quiet NaN, which spreads
+without trapping, so `func_00125F08` set NaN scales. Sums, differences and products
+now test their result for exponent 255 and redo it as PS2Recomp does
+(`ee_arithmetic` in the builder, `module_lib.S`). `native_compare.py --extreme`
+generates such floats.
+
+With the fix, the apartment snapshot (12 cases) gives 3455 equal functions instead of
+3450, 36 differing instead of 40, and none newly differing. `--extreme` adds three:
+`func_00127BB0`, `func_00132DC8` and `func_0012FD48`, all given NaN or infinity as
+input. They are not traced. The other two snapshots were not rerun.
+
+Two other faults showed up only in the live game, because the function comparison stops at
 system calls. A library function declared without parameters got only eight
 arguments, and `func_00191D20` (texture registers) takes nine: every 2D image vanished
 while state and random numbers still matched, so also compare pictures. Calls to
 overlay code at 0x1F00000 jumped into guest data. The third, a CD queue fault,
 was in the runtime (see "Findings in PS2Recomp").
 
+#### Next steps
+
+1. Explain the lost battle: replay `V0`'s recording recompiled with inputs a few
+   ticks later. If that also loses, it is timing; otherwise bisect native ranges with
+   `PS2X_EVA2_NATIVE_FROM=3700`, checking the random number at which the first battle
+   scene starts (33571 in the reference).
+2. Run the shoulder and PCSX2 snapshots again, with and without `--extreme`, and trace
+   the three functions above.
+3. Compare RAM after a native load with the float fix.
+
+Scripts and runs are in `../PS2Recomp/out/native-live-01/boot/`: `vk.sh` (one run on
+Vulkan), `battle.sh NAME VBLANK`, `spike.py` (bisects the sliver by picture), `al.py`
+and `cr.py` (compare random numbers), `dd.py` (compares RAM dumps). `rep/V0` is the
+recompiled battle, `rep/V1` to `V3` the native ones.
+
 ### Known differences from the EE
 
 Check these first if live behavior differs.
 
-- A NaN or infinity that is already in memory propagates without a trap.
+- Quotients and square roots of a float with exponent 255 stay NaN or infinity until
+  the next sum or product, as in PS2Recomp.
 - Negative float to unsigned 64-bit conversion differs (only the GS LOD bias
   setter `func_0010BB80`, which has no callers in C).
 - LQ and SQ ignore the low four address bits. SSE faults on them instead.

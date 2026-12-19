@@ -93,6 +93,43 @@ FUNCTION unordered
     mov rcx, [rsp - 56]
     ret
 
+# a op b for floats with exponent 255, or with such a result: the EE has neither infinity nor NaN.
+# Both are clamped to the largest x86 float, as PS2Recomp does. An overflow traps and is clamped
+# in arithmetic.cpp. The caller stored b at -40(%rsp) and a at -36(%rsp); the result replaces b.
+# Changes r11 and xmm15 only, not the flags.
+.macro CLAMP slot
+    mov eax, [rsp + \slot]
+    mov r11d, eax
+    btr r11d, 31
+    cmp r11d, 0x7F800000
+    jb 1f
+    and eax, 0x80000000
+    or eax, 0x7F7FFFFF
+    mov [rsp + \slot], eax
+1:
+.endm
+
+.macro EE_FLOAT op
+FUNCTION \op
+    pushfq
+    pop r11
+    mov [rsp - 56], r11
+    mov [rsp - 48], rax
+    CLAMP -32
+    CLAMP -28
+    movss xmm15, [rsp - 28]
+    \op xmm15, dword ptr [rsp - 32]
+    movss [rsp - 32], xmm15
+    mov rax, [rsp - 48]
+    push [rsp - 56]
+    popfq
+    ret
+.endm
+
+    EE_FLOAT addss
+    EE_FLOAT subss
+    EE_FLOAT mulss
+
 # Call or jump through the guest address in r11d. Only the code pages hold stubs. Anything else
 # is overlay code in guest RAM.
 FUNCTION indirect

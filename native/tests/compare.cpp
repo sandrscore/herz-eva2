@@ -8,6 +8,7 @@
 #include <sys/mman.h>
 #include <sys/resource.h>
 #include <algorithm>
+#include <bit>
 #include <csetjmp>
 #include <csignal>
 #include <cstdlib>
@@ -24,6 +25,10 @@
 
 namespace
 {
+    // Ordinary large numbers on the EE, NaN or infinity on x86. The game's data has some (--extreme).
+    constexpr uint32_t kExtreme[] = {0x7FFFFFFF, 0xFFFFFFFF, 0x7F800000, 0xFF800000};
+    bool g_extreme = false;
+
     constexpr uint32_t kStack = 0x01E00000, kStackSize = 0x10000, kBuffers = 0x01E10000, kSentinel = 0x01EFFFF0;
     constexpr uint32_t kInflate = 0x2C1000, kInflateSize = 0x2000;
     constexpr uint32_t kNativeReturn = 0x3FFF0100;      // in bridge.cpp
@@ -226,6 +231,7 @@ namespace
             {
                 uint32_t v = rng();
                 if (v % 8 < 5) v = (v >> 8) % 20;
+                else if (v % 8 == 5 && g_extreme && (v >> 8) % 3 == 0) v = kExtreme[(v >> 12) % 4];
                 else if (v % 8 == 5) { const float f = static_cast<int>(v >> 8) % 2000 / 8.0f - 100; std::memcpy(&v, &f, 4); }
                 else v = kBuffers + ((v >> 8) % 28) * 0x400;
                 std::memcpy(&initial[a], &v, 4);
@@ -382,6 +388,7 @@ namespace
                 const uint32_t r = n == 0 ? position : rng();
                 ++position;
                 int64_t v = n < 8 && a != 'p' && args.size() == 1 ? values[n] : values[r % std::size(values)];
+                if (a == 'f' && g_extreme && n % 3 == 2) { c.floats.push_back(std::bit_cast<float>(kExtreme[r % 4])); continue; }
                 if (a == 'f') { c.floats.push_back(reals[r % std::size(reals)]); continue; }
                 if (a == 'd') { const double d = reals[r % std::size(reals)]; std::memcpy(&v, &d, 8); }
                 if (a == 'p') v = kBuffers + (r % 24) * 0x400;
@@ -403,6 +410,7 @@ try
 {
     std::map<std::string, std::string> option;
     for (int i = 1; i + 1 < argc; i += 2) option[argv[i]] = argv[i + 1];
+    g_extreme = option.count("--extreme");
     const unsigned count = option.count("--cases") ? std::stoul(option["--cases"]) : 12;
     if (option.count("--show")) g_show = std::stoi(option["--show"]);
     unsigned shard = 0, shards = 1;
