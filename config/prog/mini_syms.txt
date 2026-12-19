@@ -1,1 +1,11 @@
 // splat symbols of MINIGAME.BIN: NAME = ADDRESS; // type:func
+ja_eva = 0x01F02900; // size:0xC
+ja_guide = 0x01F02910; // size:0x10
+ja_ja = 0x01F02920; // size:0xC
+ja_timer = 0x01F0292C;
+ja_dir = 0x01F02930;
+ja_center = 0x01F02934;
+ja_power = 0x01F02938; // size:0x1C
+ja_dist = 0x01F02958; // size:0x1C
+ja_side = 0x01F02978; // size:0x28
+ja_map = 0x01F029A0; // size:0x20

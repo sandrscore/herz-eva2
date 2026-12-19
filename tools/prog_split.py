@@ -103,7 +103,7 @@ segments:
     type: code
     start: 0x0
     vram: 0x{BASE:08X}
-    bss_size: 0x{self.end - self.bss:X}
+    bss_size: 0x{self.end - BASE - ((len(self.raw) + 3) & ~3):X}
     subalign: null
     subsegments:
 {chr(10).join(sub)}

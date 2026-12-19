@@ -56,3 +56,22 @@ for label, lo, hi in (("game", 0, GAME_END), ("libs", GAME_END, 1 << 32)):
 if "-v" in sys.argv:
     for n in sorted(c_funcs, key=lambda n: funcs[n][0]):
         print(f"  {funcs[n][0]:08x} {n}")
+
+# The mode overlays (PROG/*.BIN), from the scan that tools/prog_split.py writes.
+for path in sorted(glob.glob(f"{ROOT}/config/prog/*_syms.txt")):
+    name = path.rsplit("/", 1)[1][:-len("_syms.txt")]
+    sizes = {}
+    for s in glob.glob(f"{ROOT}/build/prog/scan/{name}/*.s"):
+        sizes.update((n, int(z, 16)) for n, z in re.findall(r"^nonmatching (\S+), 0x([0-9A-F]+)\n\n+glabel", open(s, encoding="utf-8").read(), re.M))
+    if not sizes:
+        continue
+    units = {m[1] for m in re.finditer(r"^unit\s+(\w+)\s+\S+\s+\S+\s+c\b", open(f"{ROOT}/config/prog/{name}.txt", encoding="utf-8").read(), re.M)}
+    done = set()
+    for u in units:
+        src = open(f"{ROOT}/src/prog/{name}/{u}.c", encoding="utf-8").read()
+        for inc in re.findall(r'^#include "(\S+\.inc\.c)"', src, re.M):
+            src += open(f"{ROOT}/src/prog/{name}/{inc}", encoding="utf-8").read()
+        asm_left = set(re.findall(r'INCLUDE_ASM\("[^"]+", (\w+)\);', src))
+        done |= {n for n in re.findall(r"^(?:[A-Za-z_][^;\n{(]*?\b)?(\w+)\s*\((?=[^;{]*\{)", src, re.M) if n in sizes} - asm_left
+    tb, cb = sum(sizes.values()), sum(sizes[n] for n in done)
+    print(f"{name:7} {len(done):4}/{len(sizes)} functions in C ({100*len(done)/len(sizes):.2f}%), {cb}/{tb} bytes ({100*cb/tb:.2f}%)")

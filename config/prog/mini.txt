@@ -1,6 +1,7 @@
 file    MINIGAME.BIN 577e56730f5e879e947472dbd502e7f7ce70cdd2
 reginfo 1f023f8
-data    1f02480
+data    1f02480 ja
 rodata  1f02500
-bss     1f02900 1f04000
-unit    scan      1f00000  1f02500
+bss     1f02900 1f02a00
+unit    mini      1f00000  1f02500  c   # entry
+unit    ja        1f00118  1f025c8  c   # the Jet Alone chase
