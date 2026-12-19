@@ -2,8 +2,9 @@
 
 The matching game source now also builds as a native x86-64 module that runs
 inside PS2Recomp's address space. It is checked function by function against the
-recompiled game; see "Native module". The next milestone is running the module
-in the live game behind a switch. Keep the matching PS2 build as a reference and
+recompiled game, and the live game can run it behind a switch that is off by
+default; see "Native module" and "Live game". The next milestone is replaying
+more of the game natively (saves, battles, every mode). Keep the matching PS2 build as a reference and
 keep the existing recompiled path selectable for comparisons. Prioritize
 dependencies of the next playable feature over SDK completion.
 
@@ -60,13 +61,12 @@ either checkout. The audit writes reports under `build/native-audit/`.
    memory cards, scheduling and audio. Validate return values, errors and
    timing. Replace standard functions where compatible. Recover specialized
    HiG or SDK code only when an unresolved dependency warrants it.
-4. **Integrate gameplay incrementally (next).** Load the module in the
-   PS2Recomp runner and enable functions from a list, off by default. Recompiled
-   code makes tail calls as direct C++ calls that bypass the function table, so
-   some callers will keep reaching the recompiled copy; that is safe but limits
-   coverage. Keep a switch back to recompiled code. Replay fixed inputs and
-   compare state, RNG, save round trips and timing before enabling each
-   replacement by default.
+4. **Integrate gameplay incrementally (in progress).** The live game loads the
+   module and takes a list of functions, off by default. One New Game route is
+   compared; see "Live game". Still to replay: save round trips, battles, the
+   other overlays and long sessions. Recompiled code makes tail calls as direct
+   C++ calls that bypass the function table, so some callers still reach the
+   recompiled copy; that is safe but limits coverage.
 5. **Optimize and enhance.** Profile real workloads. Reuse VU1 capture
    replay and compare packets, images and any state read back by gameplay.
    Test widescreen, higher resolution and frame pacing separately. Keep
@@ -96,7 +96,19 @@ pointers, 64-bit registers) and links `build/native/game.elf`. EE `long` becomes
   truncates decimal float constants (0.1f is 0x3dcccccc), so the builder rewrites
   them. The SDK's software doubles truncate too, so each native double operation
   runs with that rounding mode. Min, max and compare-mask instructions are rejected at build time.
-- **Left recompiled.** Functions with MIPS assembly, callers of setjmp
+- **Scheduling.** Recompiled code returns to the EE scheduler when an event or
+  time slice is due. Native code counts a guest-time budget down instead: one unit
+  (8 cycles) per function entry and four per loop pass or `goto`. When it runs out,
+  `eva2_checkpoint` charges the time and yields if the scheduler asks. Without
+  this, a loop that waits for an interrupt would hang. All state of a suspended
+  native call is on the guest stack, so thread switches and hhtask's context
+  switch work. Native code is charged less guest time than the PS2 needed, so
+  loads finish a few frames earlier and slowdowns shrink.
+- **Addresses.** As in recompiled code, RAM repeats every 32 MB outside hardware
+  ranges. The game depends on it: `func_00128F98` keeps a structure at 0x70004000,
+  just past the scratchpad.
+- **Left recompiled.** Functions with MIPS assembly, functions that touch hardware
+  registers (also the pointer users listed in `HARDWARE_POINTERS`), callers of setjmp
   (`func_0013C0D4`) and the startup code. `build/native/report.txt` lists them.
 - **Not covered.** Overlay code at 0x1F00000 has no native version and is called
   through the runtime.
@@ -130,21 +142,25 @@ and `--bisect` names it.
 
 ### Results
 
-2026-12-18: 3728 of the game's 3782 functions build natively, 52 stay recompiled.
-3536 can be called from the harness. The others are variadic, take structures by
+2026-12-18: 3723 of the game's 3782 functions build natively, 57 stay recompiled.
+3531 can be called from the harness. The others are variadic, take structures by
 value, or have no recompiled entry point. Three RAM snapshots were used, with 12
 generated cases per function for the first and 8 for the others:
 
 | | Functions |
 |---|---|
-| Equal in every usable case | 3439 |
-| Differ in at least one case | 41 |
-| No usable case | 56 |
+| Equal in every usable case | 3450 |
+| Differ in at least one case | 51 |
+| No usable case | 30 |
 
-In cases, 63082 of 71533 are equal, 8112 are unusable and 339 differ. 22 to 29
+In cases, 66242 of 71506 are equal, 4894 are unusable and 370 differ. 22 to 29
 functions per snapshot crash or time out the test process and have no result there.
 
-The 41 functions were examined by hand, except that related ones were judged from
+An earlier run had 41 differing functions. The rest became usable when RAM was
+repeated every 32 MB as in recompiled code. Of those only `func_001225F8` (the
+draw pass, a division by zero in a singular camera matrix) was traced.
+
+The first 41 were examined by hand, except that related ones were judged from
 one example. Nearly all have one of these causes, none of them game logic:
 
 - uninitialised stack data reaching memory, such as the fourth float of a vector
@@ -159,6 +175,51 @@ one example. Nearly all have one of these causes, none of them game logic:
 Not traced to a cause: `func_0012A5B0`, `func_0012B4A8`, `func_0012F550`,
 `func_00112558` and `func_001713D8` (one snapshot), each in a few cases with
 generated pointers or values.
+
+### Live game
+
+PS2Recomp builds the loader from this checkout (`PS2X_EVA2_DECOMP_DIR`, default
+`../eva2-decomp`) and reads `build/native/` at run time. After editing game source,
+run `tools/native_build.py`; the port itself only needs a rebuild after changes to
+`native/runtime/`. Increase `INTERFACE` in both places if they no longer fit together.
+
+| Variable | Use |
+|---|---|
+| `PS2X_EVA2_NATIVE` | Unset or `0`: off. `all`, or a list of names, addresses and ranges; a leading `-` excludes, later items win: `all,-0x111000-0x113000,hhTaskSleep` |
+| `PS2X_EVA2_NATIVE_DIR` | Folder with another `game.elf` and `game.tsv` |
+| `PS2X_EVA2_NATIVE_REPORT` | File for call counts from recompiled into native code |
+| `PS2X_EVA2_STATE_DUMP` | `DIR:VBLANK,...` writes guest RAM, native or not |
+
+The launcher has it as Diagnostics, "Native game code". If the module is missing,
+stale or the list is wrong, the log says why and the whole game runs recompiled.
+With `all`, 3718 functions are native. Functions that the runtime's widescreen,
+word wrap and ASCII features replace or inspect stay recompiled (`kInspected` in
+`eva2_native.cpp`). A crash in native code prints the function and guest address.
+To find a bad function, halve address ranges with the list.
+
+#### Results (2026-12-18)
+
+New Game from the title through the opening scenes to the first battle map, same
+pad script with and without native code, 275 s each on the development PC:
+
+- No crash, hang or assert at 4:3 or 16:9. Both ran at 60 VBlanks/s throughout.
+- The random number stream has the same length and values (42,002 logged draws and
+  4,672 by the model renderer). It is shifted by 2 to 4 frames where loads end sooner.
+- Title, text cards, HUD, portraits and dialogue look the same in pictures.
+  The start square on the first battle map is random and depends on timing:
+  recompiled runs with inputs 0, 3, 7 and 12 ticks later also differ from each other.
+- EE thread busy time on the battle map fell from 119 to 106 ms per second at
+  4:3, and from 123 to 116 at 16:9 (one run each; VU and GS work is unchanged).
+
+Not tested: saving and loading, battle actions, free movement, the other
+overlays, sessions over five minutes, the Steam Deck.
+
+Two faults showed up only in the live game, because the function comparison stops at
+system calls. A library function declared without parameters got only eight
+arguments, and `func_00191D20` (texture registers) takes nine: every 2D image vanished
+while state and random numbers still matched, so also compare pictures. Calls to
+overlay code at 0x1F00000 jumped into guest data. The third, a CD queue fault,
+was in the runtime (see "Findings in PS2Recomp").
 
 ### Known differences from the EE
 
@@ -188,6 +249,13 @@ regenerated:
 files in place. Run it after adopting overlay code generated before the fix. The
 comparison used to link corrected copies of these functions. It now uses the
 generated code as it is, so builds older than the fix show false differences.
+
+- **CD reads could look finished early.** The runtime serves the game's two-slot
+  read queue itself, but only cleared the busy word and never moved
+  `D_00219838` to the next slot as `func_00107A30` does. `func_00107A18` then polled
+  the wrong slot for every second read. Recompiled code usually won that race.
+  Native code lost it and jumped to the title overlay before it was loaded. Fixed in
+  `ps2xIOP/src/modules/eva2_sif.cpp`, which also affects the recompiled game.
 
 Not changed:
 

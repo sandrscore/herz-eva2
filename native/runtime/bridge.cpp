@@ -1,8 +1,10 @@
 #include "bridge.h"
 #include "ps2_runtime.h"
 #include "ps2_runtime_macros.h"
+#include "runtime/ee_scheduler.h"
 
 #include <algorithm>
+#include <csignal>
 #include <cstddef>
 #include <cstring>
 #include <fcntl.h>
@@ -17,16 +19,20 @@
 
 namespace
 {
+    constexpr int kInterface = 2;       // also in tools/native_build.py
     constexpr uint32_t kPage = 0x1000;
     constexpr uint32_t kText = 0x100000;
     constexpr uint32_t kTextEnd = 0x1C5000;     // page end after the last function; only VU code follows there
-    constexpr uint32_t kUncached = 0x20000000, kAccelerated = 0x30000000;   // RAM aliases
     constexpr uint32_t kScratchpad = 0x70000000;
+    constexpr uint32_t kModule = 0x40000000;    // MODULE_BASE in tools/native_build.py
     constexpr uint32_t kThunk = 0x3FFF0000;     // near guest code and the module
     constexpr uint32_t kReturn = kThunk + 0x100;    // native functions called by the bridge return here
     constexpr uint32_t kBaseSlot = kThunk + 0xF00;  // these two are read by module_lib.S
     constexpr uint32_t kCallSlot = kThunk + 0xF08;
-    constexpr uint32_t kRoundingSlots = kThunk + 0xF10;     // MXCSR for native code, and truncating
+    constexpr uint32_t kBudget = 0x3FFE0000;    // guest time left until a checkpoint, in units of 8 cycles
+    constexpr uint32_t kRoundingSlots = kBudget + 0x10;     // MXCSR for native code, and truncating
+    constexpr int32_t kBudgetUnits = 1024, kCyclesPerUnit = 8;
+    constexpr uint32_t kCheckpoint = 4;         // the address native code "calls" when the budget runs out
     constexpr uint64_t kWindow = uint64_t{1} << 32;
     constexpr uint32_t kResume = 0x1657EC;      // alignment padding in the function table's range
     constexpr unsigned kStackArgs = 8, kVariadicSlots = 32;
@@ -92,7 +98,30 @@ namespace
         static thread_local bool bound = false;
         if (bound) return;
         if (syscall(SYS_arch_prctl, ARCH_SET_GS, g_base) != 0) fail("cannot set the guest window base");
+        // Native code runs on the guest stack, so signals need their own. The rounding modes are this
+        // thread's: the loader may run on another one.
+        stack_t current{};
+        if (sigaltstack(nullptr, &current) == 0 && (current.ss_flags & SS_DISABLE))
+        {
+            constexpr size_t kSignalStack = 256 * 1024;
+            void *const p = mmap(nullptr, kSignalStack, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+            const stack_t own{p, 0, kSignalStack};
+            if (p == MAP_FAILED || sigaltstack(&own, nullptr) != 0) fail("signal stack");
+        }
+        const uint32_t nearest = eva2_native::nativeMxcsr(_mm_getcsr());
+        const uint32_t rounding[] = {nearest, nearest | _MM_ROUND_TOWARD_ZERO};
+        std::memcpy(at<void>(kRoundingSlots), rounding, sizeof(rounding));
+        *at<int32_t>(kBudget) = kBudgetUnits;
         bound = true;
+    }
+
+    // Guest cycles that native code used since the last call.
+    uint32_t spentCycles()
+    {
+        int32_t &budget = *at<int32_t>(kBudget);
+        const int32_t spent = kBudgetUnits - budget;
+        budget = kBudgetUnits;
+        return static_cast<uint32_t>(std::max(spent, 0)) * kCyclesPerUnit;
     }
 
     void setGpr(R5900Context *ctx, int reg, uint64_t value) { SET_GPR_U64(ctx, reg, value); }
@@ -264,6 +293,25 @@ namespace
             _mm_setcsr(mxcsr);
             eva2_current_switch = outer;
 
+            const uint32_t target = s.reason == kCalled ? static_cast<uint32_t>(s.target) : 0;
+            if (target == kCheckpoint)
+            {
+                if (runtime->eeCheckpointDue(spentCycles()))
+                {
+                    SET_GPR_U32(ctx, 16, static_cast<uint32_t>(s.guestSp));
+                    SET_GPR_U32(ctx, 29, static_cast<uint32_t>(s.guestSp) & ~15u);
+                    SET_GPR_U32(ctx, 31, kResume);
+                    ctx->pc = kResume;
+                    return;
+                }
+                enter = &eva2_switch_resume;
+                continue;
+            }
+            // Only charged here. The next checkpoint, in the caller or the dispatcher, acts on it.
+            EeScheduler &scheduler = runtime->eeScheduler();
+            if (const uint32_t cycles = spentCycles(); cycles != 0 && !scheduler.unchargedWork())
+                scheduler.accountCycles(cycles);
+
             if (s.reason == kReturned)
             {
                 const Frame frame = *at<Frame>(s.guestSp + 8 * kStackArgs);
@@ -283,10 +331,10 @@ namespace
                 return;
             }
 
-            const uint32_t target = static_cast<uint32_t>(s.target);
             const eva2_native::Function *const f = eva2_native::find(target);   // null for overlay code
-            // Without a prototype pass every register. '?' is a va_list, or a structure in one register.
-            const char *args = f && arguments(*f) ? arguments(*f) : "iiiiiiiiffffffff";
+            // Without a prototype pass every register and eight stack words: func_00191D20 has nine
+            // arguments. '?' is a va_list, or a structure in one register.
+            const char *args = f && arguments(*f) ? arguments(*f) : "iiiiiiiiffffffffiiiiiiii";
             std::string formatted;
             if (const char *const variadic = std::strchr(args, '.'))
             {
@@ -385,8 +433,15 @@ namespace eva2_native
         void *const p = mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED, g_ramFd, 0);
         if (p == MAP_FAILED) fail("guest RAM");
         reserveWindow();
-        for (uint32_t alias : {0u, kUncached, kAccelerated})
-            map(alias, size, PROT_READ | PROT_WRITE, MAP_SHARED, g_ramFd, 0);
+        // Recompiled code finds RAM at every address modulo its size, apart from hardware, and the
+        // game relies on it: hhobjmot keeps a structure at 0x70004000, just past the scratchpad.
+        for (uint32_t alias = 0; alias < 0xC0000000; alias += size)
+        {
+            const uint32_t physical = alias >= 0x80000000 ? alias & 0x1FFFFFFF : alias;
+            const bool hardware = (physical >= 0x10000000 && physical < 0x14000000) || physical == 0x1E000000;   // I/O, BIOS
+            if (!hardware && (alias & ~0x1FFFFFFu) != (kModule & ~0x1FFFFFFu))
+                map(alias, size, PROT_READ | PROT_WRITE, MAP_SHARED, g_ramFd, 0);
+        }
         return static_cast<uint8_t *>(p);
     }
 
@@ -405,6 +460,7 @@ namespace eva2_native
         mapModule(elf);
 
         map(kThunk, kPage, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+        map(kBudget, kPage, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
         const auto jump = [](uint32_t from, void (*to)()) {
             const uint8_t code[] = {0xFF, 0x25, 0, 0, 0, 0};    // jmp [rip+0]
             std::memcpy(at<void>(from), code, sizeof(code));
@@ -415,11 +471,12 @@ namespace eva2_native
         void (*const indirect)() = &eva2_guest_call_r11;
         std::memcpy(at<void>(kCallSlot), &indirect, sizeof(indirect));
         std::memcpy(at<void>(kBaseSlot), &g_base, sizeof(g_base));
-        const uint32_t nearest = nativeMxcsr(_mm_getcsr()), rounding[] = {nearest, nearest | _MM_ROUND_TOWARD_ZERO};
-        std::memcpy(at<void>(kRoundingSlots), rounding, sizeof(rounding));
+
         if (mprotect(at<void>(kThunk), kPage, PROT_READ | PROT_EXEC) != 0) fail("mprotect");
 
         std::ifstream in(table);
+        if (std::string first; !std::getline(in, first) || first != "# interface " + std::to_string(kInterface))
+            fail(table + " is missing or from another version: run tools/native_build.py");
         g_index.assign((kTextEnd - kText) / 4, -1);
         for (std::string line; std::getline(in, line);)
         {

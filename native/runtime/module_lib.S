@@ -104,4 +104,11 @@ FUNCTION indirect
     jmp r11
 1:  jmp qword ptr gs:[0x3FFF0F08]
 
+# The budget ran out (SPEND in tools/native_build.py): leave for the scheduler and come back.
+    .globl eva2_checkpoint
+    .type eva2_checkpoint, @function
+eva2_checkpoint:
+    mov r11d, 4                 # kCheckpoint in bridge.cpp
+    jmp qword ptr gs:[0x3FFF0F08]
+
     .section .note.GNU-stack, "", @progbits

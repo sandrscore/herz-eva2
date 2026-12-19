@@ -9,7 +9,7 @@ toolchains (`tools/compilers`, `tools/bin`, `.venv`) are not committed.
 The [port plan and readiness audit](notes/NATIVE_PORT.md) track native tests,
 runtime dependencies and the next integration milestone. `tools/native_build.py` builds
 the game source as a native module and `tools/native_compare.py` checks it against the
-recompiled game.
+recompiled game. `PS2X_EVA2_NATIVE=all` runs it in the live PS2Recomp game (off by default).
 
 ## Build
 

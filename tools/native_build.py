@@ -33,6 +33,7 @@ OUT = ROOT / "build/native"
 IMAGE_BASE, LIB_START, TEXT_END = 0x100000, 0x189998, 0x1C4AC0
 RODATA_START, RODATA_END = 0x1F5000, 0x2157A0
 MODULE_BASE = 0x40000000
+INTERFACE = 2       # what the module expects of native/runtime; also in bridge.cpp
 
 CFLAGS = """-mx32 -maddress-mode=long -mstringop-strategy=libcall -fno-jump-tables
 -std=gnu89 -O2 -g0 -w -fpermissive -ffreestanding -fno-pie -fno-pic
@@ -42,10 +43,20 @@ CFLAGS = """-mx32 -maddress-mode=long -mstringop-strategy=libcall -fno-jump-tabl
 -fno-partial-inlining -fno-ipa-cp -fno-ipa-sra -fno-ipa-icf -fno-ipa-ra -fno-ipa-pure-const
 -fno-if-conversion -fno-if-conversion2 -fno-ssa-phiopt -fno-tree-vectorize
 -fno-reorder-blocks-and-partition -fno-common -fno-toplevel-reorder""".split()
-DEFINES = ["-DM2CTX", "-D__builtin_stdarg_start=__builtin_va_start"]
+# Guest time, in units of 8 cycles as PS2Recomp charges it: 1 per call and 4 per loop pass. Native
+# code counts down the budget at BUDGET (bridge.cpp) and lets the scheduler in when it runs out, so a
+# loop that waits for an interrupt ends. The spellings keep an else with its if and while (0) free.
+BUDGET = 0x3FFE0000
+SPEND = "(*(volatile int *)%#x -= 4) < 0 ? eva2_checkpoint() : (void)0" % BUDGET
+DEFINES = ["-DM2CTX", "-D__builtin_stdarg_start=__builtin_va_start",
+           f"-Dfor(...)=for (__VA_ARGS__) if (({SPEND}, 0)) {{}} else",
+           f"-Dwhile(...)=while ((__VA_ARGS__) && ({SPEND}, 1))",
+           f"-Dgoto=if (({SPEND}, 0)) {{}} else goto"]
 
 # Not game logic: startup assembly.
 SKIP_UNITS = {"crt0"}
+# These reach DMA registers through a pointer from sceDmaGetChan. Native code has only RAM and scratchpad.
+HARDWARE_POINTERS = {"func_00109370", "func_001093E0", "func_00109E58", "func_00109EA0", "func_00133B80"}
 # GCC 2.96 accepted calls before a conflicting declaration. For the host, declare these first:
 # a full prototype goes at the top, a bare name is redeclared from its definition before its first user.
 PROTOTYPES = {
@@ -261,7 +272,7 @@ def through_window(code):
     return b"\n".join(out)
 
 
-NEAREST, TRUNCATE = 0x3FFF0F10, 0x3FFF0F14      # MXCSR values, from bridge.cpp
+NEAREST, TRUNCATE = BUDGET + 0x10, BUDGET + 0x14      # MXCSR values, from bridge.cpp
 
 
 def ee_arithmetic(code, tag):
@@ -319,6 +330,7 @@ class Unit:
         arg = f"../{self.name}.c" if self.name.startswith("hahig/") else f"{self.name}.c"
         base = OUT / "obj" / self.name.replace("/", "_")
         text = run(["gcc", *CFLAGS, *DEFINES, "-I../include", "-I.", "-E", arg], cwd=src)
+        text = b"extern void eva2_checkpoint(void);\n" + text
         for proto in PROTOTYPES.get(self.name, []):
             if proto.endswith(";"):
                 text = proto.encode() + b"\n" + text
@@ -384,7 +396,7 @@ class Unit:
         out = [b"\t.text"]
         for name, body in functions:
             code = b"\n".join(body)
-            why = self.reject(code)
+            why = "hardware pointer" if name in HARDWARE_POINTERS else self.reject(code)
             addr = self.symbol(name)
             if why and addr is None and not name.startswith("func_"):
                 # An out-of-line copy of an inline helper: its users contain the code too.
@@ -400,6 +412,11 @@ class Unit:
                 code = re.sub(rb"^\t\.(globl|type)\t" + re.escape(name.encode()) + rb"\b.*\n", b"", code, flags=re.M)
                 out.append(b"\t.p2align 4\n\t.globl\t" + new + b"\n\t.type\t" + new + b", @function")
             code = through_window(ee_arithmetic(code, len(out)))
+            label = b"native." + name.encode() if addr is not None and addr < TEXT_END else name.encode()
+            code, entries = re.subn(rb"^" + re.escape(label) + rb":\n", lambda m: m[0] + b"\tsubl\t$1, %%gs:%d\n" % BUDGET,
+                                    code, flags=re.M)
+            if entries != 1:
+                raise ValueError("no entry label: " + name)
             out.append(b"\n".join(l for l in code.split(b"\n") if l.strip() not in (b"#APP", b"#NO_APP")))
         for label, section, body in kept:
             out += [b"\t.data", b"\t.balign 16", label.encode() + b":"] + [b"\t" + l for l in body]
@@ -408,6 +425,13 @@ class Unit:
             code = re.sub(rb"(?<![\w.])(?:" + b"|".join(
                 re.escape(k) for k in sorted(rename, key=len, reverse=True)) + rb")(?![\w$])",
                 lambda m: rename[m[0]], code)
+        # Only game code has stubs. Overlay code is guest data, reached like any function pointer.
+        def outside(m):
+            addr = self.symbol(m[2].decode())
+            if addr is None or addr < TEXT_END:
+                return m[0]
+            return b"\tmovl\t$" + m[2] + b", %r11d\n\t" + m[1] + b"\tnative_lib.indirect"
+        code = re.sub(rb"^\t(call|jmp)\t([A-Za-z_]\w*)$", outside, code, flags=re.M)
         code = re.sub(rb"(?<![\w.])(memcpy|memset|memmove|memcmp|abs)(?![\w$])", rb"native_lib.\1", code)
         return code
 
@@ -569,6 +593,7 @@ def main():
             native[name[7:]] = int(addr, 16)
     by_addr = {a: n for u in units for n, a in u.natives.items()}
     with open(OUT / "game.tsv", "w") as f:
+        print("# interface", INTERFACE, file=f)
         for addr in sorted(set(guest.functions) | set(sigs) | set(by_addr)):
             name = by_addr.get(addr) or guest.functions.get(addr) or f"func_{addr:08X}"
             print(f"{addr:08X}", f"{native.get(by_addr.get(addr), 0):08X}", sigs.get(addr, (0, None))[1] or "-", name,
