@@ -174,3 +174,13 @@ void func_free_01F151D0(Im *im)
     }
     func_free_01F10088(im->act, func_free_01F151B0);
 }
+
+void func_free_01F15268(Im *im)
+{
+    int v;
+
+    do {
+        func_free_01F14E48(im, func_free_01F1DEE8(im->act));
+        v = func_00180300(im->act, 3);
+    } while (v < func_0010CC00(100));
+}

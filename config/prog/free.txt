@@ -30,7 +30,14 @@ data    1f7d330 im0586
 data    1f7d428 im0593
 data    1f7d480 im0598
 data    1f7d4a0 im0599
-data    1f7d508
+data    1f7d508 im0600
+data    1f7d918 im0601
+data    1f7d958 im_invite
+data    1f7d988 im_hello
+data    1f7d9c0 im_register
+data    1f7d9d0 im_magi
+data    1f7da10 im_vending
+data    1f7da58
 rodata  1f8ea80
 bss     1fb6000 2000000
 unit    main      1f00000  1f9a6a0
@@ -140,5 +147,50 @@ unit    im0595    1f140b8  1f966b8  c
 unit    im_study  1f14648  1f967c8  c
 unit    im0598    1f14730  1f96890  c
 unit    im0599    1f14bf0  1f969a0  c
-unit    rest1     1f15268  1f96ae8
+unit    im0600    1f152c8  1f96ae8  c
+unit    im0601    1f158f0  1f96c30  c
+unit    im_ownroom 1f16338  1f96d20  c
+unit    im0605    1f168a8  1f96e10  c
+unit    im0627    1f16e90  1f96f08  c
+unit    im_show   1f17370  1f96ff0  c
+unit    im_give   1f17688  1f970e0  c
+unit    im_hurt   1f17a88  1f971f0  c
+unit    im0905    1f17aa8  1f972a8  c
+unit    im_hurtsay 1f17b90  1f97370  c
+unit    im0687    1f17c78  1f97460  c
+unit    im_invite 1f18208  1f975f0  c
+unit    im_menu   1f18378  1f976e0  c
+unit    im_sit1   1f183f0  1f977a8  c
+unit    im0738    1f18438  1f97870  c
+unit    im0740    1f18490  1f97940  c
+unit    im_hello  1f18848  1f97a10  c
+unit    im_hello2 1f18a20  1f97b50  c
+unit    im_shopping 1f18b30  1f97c20  c
+unit    im_register 1f19030  1f97d00  c
+unit    im0766    1f194a0  1f97e10  c
+unit    im0767    1f19740  1f97ee8  c
+unit    im0768    1f19758  1f97fb0  c
+unit    im0769    1f19870  1f98080  c
+unit    im_research 1f19988  1f98150  c
+unit    im_research2 1f19c78  1f98268  c
+unit    im_research3 1f19cc8  1f98330  c
+unit    im_research4 1f19d18  1f983f8  c
+unit    im_terminal 1f19d68  1f984c0  c
+unit    im_terminal2 1f19e78  1f98588  c
+unit    im_terminal3 1f19ec0  1f98650  c
+unit    im_forge  1f19f08  1f98718  c
+unit    im_magi   1f1a6b8  1f98978  c
+unit    im_vending 1f1ab68  1f98a90  c
+unit    im0790    1f1ad38  1f98b70  c
+unit    im0791    1f1ad58  1f98c38  c
+unit    im0792    1f1ada8  1f98d00  c
+unit    im0793    1f1adc8  1f98dc8  c
+unit    im0794    1f1ae20  1f98e90  c
+unit    im0795    1f1ae58  1f98f58  c
+unit    im0796    1f1ae78  1f99020  c
+unit    im0797    1f1ae80  1f990e8  c
+unit    im_message 1f1aed8  1f991b0  c
+unit    im_message2 1f1af30  1f99280  c
+unit    im0809    1f1afd0  1f99358  c
+unit    rest1     1f1b0a0  1f99458
 unit    rest2     1f1e0f0  1f9a7a0

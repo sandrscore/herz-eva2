@@ -81,7 +81,10 @@ struct Im {
     unsigned char feel;             /* +0xD6 */
     unsigned char advice;           /* +0xD7 im0049.c: what about */
     unsigned char food;             /* +0xD8 im0586.c */
-    char padD9[0x14];
+    unsigned char item;             /* +0xD9 im0627.c: the one used */
+    signed char sno;                /* +0xDA im_show.c: the pocket it is in */
+    unsigned char greet;            /* +0xDB im_hello.c: 2 after a long time, 3 by the hour */
+    char padDC[0x11];
     signed char answer;             /* +0xED */
     char padEE[0x16];
 };

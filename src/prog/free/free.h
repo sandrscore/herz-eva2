@@ -17,6 +17,19 @@ typedef __builtin_va_list hh_va_list;
 /* A position or direction in metres. */
 typedef struct Vec4 { float x, y, z, w; } __attribute__((aligned(16))) Vec4;
 
+/* A memory. */
+struct Mem {
+    unsigned int time;
+    unsigned int who;               /* person bits */
+    unsigned int what;              /* person bits */
+    unsigned char type;
+    unsigned char sub;              /* place */
+    unsigned short tag;             /* action */
+    unsigned char kind;
+    unsigned char rate;
+    unsigned short power;
+};
+
 extern int D_001D3910;                      /* debug switches */
 extern unsigned int D_001D3A38;                      /* frame counter */
 extern unsigned short D_00215804;           /* pad: pressed */
