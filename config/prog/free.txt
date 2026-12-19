@@ -79,7 +79,9 @@ data    1f86798 fmrouter
 data    1f86bd8 fmchange
 data    1f86cf8 fmcatgor
 data    1f86f88 fmdogma
-data    1f87ca0
+data    1f87ca0 fmmotion
+data    1f88c38 fmdoor
+data    1f88ca8
 rodata  1f8ea80
 bss     1fb6000 2000000
 unit    main      1f00000  1f9a6a0  c
@@ -307,4 +309,6 @@ unit    fmrouter  1f439c8  1fad8c0  c
 unit    fmchange  1f43e30  1fada60  c
 unit    fmcatgor  1f44470  1fadc78  c
 unit    fmdogma   1f46278  1fae480  c
-unit    rest2     1f47030  1fae898
+unit    fmmotion  1f47030  1fae898  c
+unit    fmdoor    1f488e0  1faea90  c
+unit    rest2     1f493e8  1faec10

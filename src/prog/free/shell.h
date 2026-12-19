@@ -73,7 +73,9 @@ struct AIEnv {
 /* Where a person is: fmchara.c. */
 struct GeomEnv {
     int map;
-    char pad4[0x40];
+    char pad4[9];
+    unsigned char atdoor;           /* +0x0D going through a door */
+    char padE[0x36];
     short x44;
     short pad46;
     float run;                      /* +0x48 metres a frame */
@@ -82,14 +84,23 @@ struct GeomEnv {
     float side;                     /* +0x54 */
     float hekomi;                   /* +0x58 walking when down */
     float speed;                    /* +0x5C of the motion */
-    int x60, x64, x68, x6C, x70;
+    int motion;                     /* +0x60 the one wanted */
+    int loops;                      /* +0x64 times it has been played */
+    int blend;                      /* +0x68 frames to blend into the next one */
+    int x6C, x70;
     char pad74[0x28];
     int next;                       /* +0x9C the map one goes to by itself */
     char padA0[0x80];
     char path[0xC90];               /* +0x120 */
     unsigned int since;             /* +0xDB0 time spent between areas */
     unsigned int until;             /* +0xDB4 */
-    char padDB8[0x558];
+    int door;                       /* +0xDB8 fmdoor.c: what it does */
+    int cut;                        /* +0xDBC the picture goes dark */
+    int doorwait;                   /* +0xDC0 */
+    int doorid;                     /* +0xDC4 */
+    int doorignore;                 /* +0xDC8 the AI state before */
+    int doormotion;                 /* +0xDCC */
+    char padDD0[0x540];
 };
 
 struct TimeForward {
@@ -134,12 +145,12 @@ struct GimmickSpot {
 };
 
 /* A thing on the map to be used. */
-typedef struct Gimmick {
+struct Gimmick {
     unsigned char x0, x1, x2;
     unsigned char kind;
     unsigned char x4;
     unsigned char map;
-} Gimmick;
+};
 
 /* A kind of thing: the map data holds a list. */
 typedef struct ThingKind {

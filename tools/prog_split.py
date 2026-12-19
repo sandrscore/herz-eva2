@@ -226,5 +226,5 @@ if __name__ == "__main__":
         sys.exit()
     main_symbols()
     for n in args or sorted(re.findall(r"(\w+)\.txt", " ".join(p for p in glob.glob("config/prog/*.txt")
-                                                                     if not p.endswith(("_syms.txt", "_undef.txt"))))):
+                                                                     if not p.endswith(("_syms.txt", "_undef.txt", "_types.txt"))))):
         split(n)

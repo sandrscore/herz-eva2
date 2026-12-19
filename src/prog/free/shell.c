@@ -100,9 +100,9 @@ void func_free_01F2FF90(void)
         geom->hekomi = D_free_01F81190[cid].hekomi;
         geom->speed = 1.0f;
         geom->x44 = 1;
-        geom->x68 = 0;
+        geom->blend = 0;
         geom->x70 = 0;
-        geom->x60 = 0;
+        geom->motion = 0;
     }
 }
 

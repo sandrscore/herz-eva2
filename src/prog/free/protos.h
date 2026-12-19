@@ -21,6 +21,7 @@ typedef struct EventEntry EventEntry;
 typedef struct FreeWork FreeWork;
 typedef struct GameCount GameCount;
 typedef struct GeomEnv GeomEnv;
+typedef struct Gimmick Gimmick;
 typedef struct GimmickSpot GimmickSpot;
 typedef struct GmBattleEvent GmBattleEvent;
 typedef struct GmDate GmDate;
@@ -50,6 +51,7 @@ typedef struct Mem Mem;
 typedef struct MemClock MemClock;
 typedef struct MemStat MemStat;
 typedef struct ModelSet ModelSet;
+typedef struct MotionTransit MotionTransit;
 typedef struct MovePlan MovePlan;
 typedef struct NeedRange NeedRange;
 typedef struct NpcScript NpcScript;
@@ -77,7 +79,6 @@ typedef struct TimeForward TimeForward;
 typedef struct Vec4 Vec4;
 typedef struct Zone Zone;
 typedef struct ZoneFilter ZoneFilter;
-struct Gimmick;
 struct HHTextFont;
 struct NpcGateway;
 struct NpcTable;
@@ -920,7 +921,14 @@ extern int fc_im_itemsel_npc(int cid, int other, ImNext *next, int n);   /* fcim
 extern void fc_im_normal_move_mode_npc_plan(Im *im, MovePlan *plan);     /* fcimfunc.c */
 extern void fc_im_pre(Im *im);                                           /* fcim.c */
 extern void fmCategoryTimeForward(int cid, int minutes);                 /* fmcatgor.c */
+extern void fmCharaMotionControl(int cid, int now, int reason);          /* fmmotion.c */
+extern int fmLocalDoorAuto(int cid, int cut);                            /* fmdoor.c */
+extern int fmLocalDoorProc(int cid, int cut);                            /* fmdoor.c */
+extern int fmLocalDoorUpdate(int cid);                                   /* fmdoor.c */
+extern void fmOnInterpolateEnd(void);                                    /* fmdoor.c */
 extern int fm_chara_mapchange_forced(int myself, int dstmap, int leave, int enter); /* fmchange.c */
+extern void fm_motion_ctrl_state_transit(int cid, MotionTransit *t, int motion, int now, int reason); /* fmmotion.c */
+extern int fm_motion_play(int cid, int motion);                          /* fmmotion.c */
 extern void *frShellGeomPathenvGet(int cid);                             /* shell.c */
 extern int func_free_01F00000(FreeWork *work);                           /* main.c */
 extern void func_free_01F00270(Im *im);                                  /* init.c */
@@ -2391,6 +2399,62 @@ extern int func_free_01F46D10(int cid);                                  /* fmdo
 extern int func_free_01F46F08(int cid, int map, int minutes);            /* fmdogma.c */
 extern int func_free_01F47020(void);                                     /* fmdogma.c */
 extern int func_free_01F47028(void);                                     /* fmdogma.c */
+extern int func_free_01F47120(int cid, int now);                         /* fmmotion.c */
+extern int func_free_01F47178(int cid);                                  /* fmmotion.c */
+extern int func_free_01F471C0(int motion);                               /* fmmotion.c */
+extern float func_free_01F47308(int cid, int motion);                    /* fmmotion.c */
+extern float func_free_01F47330(int cid, int motion);                    /* fmmotion.c */
+extern void func_free_01F47458(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F47460(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern int func_free_01F47BA0(int cid, int motion);                      /* fmmotion.c */
+extern int func_free_01F47C10(int cid, int motion);                      /* fmmotion.c */
+extern int func_free_01F47C38(int cid, int motion);                      /* fmmotion.c */
+extern int func_free_01F47C60(int cid, int motion);                      /* fmmotion.c */
+extern int func_free_01F47C88(int cid, int motion, int *list, float *reach); /* fmmotion.c */
+extern void func_free_01F47DE8(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F47EB8(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F480C8(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F48198(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern int func_free_01F481C8(int cid, int from, int state);             /* fmmotion.c */
+extern int func_free_01F481E8(int cid, int a, int b);                    /* fmmotion.c */
+extern void func_free_01F48278(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F482A8(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F482D8(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern int func_free_01F48308(int cid, int from, int state);             /* fmmotion.c */
+extern void func_free_01F48328(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F48358(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F48388(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F483F8(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F48428(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F48458(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F48488(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F484B8(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F484E8(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F48518(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F48548(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F48578(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F485A8(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F485D8(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F48608(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F48638(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F48668(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F48698(int cid, int motion, int now, int reason); /* fmmotion.c */
+extern void func_free_01F486C8(int cid, int *list, int motion, int now, int reason); /* fmmotion.c */
+extern int func_free_01F488D8(int cid, int from, int state);             /* fmmotion.c */
+extern int func_free_01F488E0(int cid);                                  /* fmdoor.c */
+extern int func_free_01F48958(int id);                                   /* fmdoor.c */
+extern int func_free_01F48978(int id);                                   /* fmdoor.c */
+extern int func_free_01F48A28(int id);                                   /* fmdoor.c */
+extern void func_free_01F48B90(Gimmick *door, int cid, Vec4 *out);       /* fmdoor.c */
+extern int func_free_01F49028(int cid);                                  /* fmdoor.c */
+extern int func_free_01F49168(int cid);                                  /* fmdoor.c */
+extern int func_free_01F492A0(int cid);                                  /* fmdoor.c */
+extern int func_free_01F492A8(int id);                                   /* fmdoor.c */
+extern int func_free_01F492E8(int id);                                   /* fmdoor.c */
+extern int func_free_01F49300(int id);                                   /* fmdoor.c */
+extern void func_free_01F49328(void);                                    /* fmdoor.c */
+extern void func_free_01F49340(void);                                    /* fmdoor.c */
+extern void func_free_01F49358(void);                                    /* fmdoor.c */
 extern void imBodyEffect(Im *im);                                        /* im_body.c */
 extern void imEffect(Im *im);                                            /* im_effect.c */
 extern void imEffectKiss(Im *im);                                        /* im_effect.c */
@@ -2491,34 +2555,6 @@ extern void func_free_01F37AB0();
 extern int func_free_01F37BA0();
 extern void func_free_01F3FA18();
 extern void func_free_01F405D0();
-extern void fmCharaMotionControl();
-extern void func_free_01F47120();
-extern unsigned char func_free_01F47178();
-extern unsigned char func_free_01F471C0();
-extern int fm_motion_play();
-extern int func_free_01F47BA0();
-extern void func_free_01F47C10();
-extern void func_free_01F47C38();
-extern void func_free_01F47C60();
-extern int func_free_01F47C88();
-extern int func_free_01F481E8();
-extern void func_free_01F486C8();
-extern void fm_motion_ctrl_state_transit();
-extern int func_free_01F488E0();
-extern int func_free_01F48958();
-extern int func_free_01F48978();
-extern int func_free_01F48A28();
-extern void func_free_01F48B90();
-extern int fmLocalDoorProc();
-extern int fmLocalDoorAuto();
-extern int fmLocalDoorUpdate();
-extern int func_free_01F492A8();
-extern int func_free_01F492E8();
-extern int func_free_01F49300();
-extern void func_free_01F49328();
-extern void func_free_01F49340();
-extern void func_free_01F49358();
-extern void fmOnInterpolateEnd();
 extern int func_free_01F493E8();
 extern int func_free_01F49480();
 extern int func_free_01F494F8();
@@ -3213,7 +3249,7 @@ extern int func_free_01F6D158();
 extern int func_free_01F6D1B0();
 extern int func_free_01F6D228();
 extern int func_free_01F6D278();
-extern unsigned char func_free_01F6D3C0();
+extern int func_free_01F6D3C0();
 extern void func_free_01F6D3E0();
 extern float func_free_01F6D400();
 extern void func_free_01F6D440();

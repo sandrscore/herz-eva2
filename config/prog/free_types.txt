@@ -15,3 +15,4 @@ func_6FDA0 struct Gimmick *
 fmAutoMoveDone int
 func_4AF28 void
 func_4AF58 void
+func_6D3C0 int
