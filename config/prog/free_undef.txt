@@ -7,3 +7,4 @@ D_free_01F818E0 = 0x01F818E0;
 D_free_01F818F8 = 0x01F818F8;
 D_free_01F82D10 = 0x01F82D10;
 D_free_01F85A30 = 0x01F85A30;
+D_free_01FB0DD8 = 0x01FB0DD8; /* fvmaplgt callback warning, emitted by common.h */

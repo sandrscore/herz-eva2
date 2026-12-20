@@ -331,6 +331,8 @@ unit    fm3don    1f4f5d8  1fafcf8  c
 unit    fm3doff   1f4fd80  1fafdd0  c
 unit    fm3dctrl  1f50b80  1faff30  c
 unit    rest5     1f53f68  1fb0140
+unit    fvmaplgt  1f5c120  1fb0dd8  c
+unit    rest9     1f5efa8  1fb13f0
 unit    fvchrjnt  1f67118  1fb2650  c
 unit    fvchrmk   1f67800  1fb2798  c
 unit    rest6     1f68128  1fb2890

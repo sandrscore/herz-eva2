@@ -48,6 +48,7 @@ typedef struct ImInfo ImInfo;
 typedef struct ImNext ImNext;
 typedef struct JointConstraint JointConstraint;
 typedef struct JointNode JointNode;
+typedef struct LightEdit LightEdit;
 typedef struct MapArea MapArea;
 typedef struct MapHandler MapHandler;
 typedef struct MapMesh MapMesh;
@@ -2328,6 +2329,7 @@ extern void func_free_01F41150(void);                                    /* fmma
 extern void func_free_01F411B0(void);                                    /* fmmap.c */
 extern void func_free_01F41248(int map, int x, int z);                   /* fmmap.c */
 extern void func_free_01F41380(void);                                    /* fmmap.c */
+extern void func_free_01F41388(int map, int on);                         /* fmmap.c */
 extern int func_free_01F413A8(int map);                                  /* fmmap.c */
 extern void func_free_01F413F0(void);                                    /* fmmap.c */
 extern int func_free_01F41410(int map);                                  /* fmmap.c */
@@ -2744,6 +2746,36 @@ extern void func_free_01F52588(int value);                               /* fm3d
 extern int func_free_01F52598(void);                                     /* fm3dctrl.c */
 extern void func_free_01F525A8(int value);                               /* fm3dctrl.c */
 extern int func_free_01F525B8(void);                                     /* fm3dctrl.c */
+extern void func_free_01F5C390(HHObject *self, void *param, int mask, int arg); /* fvmaplgt.c */
+extern void func_free_01F5C3C0(HHObject *self);                          /* fvmaplgt.c */
+extern HHObject *func_free_01F5C450(int index);                          /* fvmaplgt.c */
+extern void func_free_01F5C4C8(int map, int on);                         /* fvmaplgt.c */
+extern int func_free_01F5C528(int map);                                  /* fvmaplgt.c */
+extern void func_free_01F5C540(void);                                    /* fvmaplgt.c */
+extern void func_free_01F5C578(int mode);                                /* fvmaplgt.c */
+extern void func_free_01F5C588(HHObject *model);                         /* fvmaplgt.c */
+extern void func_free_01F5C5B8(HHObject *model, int map);                /* fvmaplgt.c */
+extern void func_free_01F5C608(float *r, float *g, float *b);            /* fvmaplgt.c */
+extern void func_free_01F5C658(int map, float *r, float *g, float *b);   /* fvmaplgt.c */
+extern void func_free_01F5C6B0(HHLight *light, int map);                 /* fvmaplgt.c */
+extern void func_free_01F5C710(HHObject *model);                         /* fvmaplgt.c */
+extern void func_free_01F5C740(HHObject *model, int map);                /* fvmaplgt.c */
+extern void func_free_01F5C7D8(HHLight *light, int map, int index);      /* fvmaplgt.c */
+extern void func_free_01F5C968(void);                                    /* fvmaplgt.c */
+extern void func_free_01F5C9B8(void);                                    /* fvmaplgt.c */
+extern int func_free_01F5CF98(int map, int kind);                        /* fvmaplgt.c */
+extern int func_free_01F5D068(int map);                                  /* fvmaplgt.c */
+extern int func_free_01F5D0C8(int map);                                  /* fvmaplgt.c */
+extern void func_free_01F5D1D8(int value, LightEdit *edit);              /* fvmaplgt.c */
+extern void func_free_01F5D240(int value, LightEdit *edit);              /* fvmaplgt.c */
+extern void func_free_01F5D2A8(int value, LightEdit *edit);              /* fvmaplgt.c */
+extern void func_free_01F5D310(int value, LightEdit *edit);              /* fvmaplgt.c */
+extern void func_free_01F5D698(HHLight *light);                          /* fvmaplgt.c */
+extern void func_free_01F5E060(void);                                    /* fvmaplgt.c */
+extern void func_free_01F5E080(int value, float *out);                   /* fvmaplgt.c */
+extern void func_free_01F5EF60(HHObject *self);                          /* fvmaplgt.c */
+extern void func_free_01F5EF78(void);                                    /* fvmaplgt.c */
+extern void func_free_01F5EF88(void);                                    /* fvmaplgt.c */
 extern int func_free_01F67118(int cid, unsigned int joint);              /* fvchrjnt.c */
 extern void func_free_01F671B0(int cid, int joint, int on);              /* fvchrjnt.c */
 extern void func_free_01F671D8(int cid, int joint);                      /* fvchrjnt.c */
@@ -2879,6 +2911,7 @@ extern void *func_free_01F6D5E8(int index, int kind);                    /* fvat
 extern void *func_free_01F6D610(int index, int *data);                   /* fvattrib.c */
 extern void *func_free_01F6D630(int index, int mapno, int kind);         /* fvattrib.c */
 extern void *func_free_01F6D680(int index, int mapno, int *data);        /* fvattrib.c */
+extern int func_free_01F6D6D8(int kind);                                 /* fvattrib.c */
 extern struct NpcTable *func_free_01F6D7E8(void);                        /* fvattrib.c */
 extern struct EventEntry *func_free_01F6D7F8(void);                      /* fvattrib.c */
 extern struct AngelEntry *func_free_01F6D808(void);                      /* fvattrib.c */
@@ -3189,39 +3222,14 @@ extern void func_free_01F5BF48();
 extern void func_free_01F5C018();
 extern void func_free_01F5C058();
 extern int func_free_01F5C120();
-extern void func_free_01F5C390();
-extern void func_free_01F5C3C0();
-extern void func_free_01F5C4C8();
-extern int func_free_01F5C528();
-extern void func_free_01F5C540();
-extern void func_free_01F5C578();
-extern void func_free_01F5C5B8();
-extern int func_free_01F5C658();
-extern void func_free_01F5C6B0();
-extern void func_free_01F5C710();
-extern void func_free_01F5C740();
-extern void func_free_01F5C7D8();
 extern void *func_free_01F5C890();
-extern void func_free_01F5C968();
-extern void func_free_01F5C9B8();
 extern void func_free_01F5CA40();
 extern void func_free_01F5CBA8();
-extern int func_free_01F5CF98();
-extern int func_free_01F5D068();
-extern int func_free_01F5D0C8();
 extern void func_free_01F5D110();
-extern void func_free_01F5D1D8();
-extern void func_free_01F5D240();
-extern void func_free_01F5D2A8();
-extern void func_free_01F5D310();
 extern void func_free_01F5D350();
 extern void func_free_01F5D6B0();
-extern void func_free_01F5E080();
 extern void func_free_01F5E8E0();
 extern void *func_free_01F5ED80();
-extern void func_free_01F5EF60();
-extern void func_free_01F5EF78();
-extern void func_free_01F5EF88();
 extern void func_free_01F5EFA8();
 extern void func_free_01F5F078();
 extern int func_free_01F5F148();
@@ -3422,7 +3430,6 @@ extern void func_free_01F6C278();
 extern void func_free_01F6C390();
 extern int func_free_01F6CA48();
 extern int func_free_01F6D278();
-extern int func_free_01F6D6D8();
 extern float func_free_01F6D888();
 extern void *func_free_01F6DF30();
 extern int func_free_01F6E0B8();

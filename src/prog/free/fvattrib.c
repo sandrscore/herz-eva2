@@ -471,7 +471,44 @@ void *func_free_01F6D680(int index, int mapno, int *data)
     return row + 8 + (mapno - 1) * 32;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6D6D8);
+/* Interpolate one channel of the daily lighting curve between samples. */
+struct LightCurve {
+    unsigned char channels, count;
+    short pad;
+    short value[1];
+};
+
+extern struct LightCurve *D_free_01FE9B24;
+
+int func_free_01F6D6D8(int kind)
+{
+    int result;
+
+    if (D_001D3914 == 0 || D_001D3914 == 5 || D_001D3914 == 7) {
+        int minute, frame, rate, step, index, elapsed;
+        int base, total, low, high, k, next;
+
+        if (!D_free_01FE9B24)
+            return 0;
+        minute = func_0015AF80();
+        frame = func_0015AFB0();
+        rate = func_0015AB90();
+        base = kind * D_free_01FE9B24->count;
+        step = 1440 / (D_free_01FE9B24->count - 1);
+        index = minute / step;
+        total = step * rate;
+        elapsed = minute * rate + frame;
+        k = base + index;
+        next = k + 1;
+        elapsed -= index * step * rate;
+        low = D_free_01FE9B24->value[k];
+        high = D_free_01FE9B24->value[next];
+        result = low + (high - low) * elapsed / total;
+    } else {
+        result = kind == 2 ? 1000 : 0;
+    }
+    return result;
+}
 
 struct NpcTable *func_free_01F6D7E8(void)
 {

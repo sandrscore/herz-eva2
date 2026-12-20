@@ -87,11 +87,11 @@ void func_free_01F41380(void)
 {
 }
 
-void func_free_01F41388(void)
+void func_free_01F41388(int map, int on)
 {
     int end;
 
-    func_free_01F5C4C8();
+    func_free_01F5C4C8(map, on);
     GM_NO_SIBCALL(end);
 }
 
