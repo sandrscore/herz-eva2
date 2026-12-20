@@ -84,10 +84,9 @@ int func_free_01F0FCD0(Im *im)
     return kind[n];
 }
 
-#ifdef NON_MATCHING /* register and order of the two-step selection of the line */
 void func_free_01F0FDB0(Im *im)
 {
-    int v, meal, n, t;
+    int v, meal, n;
 
     if (!func_free_01F3BFE8(im->act, im->number)) {
         func_001433A8("☆ IM-0341 座席を確保できないのであきらめますた…\n");
@@ -95,8 +94,11 @@ void func_free_01F0FDB0(Im *im)
     }
     func_free_01F0FF58(im);
     v = func_00180300(im->act, 1);
-    t = v >= 20 ? 2 : 3;
-    n = v >= 50 ? 1 : t;
+    n = 3;
+    if (v >= 20)
+        n = 2;
+    if (v >= 50)
+        n = 1;
     func_free_01F02C38(im, im->act, n, im->act, 0);
     meal = func_free_01F0FCD0(im);
     func_001433A8("食事[%s]が選択\n", func_free_01F0FBB0(meal));
@@ -112,17 +114,15 @@ void func_free_01F0FDB0(Im *im)
         while (func_free_01F4BA40(im->act) != 0x1000310)
             func_free_01F02098(im, 1);
     v = func_00180300(im->act, 1);
-    t = v >= 40 ? 5 : 6;
-    n = 4;
-    if (v < 70)
-        n = t;
+    n = 6;
+    if (v >= 40)
+        n = 5;
+    if (v >= 70)
+        n = 4;
     func_free_01F02C38(im, im->act, n, im->act, 0);
     func_free_01F052E8(im->act, 0x4000310);
     func_free_01F10068(im);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/im0341", func_free_01F0FDB0);
-#endif
 
 /* Sit down; the player is put on the chair behind a fade. */
 void func_free_01F0FF58(Im *im)

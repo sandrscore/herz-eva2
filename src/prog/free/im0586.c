@@ -74,22 +74,20 @@ void func_free_01F13510(int cid, int food)
     func_001804A8(cid, 3, D_free_01F7D3B0[food].v[3]);
 }
 
-#ifdef NON_MATCHING /* register and order of the two-step selection of the line */
 void func_free_01F13588(Im *im)
 {
-    int v, n, k;
+    int v, n;
 
     im->food = func_free_01F13460(im->act);
     func_free_01F13810(im->act, im->food);
     if (im->kind) {
-        int act;
-
         v = func_00180300(im->act, 1);
-        act = im->act;
-        n = v >= 50 ? 1 : 2;
+        n = 1;
+        if (v < 50)
+            n = 2;
         if (v < 20)
             n = 3;
-        func_free_01F02C38(im, act, n, act, 0);
+        func_free_01F02C38(im, im->act, n, im->act, 0);
     }
     imMotionAuto(im->act, 0x1000390);
     func_free_01F052D0(im->act, 0x1000390);
@@ -102,15 +100,14 @@ void func_free_01F13588(Im *im)
     imMotionAuto(im->act, 0x1000360);
     if (im->kind) {
         v = func_00180300(im->act, 1);
-        k = v >= 70 ? 4 : 5;
+        n = 4;
+        if (v < 70)
+            n = 5;
         if (v < 40)
-            k = 6;
-        func_free_01F02C38(im, im->act, k, im->act, 0);
+            n = 6;
+        func_free_01F02C38(im, im->act, n, im->act, 0);
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/im0586", func_free_01F13588);
-#endif
 
 /* Eating together. */
 void func_free_01F136D0(Im *im)

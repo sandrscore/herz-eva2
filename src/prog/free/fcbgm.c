@@ -15,6 +15,7 @@ typedef struct Bgm {
 #define BGM_PLAYING 2
 #define BGM_EVENT 8                 /* the event's tune is wanted */
 
+extern void func_00110600(int no);
 extern Bgm *D_free_01FD3524;
 #define my D_free_01FD3524
 
@@ -105,7 +106,6 @@ void func_free_01F40E30(void)
     }
 }
 
-#ifdef NON_MATCHING /* two pointers swap registers (diff 5) */
 int func_free_01F40E98(int no)
 {
     int old = 0;
@@ -120,9 +120,6 @@ int func_free_01F40E98(int no)
     }
     return old;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fcbgm", func_free_01F40E98);
-#endif
 
 int func_free_01F40F18(void)
 {

@@ -16,7 +16,6 @@ static void func_free_01F405D0(int menu, void *arg)
     }
 }
 
-#ifdef NON_MATCHING /* which of the constants 1 and 2 is hoisted out of the loop (diff 6) */
 /* Edits the intervals. */
 void func_free_01F406A8(void)
 {
@@ -31,7 +30,6 @@ void func_free_01F406A8(void)
     do {
         int menu = func_0014DAB0(0x4000, 0x4000, 4, 5, -1);
 
-        state = 1;
         func_0014E2D8(menu, func_free_01F405D0, v);
         func_0014DD50(menu, "体力 %3d\n", v[1]);
         func_0014DD50(menu, "水分 %3d\n", v[2]);
@@ -41,6 +39,7 @@ void func_free_01F406A8(void)
         cur = func_0014DDF8(menu, cur);
         switch (func_0014E5F8(menu)) {
         case 0:
+            state = 1;
             break;
         case 1:
             state = 2;
@@ -58,6 +57,3 @@ void func_free_01F406A8(void)
             func_free_01F40580(i);
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fcintedit", func_free_01F406A8);
-#endif

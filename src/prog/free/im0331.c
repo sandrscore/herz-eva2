@@ -16,7 +16,6 @@ void func_free_01F0F468(HHObject *prim, int v, int alpha)
     func_0012B4A8(prim);
 }
 
-#ifdef NON_MATCHING /* s6 and s7 swapped (the end value and the parts) */
 /* The synchronisation graph rises by the gain. */
 void func_free_01F0F4E8(int cid, int gain)
 {
@@ -56,8 +55,8 @@ void func_free_01F0F4E8(int cid, int gain)
         return;
     }
     y = 0x30;
-    func_001BE248(name, "im/im03311%1d.zpt", pic);
     to = 0;
+    func_001BE248(name, "im/im03311%1d.zpt", pic);
     graph = func_0014B898(name, 0x4000, 0x4000, 0x30);
     parts = func_0014B898("im/im033101.zpt", 0x4000, 0x4000, 0x30);
     a = func_0014BB88(parts, face, 16, 104, 0x2F);
@@ -96,9 +95,6 @@ void func_free_01F0F4E8(int cid, int gain)
     func_0014B988(parts);
     func_0014B988(graph);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/im0331", func_free_01F0F4E8);
-#endif
 
 void func_free_01F0F800(int cid, int kind, Vec4 *pos)
 {

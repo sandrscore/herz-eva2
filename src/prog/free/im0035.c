@@ -173,7 +173,6 @@ void func_free_01F09A98(Im *im, int on, int a, int b, int c)
     func_free_01F02CA8(im, on, a, b, c);
 }
 
-#ifdef NON_MATCHING /* argument order of the func_001579C8 call */
 void LabyrinthOfHeartText(Im *im)
 {
     HeartText *t;
@@ -243,6 +242,8 @@ void LabyrinthOfHeartText(Im *im)
         func_free_01F09FC0(fog);
         func_free_01F03238(im);
     } else {
+        int tag = EV_HEART;
+
         if (at >= 70) {
             emo = 0x11;
             power = 200;
@@ -256,15 +257,12 @@ void LabyrinthOfHeartText(Im *im)
             emo = 0x2D;
             power = 500;
         }
-        func_001579C8(act, -1, 0, act, act, EV_HEART, emo, power);
+        func_001579C8(act, -1, 0, act, act, tag, emo, power);
         func_00152ED8(act);
     }
     if (im->kind == 0)
         func_001688F0(im);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/im0035", LabyrinthOfHeartText);
-#endif
 
 void func_free_01F09E70(Im *im)
 {

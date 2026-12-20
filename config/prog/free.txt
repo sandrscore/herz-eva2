@@ -141,7 +141,8 @@ unit    im0216    1f0c8a8  1f92ce0  c
 unit    im0222    1f0c948  1f92f70  c
 unit    im0252    1f0cb28  1f93070  c
 unit    im0223    1f0ce10  1f93140  c
-unit    im0225    1f0d460  1f93390  c
+unit    im_tvon   1f0d460  1f932c8  c
+unit    im0225    1f0d4c0  1f93390  c
 unit    im_tvoff  1f0d528  1f93470  c
 unit    im_tvend  1f0d5c0  1f93538  c
 unit    im_snack  1f0d640  1f93600  c

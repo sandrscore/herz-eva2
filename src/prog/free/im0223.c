@@ -141,12 +141,12 @@ float *func_free_01F0D200(int cid)
 
 const char *D_free_01F7D050 = "学校で学校生活を行い\nそして放課後になった。";
 
-#ifdef NON_MATCHING /* s1 and s2 swapped */
 void func_free_01F0D2A0(Im *im)
 {
-    int act = im->act;
-    int late = func_free_01F0CED8();
-    int min, n;
+    int late, min, act, n;
+
+    act = im->act;
+    late = func_free_01F0CED8();
 
     if (late == 2)
         return;
@@ -181,6 +181,3 @@ void func_free_01F0D2A0(Im *im)
     fcAINPCActselDesireSatisfy(act);
     func_free_01F0CF70(act);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/im0223", func_free_01F0D2A0);
-#endif

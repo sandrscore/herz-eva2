@@ -33,7 +33,6 @@ int func_free_01F01D98(int cid)
     return func_001582A8(cid, emo) >= 40 ? D_free_01F7AA38[emo] : 7;
 }
 
-#ifdef NON_MATCHING /* movz/movn of the last choice */
 /* Plate size by how near the two stand. */
 int func_free_01F01DF8(int a, int b)
 {
@@ -44,17 +43,16 @@ int func_free_01F01DF8(int a, int b)
     if (fcAIStateModeGet(b) == 1)
         return 1;
     n = func_00159588(a, b);
-    if (n == 1)
+    switch (n) {
+    case 1:
         return 1;
-    if (n != 2)
-        n = 3;
-    return n;
+    case 2:
+        return 2;
+    default:
+        return 3;
+    }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/im_face", func_free_01F01DF8);
-#endif
 
-#ifdef NON_MATCHING /* one branch is bnel in the original while func_free_01F01DF8 is assembly */
 void func_free_01F01E70(Im *im)
 {
     im->face.slot = -1;
@@ -77,9 +75,6 @@ void func_free_01F01E70(Im *im)
         }
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/im_face", func_free_01F01E70);
-#endif
 
 void func_free_01F01F30(Im *im)
 {

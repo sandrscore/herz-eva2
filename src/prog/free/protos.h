@@ -1342,7 +1342,7 @@ extern void func_free_01F0D100(Im *im);                                  /* im02
 extern void func_free_01F0D158(int cid);                                 /* im0223.c */
 extern float *func_free_01F0D200(int cid);                               /* im0223.c */
 extern void func_free_01F0D2A0(Im *im);                                  /* im0223.c */
-extern void func_free_01F0D460(Im *im);                                  /* im0225.c */
+extern void func_free_01F0D460(Im *im);                                  /* im_tvon.c */
 extern void func_free_01F0D4C0(Im *im);                                  /* im0225.c */
 extern void func_free_01F0D528(Im *im);                                  /* im_tvoff.c */
 extern void func_free_01F0D5A8(Im *im);                                  /* im_tvoff.c */
