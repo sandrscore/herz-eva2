@@ -1,0 +1,159 @@
+#define EVA2_NO_HEADER_STRINGS
+#include "common.h"
+#include "fmmap.h"
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/fmplace", D_free_01FAEC10);
+
+int func_free_01F493E8(int cid, int *list)
+{
+    int i, count = 0;
+
+    for (i = CP_SHINJI; i < CP_MAX; i++) {
+        if (func_free_01F590A0(func_free_01F4D128(cid), func_free_01F4D128(i))) {
+            *list++ = i;
+            count++;
+        }
+    }
+    return count;
+}
+
+void *func_free_01F49480(int cid, int id)
+{
+    int map = func_free_01F4D128(cid);
+    void *result;
+    Vec4 pos;
+
+    fmCharaPosGet(cid, &pos);
+    result = func_free_01F6FFD0(map, &pos, cid, id);
+    if (result)
+        return result;
+    return func_free_01F6FFD0(map, 0, cid, id);
+}
+
+int func_free_01F494F8(int cid, int number, GimmickSpot **list, int max)
+{
+    int count = 0;
+
+    if (cid == func_00159D20()) {
+        void *place = func_free_01F49480(cid, number);
+        if (place)
+            count = func_free_01F70268(place, list, max);
+    } else {
+        count = func_free_01F49598(cid, number, list, max);
+    }
+    return count;
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fmplace", func_free_01F49598);
+
+int func_free_01F49790(int cid, int number)
+{
+    GimmickSpot *list[32];
+
+    return func_free_01F494F8(cid, number, list, 32);
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fmplace", func_free_01F497B0);
+
+int func_free_01F49BA8(float *bounds, MapArea *area)
+{
+    int x0 = bounds[0] * 100.0f;
+    int x1 = bounds[2] * 100.0f;
+    int z0 = bounds[1] * 100.0f;
+    int z1 = bounds[3] * 100.0f;
+
+    area->attr = 0;
+    area->count = 8;
+    area->pt[0].x = (x0 + x1) / 2;
+    area->pt[0].z = (z0 + z1) / 2;
+    area->pt[0].attr = 1;
+    area->pt[1].x = x0 + 5;
+    area->pt[1].z = z0 - 5;
+    area->pt[2].x = x0 - 5;
+    area->pt[2].z = z0 + 5;
+    area->pt[3].x = x0 - 5;
+    area->pt[3].z = z1 - 5;
+    area->pt[4].x = x0 + 5;
+    area->pt[4].z = z1 + 5;
+    area->pt[5].x = x1 - 5;
+    area->pt[5].z = z1 + 5;
+    area->pt[6].x = x1 + 5;
+    area->pt[6].z = z1 - 5;
+    area->pt[7].x = x1 + 5;
+    area->pt[7].z = z0 + 5;
+    area->pt[8].x = x1 - 5;
+    area->pt[8].z = z0 - 5;
+    return 0;
+}
+
+int func_free_01F49C98(MapArea *area, Vec4 *pos)
+{
+    int x = floorf(pos->x * 100.0f + 0.5f);
+    int z = floorf(pos->z * 100.0f + 0.5f);
+
+    return func_free_01F6E460(x, z, area, area->pt);
+}
+
+int func_free_01F49D28(int map, MapMesh *mesh)
+{
+    if (func_free_01F4A030(map) && !func_free_01F6C900(mesh))
+        return 0;
+    return func_free_01F6C8B0(map, mesh);
+}
+
+int func_free_01F49D88(int map, void *point)
+{
+    MapMesh mesh;
+
+    if (func_free_01F4A030(map) && !func_free_01F49D28(map, &mesh))
+        return func_free_01F6ECA8(&mesh, point);
+    return func_free_01F6C938(map, point);
+}
+
+int func_free_01F49DF8(int map, void *point)
+{
+    MapMesh mesh;
+
+    if (func_free_01F4A030(map) && !func_free_01F49D28(map, &mesh))
+        return func_free_01F6EE20(&mesh, point);
+    return func_free_01F6C988(map, point);
+}
+
+#ifdef NON_MATCHING /* Point coordinates load into v0/v1 instead of v1/a0. */
+void func_free_01F49E68(int map, int tri, Vec4 *pos, int flags)
+{
+    MapMesh mesh;
+    MapPoint point;
+
+    if (func_free_01F4A030(map) && !func_free_01F49D28(map, &mesh) && !func_free_01F6CE60(&mesh, tri, &point, flags)) {
+        pos->x = point.x / 100.0f;
+        pos->y = 0.0f;
+        pos->z = point.z / 100.0f;
+        return;
+    }
+    func_free_01F6CD60(map, tri, pos, flags);
+}
+#else
+INCLUDE_ASM("asm/prog/free/nonmatchings/fmplace", func_free_01F49E68);
+#endif
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fmplace", func_free_01F49F48);
+
+int func_free_01F4A030(int map)
+{
+    if (map == 6) {
+        switch (fcAIStateActionGet(CP_MISATO)) {
+        case 0x114:
+        case 0x116:
+        case 0x122:
+        case 0x123:
+        case 0x124:
+        case 0x22F:
+        case 0x234:
+        case 0x251:
+        case 0x257:
+            return 1;
+        }
+    }
+    return 0;
+}

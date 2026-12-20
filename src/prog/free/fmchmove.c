@@ -152,7 +152,7 @@ void fmCharaMoveAbort(int cid)
 }
 
 #ifdef NON_MATCHING /* The loop exit leaves the branch delay slot empty. */
-unsigned char fmCharaMoveSync(int cid)
+int fmCharaMoveSync(int cid)
 {
     GeomEnv *env = func_free_01F30240(cid, __FUNCTION__);
     int from, to;

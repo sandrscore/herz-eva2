@@ -143,14 +143,14 @@ typedef struct ImChoice {
 /* A place on a map: units are centimetres. */
 typedef struct MapPoint {
     short x, z;
-    int attr;
+    short attr, x6;
 } MapPoint;
 
-typedef struct MapArea {
+struct MapArea {
     short attr;
     short count;                    /* corners, after the centre */
     MapPoint pt[9];
-} MapArea;
+};
 
 struct Zone {
     int map;

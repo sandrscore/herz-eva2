@@ -1,5 +1,5 @@
 #include "common.h"
-#include "im.h"
+#include "fmmap.h"
 #include "im_trace.h"
 
 /* Events 586 to 588: eating at school, by taste, hunger and time of day. */
@@ -9,15 +9,6 @@
 typedef struct Food {
     int v[6];                       /* by stat: 1 food, 2 water, 3 sleep */
 } Food;
-
-/* A thing that stands on the map (unk). */
-typedef struct Thing {
-    int x0;
-    struct {
-        short x, z;
-    } pos[23];                      /* +0x04 by person */
-    unsigned short id;              /* +0x60 */
-} Thing;
 
 int D_free_01F7D330[3][5] = {{0, 1, 2, 3, 4}, {2, 2, 3, 3, 4}, {2, 3, 4, 4, 4}};
 int D_free_01F7D370[3][5] = {{1, 2, 3, 0, 3}, {2, 3, 4, 1, 4}, {3, 4, 4, 2, 4}};
@@ -140,12 +131,12 @@ void func_free_01F136D0(Im *im)
 /* Show the food in the hand and on the nearest table. */
 void func_free_01F13810(int cid, int food)
 {
-    Thing *list[16];
+    GimmickSpot *list[16];
     Vec4 pos;
     int left = 0;
     int table;
     int i, n, x, z, d, min, no;
-    Thing *near;
+    GimmickSpot *near;
 
     fmCharaGimmickRewriteClear(cid);
     func_001433A8("FoodGimick(%d,%d)\n", cid, food);
@@ -189,10 +180,10 @@ void func_free_01F13810(int cid, int food)
         if (near) {
 #line 509
             FOOD_TRACE();
-            if (near->id >= 0xF6 && near->id <= 0xFD) {
+            if (near->object[0] >= 0xF6 && near->object[0] <= 0xFD) {
 #line 521
                 FOOD_TRACE();
-                no = near->id - 0xF6;
+                no = near->object[0] - 0xF6;
                 func_001433A8("テーブル%d番\n", no);
                 switch (food) {
                 case 0:

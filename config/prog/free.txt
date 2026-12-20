@@ -316,7 +316,7 @@ unit    fmcatgor  1f44470  1fadc78  c
 unit    fmdogma   1f46278  1fae480  c
 unit    fmmotion  1f47030  1fae898  c
 unit    fmdoor    1f488e0  1faea90  c
-unit    rest2     1f493e8  1faec10
+unit    fmplace   1f493e8  1faec10  c
 unit    fmgimic   1f4a0e0  1faee90  c
 unit    fmwarning 1f4ad58  1faefc0  c
 unit    fmpause   1f4aec0  1faf088  c
@@ -324,7 +324,9 @@ unit    fmexit    1f4af90  1faf150  c
 unit    fmchara   1f4b0c0  1faf208  c
 unit    fmchmove  1f4c340  1faf400  c
 unit    fmstatus  1f4ce50  1faf620  c
-unit    rest4     1f4d468  1faf960
+unit    fmchrent  1f4d468  1faf960  c
+unit    fmview    1f4dd50  1fafb40  c
 unit    fm3don    1f4f5d8  1fafcf8  c
 unit    fm3doff   1f4fd80  1fafdd0  c
-unit    rest5     1f50b80  1faff30
+unit    fm3dctrl  1f50b80  1faff30  c
+unit    rest5     1f53f68  1fb0140

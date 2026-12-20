@@ -4,6 +4,11 @@
 #include "im.h"
 #include "shell.h"
 
+static inline int rad2ang(float a)
+{
+    return (int)(a * 32768.0f / PI) & 0xFFFF;
+}
+
 /* One set of character operations for each map mode, including the two
  * implementations for ordinary maps with and without a model. */
 struct CharaOps {

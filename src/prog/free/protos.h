@@ -45,6 +45,7 @@ typedef struct Im Im;
 typedef struct ImArgs ImArgs;
 typedef struct ImInfo ImInfo;
 typedef struct ImNext ImNext;
+typedef struct MapArea MapArea;
 typedef struct MapHandler MapHandler;
 typedef struct MapMesh MapMesh;
 typedef struct MapSpot MapSpot;
@@ -56,6 +57,7 @@ typedef struct ModelSet ModelSet;
 typedef struct MotionTransit MotionTransit;
 typedef struct MotionWait MotionWait;
 typedef struct MovePlan MovePlan;
+typedef struct MoveStick MoveStick;
 typedef struct NeedRange NeedRange;
 typedef struct NpcScript NpcScript;
 typedef struct NpcSel NpcSel;
@@ -952,7 +954,7 @@ extern int fmCharaMoveAuto(int cid, MovePlan *plan);                     /* fmch
 extern unsigned char fmCharaMoveCheck(int cid);                          /* fmchmove.c */
 extern int fmCharaMoveDestMapGet(int cid);                               /* fmchmove.c */
 extern void fmCharaMoveLastcellClear(int cid);                           /* fmchmove.c */
-extern unsigned char fmCharaMoveSync(int cid);                           /* fmchmove.c */
+extern int fmCharaMoveSync(int cid);                                     /* fmchmove.c */
 extern void fmCharaOnMapSwitch(int map);                                 /* fmchara.c */
 extern void fmCharaPosGet(int cid, void *pos);                           /* fmstatus.c */
 extern int fmCharaPosSet(int cid, void *pos);                            /* fmchara.c */
@@ -963,6 +965,7 @@ extern float fmCharaRunspeedGet(int cid);                                /* fmst
 extern void fmCharaRunspeedSet(int cid, float speed);                    /* fmstatus.c */
 extern float fmCharaSidespeedGet(int cid);                               /* fmstatus.c */
 extern void fmCharaSidespeedSet(int cid, float speed);                   /* fmstatus.c */
+extern void fmCharaViewReflection(int cid);                              /* fmview.c */
 extern float fmCharaWalkHekomiSpeedGet(int cid);                         /* fmstatus.c */
 extern void fmCharaWalkHekomiSpeedSet(int cid, float speed);             /* fmstatus.c */
 extern float fmCharaWalkNormalSpeedGet(int cid);                         /* fmstatus.c */
@@ -973,6 +976,7 @@ extern int fmLocalDoorProc(int cid, int cut);                            /* fmdo
 extern int fmLocalDoorUpdate(int cid);                                   /* fmdoor.c */
 extern void fmOnInterpolateEnd(void);                                    /* fmdoor.c */
 extern void fmWarningPopup(void);                                        /* fmwarning.c */
+extern unsigned int fm_3dctrl_motion(int cid, MoveStick *stick);         /* fm3dctrl.c */
 extern int fm_chara_automove_inmaporder(int cid);                        /* fmchmove.c */
 extern int fm_chara_automove_inmapproc(int cid);                         /* fmchmove.c */
 extern void fm_chara_automove_task_level(int cid);                       /* fmchmove.c */
@@ -980,6 +984,7 @@ extern void fm_chara_automove_update_by_chara(int cid);                  /* fmch
 extern int fm_chara_mapchange_forced(int myself, int dstmap, int leave, int enter); /* fmchange.c */
 extern void fm_chara_move_update(HHObject *self, void *work);            /* fmchmove.c */
 extern void fm_chara_player_map_switch(int cid, int map, int from, int reset); /* fmchara.c */
+extern void fm_chara_reentry_lookset_setting(void);                      /* fmchrent.c */
 extern int fm_gimmick_id_rewrite_by_chara(int id, int cid);              /* fmgimic.c */
 extern void fm_motion_ctrl_state_transit(int cid, MotionTransit *t, int motion, int now, int reason); /* fmmotion.c */
 extern int fm_motion_play(int cid, int motion);                          /* fmmotion.c */
@@ -2510,6 +2515,17 @@ extern int func_free_01F49300(int id);                                   /* fmdo
 extern void func_free_01F49328(void);                                    /* fmdoor.c */
 extern void func_free_01F49340(void);                                    /* fmdoor.c */
 extern void func_free_01F49358(void);                                    /* fmdoor.c */
+extern int func_free_01F493E8(int cid, int *list);                       /* fmplace.c */
+extern void *func_free_01F49480(int cid, int id);                        /* fmplace.c */
+extern int func_free_01F494F8(int cid, int number, GimmickSpot **list, int max); /* fmplace.c */
+extern int func_free_01F49790(int cid, int number);                      /* fmplace.c */
+extern int func_free_01F49BA8(float *bounds, MapArea *area);             /* fmplace.c */
+extern int func_free_01F49C98(MapArea *area, Vec4 *pos);                 /* fmplace.c */
+extern int func_free_01F49D28(int map, MapMesh *mesh);                   /* fmplace.c */
+extern int func_free_01F49D88(int map, void *point);                     /* fmplace.c */
+extern int func_free_01F49DF8(int map, void *point);                     /* fmplace.c */
+extern void func_free_01F49E68(int map, int tri, Vec4 *pos, int flags);  /* fmplace.c */
+extern int func_free_01F4A030(int map);                                  /* fmplace.c */
 extern void func_free_01F4A0E0(void);                                    /* fmgimic.c */
 extern void func_free_01F4A198(void);                                    /* fmgimic.c */
 extern void func_free_01F4A1A0(int map);                                 /* fmgimic.c */
@@ -2593,6 +2609,36 @@ extern int func_free_01F4D088(void);                                     /* fmst
 extern int func_free_01F4D128(int cid);                                  /* fmstatus.c */
 extern int func_free_01F4D168(int map, int *list);                       /* fmstatus.c */
 extern int func_free_01F4D2A8(int cid);                                  /* fmstatus.c */
+extern void func_free_01F4D468(void);                                    /* fmchrent.c */
+extern void func_free_01F4D478(void);                                    /* fmchrent.c */
+extern void func_free_01F4D4C0(void);                                    /* fmchrent.c */
+extern void func_free_01F4D590(void);                                    /* fmchrent.c */
+extern void func_free_01F4D608(void);                                    /* fmchrent.c */
+extern void func_free_01F4D6C0(int cid);                                 /* fmchrent.c */
+extern void func_free_01F4DDB0(int cid, int motion);                     /* fmview.c */
+extern void func_free_01F4DEF0(int cid, Vec4 *target);                   /* fmview.c */
+extern void func_free_01F4DF78(int cid);                                 /* fmview.c */
+extern int func_free_01F4DFB8(int cid, int other, int kind);             /* fmview.c */
+extern void func_free_01F4E030(int cid, int other, int offset);          /* fmview.c */
+extern int func_free_01F4E388(int cid, int other);                       /* fmview.c */
+extern int func_free_01F4E440(int cid, int other, int distance);         /* fmview.c */
+extern int func_free_01F4ECE0(int cid, int part);                        /* fmview.c */
+extern int func_free_01F4ED08(int cid, int part);                        /* fmview.c */
+extern void func_free_01F4ED58(int cid, int other, int offset);          /* fmview.c */
+extern int func_free_01F4ED78(int cid, int other);                       /* fmview.c */
+extern int func_free_01F4ED98(int cid, int angle);                       /* fmview.c */
+extern int func_free_01F4EDD8(int cid);                                  /* fmview.c */
+extern void func_free_01F4EDF0(int cid);                                 /* fmview.c */
+extern void func_free_01F4EE08(int cid);                                 /* fmview.c */
+extern int func_free_01F4EE20(int cid, int other, int offset);           /* fmview.c */
+extern int func_free_01F4EEC8(int cid, Vec4 *target, int offset);        /* fmview.c */
+extern int func_free_01F4EF60(int cid);                                  /* fmview.c */
+extern int func_free_01F4EFA0(int cid);                                  /* fmview.c */
+extern void func_free_01F4EFE8(int cid);                                 /* fmview.c */
+extern void func_free_01F4F048(int cid);                                 /* fmview.c */
+extern void func_free_01F4F070(int cid);                                 /* fmview.c */
+extern void func_free_01F4F3F0(int cid, Vec4 *target, int offset);       /* fmview.c */
+extern void func_free_01F4F488(int cid, int other, int offset);          /* fmview.c */
 extern int func_free_01F4F620(int cid, int motion);                      /* fm3don.c */
 extern void func_free_01F4F690(int result, MotionWait *wait);            /* fm3don.c */
 extern int func_free_01F4F6A0(int cid);                                  /* fm3don.c */
@@ -2650,6 +2696,29 @@ extern void func_free_01F50A90(void);                                    /* fm3d
 extern void func_free_01F50AC8(void);                                    /* fm3doff.c */
 extern void func_free_01F50AD0(Zone *zone);                              /* fm3doff.c */
 extern void func_free_01F50B40(Zone *zone);                              /* fm3doff.c */
+extern int func_free_01F50B80(int cid);                                  /* fm3dctrl.c */
+extern void func_free_01F51B28(void);                                    /* fm3dctrl.c */
+extern int func_free_01F51BD8(void);                                     /* fm3dctrl.c */
+extern void func_free_01F51CA0(void);                                    /* fm3dctrl.c */
+extern void func_free_01F51CC8(MoveStick *stick);                        /* fm3dctrl.c */
+extern void func_free_01F51D88(MoveStick *stick, int cid);               /* fm3dctrl.c */
+extern void func_free_01F51E70(MoveStick *stick, int cid);               /* fm3dctrl.c */
+extern void func_free_01F51F28(MoveStick *stick, int cid);               /* fm3dctrl.c */
+extern void func_free_01F51F30(MoveStick *stick);                        /* fm3dctrl.c */
+extern int func_free_01F52448(int cid);                                  /* fm3dctrl.c */
+extern void func_free_01F524C8(void);                                    /* fm3dctrl.c */
+extern void func_free_01F52508(int value);                               /* fm3dctrl.c */
+extern int func_free_01F52518(void);                                     /* fm3dctrl.c */
+extern void func_free_01F52528(int value);                               /* fm3dctrl.c */
+extern int func_free_01F52538(void);                                     /* fm3dctrl.c */
+extern void func_free_01F52548(int value);                               /* fm3dctrl.c */
+extern int func_free_01F52558(void);                                     /* fm3dctrl.c */
+extern void func_free_01F52568(int value);                               /* fm3dctrl.c */
+extern int func_free_01F52578(void);                                     /* fm3dctrl.c */
+extern void func_free_01F52588(int value);                               /* fm3dctrl.c */
+extern int func_free_01F52598(void);                                     /* fm3dctrl.c */
+extern void func_free_01F525A8(int value);                               /* fm3dctrl.c */
+extern int func_free_01F525B8(void);                                     /* fm3dctrl.c */
 extern void imBodyEffect(Im *im);                                        /* im_body.c */
 extern void imEffect(Im *im);                                            /* im_effect.c */
 extern void imEffectKiss(Im *im);                                        /* im_effect.c */
@@ -2750,86 +2819,30 @@ extern void func_free_01F37AB0();
 extern int func_free_01F37BA0();
 extern void func_free_01F3FA18();
 extern void func_free_01F405D0();
-extern int func_free_01F493E8();
-extern int func_free_01F49480();
-extern int func_free_01F494F8();
 extern int func_free_01F49598();
-extern int func_free_01F49790();
 extern int func_free_01F497B0();
-extern int func_free_01F49BA8();
-extern int func_free_01F49C98();
-extern int func_free_01F49D28();
-extern int func_free_01F49D88();
-extern int func_free_01F49DF8();
-extern void func_free_01F49E68();
 extern int func_free_01F49F48();
-extern int func_free_01F4A030();
-extern void func_free_01F4D468();
-extern void func_free_01F4D478();
-extern void func_free_01F4D4C0();
-extern void func_free_01F4D590();
-extern void func_free_01F4D608();
-extern void fm_chara_reentry_lookset_setting();
 extern void func_free_01F4D7E0();
 extern float func_free_01F4D9C8();
 extern void func_free_01F4DAD0();
 extern void fm_chara_pos_set();
-extern void fmCharaViewReflection();
-extern void func_free_01F4DDB0();
 extern void fmCharaMotionEndWaitWithTimeout();
-extern void func_free_01F4DF78();
-extern int func_free_01F4DFB8();
-extern void func_free_01F4E030();
-extern int func_free_01F4E388();
-extern int func_free_01F4E440();
 extern int func_free_01F4E468();
 extern int func_free_01F4E8C0();
 extern int func_free_01F4EA18();
 extern int func_free_01F4EAA0();
-extern int func_free_01F4ECE0();
-extern int func_free_01F4ED08();
-extern void func_free_01F4ED58();
-extern void func_free_01F4EDF0();
-extern void func_free_01F4EE08();
-extern int func_free_01F4EE20();
-extern int func_free_01F4EEC8();
-extern int func_free_01F4EF60();
-extern int func_free_01F4EFA0();
-extern void func_free_01F4EFE8();
-extern void func_free_01F4F048();
-extern void func_free_01F4F070();
 extern void func_free_01F4F098();
 extern int fmCharaMapChangeDestGet();
 extern int fmCharaGimmickRewriteSet();
 extern void fmCharaGimmickRewriteClear();
 extern int func_free_01F4F248();
 extern int func_free_01F4F2C8();
-extern void func_free_01F4F3F0();
-extern void func_free_01F4F488();
 extern int fm3DManualMove_impl();
 extern int fm_3dctrl_at_stop();
 extern int fm_3dctrl_at_walk();
-extern void func_free_01F51B28();
-extern int func_free_01F51BD8();
-extern unsigned int fm_3dctrl_motion();
-extern void func_free_01F51CA0();
-extern void func_free_01F51CC8();
-extern void func_free_01F51D88();
-extern void func_free_01F51E70();
-extern void func_free_01F51F28();
-extern void func_free_01F51F30();
 extern void func_free_01F51F68();
 extern int func_free_01F520B8();
 extern int fm_3dctrl_out3dmap();
-extern int func_free_01F52448();
-extern void func_free_01F524C8();
-extern void func_free_01F52508();
-extern void func_free_01F52528();
-extern void func_free_01F52548();
-extern void func_free_01F52568();
-extern void func_free_01F52588();
-extern int func_free_01F52598();
-extern void func_free_01F525A8();
 extern int func_free_01F525C8();
 extern int func_free_01F52820();
 extern void func_free_01F52A90();
