@@ -363,4 +363,5 @@ unit    fvclock   1f741a0  1fb4b68  c
 unit    fvhud     1f74610  1fb4c50  c
 unit    fvmenu    1f749e8  1fb4d08  c
 unit    f2info    1f76f80  1fb5568  c
+unit    f2item    1f77a08  1fb5670  c
 unit    fm2d      1f79d18  1fb5bc8  c

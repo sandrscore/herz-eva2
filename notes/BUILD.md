@@ -4170,3 +4170,19 @@ passed, as did Linux test desktop and the six-helper native sample (18/18).
 * The debug strings at 0x01FA0670 and 0x01FA23D0 still belong to
   earlier assembly users. Refer to those symbols in C. No permuter
   output was used.
+
+## FREE information screen (2026-12-20)
+
+All ten remaining f2info functions now match in C. FREE reaches
+2787/3217 functions and 315916/495572 bytes. tools/ok.sh, the 745373-byte
+disc comparison, Linux test desktop and the native sample (18/18) passed.
+
+* Split f2item at 0x01F77A08. The first header string at 0x01FB5670
+  followed free/f2info.bin in the assembly for 0x01F77868.
+* The choice window wrappers forward text, callback and initial selection
+  arguments through registers to choose.c. Use the declarations in f2info.h.
+* In both fades use a duration local for the loop limit. At 0x01F77490
+  read the sprite before comparing the selection, then reload for alpha.
+  At 0x01F77580 use while (1) to keep the exits below the pad reads.
+  The page reader skips an optional newline after $n before resetting the
+  output pointer. No permuter output was used.
