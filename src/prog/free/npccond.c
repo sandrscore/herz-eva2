@@ -310,7 +310,7 @@ static int func_free_01F36C38(int cid, NpcSel *sel, int condition, int arg)
 
 static int func_free_01F36D20(int cid, NpcSel *sel, int condition, int arg)
 {
-    return func_free_01F789E8() != 0;
+    return func_free_01F789E8(cid) != 0;
 }
 
 static int func_free_01F36D40(int cid, NpcSel *sel, int condition, int arg)

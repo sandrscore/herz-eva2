@@ -345,7 +345,7 @@ unit    fvmape21  1f61120  1fb1988  c
 unit    fvmape23  1f61258  1fb1a40  c
 unit    fvmape26  1f61640  1fb1af8  c
 unit    fvchara   1f61650  1fb1bb0  c
-unit    rest10    1f62e00  1fb2190
+unit    fvchrjob  1f62e00  1fb2190  c
 unit    fvchrenv  1f65bc8  1fb23d8  c
 unit    fvchrmot  1f66318  1fb24d0  c
 unit    fvchrjnt  1f67118  1fb2650  c
@@ -355,10 +355,11 @@ unit    fvgimick  1f68598  1fb3a60  c
 unit    fvgmact   1f6a078  1fb3e20  c
 unit    rest7     1f6afc8  1fb3fa0
 unit    fvattrib  1f6bc80  1fb4118  c
-unit    rest8     1f70698  1fb4340
+unit    fvdemo    1f70698  1fb4340  c
 unit    fv2d      1f72d08  1fb4890  c
 unit    fvpopup   1f72d90  1fb4948  c
 unit    fvstatus  1f72e58  1fb4a50  c
 unit    fvclock   1f741a0  1fb4b68  c
 unit    fvhud     1f74610  1fb4c50  c
-unit    rest11    1f749e8  1fb4d08
+unit    fvmenu    1f749e8  1fb4d08  c
+unit    f2info    1f76f80  1fb5568  c

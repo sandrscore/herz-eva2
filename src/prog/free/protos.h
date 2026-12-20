@@ -4,6 +4,7 @@
 
 typedef struct AIEnv AIEnv;
 typedef struct AngelEntry AngelEntry;
+typedef struct Basket Basket;
 typedef struct CameraParams CameraParams;
 typedef struct Chara Chara;
 typedef struct CharaEnv CharaEnv;
@@ -63,6 +64,7 @@ typedef struct MapSwitch MapSwitch;
 typedef struct Mem Mem;
 typedef struct MemClock MemClock;
 typedef struct MemStat MemStat;
+typedef struct MenuNotice MenuNotice;
 typedef struct ModelSet ModelSet;
 typedef struct MotionTransit MotionTransit;
 typedef struct MotionWait MotionWait;
@@ -3068,6 +3070,16 @@ extern int func_free_01F62D18(int cid, int map);                         /* fvch
 extern int func_free_01F62D98(int cid);                                  /* fvchara.c */
 extern int func_free_01F62DE0(void);                                     /* fvchara.c */
 extern int func_free_01F62DF0(void);                                     /* fvchara.c */
+extern void func_free_01F62EA0(int cid);                                 /* fvchrjob.c */
+extern void func_free_01F62EE0(void);                                    /* fvchrjob.c */
+extern void func_free_01F62F80(int cid);                                 /* fvchrjob.c */
+extern int func_free_01F635C0(int cid, Vec4 *pos);                       /* fvchrjob.c */
+extern void func_free_01F63980(int cid);                                 /* fvchrjob.c */
+extern void func_free_01F63F90(int enabled);                             /* fvchrjob.c */
+extern void func_free_01F63FA0(int enabled);                             /* fvchrjob.c */
+extern void func_free_01F63FB0(int cid);                                 /* fvchrjob.c */
+extern int func_free_01F64770(int cid, int map, int x, int z);           /* fvchrjob.c */
+extern int func_free_01F65B70(int cid);                                  /* fvchrjob.c */
 extern void func_free_01F65BC8(int cid, void *pos);                      /* fvchrenv.c */
 extern void func_free_01F65C58(int cid, Vec4 *pos);                      /* fvchrenv.c */
 extern int func_free_01F65CD8(int cid, const unsigned char *name, void *pos); /* fvchrenv.c */
@@ -3328,6 +3340,16 @@ extern struct ThingKind *func_free_01F6FF70(int id);                     /* fvat
 extern int func_free_01F70268(void *thing, GimmickSpot **list, int max); /* fvattrib.c */
 extern int func_free_01F70320(void *thing);                              /* fvattrib.c */
 extern struct GimmickSpot *func_free_01F70500(int id);                   /* fvattrib.c */
+extern void func_free_01F709A8(void *thing);                             /* fvdemo.c */
+extern int func_free_01F70DE0(int id);                                   /* fvdemo.c */
+extern void func_free_01F70DF0(int group, int index);                    /* fvdemo.c */
+extern void func_free_01F70E28(HHObject *object, int *timer);            /* fvdemo.c */
+extern void func_free_01F717E8(HHObject *object);                        /* fvdemo.c */
+extern float func_free_01F71848(float x, float z, float origin_x, float origin_z, float angle); /* fvdemo.c */
+extern void func_free_01F72BC8(void);                                    /* fvdemo.c */
+extern void func_free_01F72C28(void);                                    /* fvdemo.c */
+extern void func_free_01F72C70(void);                                    /* fvdemo.c */
+extern void func_free_01F72CA8(int enabled);                             /* fvdemo.c */
 extern void func_free_01F72D08(void);                                    /* fv2d.c */
 extern void func_free_01F72D50(void);                                    /* fv2d.c */
 extern void func_free_01F72D90(const char *message);                     /* fvpopup.c */
@@ -3397,6 +3419,47 @@ extern void func_free_01F74830(void);                                    /* fvhu
 extern void func_free_01F748D0(void);                                    /* fvhud.c */
 extern void func_free_01F74968(void);                                    /* fvhud.c */
 extern void func_free_01F749A0(void);                                    /* fvhud.c */
+extern void func_free_01F74AE8(int enabled);                             /* fvmenu.c */
+extern int func_free_01F74AF8(void);                                     /* fvmenu.c */
+extern void func_free_01F755D0(int enabled);                             /* fvmenu.c */
+extern int func_free_01F755E0(void);                                     /* fvmenu.c */
+extern void func_free_01F76AA8(void);                                    /* fvmenu.c */
+extern void func_free_01F76AE0(void);                                    /* fvmenu.c */
+extern void func_free_01F76E90(void);                                    /* fvmenu.c */
+extern void func_free_01F76EF0(void);                                    /* fvmenu.c */
+extern void func_free_01F76F28(void);                                    /* fvmenu.c */
+extern int func_free_01F76F80(int index);                                /* f2info.c */
+extern void func_free_01F77690(int win);                                 /* f2info.c */
+extern void func_free_01F776E8(int win);                                 /* f2info.c */
+extern int func_free_01F77A08(int cid, int slot);                        /* f2info.c */
+extern const char *func_free_01F77A50(int cid, int slot);                /* f2info.c */
+extern void func_free_01F784B8(void);                                    /* f2info.c */
+extern void func_free_01F78828(void);                                    /* f2info.c */
+extern void func_free_01F78860(int cid);                                 /* f2info.c */
+extern int func_free_01F788A8(int cid, int item);                        /* f2info.c */
+extern void func_free_01F78918(int cid, int index);                      /* f2info.c */
+extern int func_free_01F789A8(int cid, int index);                       /* f2info.c */
+extern int func_free_01F789E8(int cid);                                  /* f2info.c */
+extern int func_free_01F78A08(int cid);                                  /* f2info.c */
+extern int func_free_01F78A38(int cid);                                  /* f2info.c */
+extern int func_free_01F78A90(int cid);                                  /* f2info.c */
+extern void func_free_01F78B08(int cid);                                 /* f2info.c */
+extern int func_free_01F78BA8(int cid, unsigned char *items);            /* f2info.c */
+extern void func_free_01F79D18(void);                                    /* f2info.c */
+extern void func_free_01F79D28(void);                                    /* f2info.c */
+extern void func_free_01F79D48(int show);                                /* f2info.c */
+extern void func_free_01F79D80(int map);                                 /* f2info.c */
+extern void func_free_01F79E10(void);                                    /* f2info.c */
+extern int func_free_01F7A048(int cid);                                  /* f2info.c */
+extern int func_free_01F7A060(int map);                                  /* f2info.c */
+extern int func_free_01F7A068(int map);                                  /* f2info.c */
+extern int func_free_01F7A070(int map);                                  /* f2info.c */
+extern int func_free_01F7A268(int uid);                                  /* f2info.c */
+extern const char *func_free_01F7A300(void);                             /* f2info.c */
+extern void func_free_01F7A798(int sheet, int first, int last, int priority); /* f2info.c */
+extern void func_free_01F7A7B8(int id);                                  /* f2info.c */
+extern void func_free_01F7A810(int id);                                  /* f2info.c */
+extern void func_free_01F7A868(void);                                    /* f2info.c */
 extern void fvCharaDisperse(int cid);                                    /* fvchara.c */
 extern void fvMapEffectCommonInit(void);                                 /* fvmape00.c */
 extern int fv_chara_motion_play(HHObject *body, int motion, int blend);  /* fvchrmot.c */
@@ -3567,22 +3630,15 @@ extern void func_free_01F60CF8();
 extern void func_free_01F61338();
 extern int fvCharaSummonArchive();
 extern void func_free_01F62E00();
-extern void func_free_01F62EA0();
 extern void func_free_01F63270();
 extern void func_free_01F63340();
 extern long func_free_01F63428();
-extern int func_free_01F635C0();
 extern void func_free_01F63620();
 extern void func_free_01F637F0();
-extern void func_free_01F63980();
 extern void func_free_01F639D8();
 extern int func_free_01F63A38();
 extern void func_free_01F63E08();
-extern void func_free_01F63F90();
-extern void func_free_01F63FA0();
-extern void func_free_01F63FB0();
 extern void func_free_01F64008();
-extern int func_free_01F64770();
 extern int func_free_01F647A0();
 extern int func_free_01F648B8();
 extern void func_free_01F649A8();
@@ -3596,7 +3652,6 @@ extern void func_free_01F65520();
 extern void func_free_01F65720();
 extern void func_free_01F65920();
 extern int func_free_01F65B18();
-extern int func_free_01F65B70();
 extern unsigned char func_free_01F66358();
 extern void func_free_01F66C38();
 extern void func_free_01F67B30();
@@ -3642,34 +3697,21 @@ extern int func_free_01F703A8();
 extern void *func_free_01F70698();
 extern void func_free_01F709D8();
 extern void func_free_01F70B80();
-extern int func_free_01F70DE0();
-extern void func_free_01F70DF0();
-extern void func_free_01F70E28();
 extern void func_free_01F70E90();
 extern int func_free_01F710B8();
-extern void func_free_01F717E8();
-extern float func_free_01F71848(float, float, float, float, float);
 extern void func_free_01F718C0();
 extern void func_free_01F71A30();
 extern void func_free_01F71DA0();
 extern void func_free_01F72178();
 extern void func_free_01F72770();
-extern void func_free_01F72BC8();
-extern void func_free_01F72C28();
-extern void func_free_01F72C70();
-extern void func_free_01F72CA8();
 extern void func_free_01F749E8();
 extern void func_free_01F74A40();
-extern void func_free_01F74AE8();
-extern int func_free_01F74AF8();
 extern void func_free_01F74B08();
 extern void func_free_01F75118();
 extern int func_free_01F75288();
 extern int func_free_01F75398();
 extern void func_free_01F754C8();
 extern void func_free_01F75540();
-extern void func_free_01F755D0();
-extern int func_free_01F755E0();
 extern void func_free_01F755F0();
 extern void func_free_01F758F0();
 extern void func_free_01F75AC8();
@@ -3689,15 +3731,9 @@ extern void func_free_01F76728();
 extern void func_free_01F767E0();
 extern void func_free_01F76838();
 extern void func_free_01F769F0();
-extern void func_free_01F76AA8();
-extern void func_free_01F76AE0();
 extern void func_free_01F76B00();
 extern void func_free_01F76C08();
 extern void func_free_01F76D40();
-extern void func_free_01F76E90();
-extern void func_free_01F76EF0();
-extern void func_free_01F76F28();
-extern int func_free_01F76F80();
 extern void func_free_01F76F88();
 extern void func_free_01F77028();
 extern void func_free_01F77080();
@@ -3708,14 +3744,10 @@ extern void func_free_01F77398();
 extern void func_free_01F77418();
 extern void func_free_01F77490();
 extern int func_free_01F77580();
-extern void func_free_01F77690();
-extern void func_free_01F776E8();
 extern void func_free_01F77748();
 extern void func_free_01F77868();
 extern void func_free_01F77908();
 extern void func_free_01F779C0();
-extern int func_free_01F77A08();
-extern void *func_free_01F77A50();
 extern void func_free_01F77AD0();
 extern void func_free_01F77B28();
 extern void func_free_01F77D20();
@@ -3727,51 +3759,21 @@ extern int func_free_01F78088();
 extern void func_free_01F78210();
 extern int func_free_01F78320();
 extern void func_free_01F78440();
-extern void func_free_01F784B8();
 extern void func_free_01F78510();
 extern void func_free_01F786F8();
-extern void func_free_01F78828();
-extern void func_free_01F78860();
-extern int func_free_01F788A8();
-extern void func_free_01F78918();
-extern unsigned char func_free_01F789A8();
-extern int func_free_01F789E8();
-extern int func_free_01F78A38();
-extern int func_free_01F78A90();
-extern void func_free_01F78B08();
-extern void *func_free_01F78B88();
-extern int func_free_01F78BA8();
 extern void func_free_01F78C30();
 extern void func_free_01F78CB0();
 extern void func_free_01F78D40();
-extern void func_free_01F78E10();
-extern void func_free_01F78E48();
 extern void func_free_01F78E80();
 extern void func_free_01F78F60();
 extern void *func_free_01F79020();
 extern void func_free_01F794A8();
 extern void func_free_01F79570();
 extern void func_free_01F796E0();
-extern int func_free_01F79838();
-extern int func_free_01F798B8();
-extern void func_free_01F79938();
-extern void func_free_01F79958();
-extern void func_free_01F79978();
-extern void func_free_01F799D0();
-extern void func_free_01F79A30();
 extern void func_free_01F79A58();
 extern void func_free_01F79B10();
-extern void func_free_01F79D48();
-extern void func_free_01F79D80();
-extern void func_free_01F79E10();
 extern int fm2DMyRoom();
-extern int func_free_01F7A268();
-extern void *func_free_01F7A300();
 extern void func_free_01F7A380();
 extern void func_free_01F7A5A0();
-extern void func_free_01F7A798();
-extern void func_free_01F7A7B8();
-extern void func_free_01F7A810();
-extern void func_free_01F7A868();
 
 #endif

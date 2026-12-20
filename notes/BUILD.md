@@ -4115,3 +4115,24 @@ FREE reaches 2659/3217 functions (82.65%) and 305596/495572 bytes
   0x01F20C60 has a conditional move difference. Four debug callbacks
   have sibling call differences. Returning the environment pointer in
   fmAutoMoveDone adds a register copy. No permuter output was used.
+
+## FREE character jobs, demo callbacks and menus (2026-12-20)
+
+71 more functions match since 9f0d2ee, including the empty callback at
+0x01F62EE0. FREE reaches 2730/3217 functions (84.86%) and 310356/495572
+bytes (62.63%). All 745373 bytes from the disc overlay compare equal.
+
+* fvchrjob uses CharaEnv for the look state, motion and body. Read the
+  environment before indexing the callback table at 0x01F8B868.
+  In fvdemo 0x01F71848, writing the coordinate differences directly
+  in the trigonometric expression gives the original float register use.
+* Split f2info at 0x01F76F80. The common header block at 0x01FB5568
+  immediately follows the f2status.c diagnostic. Keep the shop callbacks
+  local to f2info.h. Global declarations changed the slot address
+  calculation in fcse at 0x01F3D7A0 and grew its code by eight bytes.
+* The shopping basket is a count and sixteen byte-sized item ids per
+  character. Both fmchange 0x01F441D0 and npccond 0x01F36D20 forward
+  their incoming character id to the basket functions.
+* Four drafts retain assembly fallbacks. The basket clear at 0x01F78860
+  differs in pointer update order. fv_chara_job_look_finish, 0x01F79978
+  and 0x01F79D28 have sibling call differences. No permuter output was used.

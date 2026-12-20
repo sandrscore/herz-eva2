@@ -207,7 +207,7 @@ int func_free_01F441D0(int cid, int from, int to)
         return 0;
     if (from == 25)
         return 0;
-    func_free_01F78860();
+    func_free_01F78860(cid);
     return 0;
 }
 
