@@ -2,25 +2,7 @@
 #define EVA2_NO_HEADER_STRINGS /* emitted with the camera parameter loader */
 #endif
 #include "common.h"
-#include "fmmap.h"
-
-/* The map supplies up to 16 cameras. A separate camera is positioned
- * explicitly during events and when the map has no cameras. */
-typedef struct MapCameras {
-    HHObject *camera[16];
-    HHObject *target;
-    HHObject *parent;
-    HHObject *manual;
-    HHObject *follow;
-    char pad50[8];
-    HHObject *active;
-    int id;
-    int previous;
-    int override;
-    int count;
-    int automatic;
-    int lock;
-} MapCameras;
+#include "fvmap.h"
 
 struct CameraParams {
     Vec4 points[22];
@@ -33,11 +15,6 @@ struct CameraParams {
     char pad178[8];
 };
 
-struct HHScene {
-    HHCamera *camera;
-};
-
-extern MapCameras D_free_01FD9450;
 extern HHObject *D_free_01FD9490;
 extern HHObject *D_free_01FD9498;
 extern HHObject *D_free_01FD94A8;
@@ -434,7 +411,7 @@ static inline void update_camera(void)
     func_0012E5E0("Free3DUpdate");
 }
 
-void func_free_01F5AB10(void)
+void func_free_01F5AB10(HHObject *self, void *work)
 {
     update_camera();
     return;

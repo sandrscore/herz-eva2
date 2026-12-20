@@ -172,10 +172,9 @@ void func_free_01F67DB0(PartQuery *query)
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrmk", func_free_01F67DB0);
 #endif
 
-#ifdef NON_MATCHING /* The final callback becomes a tail call. */
-void func_free_01F67E10(HHObject *object, int motion, int cid)
+static inline void play_part_motion(HHObject *object, int motion, int cid)
 {
-    if (!func_free_01F585B0()) {
+    if (!func_free_01F585B0(object, motion)) {
         float speed = func_001277E8(func_free_01F62948(cid));
         int id = object->id;
 
@@ -188,9 +187,12 @@ void func_free_01F67E10(HHObject *object, int motion, int cid)
         func_free_01F67EB8(object);
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrmk", func_free_01F67E10);
-#endif
+
+void func_free_01F67E10(HHObject *object, int motion, int cid)
+{
+    play_part_motion(object, motion, cid);
+    return;
+}
 
 void func_free_01F67EB8(HHObject *object)
 {

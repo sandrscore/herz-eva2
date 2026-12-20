@@ -4066,3 +4066,30 @@ The desktop tests, native build and the six-helper comparison passed.
 * 0x01F73330 stays guarded. The icon pointer and constant 2 loads
   at 0x01F7334C are reversed. An extra unreachable fallback assignment
   reproduced the bytes and was rejected. No permuter results adopted.
+
+## FREE scene helpers and maps (2026-12-20)
+
+48 more functions match since fa16a6b. FREE now has 2553/3217 functions
+and 298596/495572 bytes in C. The full build passed and all 745373 bytes
+of the disc overlay compared equal.
+
+* fvcommon starts at 0x01F58178. The draw callbacks and the root use the
+  same inline setters for alpha, Z testing and priority. In 0x01F58718,
+  query the motion state even when the force flag clears the result.
+  _fvMotionPlay and _fvMotionPlayIP share the warning at 0x01FB08D8.
+  The assembly map loader references the common header at 0x01FB0960.
+* In fvchrmk, 0x01F67E10 passes the object and motion to 0x01F585B0.
+  The old draft omitted both arguments. A helper for part playback
+  and an explicit return preserve the final callback.
+* fvmap starts at 0x01F589B0. Map records are 32 bytes. The 48 by 48
+  lookup compares nonzero model ids. The archive checks compare names.
+  Initialize the output count after checking capacity and the archive
+  name in 0x01F58FD0. Initialize the code pointer after checking the
+  root object in 0x01F59A60.
+* Keep camera and scene declarations local to fvmap.h and its two users.
+  Putting them in fmmap.h changed the digit table address calculation
+  at 0x01F6850C in fvchrtex.
+* Six drafts retain assembly fallbacks. 0x01F58590, 0x01F58C40,
+  0x01F596F0 and 0x01F597C0 have sibling call differences. 0x01F58BF0
+  and 0x01F58F50 differ in address and register allocation. No permuter
+  results or new matching exceptions were used.

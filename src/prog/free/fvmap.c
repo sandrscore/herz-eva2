@@ -1,0 +1,552 @@
+#include "common.h"
+#include "fvmap.h"
+
+typedef struct MapInfo {
+    char *archive;
+    int model, type;
+    float height;
+    int music, sound, resident, group;
+} MapInfo;
+
+typedef struct MapSettings {
+    int kind, id, x8, xC;
+    float r, g, b;
+} MapSettings;
+
+typedef struct MapName {
+    int name, code;
+} MapName;
+
+extern MapInfo D_free_01F8A798[48];
+extern MapSettings D_free_01F8AD98, D_free_01FD9420;
+extern int D_free_01FD943C, D_free_01FD9440, D_free_01FD9444, D_free_01FD9448;
+extern HHObject *D_free_01FD8850, *D_free_01FD885C;
+extern char *D_free_01FD8854;
+extern MapName *D_free_01FD8858;
+extern int D_free_01FD8A60[48];
+extern unsigned char D_free_01FD8B20[48][48];
+
+static inline void set_ambient(void)
+{
+    hhLightColorRGBSet(func_00139138()->ambient, D_free_01FD9420.r, D_free_01FD9420.g, D_free_01FD9420.b);
+}
+
+void func_free_01F589B0(void)
+{
+    int i, j;
+    D_free_01FD943C = -1;
+    D_free_01FD9444 = -1;
+    D_free_01FD9440 = 0;
+    func_free_01F58B68();
+    func_free_01F58BB8();
+    set_ambient();
+    D_free_01FD9448 = -1;
+    func_free_01F59D58();
+    func_free_01F5BD68();
+    func_free_01F5EF78();
+    func_free_01F72BC8();
+    for (i = 0; i < 48; i++) {
+        for (j = 0; j < 48; j++) {
+            D_free_01FD8B20[i][j] = 0;
+            if (D_free_01F8A798[i].model == D_free_01F8A798[j].model)
+                D_free_01FD8B20[i][j] = D_free_01F8A798[i].model != 0;
+        }
+    }
+}
+
+void func_free_01F58AB0(void)
+{
+    func_00139158(func_00139138(), NULL);
+    func_free_01F72C28();
+    func_free_01F5EF88();
+    func_free_01F5BF48();
+    func_free_01F59198(D_free_01FD943C);
+    func_free_01F58B68();
+    func_free_01F58BB8();
+    func_free_01F59DF8();
+    if (D_free_01FD9448 >= 0)
+        func_00114F88(D_free_01FD9448);
+    D_free_01FD9448 = -1;
+    if (D_free_01FD885C) {
+        hhObjectDestroy(D_free_01FD885C);
+        D_free_01FD885C = NULL;
+    }
+}
+
+void func_free_01F58B68(void)
+{
+    D_free_01FD9420 = D_free_01F8AD98;
+}
+
+static inline void reset_map(void)
+{
+    func_free_01F59E90();
+    func_free_01F5C018();
+    func_001BD148(D_free_01FD8A60, 0, sizeof(D_free_01FD8A60));
+}
+
+void func_free_01F58BB8(void)
+{
+    reset_map();
+    return;
+}
+
+#ifdef NON_MATCHING /* The current map address is not saved across calls. */
+void func_free_01F58BF0(int map, int *options)
+{
+    func_free_01F72C70();
+    func_free_01F590E8(map);
+    D_free_01FD943C = map;
+    if (map > 0)
+        func_free_01F58C40(map);
+}
+#else
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvmap", func_free_01F58BF0);
+#endif
+
+#ifdef NON_MATCHING /* The zero music case becomes a tail call. */
+void func_free_01F58C40(int map)
+{
+    int music;
+    func_free_01F41048();
+    music = func_free_01F58C98(map);
+    if (music) {
+        D_free_01FD9444 = music;
+        func_free_01F40D00(music);
+        return;
+    }
+    func_free_01F40D00(0);
+}
+#else
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvmap", func_free_01F58C40);
+#endif
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvmap", func_free_01F58C98);
+
+static inline void select_map(int map)
+{
+    D_free_01FD943C = map;
+    if (D_free_01FD8850) {
+        func_free_01F5C058();
+        func_free_01F69310(D_free_01FD943C);
+        func_free_01F5AAB0(D_free_01F8A798[D_free_01FD943C].height);
+    }
+}
+
+void func_free_01F58DA0(int map)
+{
+    select_map(map);
+    return;
+}
+
+void func_free_01F58E00(void)
+{
+    func_free_01F72C70();
+    func_free_01F59198(D_free_01FD943C);
+    D_free_01FD943C = -1;
+    if (func_free_01F41018())
+        func_free_01F40DA0(60);
+}
+
+int func_free_01F58E58(int map)
+{
+    int load = 0;
+    char *old, *next;
+    if (D_free_01FD943C == map)
+        return 0;
+    old = NULL;
+    if (D_free_01FD943C >= 0)
+        old = D_free_01F8A798[D_free_01FD943C].archive;
+    next = D_free_01F8A798[map].archive;
+    if (next) {
+        load = 1;
+        if (old)
+            load = func_001BE594(old, next) != 0;
+    }
+    return load;
+}
+
+int func_free_01F58ED8(int map)
+{
+    int result = 0;
+    if (D_free_01FD943C >= 0 && D_free_01FD943C != map) {
+        int unload = 0;
+        char *old = D_free_01F8A798[D_free_01FD943C].archive;
+        char *next = D_free_01F8A798[map].archive;
+        if (old) {
+            unload = 1;
+            if (next)
+                unload = func_001BE594(old, next) != 0;
+        }
+        result = D_free_01FD8850 ? unload : 0;
+    }
+    return result;
+}
+
+#ifdef NON_MATCHING /* Archive checks use different early returns and registers. */
+int func_free_01F58F50(int map)
+{
+    if (D_free_01FD8850 && D_free_01FD943C >= 0) {
+        char *old = D_free_01F8A798[D_free_01FD943C].archive;
+        if (old) {
+            char *next = D_free_01F8A798[map].archive;
+            if (next)
+                return func_001BE594(next, old) == 0;
+        }
+    }
+    return 0;
+}
+#else
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvmap", func_free_01F58F50);
+#endif
+
+int func_free_01F58FC0(void)
+{
+    return D_free_01FD8850 != NULL;
+}
+
+int func_free_01F58FD0(int map, signed char *maps, int capacity)
+{
+    int i, count;
+    char *name;
+    if (capacity <= 0)
+        return 0;
+    name = D_free_01F8A798[map].archive;
+    if (!name)
+        return 0;
+    count = 0;
+    for (i = 1; i < 48; i++) {
+        char *other = D_free_01F8A798[i].archive;
+        if (other && !func_001BE594(name, other)) {
+            maps[count++] = i;
+            if (count >= capacity)
+                break;
+        }
+    }
+    return count;
+}
+
+int func_free_01F590A0(int from, int to)
+{
+    if ((unsigned)from >= 48 || to < 0 || to >= 48)
+        return 0;
+    return D_free_01FD8B20[from][to];
+}
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmap", D_free_01FB0A18);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmap", D_free_01FB0A20);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmap", D_free_01FB0A28);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmap", D_free_01FB0A30);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmap", D_free_01FB0A38);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmap", D_free_01FB0A40);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmap", D_free_01FB0A48);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmap", D_free_01FB0A50);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmap", D_free_01FB0A58);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmap", D_free_01FB0A60);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmap", D_free_01FB0A68);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmap", D_free_01FB0A70);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmap", D_free_01FB0A78);
+
+void func_free_01F590E8(int map)
+{
+    char path[32];
+    int archive = -1;
+    func_001BE248(path, "map/%s.har", D_free_01F8A798[map].archive);
+    if (!D_free_01F8A798[map].resident) {
+        archive = hhFileArchiveLoad(path);
+        func_0015B928(archive);
+    }
+    func_free_01F591B0(D_free_01F8A798[map].model, archive);
+    D_free_01FD943C = map;
+    func_free_01F5EFA8();
+    if (archive >= 0)
+        func_00114F88(archive);
+    return;
+}
+
+void func_free_01F59198(int map)
+{
+    func_free_01F59618();
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvmap", func_free_01F591B0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvmap", func_free_01F593E0);
+
+static inline void release_map(void)
+{
+    func_free_01F5F078();
+    D_free_01FD943C = -1;
+    func_free_01F5A2A0();
+    if (D_free_01FD8854) {
+        func_0014A530(D_free_01FD8854);
+        D_free_01FD8854 = NULL;
+    }
+    if (D_free_01FD8858) {
+        func_0014A530(D_free_01FD8858);
+        D_free_01FD8858 = NULL;
+    }
+    if (D_free_01FD8850) {
+        hhObjectDestroy(D_free_01FD8850);
+        D_free_01FD8850 = NULL;
+    }
+    func_free_01F58B68();
+    func_free_01F58BB8();
+}
+
+void func_free_01F59618(void)
+{
+    release_map();
+    return;
+}
+
+static inline void release_map_data(HHObject *object, int mask)
+{
+    if (mask == 2 && object->userparam)
+        func_0014A530(object->userparam);
+}
+
+void func_free_01F596C0(HHObject *object, void *param, int mask, int arg)
+{
+    release_map_data(object, mask);
+    return;
+}
+
+#ifdef NON_MATCHING /* The alpha setter becomes a tail call. */
+void func_free_01F596F0(int alpha)
+{
+    func_free_01F581B0(D_free_01FD8850, alpha);
+}
+#else
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvmap", func_free_01F596F0);
+#endif
+
+void func_free_01F59718(int visible)
+{
+    D_free_01FD9440 = visible;
+    if (D_free_01FD8850)
+        func_001213D8(D_free_01FD8850, visible);
+    if (visible) {
+        func_free_01F5A378(func_free_01F5A328());
+        func_free_01F5A4C8(1);
+        set_ambient();
+    }
+}
+
+int func_free_01F597B0(void)
+{
+    return D_free_01FD9440;
+}
+
+static inline void set_node_enabled(HHObject *object, int enabled)
+{
+    func_00123280(object, enabled);
+}
+
+#ifdef NON_MATCHING /* The missing node lookup becomes a tail call. */
+void func_free_01F597C0(int id, int enabled)
+{
+    HHObject *object = func_001214A8(D_free_01FD8850, id);
+    if (!object) {
+        func_free_01F599A0(id);
+        return;
+    }
+    set_node_enabled(object, enabled);
+    return;
+}
+#else
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvmap", func_free_01F597C0);
+#endif
+
+void func_free_01F59828(int enabled)
+{
+    if (D_free_01FD8850)
+        func_00122D00(D_free_01FD8850, func_free_01F59860, &enabled);
+}
+
+void func_free_01F59860(HHObject *object, void *arg)
+{
+    set_node_enabled(object, *(int *)arg);
+    return;
+}
+
+int func_free_01F59880(void)
+{
+    return D_free_01FD943C;
+}
+
+int func_free_01F59890(void)
+{
+    return D_free_01FD9420.id;
+}
+
+int func_free_01F598A0(int map)
+{
+    int result = -1;
+    if ((unsigned)map < 48)
+        result = D_free_01F8A798[map].type;
+    return result;
+}
+
+int func_free_01F598C8(int map)
+{
+    int result = 0;
+    if ((unsigned)map < 48)
+        result = D_free_01F8A798[map].sound;
+    return result;
+}
+
+int func_free_01F598F0(int map)
+{
+    int volume = 127;
+    switch (func_free_01F598C8(map)) {
+    case 67:
+        if (map == 21)
+            volume = func_free_01F5F148(37);
+        break;
+    case 70:
+        volume = 63;
+        break;
+    }
+    return volume;
+}
+
+HHObject *func_free_01F59960(const char *name)
+{
+    int id = func_free_01F59A60(name);
+    if (id)
+        return func_001214A8(D_free_01FD8850, id);
+    return NULL;
+}
+
+char *func_free_01F599A0(int id)
+{
+    int code[2];
+    code[0] = id;
+    code[1] = 0;
+    return func_free_01F599C8((char *)code);
+}
+
+char *func_free_01F599C8(const char *code)
+{
+    char *name = NULL;
+    if (D_free_01FD8854 && D_free_01FD8858) {
+        MapName *entry;
+        for (entry = D_free_01FD8858; entry->name >= 0; entry++) {
+            if (!func_001BE594(D_free_01FD8854 + entry->code, code)) {
+                name = D_free_01FD8854 + entry->name;
+                break;
+            }
+        }
+    }
+    return name;
+}
+
+int func_free_01F59A60(const char *name)
+{
+    unsigned char *code;
+    if (!D_free_01FD8850)
+        return 0;
+    code = NULL;
+    if (D_free_01FD8854 && D_free_01FD8858) {
+        MapName *entry;
+        for (entry = D_free_01FD8858; entry->name >= 0; entry++) {
+            if (!func_001BE594(D_free_01FD8854 + entry->name, name)) {
+                code = (unsigned char *)D_free_01FD8854 + entry->code;
+                break;
+            }
+        }
+    }
+    if (!code)
+        return 0;
+    return code[0] | ((unsigned)code[3] << 24) | ((code[2] << 16) | (code[1] << 8));
+}
+
+int func_free_01F59B30(int model, int map, int archive)
+{
+    int cid;
+    func_free_01F59618();
+    for (cid = PID_BEGIN; cid < PID_MAX; cid++)
+        func_free_01F62C70(cid);
+    hhTaskTrans();
+    hhTaskTrans();
+    hhTaskTrans();
+    hhTaskTrans();
+    func_free_01F591B0(model, archive);
+    D_free_01FD943C = map;
+    func_free_01F5EFA8();
+    return 0;
+}
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmap", D_free_01FB0AC8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmap", D_free_01FB0AE8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmap", D_free_01FB0B08);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvmap", func_free_01F59BD0);
+
+HHObject *func_free_01F59D48(void)
+{
+    return D_free_01FD8850;
+}
+
+static inline void create_map_cameras(void)
+{
+    HHObject *target;
+    D_free_01FD9450.follow = NULL;
+    D_free_01FD9450.manual = (HHObject *)func_00112B20();
+    func_00112EA0((HHCamera *)D_free_01FD9450.manual, 0, 0x8000, 0, 0x8000);
+    D_free_01FD9450.target = hhObjectCreate();
+    target = D_free_01FD9450.target;
+    target->flags |= 0x440000;
+    target->pos[1] = 0.5f;
+    target->pos[2] = 0.0f;
+    target->pos[0] = 0.0f;
+    D_free_01FD9450.parent = hhObjectCreate();
+    D_free_01FD9450.callback = func_001171F8(func_free_01F5AB10, NULL, NULL);
+    D_free_01FD9450.extra = NULL;
+    func_free_01F59E90();
+}
+
+void func_free_01F59D58(void)
+{
+    create_map_cameras();
+    return;
+}
+
+void func_free_01F59DF8(void)
+{
+    if (D_free_01FD9450.callback) {
+        func_001172A0(D_free_01FD9450.callback);
+        D_free_01FD9450.callback = NULL;
+    }
+    if (D_free_01FD9450.target) {
+        hhObjectDestroy(D_free_01FD9450.target);
+        D_free_01FD9450.target = NULL;
+    }
+    if (D_free_01FD9450.parent) {
+        hhObjectDestroy(D_free_01FD9450.parent);
+        D_free_01FD9450.parent = NULL;
+    }
+    if (D_free_01FD9450.manual) {
+        hhObjectDestroy(D_free_01FD9450.manual);
+        D_free_01FD9450.manual = NULL;
+    }
+    if (D_free_01FD9450.extra) {
+        hhObjectDestroy(D_free_01FD9450.extra);
+        D_free_01FD9450.extra = NULL;
+    }
+}
