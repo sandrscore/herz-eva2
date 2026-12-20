@@ -4016,3 +4016,34 @@ The full build and comparison of all 745373 disc bytes passed.
   The speed setter at 0x01F66848 lacks the original return-address copy.
   Motion setup at 0x01F66358 and note dispatch at 0x01F66C38 remain
   in assembly.
+
+## FREE path requests, map effects, textures and map objects (2026-12-20)
+
+At this checkpoint the tracker reports 2437/3217 functions and
+286832/495572 bytes. Relative to e51609e that includes the map effects,
+movement and character work already in the workspace. The 780-entry
+gap includes 641 functions in the five remaining assembly units, 138
+INCLUDE_ASM fallbacks in C units and the local im_trace already in C
+at 0x01F1F3E0. Of the 138 fallbacks, 48 have NON_MATCHING guards.
+The goal covers all of these units.
+
+* MovePlan +4 is a separate mode enum. The map check at 0x01F41DF8
+  receives the requested map. At 0x01F53CE8 save the path setup status
+  before setting the result to -1. The two area getters in fvmape23
+  need separate early returns to get the xori before movz.
+* All five functions in fvchrtex match. The texture remapping loop uses
+  the same variable for both copy loops and the destination index.
+  The name and node pairs start four bytes before 0x01F8CEF4. Use
+  (D_00215280 + 1)[c] for the digit test.
+* fvgimick starts at 0x01F68598. The 128 slots at 0x01FE0A90 have
+  stride 0xF0. The aligned empty slot preserves the archive handle on
+  reset. For 0x01F68E78 copy scale through an inline helper and swap
+  the second corner into a temporary first. The old assembler corrupts
+  the HI16 at 0x01F696EC without file-scope alignment before the getter.
+  0x01F688A8 and 0x01F69898 remain in assembly. Both copy a stack vector
+  after writing only x, y and z. Inspect the original fourth component
+  before adopting any draft.
+* tools/ok.sh and cmp -n 745373 disc/PROG/FREE.BIN build/prog/free.bin
+  passed. Linux test and desktop targets and native_build.py passed.
+  Targeted native_compare.py covered six main ELF helpers, 18/18 cases.
+  No permuter results adopted.

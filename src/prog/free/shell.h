@@ -15,13 +15,14 @@ typedef enum MoveKind { MOVE_NONE, MOVE_MAP, MOVE_SPOT } MoveKind;
 
 struct MovePlan {
     MoveKind kind;
-    int x4;
+    enum MoveMode { MOVE_MODE_0, MOVE_MODE_1 } x4;
     int x8;
     int map;                        /* +0x0C */
     int x10;
     int count;                      /* +0x14 points in path */
     unsigned short flags;           /* +0x18 1: use the thing on the spot */
     unsigned short rot;             /* +0x1A */
+    unsigned short x1C;
     Vec4 pos;                       /* +0x20 */
     struct {
         float x, y, z, w;

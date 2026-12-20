@@ -349,7 +349,7 @@ void func_free_01F41DC0(int map, int cid)
     }
 }
 
-int func_free_01F41DF8(void)
+int func_free_01F41DF8(int map)
 {
     return 0;
 }

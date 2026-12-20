@@ -267,18 +267,143 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F534F8);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F53648);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F53A50);
+static inline void get_node_position(int cid, Vec4 *pos, const unsigned char *name)
+{
+    if (func_free_01F62730(cid) && !func_free_01F65CD8(cid, name, pos))
+        pos->y = 0;
+    else
+        fmCharaPosGet(cid, pos);
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F53AC0);
+void func_free_01F53A50(int cid, Vec4 *pos, const unsigned char *name)
+{
+    get_node_position(cid, pos, name);
+    return;
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F53BE8);
+extern float D_free_01FD87A8[PID_MAX];
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F53CE8);
+int func_free_01F53AC0(void)
+{
+    int cid;
+    struct {
+        char pad0[0x74];
+        float distance;
+        int hit;
+        int x7C;
+    } check;
+    Vec4 player, target;
+    int map = func_free_01F4D128(func_00159D20());
+    float distance;
+    fmCharaPosGet(func_00159D20(), &player);
+    distance = func_free_01F5F148(8) / 1000.0f;
+    for (cid = PID_BEGIN; cid < PID_MAX; cid++) {
+        D_free_01FD87A8[cid] = distance;
+        if (cid != func_00159D20() && func_free_01F590A0(func_free_01F4D128(cid), map)) {
+            target = player;
+            func_001BD148(&check, 0, sizeof(check));
+            func_free_01F52A90(cid, &check);
+            func_free_01F52E08(cid, &player, &target, &check);
+            if (check.hit)
+                D_free_01FD87A8[cid] = check.distance;
+        }
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F53E00);
+struct PathRequest {
+    Vec4 pos;
+    MoveKind kind;
+    int map, x18, x1C;
+    int flags;
+    void *path;
+    int count, options, rot, x34;
+    char pad38[8];
+};
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F53E78);
+struct PathState {
+    char pad0[0x810];
+    PathRequest request;
+    char pad850[0x12];
+    unsigned char result;
+    char pad863;
+    short count;
+    char pad866[0x42A];
+};
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F53F00);
+int func_free_01F53BE8(int cid, MovePlan *plan, int flags)
+{
+    PathRequest request;
+    Vec4 goal;
+    int map = func_free_01F4D128(cid);
+    if (!plan->map)
+        plan->map = map;
+    if (func_free_01F41DF8(plan->map))
+        return -1;
+    request.map = plan->map;
+    request.kind = plan->kind;
+    request.pos = plan->pos;
+    request.x18 = plan->x10;
+    request.x1C = plan->x4;
+    request.flags = flags;
+    request.path = plan->path;
+    request.count = plan->count;
+    request.options = plan->flags;
+    request.rot = plan->rot;
+    request.x34 = plan->x1C;
+    map = func_free_01F53E78(cid, &request, request.map, &goal);
+    plan->map = request.map;
+    return func_free_01F53CE8(cid, map, &goal, &request);
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F53F50);
+int func_free_01F53CE8(int cid, int map, Vec4 *goal, PathRequest *request)
+{
+    PathState *state = frShellGeomPathenvGet(cid);
+    int from, to, status, result;
+    func_free_01F53E00(state, request);
+    if (map <= 0)
+        state->request.flags |= 2;
+    from = func_free_01F42B48(func_free_01F4D128(cid));
+    to = func_free_01F42B48(map);
+    if (from == 1 && to != 1)
+        state->request.flags |= 8;
+    status = func_free_01F545C0(cid, state, map, goal);
+    result = -1;
+    if (!status) {
+        if (!func_free_01F54360(cid, state, request->x1C) &&
+            state->count > 0 && !func_free_01F561B8(cid, state))
+            result = state->result;
+    }
+    return result;
+}
+
+void func_free_01F53E00(PathState *state, PathRequest *request)
+{
+    func_001BD148(state, 0, sizeof(*state));
+    state->request = *request;
+}
+
+typedef int (*PathTarget)(int, PathRequest *, Vec4 *);
+extern PathTarget D_free_01F8A2B8[];
+
+int func_free_01F53E78(int cid, PathRequest *request, int map, Vec4 *goal)
+{
+    PathTarget target = D_free_01F8A2B8[request->kind];
+    if (func_free_01F4D128(cid) != map)
+        target = func_free_01F54020;
+    return target(cid, request, goal);
+}
+
+int func_free_01F53F00(int cid, PathRequest *request, Vec4 *goal)
+{
+    int map = func_free_01F4D128(cid);
+    request->flags &= ~1;
+    func_free_01F415C8(map, goal);
+    return 0;
+}
+
+int func_free_01F53F50(int cid, PathRequest *request, Vec4 *goal)
+{
+    *goal = request->pos;
+    return 0;
+}

@@ -1,26 +1,6 @@
 #include "common.h"
 #include "fmmap.h"
 
-/* Actions for the objects on a map. */
-struct ViewGimmick {
-    int id;
-    char pad4[8];
-    HHObject *root, *object;
-    char pad14[8];
-    int action, state;
-    float start[4], end[4];
-    float speed;                    /* +0x44 */
-    int marker, motion;
-    int x50;
-    HHObject *follow;
-    char pad58[8];
-    Vec4 origin;
-    int turn, yaw;
-    char pad78[0x4C];
-    int playing;
-    int alpha, target;
-};
-
 typedef int (*GimmickAction)(ViewGimmick *);
 extern GimmickAction D_free_01F8D1C0[][4];
 extern GimmickAction D_free_01F8D1C4[][4];
@@ -239,8 +219,8 @@ int func_free_01F6A740(ViewGimmick *g)
     struct ObjectInfo *info = func_free_01F6D868(g->id);
 
     g->playing = 0;
-    func_free_01F5C5B8(g->object, info->x26);
-    func_free_01F5C740(g->object, info->x26);
+    func_free_01F5C5B8(g->object, info->maps[0]);
+    func_free_01F5C740(g->object, info->maps[0]);
     return func_free_01F6A6F8(g);
 }
 

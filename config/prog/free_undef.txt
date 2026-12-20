@@ -11,3 +11,5 @@ D_free_01FB0DD8 = 0x01FB0DD8; /* fvmaplgt callback warning, emitted by common.h 
 D_free_01FB1BB0 = 0x01FB1BB0; /* fvchara callback warning, emitted by common.h */
 D_free_01FB2490 = 0x01FB2490; /* fvchrenv.c assertion file */
 D_free_01FB24A0 = 0x01FB24A0; /* fvchrenv.c character range check */
+D_free_01FB3A60 = 0x01FB3A60; /* fvgimick callback warning, emitted by common.h */
+D_free_01F8CEF0 = 0x01F8CEF0; /* fvchrtex subset and node name pairs */

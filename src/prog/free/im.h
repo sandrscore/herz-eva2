@@ -7,17 +7,19 @@
 /* Default position and resource for a map object. */
 struct ObjectInfo {
     unsigned char kind;
-    char pad1[3];
+    char pad1;
+    unsigned short angle;
     float x, y, z;
-    char pad10[4];
+    unsigned int map_mask;
     int file;                       /* +0x14 */
-    char pad18[0xD];
-    unsigned char alpha, x26, x27;
+    char name[0xD];
+    unsigned char alpha, maps[2];
     struct {
         unsigned char type, value;
-        short x2;
+        unsigned char x2, sound;
     } action[5];                    /* +0x28 */
-    char pad3C[3];
+    char pad3C[2];
+    unsigned char loadcond;
     unsigned char movable;
     unsigned short replaces[2];     /* +0x40 */
     float start[3], end[3];

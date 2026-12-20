@@ -175,6 +175,87 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/fvchara", D_free_01FB1F58);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fvchara", D_free_01FB1F60);
 
+extern HHTask *D_free_01FE0A70;
+extern HHObject *D_free_01FE0A74, *D_free_01FE0A78;
+extern void D_free_01F62E38(HHObject *, void *);
+extern int D_001D8140;
+
+void func_free_01F61650(void)
+{
+    int cid;
+    for (cid = PID_BEGIN; cid < PID_MAX; cid++) {
+        CharaEnv *env;
+        func_free_01F62620(cid);
+        env = func_free_01F62A88(cid);
+        env->archive = -1;
+        env->variant = -1;
+    }
+    D_free_01FE0A60 = -1;
+    D_free_01FE0A6C = -1;
+    D_free_01FE0A64 = -1;
+    D_free_01FE0A68 = -1;
+    D_free_01FE0A70 = hhTaskMake(func_free_01F62E00, 110);
+    D_free_01FE0A78 = func_001171F8(D_free_01F62E38, NULL, NULL);
+    D_free_01FE0A74 = func_00117268(func_free_01F63270, NULL, NULL);
+    func_free_01F668F0(NULL);
+    func_free_01F66900(NULL);
+    D_001D8140 = 1;
+}
+
+static inline void release_character_tasks(void)
+{
+    hhTaskKill(D_free_01FE0A70);
+    func_001172A0(D_free_01FE0A78);
+    func_001172A0(D_free_01FE0A74);
+}
+
+void func_free_01F61730(void)
+{
+    int cid;
+    for (cid = PID_BEGIN; cid < PID_MAX; cid++) {
+        func_free_01F61CC0(cid);
+        fvCharaDisperse(cid);
+        func_free_01F61828(cid);
+    }
+    if (D_free_01FE0A68 >= 0) {
+        func_00114F88(D_free_01FE0A68);
+        D_free_01FE0A68 = -1;
+    }
+    if (D_free_01FE0A64 >= 0) {
+        func_00114F88(D_free_01FE0A64);
+        D_free_01FE0A64 = -1;
+    }
+    if (D_free_01FE0A6C >= 0) {
+        func_00114F88(D_free_01FE0A6C);
+        D_free_01FE0A6C = -1;
+    }
+    if (D_free_01FE0A60 >= 0) {
+        func_00114F88(D_free_01FE0A60);
+        D_free_01FE0A60 = -1;
+    }
+    release_character_tasks();
+    return;
+}
+
+static inline void destroy_character_nodes(int cid)
+{
+    CharaEnv *env = func_free_01F62A88(cid);
+    HHObject *root;
+    if (env->node)
+        hhObjectDestroy(env->node);
+    if (env->pivot)
+        hhObjectDestroy(env->pivot);
+    root = func_free_01F62968(cid);
+    if (root)
+        hhObjectDestroy(root);
+}
+
+void func_free_01F61828(int cid)
+{
+    destroy_character_nodes(cid);
+    return;
+}
+
 void func_free_01F61898(int map, int from)
 {
     if (D_free_01FE0A60 < 0)

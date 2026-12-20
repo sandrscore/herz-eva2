@@ -148,4 +148,29 @@ struct GimmickPos {
     float x, y, z, w;
 };
 
+/* Actions for the objects on a map. */
+struct ViewGimmick {
+    int id;
+    int archive;
+    HHObject *parent;
+    HHObject *root, *object;
+    int visible, x18;
+    int action, state;
+    float start[4], end[4];
+    float speed;                    /* +0x44 */
+    int marker, motion;
+    int x50;
+    HHObject *follow;
+    char pad58[8];
+    Vec4 origin;
+    int turn, yaw;
+    char pad78[8];
+    Vec4 scale;
+    char pad90[0x30];
+    HHLight *light;
+    int playing;
+    int alpha, target;
+    char padD0[0x20];
+};
+
 #endif

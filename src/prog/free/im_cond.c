@@ -22,7 +22,7 @@ int func_free_01F03C00(int cid)
     if (!func_free_01F0A0B8())
         return 1;
     for (i = 0; i < 12; i++)
-        if (func_free_01F58F50(func_free_01F6D868(D_free_01F7AA70[i])->x26) && !func_free_01F48958(D_free_01F7AA70[i]))
+        if (func_free_01F58F50(func_free_01F6D868(D_free_01F7AA70[i])->maps[0]) && !func_free_01F48958(D_free_01F7AA70[i]))
             return 1;
     if (func_001582A8(cid, 3) >= 20)
         return 0;
