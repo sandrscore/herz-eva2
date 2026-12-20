@@ -1,0 +1,660 @@
+#include "common.h"
+#include "fmmap.h"
+
+extern int D_free_01FE9810;
+extern HHObject *D_free_01FE9BB0, *D_free_01FE9BB4;
+extern struct ThingKind *D_free_01FE99AC;
+extern struct GimmickSpot *D_free_01FE99B0;
+
+struct PolygonList {
+    unsigned short count, sizes[1];
+};
+
+struct MeshData {
+    short vertices, triangles;
+    MapTri tri[1];
+};
+
+extern struct PolygonList *D_free_01FE9818[];
+extern unsigned short *D_free_01FE9898[], *D_free_01FE9A60[];
+extern void *D_free_01FE9BA4;
+
+struct MapRecord {
+    int id;
+    unsigned char data[32];
+};
+
+extern unsigned short *D_free_01FE9BAC, *D_free_01FE9918[];
+extern struct MeshData *D_free_01FE99E0[], *D_free_01FE9BA8;
+extern struct BlendRow { unsigned char value[32]; } *D_free_01FE9998;
+extern unsigned char (*D_free_01FE99A0)[32], *D_free_01FE99A8;
+extern struct SpeedRow { unsigned short value[32]; } *D_free_01FE999C;
+extern MapRecord *D_free_01FE99A4;
+extern char *D_free_01F8D5D0[];
+extern char (*D_free_01FE99B8)[24], (*D_free_01FE9B10[])[112];
+extern int *D_free_01FE9AE0[];
+extern struct ObjectInfo *D_free_01FE99B4;
+extern struct NpcTable *D_free_01FE99BC;
+extern struct EventEntry *D_free_01FE99C0;
+extern struct AngelEntry *D_free_01FE99C4;
+extern SpIm *D_free_01FE99C8;
+extern SpIntercept *D_free_01FE99CC;
+extern struct RoomTable *D_free_01FE99D8;
+extern void *D_free_01FE99D4;
+extern void *D_free_01FE99D0;
+extern int *D_free_01FE9AF4, *D_free_01FE9AF8[];
+
+void func_free_01F6BC80(void)
+{
+    int archive;
+
+    func_free_01F6C668();
+    archive = hhFileArchiveLoad("map/mapdata.har");
+    func_0015B928(archive);
+    func_free_01F6BD60(archive);
+    D_free_01FE9810 = archive;
+}
+
+void func_free_01F6BCD0(void)
+{
+    func_free_01F6C618();
+    func_free_01F6C668();
+    func_00114F88(D_free_01FE9810);
+}
+
+#ifdef NON_MATCHING /* The last call to the event initializer becomes a sibling call. */
+void func_free_01F6BD00(int archive)
+{
+    func_free_01F6C618();
+    func_free_01F6C668();
+    func_00114F88(D_free_01FE9810);
+    D_free_01FE9810 = archive;
+    func_free_01F6BD60(archive);
+    func_free_01F31E50();
+    func_free_01F31B28();
+}
+#else
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6BD00);
+#endif
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/fvattrib", D_free_01FB41E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/fvattrib", D_free_01FB41F8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6BD60);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6C278);
+
+void func_free_01F6C380(void)
+{
+}
+
+void func_free_01F6C388(void)
+{
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6C390);
+
+void func_free_01F6C618(void)
+{
+    if (D_free_01FE9BB0)
+        hhObjectDestroy(D_free_01FE9BB0);
+    if (D_free_01FE9BB4)
+        hhObjectDestroy(D_free_01FE9BB4);
+}
+
+void func_free_01F6C668(void)
+{
+    int i;
+
+    D_free_01FE99AC = NULL;
+    D_free_01FE99B0 = NULL;
+    D_free_01FE9998 = NULL;
+    D_free_01FE99B8 = NULL;
+    D_free_01FE99BC = NULL;
+    for (i = 0; i < 31; i++) {
+        D_free_01FE9918[i] = NULL;
+        D_free_01FE9818[i] = NULL;
+        D_free_01FE9898[i] = NULL;
+        D_free_01FE99E0[i] = NULL;
+        D_free_01FE9A60[i] = NULL;
+    }
+    D_free_01FE9BB0 = NULL;
+}
+
+void *func_free_01F6C708(int mapno)
+{
+    void *list = NULL;
+
+    mapno = func_free_01F6FAE8(mapno);
+    if (mapno >= 1 && mapno <= 30)
+        list = D_free_01FE9818[mapno];
+    return list;
+}
+
+MapPoint *func_free_01F6C748(int mapno)
+{
+    MapPoint *result = NULL;
+    unsigned short *p = func_free_01F6C708(func_free_01F6FAE8(mapno));
+
+    if (p)
+        result = (MapPoint *)((char *)p + sizeof(short) * (p[0] + 2));
+    return result;
+}
+
+unsigned short *func_free_01F6C798(void)
+{
+    return D_free_01FE9BAC;
+}
+
+void *func_free_01F6C7A8(void)
+{
+    unsigned short *p = func_free_01F6C798();
+    void *result = NULL;
+
+    if (p)
+        result = (char *)p + sizeof(short) * (p[0] + 2);
+    return result;
+}
+
+unsigned short *func_free_01F6C7E0(int mapno)
+{
+    mapno = func_free_01F6FAE8(mapno);
+    if (mapno < 1 || mapno > 30)
+        func_001051D0("fvattrib.c", 0x312, "mapno >= eFMMAP_FREE_BEGIN && mapno <= eFMMAP_FREE_END");
+    return D_free_01FE9918[mapno];
+}
+
+void *func_free_01F6C840(int mapno)
+{
+    unsigned short *p = func_free_01F6C7E0(func_free_01F6FAE8(mapno));
+
+    return (char *)p + sizeof(short) * (p[0] + 2);
+}
+
+/* The triangle indices precede the vertices in the map collision data. */
+void func_free_01F6C878(struct MeshData *data, MapMesh *mesh)
+{
+    mesh->x0 = data->vertices;
+    mesh->count = data->triangles;
+    mesh->tri = data->tri;
+    mesh->pt = (MapPoint *)(mesh->tri + mesh->count);
+}
+
+int func_free_01F6C8B0(int mapno, MapMesh *mesh)
+{
+    struct MeshData *data;
+
+    mapno = func_free_01F6FAE8(mapno);
+    data = D_free_01FE99E0[mapno];
+
+    if (!data)
+        return 1;
+    func_free_01F6C878(data, mesh);
+    return 0;
+}
+
+int func_free_01F6C900(MapMesh *mesh)
+{
+    if (!D_free_01FE9BA8)
+        return 1;
+    func_free_01F6C878(D_free_01FE9BA8, mesh);
+    return 0;
+}
+
+int func_free_01F6C938(int mapno, void *pos)
+{
+    MapMesh mesh;
+
+    if (func_free_01F6C8B0(func_free_01F6FAE8(mapno), &mesh))
+        return -1;
+    return func_free_01F6ECA8(&mesh, pos);
+}
+
+int func_free_01F6C988(int mapno, void *pos)
+{
+    MapMesh mesh;
+
+    if (func_free_01F6C8B0(func_free_01F6FAE8(mapno), &mesh))
+        return -1;
+    return func_free_01F6EE20(&mesh, pos);
+}
+
+int func_free_01F6C9D8(int mapno, int x, int z, void *out)
+{
+    float pos[3];
+
+    pos[0] = x / 100.0f;
+    pos[1] = 0;
+    pos[2] = z / 100.0f;
+    return func_free_01F6CA48(func_free_01F6FAE8(mapno), pos, out);
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6CA48);
+
+int func_free_01F6CD60(int mapno, int tri, Vec4 *pos, int flags)
+{
+    MapPoint point;
+
+    int result = func_free_01F6CDF8(func_free_01F6FAE8(mapno), tri, &point, flags);
+
+    if (!result) {
+        pos->x = point.x / 100.0f;
+        pos->y = 0.0f;
+        pos->z = point.z / 100.0f;
+    }
+    return result;
+}
+
+int func_free_01F6CDF8(int mapno, int tri, MapPoint *point, int flags)
+{
+    MapMesh mesh;
+    int result = func_free_01F6C8B0(func_free_01F6FAE8(mapno), &mesh);
+
+    if (result)
+        return result;
+    return func_free_01F6CE60(&mesh, tri, point, flags);
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6CE60);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6CF58);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6D008);
+
+int func_free_01F6D158(int mapno, void *pos, int exclude)
+{
+    void *data = NULL;
+
+    mapno = func_free_01F6FAE8(mapno);
+    if (mapno >= 1 && mapno <= 30)
+        data = D_free_01FE9A60[mapno];
+    return func_free_01F6EF50(data, pos, exclude);
+}
+
+int func_free_01F6D1B0(int mapno, void *pos)
+{
+    void *data = NULL;
+    int result[2];
+
+    mapno = func_free_01F6FAE8(mapno);
+    if (mapno >= 1 && mapno <= 30)
+        data = D_free_01FE9A60[mapno];
+    if (!data)
+        return -1;
+    if (!func_free_01F6F060(data, pos, -1, result))
+        return result[0];
+    return -1;
+}
+
+int func_free_01F6D228(int mapno, void *pos)
+{
+    void *data = NULL;
+
+    mapno = func_free_01F6FAE8(mapno);
+    if (mapno >= 1 && mapno <= 30)
+        data = D_free_01FE9898[mapno];
+    return func_free_01F6EF50(data, pos, -1);
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6D278);
+
+int func_free_01F6D3C0(int cid, unsigned int kind)
+{
+    return D_free_01FE9998[kind].value[cid - 1];
+}
+
+void func_free_01F6D3E0(int cid, unsigned int kind, int value)
+{
+    D_free_01FE9998[kind].value[cid - 1] = value;
+}
+
+float func_free_01F6D400(int cid, unsigned int kind)
+{
+    return D_free_01FE999C[kind].value[cid - 1] / 1000.0f;
+}
+
+void func_free_01F6D440(int cid, unsigned int kind, int value)
+{
+    D_free_01FE999C[kind].value[cid - 1] = value;
+}
+
+void *func_free_01F6D460(int index)
+{
+    return D_free_01FE99A0[index];
+}
+
+MapRecord *func_free_01F6D478(int id)
+{
+    MapRecord *p = D_free_01FE99A4;
+    MapRecord *found = NULL;
+
+    while (p->id) {
+        if (p->id == id) {
+            found = p;
+            break;
+        }
+        p++;
+    }
+    return found;
+}
+
+char *func_free_01F6D4C0(int index)
+{
+    return func_free_01F6D4E8(D_free_01FE99A8[index]);
+}
+
+char *func_free_01F6D4E8(int kind)
+{
+    char *name = NULL;
+
+    if (kind >= 1 && kind <= 2)
+        name = D_free_01F8D5D0[kind];
+    return name;
+}
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/fvattrib", D_free_01FB42C0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/fvattrib", D_free_01FB42C8);
+
+void *func_free_01F6D510(int cid)
+{
+    if (cid < 1 || cid > 16)
+        func_001051D0("fvattrib.c", 0x5D0, "cid >= PID_BEGIN && cid < PID_MAX");
+    return D_free_01FE99B8[cid];
+}
+
+void *func_free_01F6D570(int mapno, int kind)
+{
+    void *p = NULL;
+
+    mapno = func_free_01F6FAE8(mapno);
+    if (mapno > 0)
+        p = D_free_01FE9B10[kind][mapno - 1];
+    return p;
+}
+
+void *func_free_01F6D5C8(int index)
+{
+    return func_free_01F6D610(index, D_free_01FE9AF4);
+}
+
+void *func_free_01F6D5E8(int index, int kind)
+{
+    return func_free_01F6D610(index, D_free_01FE9AF8[kind]);
+}
+
+void *func_free_01F6D610(int index, int *data)
+{
+    return (char *)data + (data[1] * 32 + 8) * (index - 1);
+}
+
+void *func_free_01F6D630(int index, int mapno, int kind)
+{
+    return func_free_01F6D680(index, func_free_01F6FAE8(mapno), D_free_01FE9AE0[kind]);
+}
+
+void *func_free_01F6D680(int index, int mapno, int *data)
+{
+    char *row;
+
+    mapno = func_free_01F6FAE8(mapno);
+    row = (char *)data + (data[0] * 32 + 8) * (index - 1);
+    return row + 8 + (mapno - 1) * 32;
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6D6D8);
+
+struct NpcTable *func_free_01F6D7E8(void)
+{
+    return D_free_01FE99BC;
+}
+
+struct EventEntry *func_free_01F6D7F8(void)
+{
+    return D_free_01FE99C0;
+}
+
+struct AngelEntry *func_free_01F6D808(void)
+{
+    return D_free_01FE99C4;
+}
+
+SpIm *func_free_01F6D818(void)
+{
+    return D_free_01FE99C8;
+}
+
+int func_free_01F6D828(void)
+{
+    return (int)D_free_01FE99CC;
+}
+
+struct RoomTable *func_free_01F6D838(void)
+{
+    return D_free_01FE99D8;
+}
+
+void *func_free_01F6D848(void)
+{
+    return D_free_01FE99D4;
+}
+
+void *func_free_01F6D858(void)
+{
+    return D_free_01FE99D0;
+}
+
+struct ObjectInfo *func_free_01F6D868(int id)
+{
+    return &D_free_01FE99B4[id - 1];
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6D888);
+
+void *func_free_01F6DEC0(int mapno, float *pos, void *out)
+{
+    int x = pos[0] * 100.0f;
+    int z = pos[2] * 100.0f;
+
+    return func_free_01F6DF30(func_free_01F6FAE8(mapno), x, z, out);
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6DF30);
+
+void *func_free_01F6E0A8(void)
+{
+    return D_free_01FE9BA4;
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6E0B8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6E1F8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6E2F0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6E460);
+
+int func_free_01F6E718(int mapno, MapPoint *from, MapPoint *to)
+{
+    void *list;
+    MapPoint *points;
+
+    mapno = func_free_01F6FAE8(mapno);
+    list = func_free_01F6C708(mapno);
+    points = func_free_01F6C748(mapno);
+    return func_free_01F6E800(list, points, from, to);
+}
+
+int func_free_01F6E780(int mapno, Vec4 *from, Vec4 *to)
+{
+    MapPoint a, b;
+
+    a.x = from->x * 100.0f;
+    a.z = from->z * 100.0f;
+    b.x = to->x * 100.0f;
+    b.z = to->z * 100.0f;
+    return func_free_01F6E718(mapno, &a, &b);
+}
+
+int func_free_01F6E800(void *data, MapPoint *point, MapPoint *from, MapPoint *to)
+{
+    struct PolygonList *list = data;
+    int i, j;
+
+    for (i = 0; i <= *(unsigned short *)data; i++) {
+        MapPoint *prev;
+
+        point++;
+        prev = point + list->sizes[i] - 1;
+        for (j = 0; j < list->sizes[i]; j++) {
+            int hit = func_free_01F6E8F8(prev, point, from, to);
+
+            if (hit) {
+                if ((unsigned int)hit < 4)
+                    return 1;
+            }
+            prev = point++;
+        }
+    }
+    return 0;
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6E8F8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6EA28);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6EBD8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6ECA8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6EE20);
+
+#ifdef NON_MATCHING /* The area pointer and polygon header use separate registers. */
+int func_free_01F6EF50(short *data, Vec4 *pos, int preferred)
+{
+    int x, z, count, i;
+    int found;
+    short *offset;
+
+    if (!data)
+        return -1;
+    x = pos->x * 100.0f;
+    z = pos->z * 100.0f;
+    count = data[0];
+    offset = data + 1;
+    found = -1;
+    i = 0;
+    if (count > 0) {
+        do {
+            short *area = (short *)((char *)data + offset[i]);
+            int id = area[0];
+            unsigned short *polygon = (unsigned short *)(area + 2);
+            void *points = (char *)polygon + sizeof(short) * (polygon[0] + 2);
+
+            if (!func_free_01F6E460(x, z, polygon, points)) {
+                if (preferred == id) {
+                    found = id;
+                    break;
+                }
+                if (found < 0)
+                    found = id;
+            }
+        } while (++i < count);
+    }
+    return found;
+}
+#else
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6EF50);
+#endif
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6F060);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6F1E0);
+
+void *func_free_01F6F348(int archive, int id)
+{
+    void *data = NULL;
+
+    if (func_00115038(archive, id))
+        data = func_00115A78(id);
+    return data;
+}
+
+void *func_free_01F6F390(int archive, int id)
+{
+    return func_free_01F6F348(archive, id);
+}
+
+struct ThingKind *func_free_01F6F3A8(void)
+{
+    return D_free_01FE99AC;
+}
+
+struct GimmickSpot *func_free_01F6F3B8(void)
+{
+    return D_free_01FE99B0;
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6F3C8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6F5B8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6F718);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/fvattrib", D_free_01FB42F4);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6F7F8);
+
+int func_free_01F6FAE8(int mapno)
+{
+    switch (mapno) {
+    case 3:
+        mapno = 5;
+        break;
+    case 27:
+        mapno = 10;
+        break;
+    }
+    return mapno;
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6FB18);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6FCA0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6FDA0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6FEE8);
+
+struct ThingKind *func_free_01F6FF70(int id)
+{
+    struct ThingKind *p;
+
+    for (p = func_free_01F6F3A8(); p->map; p++)
+        if (p->id == id)
+            return p;
+    return NULL;
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6FFD0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F70138);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F70268);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F70320);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F703A8);
+
+struct GimmickSpot *func_free_01F70500(int id)
+{
+    struct GimmickSpot *p;
+
+    for (p = func_free_01F6F3B8(); p->on; p++)
+        if (p->id == id)
+            return p;
+    return NULL;
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F70560);

@@ -141,7 +141,7 @@ void func_free_01F31B28(void)
     int i, idx, end;
 
     D_free_01FD2188 = func_free_01F6D818();
-    D_free_01FD218C = func_free_01F6D828();
+    D_free_01FD218C = (SpIntercept *)func_free_01F6D828();
     D_free_01FD2190 = 0;
     for (p = D_free_01FD2188; p->number; p++)
         D_free_01FD2190++;

@@ -197,8 +197,9 @@ struct Gimmick {
 
 /* A kind of thing: the map data holds a list. */
 typedef struct ThingKind {
-    char pad0[5];
-    unsigned char x5;
+    unsigned short id;
+    char pad2[3];
+    unsigned char map;
     char pad6[26];
 } ThingKind;
 

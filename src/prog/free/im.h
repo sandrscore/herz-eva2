@@ -146,10 +146,10 @@ typedef struct ImChoice {
 } ImChoice;
 
 /* A place on a map: units are centimetres. */
-typedef struct MapPoint {
+struct MapPoint {
     short x, z;
     short attr, x6;
-} MapPoint;
+};
 
 struct MapArea {
     short attr;

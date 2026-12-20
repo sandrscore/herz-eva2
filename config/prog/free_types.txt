@@ -10,7 +10,7 @@ func_6F3A8 struct ThingKind *
 func_6D7F8 struct EventEntry *
 func_6D808 struct AngelEntry *
 func_6F3B8 struct GimmickSpot *
-func_6FF70 struct Gimmick *
+func_6FF70 struct ThingKind *
 func_6FDA0 struct Gimmick *
 fmAutoMoveDone int
 func_4AF28 void

@@ -119,8 +119,7 @@ int func_free_01F49DF8(int map, void *point)
     return func_free_01F6C988(map, point);
 }
 
-#ifdef NON_MATCHING /* Point coordinates load into v0/v1 instead of v1/a0. */
-void func_free_01F49E68(int map, int tri, Vec4 *pos, int flags)
+int func_free_01F49E68(int map, int tri, Vec4 *pos, int flags)
 {
     MapMesh mesh;
     MapPoint point;
@@ -129,15 +128,29 @@ void func_free_01F49E68(int map, int tri, Vec4 *pos, int flags)
         pos->x = point.x / 100.0f;
         pos->y = 0.0f;
         pos->z = point.z / 100.0f;
-        return;
+        return 0;
     }
-    func_free_01F6CD60(map, tri, pos, flags);
+    return func_free_01F6CD60(map, tri, pos, flags);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmplace", func_free_01F49E68);
-#endif
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmplace", func_free_01F49F48);
+int func_free_01F49F48(int map, Vec4 *from, Vec4 *to)
+{
+    MapPoint a, b;
+
+    if (func_free_01F4A030(map)) {
+        void *list = func_free_01F6C798();
+        MapPoint *points = func_free_01F6C7A8();
+
+        if (list && points) {
+            a.x = from->x * 100.0f;
+            a.z = from->z * 100.0f;
+            b.x = to->x * 100.0f;
+            b.z = to->z * 100.0f;
+            return func_free_01F6E800(list, points, &a, &b);
+        }
+    }
+    return func_free_01F6E780(map, from, to);
+}
 
 int func_free_01F4A030(int map)
 {
