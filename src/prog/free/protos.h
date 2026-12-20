@@ -2776,6 +2776,41 @@ extern void func_free_01F5E080(int value, float *out);                   /* fvma
 extern void func_free_01F5EF60(HHObject *self);                          /* fvmaplgt.c */
 extern void func_free_01F5EF78(void);                                    /* fvmaplgt.c */
 extern void func_free_01F5EF88(void);                                    /* fvmaplgt.c */
+extern void func_free_01F61898(int map, int from);                       /* fvchara.c */
+extern void func_free_01F61900(int map, int from);                       /* fvchara.c */
+extern void func_free_01F61948(int map);                                 /* fvchara.c */
+extern void func_free_01F61A80(int map, int from);                       /* fvchara.c */
+extern void func_free_01F61B50(int map, int from);                       /* fvchara.c */
+extern void func_free_01F61CC0(int cid);                                 /* fvchara.c */
+extern int func_free_01F61D18(int cid, int model, int unused);           /* fvchara.c */
+extern void func_free_01F623A0(HHObject *self, HHObject *parent);        /* fvchara.c */
+extern void func_free_01F623B8(int cid);                                 /* fvchara.c */
+extern void func_free_01F62418(HHObject *self, void *work);              /* fvchara.c */
+extern void func_free_01F62420(JointNode *joint, HHObject *model, const unsigned char *name); /* fvchara.c */
+extern void func_free_01F62620(int cid);                                 /* fvchara.c */
+extern void func_free_01F626F0(void);                                    /* fvchara.c */
+extern int func_free_01F62730(int cid);                                  /* fvchara.c */
+extern void func_free_01F62758(int cid, int part, int id);               /* fvchara.c */
+extern void func_free_01F627C8(int cid);                                 /* fvchara.c */
+extern void func_free_01F627F0(int cid, const unsigned char *name);      /* fvchara.c */
+extern void func_free_01F62830(int cid, float x, float y, float z);      /* fvchara.c */
+extern void func_free_01F628C8(int cid, float x, float y, float z);      /* fvchara.c */
+extern HHObject *func_free_01F62948(int cid);                            /* fvchara.c */
+extern HHObject *func_free_01F62968(int cid);                            /* fvchara.c */
+extern HHObject *func_free_01F62988(int cid, const unsigned char *name); /* fvchara.c */
+extern HHObject *func_free_01F62A08(int cid, int id);                    /* fvchara.c */
+extern CharaEnv *func_free_01F62A88(int cid);                            /* fvchara.c */
+extern float func_free_01F62AE0(int cid);                                /* fvchara.c */
+extern void func_free_01F62B38(int cid, float value);                    /* fvchara.c */
+extern float func_free_01F62B98(int cid);                                /* fvchara.c */
+extern float func_free_01F62BC8(int cid, int map);                       /* fvchara.c */
+extern void func_free_01F62C10(int cid, float value);                    /* fvchara.c */
+extern void func_free_01F62C70(int cid);                                 /* fvchara.c */
+extern int func_free_01F62D00(int cid, int map);                         /* fvchara.c */
+extern int func_free_01F62D18(int cid, int map);                         /* fvchara.c */
+extern int func_free_01F62D98(int cid);                                  /* fvchara.c */
+extern int func_free_01F62DE0(void);                                     /* fvchara.c */
+extern int func_free_01F62DF0(void);                                     /* fvchara.c */
 extern int func_free_01F67118(int cid, unsigned int joint);              /* fvchrjnt.c */
 extern void func_free_01F671B0(int cid, int joint, int on);              /* fvchrjnt.c */
 extern void func_free_01F671D8(int cid, int joint);                      /* fvchrjnt.c */
@@ -2942,6 +2977,7 @@ extern struct ThingKind *func_free_01F6FF70(int id);                     /* fvat
 extern int func_free_01F70268(void *thing, GimmickSpot **list, int max); /* fvattrib.c */
 extern int func_free_01F70320(void *thing);                              /* fvattrib.c */
 extern struct GimmickSpot *func_free_01F70500(int id);                   /* fvattrib.c */
+extern void fvCharaDisperse(int cid);                                    /* fvchara.c */
 extern int fv_gimmick_actionstart_loopplay(ViewGimmick *g);              /* fvgmact.c */
 extern int fv_gimmick_loopend_startupplay(ViewGimmick *g);               /* fvgmact.c */
 extern void imBodyEffect(Im *im);                                        /* im_body.c */
@@ -3273,37 +3309,7 @@ extern void func_free_01F615B0();
 extern void func_free_01F61640();
 extern void func_free_01F61648();
 extern void func_free_01F61828();
-extern void func_free_01F61898();
-extern void func_free_01F61900();
-extern void func_free_01F61948();
-extern void func_free_01F61A80();
-extern void func_free_01F61CC0();
-extern void func_free_01F61D18();
 extern int fvCharaSummonArchive();
-extern void func_free_01F623A0();
-extern void func_free_01F623B8();
-extern void func_free_01F62418();
-extern void func_free_01F62420();
-extern void fvCharaDisperse();
-extern void func_free_01F62620();
-extern void func_free_01F626F0();
-extern int func_free_01F62730();
-extern void func_free_01F627C8();
-extern void func_free_01F627F0();
-extern void func_free_01F62830(float, float, float);
-extern HHObject * func_free_01F62948();
-extern int func_free_01F62968();
-extern int func_free_01F62A08();
-extern void *func_free_01F62A88();
-extern void func_free_01F62B98();
-extern float func_free_01F62BC8();
-extern void func_free_01F62C10(int, float);
-extern void func_free_01F62C70();
-extern int func_free_01F62D00();
-extern char func_free_01F62D18();
-extern int func_free_01F62D98();
-extern int func_free_01F62DE0();
-extern int func_free_01F62DF0();
 extern void func_free_01F62E00();
 extern void func_free_01F62EA0();
 extern void func_free_01F63270();

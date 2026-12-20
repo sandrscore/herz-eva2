@@ -3934,3 +3934,34 @@ definition. The scan shows 1095 remaining assembly implementations.
   agreed in 18 cases, including three assertions. The broader four-case
   run on build/native-audit/load01/ram-2110.bin had 10430 equal and 468
   unusable out of 10934 cases. It was not a clean comparison.
+
+## FREE map attributes, lighting and character archives (2026-12-19)
+
+After 8296f1e, another 122 functions match in four batches. The first
+two cover map attributes, placement, and geometry (3c1385c and caf41ac).
+The third covers light settings and daily interpolation (1912a6e).
+The fourth covers character archives and accessors. The full build and
+745373-byte FREE comparison passed. Linux desktop tests and the native
+build passed, with 18 equal cases across six targeted main ELF helpers.
+
+At this checkpoint progress.py reports 2243/3217 functions and
+266432/495572 bytes. The 973 assembly implementations include 834 in
+assembly units and 139 INCLUDE_ASM in mixed units (56 guarded). The
+extra entry is still the local im_trace described above. Always rescan
+after splitting units. The guard count can rise as new drafts are added.
+
+* Returning the status from the coordinate getter in
+  fvattrib also solved the guarded caller at 0x01F49E68 in fmplace.
+  In the two triangle searches index the point array directly. For
+  0x01F6EE20, declare the point base before converting the coordinates.
+* The 32-byte ThingKind table has a halfword id and map at +5.
+  GimmickSpot.on is the number of entries in thing[], with zero
+  terminating the table. The map light switch at 0x01F41388 forwards
+  both arguments. In fvmaplgt the alignment before 0x01F5C6B0 prevents
+  the old assembler from corrupting the HI16 at 0x01F5C6CC.
+* CharaEnv is 0x670 bytes. The archive and variant are at +0x70 and
+  +0x74. Map 25 uses a separate archive. The joint fields at +8 and
+  +0x10 hold object pointers. For 0x01F62830, the caller at 0x01F64720
+  passes cid in a0 alongside three floats. Its loop still differs.
+  The guarded 0x01F62C70 clears two slots in a loop in the original,
+  while the compiler unrolls the draft. No permuter results adopted.

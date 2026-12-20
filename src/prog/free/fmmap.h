@@ -71,9 +71,9 @@ struct JointConstraint {
 struct JointNode {
     unsigned char x0, parent, accelerate, x3;
     HHObject *object;
-    int enabled;
+    HHObject *enabled;
     HHObject *tip;
-    int active;
+    HHObject *active;
     HHObject *base;
     JointConstraint axis[2];
 };
@@ -81,17 +81,41 @@ struct JointNode {
 struct CharaEnv {
     char pad0[8];
     unsigned char x8, query[2];
-    char padB[0x1D];
+    char padB[0x15];
+    int cid, x24;
     int model;                      /* +0x28 */
-    char pad2C[0x10];
+    int x2C;
+    HHObject *root, *node;
+    HHObject *pivot;
     HHObject *parts[2];             /* +0x3C */
-    char pad44[0x3E8];
+    HHObject *body;
+    HHObject *shadow;
+    char pad4C[0x24];
+    int archive, variant;
+    char pad78[0x38];
+    HHLight *lights[2];
+    char padB8[8];
+    float history[12][4];
+    unsigned int cursor;
+    char pad184[0x27C];
+    Vec4 target;
+    char pad410[0x1C];
     JointNode joint[3];             /* +0x42C */
-    char pad504[0x68];
+    int x504;
+    char pad508[0x10];
+    int motion;
+    char pad51C[0x50];
     HHObject *attachment;
     char pad570[4];
     MotionSlot slot[3];
-    char pad5C8[0xA8];
+    char pad5C8[0x3C];
+    int x604, x608;
+    char pad60C[0x48];
+    int x654;
+    short x658, x65A;
+    int x65C;
+    void *work[2];
+    char pad668[8];
 };
 
 struct GimmickPos {
