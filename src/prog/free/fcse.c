@@ -240,7 +240,7 @@ void func_free_01F3D7A0(int cid, int kind, int length)
         int i = func_free_01F3D1E8(cid, kind);
 
         if (i != -1)
-            my.slot[i].length = length;
+            (my.slot + i)->length = length;
     }
 }
 

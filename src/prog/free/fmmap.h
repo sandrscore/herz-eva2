@@ -110,14 +110,16 @@ struct CharaEnv {
     HHObject *shadow;
     char pad4C[0x24];
     int archive, variant;
-    char pad78[0x38];
+    char pad78[0x30];
+    int slot_used[2];
     HHLight *lights[2];
     char padB8[8];
     float history[12][4];
     unsigned int cursor;
     char pad184[0x27C];
     Vec4 target;
-    char pad410[12];
+    char pad410[8];
+    HHObject *turn_node;
     int yaw, desired_yaw, turn_speed, turn_frame;
     JointNode joint[3];             /* +0x42C */
     int current_motion;             /* clip in low 24 bits, marker in high byte */

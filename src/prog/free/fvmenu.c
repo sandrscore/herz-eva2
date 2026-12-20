@@ -2,6 +2,12 @@
 #include "fmmap.h"
 #include "fvmenu.h"
 
+extern void func_free_01F75118(void);
+extern struct {
+    int x0[11], state, enabled, frame;
+} D_free_01FE9DA0;
+extern int D_free_01F8E798[][2];
+
 extern int D_free_01FE9DD0, D_free_01FE9E3C;
 
 extern struct {
@@ -89,7 +95,13 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmenu", D_free_01FB4F90);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F74C20);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F74F80);
+void func_free_01F74F80(void)
+{
+    D_free_01FE9DA0.frame++;
+    func_free_01F75118();
+    if (D_free_01FE9DA0.frame >= 15)
+        D_free_01FE9DA0.state = 3;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F74FD0);
 
@@ -161,7 +173,21 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F75C90);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F75E28);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F75EB0);
+static inline void show_at_requirement(void)
+{
+    char text[64];
+
+    func_free_01F4AEC0();
+    func_001507C8(text, "ΑΤを%D以上に上げてください。", func_free_01F401F8());
+    func_0014FC38(text);
+    func_free_01F4AEF0();
+}
+
+void func_free_01F75EB0(void)
+{
+    show_at_requirement();
+    return;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F75EF8);
 
@@ -227,7 +253,13 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F76698);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F76728);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F767E0);
+void func_free_01F767E0(void)
+{
+    char name[16];
+
+    func_001BE248(name, "sash%02d", D_free_01FE9E40.cid);
+    D_free_01FE9E40.sash = func_0014B898(name, D_free_01F8E798[33][0], D_free_01F8E798[33][1], 48);
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F76838);
 

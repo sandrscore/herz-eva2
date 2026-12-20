@@ -94,7 +94,20 @@ void func_free_01F63980(int cid)
     func_free_01F65BC8(cid, &pos);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F639D8);
+static inline void sync_turn_node(int cid)
+{
+    CharaEnv *env = func_free_01F62A88(cid);
+    if (env && env->turn_node) {
+        int rot = fmCharaRotGet(cid);
+        hhObjectEulerSet(env->turn_node, 0, rot, 0);
+    }
+}
+
+void func_free_01F639D8(int cid)
+{
+    sync_turn_node(cid);
+    return;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F63A38);
 
@@ -158,7 +171,16 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F65720);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F65920);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F65B18);
+int func_free_01F65B18(int cid)
+{
+    CharaEnv *env = func_free_01F62A88(cid);
+    int i;
+
+    for (i = 0; i < 2; i++)
+        if (!env->slot_used[i])
+            return i;
+    return -1;
+}
 
 int func_free_01F65B70(int cid)
 {

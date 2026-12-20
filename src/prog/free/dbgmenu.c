@@ -2,6 +2,15 @@
 #include "common.h"
 #include "fmmap.h"
 
+extern char D_free_01FA0670[], D_free_01FA23D0[];
+extern Vec4 D_free_01F80450;
+extern int D_001DC368;
+extern short D_0038C084;
+extern const char *D_free_01F7F0D8[];
+extern GmMenuItem D_free_01F809E8;
+extern int D_free_01F80A00, D_free_01F7EE3C;
+extern HHObject *D_free_01F7EE34, *D_free_01F7EE38;
+
 extern const char *D_free_01F7FE38[], *D_free_01F7FE80[], *D_free_01F7FEC8[], *D_free_01F7FFD8[];
 extern const char *D_free_01F80108[], *D_free_01F803B0[], *D_free_01F80438[], *D_free_01F80530[], *D_free_01F806D8[];
 extern const char *D_free_01F80A18[], *D_free_01F80AF8[], *D_free_01F80C40[], *D_free_01F80C90[], *D_free_01F80F68[], *D_free_01F80F78[];
@@ -2083,7 +2092,14 @@ void func_free_01F23EA8(int cid)
     func_0015DB88(cid);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F23EC0);
+void func_free_01F23EC0(int x, int z, int *cid)
+{
+    Vec4 pos;
+    pos.x = x / 100.0f;
+    pos.y = 0;
+    pos.z = z / 100.0f;
+    fmCharaPosSet(*cid, &pos);
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F23F20);
 
@@ -2112,7 +2128,16 @@ void func_free_01F24108(void)
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F24180);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F24208);
+static inline void attach_to_head(int cid)
+{
+    func_free_01F4BF60(cid, 4, D_free_01FA0670, 0);
+}
+
+void func_free_01F24208(void)
+{
+    attach_to_head(func_00159D20());
+    return;
+}
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0670);
 
@@ -2265,7 +2290,17 @@ void func_free_01F259B8(void)
     return;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F25A30);
+void func_free_01F25A30(void)
+{
+    int choice = 0;
+    while ((choice = func_0015B628(D_free_01F7F0D8, 0x4000, 0x4000, choice)) > 0) {
+        func_free_01F748D0();
+        func_free_01F58178(0);
+        func_free_01F3E098(choice);
+        func_free_01F58178(1);
+        func_free_01F74830();
+    }
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F25AA8);
 
@@ -2437,7 +2472,17 @@ void func_free_01F26DE0(void)
     return;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F26E58);
+static inline void warp_selected(int cid)
+{
+    if (cid >= 0)
+        fmCharaWarp(cid, 39, &D_free_01F80450, 0);
+}
+
+void func_free_01F26E58(void)
+{
+    warp_selected(func_free_01F20C48(100, 100));
+    return;
+}
 
 static inline void set_map_effect_value(int value, int *index)
 {
@@ -2694,7 +2739,15 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA17F8);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F278C8);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F27A50);
+void func_free_01F27A50(void)
+{
+    HHObject *object;
+    while ((object = (HHObject *)func_free_01F59BD0()) != NULL) {
+        int on = func_0015B610(D_free_01F806D8, 100, 100);
+        if (on >= 0)
+            func_00123280(object, on);
+    }
+}
 
 void func_free_01F27AB8(void)
 {
@@ -2851,7 +2904,10 @@ void func_free_01F281B8(void)
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F28200);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F282E0);
+void func_free_01F282E0(void)
+{
+    D_free_01F80A00 = func_free_01F206C0(&D_free_01F809E8, 3, D_free_01F80A00);
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F28320);
 
@@ -3152,11 +3208,21 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2A3A0);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2A4B8);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2A6C8);
+void func_free_01F2A6C8(int value)
+{
+    float scale = value / 1000.0f;
+    *(float *)((char *)func_free_01F6D5C8(5) + 0x2D8) = scale;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2A710);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2A7C0);
+void func_free_01F2A7C0(int *kind, Vec4 *pos)
+{
+    Vec4 *dst = func_free_01F6D630(5, 23, *kind);
+    dst[1].x = pos->x;
+    dst[1].y = pos->y;
+    dst[1].z = pos->z;
+}
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA28C0);
 
@@ -3283,9 +3349,23 @@ char *func_free_01F2B538(char *buf, int id)
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2B5B0);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2B670);
+const char *func_free_01F2B670(int value)
+{
+    if (value > 0)
+        return "%2p";
+    if (value < 0)
+        return "%4p";
+    return "%1p";
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2B6A0);
+const char *func_free_01F2B6A0(int value)
+{
+    if (value > 0)
+        return "%2p＋%1p";
+    if (value < 0)
+        return "%4p−%1p";
+    return D_free_01FA23D0;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2B6D0);
 
@@ -3330,9 +3410,24 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA30F0);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2C310);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2C440);
+void func_free_01F2C440(void)
+{
+    if (D_001DC368 & 0x80000000) {
+        D_001DC368 &= 0x7FFFFFFF;
+        func_0015B740("戦闘デバッグをＯＦＦしました");
+    } else {
+        D_001DC368 |= 0x80000000;
+        func_0015B740("戦闘デバッグをＯＮしました");
+    }
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2C4A0);
+void func_free_01F2C4A0(void)
+{
+    char text[128];
+    const char *level = func_001697E0(func_0015D530());
+    func_001BE248(text, "街の破壊度:%s(%s％)", level, func_001527C8(D_0038C084));
+    func_0015B740(text);
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_fvchara);
 
@@ -3415,7 +3510,20 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2D010);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2D0A0);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2D438);
+static inline void set_debug_objects(int on)
+{
+    D_free_01F7EE3C = on;
+    if (D_free_01F7EE34)
+        func_001213D8(D_free_01F7EE34, on);
+    if (D_free_01F7EE38)
+        func_001213D8(D_free_01F7EE38, on);
+}
+
+void func_free_01F2D438(int on)
+{
+    set_debug_objects(on);
+    return;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2D498);
 

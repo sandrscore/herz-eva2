@@ -4154,3 +4154,19 @@ bytes (62.63%). All 745373 bytes from the disc overlay compare equal.
 * tools/ok.sh and Linux test desktop passed. The native comparison
   sampled six main ELF helpers with 18/18 equal cases. No permuter
   output was adopted.
+
+## FREE debug controls and status display (2026-12-20)
+
+22 assembly functions now match in C. FREE reaches 2777/3217 functions
+and 313788/495572 bytes. The full build and 745373-byte disc comparison
+passed, as did Linux test desktop and the six-helper native sample (18/18).
+
+* With the new global prototypes, fcse 0x01F3D7A0 needs the pointer
+  expression (my.slot + i)->length. This lets the assembler fold the
+  field offset into the symbol again and saves eight bytes.
+* At 0x01F639D8 the yaw comes from fmCharaRotGet before reloading the
+  object at CharaEnv + 0x418. The two words at +0xA8 are tested for a
+  free slot at 0x01F65B18. Their exact types remain to be determined.
+* The debug strings at 0x01FA0670 and 0x01FA23D0 still belong to
+  earlier assembly users. Refer to those symbols in C. No permuter
+  output was used.

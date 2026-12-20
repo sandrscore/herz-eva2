@@ -2,6 +2,13 @@
 #include "fmmap.h"
 #include "f2info.h"
 
+extern struct {
+    int cid, x4, window, xC, icon, marks[4], x24, x28, cursor;
+} D_free_01FE9F00;
+extern void func_free_01F770A0(void);
+extern void func_free_01F77908(void);
+extern void func_free_01F77288(void);
+
 extern int D_free_01FE9F30;
 
 extern Basket D_free_01FE9F58[];
@@ -11,11 +18,38 @@ int func_free_01F76F80(int index)
     return index + 1;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/f2info", func_free_01F76F88);
+void func_free_01F76F88(int index)
+{
+    int level = func_00167140(D_free_01FE9F00.cid, index);
+    int i;
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/f2info", func_free_01F77028);
+    func_0016C590(D_free_01FE9F00.window);
+    func_0014B410(D_free_01FE9F00.icon);
+    for (i = 0; i < 4; i++) {
+        if (i <= level) {
+            func_0014B410(D_free_01FE9F00.marks[i]);
+            func_0014B6C8(D_free_01FE9F00.marks[i], 64);
+        } else {
+            func_0014B458(D_free_01FE9F00.marks[i]);
+        }
+    }
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/f2info", func_free_01F77080);
+void func_free_01F77028(void)
+{
+    func_0016C5E8(D_free_01FE9F00.window);
+    func_0014B458(D_free_01FE9F00.icon);
+    func_0014B458(D_free_01FE9F00.marks[0]);
+    func_0014B458(D_free_01FE9F00.marks[1]);
+    func_0014B458(D_free_01FE9F00.marks[2]);
+    func_0014B458(D_free_01FE9F00.marks[3]);
+    func_0014B458(D_free_01FE9F00.cursor);
+}
+
+void func_free_01F77080(int index)
+{
+    func_free_01F76F88(func_free_01F76F80(index));
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/f2info", func_free_01F770A0);
 
@@ -57,7 +91,15 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/f2info", func_free_01F77868);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/f2info", func_free_01F77908);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/f2info", func_free_01F779C0);
+void func_free_01F779C0(void)
+{
+    D_free_01FE9F00.cid = func_00159D20();
+    func_001063F8(9);
+    func_free_01F770A0();
+    func_free_01F77908();
+    func_free_01F77288();
+    func_001063F8(0);
+}
 
 int func_free_01F77A08(int cid, int slot)
 {
