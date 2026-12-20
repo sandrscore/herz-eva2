@@ -354,3 +354,9 @@ unit    fvgmact   1f6a078  1fb3e20  c
 unit    rest7     1f6afc8  1fb3fa0
 unit    fvattrib  1f6bc80  1fb4118  c
 unit    rest8     1f70698  1fb4340
+unit    fv2d      1f72d08  1fb4890  c
+unit    fvpopup   1f72d90  1fb4948  c
+unit    fvstatus  1f72e58  1fb4a50  c
+unit    fvclock   1f741a0  1fb4b68  c
+unit    fvhud     1f74610  1fb4c50  c
+unit    rest11    1f749e8  1fb4d08

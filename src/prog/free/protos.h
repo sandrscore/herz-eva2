@@ -3167,6 +3167,75 @@ extern struct ThingKind *func_free_01F6FF70(int id);                     /* fvat
 extern int func_free_01F70268(void *thing, GimmickSpot **list, int max); /* fvattrib.c */
 extern int func_free_01F70320(void *thing);                              /* fvattrib.c */
 extern struct GimmickSpot *func_free_01F70500(int id);                   /* fvattrib.c */
+extern void func_free_01F72D08(void);                                    /* fv2d.c */
+extern void func_free_01F72D50(void);                                    /* fv2d.c */
+extern void func_free_01F72D90(const char *message);                     /* fvpopup.c */
+extern void func_free_01F72DD8(void);                                    /* fvpopup.c */
+extern void func_free_01F72E18(void);                                    /* fvpopup.c */
+extern void func_free_01F72E58(void);                                    /* fvstatus.c */
+extern void func_free_01F72E60(void);                                    /* fvstatus.c */
+extern void func_free_01F72E68(int id, int a);                           /* fvstatus.c */
+extern void func_free_01F72E80(void);                                    /* fvstatus.c */
+extern void func_free_01F72EC0(void);                                    /* fvstatus.c */
+extern void func_free_01F72ED8(int id);                                  /* fvstatus.c */
+extern void func_free_01F72EF0(int id);                                  /* fvstatus.c */
+extern void func_free_01F72F08(int id, int x, int y);                    /* fvstatus.c */
+extern void func_free_01F72F20(int cid, int value);                      /* fvstatus.c */
+extern void func_free_01F72FC8(int id, int x, int y);                    /* fvstatus.c */
+extern void func_free_01F72FE0(int id, int x);                           /* fvstatus.c */
+extern void func_free_01F72FF8(void);                                    /* fvstatus.c */
+extern void func_free_01F73010(int id, int prio);                        /* fvstatus.c */
+extern void func_free_01F73028(int id, int x, int y, int prio);          /* fvstatus.c */
+extern void func_free_01F73040(int id);                                  /* fvstatus.c */
+extern void func_free_01F73058(int t, int n);                            /* fvstatus.c */
+extern void func_free_01F73070(void);                                    /* fvstatus.c */
+extern int func_free_01F73088(int value);                                /* fvstatus.c */
+extern void func_free_01F730C8(void);                                    /* fvstatus.c */
+extern int func_free_01F73220(void);                                     /* fvstatus.c */
+extern void func_free_01F73270(void);                                    /* fvstatus.c */
+extern void func_free_01F73330(void);                                    /* fvstatus.c */
+extern void func_free_01F733F8(int i);                                   /* fvstatus.c */
+extern void func_free_01F73488(int i);                                   /* fvstatus.c */
+extern void func_free_01F73518(int i);                                   /* fvstatus.c */
+extern void func_free_01F73648(int i);                                   /* fvstatus.c */
+extern void func_free_01F737A8(int i);                                   /* fvstatus.c */
+extern void func_free_01F73890(void);                                    /* fvstatus.c */
+extern void func_free_01F73A08(void *arg);                               /* fvstatus.c */
+extern void func_free_01F73AA0(void);                                    /* fvstatus.c */
+extern void func_free_01F73B18(void);                                    /* fvstatus.c */
+extern void func_free_01F73B60(void);                                    /* fvstatus.c */
+extern void func_free_01F73C48(void);                                    /* fvstatus.c */
+extern void func_free_01F73CD0(void);                                    /* fvstatus.c */
+extern void func_free_01F73D28(void);                                    /* fvstatus.c */
+extern void func_free_01F73D80(void);                                    /* fvstatus.c */
+extern void func_free_01F73DA0(void);                                    /* fvstatus.c */
+extern void func_free_01F73DC8(int i, int value);                        /* fvstatus.c */
+extern void func_free_01F73E08(int t, int n);                            /* fvstatus.c */
+extern void func_free_01F73EA8(int menu, void *arg);                     /* fvstatus.c */
+extern void func_free_01F73FD8(void);                                    /* fvstatus.c */
+extern void func_free_01F741A0(void *arg);                               /* fvclock.c */
+extern void func_free_01F74238(void);                                    /* fvclock.c */
+extern void func_free_01F74260(void);                                    /* fvclock.c */
+extern void func_free_01F74298(void);                                    /* fvclock.c */
+extern void func_free_01F743C0(void);                                    /* fvclock.c */
+extern void func_free_01F74428(void);                                    /* fvclock.c */
+extern void func_free_01F74488(void);                                    /* fvclock.c */
+extern void func_free_01F744D8(int minutes);                             /* fvclock.c */
+extern void func_free_01F74570(int t, int n);                            /* fvclock.c */
+extern void func_free_01F74610(void);                                    /* fvhud.c */
+extern void func_free_01F74638(void);                                    /* fvhud.c */
+extern void func_free_01F74660(void);                                    /* fvhud.c */
+extern void func_free_01F74698(void);                                    /* fvhud.c */
+extern void func_free_01F746C8(void);                                    /* fvhud.c */
+extern void func_free_01F74720(void);                                    /* fvhud.c */
+extern void func_free_01F74780(void);                                    /* fvhud.c */
+extern void func_free_01F747A0(void);                                    /* fvhud.c */
+extern void func_free_01F747C0(void);                                    /* fvhud.c */
+extern void func_free_01F747F0(void);                                    /* fvhud.c */
+extern void func_free_01F74830(void);                                    /* fvhud.c */
+extern void func_free_01F748D0(void);                                    /* fvhud.c */
+extern void func_free_01F74968(void);                                    /* fvhud.c */
+extern void func_free_01F749A0(void);                                    /* fvhud.c */
 extern void fvCharaDisperse(int cid);                                    /* fvchara.c */
 extern void fvMapEffectCommonInit(void);                                 /* fvmape00.c */
 extern int fv_chara_motion_play(HHObject *body, int motion, int blend);  /* fvchrmot.c */
@@ -3513,66 +3582,6 @@ extern void func_free_01F72BC8();
 extern void func_free_01F72C28();
 extern void func_free_01F72C70();
 extern void func_free_01F72CA8();
-extern void func_free_01F72D90();
-extern void func_free_01F72DD8();
-extern void func_free_01F72E18();
-extern void func_free_01F72E58();
-extern void func_free_01F72E60();
-extern void func_free_01F72E68();
-extern void func_free_01F72E80();
-extern void func_free_01F72EC0();
-extern void func_free_01F72ED8();
-extern void func_free_01F72EF0();
-extern void func_free_01F72F20();
-extern void func_free_01F72FE0();
-extern void func_free_01F72FF8();
-extern void func_free_01F73028();
-extern void func_free_01F73040();
-extern void func_free_01F73058();
-extern int func_free_01F73088();
-extern void func_free_01F730C8();
-extern int func_free_01F73220();
-extern void func_free_01F73270();
-extern void func_free_01F73330();
-extern void func_free_01F733F8();
-extern void func_free_01F73488();
-extern void func_free_01F73518();
-extern void func_free_01F73648();
-extern void func_free_01F737A8();
-extern void func_free_01F73890();
-extern void func_free_01F73A08();
-extern void func_free_01F73AA0();
-extern void func_free_01F73B18();
-extern void func_free_01F73B60();
-extern void func_free_01F73C48();
-extern void func_free_01F73CD0();
-extern void func_free_01F73D28();
-extern void func_free_01F73DC8();
-extern void func_free_01F73E08();
-extern void func_free_01F73EA8();
-extern void func_free_01F73FD8();
-extern void func_free_01F741A0();
-extern void func_free_01F74238();
-extern void func_free_01F74260();
-extern void func_free_01F74298();
-extern void func_free_01F743C0();
-extern void func_free_01F74428();
-extern void func_free_01F74488();
-extern void func_free_01F744D8();
-extern void func_free_01F74570();
-extern void func_free_01F74610();
-extern void func_free_01F74660();
-extern void func_free_01F74698();
-extern void func_free_01F746C8();
-extern void func_free_01F74720();
-extern void func_free_01F74780();
-extern void func_free_01F747A0();
-extern void func_free_01F747C0();
-extern void func_free_01F747F0();
-extern void func_free_01F74830();
-extern void func_free_01F748D0();
-extern void func_free_01F74968();
-extern void func_free_01F749A0();
 extern void func_free_01F749E8();
 extern void func_free_01F74A40();
 extern void func_free_01F74AE8();

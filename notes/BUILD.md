@@ -4047,3 +4047,22 @@ The goal covers all of these units.
   passed. Linux test and desktop targets and native_build.py passed.
   Targeted native_compare.py covered six main ELF helpers, 18/18 cases.
   No permuter results adopted.
+
+## FREE 2D display and status icons (2026-12-20)
+
+68 matches since e91939c bring FREE to 2505/3217 functions and
+293884/495572 bytes. The linked overlay matches all 745373 disc bytes.
+The desktop tests, native build and the six-helper comparison passed.
+
+* The clock starts at 0x01F741A0. Use named x and y fields for its
+  sprite positions. The HUD depth needs an increment or decrement of
+  the global after the calls so a callback can change it.
+* In fvstatus, the layout has six entries including the unused first
+  one. Read the new rank before the old one in 0x01F73518. Named RGBA
+  fields reproduce the color interpolation loads. copy_layout takes
+  both addresses so the compiler keeps the alignment check for the
+  unaligned 96-byte copy. Matching the earlier functions corrected
+  the switch scheduling in 0x01F73890.
+* 0x01F73330 stays guarded. The icon pointer and constant 2 loads
+  at 0x01F7334C are reversed. An extra unreachable fallback assignment
+  reproduced the bytes and was rejected. No permuter results adopted.
