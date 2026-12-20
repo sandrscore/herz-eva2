@@ -196,13 +196,18 @@ struct Gimmick {
 };
 
 /* A kind of thing: the map data holds a list. */
-typedef struct ThingKind {
+struct ThingKind {
     unsigned short id;
-    unsigned char x2, kind, type;
+    union {
+        unsigned short number;
+        struct { unsigned char x2, kind; };
+    };
+    unsigned char type;
     unsigned char map;
     unsigned short mask;
-    char pad8[24];
-} ThingKind;
+    short x0, y0, x1, y1;
+    char pad10[16];
+};
 
 #define PID_OK(cid) ((cid) >= CP_SHINJI && (cid) < CP_MAX)
 

@@ -1,6 +1,9 @@
 #include "common.h"
 #include "fmmap.h"
 #include "fm3dpath.h"
+extern float D_free_01FB0240;
+extern char D_free_01FB0570[], D_free_01FB0580[];
+extern int (*D_free_01F8A758[])(int, PathState *, TraceDriver *);
 
 struct TraceDriver {
     int (*init)(int, Vec4 *, PathState *);
@@ -35,7 +38,26 @@ int func_free_01F53F68(int cid, PathRequest *request, Vec4 *goal)
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F54020);
 
+#ifdef NON_MATCHING /* The return value moves past the saved register restore. */
+int func_free_01F54360(int cid, PathState *state, int driver)
+{
+    Vec4 from, to;
+    if (driver) {
+        state->driver = driver;
+    } else {
+        from.x = state->from_x / 100.0f;
+        from.y = 0.0f;
+        from.z = state->from_z / 100.0f;
+        to.x = state->to_x / 100.0f;
+        to.y = 0.0f;
+        to.z = state->to_z / 100.0f;
+        state->driver = func_free_01F54430(&from, &to, fmCharaRotGet(cid));
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F54360);
+#endif
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fm3dpath", D_free_01FB01F8);
 
@@ -65,9 +87,59 @@ int fmAutoMoveDone(int cid, int failure)
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", fmAutoMoveDone);
 #endif
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F54640);
+static inline float path_distance(Vec4 *a, Vec4 *b)
+{
+    Vec4 d;
+    d.x = a->x - b->x;
+    d.y = a->y - b->y;
+    d.z = a->z - b->z;
+    return sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+}
 
+float func_free_01F54640(int map, Vec4 *pos)
+{
+    Vec4 goal;
+    float closest = D_free_01FB0240;
+    int cid;
+    for (cid = 1; cid <= 16; cid++) {
+        if (fmCharaMoveCheck(cid) && func_free_01F590A0(((PathState *)frShellGeomPathenvGet(cid))->request.map, map) && func_free_01F54748(cid, (PathPoint *)&goal)) {
+            float distance = path_distance(pos, &goal);
+            if (distance < closest)
+                closest = distance;
+        }
+    }
+    return closest;
+}
+
+#ifdef NON_MATCHING /* The switch branches and point copy differ. */
+int func_free_01F54748(int cid, PathPoint *out)
+{
+    PathState *state = frShellGeomPathenvGet(cid);
+    union { Vec4 v; PathPoint point; } tmp;
+    PathPoint *src = NULL;
+    switch (state->request.kind) {
+    case 0:
+        return 0;
+    case 1:
+        src = &state->positions[state->count];
+        break;
+    case 2:
+        src = (PathPoint *)&state->request.pos;
+        break;
+    case 3:
+        func_free_01F53F68(cid, &state->request, &tmp.v);
+        src = &tmp.point;
+        break;
+    }
+    if (src) {
+        *out = *src;
+        return 1;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F54748);
+#endif
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F54810);
 
@@ -115,7 +187,21 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F557D8);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F55998);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F55BD8);
+float func_free_01F55BD8(int cid, Vec4 *goal)
+{
+    PathState state;
+    Vec4 pos;
+    float distance = -1.0f;
+    int i;
+    fmCharaPosGet(cid, &pos);
+    func_001BD148(&state, 0, sizeof(state));
+    if (func_free_01F54960(cid, &pos, goal, &state))
+        return distance;
+    distance = 0.0f;
+    for (i = 0; i < state.count; i++)
+        distance += path_distance(&state.points[i], &state.points[i + 1]);
+    return distance;
+}
 
 static inline void place_at_path_end(int cid, int from, int to)
 {
@@ -168,28 +254,45 @@ void func_free_01F55FC8(int cid)
     return;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F56010);
+void func_free_01F56010(int cid)
+{
+    PathState *state = frShellGeomPathenvGet(cid);
+    if (state->driver >= 7)
+        func_001051D0(D_free_01FB0570, 0x119, D_free_01FB0580);
+    if (state->driver >= 6)
+        state->driver = 0;
+    if (state->phase >= 5) {
+        _fm3DPathTraceUpdateMoveAbort(cid, state, 1);
+        return;
+    }
+    if (!D_free_01F8A758[state->phase](cid, state, func_free_01F55F38(state))) {
+        if (++state->phase >= 5)
+            _fm3DPathTraceUpdateMoveAbort(cid, state, state->failure);
+    }
+}
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fm3dpath", D_free_01FB0570);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fm3dpath", D_free_01FB0580);
 
-#ifdef NON_MATCHING /* The final call becomes a tail call. */
-void _fm3DPathTraceUpdateMoveAbort(int cid, PathState *state, int failure)
+static inline void release_move(int cid, PathState *state, int failure)
 {
     if (state->object) {
         hhObjectDestroy(state->object);
         state->object = NULL;
     }
     if (failure) {
-        func_free_01F30240(cid, __FUNCTION__)->xE60 = 0;
-        func_free_01F4B708(cid, 0x30, __FUNCTION__);
+        func_free_01F30240(cid, "_fm3DPathTraceUpdateMoveAbort")->xE60 = 0;
+        func_free_01F4B708(cid, 0x30, "_fm3DPathTraceUpdateMoveAbort");
     }
     fmAutoMoveDone(cid, failure);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", _fm3DPathTraceUpdateMoveAbort);
-#endif
+
+void _fm3DPathTraceUpdateMoveAbort(int cid, PathState *state, int failure)
+{
+    release_move(cid, state, failure);
+    return;
+}
 
 int func_free_01F56188(int cid, PathState *state)
 {
@@ -198,7 +301,27 @@ int func_free_01F56188(int cid, PathState *state)
     return 0;
 }
 
+#ifdef NON_MATCHING /* The driver clamp and final point address differ. */
+int func_free_01F561B8(int cid, PathState *state)
+{
+    fmAutoMoveInit(cid);
+    if (state->driver >= 7)
+        func_001051D0(D_free_01FB0570, 0x16E, D_free_01FB0580);
+    if (state->driver >= 6)
+        state->driver = 0;
+    state->failure = 0;
+    if (state->driver == 2) {
+        PathPoint *points = state->positions;
+        int last = state->count;
+        state->count = 1;
+        points[1] = points[last];
+    }
+    func_free_01F57490(cid, state);
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F561B8);
+#endif
 
 int fm3DPathTraceSync(int cid)
 {
@@ -239,7 +362,11 @@ float func_free_01F56F78(int cid)
 {
     float speed = func_free_01F66950(cid);
     if (speed < 0.0f) {
-        float (*get)(int) = func_free_01F4D2A8(cid) ? fmCharaWalkHekomiSpeedGet : fmCharaWalkNormalSpeedGet;
+        float (*get)(int);
+        if (func_free_01F4D2A8(cid))
+            get = fmCharaWalkHekomiSpeedGet;
+        else
+            get = fmCharaWalkNormalSpeedGet;
         speed = get(cid);
     }
     if (!func_free_01F62730(cid) || (func_free_01F31678() && func_free_01F31A80()))
@@ -332,7 +459,7 @@ void func_free_01F573E8(int cid, PathState *state)
     state->direction.z = cosf(angle);
 }
 
-void func_free_01F57490(void)
+void func_free_01F57490(int cid, PathState *state)
 {
 }
 
@@ -422,7 +549,17 @@ int func_free_01F57970(int cid, PathState *state)
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F579C8);
 
+#ifdef NON_MATCHING /* The compiler combines the map bounds into one unsigned test. */
+int func_free_01F57AD0(int cid, PathState *state)
+{
+    int map = func_free_01F4D128(func_00159D20());
+    if ((map == 31 || map == 32) && state->result >= 31 && state->result <= 32)
+        return func_0015AAE0() != 0;
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F57AD0);
+#endif
 
 int func_free_01F57B40(int cid, PathState *state, Vec4 *pos, Vec4 *goal)
 {

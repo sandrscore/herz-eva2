@@ -1,6 +1,10 @@
 #ifndef FM3DPATH_H
 #define FM3DPATH_H
 
+struct PathPoint {
+    float x, y, z, w;
+};
+
 struct PathRequest {
     Vec4 pos;
     MoveKind kind;
@@ -12,16 +16,21 @@ struct PathRequest {
 };
 
 struct PathState {
-    Vec4 points[64];
+    union {
+        Vec4 points[64];
+        PathPoint positions[64];
+    };
     Vec4 direction;
     char pad410[0x400];
     PathRequest request;
     HHObject *object;
-    char pad854[0xE];
+    short from_x, from_z, to_x, to_z;
+    short start_tri, end_tri, x860;
     unsigned char result;
     unsigned char driver;
     short count;
-    char pad866[0x86];
+    short route[63];
+    int phase, failure;
     int init_step;
     char pad8F0[8];
     union {

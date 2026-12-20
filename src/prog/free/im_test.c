@@ -1,5 +1,5 @@
 #include "common.h"
-#include "im.h"
+#include "shell.h"
 
 /* Developer menus: the position display, face and event tests ("../im/test.c"). */
 
@@ -13,16 +13,9 @@ typedef struct TestWork {
     HHObject *box;                          /* +0x18 */
 } TestWork;
 
-typedef struct NavRect {
-    char pad0[8];
-    short x0, y0, x1, y1;                   /* +0x08 1/100 units */
-} NavRect;
-
 extern int D_free_01FB6000;                         /* hundred last picked */
 extern int D_free_01FB6004;
 extern TestWork D_free_01FB6008;
-
-extern int func_free_01F70138(int map, int cid, int no, NavRect **r, int n);
 
 const char *D_free_01F7A900[20] = {
     "", "シンジ　", "アスカ　", "レイ　　", "ミサト　", "ゲンドウ", "冬月　　", "リツコ　",
@@ -324,7 +317,7 @@ int func_free_01F01220(int start)
 void func_free_01F012D8(int cid, int no)
 {
     float pos[4];
-    NavRect *r;
+    ThingKind *r;
     int map = func_free_01F4D128(PLAYER);
     int x, y;
 

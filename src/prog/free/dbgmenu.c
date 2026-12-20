@@ -5,6 +5,7 @@
 #include "fcevent.h"
 #include "fm3dpath.h"
 #include "spim.h"
+extern const char *D_free_01F80258[];
 
 struct CpHead {
     int total, sum, count, n, pct, x14[3];
@@ -1834,7 +1835,28 @@ void func_free_01F22338(void)
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F22360);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F223C0);
+static inline void edit_minute_length(void)
+{
+    int rate = func_0015AB90();
+    int field;
+    int win = func_0014C5D0(0x4000, 50, 20, 1, -1);
+    func_0014C6B0(win, "１分経過のフレーム数設定：現在＝%d", rate);
+    field = func_0014F398(100, 100);
+    func_0014F5E8(field, 1);
+    func_0014F610(field, 10000);
+    func_0014F638(field, rate);
+    rate = func_0014F758(field);
+    func_0014F500(field);
+    if (rate > 0)
+        func_0015ABA0(rate);
+    func_0014C610(win);
+}
+
+void func_free_01F223C0(void)
+{
+    edit_minute_length();
+    return;
+}
 
 void func_free_01F22488(int value, void *arg)
 {
@@ -2185,7 +2207,30 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F238D0);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F23A48);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F23C50);
+static inline void edit_pair_value(void)
+{
+    int cid, other, field, value;
+    cid = func_free_01F20C48(30, 65);
+    if (cid < 0)
+        return;
+    other = func_free_01F20C48(30, 65);
+    if (other < 0)
+        return;
+    field = func_0014F398(30, 65);
+    func_0014F5E8(field, 0);
+    func_0014F610(field, 1000);
+    func_0014F638(field, 36);
+    value = func_0014F758(field);
+    func_0014F500(field);
+    if (value >= 0)
+        func_free_01F4E468(cid, other, value);
+}
+
+void func_free_01F23C50(void)
+{
+    edit_pair_value();
+    return;
+}
 
 void func_free_01F23D18(void)
 {
@@ -2373,7 +2418,25 @@ void func_free_01F252A8(void)
     func_free_01F63FA0(1);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F252D0);
+void func_free_01F252D0(void)
+{
+    int cid, kind, field, interval;
+    while ((cid = func_free_01F20C48(30, 65)) >= 0) {
+        kind = func_0015B628(D_free_01F80258, 30, 65, 0);
+        if (kind < 0)
+            break;
+        kind++;
+        field = func_0014F398(30, 65);
+        func_0014F5E8(field, 1);
+        func_0014F610(field, 1000);
+        func_0014F638(field, 1);
+        interval = func_0014F758(field);
+        func_0014F500(field);
+        if (interval < 0)
+            break;
+        fcAIStateSufUpdateIntervalSet(cid, kind, interval);
+    }
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F253B0);
 
@@ -4252,9 +4315,33 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2DC90);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2DDF0);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2DFA8);
+static inline void show_pad_status(void)
+{
+    int current, trigger, level;
+    hhTextPrintf(D_free_01F7EE34, "KeyInput Condition.\n");
+    current = func_0012A390(0);
+    trigger = func_0012A358(0);
+    level = func_0012A3C8(0, 0);
+    hhTextPrintf(D_free_01F7EE34, "Pad 1:\nCurrent:   %08x\nTrig     : %08x\nAnalog(L):\nLevel %3d, Angle %6d\n", current, trigger, level, func_0012A3F8(0, 0));
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2E048);
+void func_free_01F2DFA8(void)
+{
+    show_pad_status();
+    return;
+}
+
+void func_free_01F2E048(void)
+{
+    int cid;
+    hhTextPrintf(D_free_01F7EE34, "Physical Condition. map=%d\n", func_free_01F59880());
+    hhTextPrintf(D_free_01F7EE34, "ID: AT:ST,WT,SL,EX,PL:Act Ds:Map\n");
+    hhTextPrintf(D_free_01F7EE34, "--+---+--------------+------+-----+\n");
+    func_free_01F2E0F8(func_00159D20());
+    hhTextPrintf(D_free_01F7EE34, "--+---+--------------+------+-----+\n");
+    for (cid = 1; cid <= 16; cid++)
+        func_free_01F2E0F8(cid);
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2E0F8);
 
@@ -4293,7 +4380,27 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA3AF8);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA3B00);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2EB80);
+void func_free_01F2EB80(void)
+{
+    int ids[3], count, i;
+    hhTextPrintf(D_free_01F7EE34, "Event Status.\n");
+    hhTextPrintf(D_free_01F7EE34, "Annomode  %d\n", func_00167EE0());
+    hhTextPrintf(D_free_01F7EE34, "AngelTime %d\n", func_free_01F38BC0());
+    if (func_00164CA0(0xA17)) {
+        int start = func_free_01F30700();
+        hhTextPrintf(D_free_01F7EE34, "YroulMode (%d min. spend)\n", func_0015ABD0() - start);
+    } else {
+        hhTextPrintf(D_free_01F7EE34, "NormalMode\n");
+    }
+    count = func_free_01F3DF80(ids, 3);
+    for (i = 0; i < count; i++)
+        hhTextPrintf(D_free_01F7EE34, "EventEntry %d - %3d\n", i, ids[i]);
+    for (; i < 3; i++)
+        hhTextPrintf(D_free_01F7EE34, "EventEntry %d - \n", i);
+    hhTextPrintf(D_free_01F7EE34, "\ntotal   - %3d/%3d\n", func_free_01F3E680(-1), func_free_01F3E630(-1));
+    for (i = 1; i <= 10; i++)
+        hhTextPrintf(D_free_01F7EE34, "mode %2d - %3d/%3d\n", i, func_free_01F3E680(i), func_free_01F3E630(i));
+}
 
 void func_free_01F2ED38(void)
 {
@@ -4371,7 +4478,7 @@ void func_free_01F2F330(void)
         if (fmCharaMoveCheck(cid)) {
             PathState *state = frShellGeomPathenvGet(cid);
             hhTextPrintf(D_free_01F7EE34, "map %2d ", state->request.map);
-            if (func_free_01F54748(cid, &pos))
+            if (func_free_01F54748(cid, (PathPoint *)&pos))
                 hhTextPrintf(D_free_01F7EE34, "pos %5d,%5d ", (int)(pos.x * 100), (int)(pos.z * 100));
         }
         hhTextPrintf(D_free_01F7EE34, D_free_01FA36F8);

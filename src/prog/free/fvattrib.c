@@ -1,3 +1,4 @@
+extern char D_free_01FB41E0[], D_free_01FB41F8[];
 #include "common.h"
 #include "fmmap.h"
 
@@ -85,7 +86,28 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/fvattrib", D_free_01FB41F8);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6BD60);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6C278);
+void func_free_01F6C278(void)
+{
+    ThingKind *thing, *p;
+    GimmickSpot *spot, *q;
+    int n = 0;
+    for (p = D_free_01FE99AC; p->map; p++)
+        n++;
+    thing = func_0014A740(sizeof(*thing), n + 128);
+    func_001BCF94(thing, D_free_01FE99AC, n * sizeof(*thing));
+    if (D_free_01FE99AC)
+        func_0014A530(D_free_01FE99AC);
+    D_free_01FE99AC = thing;
+
+    n = 0;
+    for (q = D_free_01FE99B0; q->on; q++)
+        n++;
+    spot = func_0014A740(sizeof(*spot), n + 128);
+    func_001BCF94(spot, D_free_01FE99B0, n * sizeof(*spot));
+    if (D_free_01FE99B0)
+        func_0014A530(D_free_01FE99B0);
+    D_free_01FE99B0 = spot;
+}
 
 void func_free_01F6C380(void)
 {
@@ -574,9 +596,53 @@ void *func_free_01F6E0A8(void)
     return D_free_01FE9BA4;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6E0B8);
+int func_free_01F6E0B8(MapPoint *p, MapPoint *a, MapPoint *b, MapPoint *out)
+{
+    MapPoint ap, ab, bp, projection, delta;
+    int dot, length;
+    ap.x = p->x - a->x;
+    ap.z = p->z - a->z;
+    ab.x = b->x - a->x;
+    ab.z = b->z - a->z;
+    dot = ap.x * ab.x + ap.z * ab.z;
+    if (dot < 0)
+        return -1;
+    bp.x = p->x - b->x;
+    bp.z = p->z - b->z;
+    if (-(bp.x * ab.x + bp.z * ab.z) < 0)
+        return -1;
+    length = ab.x * ab.x + ab.z * ab.z;
+    if (length == 0.0f)
+        return -1;
+    projection.x = ab.x * dot / length;
+    projection.z = ab.z * dot / length;
+    out->x = a->x + projection.x;
+    out->z = a->z + projection.z;
+    delta.x = ap.x - projection.x;
+    delta.z = ap.z - projection.z;
+    return delta.x * delta.x + delta.z * delta.z;
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6E1F8);
+int func_free_01F6E1F8(MapPoint *p, MapPoint *a, MapPoint *b, MapPoint *out)
+{
+    MapPoint delta;
+    int dist = func_free_01F6E0B8(p, a, b, out);
+    if (dist < 0) {
+        int other;
+        delta.x = a->x - p->x;
+        delta.z = a->z - p->z;
+        *out = *a;
+        dist = delta.x * delta.x + delta.z * delta.z;
+        delta.x = b->x - p->x;
+        delta.z = b->z - p->z;
+        other = delta.x * delta.x + delta.z * delta.z;
+        if (other < dist) {
+            *out = *b;
+            dist = other;
+        }
+    }
+    return dist;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6E2F0);
 
@@ -834,7 +900,39 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6F3C8);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6F5B8);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6F718);
+static inline void reload_map_tables(void)
+{
+    int size;
+    ThingKind *things;
+    GimmickSpot *spots;
+    size = func_00114A30(D_free_01FB41E0);
+    if (size > 0) {
+        things = func_0014A420(size);
+        if (things) {
+            if (D_free_01FE99AC)
+                func_0014A530(D_free_01FE99AC);
+            D_free_01FE99AC = things;
+            hhFileLoadByName(D_free_01FB41E0, things);
+        }
+    }
+    size = func_00114A30(D_free_01FB41F8);
+    if (size > 0) {
+        spots = func_0014A420(size);
+        if (spots) {
+            if (D_free_01FE99B0)
+                func_0014A530(D_free_01FE99B0);
+            D_free_01FE99B0 = spots;
+            hhFileLoadByName(D_free_01FB41F8, spots);
+        }
+    }
+    func_free_01F6C278();
+}
+
+void func_free_01F6F718(void)
+{
+    reload_map_tables();
+    return;
+}
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fvattrib", D_free_01FB42F4);
 
@@ -855,9 +953,39 @@ int func_free_01F6FAE8(int mapno)
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6FB18);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6FCA0);
+int func_free_01F6FCA0(int no, int cid, Gimmick **list, int max)
+{
+    int mask = (1 << cid) >> 1;
+    ThingKind *p;
+    int count = 0;
+    for (p = func_free_01F6F3A8(); p->map; p++) {
+        if (p->type == 2 && p->number == no && (p->mask & mask)) {
+            list[count++] = (Gimmick *)p;
+            if (count >= max)
+                break;
+        }
+    }
+    return count;
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6FDA0);
+void *func_free_01F6FDA0(int map, Vec4 *pos, int cid)
+{
+    ThingKind *p;
+    int x, z;
+    int mask;
+    map = func_free_01F70DE0(map);
+    mask = (1 << cid) >> 1;
+    x = -floorf(-(pos->x * 100.0f));
+    z = -floorf(-(pos->z * 100.0f));
+    if (!cid)
+        mask = 0xFFFF;
+    for (p = func_free_01F6F3A8(); p->map; p++) {
+        if (p->type == 1 && p->map == map && (p->mask & mask) &&
+            x >= p->x0 && x <= p->x1 && z >= p->y0 && z <= p->y1)
+            return p;
+    }
+    return NULL;
+}
 
 struct ThingKind *func_free_01F6FEE8(int map, int kind)
 {
@@ -880,9 +1008,40 @@ struct ThingKind *func_free_01F6FF70(int id)
     return NULL;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6FFD0);
+void *func_free_01F6FFD0(int map, Vec4 *pos, int cid, int no)
+{
+    ThingKind *p;
+    int x = 0x80000000, z = 0x80000000;
+    int mask = (1 << cid) >> 1;
+    if (pos) {
+        x = -floorf(-(pos->x * 100.0f));
+        z = -floorf(-(pos->z * 100.0f));
+    }
+    for (p = func_free_01F6F3A8(); p->map; p++) {
+        if (p->type != 2 || p->number != no || p->map != map)
+            continue;
+        if (p->mask && !(p->mask & mask))
+            continue;
+        if (!pos || (x >= p->x0 && x <= p->x1 && z >= p->y0 && z <= p->y1))
+            return p;
+    }
+    return NULL;
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F70138);
+int func_free_01F70138(int map, int cid, int no, ThingKind **list, int max)
+{
+    int mask = (1 << cid) >> 1;
+    ThingKind *p;
+    int count = 0;
+    for (p = func_free_01F6F3A8(); p->map; p++) {
+        if (p->type == 2 && p->number == no && p->map == map && (p->mask & mask)) {
+            list[count++] = p;
+            if (count >= max)
+                break;
+        }
+    }
+    return count;
+}
 
 int func_free_01F70268(void *thing, GimmickSpot **list, int max)
 {
