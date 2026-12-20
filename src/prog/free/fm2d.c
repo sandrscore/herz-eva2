@@ -1,4 +1,5 @@
 #include "common.h"
+#include "shell.h"
 #include "fmmap.h"
 
 extern ModelSet *D_free_01FEA098;
@@ -64,9 +65,59 @@ void func_free_01F79E10(void)
     return;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm2d", func_free_01F79E78);
+int func_free_01F79E78(int cid)
+{
+    int result = 0;
+    int map = func_free_01F4D128(cid);
+    int initial = fcAIStatePrevInitalIMGet(cid);
+    int previous = fcAIStatePrevActselMap(cid);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm2d", func_free_01F79FC8);
+    switch (map) {
+    case 33:
+        fm2DMyRoom(cid, 33);
+        if (func_free_01F38D60()) {
+            func_free_01F40AF8();
+            hhTaskTrans();
+        }
+        return 31;
+    case 34:
+        fm2DMyRoom(cid, 34);
+        if (func_free_01F38D60()) {
+            func_free_01F40AF8();
+            hhTaskTrans();
+        }
+        return 32;
+    case 27:
+    case 39:
+        while (1) {
+            func_free_01F40AF8();
+            hhTaskTrans();
+        }
+    default:
+        if (previous == map && initial == 1) {
+            result = 32;
+            fcAIStatePrevActselMapSet(cid, 32);
+        }
+    }
+    return result;
+}
+
+static inline int use_gateway(int cid, int map, int destination)
+{
+    int gateway = func_free_01F439C8(map, destination, cid);
+    int result = 0;
+    if (gateway >= 0)
+        result = func_free_01F43C18(cid, map, gateway);
+    return result;
+}
+
+int func_free_01F79FC8(int cid, MovePlan *plan, int mode)
+{
+    int map = func_free_01F4D128(cid);
+    if (plan->map == map)
+        return 0;
+    return use_gateway(cid, map, plan->map);
+}
 
 int func_free_01F7A048(int cid)
 {
@@ -88,65 +139,54 @@ int func_free_01F7A070(int map)
     return 1;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm2d", fm2DMyRoom);
-
-int func_free_01F7A268(int uid)
+void fm2DMyRoom(int cid, int map)
 {
-    if (func_0015CFF0(uid)) {
-        int current = func_0015D170(uid);
-        int maximum = func_0015D150(uid);
-        func_001433A8("%s->%d/%d\n", func_0015D7F8(uid), current, maximum);
-        return current * 100 / maximum;
-    }
-    return 0;
-}
+    Im *im = _fcAIStateIMArgGet(cid, __FUNCTION__);
+    int number = im->number;
+    int archive, sprite, i;
 
-const char *func_free_01F7A300(void)
-{
-    switch (func_0015C830()) {
-    case 1:
-        return "軽微";
-    case 2:
-        return "中規模";
-    case 3:
-        return "甚大";
-    case 4:
-        return "壊滅的";
+    im->number = 920;
+    archive = func_001509E0("game/myroom.har");
+    switch (map) {
+    case 33:
+        sprite = func_0014B898("myroom01", 0x4000, 0x4000, 48);
+        break;
+    case 34:
+        sprite = func_0014B898("myroom02", 0x4000, 0x4000, 48);
+        break;
     default:
-        return "未定義";
+        sprite = -1;
     }
-}
-
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm2d", func_free_01F7A380);
-
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm2d", func_free_01F7A5A0);
-
-void func_free_01F7A798(int sheet, int first, int last, int priority)
-{
-    func_0016A3D8(sheet, first, last, -1, priority);
-}
-
-void func_free_01F7A7B8(int id)
-{
-    int frame;
-    func_00169B08(id, 36, 0, 112);
-    for (frame = 1; frame <= 36; frame++) {
-        func_0016A928(1, frame);
-        hhTaskTrans();
+    if (sprite != -1) {
+        func_00169BB0(4);
+        func_0014B410(sprite);
+        func_00169BE0(__FUNCTION__, 4, 48);
+        func_free_01F74830();
     }
-}
-
-void func_free_01F7A810(int id)
-{
-    int frame;
-    func_00169B08(id, 36, 112, 0);
-    for (frame = 1; frame <= 36; frame++) {
-        func_0016A928(0, frame);
-        hhTaskTrans();
+    for (i = 1; i <= 5; i++)
+        func_free_01F40530(cid, i, 0);
+    func_free_01F3B170(im, 360);
+    for (i = 1; i <= 5; i++)
+        func_00180388(cid, i, 60);
+    func_free_01F40580(cid);
+    func_00152ED8(cid);
+    func_free_01F4AF28();
+    switch (map) {
+    case 33:
+        func_0014FC38(" しばらく、自宅ですごした　");
+        break;
+    case 34:
+        func_0014FC38(" しばらく、自室ですごした　");
+        break;
+    default:
+        func_0014FC38(" しばらく、どこかですごした　");
     }
-}
-
-void func_free_01F7A868(void)
-{
-    func_0016A4C8();
+    if (sprite != -1) {
+        func_free_01F748D0();
+        func_00169C48(4, 48);
+        func_0014B988(sprite);
+    }
+    func_00150A50(archive);
+    im->number = number;
+    func_free_01F4AF58();
 }

@@ -367,3 +367,5 @@ unit    f2item    1f77a08  1fb5670  c
 unit    f2pause   1f786f8  1fb5840  c
 unit    f2shop    1f78860  1fb5938  c
 unit    fm2d      1f79d18  1fb5bc8  c
+unit    f2state   1f7a268  1fb5d30  c
+unit    f2sash    1f7a798  1fb5ee8  c

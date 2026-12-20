@@ -946,6 +946,7 @@ extern int fc_cron_school_delay(void);                                   /* fc_c
 extern int fc_im_itemsel_npc(int cid, int other, ImNext *next, int n);   /* fcim.c */
 extern void fc_im_normal_move_mode_npc_plan(Im *im, MovePlan *plan);     /* fcimfunc.c */
 extern void fc_im_pre(Im *im);                                           /* fcim.c */
+extern void fm2DMyRoom(int cid, int map);                                /* fm2d.c */
 extern void fm3DOffMotionGimmickLogicSync(int cid, int motion);          /* fm3doff.c */
 extern int fm3DPathTraceSync(int cid);                                   /* fm3dpath.c */
 extern int fmAutoMoveDone(int cid, int failure);                         /* fm3dpath.c */
@@ -3502,16 +3503,20 @@ extern void func_free_01F79D28(void);                                    /* fm2d
 extern void func_free_01F79D48(int show);                                /* fm2d.c */
 extern void func_free_01F79D80(int map);                                 /* fm2d.c */
 extern void func_free_01F79E10(void);                                    /* fm2d.c */
+extern int func_free_01F79E78(int cid);                                  /* fm2d.c */
+extern int func_free_01F79FC8(int cid, MovePlan *plan, int mode);        /* fm2d.c */
 extern int func_free_01F7A048(int cid);                                  /* fm2d.c */
 extern int func_free_01F7A060(int map);                                  /* fm2d.c */
 extern int func_free_01F7A068(int map);                                  /* fm2d.c */
 extern int func_free_01F7A070(int map);                                  /* fm2d.c */
-extern int func_free_01F7A268(int uid);                                  /* fm2d.c */
-extern const char *func_free_01F7A300(void);                             /* fm2d.c */
-extern void func_free_01F7A798(int sheet, int first, int last, int priority); /* fm2d.c */
-extern void func_free_01F7A7B8(int id);                                  /* fm2d.c */
-extern void func_free_01F7A810(int id);                                  /* fm2d.c */
-extern void func_free_01F7A868(void);                                    /* fm2d.c */
+extern int func_free_01F7A268(int uid);                                  /* f2state.c */
+extern const char *func_free_01F7A300(void);                             /* f2state.c */
+extern void func_free_01F7A380(int units, int city);                     /* f2state.c */
+extern void func_free_01F7A5A0(void);                                    /* f2state.c */
+extern void func_free_01F7A798(int sheet, int first, int last, int priority); /* f2sash.c */
+extern void func_free_01F7A7B8(int id);                                  /* f2sash.c */
+extern void func_free_01F7A810(int id);                                  /* f2sash.c */
+extern void func_free_01F7A868(void);                                    /* f2sash.c */
 extern void fvCharaDisperse(int cid);                                    /* fvchara.c */
 extern void fvMapEffectCommonInit(void);                                 /* fvmape00.c */
 extern int fv_chara_motion_play(HHObject *body, int motion, int blend);  /* fvchrmot.c */
@@ -3775,8 +3780,5 @@ extern void func_free_01F769F0();
 extern void func_free_01F76B00();
 extern void func_free_01F76C08();
 extern void func_free_01F76D40();
-extern int fm2DMyRoom();
-extern void func_free_01F7A380();
-extern void func_free_01F7A5A0();
 
 #endif

@@ -4218,3 +4218,16 @@ There are 40 guarded drafts including the new item-use draft.
 * Item use at 0x01F78510 stays guarded. The compiler keeps the item in
   s0 instead of s4 and emits jal at the two exits. Nesting both branches
   under slot >= 0 alone did not resolve it. No permuter output was used.
+
+## FREE 2D maps, room and city status (2026-12-20)
+
+Five more functions match. FREE reaches 2815/3217 functions and
+324392/495572 bytes. Both overlay files are exactly 745373 bytes and cmp
+passed without a length limit. tools/ok.sh, Linux test desktop and
+the native sample (18/18) passed. No permuter output was used.
+
+* Split f2state and f2sash at 0x01F7A268 and 0x01F7A798. The latter
+  emits the last common header block and the final unpadded string.
+* At 0x01F79FC8 return zero on the same map and use an inline helper
+  to resolve the gateway. The helper's local holds the result in v1.
+  fm2DMyRoom saves im->number across the six-hour time advance.
