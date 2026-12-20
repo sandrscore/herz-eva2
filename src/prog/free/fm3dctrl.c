@@ -168,7 +168,25 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F51F68);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F520B8);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", fm_3dctrl_out3dmap);
+int fm_3dctrl_out3dmap(int cid, int map)
+{
+    int count, result;
+    if (!func_free_01F42CC0(map, cid))
+        return 1;
+    fcAIStateNPCPauseStart();
+    func_free_01F3B300();
+    func_free_01F747F0();
+    func_free_01F4B708(cid, 0x30, __FUNCTION__);
+    count = func_free_01F789E8(cid);
+    result = func_free_01F520B8(cid, count);
+    if (count > 0)
+        func_free_01F747C0();
+    if (result)
+        func_free_01F747C0();
+    func_free_01F3B318();
+    func_free_01F31218();
+    return result;
+}
 
 int func_free_01F52448(int cid)
 {

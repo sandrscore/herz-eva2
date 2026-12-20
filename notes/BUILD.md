@@ -4254,3 +4254,18 @@ sample (18/18) passed.
   a full GimmickPos. The fourth component is unspecified. 0x01F6BA30
   adds an unwritten stack float to the fourth component. The guarded
   draft initializes the base component to zero.
+
+## FREE menu checkpoint and movement callbacks (2026-12-20)
+
+FREE reaches 2879/3217 functions and 336680/495572 bytes. The inherited
+fvmenu work had 15 new definitions, 12 of which differed. Keep the
+drafts guarded. Split f2status at 0x01F76380, with the header strings
+starting at 0x01FB5260 after the skip-days display.
+
+* Use the existing angle_delta and rad2ang helpers for character look
+  and motion tracing. The trace heading is read both as a word and as
+  its low halfword. The motion point array precedes the direction.
+* The debug screens reuse existing string symbols, including the two
+  circle and cross marks. Keep debug-only callbacks in dbgmenu.h.
+  Global declarations changed the address calculation in fmmotion.
+* Full build, overlay comparison, desktop tests and native sample passed.

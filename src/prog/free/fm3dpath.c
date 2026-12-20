@@ -174,7 +174,22 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/fm3dpath", D_free_01FB0570);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fm3dpath", D_free_01FB0580);
 
+#ifdef NON_MATCHING /* The final call becomes a tail call. */
+void _fm3DPathTraceUpdateMoveAbort(int cid, PathState *state, int failure)
+{
+    if (state->object) {
+        hhObjectDestroy(state->object);
+        state->object = NULL;
+    }
+    if (failure) {
+        func_free_01F30240(cid, __FUNCTION__)->xE60 = 0;
+        func_free_01F4B708(cid, 0x30, __FUNCTION__);
+    }
+    fmAutoMoveDone(cid, failure);
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", _fm3DPathTraceUpdateMoveAbort);
+#endif
 
 int func_free_01F56188(int cid, PathState *state)
 {
@@ -219,11 +234,43 @@ int func_free_01F56F60(int cid, PathState *state)
     return func_free_01F57800(cid, state);
 }
 
+#ifdef NON_MATCHING /* The speed getter selection uses different branches. */
+float func_free_01F56F78(int cid)
+{
+    float speed = func_free_01F66950(cid);
+    if (speed < 0.0f) {
+        float (*get)(int) = func_free_01F4D2A8(cid) ? fmCharaWalkHekomiSpeedGet : fmCharaWalkNormalSpeedGet;
+        speed = get(cid);
+    }
+    if (!func_free_01F62730(cid) || (func_free_01F31678() && func_free_01F31A80()))
+        speed *= 8.0f;
+    return speed;
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F56F78);
+#endif
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", fm_auto_trace_back_on_init);
+int fm_auto_trace_back_on_init(int cid, Vec4 *goal, PathState *state)
+{
+    Vec4 pos;
+    int angle;
+    func_free_01F4D128(cid);
+    fmCharaPosGet(cid, &pos);
+    angle = rad2ang(func_001B5378(pos.x - goal->x, pos.z - goal->z));
+    if (cid != 16) {
+        func_free_01F4BA88(cid, angle);
+        func_free_01F4B708(cid, 0x90, __FUNCTION__);
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", fm_auto_trace_back_on_trace);
+int fm_auto_trace_back_on_trace(int cid, int step, Vec4 *pos, PathState *state)
+{
+    Vec4 *goal = &state->points[state->count];
+    func_free_01F4BA88(cid, rad2ang(func_001B5378(pos->x - goal->x, pos->z - goal->z)));
+    func_free_01F4B708(cid, 0x260, __FUNCTION__);
+    return 0;
+}
 
 int func_free_01F57178(int cid, PathState *state)
 {
@@ -271,7 +318,19 @@ void func_free_01F57258(void)
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F57260);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F573E8);
+void func_free_01F573E8(int cid, PathState *state)
+{
+    int rot = fmCharaRotGet(cid);
+    int i;
+    float angle;
+    for (i = 7; i >= 0; i--)
+        state->angles[i] = rot;
+    state->cursor = 0;
+    angle = (((rot + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f;
+    state->direction.x = func_001B51E8(angle);
+    state->direction.y = 0.0f;
+    state->direction.z = cosf(angle);
+}
 
 void func_free_01F57490(void)
 {
@@ -295,7 +354,23 @@ int fm_auto_trace_init_driver(int cid, Vec4 *goal, PathState *trace)
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F57528);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", fm_auto_trace_init_turn);
+int fm_auto_trace_init_turn(int cid, Vec4 *goal, PathState *trace, const char *who)
+{
+    int diff, limit;
+    func_free_01F4BF08(cid, trace->rotation);
+    func_free_01F65F40(cid, trace->speed);
+    diff = angle_delta(fmCharaRotGet(cid), trace->heading);
+    limit = func_free_01F52598();
+    if (diff < -limit || diff > limit) {
+        int motion;
+        if (func_free_01F4D2A8(cid))
+            motion = diff > 0 ? 0x500 : 0x4A0;
+        else
+            motion = diff > 0 ? 0x4F0 : 0x490;
+        func_free_01F4B708(cid, motion, __FUNCTION__);
+    }
+    return 2;
+}
 
 int func_free_01F57788(int cid, Vec4 *goal, PathState *trace, const char *who)
 {
@@ -349,7 +424,14 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F579C8);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F57AD0);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F57B40);
+int func_free_01F57B40(int cid, PathState *state, Vec4 *pos, Vec4 *goal)
+{
+    if (state->request.flags & 0x20) {
+        if (func_free_01F57BE0(cid, state, pos, goal) || func_free_01F57EC8(cid, state, pos, goal))
+            return 1;
+    }
+    return func_free_01F57CF8(cid, state, pos, goal) != 0;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F57BE0);
 

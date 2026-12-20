@@ -135,7 +135,7 @@ struct GeomEnv {
     int doorid;                     /* +0xDC4 */
     int doorignore;                 /* +0xDC8 the AI state before */
     int doormotion;                 /* +0xDCC */
-    char padDD0[8];
+    int xDD0, destination;
     GimmickRewrite rewrite[4];      /* +0xDD8 */
     char padDF8[0x68];
     int xE60;
@@ -200,7 +200,8 @@ typedef struct ThingKind {
     unsigned short id;
     unsigned char x2, kind, type;
     unsigned char map;
-    char pad6[26];
+    unsigned short mask;
+    char pad8[24];
 } ThingKind;
 
 #define PID_OK(cid) ((cid) >= CP_SHINJI && (cid) < CP_MAX)

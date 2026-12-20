@@ -3,7 +3,7 @@
 
 struct MenuNotice {
     int id, state, frame;
-    int xC, x10, x14;
+    int window, sprite, last_im;
 };
 
 extern void func_free_01F757C0(MenuNotice *notice);

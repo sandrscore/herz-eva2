@@ -12,17 +12,27 @@ struct PathRequest {
 };
 
 struct PathState {
-    char pad0[0x810];
+    Vec4 points[64];
+    Vec4 direction;
+    char pad410[0x400];
     PathRequest request;
-    char pad850[0x12];
+    HHObject *object;
+    char pad854[0xE];
     unsigned char result;
     unsigned char driver;
     short count;
     char pad866[0x86];
     int init_step;
     char pad8F0[8];
-    unsigned short heading;
-    char pad8FA[0x37A];
+    union {
+        int rotation;
+        unsigned short heading;
+    };
+    int speed;
+    char pad900[12];
+    int angles[8];
+    int cursor;
+    char pad930[0x344];
     int exit_step;
     char padC78[0x18];
 };

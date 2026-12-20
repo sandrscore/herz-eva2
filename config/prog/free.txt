@@ -363,6 +363,7 @@ unit    fvstatus  1f72e58  1fb4a50  c
 unit    fvclock   1f741a0  1fb4b68  c
 unit    fvhud     1f74610  1fb4c50  c
 unit    fvmenu    1f749e8  1fb4d08  c
+unit    f2status  1f76380  1fb5260  c
 unit    f2info    1f76f80  1fb5568  c
 unit    f2item    1f77a08  1fb5670  c
 unit    f2pause   1f786f8  1fb5840  c

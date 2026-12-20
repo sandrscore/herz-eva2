@@ -1,6 +1,8 @@
 #include "common.h"
 #include "fmmap.h"
 
+extern const unsigned char D_free_01FAFC98[];
+
 void fmCharaViewReflection(int cid)
 {
     GeomEnv *env = func_free_01F30240(cid, __FUNCTION__);
@@ -103,7 +105,13 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", func_free_01F4E468);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", func_free_01F4E8C0);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", func_free_01F4EA18);
+int func_free_01F4EA18(int cid, int other, int x, int y, int z)
+{
+    Vec4 head;
+    if (func_free_01F65CD8(other, D_free_01FAFC98, &head))
+        return 1;
+    return func_free_01F4EAA0(cid, &head, x, y, z);
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", func_free_01F4EAA0);
 
@@ -218,13 +226,48 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/fmview", D_free_01FAFC90);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fmview", D_free_01FAFC98);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", fmCharaMapChangeDestGet);
+int fmCharaMapChangeDestGet(int cid)
+{
+    int map = -1;
+    GeomEnv *env = func_free_01F30240(cid, __FUNCTION__);
+    if (env->xE)
+        map = env->destination;
+    return map;
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", fmCharaGimmickRewriteSet);
+int fmCharaGimmickRewriteSet(int cid, int from, int to)
+{
+    GeomEnv *env = func_free_01F30240(cid, __FUNCTION__);
+    int i;
+    for (i = 0; i < 4; i++) {
+        if (!env->rewrite[i].from) {
+            env->rewrite[i].from = from;
+            env->rewrite[i].to = to;
+            return 0;
+        }
+    }
+    return 1;
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", fmCharaGimmickRewriteClear);
+void fmCharaGimmickRewriteClear(int cid)
+{
+    GeomEnv *env = func_free_01F30240(cid, __FUNCTION__);
+    int i;
+    for (i = 0; i < 4; i++) {
+        env->rewrite[i].from = 0;
+        env->rewrite[i].to = 0;
+    }
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", func_free_01F4F248);
+int func_free_01F4F248(int cid, int other)
+{
+    Vec4 a, b;
+    int map = func_free_01F4D128(cid);
+    int other_map = func_free_01F4D128(other);
+    fmCharaPosGet(cid, &a);
+    fmCharaPosGet(other, &b);
+    return func_free_01F4F2C8(map, &a, other_map, &b);
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", func_free_01F4F2C8);
 

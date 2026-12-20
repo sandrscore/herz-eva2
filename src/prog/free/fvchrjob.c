@@ -22,7 +22,14 @@ void func_free_01F62EE0(void)
 {
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F62EE8);
+void func_free_01F62EE8(int cid)
+{
+    CharaEnv *env = func_free_01F62A88(cid);
+    int diff = angle_delta(env->look_angle, fmCharaRotGet(cid));
+    func_free_01F67208(cid, env->look_frame, diff / 2);
+    func_free_01F67410(cid, env->look_frame);
+    env->look_state = 2;
+}
 
 void func_free_01F62F80(int cid)
 {
@@ -62,7 +69,29 @@ void fv_chara_job_look_finish(int cid)
     return;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F63270);
+void func_free_01F63270(void)
+{
+    int cid;
+    for (cid = 1; cid <= 16; cid++) {
+        CharaEnv *env = func_free_01F62A88(cid);
+        if (env->body) {
+            func_0012E410("Free3DUpdate ChrJobDelay");
+            func_free_01F639D8(cid);
+            func_free_01F63428(cid);
+            func_free_01F63980(cid);
+            if (env->visible) {
+                func_free_01F63FB0(cid);
+                func_free_01F63620(cid);
+                func_free_01F637F0(cid);
+            }
+            func_free_01F63340(cid);
+            func_free_01F67800(cid);
+            func_free_01F63A38(cid);
+            func_free_01F63E08(cid);
+            func_0012E5E0("Free3DUpdate ChrJobDelay");
+        }
+    }
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F63340);
 
@@ -151,7 +180,16 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F647A0);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F648B8);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F649A8);
+void func_free_01F649A8(int cid)
+{
+    Vec4 rgb;
+    CharaEnv *env = func_free_01F62A88(cid);
+    func_free_01F65448(env->history, 12, &rgb);
+    rgb.x = func_001523F0(rgb.x, 0.0f, 1.0f);
+    rgb.y = func_001523F0(rgb.y, 0.0f, 1.0f);
+    rgb.z = func_001523F0(rgb.z, 0.0f, 1.0f);
+    hhLightColorRGBSet((HHLight *)env->shadow, rgb.x, rgb.y, rgb.z);
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F64A48);
 
@@ -163,7 +201,19 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F65100);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F65310);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F65448);
+void func_free_01F65448(float samples[][4], int count, Vec4 *rgb)
+{
+    int i;
+    func_001BD148(rgb, 0, sizeof(*rgb));
+    for (i = 0; i < count; i++) {
+        rgb->x += samples[i][0];
+        rgb->y += samples[i][1];
+        rgb->z += samples[i][2];
+    }
+    rgb->x /= count;
+    rgb->y /= count;
+    rgb->z /= count;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F65520);
 

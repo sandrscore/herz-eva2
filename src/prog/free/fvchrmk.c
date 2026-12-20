@@ -131,7 +131,13 @@ void func_free_01F67AE0(JointNode *node, CharaEnv *env)
     return;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrmk", func_free_01F67B30);
+void func_free_01F67B30(int cid, unsigned int motion)
+{
+    PartQuery query;
+    func_free_01F67B80(&query, cid, motion);
+    func_free_01F67C78(&query);
+    func_free_01F67EC0(cid, motion);
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrmk", func_free_01F67B80);
 
