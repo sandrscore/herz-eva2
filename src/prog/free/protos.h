@@ -104,6 +104,7 @@ typedef struct Vec4 Vec4;
 typedef struct ViewGimmick ViewGimmick;
 typedef struct Zone Zone;
 typedef struct ZoneFilter ZoneFilter;
+struct Barycentric;
 struct HHTextFont;
 struct MeshData;
 struct NpcGateway;
@@ -3279,6 +3280,12 @@ extern void func_free_01F6AE68(int id);                                  /* fvgm
 extern int func_free_01F6AE90(int id, Vec4 *pos);                        /* fvgmact.c */
 extern int func_free_01F6AEF8(int id, Vec4 *pos);                        /* fvgmact.c */
 extern int func_free_01F6AF60(int id, Vec4 *pos);                        /* fvgmact.c */
+extern int func_free_01F6AFC8(int id, Vec4 *box, float *bounds, int flags); /* fvgmpos.c */
+extern int func_free_01F6B1F8(int id, short *a, short *b);               /* fvgmpos.c */
+extern void func_free_01F6B3D8(HHObject *self, void *work);              /* fvgmupd.c */
+extern void func_free_01F6B570(ViewGimmick *g, GimmickPos *pos);         /* fvgmupd.c */
+extern void func_free_01F6BB78(int *points, int *weights);               /* fvgmupd.c */
+extern int func_free_01F6BBE8(struct Barycentric *weights);              /* fvgmupd.c */
 extern void func_free_01F6BC80(void);                                    /* fvattrib.c */
 extern void func_free_01F6BCD0(void);                                    /* fvattrib.c */
 extern void func_free_01F6BD00(int archive);                             /* fvattrib.c */
@@ -3708,17 +3715,6 @@ extern void func_free_01F68058();
 extern void func_free_01F688A8();
 extern int func_free_01F69898();
 extern void func_free_01F6ABF0();
-extern int func_free_01F6AFC8();
-extern int func_free_01F6B1F8();
-extern void func_free_01F6B3D8();
-extern void func_free_01F6B450();
-extern void func_free_01F6B570();
-extern void func_free_01F6B758();
-extern void func_free_01F6B8A0();
-extern void func_free_01F6BA30();
-extern void func_free_01F6BAC8();
-extern void func_free_01F6BB78();
-extern int func_free_01F6BBE8();
 extern void func_free_01F6BD60();
 extern void func_free_01F6C278();
 extern void func_free_01F6C390();

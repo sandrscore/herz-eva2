@@ -4231,3 +4231,26 @@ the native sample (18/18) passed. No permuter output was used.
 * At 0x01F79FC8 return zero on the same map and use an inline helper
   to resolve the gateway. The helper's local holds the result in v1.
   fm2DMyRoom saves im->number across the six-hour time advance.
+
+## FREE map object bounds and updates (2026-12-20)
+
+Split rest7 into fvgmpos and fvgmupd. All 282 FREE units now have C
+sources. Nine of the eleven functions in these two units match. FREE
+reaches 2824/3217 functions and 326992/495572 bytes. There are 42 guarded
+drafts. tools/ok.sh, full-file cmp, Linux test desktop and the native
+sample (18/18) passed.
+
+* Separate the two null checks for the bounds functions. In 0x01F6B758
+  use angle_delta for the masked 16-bit yaw difference. The triangle
+  weights match after a local sweep of declaration and store orders.
+  No decomp-permuter output was used.
+* Keep internal update declarations in fvgmupd.h. The global prototypes
+  changed the mtnparamlist address in fmmotion 0x01F471C0. For a reliable
+  test of this function, compile from the directory with the basename
+  fmmotion.c as tools/cc.sh does. Using an absolute filename changed
+  the code even with the same headers.
+* 0x01F6B570 differs in float registers. Its caller 0x01F6AA78 writes
+  only xyz but the original copies 16 bytes, so the caller now reserves
+  a full GimmickPos. The fourth component is unspecified. 0x01F6BA30
+  adds an unwritten stack float to the fourth component. The guarded
+  draft initializes the base component to zero.

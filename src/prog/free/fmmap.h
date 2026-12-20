@@ -168,11 +168,15 @@ struct ViewGimmick {
     int turn, yaw;
     char pad78[8];
     Vec4 scale;
-    char pad90[0x30];
+    int moving;
+    char pad94[12];
+    Vec4 velocity, acceleration;
     HHLight *light;
     int playing;
     int alpha, target;
-    char padD0[0x20];
+    Vec4 saved_pos;
+    int use_saved;
+    char padE4[12];
 };
 
 #endif

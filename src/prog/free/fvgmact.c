@@ -327,12 +327,12 @@ void func_free_01F6AA78(int id, GimmickPos *pos)
 
     if (g) {
         struct ObjectInfo *info = func_free_01F6D868(id);
-        float delta[3];
+        GimmickPos delta;
 
-        delta[0] = pos->x - info->x;
-        delta[1] = pos->y - info->y;
-        delta[2] = pos->z - info->z;
-        func_free_01F6B570(g, delta);
+        delta.x = pos->x - info->x;
+        delta.y = pos->y - info->y;
+        delta.z = pos->z - info->z;
+        func_free_01F6B570(g, &delta);
     }
 }
 
