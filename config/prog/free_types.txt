@@ -21,3 +21,5 @@ func_66A58 int
 func_4EEC8 int
 func_62948 HHObject *
 func_696E8 struct ViewGimmick *
+func_599A0 char *
+func_5A850 int

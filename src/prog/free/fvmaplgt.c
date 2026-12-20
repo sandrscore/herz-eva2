@@ -5,7 +5,8 @@
 struct MapLights {
     int count;
     unsigned char mode;
-    char pad5[7];
+    char pad5[3];
+    HHObject *task;
     HHObject *object[64];
     HHLight *ambient[48];
     HHLight *directional[48][3];
@@ -53,6 +54,97 @@ static inline void map_light_set_callback(HHObject *self, void (*callback)(HHObj
     (edit)->color->component = (value) / 1000.0f; \
     hhLightColorSet((edit)->light, &(edit)->color->r); \
 } while (0)
+
+#ifdef NON_MATCHING /* Original leaves ambient alpha and the direction's fourth component unwritten. */
+void func_free_01F5BD68(void)
+{
+    int i, j;
+    LightColor color;
+    Vec4 dir;
+
+    D_free_01FD94C8.count = 0;
+    for (i = 1; i < 48; i++) {
+        color.r = color.g = color.b = 0;
+        color.a = 1;
+        D_free_01FD94C8.ambient[i] = func_00117E70();
+        hhLightColorSet(D_free_01FD94C8.ambient[i], &color.r);
+    }
+    for (j = 0; j < 3; j++)
+        D_free_01FD94C8.directional[0][j] = NULL;
+    for (i = 1; i < 48; i++) {
+        for (j = 0; j < 3; j++) {
+            HHLight **light = &D_free_01FD94C8.directional[i][j];
+            *light = func_00117E70();
+            color.r = color.g = color.b = 0;
+            color.a = 1;
+            dir.x = dir.y = dir.z = dir.w = 0;
+            hhLightColorSet(*light, &color.r);
+            func_00117DB0(*light, 0);
+            hhLightDirectionSet(*light, &dir.x);
+        }
+    }
+    D_free_01FD94C8.task = func_001171F8(func_free_01F5C968, NULL, NULL);
+    func_free_01F5C578(1);
+    for (i = 1; i < 48; i++)
+        D_free_01FD94C8.on[i] = 0;
+    if (func_free_01F6D6D8(4) > 0) {
+        for (i = PID_BEGIN; i < PID_MAX; i++) {
+            int map = func_free_01F4D128(i);
+            if (map < 3 && map > 0)
+                func_free_01F5C4C8(map, 1);
+        }
+    }
+}
+#else
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5BD68);
+#endif
+
+void func_free_01F5BF48(void)
+{
+    int i, j;
+    if (D_free_01FD94C8.task) {
+        func_001172A0(D_free_01FD94C8.task);
+        D_free_01FD94C8.task = NULL;
+    }
+    for (j = 0; j < 48; j++) {
+        if (D_free_01FD94C8.ambient[j])
+            hhObjectDestroy((HHObject *)D_free_01FD94C8.ambient[j]);
+    }
+    for (i = 1; i < 48; i++)
+        for (j = 0; j < 3; j++)
+            hhObjectDestroy((HHObject *)D_free_01FD94C8.directional[i][j]);
+}
+
+void func_free_01F5C018(void)
+{
+    int i;
+    D_free_01FD94C8.count = 0;
+    for (i = 63; i >= 0; i--)
+        D_free_01FD94C8.object[i] = NULL;
+}
+
+typedef struct MapLightEntry {
+    float r, g, b, power;
+    char pad10[0x40];
+} MapLightEntry;
+
+void func_free_01F5C058(void)
+{
+    int i, map = func_free_01F59880();
+    for (i = 0; i < 64; i++) {
+        HHObject *object = D_free_01FD94C8.object[i];
+        if (object && object->userparam) {
+            MapLightEntry *entry = (MapLightEntry *)object->userparam + map;
+            LightColor color;
+            color.r = entry->r;
+            color.g = entry->g;
+            color.b = entry->b;
+            color.a = 1;
+            hhLightColorSet((HHLight *)object, &color.r);
+            func_00117DB0((HHLight *)object, entry->power);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5C120);
 
@@ -114,33 +206,39 @@ void func_free_01F5C578(int mode)
     D_free_01FD94CC = mode;
 }
 
-#ifdef NON_MATCHING /* The last call compiles as a sibling call. */
-void func_free_01F5C588(HHObject *model)
+static inline void apply_current_ambient(HHObject *model)
 {
     func_free_01F5C5B8(model, func_free_01F59880());
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5C588);
-#endif
 
-#ifdef NON_MATCHING /* The last call compiles as a sibling call. */
-void func_free_01F5C5B8(HHObject *model, int map)
+void func_free_01F5C588(HHObject *model)
+{
+    apply_current_ambient(model);
+    return;
+}
+
+static inline void apply_map_ambient(HHObject *model, int map)
 {
     map = func_free_01F5D0C8(func_free_01F6FAE8(map));
     func_0011E130((HHModel *)model, 3, D_free_01FD95D4[map]);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5C5B8);
-#endif
 
-#ifdef NON_MATCHING /* The last call compiles as a sibling call. */
-void func_free_01F5C608(float *r, float *g, float *b)
+void func_free_01F5C5B8(HHObject *model, int map)
+{
+    apply_map_ambient(model, map);
+    return;
+}
+
+static inline void read_current_ambient(float *r, float *g, float *b)
 {
     func_free_01F5C658(func_free_01F59880(), r, g, b);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5C608);
-#endif
+
+void func_free_01F5C608(float *r, float *g, float *b)
+{
+    read_current_ambient(r, g, b);
+    return;
+}
 
 void func_free_01F5C658(int map, float *r, float *g, float *b)
 {
@@ -164,26 +262,30 @@ void func_free_01F5C6B0(HHLight *light, int map)
     hhLightColorSet(light, &color.r);
 }
 
-#ifdef NON_MATCHING /* The last call compiles as a sibling call. */
-void func_free_01F5C710(HHObject *model)
+static inline void apply_current_directional(HHObject *model)
 {
     func_free_01F5C740(model, func_free_01F59880());
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5C710);
-#endif
 
-#ifdef NON_MATCHING /* The last call compiles as a sibling call. */
-void func_free_01F5C740(HHObject *model, int map)
+void func_free_01F5C710(HHObject *model)
+{
+    apply_current_directional(model);
+    return;
+}
+
+static inline void apply_map_directional(HHObject *model, int map)
 {
     map = func_free_01F5D0C8(func_free_01F6FAE8(map));
     func_0011E130((HHModel *)model, 0, D_free_01FD94C8.directional[map][0]);
     func_0011E130((HHModel *)model, 1, D_free_01FD94C8.directional[map][1]);
     func_0011E130((HHModel *)model, 2, D_free_01FD94C8.directional[map][2]);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5C740);
-#endif
+
+void func_free_01F5C740(HHObject *model, int map)
+{
+    apply_map_directional(model, map);
+    return;
+}
 
 void func_free_01F5C7D8(HHLight *light, int map, int index)
 {
@@ -201,8 +303,7 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5C890);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmaplgt", D_free_01FB0EF8);
 
-#ifdef NON_MATCHING /* The last call compiles as a sibling call. */
-void func_free_01F5C968(void)
+static inline void update_lights(void)
 {
     func_0012E410("Free3DUpdate");
     func_free_01F5C9B8();
@@ -210,9 +311,12 @@ void func_free_01F5C968(void)
     func_free_01F5CBA8();
     func_0012E5E0("Free3DUpdate");
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5C968);
-#endif
+
+void func_free_01F5C968(HHObject *self, void *work)
+{
+    update_lights();
+    return;
+}
 
 void func_free_01F5C9B8(void)
 {
@@ -298,14 +402,16 @@ void func_free_01F5D2A8(int value, LightEdit *edit)
     SET_LIGHT_COMPONENT(edit, b, value);
 }
 
-#ifdef NON_MATCHING /* The last call compiles as a sibling call. */
-void func_free_01F5D310(int value, LightEdit *edit)
+static inline void set_light_power(int value, LightEdit *edit)
 {
     func_00117DB0(edit->light, value / 1000.0f);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5D310);
-#endif
+
+void func_free_01F5D310(int value, LightEdit *edit)
+{
+    set_light_power(value, edit);
+    return;
+}
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmaplgt", D_free_01FB0F10);
 
@@ -448,11 +554,13 @@ void func_free_01F5EF78(void)
     D_free_01FD9A58 = NULL;
 }
 
-#ifdef NON_MATCHING /* The last call compiles as a sibling call. */
-void func_free_01F5EF88(void)
+static inline void reset_view(void)
 {
     func_free_01F5F078();
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5EF88);
-#endif
+
+void func_free_01F5EF88(void)
+{
+    reset_view();
+    return;
+}
