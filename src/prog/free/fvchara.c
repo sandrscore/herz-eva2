@@ -183,16 +183,18 @@ void func_free_01F61898(int map, int from)
         D_free_01FE0A6C = hhFileArchiveLoad("chara/motion.har");
 }
 
-#ifdef NON_MATCHING /* The last call compiles as a sibling call. */
-void func_free_01F61900(int map, int from)
+static inline void load_character_models(int map, int from)
 {
     func_free_01F61948(map);
     func_free_01F61A80(map, from);
     func_0014A910();
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchara", func_free_01F61900);
-#endif
+
+void func_free_01F61900(int map, int from)
+{
+    load_character_models(map, from);
+    return;
+}
 
 void func_free_01F61948(int map)
 {
@@ -317,8 +319,7 @@ void func_free_01F62418(HHObject *self, void *work)
 {
 }
 
-#ifdef NON_MATCHING /* The speed stores are reordered and the last call becomes a sibling call. */
-void func_free_01F62420(JointNode *joint, HHObject *model, const unsigned char *name)
+static inline void attach_joint(JointNode *joint, HHObject *model, const unsigned char *name)
 {
     joint->active = hhObjectNodeFindByName(model, name);
     if (!joint->active)
@@ -326,8 +327,8 @@ void func_free_01F62420(JointNode *joint, HHObject *model, const unsigned char *
     joint->object = hhObjectCreate();
     joint->tip = hhObjectCreate();
     joint->enabled = hhObjectCreate();
-    joint->axis[1].speed = 182;
     joint->axis[0].speed = 455;
+    joint->axis[1].speed = 182;
     joint->base = joint->active;
     joint->active = func_001234C8(joint->base);
     func_00122FA0(hhObjectNodeFindByName(model, name), joint->object);
@@ -339,9 +340,12 @@ void func_free_01F62420(JointNode *joint, HHObject *model, const unsigned char *
     func_001214E0(joint->tip, joint->base);
     hhObjectGroupMasterSet(joint->tip, model);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchara", func_free_01F62420);
-#endif
+
+void func_free_01F62420(JointNode *joint, HHObject *model, const unsigned char *name)
+{
+    attach_joint(joint, model, name);
+    return;
+}
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fvchara", D_free_01FB2110);
 
@@ -351,7 +355,17 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/fvchara", D_free_01FB2150);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fvchara", D_free_01FB2178);
 
-#ifdef NON_MATCHING /* The last call compiles as a sibling call. */
+#ifdef NON_MATCHING /* The motion caller string uses a different register and branch delay slot. */
+static inline void release_character(int cid, CharaEnv *env, const char *caller)
+{
+    if (env->motion) {
+        func_free_01F4B708(cid, env->motion, caller);
+        env->motion = 0;
+    }
+    func_free_01F61828(cid);
+    func_free_01F62620(cid);
+}
+
 void fvCharaDisperse(int cid)
 {
     CharaEnv *env;
@@ -377,31 +391,26 @@ void fvCharaDisperse(int cid)
         func_0014A530(env->work[1]);
         env->work[1] = NULL;
     }
-    if (env->motion) {
-        func_free_01F4B708(cid, env->motion, "fvCharaDisperse");
-        env->motion = 0;
-    }
-    func_free_01F61828(cid);
-    func_free_01F62620(cid);
+    release_character(cid, env, __FUNCTION__);
+    return;
 }
 #else
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchara", fvCharaDisperse);
 #endif
 
-#ifdef NON_MATCHING /* Initialization order and the final call differ. */
-void func_free_01F62620(int cid)
+static inline void reset_character(int cid)
 {
     CharaEnv *env = func_free_01F62A88(cid);
     int archive = env->archive;
     int variant = env->variant;
 
     func_001BD148(env, 0, sizeof(*env));
-    env->x65A = 1;
-    env->target.x = env->target.y = env->target.z = 1.0f;
+    env->x504 = -1;
+    env->target.z = env->target.y = env->target.x = 1.0f;
     env->archive = archive;
     env->variant = variant;
     env->cid = cid;
-    env->x504 = -1;
+    env->x65A = 1;
     env->root = hhObjectCreate();
     env->node = hhObjectCreate();
     env->pivot = hhObjectCreate();
@@ -412,9 +421,12 @@ void func_free_01F62620(int cid)
     func_001214E0(env->node, env->pivot);
     func_free_01F65FA0(cid);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchara", func_free_01F62620);
-#endif
+
+void func_free_01F62620(int cid)
+{
+    reset_character(cid);
+    return;
+}
 
 void func_free_01F626F0(void)
 {
@@ -429,8 +441,7 @@ int func_free_01F62730(int cid)
     return func_free_01F62A88(cid)->body != NULL;
 }
 
-#ifdef NON_MATCHING /* The last call compiles as a sibling call. */
-void func_free_01F62758(int cid, int part, int id)
+static inline void play_part_motion(int cid, int part, int id)
 {
     CharaEnv *env = func_free_01F62A88(cid);
     HHObject *object = NULL;
@@ -447,21 +458,25 @@ void func_free_01F62758(int cid, int part, int id)
         return;
     func_00127490(object, id);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchara", func_free_01F62758);
-#endif
 
-#ifdef NON_MATCHING /* The last call compiles as a sibling call. */
-void func_free_01F627C8(int cid)
+void func_free_01F62758(int cid, int part, int id)
+{
+    play_part_motion(cid, part, id);
+    return;
+}
+
+static inline void follow_character(int cid)
 {
     func_free_01F5A2F8(func_free_01F62968(cid));
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchara", func_free_01F627C8);
-#endif
 
-#ifdef NON_MATCHING /* The last call compiles as a sibling call. */
-void func_free_01F627F0(int cid, const unsigned char *name)
+void func_free_01F627C8(int cid)
+{
+    follow_character(cid);
+    return;
+}
+
+static inline void follow_node(int cid, const unsigned char *name)
 {
     HHObject *body = func_free_01F62948(cid);
 
@@ -469,9 +484,12 @@ void func_free_01F627F0(int cid, const unsigned char *name)
         return;
     func_free_01F5A2F8(hhObjectNodeFindByName(body, name));
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchara", func_free_01F627F0);
-#endif
+
+void func_free_01F627F0(int cid, const unsigned char *name)
+{
+    follow_node(cid, name);
+    return;
+}
 
 #ifdef NON_MATCHING /* The history stores use one common base instead of three. */
 void func_free_01F62830(int cid, float x, float y, float z)
@@ -625,6 +643,9 @@ int func_free_01F62D18(int cid, int map)
     }
     return variant;
 }
+
+/* Old EE as otherwise encodes the lui at 0x01F62DC8 as lw. */
+__asm__(".align 3");
 
 int func_free_01F62D98(int cid)
 {

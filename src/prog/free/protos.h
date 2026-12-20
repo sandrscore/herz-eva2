@@ -2748,6 +2748,7 @@ extern int func_free_01F52598(void);                                     /* fm3d
 extern void func_free_01F525A8(int value);                               /* fm3dctrl.c */
 extern int func_free_01F525B8(void);                                     /* fm3dctrl.c */
 extern void func_free_01F59E90(void);                                    /* fvmapcam.c */
+extern void func_free_01F59EE0(HHObject *camera, int kind, short *value); /* fvmapcam.c */
 extern void func_free_01F5A2A0(void);                                    /* fvmapcam.c */
 extern void func_free_01F5A2B0(HHObject *camera, int id);                /* fvmapcam.c */
 extern void func_free_01F5A2F8(HHObject *follow);                        /* fvmapcam.c */
@@ -3253,7 +3254,6 @@ extern int func_free_01F59BD0();
 extern int func_free_01F59D48();
 extern void func_free_01F59D58();
 extern void func_free_01F59DF8();
-extern void func_free_01F59EE0();
 extern int func_free_01F5A850();
 extern void *func_free_01F5AE20();
 extern void func_free_01F5B228();

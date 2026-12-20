@@ -62,8 +62,7 @@ void func_free_01F6BCD0(void)
     func_00114F88(D_free_01FE9810);
 }
 
-#ifdef NON_MATCHING /* The last call to the event initializer becomes a sibling call. */
-void func_free_01F6BD00(int archive)
+static inline void load_map_attributes(int archive)
 {
     func_free_01F6C618();
     func_free_01F6C668();
@@ -73,9 +72,12 @@ void func_free_01F6BD00(int archive)
     func_free_01F31E50();
     func_free_01F31B28();
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6BD00);
-#endif
+
+void func_free_01F6BD00(int archive)
+{
+    load_map_attributes(archive);
+    return;
+}
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fvattrib", D_free_01FB41E0);
 
@@ -766,7 +768,6 @@ int func_free_01F6EE20(MapMesh *mesh, Vec4 *pos)
     return found;
 }
 
-#ifdef NON_MATCHING /* The area pointer and polygon header use separate registers. */
 int func_free_01F6EF50(short *data, Vec4 *pos, int preferred)
 {
     int x, z, count, i;
@@ -784,8 +785,8 @@ int func_free_01F6EF50(short *data, Vec4 *pos, int preferred)
     if (count > 0) {
         do {
             short *area = (short *)((char *)data + offset[i]);
-            int id = area[0];
-            unsigned short *polygon = (unsigned short *)(area + 2);
+            int id = *area;
+            unsigned short *polygon = (unsigned short *)(area += 2);
             void *points = (char *)polygon + sizeof(short) * (polygon[0] + 2);
 
             if (!func_free_01F6E460(x, z, polygon, points)) {
@@ -800,9 +801,6 @@ int func_free_01F6EF50(short *data, Vec4 *pos, int preferred)
     }
     return found;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6EF50);
-#endif
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6F060);
 

@@ -3965,3 +3965,29 @@ after splitting units. The guard count can rise as new drafts are added.
   passes cid in a0 alongside three floats. Its loop still differs.
   The guarded 0x01F62C70 clears two slots in a loop in the original,
   while the compiler unrolls the draft. No permuter results adopted.
+
+## FREE camera and lighting callbacks (2026-12-19)
+
+After afa86f0, 51 more functions match. The scan reports 2294/3217
+functions and 271328/495572 bytes. The full build and the comparison
+against all 745373 bytes of disc/PROG/FREE.BIN passed.
+
+* The camera unit starts at 0x01F59E90 with the reset of the 16 camera
+  slots. The light unit starts at 0x01F5BD68 with creation of the lights.
+  The view options menu emits a nine-entry jump table. Its following
+  rectangle at 0x01FB0DA8 needs eight-byte alignment.
+* The callback bodies in static inline helpers followed by an explicit
+  return in the caller keep the last call as jal on this compiler.
+  This also matched eight guarded light functions and several character
+  callbacks. The alignment before func_free_01F62D98 prevents old EE as
+  from encoding the lui at 0x01F62DC8 as lw.
+* For the polygon search at 0x01F6EF50, read the id and advance the
+  area pointer by two halfwords to reach the polygon header.
+* The camera parameter loader at 0x01F59EE0 is guarded. Cases 2 and 3
+  copy a 16-byte union. Case 6 copies a packed four-byte name. The two
+  absolute values in case 7 use separate if statements. The draft has
+  238 of 240 instructions. The remaining difference starts at 0x01F5A258
+  in case 11 where the original copies the destination address twice.
+  The two missing instructions also shift the common branch targets.
+  The light initializer stays guarded because the original copies
+  unwritten fourth components. No permuter results were adopted.

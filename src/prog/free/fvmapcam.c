@@ -1,4 +1,6 @@
+#ifndef NON_MATCHING
 #define EVA2_NO_HEADER_STRINGS /* emitted with the camera parameter loader */
+#endif
 #include "common.h"
 #include "fmmap.h"
 
@@ -21,12 +23,11 @@ typedef struct MapCameras {
 } MapCameras;
 
 struct CameraParams {
-    char pad0[0x162];
-    short mode;
-    short positions;
-    short x166, x168;
-    short hidden_count;
-    void *path;
+    Vec4 points[22];
+    short path_size, path_count;
+    short positions, position_count;
+    short hidden_size, hidden_count;
+    GimmickPos *path;
     GimmickPos *position;
     int *hidden;
     char pad178[8];
@@ -57,7 +58,136 @@ void func_free_01F59E90(void)
     D_free_01FD9450.lock = 0;
 }
 
+#ifdef NON_MATCHING /* The final point write lacks two address register copies. */
+/* Camera attributes use a 16-bit index followed by unaligned wire data. */
+typedef union CameraValue {
+    GimmickPos pos;
+    short words[8];
+} CameraValue;
+
+typedef struct __attribute__((packed)) CameraPoint {
+    float x, y, z;
+} CameraPoint;
+
+typedef struct CameraSegment {
+    CameraPoint start, end;
+} CameraSegment;
+
+typedef union __attribute__((packed)) CameraName {
+    char name[4];
+    short words[2];
+} CameraName;
+
+static inline void set_camera_callback(HHObject *camera, void (*callback)(HHObject *, void *, int, int))
+{
+    if (camera->note_func)
+        func_001433A8("[警告] イベント処理コールバックを上書きします。\n");
+    camera->note_func = callback;
+    camera->notemask |= 2;
+}
+
+static inline int camera_range(int degrees)
+{
+    if (degrees)
+        return degrees * 65536 / 360;
+    return 0;
+}
+
+void func_free_01F59EE0(HHObject *camera, int kind, short *value)
+{
+    CameraParams *data;
+    union {
+        CameraPoint point;
+        CameraSegment line;
+    } record;
+    Vec4 *p;
+
+    if (camera->objtype != 0x4143)
+        return;
+    data = camera->userparam;
+    if (!data) {
+        data = func_0014A740(sizeof(CameraParams), 1);
+        camera->userparam = data;
+        set_camera_callback(camera, func_free_01F5A4E0);
+    }
+    switch (kind) {
+    case 1:
+        if (!data->position) {
+            data->positions = *value;
+            data->position = func_0014A420(data->positions * 16);
+        }
+        break;
+    case 2:
+        if (data->position && data->position_count < data->positions) {
+            ((CameraValue *)data->position)[data->position_count] = *(CameraValue *)value;
+            data->position_count++;
+        }
+        break;
+    case 4:
+        if (!data->path) {
+            data->path_size = *value;
+            data->path = func_0014A420(data->path_size * 16);
+        }
+        break;
+    case 3:
+        if (data->path && data->path_count < data->path_size) {
+            ((CameraValue *)data->path)[data->path_count] = *(CameraValue *)value;
+            data->path_count++;
+        }
+        break;
+    case 5:
+        if (!data->hidden) {
+            data->hidden_size = *value;
+            data->hidden = func_0014A420(data->hidden_size * 16);
+        }
+        break;
+    case 6:
+        if (data->hidden && data->hidden_count < data->hidden_size) {
+            ((CameraName *)data->hidden)[data->hidden_count] = *(CameraName *)value;
+            data->hidden_count++;
+        }
+        break;
+    case 7:
+        {
+            int w = camera_range(value[1]);
+            int h = camera_range(value[3]);
+            if (w < 0)
+                w = -w;
+            if (h < 0)
+                h = -h;
+            func_00112EA0((HHCamera *)camera, value[0] * 65536 / 360,
+                          w, ((value[2] + 180) << 16) / 360, h);
+        }
+        break;
+    case 10:
+        {
+            int i;
+            record.line = *(CameraSegment *)(value + 1);
+            i = *value * 2;
+            p = &data->points[i];
+            p->x = record.line.start.x;
+            p->y = record.line.start.y;
+            p->z = record.line.start.z;
+            data->points[i + 1].x = record.line.end.x;
+            data->points[i + 1].y = record.line.end.y;
+            data->points[i + 1].z = record.line.end.z;
+        }
+        break;
+    case 11:
+        {
+            int index = *value;
+            record.point = *(CameraPoint *)(value + 1);
+            data->points[index + 5].x = record.point.x;
+            data->points[index + 5].y = record.point.y;
+            data->points[index + 5].z = record.point.z;
+        }
+        break;
+    }
+}
+
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvmapcam", func_free_01F59EE0);
+#endif
 
 void func_free_01F5A2A0(void)
 {
@@ -366,7 +496,7 @@ void func_free_01F5AD68(void)
     if (camera) {
         CameraParams *data = camera->userparam;
         if (data) {
-            switch (data->mode) {
+            switch (data->path_count) {
             case 0:
                 func_free_01F5ADE0(data);
                 break;
