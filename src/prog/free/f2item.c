@@ -13,8 +13,6 @@ extern struct {
     int list, text;
 } D_free_01FE9F30;
 
-extern Basket D_free_01FE9F58[];
-
 int func_free_01F77A08(int cid, int slot)
 {
     if (func_00166838(cid, slot) == 11 && func_00168090(cid))
@@ -245,213 +243,43 @@ void func_free_01F784B8(void)
     func_001063F8(0);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/f2item", func_free_01F78510);
-
-INCLUDE_ASM("asm/prog/free/nonmatchings/f2item", func_free_01F786F8);
-
-void func_free_01F78828(void)
+#ifdef NON_MATCHING /* The item and topic registers and the final calls differ. */
+void func_free_01F78510(void)
 {
-    func_free_01F4AF28();
-    func_free_01F747F0();
-    func_free_01F786F8();
-    func_free_01F747C0();
-    func_free_01F4AF58();
-}
+    int slot = func_free_01F3D878();
+    int item, win;
+    const char *message;
 
-void func_free_01F78860(int cid)
-{
-    Basket *basket = func_free_01F78B88(cid);
-    int i;
-    basket->count = 0;
-    for (i = 15; i >= 0; i--)
-        *(basket->items + i) = 0;
-}
-
-int func_free_01F788A8(int cid, int item)
-{
-    Basket *basket = func_free_01F78B88(cid);
-    if (basket->count + func_00165C68(cid) < 16) {
-        basket->items[basket->count++] = item;
-        return 1;
-    }
-    return 0;
-}
-
-void func_free_01F78918(int cid, int index)
-{
-    Basket *basket = func_free_01F78B88(cid);
-    if (basket->count > 0) {
-        int i;
-        for (i = index; i < basket->count - 1; i++)
-            basket->items[i] = basket->items[i + 1];
-        basket->items[basket->count - 1] = 0;
-        basket->count--;
-    }
-}
-
-int func_free_01F789A8(int cid, int index)
-{
-    Basket *basket = func_free_01F78B88(cid);
-    if (index < basket->count)
-        return basket->items[index];
-    return 0;
-}
-
-int func_free_01F789E8(int cid)
-{
-    return func_free_01F78B88(cid)->count;
-}
-
-int func_free_01F78A08(int cid)
-{
-    int space = 16 - func_00165C68(cid);
-    return space < 0 ? 0 : space;
-}
-
-int func_free_01F78A38(int cid)
-{
-    Basket *basket = func_free_01F78B88(cid);
-    int space = 16 - basket->count - func_00165C68(cid);
-    return space < 0 ? 0 : space;
-}
-
-int func_free_01F78A90(int cid)
-{
-    Basket *basket = func_free_01F78B88(cid);
-    int i, total = 0;
-    for (i = 0; i < basket->count; i++)
-        total += func_001652D0(basket->items[i]);
-    return total;
-}
-
-void func_free_01F78B08(int cid)
-{
-    Basket *basket = func_free_01F78B88(cid);
-    int i;
-    for (i = 0; i < basket->count; i++) {
-        if (func_00165C68(cid) >= 16)
-            break;
-        func_00165E08(cid, basket->items[i]);
-    }
-}
-
-Basket *func_free_01F78B88(int cid)
-{
-    return &D_free_01FE9F58[cid - 1];
-}
-
-int func_free_01F78BA8(int cid, unsigned char *items)
-{
-    int i, count = 0;
-    int limit = func_001653F0();
-    for (i = 1; i < limit; i++)
-        if (func_001653B0(i, 1))
-            items[count++] = i;
-    return count;
-}
-
-INCLUDE_ASM("asm/prog/free/nonmatchings/f2item", func_free_01F78C30);
-
-INCLUDE_ASM("asm/prog/free/nonmatchings/f2item", func_free_01F78CB0);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/f2item", D_free_01FB59F0);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/f2item", D_free_01FB59F8);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/f2item", D_free_01FB5A00);
-
-INCLUDE_ASM("asm/prog/free/nonmatchings/f2item", func_free_01F78D40);
-
-void func_free_01F78E10(int menu)
-{
-    if (D_00215804 & 0x2000)
-        func_0016C680(menu);
-}
-
-void func_free_01F78E48(int menu)
-{
-    if (D_00215804 & 0x8000)
-        func_0016C680(menu);
-}
-
-INCLUDE_ASM("asm/prog/free/nonmatchings/f2item", func_free_01F78E80);
-
-INCLUDE_ASM("asm/prog/free/nonmatchings/f2item", func_free_01F78F60);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/f2item", D_free_01FB5A30);
-
-INCLUDE_ASM("asm/prog/free/nonmatchings/f2item", func_free_01F79020);
-
-INCLUDE_ASM("asm/prog/free/nonmatchings/f2item", func_free_01F794A8);
-
-INCLUDE_ASM("asm/prog/free/nonmatchings/f2item", func_free_01F79570);
-
-INCLUDE_ASM("asm/prog/free/nonmatchings/f2item", func_free_01F796E0);
-
-int func_free_01F79838(int item)
-{
-    int win = func_0014C5D0(0x4000, 220, 22, 2, 44);
-    int choice;
-    func_0014C6B0(win, "%sをカゴに入れますか？\n", func_001652F0(item));
-    choice = func_0014C9F8(win, 0, 1);
-    func_0014C610(win);
-    return choice == 0;
-}
-
-int func_free_01F798B8(int item)
-{
-    int win = func_0014C5D0(0x4000, 220, 22, 2, 44);
-    int choice;
-    func_0014C6B0(win, "%sを棚に戻しますか？\n", func_001652F0(item));
-    choice = func_0014C9F8(win, 0, 1);
-    func_0014C610(win);
-    return choice == 0;
-}
-
-void func_free_01F79938(void)
-{
-    func_free_01F799D0("買い物カゴがいっぱいなので、\n買い物カゴに商品を入れられません。");
-}
-
-void func_free_01F79958(void)
-{
-    func_free_01F799D0("アイテムがいっぱいなので、\n買い物カゴに商品を入れられません。");
-}
-
-static inline void show_warning(const char *message)
-{
-    func_free_01F799D0(message);
-}
-
-void func_free_01F79978(int item)
-{
-    switch (item) {
-    case 11:
-        show_warning("酒類販売に関し、法律上未成年者への\n酒類販売の行為は禁止されております。");
+    func_free_01F3D888(-1);
+    if (slot < 0)
         return;
-    case 30:
-        show_warning("第３新東京市条例により、未成年者への\n有害図書の販売は禁止されております。");
+    item = func_00166838(D_free_01FE9F30.cid, slot);
+    if (func_001653B0(item, 16)) {
+        int topic = func_free_01F3D910(D_free_01FE9F30.cid, slot);
+        win = func_0014C5D0(0x4000, 0x4000, 20, 3, -1);
+        if (!topic) {
+            func_0014C670(win, (const char *)func_00165350(item));
+        } else {
+            int level = func_00167140(D_free_01FE9F30.cid, topic);
+            const char *name = func_00169A08(topic);
+            const char *before = func_00169A38(level - 1);
+            func_0014C6B0(win, "%sに関する情報が\n%sから%sにあがりました。", name, before, func_00169A38(level));
+        }
+        func_0014C7A0(win);
+        func_0014C610(win);
         return;
     }
-    return;
-}
-
-void func_free_01F799D0(const char *message)
-{
-    int win = func_0014C5D0(0x4000, 220, 22, 2, 44);
-    func_0014C6B0(win, message);
+    message = func_free_01F77A50(D_free_01FE9F30.cid, slot);
+    if (!message)
+        message = (const char *)func_00165DA8(D_free_01FE9F30.cid, slot);
+    win = func_0014C5D0(0x4000, 0x4000, 20, 3, -1);
+    func_0014CD10(win);
+    func_0014C670(win, message);
     func_0014C7A0(win);
     func_0014C610(win);
+    if (func_free_01F77A08(D_free_01FE9F30.cid, slot))
+        func_free_01F3D898(D_free_01FE9F30.cid, slot);
 }
-
-void func_free_01F79A30(int sprite, int show)
-{
-    if (show)
-        func_0014B410(sprite);
-    else
-        func_0014B458(sprite);
-}
-
-INCLUDE_ASM("asm/prog/free/nonmatchings/f2item", func_free_01F79A58);
-
-INCLUDE_ASM("asm/prog/free/nonmatchings/f2item", func_free_01F79B10);
+#else
+INCLUDE_ASM("asm/prog/free/nonmatchings/f2item", func_free_01F78510);
+#endif

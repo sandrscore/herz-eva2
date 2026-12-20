@@ -90,6 +90,7 @@ typedef struct RoomTable RoomTable;
 typedef struct RoomTime RoomTime;
 typedef struct Route Route;
 typedef struct Secret Secret;
+typedef struct Shop Shop;
 typedef struct Site Site;
 typedef struct SpIm SpIm;
 typedef struct SpIntercept SpIntercept;
@@ -721,7 +722,6 @@ extern void func_0016C440(int n);                                        /* wind
 extern void func_0016C550(int n);                                        /* window.c */
 extern void func_0016C590(int n);                                        /* window.c */
 extern void func_0016C5E8(int n);                                        /* window.c */
-extern void func_0016C640(int n);                                        /* window.c */
 extern void func_0016C680(int n);                                        /* window.c */
 extern int func_0016C6C0(int n);                                         /* window.c */
 extern void func_0016C780(int n);                                        /* window.c */
@@ -3473,17 +3473,30 @@ extern void func_free_01F78210(int action);                              /* f2it
 extern int func_free_01F78320(int action, int slot);                     /* f2item.c */
 extern void func_free_01F78440(void);                                    /* f2item.c */
 extern void func_free_01F784B8(void);                                    /* f2item.c */
-extern void func_free_01F78828(void);                                    /* f2item.c */
-extern void func_free_01F78860(int cid);                                 /* f2item.c */
-extern int func_free_01F788A8(int cid, int item);                        /* f2item.c */
-extern void func_free_01F78918(int cid, int index);                      /* f2item.c */
-extern int func_free_01F789A8(int cid, int index);                       /* f2item.c */
-extern int func_free_01F789E8(int cid);                                  /* f2item.c */
-extern int func_free_01F78A08(int cid);                                  /* f2item.c */
-extern int func_free_01F78A38(int cid);                                  /* f2item.c */
-extern int func_free_01F78A90(int cid);                                  /* f2item.c */
-extern void func_free_01F78B08(int cid);                                 /* f2item.c */
-extern int func_free_01F78BA8(int cid, unsigned char *items);            /* f2item.c */
+extern void func_free_01F78510(void);                                    /* f2item.c */
+extern void func_free_01F786F8(void);                                    /* f2pause.c */
+extern void func_free_01F78828(void);                                    /* f2pause.c */
+extern void func_free_01F78860(int cid);                                 /* f2shop.c */
+extern int func_free_01F788A8(int cid, int item);                        /* f2shop.c */
+extern void func_free_01F78918(int cid, int index);                      /* f2shop.c */
+extern int func_free_01F789A8(int cid, int index);                       /* f2shop.c */
+extern int func_free_01F789E8(int cid);                                  /* f2shop.c */
+extern int func_free_01F78A08(int cid);                                  /* f2shop.c */
+extern int func_free_01F78A38(int cid);                                  /* f2shop.c */
+extern int func_free_01F78A90(int cid);                                  /* f2shop.c */
+extern void func_free_01F78B08(int cid);                                 /* f2shop.c */
+extern int func_free_01F78BA8(int cid, unsigned char *items);            /* f2shop.c */
+extern void func_free_01F78C30(int index, void *arg);                    /* f2shop.c */
+extern void func_free_01F78CB0(int index, void *arg);                    /* f2shop.c */
+extern void func_free_01F78D40(Shop *shop);                              /* f2shop.c */
+extern void func_free_01F78E80(Shop *shop);                              /* f2shop.c */
+extern void func_free_01F78F60(void *arg);                               /* f2shop.c */
+extern Shop *func_free_01F79020(int cid);                                /* f2shop.c */
+extern void func_free_01F794A8(Shop *shop);                              /* f2shop.c */
+extern void func_free_01F79570(Shop *shop);                              /* f2shop.c */
+extern void func_free_01F796E0(Shop *shop);                              /* f2shop.c */
+extern void func_free_01F79A58(Shop *shop, int basket);                  /* f2shop.c */
+extern void func_free_01F79B10(int cid);                                 /* f2shop.c */
 extern void func_free_01F79D18(void);                                    /* fm2d.c */
 extern void func_free_01F79D28(void);                                    /* fm2d.c */
 extern void func_free_01F79D48(int show);                                /* fm2d.c */
@@ -3762,19 +3775,6 @@ extern void func_free_01F769F0();
 extern void func_free_01F76B00();
 extern void func_free_01F76C08();
 extern void func_free_01F76D40();
-extern void func_free_01F78510();
-extern void func_free_01F786F8();
-extern void func_free_01F78C30();
-extern void func_free_01F78CB0();
-extern void func_free_01F78D40();
-extern void func_free_01F78E80();
-extern void func_free_01F78F60();
-extern void *func_free_01F79020();
-extern void func_free_01F794A8();
-extern void func_free_01F79570();
-extern void func_free_01F796E0();
-extern void func_free_01F79A58();
-extern void func_free_01F79B10();
 extern int fm2DMyRoom();
 extern void func_free_01F7A380();
 extern void func_free_01F7A5A0();

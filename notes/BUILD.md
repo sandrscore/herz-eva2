@@ -4199,3 +4199,22 @@ Linux test desktop and the six-helper native sample (18/18) passed.
   in window.c. Keep this declaration local to the overlay.
 * Use a conditional expression for the confirmation result in
   0x01F78320 to produce movn. No permuter output was used.
+
+## FREE pause and shop menus (2026-12-20)
+
+12 more functions match. FREE reaches 2810/3217 functions and
+322396/495572 bytes. tools/ok.sh and the comparison of all 745373 disc
+bytes passed. Linux test desktop and the native sample (18/18) passed.
+There are 40 guarded drafts including the new item-use draft.
+
+* Split f2pause at 0x01F786F8 and f2shop at 0x01F78860. Both units are
+  now fully in C. The window update callback receives the menu handle
+  and context pointer. Use the f2info.h declaration for 0x0016C640.
+* Shop has a 128-byte header and a variable-length byte array. Use a
+  four-byte local color initializer for the frame. The original assembly
+  label for the color lost four bytes of alignment after the previous
+  strings moved to C. The local initializer restores the correct address.
+  In 0x01F79A58 test !basket for both the cursor handle and frame x.
+* Item use at 0x01F78510 stays guarded. The compiler keeps the item in
+  s0 instead of s4 and emits jal at the two exits. Nesting both branches
+  under slot >= 0 alone did not resolve it. No permuter output was used.
