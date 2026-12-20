@@ -3884,3 +3884,53 @@ up 12 existing function boundaries in config/symbol_addrs.txt after
 endless loops. This separates another 12 bytes of alignment from code.
 Game progress is 3782/3782 functions and 556092/556092 bytes (100%).
 The SDK and library counts are separate. The full ROM comparison passes.
+
+## FREE.BIN handoff (2026-12-19)
+
+The ongoing target is the entire FREE overlay. Count all four assembly
+units and all mixed sources, even when there is no NON_MATCHING guard.
+The first batch (53406e3) matched nine guarded functions. The next
+(797cc98) matched 62 functions in fmplace, fmchrent, fmview and fm3dctrl.
+The latest batch adds 106 in freedbg, fvchrjnt, fvchrmk and fvgmact.
+
+`tools/progress.py` now reports 2121/3217 functions (65.93%) and
+255088/495572 bytes (51.47%). Of the 1096 entries outside its C count,
+1009 are in assembly units and 86 are INCLUDE_ASM in mixed C units
+(38 guarded drafts, 48 without a draft). The last entry, 0x01F1F3E0,
+is already C. It is the local im_trace from im_trace.h in fn.o at
+0x01F1EE20 + 0x5C0, size 0x7C. The progress script misses the header
+definition. The scan shows 1095 remaining assembly implementations.
+
+| Assembly unit | Start | Functions |
+| --- | --- | ---: |
+| rest1 | 0x01F20770 | 235 |
+| rest5 | 0x01F53F68 | 387 |
+| rest6 | 0x01F68128 | 55 |
+| rest7 | 0x01F6AFC8 | 332 |
+
+- Resume with the map attribute helpers around 0x01F6C798 through
+  0x01F6D600 in rest7 or the camera and character accessors in rest5.
+  Use `.venv/bin/python tools/punits.py free` for header boundaries and
+  `.venv/bin/python tools/pdraft.py free 1f6c798-1f6d600` for drafts.
+  Check arguments, signedness, and float operations in tools/pasm.py.
+  Drafts can miss forwarded arguments and pointer returns.
+- After adjusting config/prog/free.txt run `.venv/bin/python configure.py --split`.
+  Change generated absolute INCLUDE paths to repository-relative paths so
+  the compiler uses the escaped assembly. Use tools/pgen.py free for
+  prototypes and review its diff. Check both tools/batch_match.py and
+  tools/ok.sh. Compare only the first 745373 bytes of build/prog/free.bin
+  against disc/PROG/FREE.BIN. The build pads the final partial word.
+- fvchrjnt matches in full. The .align 3 before 0x01F673C0 prevents the
+  documented old assembler bug at 0x01F673F4. JointNode is 0x48 bytes.
+  CharaEnv has two controlled joints and a follower at +0x4BC. The
+  character getter at 0x01F62948 returns an HHObject pointer.
+- In fvchrmk check the disabled-query path before converting 0x01F67B30
+  and 0x01F67B80. The latter skips writing the query when D_free_01FE0A84
+  is set. The former still calls the dispatcher. Keep the assembly until
+  the caller invariant is understood. Several other guards still differ
+  by sibling calls. No register pins or permuter results were used.
+- The Linux desktop tests and build passed. The native module covers
+  main ELF routines separately from FREE. Six targeted main ELF helpers
+  agreed in 18 cases, including three assertions. The broader four-case
+  run on build/native-audit/load01/ram-2110.bin had 10430 equal and 468
+  unusable out of 10934 cases. It was not a clean comparison.

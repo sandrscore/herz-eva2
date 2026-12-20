@@ -63,11 +63,36 @@ typedef struct MotionSlot {
     char pad8[0x14];
 } MotionSlot;
 
-typedef struct CharaEnv {
-    char pad0[0x574];
+struct JointConstraint {
+    int target, current;
+    int limit, xC, speed, frames;
+};
+
+struct JointNode {
+    unsigned char x0, parent, accelerate, x3;
+    HHObject *object;
+    int enabled;
+    HHObject *tip;
+    int active;
+    HHObject *base;
+    JointConstraint axis[2];
+};
+
+struct CharaEnv {
+    char pad0[8];
+    unsigned char x8, query[2];
+    char padB[0x1D];
+    int model;                      /* +0x28 */
+    char pad2C[0x10];
+    HHObject *parts[2];             /* +0x3C */
+    char pad44[0x3E8];
+    JointNode joint[3];             /* +0x42C */
+    char pad504[0x68];
+    HHObject *attachment;
+    char pad570[4];
     MotionSlot slot[3];
     char pad5C8[0xA8];
-} CharaEnv;
+};
 
 struct GimmickPos {
     float x, y, z, w;

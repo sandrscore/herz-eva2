@@ -19,3 +19,5 @@ func_6D3C0 int
 func_6D868 struct ObjectInfo *
 func_66A58 int
 func_4EEC8 int
+func_62948 HHObject *
+func_696E8 struct ViewGimmick *
