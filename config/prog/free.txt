@@ -267,7 +267,7 @@ unit    fn        1f1ee20  1f9ac98  c
 unit    mode      1f1f460  1f9ae70  c
 unit    system    1f1f990  1f9af58  c
 unit    freedbg   1f20170  -        c
-unit    rest1     1f20770  1f9b348
+unit    dbgmenu   1f20770  1f9b348  c
 unit    dbgc      1f2f630  1fa3dd8  c
 unit    dbgprint  1f2fa80  1fa3ea0  c
 unit    dbgm      1f2fc40  1fa3fb8  c
@@ -330,7 +330,7 @@ unit    fmview    1f4dd50  1fafb40  c
 unit    fm3don    1f4f5d8  1fafcf8  c
 unit    fm3doff   1f4fd80  1fafdd0  c
 unit    fm3dctrl  1f50b80  1faff30  c
-unit    rest5     1f53f68  1fb0140
+unit    fm3dpath  1f53f68  1fb0140  c
 unit    fvcommon  1f58178  1fb0810  c
 unit    fvmap     1f589b0  1fb0960  c
 unit    fvmapcam  1f59e90  1fb0b40  c

@@ -1,0 +1,3482 @@
+#define EVA2_NO_HEADER_STRINGS /* The menu data includes the original header block. */
+#include "common.h"
+#include "fmmap.h"
+
+extern const char *D_free_01F7FE38[], *D_free_01F7FE80[], *D_free_01F7FEC8[], *D_free_01F7FFD8[];
+extern const char *D_free_01F80108[], *D_free_01F803B0[], *D_free_01F80438[], *D_free_01F80530[], *D_free_01F806D8[];
+extern const char *D_free_01F80A18[], *D_free_01F80AF8[], *D_free_01F80C40[], *D_free_01F80C90[], *D_free_01F80F68[], *D_free_01F80F78[];
+extern int D_free_01F80178[], D_free_01F817D4, D_free_01F8A2A0;
+extern void (*D_free_01FB6278)(int, float);
+extern int D_free_01FB627C;
+extern char D_free_01FA0980[];
+extern Vec4 D_free_01F81080;
+#include "dbgmenu.h"
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B348);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B350);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B408);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B418);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B428);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B438);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B458);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B460);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B488);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B4B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B4C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B4E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B500);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B518);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B530);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B548);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B558);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B580);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B5A8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B5B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B5C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B5E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B5F8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B608);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B618);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B628);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B640);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B658);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B680);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B6A0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B6C0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B6E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B6F8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B710);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B730);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B740);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B750);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B760);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B770);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B788);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B7A0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B7B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B7C0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B7D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B7E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B800);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B820);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B840);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B848);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B850);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B860);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B870);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B888);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B8A0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B8C0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B8E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B908);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B928);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B930);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B948);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B960);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B978);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B990);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B9A0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B9B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B9C0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B9D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B9F0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BA00);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BA10);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BA20);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BA30);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BA40);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BA50);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BA60);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BA70);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BA80);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BA90);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BAA0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BAC8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BAE8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BB08);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BB30);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BB50);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BB60);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BB70);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BB80);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BB90);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BBA8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BBB8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BBC8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BBD0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BBD8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BBF0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BC08);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BC18);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BC28);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BC48);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BC68);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BC80);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BC98);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BCB0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BCC0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BCD0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BCE8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BCF0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BCF8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BD00);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BD08);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BD10);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BD28);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BD38);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BD48);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BD58);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BD70);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BD80);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BD90);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BDA0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BDB0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BDC8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BDE8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BE08);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BE28);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BE38);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BE48);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BE60);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BE70);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BE80);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BE90);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BEA0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BEB8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BED0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BEE0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BEF0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BF00);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BF10);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BF20);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BF38);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BF48);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BF60);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BF78);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BF90);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BFA8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BFC0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BFD0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BFE8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9BFF8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C010);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C020);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C038);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C050);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C068);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C080);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C098);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C0B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C0C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C0D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C0E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C100);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C118);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C130);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C158);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C180);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C190);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C1A0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C1C0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C1D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C1F0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C208);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C220);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C238);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C250);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C268);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C280);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C298);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C2B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C2C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C2E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C2F0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C300);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C318);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C330);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C340);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C350);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C360);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C370);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C380);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C398);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C3B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C3C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C3E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C3F0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C408);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C428);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C448);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C468);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C478);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C480);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C488);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C490);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C498);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C4A0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C4A8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C4B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C4B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C4C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C4D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C4D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C4E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C4E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C508);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C528);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C538);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C540);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C558);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C570);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C580);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C590);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C598);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C5A8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C5B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C5D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C5E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C608);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C610);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C628);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C640);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C658);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C670);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C688);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C698);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C6B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C6C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C6E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C6F8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C710);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C720);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C738);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C740);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C750);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C760);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C778);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C788);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C798);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C7B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C7C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C7D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C7F0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C800);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C808);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C828);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C838);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C848);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C858);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C868);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C878);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C888);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C898);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C8A8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C8B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C8C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C8E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C908);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C928);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C940);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C960);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C978);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C990);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C9B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C9C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C9D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9C9F8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CA18);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CA30);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CA48);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CA68);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CA80);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CA98);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CAB0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CAC8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CAE0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CAF8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CB10);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CB28);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CB40);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CB58);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CB70);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CB88);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CBA0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CBB8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CBD0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CBE8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CC00);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CC18);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CC30);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CC48);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CC60);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CC78);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CC90);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CCA8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CCC0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CCD8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CCF0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CD08);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CD20);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CD38);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CD50);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CD68);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CD80);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CD98);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CDB0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CDC8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CDE0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CDF8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CE10);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CE28);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CE40);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CE58);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CE70);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CE88);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CEA0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CEB8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CEC8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CED8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CEE8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CEF8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CF08);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CF18);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CF28);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CF38);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CF50);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CF68);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CF80);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CF98);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CFB0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CFC8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CFE0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9CFF8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D010);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D028);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D040);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D058);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D070);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D088);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D0A0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D0B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D0D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D0E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D100);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D118);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D130);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D148);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D160);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D178);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D190);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D1A8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D1C0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D1D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D1F0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D208);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D220);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D238);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D250);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D268);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D280);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D298);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D2B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D2C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D2E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D2F8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D310);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D328);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D340);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D358);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D370);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D388);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D3A0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D3B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D3D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D3E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D400);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D418);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D430);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D448);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D460);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D478);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D490);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D4A8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D4C0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D4D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D4F0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D508);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D520);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D538);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D550);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D568);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D580);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D598);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D5B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D5C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D5E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D5F8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D610);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D628);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D640);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D658);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D670);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D688);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D6A0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D6B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D6D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D6E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D700);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D718);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D730);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D748);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D760);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D778);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D790);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D7A8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D7C0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D7D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D7F0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D808);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D820);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D838);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D850);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D868);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D880);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D898);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D8B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D8C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D8E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D8F8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D910);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D928);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D940);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D958);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D970);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D988);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D9A0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D9B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D9D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9D9E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DA00);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DA18);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DA30);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DA48);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DA60);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DA78);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DA90);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DAA8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DAC0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DAD8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DAF0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DB08);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DB20);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DB38);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DB50);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DB68);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DB80);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DB98);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DBB0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DBC8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DBE0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DBF8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DC10);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DC28);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DC40);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DC58);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DC70);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DC88);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DCA0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DCB8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DCC8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DCE8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DD00);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DD18);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DD28);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DD40);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DD58);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DD70);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DD88);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DDA0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DDB8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DDD0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DDE8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DE00);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DE20);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DE30);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DE40);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DE50);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DE60);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DE70);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DE80);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DE90);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DEA0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DEB0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DEC0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DED8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DEF8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DF10);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DF28);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DF40);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DF50);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DF60);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DF70);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DF80);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DF90);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DFA0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DFB0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DFC0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DFD0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DFE0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9DFF0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E000);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E010);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E020);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E030);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E040);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E050);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E060);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E070);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E080);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E090);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E0A0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E0B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E0C0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E0D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E0E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E0F0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E100);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E110);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E120);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E130);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E140);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E150);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E160);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E170);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E180);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E190);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E1A8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E1C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E1E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E200);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E218);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E230);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E240);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E250);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E260);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E270);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E288);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E2A0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E2B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E2C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E2D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E2E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E300);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E310);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E320);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E330);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E340);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E350);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E360);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E370);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E378);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E380);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E388);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E398);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E3B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E3C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E3E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E3F0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E400);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E410);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E420);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E430);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E440);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E450);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E460);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E478);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E490);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E4A8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E4B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E4D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E4E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E4F8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E508);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E518);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E530);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E548);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E560);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E578);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E588);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E598);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E5B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E5C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E5D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E5E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E5F0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E608);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E620);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E630);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E640);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E658);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E668);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E680);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E690);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E6A0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E6B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E6C0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E6D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E6E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E6F0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E708);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E718);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E728);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E738);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E748);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E760);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E778);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E7A0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E7B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E7D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E7E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E7F8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E808);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E820);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E838);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E850);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E860);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E878);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E898);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E8A8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E8B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E8D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E8E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E8F8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E908);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E918);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E928);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E938);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E948);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E968);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E978);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E998);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E9A8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E9D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E9E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9E9F8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EA08);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EA20);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EA30);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EA58);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EA80);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EA90);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EAA0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EAB0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EAC0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EAD0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EAE0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EAF8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EB18);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EB38);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EB48);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EB60);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EB80);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EBA0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EBC0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EBD8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EBF0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EC08);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EC30);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EC40);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EC58);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EC78);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EC98);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9ECB8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9ECD8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9ECF8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9ED18);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9ED38);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9ED58);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9ED80);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9ED98);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EDB8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EDD8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EDF8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EE10);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EE30);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EE50);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EE68);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EE80);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EEA0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EEC0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EED8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EF00);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EF28);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EF50);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EF70);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EF88);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EFB0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EFC0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EFD8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9EFF8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F010);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F028);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F040);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F068);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F090);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F0B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F0C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F0E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F100);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F118);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F130);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F148);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F158);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F168);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F180);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F190);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F1A0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F1C0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F1D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F1E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F200);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F228);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F240);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F250);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F268);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F278);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F2A0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F2B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F2C0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F2E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F300);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F318);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F330);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F340);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F350);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F370);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F390);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F3A8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F3B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F3D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F3F8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F410);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F428);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F448);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F460);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F478);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F488);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F4A0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F4B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F4E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F508);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F518);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F530);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F540);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F550);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F560);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F578);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F588);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F5A0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F5B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F5B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F5D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F5F0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F608);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F618);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F638);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F20770);
+
+int func_free_01F20C48(int x, int y)
+{
+    return func_free_01F20C60(x, y, 0);
+}
+
+#ifdef NON_MATCHING /* The choice increment uses a branch instead of a conditional move. */
+int func_free_01F20C60(int x, int y, int cid)
+{
+    int choice = func_0015B628(D_free_01F7FE38, x, y, cid ? cid - 1 : 0);
+    if (choice >= 0)
+        choice++;
+    return choice;
+}
+#else
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F20C60);
+#endif
+
+int func_free_01F20CA8(int x, int y, int start)
+{
+    return func_0015B628(D_free_01F7FE80, x, y, start);
+}
+
+int func_free_01F20CD8(int x, int y)
+{
+    return func_0015B610(D_free_01F7FEC8, x, y);
+}
+
+void func_free_01F20D00(int value, float *scale)
+{
+    D_free_01FB6278(D_free_01FB627C, value / *scale);
+}
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F678);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F688);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F690);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F698);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F6A0);
+
+void func_free_01F20D40(float (*get)(int), void (*set)(int, float), const char *label, float scale)
+{
+    int cid = 0;
+    int win = func_0014C5D0(0x4000, 50, 20, 1, -1);
+    func_0014C6B0(win, "%sの変更", label);
+    while ((cid = func_free_01F20C60(100, 100, cid)) >= 0)
+        func_free_01F20E10(get, set, label, cid, scale);
+    func_0014C610(win);
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F20E10);
+
+void func_free_01F20F20(float (*get)(int), void (*set)(int, float), const char *label)
+{
+    func_free_01F20D40(get, set, label, 1000.0f);
+}
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F6B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F6C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F6D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F6E8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F20F40);
+
+void func_free_01F20FF8(void)
+{
+    do {
+        hhTaskTrans();
+    } while (!func_0012A358(0));
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F21020);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F211D8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F21378);
+
+void func_free_01F215B0(void)
+{
+}
+
+#ifdef NON_MATCHING /* The final call becomes a tail call. */
+void func_free_01F215B8(void)
+{
+    func_free_01F5B318();
+}
+#else
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F215B8);
+#endif
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F215D8);
+
+void func_free_01F216C0(void)
+{
+    func_free_01F215D8(0);
+}
+
+void func_free_01F216D8(void)
+{
+    func_free_01F215D8(1);
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F216F0);
+
+void func_free_01F217F0(int value, float *out)
+{
+    *out = value / 1000.0f;
+}
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F718);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F720);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F728);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F21818);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F21A38);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F21B80);
+
+void func_free_01F21C30(void)
+{
+    func_free_01F20D40(fmCharaWalkNormalSpeedGet, fmCharaWalkNormalSpeedSet, "通常歩き速度", 10000.0f);
+}
+
+void func_free_01F21C68(void)
+{
+    func_free_01F20D40(fmCharaWalkHekomiSpeedGet, fmCharaWalkHekomiSpeedSet, "へこみ歩き速度", 10000.0f);
+}
+
+void func_free_01F21CA0(void)
+{
+    func_free_01F20D40(fmCharaRunspeedGet, fmCharaRunspeedSet, "走り速度", 10000.0f);
+}
+
+void func_free_01F21CD8(void)
+{
+    func_free_01F20D40(fmCharaBackspeedGet, fmCharaBackspeedSet, "後ろ速度", 10000.0f);
+}
+
+void func_free_01F21D10(void)
+{
+    func_free_01F20D40(fmCharaSidespeedGet, fmCharaSidespeedSet, "横速度", 10000.0f);
+}
+
+void func_free_01F21D48(void)
+{
+    func_free_01F20F20(fmCharaMotionSpeedGet, fmCharaMotionSpeedSet, "モーション速度");
+}
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F7D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F7E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F7F0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F800);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F810);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F21D78);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F840);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F860);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F21F58);
+
+void free_debug_player_change(void)
+{
+    int choice;
+    int win = func_0014C5D0(0x4000, 50, 20, 1, -1);
+    func_0014C6B0(win, "誰になりますか？");
+    choice = func_free_01F20C48(100, 100);
+    if (choice > 0)
+        func_00159D30(choice, __FUNCTION__);
+    func_0014C610(win);
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F22118);
+
+void func_free_01F22310(void)
+{
+    func_free_01F6F3C8(func_free_01F4D128(func_00159D20()));
+}
+
+void func_free_01F22338(void)
+{
+    func_free_01F6F7F8(func_free_01F4D128(func_00159D20()));
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F22360);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F223C0);
+
+void func_free_01F22488(int value)
+{
+    func_free_01F72F20(4, value);
+    func_free_01F72F20(1, value);
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F224C0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F910);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F930);
+
+static inline void choose_look_mode(void)
+{
+    int choice;
+    int win = func_0014C5D0(0x4000, 50, 20, 1, -1);
+    func_0014C6B0(win, "相手の方を見るシス");
+    choice = func_0015B610(D_free_01F7FFD8, 100, 100);
+    if (choice >= 0)
+        func_free_01F63F90(choice);
+    func_0014C610(win);
+}
+
+void func_free_01F22568(void)
+{
+    choose_look_mode();
+    return;
+}
+
+void func_free_01F225E0(void)
+{
+    func_free_01F20F20(func_free_01F62B98, func_free_01F62C10, "キャラ追従光");
+}
+
+static inline void choose_player_model(void)
+{
+    int choice;
+    int win = func_0014C5D0(0x4000, 50, 20, 1, -1);
+    func_0014C6B0(win, "誰のモデルを使用しますか。");
+    choice = func_free_01F20C48(100, 100);
+    func_0014C610(win);
+    if (choice >= 0) {
+        fvCharaDisperse(func_00159D20());
+        func_free_01F61D18(func_00159D20(), choice, 0);
+        func_free_01F66158(func_00159D20(), 1);
+    }
+}
+
+void func_free_01F22610(void)
+{
+    choose_player_model();
+    return;
+}
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F990);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F9A0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F9B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F9C0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F9D0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F226C0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FA90);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FA98);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FAA0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FAA8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FAB0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FAB8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FAC0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FAC8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FAD0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FAD8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FAE0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FAF0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FB00);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FB10);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FB18);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FB20);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FB28);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FB30);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FB38);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FB40);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FB48);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FB58);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FB60);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FB68);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FB78);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F227E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FC40);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FC48);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F22A20);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F22B08);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FCA0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FCA8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FCB8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FCC8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FCD8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FCE8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FCF0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FCF8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FD00);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FD08);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FD10);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FD18);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FD20);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FD30);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FD40);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FD48);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FD58);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FD68);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FD78);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FD80);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FD90);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FDA0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F22C20);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F22FF0);
+
+static inline void set_high_tension(void)
+{
+    int choice;
+    int win = func_0014C5D0(0x4000, 50, 20, 1, -1);
+    func_0014C6B0(win, "誰をハイテンションにしますか");
+    choice = func_free_01F20C48(100, 100);
+    func_0014C610(win);
+    if (choice > 0)
+        func_001579A8(choice, -1, 0, 1 << choice, 0x1FFFE, 0, 58, 50000);
+}
+
+void func_free_01F230D8(void)
+{
+    set_high_tension();
+    return;
+}
+
+static inline void set_low_tension(void)
+{
+    int choice;
+    int win = func_0014C5D0(0x4000, 50, 20, 1, -1);
+    func_0014C6B0(win, "誰をヘコましますか");
+    choice = func_free_01F20C48(100, 100);
+    func_0014C610(win);
+    if (choice > 0)
+        func_001579A8(choice, -1, 0, 1 << choice, 0, 0, 59, 50000);
+}
+
+void func_free_01F23178(void)
+{
+    set_low_tension();
+    return;
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F23210);
+
+static inline void choose_camera_fade(void)
+{
+    int choice;
+    int win = func_0014C5D0(0x4000, 50, 20, 1, -1);
+    func_0014C6B0(win, "カメラに近づくと半透明シスを切りますか");
+    choice = func_free_01F20CD8(100, 100);
+    func_0014C610(win);
+    if (choice >= 0)
+        func_free_01F63FA0(choice);
+}
+
+void func_free_01F232D0(void)
+{
+    choose_camera_fade();
+    return;
+}
+
+static inline void dump_character_memory(void)
+{
+    int choice;
+    int win = func_0014C5D0(0x4000, 50, 20, 1, -1);
+    func_0014C6B0(win, "誰の記憶を吐き出しマスか。");
+    choice = func_free_01F20C48(100, 100);
+    func_0014C610(win);
+    if (choice > 0)
+        func_001597E0(choice);
+}
+
+void func_free_01F23348(void)
+{
+    dump_character_memory();
+    return;
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F233C0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F23598);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0168);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0188);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F23720);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F238D0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F23A48);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F23C50);
+
+void func_free_01F23D18(void)
+{
+    int i;
+    while ((i = func_0015B610(D_free_01F80108, 0x4000, 0x4000)) >= 0)
+        func_free_01F40D00(D_free_01F80178[i]);
+}
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA02E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA02F8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0308);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0318);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0328);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0338);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0348);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0360);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0388);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA03A0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA03B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA03C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA03E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0400);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0420);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0448);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0468);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0490);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA04B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA04D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA04F8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0520);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0540);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0570);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0598);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA05B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA05E0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F23D70);
+
+void func_free_01F23EA8(int cid)
+{
+    func_0015DB88(cid);
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F23EC0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F23F20);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F23FF0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0608);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0618);
+
+static inline void set_npc_move_only(void)
+{
+    int choice;
+    int win = func_0014C5D0(0x4000, 50, 20, 1, -1);
+    func_0014C6B0(win, "ＮＰＣは移動しかできないようにしますか。");
+    choice = func_free_01F20CD8(100, 100);
+    func_0014C610(win);
+    if (choice >= 0)
+        func_free_01F35698(choice == 0);
+}
+
+void func_free_01F24108(void)
+{
+    set_npc_move_only();
+    return;
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F24180);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F24208);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0670);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_actionbooking);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA06B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA06C8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F24640);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F24A80);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F24B40);
+
+void func_free_01F24D18(HHObject *object)
+{
+    hhObjectDestroy(object);
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F24D30);
+
+void func_free_01F24E10(HHObject *object)
+{
+    hhObjectDestroy(object);
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F24E28);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F24E88);
+
+void func_free_01F252A8(void)
+{
+    func_free_01F63FA0(0);
+    func_free_01F21378();
+    func_free_01F63FA0(1);
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F252D0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F253B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA06F8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0700);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0708);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0718);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0720);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0728);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0730);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0740);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0750);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA07B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA07C0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA07C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA07D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA07D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA07E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA07E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA07F0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F25488);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0840);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0850);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0860);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0880);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0890);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA08A0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA08B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA08D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA08E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA08F0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0908);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0918);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F256F8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0980);
+
+static inline void test_battle_event(const char *warning, void (*event)(void))
+{
+    int music;
+    func_0014FC38(warning);
+    func_free_01F748D0();
+    func_free_01F58178(0);
+    music = func_free_01F410A8();
+    if (music)
+        func_00110848();
+    event();
+    func_free_01F40D00(music);
+    func_free_01F58178(1);
+    func_free_01F74830();
+}
+
+void func_free_01F257D8(void)
+{
+    test_battle_event("これ以降\nフリーモードの動作は保証されません\n戦闘イベントの動作もあんまり保証されません",
+                      func_00103888);
+    return;
+}
+
+void func_free_01F25850(void)
+{
+    test_battle_event(D_free_01FA0980, func_00103460);
+    return;
+}
+
+void func_free_01F258C8(void)
+{
+    test_battle_event(D_free_01FA0980, func_00102FF0);
+    return;
+}
+
+void func_free_01F25940(void)
+{
+    test_battle_event(D_free_01FA0980, func_001026C8);
+    return;
+}
+
+void func_free_01F259B8(void)
+{
+    test_battle_event(D_free_01FA0980, func_00102B80);
+    return;
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F25A30);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F25AA8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F25BB0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0A38);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0A40);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0A48);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0A50);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0A68);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0A78);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0A90);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0A98);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F25C88);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F25D28);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F25E48);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0AB8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0AE0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0B00);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0B20);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0B40);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0B60);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_whattodo);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F26258);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0BC0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0BC8);
+
+void func_free_01F264C8(void)
+{
+    int choice;
+    int win = func_0014C5D0(0x4000, 50, 20, 1, -1);
+    func_0014C6B0(win, "カメラの自動切り替えを有効にしますか。");
+    choice = func_free_01F20CD8(100, 100);
+    func_0014C610(win);
+    if (choice >= 0)
+        func_free_01F5A4C8(choice);
+}
+
+void func_free_01F26550(void)
+{
+    int choice = func_0015B610(D_free_01F803B0, 100, 100);
+    if (choice >= 0) {
+        Vec4 pos;
+        int map;
+        choice++;
+        map = func_free_01F4D128(func_00159D20());
+        fmCharaPosGet(func_00159D20(), &pos);
+        func_free_01F4C4C8(choice, map, &pos, 0);
+    }
+    return;
+}
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0C18);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0C20);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F265D0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F26680);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F269B0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F26A30);
+
+void func_free_01F26AB0(int x, int y, short **data)
+{
+    (*data)[5] = x;
+    (*data)[6] = y;
+}
+
+void func_free_01F26AC0(int x, int y, short **data)
+{
+    (*data)[8] = x;
+    (*data)[9] = y;
+}
+
+#ifdef NON_MATCHING /* The final call becomes a tail call. */
+void free_debug_extmove(void)
+{
+    func_free_01F4B708(func_00159D20(), 0x600, __FUNCTION__);
+}
+#else
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_extmove);
+#endif
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F26B00);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0CB0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0CC0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0CD0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0CE0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0CF8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0D08);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0D10);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0D18);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0D28);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0D38);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0D48);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F26BA0);
+
+static inline void configure_display(void)
+{
+    int mode = func_001421E8();
+    if (func_0015B628(D_free_01F80438, 100, 100, mode) >= 0)
+        func_001421D8(mode);
+}
+
+void func_free_01F26C98(void)
+{
+    configure_display();
+    return;
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F26CE8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0DA8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0DC0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_timeslipshoppingdance);
+
+static inline void reload_map_points(void)
+{
+    int win = func_0014C5D0(0x4000, 0x4000, 20, 1, -1);
+    func_0014C6B0(win, "マップポイントリロード中");
+    func_free_01F6F718();
+    func_0014C760(win);
+    func_0014C6B0(win, "マップポイントを読み込みました");
+    func_0014C7A0(win);
+    func_0014C610(win);
+}
+
+void func_free_01F26DE0(void)
+{
+    reload_map_points();
+    return;
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F26E58);
+
+#ifdef NON_MATCHING /* The final call becomes a tail call. */
+void func_free_01F26E98(int value, int *index)
+{
+    func_free_01F5F160(*index, value);
+}
+#else
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F26E98);
+#endif
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F26EC0);
+
+#ifdef NON_MATCHING /* The final call becomes a tail call. */
+void func_free_01F26F88(int value, int *index)
+{
+    func_00167A90(*index, value);
+}
+#else
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F26F88);
+#endif
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F26FB0);
+
+void func_free_01F27088(void)
+{
+    switch (func_free_01F20CD8(100, 100)) {
+    case 0:
+        func_free_01F49328();
+        return;
+    case 1:
+        func_free_01F49340();
+        break;
+    }
+}
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0E40);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0E58);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0E78);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0E98);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0EB8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0ED8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0EF8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0F18);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0F40);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0F68);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0F90);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0FB8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0FE0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1008);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1030);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1058);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1080);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA10A8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA10D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA10F8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1110);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1128);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1140);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1160);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1188);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA11A0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA11B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA11D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA11F0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1218);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1240);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1268);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1288);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA12B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA12D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA12F8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1318);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1338);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1350);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1370);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1390);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA13B8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F270E0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F273C8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_motion_play);
+
+void func_free_01F27538(int value)
+{
+    func_free_01F5AAB0(value / 100.0f);
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F27568);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_kokoro_labyrinth_test);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F27810);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1488);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1498);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA14A8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA14B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA14C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA14D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA14E0);
+
+void func_free_01F278A0(void)
+{
+    fcAIStateAbortAll();
+    func_0015B740("思考をリスタートしました。");
+}
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1518);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1528);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1538);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1548);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1558);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1568);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1578);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1588);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1598);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA15A8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA15B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA15C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA15D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA15E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA15F8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1608);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1618);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1628);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1638);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1648);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1658);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1668);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1678);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1688);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1698);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA16A8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA16B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA16C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA16D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA16E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA16F8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1708);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1718);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1728);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1738);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1748);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1758);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1768);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1778);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1788);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1798);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA17A8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA17B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA17C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA17D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA17E8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA17F8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F278C8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F27A50);
+
+void func_free_01F27AB8(void)
+{
+    func_free_01F27A50();
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F27AD0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1808);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1818);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1828);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1850);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1868);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1888);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA18B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA18D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA18E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA18F0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1900);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1910);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1920);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1930);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1948);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1958);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1970);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1990);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA19B0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA19C0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA19D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA19E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA19F0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1A08);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1A20);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1A30);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1A50);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1A60);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1A70);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1A80);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1A98);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1AA8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1AB8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1AC8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1AE8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1B08);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1B28);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1B40);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1B58);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1B70);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1B90);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1BA8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1BB8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1BC8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1BD8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1BE0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1BF8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1C08);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1C10);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1C20);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1C30);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1C50);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1C68);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1C78);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1C98);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1CB0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1CC0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1CD0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1CE0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1CF0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1D00);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1D10);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F27CC8);
+
+void func_free_01F27E88(void)
+{
+    func_00110A88(30);
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F27EA0);
+
+static inline void advance_motion_marker(void)
+{
+    HHObject *body = func_free_01F62948(func_00159D20());
+    if (hhObjectMotionMarkerCurrentIndexGet(body) > 0)
+        func_00127630(body);
+}
+
+void func_free_01F281B8(void)
+{
+    advance_motion_marker();
+    return;
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F28200);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F282E0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F28320);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F283D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1DA0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1DC0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F28490);
+
+static inline void preview_setting(void)
+{
+    int old = func_00167EE0();
+    int choice;
+    func_0017AE18(1);
+    choice = func_0015B628(D_free_01F80A18, 100, 100, old);
+    if (choice >= 0) {
+        func_00167F00(choice);
+        func_free_01F3DA10();
+        func_free_01F3DAA0();
+    }
+    func_00167F00(old);
+}
+
+void func_free_01F28688(void)
+{
+    preview_setting();
+    return;
+}
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1E48);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1E60);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1E78);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1E90);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1EB0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1EC8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1EE0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1EF0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1F08);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1F20);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1F38);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F286F8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1F58);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1F60);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1F70);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1F80);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1F98);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1FA8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1FB8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1FC8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1FE0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1FE8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1FF0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1FF8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2000);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2008);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2028);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2030);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2040);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2058);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_chara_param);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA23D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", jtbl_free_01FA23E0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F28FB0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F290A8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2408);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2410);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2420);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2428);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F29218);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F293C0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F29468);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F294D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2498);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA24A0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F296C8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_keitaidenwa);
+
+void func_free_01F298C0(void)
+{
+    int choice = func_0015B628(D_free_01F80AF8, 0x4000, 0x4000, D_free_01F817D4);
+    if (choice >= 0)
+        D_free_01F817D4 = choice;
+}
+
+int func_free_01F29908(int cid)
+{
+    if (func_00159668(cid) || func_00159680(cid) || func_00159698(cid))
+        return 0;
+    return func_00159650(cid);
+}
+
+int func_free_01F29968(int cid)
+{
+    if (func_00159680(cid) || func_00159698(cid))
+        return 0;
+    return func_00159668(cid);
+}
+
+int func_free_01F299B8(int cid)
+{
+    if (func_00159668(cid) || func_00159698(cid))
+        return 0;
+    return func_00159680(cid);
+}
+
+int func_free_01F29A08(int cid)
+{
+    if (func_00159668(cid) || func_00159680(cid))
+        return 0;
+    return func_00159698(cid);
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F29A58);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2518);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F29BA0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2578);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2590);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA25A8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA25C0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA25D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA25F0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2608);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2618);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2628);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2640);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2658);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2670);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2688);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA26A0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA26B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA26C8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F29CC0);
+
+void func_free_01F29F38(void)
+{
+    func_0015D5F8();
+    func_0015B740("新エヴァになりました。\n");
+}
+
+void func_free_01F29F60(void)
+{
+    func_0015D5D0();
+    func_0015B740("新武器が使えるようになりました。\n");
+}
+
+void func_free_01F29F88(void)
+{
+    func_00164C18(0xA0D, 1);
+    func_0015B740("学校がオープンしました。\n");
+}
+
+static inline void show_nsat(void)
+{
+    int win = func_0014C5D0(0x4000, 0x4000, 10, 1, -1);
+    func_0014C6B0(win, "ΝΣΑΤ");
+    func_0014C7A0(win);
+    func_0014C610(win);
+}
+
+void func_free_01F29FB0(void)
+{
+    show_nsat();
+    return;
+}
+
+static inline void select_event(void)
+{
+    int id = func_0015B628(D_free_01F80C40, 100, 100, func_0015C948());
+    if (id > 0)
+        func_0015C958(id);
+}
+
+void func_free_01F2A008(void)
+{
+    select_event();
+    return;
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2A050);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA27D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA27E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA27F0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2800);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2810);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2820);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2830);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2840);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2850);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2858);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2860);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2868);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2870);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2878);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2880);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2888);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2890);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2898);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2A0E8);
+
+void func_free_01F2A350(void)
+{
+    int choice = func_0015B628(D_free_01F80C90, 0x4000, 0x4000, D_free_01F8A2A0);
+    if (choice >= 0)
+        D_free_01F8A2A0 = choice;
+}
+
+void func_free_01F2A398(void)
+{
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2A3A0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2A4B8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2A6C8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2A710);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2A7C0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA28C0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA28D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA28E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2900);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2A808);
+
+void func_free_01F2AD10(void)
+{
+    hhTaskSleep(4);
+    func_0014A910();
+    hhTaskSleep(4);
+}
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2930);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2958);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2978);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2998);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA29C0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA29E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2A00);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2A18);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2A30);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2A50);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2A70);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2A88);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2AA0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2AB8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2AE0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2AF8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2B18);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2B28);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2B48);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2B68);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2B80);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2B98);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2BA8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2BC0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2BE0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2BF8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2C18);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2C28);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2C40);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2AD38);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2AF20);
+
+void func_free_01F2B020(void)
+{
+    int cid = func_00159D20();
+    while ((cid = func_free_01F20C60(50, 50, cid)) > 0) {
+        int visible = func_0015B610(D_free_01F80F68, 50, 50);
+        if (visible >= 0)
+            func_free_01F66158(cid, visible);
+    }
+}
+
+void func_free_01F2B098(void)
+{
+    int visible;
+    while ((visible = func_0015B610(D_free_01F80F78, 50, 50)) >= 0)
+        func_free_01F58178(visible);
+}
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2C70);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2C80);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2B0E0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2CB0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2CB8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2CE8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2D18);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2B460);
+
+char *func_free_01F2B538(char *buf, int id)
+{
+    if (id >= 2000)
+        func_001BE248(buf, "初%04d", id);
+    else if (id >= 1000)
+        func_001BE248(buf, "戦%04d", id);
+    else
+        func_001BE248(buf, "IM%04d", id);
+    return buf;
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2B5B0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2B670);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2B6A0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2B6D0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2B7F8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2B8B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2EE8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2EF0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2EF8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2F00);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2F08);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2F20);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2F50);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2F80);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2FB0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2B9E0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2BE80);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2BF98);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2C068);
+
+void func_free_01F2C148(void)
+{
+    func_0017F2D0();
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2C160);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA30F0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2C310);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2C440);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2C4A0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_fvchara);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2C7B0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2C878);
+
+static inline void unlock_dogma(void)
+{
+    int cid;
+    for (cid = 1; cid < 17; cid++)
+        func_001674D8(cid, 1);
+    func_0015B740("セントラルドグマを解放しました\n");
+}
+
+void func_free_01F2C900(void)
+{
+    unlock_dogma();
+    return;
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2C950);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2CA00);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2CAF8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2CC08);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA3308);
+
+static inline void fill_inventory(void)
+{
+    int cid;
+    for (cid = 1; cid < 17; cid++)
+        while (func_00165C68(cid) < 16)
+            func_00165E08(cid, 3);
+    func_0015B740("アイテム満載にしました\n");
+}
+
+void func_free_01F2CD00(void)
+{
+    fill_inventory();
+    return;
+}
+
+static inline void test_save_archive(void)
+{
+    int archive = func_001509E0("game/save.har");
+    func_0017F698(1);
+    func_001063F8(9);
+    func_0017F2D0();
+    func_001063F8(0);
+    func_00150A50(archive);
+}
+
+void func_free_01F2CD68(void)
+{
+    test_save_archive();
+    return;
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2CDC0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA3388);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA3398);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2CF00);
+
+void func_free_01F2CFB0(void)
+{
+    int cid;
+    for (cid = 1; cid < 17; cid++)
+        if (cid != func_00159D20())
+            func_free_01F4C4C8(cid, 31, &D_free_01F81080, 0);
+}
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2D010);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2D0A0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2D438);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2D498);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2D560);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_freestatusjob_geom);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA3678);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA3688);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_freestatusjob_ai);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA36B8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA36C0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA36C8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA36D0);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA36D8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA36F8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_freestatusjob_automove);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2DC90);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2DDF0);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2DFA8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2E048);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2E0F8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2E290);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2E470);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2E7A8);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_freestatusjob_motion);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_freestatusjob_task);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA3AF8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA3B00);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2EB80);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2ED38);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2EE48);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2F068);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2F148);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2F268);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2F330);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_freestatusjob_dispstate);
+
+INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2F530);

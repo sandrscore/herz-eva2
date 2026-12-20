@@ -4093,3 +4093,25 @@ of the disc overlay compared equal.
   0x01F596F0 and 0x01F597C0 have sibling call differences. 0x01F58BF0
   and 0x01F58F50 differ in address and register allocation. No permuter
   results or new matching exceptions were used.
+
+## FREE debug menus and automatic movement (2026-12-20)
+
+106 more functions match since 358f5c3, including six empty callbacks.
+FREE reaches 2659/3217 functions (82.65%) and 305596/495572 bytes
+(61.67%). The new code covers 7,000 bytes.
+
+* dbgmenu starts at 0x01F20770. The speed editor passes a getter, a setter,
+  a label and a float scale. Its inner editor also takes the character id.
+  The battle event tests share the same music and scene handling. The
+  first test uses the longer warning at 0x01FA09B0. The next four reuse
+  the shorter warning at 0x01FA0980.
+* fm3dpath starts at 0x01F53F68. The target lookup uses the character's
+  coordinates in GimmickSpot, in centimetres. The heading check at
+  0x01F57788 uses angle_delta and the unsigned halfword at offset 0x8F8.
+  The path state is shared with fm3dctrl. Keep the path callbacks in
+  fm3dpath.h. Adding both prototypes to the global header changed the
+  register allocation for fcplayer's idle table at 0x01F37B68.
+* Six drafts retain their assembly fallbacks. The character choice at
+  0x01F20C60 has a conditional move difference. Four debug callbacks
+  have sibling call differences. Returning the environment pointer in
+  fmAutoMoveDone adds a register copy. No permuter output was used.

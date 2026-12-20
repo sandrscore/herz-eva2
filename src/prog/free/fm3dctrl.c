@@ -1,5 +1,6 @@
 #include "common.h"
 #include "fmmap.h"
+#include "fm3dpath.h"
 
 /* Stick direction and the last eight frames of input. */
 struct MoveStick {
@@ -310,26 +311,6 @@ int func_free_01F53AC0(void)
     }
     return 0;
 }
-
-struct PathRequest {
-    Vec4 pos;
-    MoveKind kind;
-    int map, x18, x1C;
-    int flags;
-    void *path;
-    int count, options, rot, x34;
-    char pad38[8];
-};
-
-struct PathState {
-    char pad0[0x810];
-    PathRequest request;
-    char pad850[0x12];
-    unsigned char result;
-    char pad863;
-    short count;
-    char pad866[0x42A];
-};
 
 int func_free_01F53BE8(int cid, MovePlan *plan, int flags)
 {
