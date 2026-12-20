@@ -405,7 +405,7 @@ static inline void reset_character(int cid)
     int variant = env->variant;
 
     func_001BD148(env, 0, sizeof(*env));
-    env->x504 = -1;
+    env->current_motion = -1;
     env->target.z = env->target.y = env->target.x = 1.0f;
     env->archive = archive;
     env->variant = variant;
@@ -414,7 +414,7 @@ static inline void reset_character(int cid)
     env->root = hhObjectCreate();
     env->node = hhObjectCreate();
     env->pivot = hhObjectCreate();
-    env->x608 = 0;
+    env->draw_link = NULL;
     env->x604 = 0;
     env->x654 = 0;
     func_001214E0(env->pivot, env->root);

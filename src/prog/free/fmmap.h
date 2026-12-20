@@ -9,6 +9,22 @@ static inline int rad2ang(float a)
     return (int)(a * 32768.0f / PI) & 0xFFFF;
 }
 
+/* The environment lookup checks the character id, even when no fields are read. */
+static inline void check_character(int cid)
+{
+    func_free_01F62A88(cid);
+}
+
+static inline int angle_delta(int target, int current)
+{
+    int d = (target & 0xFFFF) - (current & 0xFFFF);
+    if (d < -0x8000)
+        d += 0x10000;
+    if (d > 0x8000)
+        d -= 0x10000;
+    return d;
+}
+
 /* One set of character operations for each map mode, including the two
  * implementations for ordinary maps with and without a model. */
 struct CharaOps {
@@ -57,10 +73,11 @@ struct MapMesh {
 
 /* The three objects held by a character model (fvchara.c). */
 typedef struct MotionSlot {
+    HHObject *object;
     int thing;
-    short x4;
+    short x8;
     short state;                    /* 2 requests removal */
-    char pad8[0x14];
+    char padC[0x10];
 } MotionSlot;
 
 struct JointConstraint {
@@ -79,10 +96,11 @@ struct JointNode {
 };
 
 struct CharaEnv {
-    char pad0[8];
-    unsigned char x8, query[2];
-    char padB[0x15];
-    int cid, x24;
+    unsigned char note_index, track;
+    char pad2[6];
+    unsigned char x8, query[2], notified;
+    char padC[0x14];
+    int cid, visible;
     int model;                      /* +0x28 */
     int x2C;
     HHObject *root, *node;
@@ -99,21 +117,29 @@ struct CharaEnv {
     unsigned int cursor;
     char pad184[0x27C];
     Vec4 target;
-    char pad410[0x1C];
+    char pad410[12];
+    int yaw, desired_yaw, turn_speed, turn_frame;
     JointNode joint[3];             /* +0x42C */
-    int x504;
-    char pad508[0x10];
+    int current_motion;             /* clip in low 24 bits, marker in high byte */
+    void (*notify)(int, MotionWait *);
+    MotionWait *notify_arg;
+    float motion_speed;
+    int x514;
     int motion;
-    char pad51C[0x50];
+    int note_count;
+    char pad520[0x10];
+    Vec4 current_pos, previous_pos;
+    char pad550[0x10];
+    int look_state, look_frame, look_angle;
     HHObject *attachment;
-    char pad570[4];
     MotionSlot slot[3];
-    char pad5C8[0x3C];
-    int x604, x608;
+    char pad5C4[0x40];
+    int x604;
+    HHObject *draw_link;
     char pad60C[0x48];
     int x654;
     short x658, x65A;
-    int x65C;
+    int draw_priority;
     void *work[2];
     char pad668[8];
 };

@@ -33,8 +33,6 @@ struct MotionTransit {
 };
 
 extern float func_free_01F6D400(int cid, unsigned int kind);
-extern void func_free_01F66318(int cid, int motion);
-extern void func_free_01F66338(int cid, int motion, int blend);
 float func_free_01F47308(int cid, int motion);
 float func_free_01F47330(int cid, int motion);
 void func_free_01F47458(int cid, int motion, int now, int reason);
@@ -1060,14 +1058,13 @@ int func_free_01F481C8(int cid, int from, int state)
 /* Who holds something may put it down. */
 int func_free_01F481E8(int cid, int a, int b)
 {
-    MotionSlot *slot;
+    CharaEnv *env;
     int i, motion;
     int found = 0;
 
-    slot = ((CharaEnv *)func_free_01F62A88(cid))->slot;
-    for (i = 0; i < 3;) {
-        i++;
-        if (func_free_01F4ABF0((slot++)->thing)) {
+    env = func_free_01F62A88(cid);
+    for (i = 0; i < 3; i++) {
+        if (func_free_01F4ABF0(env->slot[i].thing)) {
             found = 1;
             break;
         }

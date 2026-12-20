@@ -95,16 +95,6 @@ int func_free_01F4F820(int cid, int rot)
     return 0;
 }
 
-static inline int angle_delta(int target, int current)
-{
-    int d = (target & 0xFFFF) - (current & 0xFFFF);
-    if (d < -0x8000)
-        d += 0x10000;
-    if (d > 0x8000)
-        d -= 0x10000;
-    return d;
-}
-
 /* Classify the distance in centimetres, taking the player's facing into account. */
 int func_free_01F4F840(int cid, int other, int ignore_angle)
 {

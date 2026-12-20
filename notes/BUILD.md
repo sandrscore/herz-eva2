@@ -3991,3 +3991,28 @@ against all 745373 bytes of disc/PROG/FREE.BIN passed.
   The two missing instructions also shift the common branch targets.
   The light initializer stays guarded because the original copies
   unwritten fourth components. No permuter results were adopted.
+
+## FREE character environment and motion (2026-12-19)
+
+After 5fec7eb, 40 more functions match in fvchrenv and fvchrmot.
+FREE has 2334/3217 functions and 274608/495572 bytes in C.
+The full build and comparison of all 745373 disc bytes passed.
+
+* The three held-object slots start at CharaEnv + 0x570. Each 28-byte
+  entry starts with the object pointer, then the item id. Indexing the
+  item field directly in func_free_01F481E8 gives the original cursor
+  at +0x574. The motion notification flag at +0xB is a byte, but its
+  getter returns int so the caller in fm3don can tail-call it.
+* The turn wait and func_free_01F666C8 both call the environment lookup
+  just to check the character id. The shared check_character helper
+  preserves the call in both. The motion distance calculation subtracts
+  the positions at +0x530 and +0x540 through a vector helper.
+* The note switch table at 0x01FB2600 needs 16-byte section alignment.
+  The file-scope .rodata directive in fvchrmot restores the unit start
+  at 0x01FB24D0. Otherwise the common strings and table land eight bytes
+  early. No function uses inline assembly or a permuter result.
+* Three guarded drafts remain in these units. The visibility loop at
+  0x01F66158 and fv_chara_motion_play differ in register allocation.
+  The speed setter at 0x01F66848 lacks the original return-address copy.
+  Motion setup at 0x01F66358 and note dispatch at 0x01F66C38 remain
+  in assembly.
