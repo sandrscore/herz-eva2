@@ -1561,17 +1561,13 @@ int func_free_01F20C48(int x, int y)
     return func_free_01F20C60(x, y, 0);
 }
 
-#ifdef NON_MATCHING /* The choice increment uses a branch instead of a conditional move. */
 int func_free_01F20C60(int x, int y, int cid)
 {
     int choice = func_0015B628(D_free_01F7FE38, x, y, cid ? cid - 1 : 0);
-    if (choice >= 0)
-        choice++;
-    return choice;
+    if (choice < 0)
+        return choice;
+    return choice + 1;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F20C60);
-#endif
 
 int func_free_01F20CA8(int x, int y, int start)
 {
@@ -1642,14 +1638,16 @@ void func_free_01F215B0(void)
 {
 }
 
-#ifdef NON_MATCHING /* The final call becomes a tail call. */
-void func_free_01F215B8(void)
+static inline void reset_debug_camera(void)
 {
     func_free_01F5B318();
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F215B8);
-#endif
+
+void func_free_01F215B8(void)
+{
+    reset_debug_camera();
+    return;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F215D8);
 
@@ -2364,14 +2362,16 @@ void func_free_01F26AC0(int x, int y, short **data)
     (*data)[9] = y;
 }
 
-#ifdef NON_MATCHING /* The final call becomes a tail call. */
+static inline void start_debug_motion(int cid, const char *caller)
+{
+    func_free_01F4B708(cid, 0x600, caller);
+}
+
 void free_debug_extmove(void)
 {
-    func_free_01F4B708(func_00159D20(), 0x600, __FUNCTION__);
+    start_debug_motion(func_00159D20(), __FUNCTION__);
+    return;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_extmove);
-#endif
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F26B00);
 
@@ -2439,25 +2439,29 @@ void func_free_01F26DE0(void)
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F26E58);
 
-#ifdef NON_MATCHING /* The final call becomes a tail call. */
-void func_free_01F26E98(int value, int *index)
+static inline void set_map_effect_value(int value, int *index)
 {
     func_free_01F5F160(*index, value);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F26E98);
-#endif
+
+void func_free_01F26E98(int value, int *index)
+{
+    set_map_effect_value(value, index);
+    return;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F26EC0);
 
-#ifdef NON_MATCHING /* The final call becomes a tail call. */
-void func_free_01F26F88(int value, int *index)
+static inline void set_report_value(int value, int *index)
 {
     func_00167A90(*index, value);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F26F88);
-#endif
+
+void func_free_01F26F88(int value, int *index)
+{
+    set_report_value(value, index);
+    return;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F26FB0);
 

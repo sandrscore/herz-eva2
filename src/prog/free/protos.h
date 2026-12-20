@@ -3445,21 +3445,21 @@ extern int func_free_01F78A38(int cid);                                  /* f2in
 extern int func_free_01F78A90(int cid);                                  /* f2info.c */
 extern void func_free_01F78B08(int cid);                                 /* f2info.c */
 extern int func_free_01F78BA8(int cid, unsigned char *items);            /* f2info.c */
-extern void func_free_01F79D18(void);                                    /* f2info.c */
-extern void func_free_01F79D28(void);                                    /* f2info.c */
-extern void func_free_01F79D48(int show);                                /* f2info.c */
-extern void func_free_01F79D80(int map);                                 /* f2info.c */
-extern void func_free_01F79E10(void);                                    /* f2info.c */
-extern int func_free_01F7A048(int cid);                                  /* f2info.c */
-extern int func_free_01F7A060(int map);                                  /* f2info.c */
-extern int func_free_01F7A068(int map);                                  /* f2info.c */
-extern int func_free_01F7A070(int map);                                  /* f2info.c */
-extern int func_free_01F7A268(int uid);                                  /* f2info.c */
-extern const char *func_free_01F7A300(void);                             /* f2info.c */
-extern void func_free_01F7A798(int sheet, int first, int last, int priority); /* f2info.c */
-extern void func_free_01F7A7B8(int id);                                  /* f2info.c */
-extern void func_free_01F7A810(int id);                                  /* f2info.c */
-extern void func_free_01F7A868(void);                                    /* f2info.c */
+extern void func_free_01F79D18(void);                                    /* fm2d.c */
+extern void func_free_01F79D28(void);                                    /* fm2d.c */
+extern void func_free_01F79D48(int show);                                /* fm2d.c */
+extern void func_free_01F79D80(int map);                                 /* fm2d.c */
+extern void func_free_01F79E10(void);                                    /* fm2d.c */
+extern int func_free_01F7A048(int cid);                                  /* fm2d.c */
+extern int func_free_01F7A060(int map);                                  /* fm2d.c */
+extern int func_free_01F7A068(int map);                                  /* fm2d.c */
+extern int func_free_01F7A070(int map);                                  /* fm2d.c */
+extern int func_free_01F7A268(int uid);                                  /* fm2d.c */
+extern const char *func_free_01F7A300(void);                             /* fm2d.c */
+extern void func_free_01F7A798(int sheet, int first, int last, int priority); /* fm2d.c */
+extern void func_free_01F7A7B8(int id);                                  /* fm2d.c */
+extern void func_free_01F7A810(int id);                                  /* fm2d.c */
+extern void func_free_01F7A868(void);                                    /* fm2d.c */
 extern void fvCharaDisperse(int cid);                                    /* fvchara.c */
 extern void fvMapEffectCommonInit(void);                                 /* fvmape00.c */
 extern int fv_chara_motion_play(HHObject *body, int motion, int blend);  /* fvchrmot.c */

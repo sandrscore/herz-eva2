@@ -45,7 +45,11 @@ void fv_chara_job_look_chkbody(int cid)
     }
 }
 
-#ifdef NON_MATCHING /* The final call becomes a tail call. */
+static inline void finish_look(int cid)
+{
+    fmCharaLookSettingDiscard(cid);
+}
+
 void fv_chara_job_look_finish(int cid)
 {
     CharaEnv *env = func_free_01F62A88(cid);
@@ -54,12 +58,9 @@ void fv_chara_job_look_finish(int cid)
         func_free_01F4B708(cid, env->motion, __FUNCTION__);
         env->motion = 0;
     }
-    fmCharaLookSettingDiscard(cid);
-
+    finish_look(cid);
+    return;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", fv_chara_job_look_finish);
-#endif
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F63270);
 

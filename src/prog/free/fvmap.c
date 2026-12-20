@@ -104,8 +104,7 @@ void func_free_01F58BF0(int map, int *options)
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvmap", func_free_01F58BF0);
 #endif
 
-#ifdef NON_MATCHING /* The zero music case becomes a tail call. */
-void func_free_01F58C40(int map)
+static inline void start_map_music(int map)
 {
     int music;
     func_free_01F41048();
@@ -117,9 +116,12 @@ void func_free_01F58C40(int map)
     }
     func_free_01F40D00(0);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmap", func_free_01F58C40);
-#endif
+
+void func_free_01F58C40(int map)
+{
+    start_map_music(map);
+    return;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvmap", func_free_01F58C98);
 
@@ -324,14 +326,16 @@ void func_free_01F596C0(HHObject *object, void *param, int mask, int arg)
     return;
 }
 
-#ifdef NON_MATCHING /* The alpha setter becomes a tail call. */
-void func_free_01F596F0(int alpha)
+static inline void set_map_alpha(int alpha)
 {
     func_free_01F581B0(D_free_01FD8850, alpha);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmap", func_free_01F596F0);
-#endif
+
+void func_free_01F596F0(int alpha)
+{
+    set_map_alpha(alpha);
+    return;
+}
 
 void func_free_01F59718(int visible)
 {

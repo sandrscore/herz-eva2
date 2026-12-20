@@ -129,14 +129,16 @@ int _fvMotionPlay(const char *caller, HHObject *object, int motion)
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvcommon", _fvMotionPlayIP);
 
-#ifdef NON_MATCHING /* The motion stop call becomes a tail call. */
-void func_free_01F58590(const char *caller, HHObject *object)
+static inline void stop_object_motion(HHObject *object)
 {
     func_00127710(object);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvcommon", func_free_01F58590);
-#endif
+
+void func_free_01F58590(const char *caller, HHObject *object)
+{
+    stop_object_motion(object);
+    return;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvcommon", func_free_01F585B0);
 

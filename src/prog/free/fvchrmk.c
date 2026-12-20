@@ -19,8 +19,7 @@ extern PartAction D_free_01F8BBC0[];
 extern int D_free_01F8BBC4[][3];
 extern int D_free_01FE0A84;
 
-#ifdef NON_MATCHING /* The final joint update becomes a tail call. */
-void func_free_01F67800(int cid)
+static inline void update_character_joints(int cid)
 {
     CharaEnv *env = func_free_01F62A88(cid);
     JointNode *node = env->joint;
@@ -32,9 +31,12 @@ void func_free_01F67800(int cid)
     func_free_01F67930(node, env);
     func_free_01F67AE0(node, env);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrmk", func_free_01F67800);
-#endif
+
+void func_free_01F67800(int cid)
+{
+    update_character_joints(cid);
+    return;
+}
 
 void func_free_01F67878(JointNode *node, CharaEnv *env)
 {
@@ -117,15 +119,17 @@ void func_free_01F67A88(JointConstraint *axis, JointNode *node)
         axis->current += delta;
 }
 
-#ifdef NON_MATCHING /* Euler setter becomes a tail call. */
-void func_free_01F67AE0(JointNode *node, CharaEnv *env)
+static inline void apply_joint_rotation(JointNode *node, CharaEnv *env)
 {
     if (node->active && node->enabled && node->object)
         hhObjectEulerSet(node->object, node->axis[0].current, -node->axis[1].current, 0);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrmk", func_free_01F67AE0);
-#endif
+
+void func_free_01F67AE0(JointNode *node, CharaEnv *env)
+{
+    apply_joint_rotation(node, env);
+    return;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrmk", func_free_01F67B30);
 

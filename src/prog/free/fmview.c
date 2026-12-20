@@ -80,16 +80,18 @@ int func_free_01F4E388(int cid, int other)
     return rad2ang(func_001B5378(target.x - pos.x, target.z - pos.z));
 }
 
-#ifdef NON_MATCHING /* The motion wait becomes a tail call. */
-void fmCharaCurrentMotionEndWait(int cid)
+static inline void wait_for_current_motion(int cid, const char *caller)
 {
-    GeomEnv *env = func_free_01F30240(cid, __FUNCTION__);
+    GeomEnv *env = func_free_01F30240(cid, caller);
 
     func_free_01F4DDB0(cid, env->motion);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", fmCharaCurrentMotionEndWait);
-#endif
+
+void fmCharaCurrentMotionEndWait(int cid)
+{
+    wait_for_current_motion(cid, __FUNCTION__);
+    return;
+}
 
 int func_free_01F4E440(int cid, int other, int distance)
 {
@@ -193,23 +195,22 @@ void func_free_01F4EFE8(int cid)
     }
 }
 
-#ifdef NON_MATCHING /* The map update becomes a tail call. */
+static inline void set_character_map_lights(int cid, int on)
+{
+    func_free_01F41388(func_free_01F4D128(cid), on);
+}
+
 void func_free_01F4F048(int cid)
 {
-    func_free_01F41388(func_free_01F4D128(cid), 1);
+    set_character_map_lights(cid, 1);
+    return;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", func_free_01F4F048);
-#endif
 
-#ifdef NON_MATCHING /* The map update becomes a tail call. */
 void func_free_01F4F070(int cid)
 {
-    func_free_01F41388(func_free_01F4D128(cid), 0);
+    set_character_map_lights(cid, 0);
+    return;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", func_free_01F4F070);
-#endif
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", func_free_01F4F098);
 

@@ -10,8 +10,7 @@ void func_free_01F4D468(void)
     D_free_01FD8780 = 1;
 }
 
-#ifdef NON_MATCHING /* Camera update becomes a tail call. */
-void func_free_01F4D478(void)
+static inline void update_reentry_camera(void)
 {
     if (D_free_01FD8780) {
         func_free_01F4D4C0();
@@ -20,9 +19,12 @@ void func_free_01F4D478(void)
     fm_chara_reentry_lookset_setting();
     func_free_01F4D590();
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmchrent", func_free_01F4D478);
-#endif
+
+void func_free_01F4D478(void)
+{
+    update_reentry_camera();
+    return;
+}
 
 void func_free_01F4D4C0(void)
 {
@@ -77,38 +79,44 @@ void func_free_01F4D6C0(int cid)
 {
 }
 
-#ifdef NON_MATCHING /* The call to set the target is a tail call. */
-void fm_chara_reentry_lookset_person(int cid)
+static inline void restore_look_person(int cid, const char *caller)
 {
-    GeomEnv *env = func_free_01F30240(cid, __FUNCTION__);
+    GeomEnv *env = func_free_01F30240(cid, caller);
 
     func_free_01F4F488(cid, env->look[2].person, 0);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmchrent", fm_chara_reentry_lookset_person);
-#endif
 
-#ifdef NON_MATCHING /* The call to set the target is a tail call. */
-void fm_chara_reentry_lookset_target(int cid)
+void fm_chara_reentry_lookset_person(int cid)
 {
-    GeomEnv *env = func_free_01F30240(cid, __FUNCTION__);
+    restore_look_person(cid, __FUNCTION__);
+    return;
+}
+
+static inline void restore_look_target(int cid, const char *caller)
+{
+    GeomEnv *env = func_free_01F30240(cid, caller);
 
     func_free_01F4F3F0(cid, &env->look[2].target, 0);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmchrent", fm_chara_reentry_lookset_target);
-#endif
 
-#ifdef NON_MATCHING /* The rotation setter is a tail call. */
-void fm_chara_reentry_lookset_angle(int cid)
+void fm_chara_reentry_lookset_target(int cid)
 {
-    GeomEnv *env = func_free_01F30240(cid, __FUNCTION__);
+    restore_look_target(cid, __FUNCTION__);
+    return;
+}
+
+static inline void restore_look_angle(int cid, const char *caller)
+{
+    GeomEnv *env = func_free_01F30240(cid, caller);
 
     fmCharaRotSet(cid, env->look[2].angle);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmchrent", fm_chara_reentry_lookset_angle);
-#endif
+
+void fm_chara_reentry_lookset_angle(int cid)
+{
+    restore_look_angle(cid, __FUNCTION__);
+    return;
+}
 
 void fm_chara_reentry_lookset_person_node(int cid)
 {

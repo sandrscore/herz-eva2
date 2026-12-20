@@ -4136,3 +4136,21 @@ bytes (62.63%). All 745373 bytes from the disc overlay compare equal.
 * Four drafts retain assembly fallbacks. The basket clear at 0x01F78860
   differs in pointer update order. fv_chara_job_look_finish, 0x01F79978
   and 0x01F79D28 have sibling call differences. No permuter output was used.
+
+## FREE final calls and the 2D map boundary (2026-12-20)
+
+25 guarded functions now match. FREE reaches 2755/3217 functions and
+312016/495572 bytes. All 745373 disc bytes compare equal. There are
+39 remaining NON_MATCHING guards plus the assembly-only functions.
+
+* When ee-gcc emits a sibling jump in place of jal, put the final call
+  in a static inline helper and return explicitly after the helper.
+  Pass __FUNCTION__ from the public entry point for diagnostics.
+  In the basket clear at 0x01F78860, dereferencing items + i keeps the
+  descending pointer loop.
+* Split fm2d at 0x01F79D18. The assembly for the shop warning at
+  0x01F79978 also held the next unit's 184 header bytes at 0x01FB5BC8.
+  Compiling the warning in C exposed the missing boundary.
+* tools/ok.sh and Linux test desktop passed. The native comparison
+  sampled six main ELF helpers with 18/18 equal cases. No permuter
+  output was adopted.

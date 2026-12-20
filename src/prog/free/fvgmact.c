@@ -336,7 +336,6 @@ void func_free_01F6AA78(int id, GimmickPos *pos)
     }
 }
 
-#ifdef NON_MATCHING /* The final alpha update becomes a tail call. */
 void func_free_01F6AB00(int id, int alpha)
 {
     ViewGimmick *g = func_free_01F696E8(id);
@@ -349,13 +348,10 @@ void func_free_01F6AB00(int id, int alpha)
         func_free_01F581B0(g->object, alpha);
         func_free_01F582C0(g->object, 128 - info->alpha);
     }
+    return;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvgmact", func_free_01F6AB00);
-#endif
 
-#ifdef NON_MATCHING /* The position getter becomes a tail call. */
-void func_free_01F6AB78(int id, HHObject *object)
+static inline void set_follow_object(int id, HHObject *object)
 {
     ViewGimmick *g = func_free_01F696E8(id);
 
@@ -365,20 +361,25 @@ void func_free_01F6AB78(int id, HHObject *object)
             func_00121AA8(object, &g->origin.x);
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvgmact", func_free_01F6AB78);
-#endif
 
-#ifdef NON_MATCHING /* The attachment setter becomes a tail call. */
-void func_free_01F6ABB8(int id, int cid)
+void func_free_01F6AB78(int id, HHObject *object)
+{
+    set_follow_object(id, object);
+    return;
+}
+
+static inline void follow_character(int id, int cid)
 {
     CharaEnv *env = func_free_01F62A88(cid);
 
     func_free_01F6AB78(id, env->attachment);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvgmact", func_free_01F6ABB8);
-#endif
+
+void func_free_01F6ABB8(int id, int cid)
+{
+    follow_character(id, cid);
+    return;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvgmact", func_free_01F6ABF0);
 

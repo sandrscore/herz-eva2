@@ -80,8 +80,7 @@ void func_free_01F51CA0(void)
     D_free_01FD87A0 = 0;
 }
 
-#ifdef NON_MATCHING /* The direction adjustment becomes a tail call. */
-void func_free_01F51CC8(MoveStick *stick)
+static inline void read_move_stick(MoveStick *stick)
 {
     int held, which, radius, left;
 
@@ -100,9 +99,12 @@ void func_free_01F51CC8(MoveStick *stick)
         stick->radius = 114;
     func_free_01F51F68(stick);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F51CC8);
-#endif
+
+void func_free_01F51CC8(MoveStick *stick)
+{
+    read_move_stick(stick);
+    return;
+}
 
 void func_free_01F51D88(MoveStick *stick, int cid)
 {
