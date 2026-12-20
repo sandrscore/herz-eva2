@@ -56,7 +56,7 @@ void func_free_01F411B0(void)
 
     spot_count = 0;
     for (spot = func_free_01F6F3B8(); spot->on; spot++)
-        func_free_01F41248(func_free_01F6FF70(spot->thing)->map, spot->pos[0].x, spot->pos[0].z);
+        func_free_01F41248(func_free_01F6FF70(spot->thing[0])->map, spot->pos[0].x, spot->pos[0].z);
     for (i = 0; i < 2; i++)
         func_free_01F41248(extra[i].map, extra[i].x, extra[i].z);
 }

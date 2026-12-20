@@ -337,7 +337,7 @@ int func_free_01F3C7E0(int cid)
 
     LOCATE_ASSERT(672, my.locate[cid]!=NULL);
     locate = my.locate[cid];
-    return func_free_01F6F3A8()[locate->thing].map;
+    return func_free_01F6F3A8()[locate->thing[0]].map;
 }
 
 void func_free_01F3C850(int cid, Vec4 *pos, int *rot)

@@ -2858,6 +2858,9 @@ extern int func_free_01F6C988(int mapno, void *pos);                     /* fvat
 extern int func_free_01F6C9D8(int mapno, int x, int z, void *out);       /* fvattrib.c */
 extern int func_free_01F6CD60(int mapno, int tri, Vec4 *pos, int flags); /* fvattrib.c */
 extern int func_free_01F6CDF8(int mapno, int tri, MapPoint *point, int flags); /* fvattrib.c */
+extern int func_free_01F6CE60(MapMesh *mesh, int index, MapPoint *out, int next); /* fvattrib.c */
+extern void func_free_01F6CF58(MapMesh *mesh, int index, Vec4 *pos);     /* fvattrib.c */
+extern int func_free_01F6D008(int from, int to, Vec4 *pos);              /* fvattrib.c */
 extern int func_free_01F6D158(int mapno, void *pos, int exclude);        /* fvattrib.c */
 extern int func_free_01F6D1B0(int mapno, void *pos);                     /* fvattrib.c */
 extern int func_free_01F6D228(int mapno, void *pos);                     /* fvattrib.c */
@@ -2890,13 +2893,21 @@ extern void *func_free_01F6E0A8(void);                                   /* fvat
 extern int func_free_01F6E718(int mapno, MapPoint *from, MapPoint *to);  /* fvattrib.c */
 extern int func_free_01F6E780(int mapno, Vec4 *from, Vec4 *to);          /* fvattrib.c */
 extern int func_free_01F6E800(void *data, MapPoint *point, MapPoint *from, MapPoint *to); /* fvattrib.c */
+extern int func_free_01F6E8F8(MapPoint *a, MapPoint *b, MapPoint *c, MapPoint *d); /* fvattrib.c */
+extern int func_free_01F6EA28(MapPoint *a, MapPoint *b, MapPoint *c, MapPoint *d, Vec4 *pos); /* fvattrib.c */
+extern int func_free_01F6EBD8(MapPoint *a, MapPoint *b, MapPoint *c, MapPoint *d); /* fvattrib.c */
+extern int func_free_01F6ECA8(MapMesh *mesh, Vec4 *pos);                 /* fvattrib.c */
+extern int func_free_01F6EE20(MapMesh *mesh, Vec4 *pos);                 /* fvattrib.c */
 extern int func_free_01F6EF50(short *data, Vec4 *pos, int preferred);    /* fvattrib.c */
 extern void *func_free_01F6F348(int archive, int id);                    /* fvattrib.c */
 extern void *func_free_01F6F390(int archive, int id);                    /* fvattrib.c */
 extern struct ThingKind *func_free_01F6F3A8(void);                       /* fvattrib.c */
 extern struct GimmickSpot *func_free_01F6F3B8(void);                     /* fvattrib.c */
 extern int func_free_01F6FAE8(int mapno);                                /* fvattrib.c */
+extern struct ThingKind *func_free_01F6FEE8(int map, int kind);          /* fvattrib.c */
 extern struct ThingKind *func_free_01F6FF70(int id);                     /* fvattrib.c */
+extern int func_free_01F70268(void *thing, GimmickSpot **list, int max); /* fvattrib.c */
+extern int func_free_01F70320(void *thing);                              /* fvattrib.c */
 extern struct GimmickSpot *func_free_01F70500(int id);                   /* fvattrib.c */
 extern int fv_gimmick_actionstart_loopplay(ViewGimmick *g);              /* fvgmact.c */
 extern int fv_gimmick_loopend_startupplay(ViewGimmick *g);               /* fvgmact.c */
@@ -3410,9 +3421,6 @@ extern void func_free_01F6BD60();
 extern void func_free_01F6C278();
 extern void func_free_01F6C390();
 extern int func_free_01F6CA48();
-extern int func_free_01F6CE60();
-extern void func_free_01F6CF58();
-extern int func_free_01F6D008();
 extern int func_free_01F6D278();
 extern int func_free_01F6D6D8();
 extern float func_free_01F6D888();
@@ -3421,10 +3429,6 @@ extern int func_free_01F6E0B8();
 extern int func_free_01F6E1F8();
 extern float func_free_01F6E2F0();
 extern int func_free_01F6E460();
-extern int func_free_01F6E8F8();
-extern int func_free_01F6EBD8();
-extern int func_free_01F6ECA8();
-extern int func_free_01F6EE20();
 extern int func_free_01F6F060();
 extern int func_free_01F6F1E0();
 extern void func_free_01F6F3C8();
@@ -3436,7 +3440,6 @@ extern int func_free_01F6FCA0();
 extern struct Gimmick * func_free_01F6FDA0();
 extern void *func_free_01F6FFD0();
 extern int func_free_01F70138();
-extern int func_free_01F70268();
 extern int func_free_01F703A8();
 extern void *func_free_01F70698();
 extern void func_free_01F709D8();

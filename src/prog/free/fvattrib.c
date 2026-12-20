@@ -256,11 +256,79 @@ int func_free_01F6CDF8(int mapno, int tri, MapPoint *point, int flags)
     return func_free_01F6CE60(&mesh, tri, point, flags);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6CE60);
+/* Use the shared edge when heading to an adjacent triangle. */
+int func_free_01F6CE60(MapMesh *mesh, int index, MapPoint *out, int next)
+{
+    MapTri *tri = &mesh->tri[index];
+    int i, count = 0, skip = -1;
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6CF58);
+    out->x = 0;
+    out->z = 0;
+    for (i = 0; i < 3; i++)
+        if (tri->next[i] == next)
+            skip = (i + 2) % 3;
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6D008);
+    for (i = 0; i < 3; i++) {
+        if (i != skip) {
+            MapPoint *p = &mesh->pt[tri->pt[i]];
+
+            out->x += p->x;
+            out->z += p->z;
+            count++;
+        }
+    }
+    if (count > 1) {
+        out->x /= count;
+        out->z /= count;
+    }
+    return 0;
+}
+
+void func_free_01F6CF58(MapMesh *mesh, int index, Vec4 *pos)
+{
+    MapTri *tri = &mesh->tri[index];
+    MapPoint *p[3];
+
+    p[0] = &mesh->pt[tri->pt[0]];
+    p[1] = &mesh->pt[tri->pt[1]];
+    p[2] = &mesh->pt[tri->pt[2]];
+
+    pos->x = (p[0]->x + p[1]->x + p[2]->x) / 300.0f;
+    pos->y = 0.0f;
+    pos->z = (p[0]->z + p[1]->z + p[2]->z) / 300.0f;
+    pos->w = 0.0f;
+}
+
+struct MapEntrance {
+    unsigned char from, to, count, pad;
+    struct {
+        short x, z;
+    } point[1];
+};
+
+extern struct MapEntrance *D_free_01FE9994;
+
+/* Pick a random entrance point from each matching record. */
+int func_free_01F6D008(int from, int to, Vec4 *pos)
+{
+    struct MapEntrance *entry = D_free_01FE9994;
+    int i, found = 0;
+
+    while (entry->count) {
+        if (entry->from == from && entry->to == to) {
+            for (i = 0; i < entry->count; i++) {
+                if (!func_0010CC00(i + 1)) {
+                    pos->x = entry->point[i].x / 100.0f;
+                    pos->y = 0.0f;
+                    pos->z = entry->point[i].z / 100.0f;
+                    found = 1;
+                }
+            }
+        }
+        entry = (struct MapEntrance *)&entry->point[entry->count];
+    }
+    return found;
+}
 
 int func_free_01F6D158(int mapno, void *pos, int exclude)
 {
@@ -520,15 +588,146 @@ int func_free_01F6E800(void *data, MapPoint *point, MapPoint *from, MapPoint *to
     return 0;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6E8F8);
+int func_free_01F6E8F8(MapPoint *a, MapPoint *b, MapPoint *c, MapPoint *d)
+{
+    MapPoint ab, cd, ac;
+    int denom, u, v;
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6EA28);
+    ab.x = b->x - a->x;
+    ab.z = b->z - a->z;
+    cd.x = d->x - c->x;
+    cd.z = d->z - c->z;
+    denom = cd.x * ab.z - ab.x * cd.z;
+    if (!denom)
+        return 0;
+    ac.x = c->x - a->x;
+    ac.z = c->z - a->z;
+    u = cd.x * ac.z - ac.x * cd.z;
+    v = ab.x * ac.z - ac.x * ab.z;
+    if (denom < 0) {
+        u = -u;
+        v = -v;
+        denom = -denom;
+    }
+    if ((v == 0 || v == denom) && u >= 0 && u <= denom)
+        return 3;
+    if ((u == 0 || u == denom) && v >= 0 && v <= denom)
+        return 2;
+    if (u > 0 && u < denom && v > 0 && v < denom)
+        return 1;
+    return 0;
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6EBD8);
+int func_free_01F6EA28(MapPoint *a, MapPoint *b, MapPoint *c, MapPoint *d, Vec4 *pos)
+{
+    MapPoint ab, cd, ac;
+    int denom, u, v;
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6ECA8);
+    ab.x = b->x - a->x;
+    ab.z = b->z - a->z;
+    cd.x = d->x - c->x;
+    cd.z = d->z - c->z;
+    denom = cd.x * ab.z - ab.x * cd.z;
+    if (!denom)
+        return 0;
+    ac.x = c->x - a->x;
+    ac.z = c->z - a->z;
+    u = cd.x * ac.z - ac.x * cd.z;
+    v = ab.x * ac.z - ac.x * ab.z;
+    if (denom < 0) {
+        u = -u;
+        v = -v;
+        denom = -denom;
+    }
+    if (u < 0 || u > denom || v < 0 || v > denom)
+        return 0;
+    pos->x = c->x + floorf((float)(cd.x * v) / denom + 0.5f);
+    pos->z = c->z + floorf((float)(cd.z * v) / denom + 0.5f);
+    return 1;
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6EE20);
+int func_free_01F6EBD8(MapPoint *a, MapPoint *b, MapPoint *c, MapPoint *d)
+{
+    MapPoint ab, cd, ac;
+    int denom, u;
+
+    ab.x = b->x - a->x;
+    ab.z = b->z - a->z;
+    cd.x = d->x - c->x;
+    cd.z = d->z - c->z;
+    denom = cd.x * ab.z - ab.x * cd.z;
+    if (!denom)
+        return 0;
+    ac.x = c->x - a->x;
+    ac.z = c->z - a->z;
+    u = cd.x * ac.z - ac.x * cd.z;
+    if (denom < 0) {
+        u = -u;
+        denom = -denom;
+    }
+    if (u >= 0 && u <= denom)
+        return 1;
+    return 0;
+}
+
+/* Locate a point in the floor mesh using barycentric coordinates. */
+int func_free_01F6ECA8(MapMesh *mesh, Vec4 *pos)
+{
+    int x = floorf(pos->x * 100.0f + 0.5f);
+    int z = floorf(pos->z * 100.0f + 0.5f);
+    MapPoint *pt = mesh->pt;
+    int i;
+
+    for (i = 0; i < mesh->count; i++) {
+        MapTri *tri = &mesh->tri[i];
+        int bx = pt[tri->pt[1]].x - pt[tri->pt[0]].x, bz = pt[tri->pt[1]].z - pt[tri->pt[0]].z;
+        int cx = pt[tri->pt[2]].x - pt[tri->pt[0]].x, cz = pt[tri->pt[2]].z - pt[tri->pt[0]].z;
+        int dx = x - pt[tri->pt[0]].x, dz = z - pt[tri->pt[0]].z;
+        int denom = bx * cz - cx * bz;
+        int u = dx * cz - cx * dz;
+        int v = -dx * bz + bx * dz;
+
+        if (!denom)
+            continue;
+        if (denom < 0) {
+            u = -u;
+            v = -v;
+            denom = -denom;
+        }
+        if (u >= 0 && u <= denom && v >= 0 && v <= denom && u + v <= denom)
+            return i;
+    }
+    return -1;
+}
+
+/* Find the nearest nondegenerate triangle by its centre. */
+int func_free_01F6EE20(MapMesh *mesh, Vec4 *pos)
+{
+    MapPoint *pt = mesh->pt;
+    int min = 0x7FFFFFFF, found = -1;
+    int i = 0;
+    int x = pos->x * 100.0f;
+    int z = pos->z * 100.0f;
+
+    for (; i < mesh->count; i++) {
+        MapTri *tri = &mesh->tri[i];
+        int bx = pt[tri->pt[1]].x - pt[tri->pt[0]].x, bz = pt[tri->pt[1]].z - pt[tri->pt[0]].z;
+        int cx = pt[tri->pt[2]].x - pt[tri->pt[0]].x, cz = pt[tri->pt[2]].z - pt[tri->pt[0]].z;
+        int dist;
+
+        if (bx * cz != cx * bz) {
+            int dx = (pt[tri->pt[0]].x + pt[tri->pt[1]].x + pt[tri->pt[2]].x) / 3 - x;
+            int dz = (pt[tri->pt[0]].z + pt[tri->pt[1]].z + pt[tri->pt[2]].z) / 3 - z;
+
+            dist = dx * dx + dz * dz;
+            if (dist < min) {
+                min = dist;
+                found = i;
+            }
+        }
+    }
+    return found;
+}
 
 #ifdef NON_MATCHING /* The area pointer and polygon header use separate registers. */
 int func_free_01F6EF50(short *data, Vec4 *pos, int preferred)
@@ -625,7 +824,16 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6FCA0);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6FDA0);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6FEE8);
+struct ThingKind *func_free_01F6FEE8(int map, int kind)
+{
+    struct ThingKind *p;
+
+    map = func_free_01F70DE0(map);
+    for (p = func_free_01F6F3A8(); p->map; p++)
+        if (p->type == 1 && p->map == map && p->kind == kind)
+            return p;
+    return NULL;
+}
 
 struct ThingKind *func_free_01F6FF70(int id)
 {
@@ -641,9 +849,34 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6FFD0);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F70138);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F70268);
+int func_free_01F70268(void *thing, GimmickSpot **list, int max)
+{
+    GimmickSpot *spot;
+    int i, count = 0;
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F70320);
+    for (spot = func_free_01F6F3B8(); spot->on; spot++) {
+        for (i = 0; i < spot->on; i++) {
+            if (*(unsigned short *)thing == spot->thing[i]) {
+                list[count++] = spot;
+                if (count >= max)
+                    return count;
+            }
+        }
+    }
+    return count;
+}
+
+int func_free_01F70320(void *thing)
+{
+    GimmickSpot *spot;
+    int i, count = 0;
+
+    for (spot = func_free_01F6F3B8(); spot->on; spot++)
+        for (i = 0; i < spot->on; i++)
+            if (*(unsigned short *)thing == spot->thing[i])
+                count++;
+    return count;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F703A8);
 

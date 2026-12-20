@@ -171,8 +171,7 @@ struct GimmickSpot {
     short viewrot[3];               /* +0x4E */
     unsigned char view;             /* +0x54 use them */
     unsigned char on;               /* +0x55 0 ends the table */
-    unsigned char thing;            /* +0x56 */
-    char pad57[5];
+    unsigned char thing[6];         /* +0x56, on entries */
     unsigned char count;            /* +0x5C points in path */
     char pad5D;
     unsigned short objects;         /* +0x5E */
@@ -198,7 +197,7 @@ struct Gimmick {
 /* A kind of thing: the map data holds a list. */
 typedef struct ThingKind {
     unsigned short id;
-    char pad2[3];
+    unsigned char x2, kind, type;
     unsigned char map;
     char pad6[26];
 } ThingKind;
