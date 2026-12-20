@@ -711,7 +711,6 @@ extern void func_0016AA48(void);                                         /* unk_
 extern int func_0016ABA8(int v);                                         /* unk_20d4a0.c */
 extern int func_0016B728(int x, int y, int w, int h, int title, int prio); /* window.c */
 extern void func_0016B740(int sno);                                      /* window.c */
-extern void func_0016B770(int sno, const char *s);                       /* window.c */
 extern void func_0016B7F0(int sno, const char *s);                       /* window.c */
 extern void func_0016B830(int sno, const char *fmt, ...);                /* window.c */
 extern void func_0016B8A0(int sno);                                      /* window.c */
@@ -3462,6 +3461,17 @@ extern void func_free_01F77908(void);                                    /* f2in
 extern void func_free_01F779C0(void);                                    /* f2info.c */
 extern int func_free_01F77A08(int cid, int slot);                        /* f2item.c */
 extern const char *func_free_01F77A50(int cid, int slot);                /* f2item.c */
+extern void func_free_01F77AD0(int slot, void *arg);                     /* f2item.c */
+extern void func_free_01F77B28(void);                                    /* f2item.c */
+extern void func_free_01F77D20(void);                                    /* f2item.c */
+extern void func_free_01F77DD8(void);                                    /* f2item.c */
+extern void func_free_01F77E80(void);                                    /* f2item.c */
+extern void func_free_01F77F38(void);                                    /* f2item.c */
+extern void func_free_01F77FF0(int slot);                                /* f2item.c */
+extern int func_free_01F78088(int action, int slot);                     /* f2item.c */
+extern void func_free_01F78210(int action);                              /* f2item.c */
+extern int func_free_01F78320(int action, int slot);                     /* f2item.c */
+extern void func_free_01F78440(void);                                    /* f2item.c */
 extern void func_free_01F784B8(void);                                    /* f2item.c */
 extern void func_free_01F78828(void);                                    /* f2item.c */
 extern void func_free_01F78860(int cid);                                 /* f2item.c */
@@ -3752,17 +3762,6 @@ extern void func_free_01F769F0();
 extern void func_free_01F76B00();
 extern void func_free_01F76C08();
 extern void func_free_01F76D40();
-extern void func_free_01F77AD0();
-extern void func_free_01F77B28();
-extern void func_free_01F77D20();
-extern void func_free_01F77DD8();
-extern void func_free_01F77E80();
-extern void func_free_01F77F38();
-extern void func_free_01F77FF0();
-extern int func_free_01F78088();
-extern void func_free_01F78210();
-extern int func_free_01F78320();
-extern void func_free_01F78440();
 extern void func_free_01F78510();
 extern void func_free_01F786F8();
 extern void func_free_01F78C30();

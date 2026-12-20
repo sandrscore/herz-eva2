@@ -2,6 +2,7 @@
 #define F2INFO_H
 
 /* The window wrappers forward these arguments to the choice dialog. */
+extern void func_0016B770(int win);
 extern void func_0016C490(int win, const char *text);
 extern void func_0016C4D0(int win, void (*select)(int, void *), void *arg);
 extern int func_0016C510(int win, int start);

@@ -4186,3 +4186,16 @@ disc comparison, Linux test desktop and the native sample (18/18) passed.
   At 0x01F77580 use while (1) to keep the exits below the pad reads.
   The page reader skips an optional newline after $n before resetting the
   output pointer. No permuter output was used.
+
+## FREE item list and action picker (2026-12-20)
+
+11 more functions match. FREE reaches 2798/3217 functions and
+318436/495572 bytes. tools/ok.sh, the 745373-byte disc comparison,
+Linux test desktop and the six-helper native sample (18/18) passed.
+
+* D_free_01FE9F30 holds six sprite handles followed by list and text
+  window handles. The text clear at 0x0016B770 only needs the window
+  number. The underlying 0x0014D1B8 ignores the extra argument used
+  in window.c. Keep this declaration local to the overlay.
+* Use a conditional expression for the confirmation result in
+  0x01F78320 to produce movn. No permuter output was used.
