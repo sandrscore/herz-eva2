@@ -126,16 +126,16 @@ void func_free_01F709D8(GimmickSpot *spot)
     }
 }
 
-#ifdef NON_MATCHING /* Triangle vertex buffer address is recomputed. */
-static inline void draw_spot_marker(HHObject *self, short *tri, GimmickSpot *spot, int i, int color)
-{
-    tri[0] = spot->pos[i].x + 5;
-    tri[1] = spot->pos[i].z;
-    tri[2] = spot->pos[i].x;
-    tri[3] = spot->pos[i].z + 5;
-    tri[4] = spot->pos[i].x - 5;
-    tri[5] = spot->pos[i].z;
-    hhPrimAddFTri(self, tri, color);
+/* A triangle around a point on the map. */
+#define DRAW_SPOT_MARKER(self, p, color) { \
+    short tri[6]; \
+    tri[0] = (p).x + 5; \
+    tri[1] = (p).z; \
+    tri[2] = (p).x; \
+    tri[3] = (p).z + 5; \
+    tri[4] = (p).x - 5; \
+    tri[5] = (p).z; \
+    hhPrimAddFTri(self, tri, color); \
 }
 
 void func_free_01F70B80(HHObject *self)
@@ -154,21 +154,17 @@ void func_free_01F70B80(HHObject *self)
             hhPrimAddFLine(self, p->x1, p->y0, p->x0, p->y0, color);
             count = func_free_01F70268(p, spots, 16);
             for (i = 0; i < count; i++) {
-                short tri[6];
                 for (j = 1; j < CP_MAX; j++) {
                     if (spots[i]->pos[j].x != spots[i]->pos[0].x ||
                         spots[i]->pos[j].z != spots[i]->pos[0].z)
-                        draw_spot_marker(self, tri, spots[i], j, 0x80FF0000);
+                        DRAW_SPOT_MARKER(self, spots[i]->pos[j], 0x80FF0000)
                 }
-                draw_spot_marker(self, tri, spots[i], 0, 0x80800000);
+                DRAW_SPOT_MARKER(self, spots[i]->pos[0], 0x80800000)
             }
         }
     }
     func_0012B4A8(self);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattred", func_free_01F70B80);
-#endif
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fvattred", D_free_01FB4490);
 
