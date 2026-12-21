@@ -4351,3 +4351,42 @@ comparison passed, along with desktop tests and the 18-case native sample.
   visibility check reads the unsigned area count at 0x01FE9BC8.
 * The debug overlay toggle uses the global pointer directly throughout.
   The numeric editor callback receives the address of its float scale.
+
+## FREE matching handoff (2026-12-21)
+
+FREE has 3041/3218 functions (94.50%) and 383948/495572 bytes (77.48%)
+in C. The previous recorded 2963 became 2968 after verifying the five
+inherited edits separately in 09c9893. This run added 73 matches and
+26968 bytes from that baseline. There are 177 functions outstanding,
+including 27 to reach the requested 3068 milestone.
+
+* Changes since 09c9893 cover status and calendar callbacks, motion and
+  path checks, map geometry, lighting, character actions and debug menus.
+  No permuter results or new matching exceptions were used.
+* In fm3dpath, 0x01F54748 switches on a signed move kind and initializes
+  the return flag after the switch. The path extension saves the map
+  before testing the result and preserves the final destination while
+  inserting the requested points. GeomEnv.extra holds five points at
+  +0xE10, immediately before the count at +0xE60.
+* Several debug menus keep the previous choice across iterations and
+  reuse one input variable for the outer and inner selections. See
+  0x01F2CA00 and 0x01F2CC08. The inventory list at 0x01F2CAF8 uses
+  D_free_01FA17F8 for the shared string format.
+* The archive preview at 0x01F27810 loads and releases the one-entry
+  archive list. The six heap pages at 0x01F2D0A0 share one name buffer,
+  index and area pointer. The last page title used to carry the following
+  header strings in its assembly block. Keep the separate read-only
+  data symbol at 0x01FA34F4 in config/prog/free_syms.txt. Regenerate with
+  `.venv/bin/python configure.py --split` before building a stale checkout.
+
+Next candidates are the path direction array at PathState +0x400
+(0x01F57260) and turn initialization (0x01F57528). Check the first
+direction accesses in 0x01F573E8 when expanding the array. In dbgmenu,
+0x01F226C0 still needs the second multiplier table address and final
+call matched. Check 0x01F25D28 in the default build after adding
+prototypes, since its register choices changed during a trial build.
+Keep near matches guarded and avoid uninitialized inputs or stack padding.
+
+Verification used tools/ok.sh and a raw comparison of the first 745373
+bytes of FREE.BIN. The Linux desktop build and tests, native module build
+and 23-case native comparison exercise the main module separately.

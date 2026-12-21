@@ -5,6 +5,7 @@
 #include "fcevent.h"
 #include "fm3dpath.h"
 #include "spim.h"
+#include "hahig/hhmem.h"
 extern const char *D_free_01F80258[];
 struct DebugMemory {
     int time;
@@ -81,7 +82,7 @@ struct DebugLine {
 extern const char *D_free_01F7FED8[], *D_free_01F7F010[], *D_free_01F802D0[], *D_free_01F802E8[], *D_free_01F803F8[];
 extern const char *D_free_01F80460[], *D_free_01F80500[], *D_free_01F7EE50[], *D_free_01F80A08[], *D_free_01F80AE8[], *D_free_01F81070[];
 extern int D_free_01F7FEF0[], D_free_01F804FC, D_free_01F80514, D_free_01F80518, D_free_01F8051C;
-extern const char *D_free_01F80550;
+extern const char *D_free_01F80550[1];
 extern Vec4 D_free_01F80330;
 
 extern char D_free_01FA0670[], D_free_01FA23D0[];
@@ -3927,24 +3928,19 @@ void func_free_01F273C8(void)
     return;
 }
 
-#ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 void free_debug_motion_play(void)
 {
-    int cid;
-    while ((cid = func_free_01F20C60(100, 100, D_free_01F80518)) >= 0) {
-        int motion;
-        D_free_01F80518 = cid;
-        motion = func_0015B628(D_free_01F7EE50, 0x4000, 0x4000, D_free_01F8051C);
-        if (motion >= 0) {
-            D_free_01F8051C = motion;
+    int selection;
+    while ((selection = func_free_01F20C60(100, 100, D_free_01F80518)) >= 0) {
+        D_free_01F80518 = selection;
+        selection = func_0015B628(D_free_01F7EE50, 0x4000, 0x4000, D_free_01F8051C);
+        if (selection >= 0) {
+            D_free_01F8051C = selection;
             hhTaskSleep(30);
             func_free_01F4B708(D_free_01F80518, D_free_01F8051C * 16, __FUNCTION__);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_motion_play);
-#endif
 
 void func_free_01F27538(int value, void *arg)
 {
@@ -4013,25 +4009,24 @@ void free_debug_kokoro_labyrinth_test(void)
     return;
 }
 
-#ifdef NON_MATCHING /* The compiler keeps the archive handle in a register. */
 void func_free_01F27810(void)
 {
     int id;
     while ((id = func_0015B610(D_free_01F80530, 0x4000, 0x4000)) > 0) {
-        int archive;
+        enum { archive_count = sizeof(D_free_01F80550) / sizeof(D_free_01F80550[0]) };
+        int i, archives[archive_count];
         func_free_01F748D0();
         func_free_01F58178(0);
-        archive = hhFileArchiveLoad(D_free_01F80550);
+        for (i = 0; i < archive_count; i++)
+            archives[i] = hhFileArchiveLoad(D_free_01F80550[i]);
         func_free_01F710B8(id);
-        func_00114F88(archive);
+        for (i = 0; i < archive_count; i++)
+            func_00114F88(archives[i]);
         func_free_01F58178(1);
         func_free_01F5A4D8();
         func_free_01F74830();
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F27810);
-#endif
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1488);
 
@@ -4417,26 +4412,25 @@ void func_free_01F28320(HHObject *self, void *work, int flags, short *note)
     return;
 }
 
-#ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 static inline void edit_memory_decay(void)
 {
     MemClock clock;
-    int mode;
+    int selection;
     func_00152370(&clock);
-    mode = func_0015B628(D_free_01F80A08, 0x4000, 100, clock.mode);
-    if (mode >= 0) {
-        clock.mode = mode;
-        if (!mode) {
-            int field, rate;
+    selection = func_0015B628(D_free_01F80A08, 0x4000, 100, clock.mode);
+    if (selection >= 0) {
+        clock.mode = selection;
+        if (!selection) {
+            int field;
             field = func_0014F398(100, 100);
             func_0014F5E8(field, 1);
             func_0014F610(field, 99);
             func_0014F638(field, clock.rate);
-            rate = func_0014F758(field);
+            selection = func_0014F758(field);
             func_0014F500(field);
-            if (rate < 0)
+            if (selection < 0)
                 return;
-            clock.rate = rate;
+            clock.rate = selection;
         }
         func_00152390(&clock);
     }
@@ -4447,9 +4441,6 @@ void func_free_01F283D8(void)
     edit_memory_decay();
     return;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F283D8);
-#endif
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1DA0);
 
@@ -5846,7 +5837,61 @@ void func_free_01F2D010(void)
     func_0015B740(D_free_01F9EF28);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2D0A0);
+#define SHOW_HEAP_AREAS(stats, member, length) { \
+    for (i = 0; i < (stats)->length; i++) { \
+        area = &(stats)->member[i]; \
+        func_001BED68(name, area->name, 10); \
+        name[10] = 0; \
+        func_0014C6B0(win, "%-10s: %4d %7d %7d %7d\n", name, area->count, area->amount, \
+                      area->minsize, area->maxsize); \
+    } \
+}
+
+static inline void show_heap_stats(void)
+{
+    char name[11];
+    unsigned int i;
+    HHMemArea *area;
+    HHMemStat *first = func_0015C780(1);
+    HHMemStat *second = func_0015C780(2);
+    HHMemStat *third = func_0015C780(3);
+    int win = func_0014C5D0(0x4000, 0x4000, 21, 17, -1);
+    func_0014C6B0(win, "システムヒープ状況　　　　　　　＜１／６＞");
+    SHOW_HEAP_AREAS(first, use, nuse);
+    func_0014C7A0(win);
+    func_0014C760(win);
+    func_0014C6B0(win, "システムヒープ状況　　　　　　　＜２／６＞");
+    SHOW_HEAP_AREAS(second, use, nuse);
+    func_0014C7A0(win);
+    func_0014C760(win);
+    func_0014C6B0(win, "システムヒープ状況　　　　　　　＜３／６＞");
+    SHOW_HEAP_AREAS(third, use, nuse);
+    func_0014C7A0(win);
+    func_0014C760(win);
+    func_0014C6B0(win, "システムヒープ状況　　　　　　　＜４／６＞");
+    SHOW_HEAP_AREAS(first, pool, npool);
+    func_0014C7A0(win);
+    func_0014C760(win);
+    func_0014C6B0(win, "システムヒープ状況　　　　　　　＜５／６＞");
+    SHOW_HEAP_AREAS(second, pool, npool);
+    func_0014C7A0(win);
+    func_0014C760(win);
+    func_0014C6B0(win, "システムヒープ状況　　　　　　　＜６／６＞");
+    SHOW_HEAP_AREAS(third, pool, npool);
+    func_0014C7A0(win);
+    func_0014C610(win);
+}
+
+#undef SHOW_HEAP_AREAS
+
+void func_free_01F2D0A0(void)
+{
+    show_heap_stats();
+    return;
+}
+
+/* Header strings for the status display. */
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA34F4);
 
 static inline void set_debug_objects(int on)
 {

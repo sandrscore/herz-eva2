@@ -38,3 +38,4 @@ extern void func_free_01F2F148(void);
 extern void func_free_01F2F268(void);
 extern void func_free_01F2F330(void);
 extern void func_free_01F2F530(void);
+extern void func_free_01F2D0A0(void);
