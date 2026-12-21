@@ -17,7 +17,7 @@ extern struct StatusXY D_free_01F8E8B0[];
 extern int D_free_01FE9EE8[];
 extern struct StatusXY D_free_01F8E798[];
 extern struct {
-    int cid, x4;
+    int cid, archive;
     int sprites[35];
     int gauges[5], labels[5];
 } D_free_01FE9E40;
@@ -144,7 +144,36 @@ void func_free_01F767E0(void)
     D_free_01FE9E40.sprites[33] = func_0014B898(name, D_free_01F8E798[33].x, D_free_01F8E798[33].y, 48);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/f2status", func_free_01F76838);
+void func_free_01F76838(void)
+{
+    D_free_01FE9E40.archive = func_001509E0("free/status.har");
+    D_free_01FE9E40.sprites[1] = func_0014B898("status01", 0, 0, 48);
+    D_free_01FE9E40.sprites[0] = func_0014B898("nervback", 0x4000, 0x4000, 52);
+    func_free_01F76380(1, 24, 2);
+    func_free_01F76380(1, 24, 3);
+    func_free_01F76380(1, 24, 4);
+    func_free_01F76380(1, 24, 5);
+    func_free_01F76380(1, 1, 6);
+    func_free_01F76380(1, 2, 7);
+    func_free_01F76380(1, 3, 8);
+    func_free_01F76380(1, 4, 9);
+    func_free_01F76380(1, 5, 10);
+    func_free_01F76380(1, 6, 11);
+    func_free_01F76380(1, 7, 12);
+    func_free_01F76380(1, 8, 13);
+    func_free_01F76380(1, 9, 14);
+    func_free_01F76380(1, 10, 15);
+    func_free_01F76380(1, 11, 16);
+    func_free_01F76380(1, 12, 17);
+    func_free_01F76380(1, 13, 18);
+    func_free_01F767E0();
+    func_free_01F76570();
+    func_free_01F76728();
+    func_free_01F76698(3, 27);
+    func_free_01F76698(2, 29);
+    func_free_01F76698(4, 31);
+    func_free_01F76628();
+}
 
 void func_free_01F769F0(void)
 {
@@ -156,7 +185,7 @@ void func_free_01F769F0(void)
     for (i = 0; i < 5; i++)
         func_0014D0A0(D_free_01FE9E40.labels[i]);
     func_0014B988(D_free_01FE9E40.sprites[0]);
-    func_00150A50(D_free_01FE9E40.x4);
+    func_00150A50(D_free_01FE9E40.archive);
 }
 
 void func_free_01F76AA8(void)

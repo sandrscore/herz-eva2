@@ -66,6 +66,11 @@ typedef struct MapTri {
     short next[3];                  /* the triangle behind each side, or -1 */
 } MapTri;
 
+struct MapSpot {
+    int map;
+    int tri;
+};
+
 struct MapMesh {
     short x0;
     short count;

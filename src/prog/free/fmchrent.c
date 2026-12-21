@@ -128,7 +128,66 @@ void fm_chara_reentry_lookset_person_node(int cid)
         func_free_01F4F3F0(cid, &pos, env->look[2].offset);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmchrent", func_free_01F4D7E0);
+struct MapEntrance {
+    Vec4 pos;
+    int degrees;
+    char pad14[12];
+};
+
+extern struct EntranceList {
+    int map;
+    struct MapEntrance *entries;
+    int count;
+} D_free_01F89880[11];
+
+static inline void choose_entrance(int cid, int map, int from)
+{
+    int i, j, count;
+    struct MapEntrance *entries;
+    for (i = 0; i < 11; i++) {
+        entries = D_free_01F89880[i].entries;
+        count = D_free_01F89880[i].count;
+        for (j = 0; j < count; j++) {
+            if (func_free_01F41450(D_free_01F89880[i].map, &entries[j].pos))
+                func_001051D0("fmchrent.c", 0x18C, "fmMapForbiddenAreaCheck(_entry_list[cnt].mapno, &entries[idx].pos) == 0");
+        }
+    }
+    if ((unsigned)(fmCharaPrevMap(cid) - 31) < 2) {
+        struct EntranceList *list;
+        entries = NULL;
+        count = 0;
+        i = 0;
+        do {
+            list = &D_free_01F89880[i];
+            if (list->map == map) {
+                entries = list->entries;
+                count = list->count;
+                break;
+            }
+        } while (++i < 11);
+        if (entries) {
+            float best = 0;
+            struct MapEntrance *selected = NULL;
+            for (i = 0; i < count; i++) {
+                float dist = func_free_01F4D9C8(func_00159D20(), map, &entries[i].pos);
+                if (best < dist) {
+                    best = dist;
+                    selected = &entries[i];
+                }
+            }
+            if (selected) {
+                fm_chara_pos_set(func_00159D20(), (WorldPos *)&selected->pos);
+                fmCharaRotSet(func_00159D20(), (selected->degrees << 16) / 360);
+            }
+        }
+    }
+}
+
+void func_free_01F4D7E0(int cid, int map, int from)
+{
+    choose_entrance(cid, map, from);
+    return;
+}
 
 float func_free_01F4D9C8(int cid, int map, Vec4 *pos)
 {

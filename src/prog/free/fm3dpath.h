@@ -19,7 +19,8 @@ struct PathState {
     PathRequest request;
     HHObject *object;
     short from_x, from_z, to_x, to_z;
-    short start_tri, end_tri, x860;
+    short start_tri, end_tri;
+    unsigned char cid, map;
     unsigned char result;
     unsigned char driver;
     short count;

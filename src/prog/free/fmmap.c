@@ -7,11 +7,6 @@
 #define RGB_FACE 0x200000FF
 
 /* The places where things are used from: map and triangle. */
-struct MapSpot {
-    int map;
-    int tri;
-};
-
 extern MapSpot D_free_01FD3528[MAXSPOT];
 extern int D_free_01FD5528;
 extern int D_free_01FD552C, D_free_01FD5530;
