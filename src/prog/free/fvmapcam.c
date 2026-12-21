@@ -15,6 +15,16 @@ struct CameraParams {
     char pad178[8];
 };
 
+/* The part of a camera's work that limits its angles. */
+struct CameraLimit {
+    char pad0[0x1D0];
+    unsigned short x, y;
+    unsigned short width, height;   /* +0x1D4 */
+    char pad1D8[0x3C];
+    HHObject *target;               /* +0x214 */
+};
+
+extern float func_001B5360(float x);                                 /* asinf */
 extern HHObject *D_free_01FD9490;
 extern HHObject *D_free_01FD9498;
 extern HHObject *D_free_01FD94A8;
@@ -369,7 +379,53 @@ int func_free_01F5A7E8(float *angles, GimmickPos *original)
     return 1;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmapcam", func_free_01F5A850);
+static inline float ang2rad(int a)
+{
+    return (((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f;
+}
+
+int func_free_01F5A850(float *angles, float *original)
+{
+    Vec4 direction, eye, target;
+    struct CameraLimit *limit;
+    HHObject *camera = func_free_01F5A680(), *aim;
+    int x, y, delta;
+    if (!camera)
+        return 0;
+    limit = camera->work;
+    aim = limit->target;
+    if (!aim)
+        return 0;
+    func_00121AA8(camera, &eye.x);
+    func_00121AA8(aim, &target.x);
+    direction.x = target.x - eye.x;
+    direction.y = target.y - eye.y;
+    direction.z = target.z - eye.z;
+    direction.w = target.w - eye.w;
+    sceVu0Normalize(&direction.x, &direction.x);
+    angles[0] = func_001B5360(-direction.y);
+    angles[1] = func_001B5378(direction.x, direction.z);
+    angles[2] = 0;
+    if (original) {
+        original[0] = angles[0];
+        original[1] = angles[1];
+    }
+    x = rad2ang(angles[0]);
+    y = rad2ang(angles[1]);
+    delta = angle_delta(x, limit->x);
+    if (delta < -limit->width)
+        x = (limit->x - limit->width) & 0xFFFF;
+    if (delta > limit->width)
+        x = (limit->x + limit->width) & 0xFFFF;
+    delta = angle_delta(y, limit->y);
+    if (delta < -limit->height)
+        y = (limit->y - limit->height) & 0xFFFF;
+    if (delta > limit->height)
+        y = (limit->y + limit->height) & 0xFFFF;
+    angles[0] = ang2rad(x);
+    angles[1] = ang2rad(y);
+    return 1;
+}
 
 void func_free_01F5AAA0(int lock)
 {
@@ -500,7 +556,70 @@ void func_free_01F5AE08(CameraParams *data)
     func_free_01F5AE20(data, data->path);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmapcam", func_free_01F5AE20);
+static inline float camera_distance(Vec4 *a, Vec4 *b)
+{
+    Vec4 d;
+    d.x = a->x - b->x;
+    d.y = a->y - b->y;
+    d.z = a->z - b->z;
+    return sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+}
+
+void func_free_01F5AE20(CameraParams *data, GimmickPos *center)
+{
+    Vec4 pos, best, hit, look;
+    float dx, dz, far, total, length;
+    int i, none, side;
+    GimmickPos *a, *b;
+    if (!D_free_01FD9450.follow)
+        return;
+    pos = *(Vec4 *)D_free_01FD9450.follow->pos;
+    none = 1;
+    far = 0.0f;
+    dx = pos.x - center->x;
+    dz = pos.z - center->z;
+    for (i = 0; i < data->position_count; i++) {
+        float px, pz, ex, ez, det;
+        a = &data->position[i];
+        b = &data->position[(i + 1) % data->position_count];
+        px = center->x - a->x;
+        pz = center->z - a->z;
+        ex = b->x - a->x;
+        ez = b->z - a->z;
+        det = ex * dz - dx * ez;
+        if (det != 0.0f) {
+            float t = (px * dz - dx * pz) / det;
+            if (t >= 0.0f && t <= 1.0f) {
+                float distance;
+                *(GimmickPos *)&hit = *a;
+                hit.x += ex * t;
+                hit.y += (b->y - a->y) * t;
+                hit.z += ez * t;
+                distance = camera_distance(&pos, &hit);
+                if (distance > far) {
+                    far = distance;
+                    none = 0;
+                    best = hit;
+                }
+            }
+        }
+    }
+    if (none) {
+        a = data->position;
+        b = &data->position[data->position_count - 1];
+        side = func_00135448(&pos.x, &a->x, &b->x);
+        if (side == func_00135448(&pos.x, &a->x, &center->x))
+            *(GimmickPos *)&best = *b;
+        else
+            *(GimmickPos *)&best = *a;
+    }
+    func_free_01F5A428((GimmickPos *)&best);
+    total = sqrtf((best.x - center->x) * (best.x - center->x) + (best.z - center->z) * (best.z - center->z));
+    length = sqrtf((best.x - pos.x) * (best.x - pos.x) + (best.z - pos.z) * (best.z - pos.z));
+    look = *(Vec4 *)D_free_01FD9450.target->pos;
+    look.y = best.y + (center->y - best.y) * length / total;
+    set_position(D_free_01FD9450.target, (GimmickPos *)&look);
+}
 
 void func_free_01F5B228(void)
 {
@@ -593,9 +712,109 @@ void func_free_01F5B338(HHObject *guide, HHObject *label)
     func_0014DC50(menu);
 }
 
-const short D_free_01FB0DA8[4] __attribute__((aligned(8))) = { 0, 0, 200, 40 };
+#define AS_POS(p) (*(GimmickPos *)(p))
+#define ROUND_UP(x) ((int)-floorf(-(x)))
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmapcam", func_free_01F5B4B8);
+struct CameraAngles {
+    int x, y, z, w;
+};
+
+static inline int whole_degrees(int angle)
+{
+    return (angle & 0xFFFF) * 360 / 65536;
+}
+
+/* Moves the free camera with the pad until L3 or R3 is pressed. */
+void func_free_01F5B4B8(HHObject *unused, Vec4 *outpos, CameraAngles *outangles)
+{
+    Vec4 pos = { 0, 1.0f, 0, 0 };
+    CameraAngles angles = { 0, 0, 0, 0 };
+    short rect[4] = { 0, 0, 200, 40 };
+    HHObject *camera, *text, *back;
+    int buttons, visible;
+    camera = func_free_01F5A680();
+    if (camera) {
+        pos = *(Vec4 *)camera->pos;
+        func_001218B0(camera, &angles.x);
+    }
+    if (outpos)
+        AS_POS(&pos) = AS_POS(outpos);
+    if (outangles)
+        angles = *outangles;
+    func_00112DA0((HHCamera *)D_free_01FD9450.manual, NULL);
+    set_position(D_free_01FD9450.manual, (GimmickPos *)&pos);
+    hhObjectEulerSet(D_free_01FD9450.manual, angles.x, angles.y, angles.z);
+    text = func_00132968(func_00113968(), 25, 2, 5);
+    text->pos[0] = 300.0f;
+    text->pos[1] = 20.0f;
+    text->flags |= 0x440000;
+    func_00132BC8(text, -1);
+    func_001213D8(text, 1);
+    back = hhPrimCreate(6);
+    back->pos[0] = 290.0f;
+    back->pos[1] = 15.0f;
+    back->flags |= 0x440000;
+    func_0012B7A0(back);
+    hhPrimAddFRect(back, rect, 0x50202020);
+    func_0012B4A8(back);
+    func_001213D8(back, 1);
+    func_free_01F5A558(D_free_01FD9450.manual);
+    D_free_01FD9450.override = 1;
+    func_free_01F5A4C8(0);
+    visible = func_free_01F597B0();
+    while (!((buttons = func_0012A390(0)) & 0x600)) {
+        int move, turn;
+        if (buttons & 1)
+            pos.y += 1.0f / 20.0f;
+        if (buttons & 2)
+            pos.y -= 1.0f / 20.0f;
+        turn = move = 0;
+        if (buttons & 0x1000) {
+            move = 128;
+            turn = 0;
+        }
+        if (buttons & 0x4000) {
+            move = 128;
+            turn = 0x8000;
+        }
+        if (buttons & 0x2000) {
+            move = 128;
+            turn = 0xC000;
+        }
+        if (buttons & 0x8000) {
+            move = 128;
+            turn = 0x4000;
+        }
+        if (move > 0) {
+            pos.x += func_001B51E8(ang2rad(angles.y + turn)) * (1.0f / 20.0f);
+            pos.z += cosf(ang2rad(angles.y + turn)) * (1.0f / 20.0f);
+        }
+        if (buttons & 0x20)
+            angles.y -= 182;
+        if (buttons & 0x80)
+            angles.y += 182;
+        if (buttons & 0x10)
+            angles.x -= 182;
+        if (buttons & 0x40)
+            angles.x += 182;
+        if (buttons & 0x100)
+            func_free_01F5B338(text, back);
+        func_free_01F5A428((GimmickPos *)&pos);
+        hhObjectEulerSet(D_free_01FD9450.manual, angles.x, angles.y, angles.z);
+        hhTextCls(text);
+        hhTextPrintf(text, "Pos (%5d,%5d,%5d)\nRot (%5d,%5d,%5d)\n",
+            ROUND_UP(pos.x * 100.0f), ROUND_UP(pos.y * 100.0f), ROUND_UP(pos.z * 100.0f),
+            whole_degrees(angles.x), whole_degrees(angles.y), whole_degrees(angles.z));
+        hhTaskTrans();
+    }
+    func_free_01F59718(visible);
+    hhObjectDestroy(text);
+    hhObjectDestroy(back);
+    if (outpos)
+        *outpos = pos;
+    if (outangles)
+        *outangles = angles;
+}
 
 static inline void draw_camera(float *pos, int *angles)
 {
@@ -608,7 +827,53 @@ void func_free_01F5BA50(float *pos, int *angles)
     return;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmapcam", func_free_01F5BA90);
+void func_free_01F5BA90(void)
+{
+    int i, j;
+    if (D_free_01FD9450.extra) {
+        hhObjectDestroy(D_free_01FD9450.extra);
+        D_free_01FD9450.extra = NULL;
+        return;
+    }
+    D_free_01FD9450.extra = hhPrimCreate(10);
+    func_00122A40(D_free_01FD9450.extra, 0);
+    func_001213D8(D_free_01FD9450.extra, 1);
+    D_free_01FD9450.extra->pos[0] = 0;
+    D_free_01FD9450.extra->pos[1] = 0;
+    D_free_01FD9450.extra->pos[2] = 0;
+    D_free_01FD9450.extra->flags |= 0x440000;
+    hhObjectEulerSet(D_free_01FD9450.extra, 0x4000, 0, 0);
+    D_free_01FD9450.extra->scale[0] = D_free_01FD9450.extra->scale[1] = D_free_01FD9450.extra->scale[2] = 0.01f;
+    D_free_01FD9450.extra->flags |= 0x440000;
+    D_free_01FD9450.extra->flags = (D_free_01FD9450.extra->flags & ~0x200000) |
+        ((D_free_01FD9450.extra->scale[0] != 1.0f || D_free_01FD9450.extra->scale[1] != 1.0f || D_free_01FD9450.extra->scale[2] != 1.0f) << 21);
+    func_001229B8(D_free_01FD9450.extra, 2, 2);
+    func_0012B458(D_free_01FD9450.extra);
+    func_0012B7A0(D_free_01FD9450.extra);
+    for (i = 0; i < D_free_01FD9450.count; i++) {
+        CameraParams *data = D_free_01FD9450.camera[i]->userparam;
+        if (data) {
+            for (j = 0; j < data->position_count; j++) {
+                short tri[6];
+                int x = data->position[j].x * 100.0f;
+                int z = data->position[j].z * 100.0f;
+                tri[0] = x;
+                tri[1] = z;
+                tri[2] = x - 5;
+                tri[3] = z - 5;
+                tri[4] = x + 5;
+                tri[5] = z - 5;
+                hhPrimAddFTri(D_free_01FD9450.extra, tri, 0x800000FF);
+                if (data->position_count >= 2) {
+                    int next = (j + 1) % data->position_count;
+                    hhPrimAddFLine(D_free_01FD9450.extra, data->position[j].x * 100.0f, data->position[j].z * 100.0f,
+                                   data->position[next].x * 100.0f, data->position[next].z * 100.0f, 0x8000FFFF);
+                }
+            }
+        }
+    }
+    func_0012B4A8(D_free_01FD9450.extra);
+}
 
 char *func_free_01F5BD30(void)
 {

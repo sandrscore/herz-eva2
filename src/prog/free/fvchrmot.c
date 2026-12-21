@@ -28,7 +28,67 @@ void func_free_01F66338(int cid, int motion, int blend)
     return;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrmot", func_free_01F66358);
+void func_free_01F66358(int cid, int motion, int blend, int unused)
+{
+    HHObject *body = func_free_01F62948(cid);
+    CharaEnv *env;
+    int previous, clip, marker, i;
+    char *name;
+    if (!body)
+        return;
+    env = func_free_01F62A88(cid);
+    previous = env->current_motion & 0xFFFFFF;
+    env->x520 = 0x80000000;
+    env->note_count = 0;
+    for (i = 0; i < 2; i++) {
+        (env->joint + i)->axis[0].limit = D_free_01F8B380[env->model].tilt;
+        env->joint[i].axis[1].limit = D_free_01F8B380[env->model].pan;
+    }
+    clip = motion & 0xFFFFFF;
+    name = func_free_01F6D4C0((unsigned)clip >> 4);
+    env->attachment = NULL;
+    if (name)
+        env->attachment = hhObjectNodeFindByName(env->body, name);
+    func_free_01F67B30(cid, clip);
+    marker = motion >> 24;
+    for (i = 0; i < env->node_count; i++) {
+        HHObject *node = env->nodes[i];
+        if (node)
+            env->node_pos[i] = *(Vec4 *)node->pos;
+    }
+    if (marker)
+        blend = 0;
+    if (previous != clip)
+        env->x8 = fv_chara_motion_play(body, clip, blend);
+    if (env->x8)
+        env->current_motion = motion;
+    if (marker)
+        func_free_01F58718(body, marker, 1, blend);
+    for (i = 0; i < env->node_count; i++) {
+        HHObject *node = env->nodes[i];
+        if (node) {
+            node->flags |= 0x440000;
+            *(GimmickPos *)node->pos = *(GimmickPos *)&env->node_pos[i];
+        }
+    }
+    if (!marker) {
+        env->note_index = 0;
+        env->x2 = 1;
+        if (hhObjectNoteCurrentCountGet(body) > 0 && *(unsigned short *)hhObjectNoteCurrentDataGet(body, 0) == 0x101)
+            env->note_index = 1;
+        if (env->note_index) {
+            env->track = 1;
+        } else if (!env->track) {
+            WorldPos pos;
+            func_free_01F635C0(cid, &env->root_pos);
+            pos.x = -env->root_pos.x;
+            pos.y = -env->root_pos.y;
+            pos.z = -env->root_pos.z;
+            env->node->flags |= 0x440000;
+            *(WorldPos *)env->node->pos = pos;
+        }
+    }
+}
 
 #ifdef NON_MATCHING /* Clip selection and blend use different registers. */
 int fv_chara_motion_play(HHObject *body, int motion, int blend)
@@ -232,7 +292,94 @@ void func_free_01F66B88(int cid)
     return;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrmot", func_free_01F66C38);
+void func_free_01F66C38(int cid, short *data)
+{
+    int id;
+    CharaEnv *env;
+    if (func_free_01F31678() && func_free_01F31A80())
+        return;
+    id = *data++;
+    env = func_free_01F62A88(cid);
+    switch (id) {
+    case 0x101:
+        env->note_index = 1;
+        return;
+    case 0x102:
+        id = *data;
+        func_free_01F4A2A8(id, 1, cid);
+        func_free_01F4A3E0(id, cid);
+        return;
+    case 0x103:
+    case 0x110:
+        id = *data;
+        func_free_01F4A2A8(id, 2, cid);
+        func_free_01F4A4F0(id, cid);
+        return;
+    case 0x104:
+        func_free_01F4A2A8(data[0], 5, cid);
+        return;
+    case 0x105:
+        func_free_01F4A2A8(data[0], 3, cid);
+        return;
+    case 0x106:
+        func_free_01F4A2A8(data[0], 4, cid);
+        return;
+    case 0x107:
+        id = *data++;
+        func_free_01F4A2A8(id, *data, cid);
+        return;
+    case 0x108:
+        func_free_01F66FD0(cid, data[0]);
+        return;
+    case 0x109:
+        func_free_01F670A8(cid, data[0]);
+        return;
+    case 0x10A:
+        func_001229B8(env->body, 4, 0);
+        return;
+    case 0x10B:
+        func_001229B8(env->body, 4, 4);
+        return;
+    case 0x10C:
+        func_free_01F4EFE8(cid);
+        return;
+    case 0x112:
+        func_free_01F4F048(cid);
+        return;
+    case 0x113:
+        func_free_01F4F070(cid);
+        return;
+    case 0x10D:
+        func_free_01F4A6A8(cid, data[0]);
+        return;
+    case 0x10E:
+        func_free_01F4A728(cid, 0);
+        return;
+    case 0x114:
+        func_free_01F4A728(cid, 1);
+        return;
+    case 0x10F:
+        id = *data;
+        func_free_01F4A2A8(id, 1, cid);
+        func_free_01F69898(id, cid);
+        func_free_01F4A7C0(cid, id);
+        return;
+    case 0x111:
+    {
+        int door = fmCharaDoorOpenIDGet(cid);
+        if (door >= 0)
+            func_free_01F69EC0(door, 1, cid);
+        return;
+    }
+    default:
+        func_001433A8("不正なノートトラック %08x が呼ばれました。\n", id);
+        do {
+            if (!(0))
+                func_001051D0("fvchrmot.c", 804, "0");
+        } while (0);
+        break;
+    }
+}
 
 void func_free_01F66FD0(int cid, unsigned index)
 {

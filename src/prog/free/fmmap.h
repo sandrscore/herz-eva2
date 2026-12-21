@@ -79,9 +79,9 @@ struct MapMesh {
 };
 
 /* The three objects held by a character model (fvchara.c). */
-typedef struct LightColor {
+struct LightColor {
     float r, g, b, a;
-} LightColor;
+};
 
 typedef struct LightData {
     float dir[4];
@@ -117,6 +117,14 @@ struct JointNode {
     JointConstraint axis[2];
 };
 
+/* The archive and joint settings of a character model. */
+extern struct CharacterFile {
+    char *name;
+    int x4, x8;
+    float xC, x10, x14;
+    int pan, tilt;                  /* +0x18 joint limits */
+} D_free_01F8B380[];
+
 struct CharaEnv {
     unsigned char note_index, track, x2;
     char pad3[3];
@@ -137,14 +145,16 @@ struct CharaEnv {
     int x7C;
     Vec4 direction, color;
     HHLight *point_lights[2];
-    int slot_used[2];
-    HHLight *lights[2];
-    char padB8[8];
+    HHObject *near_light[2];        /* +0x0A8 map lights that shine on the person */
+    float near_weight[2];
+    int near_map[2];
     float history[12][4];
     unsigned int cursor;
     float colors[12][4];
     unsigned int color_cursor;
-    char pad248[0x1B8];
+    float scales[60];               /* +0x248 */
+    int scale_cursor;
+    char pad33C[0xC4];
     Vec4 target;
     char pad410[8];
     HHObject *turn_node;
@@ -157,7 +167,8 @@ struct CharaEnv {
     int x514;
     int motion;
     int note_count;
-    char pad520[0x10];
+    int x520;
+    char pad524[0xC];
     Vec4 current_pos, previous_pos;
     Vec4 root_pos;                  /* +0x550 */
     int look_state, look_frame, look_angle;
@@ -171,8 +182,10 @@ struct CharaEnv {
     short x658;
     unsigned short x65A;
     int draw_priority;
-    void *work[2];
-    char pad668[8];
+    HHObject **nodes;               /* +0x660 the model's nodes and their saved positions */
+    Vec4 *node_pos;
+    int node_count;
+    char pad66C[4];
 };
 
 struct GimmickPos {

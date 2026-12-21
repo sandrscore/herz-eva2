@@ -16,6 +16,7 @@ struct LightList {
 
 extern int D_free_01F8B860, D_free_01F8B864;
 extern void (*D_free_01F8B868[])(int);
+extern int D_free_01F8BAA0[2];
 
 void func_free_01F62E00(void)
 {
@@ -485,18 +486,62 @@ void func_free_01F649A8(int cid)
     hhLightColorRGBSet((HHLight *)env->shadow, rgb.x, rgb.y, rgb.z);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F64A48);
+void func_free_01F64A48(int cid)
+{
+    Vec4 pos;
+    CharaEnv *env = func_free_01F62A88(cid);
+    int map = func_free_01F648B8(*(int *)&env->target.w, &pos);
+    HHObject *light;
+    float scale;
+    int i, missing, cursor;
+    fmCharaPosGet(cid, &pos);
+    light = func_free_01F5C890(map, 0, &pos);
+    missing = 1;
+    for (i = 0; i < 2; i++) {
+        if (env->near_light[i] == light) {
+            missing = 0;
+            break;
+        }
+    }
+    if (missing) {
+        for (i = 0; i < 2; i++) {
+            if (!env->near_light[i]) {
+                env->near_light[i] = light;
+                env->near_map[i] = map;
+                break;
+            }
+        }
+    }
+    for (i = 0; i < 2; i++) {
+        if (light && env->near_light[i] == light) {
+            env->near_weight[i] += 1.0f / 20.0f;
+        } else {
+            env->near_weight[i] -= 1.0f / 20.0f;
+            if (env->near_weight[i] < 0)
+                env->near_light[i] = NULL;
+        }
+        env->near_weight[i] = func_001523F0(env->near_weight[i], 0.0f, 1.0f);
+    }
+    cursor = env->scale_cursor;
+    scale = 0;
+    env->scales[cursor] = func_free_01F62BC8(cid, map);
+    for (i = 0; i < 60; i++)
+        scale += env->scales[cursor];
+    scale /= 60.0f;
+    for (i = 0; i < 2; i++)
+        func_free_01F64CD8(cid, env->near_light[i], D_free_01F8BAA0[i], env->near_map[i], env->near_weight[i] * scale);
+}
 
-#ifdef NON_MATCHING /* Position copy scheduling and registers differ. */
-static inline void move_point_light(HHObject *node, WorldPos *pos)
+#ifdef NON_MATCHING /* The flag update is scheduled between the two position stores and uses other registers. */
+static inline void move_point_light(HHObject *node, GimmickPos *pos)
 {
     node->flags |= 0x440000;
-    *(WorldPos *)node->pos = *pos;
+    __builtin_memcpy(node->pos, pos, 16);
 }
 
 void func_free_01F64CD8(int cid, HHObject *object, int index, int map, float weight)
 {
-    union { Vec4 vec; WorldPos pos; } position;
+    Vec4 position;
     float r = 0, g = 0, b = 0, power = 0;
     CharaEnv *env = func_free_01F62A88(cid);
     int i;
@@ -512,9 +557,9 @@ void func_free_01F64CD8(int cid, HHObject *object, int index, int map, float wei
         }
         hhLightColorRGBSet(env->point_lights[index], r, g, b);
         func_00117DB0(env->point_lights[index], power);
-        position.vec = *(Vec4 *)object->pos;
+        position = *(Vec4 *)object->pos;
         node = (HHObject *)env->point_lights[index];
-        move_point_light(node, &position.pos);
+        move_point_light(node, (GimmickPos *)&position);
     }
     for (i = 0; i < env->model_count; i++) {
         func_0011E7C0(env->models[i], index, weight);
@@ -778,7 +823,7 @@ int func_free_01F65B18(int cid)
     int i;
 
     for (i = 0; i < 2; i++)
-        if (!env->slot_used[i])
+        if (!env->near_light[i])
             return i;
     return -1;
 }

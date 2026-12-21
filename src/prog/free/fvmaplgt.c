@@ -19,6 +19,7 @@ struct LightEdit {
     LightColor *color;
 };
 
+extern float func_001B5360(float x);                                 /* asinf */
 extern struct MapLights D_free_01FD94C8;
 extern unsigned char D_free_01FD94CC;
 extern HHLight *D_free_01FD95D4[], *D_free_01FD9694[][3];
@@ -131,7 +132,53 @@ void func_free_01F5C058(void)
     }
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5C120);
+/* Old EE as corrupts the HI16 at 0x01F5CFF4 after the unaligned colour copies below. */
+__asm__(".align 3");
+
+struct PointLights {
+    LightColor colors[32][5];       /* by map */
+};
+
+static inline LightColor *point_light(struct PointLights *lights, int map, int index)
+{
+    return &lights->colors[map][index];
+}
+
+static inline void set_point_light(struct PointLights *lights, int map, int index, const LightColor *color)
+{
+    lights->colors[map][index] = *color;
+}
+
+extern const LightColor D_free_01FB0E90, D_free_01FB0EA0, D_free_01FB0EB0;
+
+void func_free_01F5C120(HHObject *object, int kind, short *value)
+{
+    struct PointLights *lights = object->userparam;
+    int map;
+    if (!lights) {
+        lights = func_0014A740(sizeof(*lights), 1);
+        object->userparam = lights;
+        map_light_set_callback(object, func_free_01F5C390);
+    }
+    if (kind != 12)
+        return;
+    map = *value++;
+    *point_light(lights, map, *value) = *(LightColor *)(value + 1);
+    if (map == 14) {
+        set_point_light(lights, 14, 0, &D_free_01FB0E90);
+        set_point_light(lights, 14, 1, &D_free_01FB0EA0);
+        set_point_light(lights, 14, 2, &D_free_01FB0EB0);
+        set_point_light(lights, 14, 3, &D_free_01FB0E90);
+        set_point_light(lights, 14, 4, &D_free_01FB0EB0);
+    }
+    if (map == 15) {
+        set_point_light(lights, 14, 0, &D_free_01FB0E90);
+        set_point_light(lights, 14, 1, &D_free_01FB0EA0);
+        set_point_light(lights, 14, 2, &D_free_01FB0EB0);
+        set_point_light(lights, 14, 3, &D_free_01FB0E90);
+        set_point_light(lights, 14, 4, &D_free_01FB0EB0);
+    }
+}
 
 void func_free_01F5C390(HHObject *self, void *param, int mask, int arg)
 {
@@ -560,7 +607,71 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmaplgt", D_free_01FB0F28);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmaplgt", D_free_01FB0F30);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5D350);
+static inline int light_level(float value)
+{
+    return -floorf(-(value * 1000.0f));
+}
+
+static inline void light_color_get(HHLight *light, LightColor *out)
+{
+    *out = light->work->color;
+}
+
+static inline void color_get(LightColor *in, LightColor *out)
+{
+    *out = *in;
+}
+
+void func_free_01F5D350(HHLight *light, LightColor *color)
+{
+    LightEdit edit;
+    LightColor current, unset;
+    float power;
+    int win, editor;
+    edit.light = light;
+    edit.color = color ? color : &unset;
+    light_color_get(light, &current);
+    if (edit.color)
+        color_get(edit.color, &current);
+    power = light->work->power;
+    win = func_0014C5D0(10, 50, 5, 1, -1);
+    func_0014C6B0(win, "赤　  %4d", light_level(current.r));
+    editor = func_0014F398(100, 100);
+    func_0014F5E8(editor, 0);
+    func_0014F610(editor, 1000);
+    func_0014F638(editor, light_level(current.r));
+    func_0014F730(editor, (void (*)(int, void *))func_free_01F5D1D8, &edit);
+    func_0014F758(editor);
+    func_0014F500(editor);
+    func_0014C760(win);
+    func_0014C6B0(win, "緑　  %4d", light_level(current.g));
+    editor = func_0014F398(100, 100);
+    func_0014F5E8(editor, 0);
+    func_0014F610(editor, 1000);
+    func_0014F638(editor, light_level(current.g));
+    func_0014F730(editor, (void (*)(int, void *))func_free_01F5D240, &edit);
+    func_0014F758(editor);
+    func_0014F500(editor);
+    func_0014C760(win);
+    func_0014C6B0(win, "青　  %4d", light_level(current.b));
+    editor = func_0014F398(100, 100);
+    func_0014F5E8(editor, 0);
+    func_0014F610(editor, 1000);
+    func_0014F638(editor, light_level(current.b));
+    func_0014F730(editor, (void (*)(int, void *))func_free_01F5D2A8, &edit);
+    func_0014F758(editor);
+    func_0014F500(editor);
+    func_0014C760(win);
+    func_0014C6B0(win, "距離 %5d", light_level(power));
+    editor = func_0014F398(100, 100);
+    func_0014F5E8(editor, 0);
+    func_0014F610(editor, 99999);
+    func_0014F638(editor, light_level(power));
+    func_0014F730(editor, (void (*)(int, void *))func_free_01F5D310, &edit);
+    func_0014F758(editor);
+    func_0014F500(editor);
+    func_0014C610(win);
+}
 
 void func_free_01F5D698(HHLight *light)
 {
@@ -677,7 +788,95 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmaplgt", D_free_01FB1330);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5E0A8);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5E8E0);
+extern short D_free_01F8B0C8[];
+extern Vec4 D_free_01F8B0E0;
+
+static inline void object_place(HHObject *self, WorldPos *pos)
+{
+    self->flags |= 0x440000;
+    *(WorldPos *)self->pos = *pos;
+}
+
+
+/* Turns a light's direction with the pad. */
+void func_free_01F5E8E0(HHLight *light, WorldPos *out)
+{
+    WorldPos dir, pos;
+    char text[128];
+    float pitch, heading;
+    unsigned int buttons;
+    Vec4 *light_arrow;
+    HHObject *ring = func_free_01F5ED80();
+    int win = func_0014C5D0(310, 20, 8, 3, -1);
+    HHObject *marker;
+    func_free_01F59880();
+    marker = hhPrimCreate(10);
+    func_0012B458(marker);
+    func_0012B7A0(marker);
+    hhPrimAddFTri(marker, D_free_01F8B0C8, 0xFF0000FF);
+    func_0012B4A8(marker);
+    func_00122A40(marker, 0);
+    func_001213D8(marker, 1);
+    marker->scale[0] = marker->scale[1] = marker->scale[2] = 0.01f;
+    marker->flags |= 0x440000;
+    marker->flags = (marker->flags & ~0x200000) |
+        ((marker->scale[0] != 1.0f || marker->scale[1] != 1.0f || marker->scale[2] != 1.0f) << 21);
+    sceVu0Normalize(&dir.x, &out->x);
+    pitch = func_001B5360(dir.y);
+    heading = func_001B5378(dir.z, dir.x);
+    goto show;
+    do {
+        buttons = func_0012A390(0);
+        if (buttons & 0x4000) {
+            pitch += PI / 180.0f;
+            if (pitch > PI / 2)
+                pitch = PI / 2;
+        } else if (buttons & 0x1000) {
+            pitch -= PI / 180.0f;
+            if (pitch < -PI / 2)
+                pitch = -PI / 2;
+        }
+        if (buttons & 0x2000) {
+            heading += PI / 180.0f;
+            while (heading >= PI * 2)
+                heading -= PI * 2;
+        } else if (buttons & 0x8000) {
+            heading -= PI / 180.0f;
+            while (heading <= -PI * 2)
+                heading += PI * 2;
+        }
+        hhObjectEulerSet(ring, 0, rad2ang(-heading) & 0xFFFF, 0);
+        light_arrow = &D_free_01F8B0E0;
+        light_arrow->y = func_001B51E8(-pitch);
+        if (buttons & 0xF000) {
+            dir.y = func_001B51E8(pitch);
+            {
+                float x = cosf(pitch), z;
+                x *= cosf(heading);
+                dir.x = x;
+                z = cosf(pitch);
+                z *= func_001B51E8(heading);
+                dir.z = z;
+            }
+show:
+            func_0014C760(win);
+            func_001BE248(text, "x:%8.5f\ny:%8.5f\nz:%8.5f", dir.x, dir.y, dir.z);
+            func_0014C670(win, text);
+        }
+        fmCharaPosGet(func_00159D20(), &pos);
+        pos.x -= dir.x;
+        pos.y = pos.y - dir.y + 0.8f;
+        pos.z -= dir.z;
+        object_place(marker, &pos);
+        hhObjectEulerSet(marker, 0, 0, 0);
+        *out = dir;
+        hhTaskTrans();
+    } while (!(func_0012A358(0) & 0xF0));
+    *out = dir;
+    func_0014C610(win);
+    func_free_01F5EF60(ring);
+    hhObjectDestroy(marker);
+}
 
 HHObject *func_free_01F5ED80(void)
 {

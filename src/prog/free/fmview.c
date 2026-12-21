@@ -4,6 +4,7 @@
 extern float D_free_01FAFCF4;
 
 extern const unsigned char D_free_01FAFC98[];
+extern float func_001B5360(float x);                                 /* asinf */
 
 void fmCharaViewReflection(int cid)
 {
@@ -215,7 +216,39 @@ int func_free_01F4EA18(int cid, int other, int x, int y, int z)
     return func_free_01F4EAA0(cid, &head, x, y, z);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", func_free_01F4EAA0);
+static inline int ang2deg(int angle)
+{
+    return angle * 360 / 65536;
+}
+
+static inline int wrap_angle(int d)
+{
+    if (d < -0x8000)
+        d += 0x10000;
+    if (d > 0x8000)
+        d -= 0x10000;
+    return d;
+}
+
+int func_free_01F4EAA0(int cid, Vec4 *target, int part, int yaw, int pitch)
+{
+    Vec4 head;
+    float distance;
+    int angle, rise, turn;
+    if (func_free_01F65CD8(cid, D_free_01FAFC98, &head))
+        return 1;
+    angle = rad2ang(func_001B5378(target->x - head.x, target->z - head.z));
+    turn = ang2deg(wrap_angle(angle - ((func_free_01F4BEB0(cid, part) - 0x8000) & 0xFFFF))) + yaw;
+    distance = view_distance(&head, target);
+    angle = 0;
+    if (distance > 0.01f)
+        angle = rad2ang(func_001B5360((target->y - head.y) / distance));
+    rise = ang2deg(angle) + pitch;
+    if (rise > 180)
+        rise -= 360;
+    func_free_01F4BDC0(cid, part, turn, rise);
+    return 0;
+}
 
 int func_free_01F4ECE0(int cid, int part)
 {

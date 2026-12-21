@@ -21,10 +21,6 @@ typedef struct CharacterMaps {
     ((cid >= 1 && cid < 17) ? (void)0 : func_001051D0(D_free_01FB2000, line, D_free_01FB2010))
 
 extern char *D_free_01F8B800[];
-extern struct CharacterFile {
-    char *name;
-    char pad4[28];
-} D_free_01F8B380[];
 extern const char D_free_01FB2000[], D_free_01FB2010[];
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fvchara", D_free_01FB1C68);
@@ -463,13 +459,13 @@ void fvCharaDisperse(int cid)
         hhObjectDestroy(env->body);
         env->body = NULL;
     }
-    if (env->work[0]) {
-        func_0014A530(env->work[0]);
-        env->work[0] = NULL;
+    if (env->nodes) {
+        func_0014A530(env->nodes);
+        env->nodes = NULL;
     }
-    if (env->work[1]) {
-        func_0014A530(env->work[1]);
-        env->work[1] = NULL;
+    if (env->node_pos) {
+        func_0014A530(env->node_pos);
+        env->node_pos = NULL;
     }
     release_character(cid, env, __FUNCTION__);
     return;
@@ -694,7 +690,7 @@ static inline void clear_character_lights(int cid)
     int i;
 
     for (i = 0; i < 2; i++)
-        env->lights[i] = NULL;
+        env->near_weight[i] = 0;
     if (env->body) {
         func_0011E710((HHModel *)env->body, 0, NULL, (int)env->body);
         func_0011E710((HHModel *)env->body, 1, NULL, (int)env->body);

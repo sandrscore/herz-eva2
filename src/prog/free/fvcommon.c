@@ -195,7 +195,8 @@ int func_free_01F585B0(HHObject *object, int motion)
     return 0;
 }
 
-int func_free_01F58718(HHObject *object, int index, int force)
+/* The blend is not used. */
+int func_free_01F58718(HHObject *object, int index, int force, int blend)
 {
     int result = -1;
     if (object) {

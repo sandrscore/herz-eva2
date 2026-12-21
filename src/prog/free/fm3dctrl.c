@@ -1,6 +1,8 @@
 #include "common.h"
 #include "fmmap.h"
 #include "fm3dpath.h"
+typedef int (*PathTarget)(int, PathRequest *, Vec4 *);
+extern PathTarget D_free_01F8A2B8[];
 struct MoveHit {
     int found;
     Vec4 start, end;
@@ -843,8 +845,6 @@ void func_free_01F53E00(PathState *state, PathRequest *request)
     state->request = *request;
 }
 
-typedef int (*PathTarget)(int, PathRequest *, Vec4 *);
-extern PathTarget D_free_01F8A2B8[];
 
 int func_free_01F53E78(int cid, PathRequest *request, int map, Vec4 *goal)
 {

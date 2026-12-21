@@ -1,4 +1,7 @@
 #include "common.h"
+/* Declared first: gcc orders some instructions by the address of a symbol's name. */
+struct DebugLine;
+extern void func_free_01F269B0(int x, int z, struct DebugLine *line);
 #include "fmmap.h"
 #include "gmgame.h"
 #include "fcevent.h"

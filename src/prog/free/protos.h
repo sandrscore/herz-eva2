@@ -5,6 +5,7 @@
 typedef struct AIEnv AIEnv;
 typedef struct AngelEntry AngelEntry;
 typedef struct Basket Basket;
+typedef struct CameraAngles CameraAngles;
 typedef struct CameraParams CameraParams;
 typedef struct Chara Chara;
 typedef struct CharaEnv CharaEnv;
@@ -52,6 +53,7 @@ typedef struct ImNext ImNext;
 typedef struct JointConstraint JointConstraint;
 typedef struct JointNode JointNode;
 typedef struct LeakParams LeakParams;
+typedef struct LightColor LightColor;
 typedef struct LightEdit LightEdit;
 typedef struct LightLeak LightLeak;
 typedef struct LightSample LightSample;
@@ -115,6 +117,7 @@ struct BoundaryHit;
 struct CharaBody;
 struct DebugLine;
 struct DebugRelation;
+struct DemoView;
 struct HHTextFont;
 struct MapLightMarker;
 struct MenuEntry;
@@ -2882,6 +2885,7 @@ extern int func_free_01F4E388(int cid, int other);                       /* fmvi
 extern int func_free_01F4E440(int cid, int other, int distance);         /* fmview.c */
 extern int func_free_01F4E8C0(int cid, int map, Vec4 *pos);              /* fmview.c */
 extern int func_free_01F4EA18(int cid, int other, int x, int y, int z);  /* fmview.c */
+extern int func_free_01F4EAA0(int cid, Vec4 *target, int part, int yaw, int pitch); /* fmview.c */
 extern int func_free_01F4ECE0(int cid, int part);                        /* fmview.c */
 extern int func_free_01F4ED08(int cid, int part);                        /* fmview.c */
 extern void func_free_01F4ED58(int cid, int other, int offset);          /* fmview.c */
@@ -3066,7 +3070,7 @@ extern void func_free_01F58340(HHObject *root, void (*callback)(HHObject *, void
 extern void func_free_01F58388(HHObject *object, void *arg);             /* fvcommon.c */
 extern void func_free_01F58590(const char *caller, HHObject *object);    /* fvcommon.c */
 extern int func_free_01F585B0(HHObject *object, int motion);             /* fvcommon.c */
-extern int func_free_01F58718(HHObject *object, int index, int force);   /* fvcommon.c */
+extern int func_free_01F58718(HHObject *object, int index, int force, int blend); /* fvcommon.c */
 extern void *func_free_01F58778(int archive, int id);                    /* fvcommon.c */
 extern int func_free_01F587F8(int archive);                              /* fvcommon.c */
 extern void func_free_01F58870(Vec4 *pos, int angle);                    /* fvcommon.c */
@@ -3131,6 +3135,7 @@ extern void func_free_01F5A6B8(void *pos, void *rot);                    /* fvma
 extern void func_free_01F5A750(void);                                    /* fvmapcam.c */
 extern int func_free_01F5A790(void *angles, void *original);             /* fvmapcam.c */
 extern int func_free_01F5A7E8(float *angles, GimmickPos *original);      /* fvmapcam.c */
+extern int func_free_01F5A850(float *angles, float *original);           /* fvmapcam.c */
 extern void func_free_01F5AAA0(int lock);                                /* fvmapcam.c */
 extern void func_free_01F5AAB0(float height);                            /* fvmapcam.c */
 extern float func_free_01F5AAE0(void);                                   /* fvmapcam.c */
@@ -3141,15 +3146,19 @@ extern int func_free_01F5AC80(void);                                     /* fvma
 extern void func_free_01F5AD68(void);                                    /* fvmapcam.c */
 extern void func_free_01F5ADE0(CameraParams *data);                      /* fvmapcam.c */
 extern void func_free_01F5AE08(CameraParams *data);                      /* fvmapcam.c */
+extern void func_free_01F5AE20(CameraParams *data, GimmickPos *center);  /* fvmapcam.c */
 extern void func_free_01F5B228(void);                                    /* fvmapcam.c */
 extern void func_free_01F5B318(void);                                    /* fvmapcam.c */
 extern void func_free_01F5B338(HHObject *guide, HHObject *label);        /* fvmapcam.c */
+extern void func_free_01F5B4B8(HHObject *unused, Vec4 *outpos, CameraAngles *outangles); /* fvmapcam.c */
 extern void func_free_01F5BA50(float *pos, int *angles);                 /* fvmapcam.c */
+extern void func_free_01F5BA90(void);                                    /* fvmapcam.c */
 extern char *func_free_01F5BD30(void);                                   /* fvmapcam.c */
 extern void func_free_01F5BD68(void);                                    /* fvmaplgt.c */
 extern void func_free_01F5BF48(void);                                    /* fvmaplgt.c */
 extern void func_free_01F5C018(void);                                    /* fvmaplgt.c */
 extern void func_free_01F5C058(void);                                    /* fvmaplgt.c */
+extern void func_free_01F5C120(HHObject *object, int kind, short *value); /* fvmaplgt.c */
 extern void func_free_01F5C390(HHObject *self, void *param, int mask, int arg); /* fvmaplgt.c */
 extern void func_free_01F5C3C0(HHObject *self, int id);                  /* fvmaplgt.c */
 extern HHObject *func_free_01F5C450(int index);                          /* fvmaplgt.c */
@@ -3179,9 +3188,11 @@ extern void func_free_01F5D1D8(int value, LightEdit *edit);              /* fvma
 extern void func_free_01F5D240(int value, LightEdit *edit);              /* fvmaplgt.c */
 extern void func_free_01F5D2A8(int value, LightEdit *edit);              /* fvmaplgt.c */
 extern void func_free_01F5D310(int value, LightEdit *edit);              /* fvmaplgt.c */
+extern void func_free_01F5D350(HHLight *light, LightColor *color);       /* fvmaplgt.c */
 extern void func_free_01F5D698(HHLight *light);                          /* fvmaplgt.c */
 extern void func_free_01F5E060(void);                                    /* fvmaplgt.c */
 extern void func_free_01F5E080(int value, float *out);                   /* fvmaplgt.c */
+extern void func_free_01F5E8E0(HHLight *light, WorldPos *out);           /* fvmaplgt.c */
 extern HHObject *func_free_01F5ED80(void);                               /* fvmaplgt.c */
 extern void func_free_01F5EF60(HHObject *self);                          /* fvmaplgt.c */
 extern void func_free_01F5EF78(void);                                    /* fvmaplgt.c */
@@ -3288,6 +3299,7 @@ extern int func_free_01F64770(int cid, int map, Vec4 *pos, Vec4 *color); /* fvch
 extern int func_free_01F647A0(int cid, int source, int map, Vec4 *pos, Vec4 *color); /* fvchrjob.c */
 extern int func_free_01F648B8(int map, Vec4 *pos);                       /* fvchrjob.c */
 extern void func_free_01F649A8(int cid);                                 /* fvchrjob.c */
+extern void func_free_01F64A48(int cid);                                 /* fvchrjob.c */
 extern void func_free_01F64CD8(int cid, HHObject *object, int index, int map, float weight); /* fvchrjob.c */
 extern void func_free_01F64F00(int cid);                                 /* fvchrjob.c */
 extern void func_free_01F65100(int cid, int map, int kind, Vec4 *dir, Vec4 *color); /* fvchrjob.c */
@@ -3320,6 +3332,7 @@ extern void func_free_01F662C8(int cid, int motion);                     /* fvch
 extern void func_free_01F662F0(int cid, int enabled);                    /* fvchrenv.c */
 extern void func_free_01F66318(int cid, int motion);                     /* fvchrmot.c */
 extern void func_free_01F66338(int cid, int motion, int blend);          /* fvchrmot.c */
+extern void func_free_01F66358(int cid, int motion, int blend, int unused); /* fvchrmot.c */
 extern void func_free_01F666C8(int cid);                                 /* fvchrmot.c */
 extern int func_free_01F66720(int cid);                                  /* fvchrmot.c */
 extern int func_free_01F66740(int cid);                                  /* fvchrmot.c */
@@ -3336,6 +3349,7 @@ extern int func_free_01F66A58(int cid);                                  /* fvch
 extern void func_free_01F66A78(HHObject *self, void *work, int mask, void *arg); /* fvchrmot.c */
 extern void func_free_01F66B28(int cid);                                 /* fvchrmot.c */
 extern void func_free_01F66B88(int cid);                                 /* fvchrmot.c */
+extern void func_free_01F66C38(int cid, short *data);                    /* fvchrmot.c */
 extern void func_free_01F66FD0(int cid, unsigned index);                 /* fvchrmot.c */
 extern void func_free_01F670A8(int cid, unsigned index);                 /* fvchrmot.c */
 extern unsigned char func_free_01F670F8(int cid);                        /* fvchrmot.c */
@@ -3598,10 +3612,15 @@ extern void func_free_01F70B80(HHObject *self);                          /* fvde
 extern int func_free_01F70DE0(int id);                                   /* fvdemo.c */
 extern void func_free_01F70DF0(int group, int index);                    /* fvdemo.c */
 extern void func_free_01F70E28(HHObject *object, int *timer);            /* fvdemo.c */
+extern void func_free_01F70E90(HHObject *self, void *param, int mask);   /* fvdemo.c */
 extern void func_free_01F717E8(HHObject *object);                        /* fvdemo.c */
 extern float func_free_01F71848(float x, float z, float origin_x, float origin_z, float angle); /* fvdemo.c */
 extern void func_free_01F718C0(int index);                               /* fvdemo.c */
 extern void func_free_01F71920(void);                                    /* fvdemo.c */
+extern void func_free_01F71A30(int area, struct DemoView here);          /* fvdemo.c */
+extern void func_free_01F71DA0(HHObject *self, struct DemoView *view);   /* fvdemo.c */
+extern void func_free_01F72178(void);                                    /* fvdemo.c */
+extern void func_free_01F72770(void);                                    /* fvdemo.c */
 extern void func_free_01F72BC8(void);                                    /* fvdemo.c */
 extern void func_free_01F72C28(void);                                    /* fvdemo.c */
 extern void func_free_01F72C70(void);                                    /* fvdemo.c */
@@ -3839,34 +3858,19 @@ extern void func_free_01F3FA18();
 extern void func_free_01F405D0();
 extern int func_free_01F497B0();
 extern int func_free_01F4E468();
-extern int func_free_01F4EAA0();
 extern int fm_3dctrl_at_walk();
 extern int func_free_01F53648();
 extern void func_free_01F55640();
-extern int func_free_01F5A850();
-extern void *func_free_01F5AE20();
-extern void func_free_01F5B4B8();
-extern int func_free_01F5C120();
-extern void func_free_01F5D350();
 extern void func_free_01F5D6B0();
-extern void func_free_01F5E8E0();
 extern void func_free_01F5F4B8();
 extern void fvMapEffectMansionInit();
 extern void func_free_01F60CF8();
 extern int fvCharaSummonArchive();
 extern int func_free_01F63A38();
 extern void func_free_01F64008();
-extern void func_free_01F64A48();
-extern unsigned char func_free_01F66358();
-extern void func_free_01F66C38();
 extern void func_free_01F688A8();
 extern int func_free_01F69898();
-extern void func_free_01F70E90();
 extern int func_free_01F710B8();
-extern void func_free_01F71A30();
-extern void func_free_01F71DA0();
-extern void func_free_01F72178();
-extern void func_free_01F72770();
 extern void fv2dTitleBack_main();
 
 #endif
