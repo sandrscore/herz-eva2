@@ -17,6 +17,21 @@ struct DebugMemory {
 extern char D_free_01FA36D0[], D_free_01FA3B00[];
 extern int D_free_01F80FF8[], D_free_01F80FDC;
 extern const char *D_free_01F80FC0[];
+extern char D_free_01FA36D8[], D_free_01FA2408[], D_free_01FA2428[], D_free_01FA0168[], D_free_01FA0188[];
+extern const char *D_free_01F80AD8[];
+extern char D_free_01F9F840[], D_free_01FA3678[], D_free_01FA3688[], D_free_01FA36B8[], D_free_01FA36C0[], D_free_01FA36C8[];
+extern const char *D_free_01F7FFA8[];
+extern void (*D_free_01F7FFC0[])(int, int);
+extern HHObject *D_free_01F7EE30;
+extern int D_free_01F7EE40, D_free_01F7EE44, D_free_01F7EE48;
+extern short D_free_01F7FF58[];
+extern char D_free_01F9E5E8[], D_free_01FA17F8[];
+extern int D_free_01F806D0, D_free_01F806D4;
+extern struct {
+    const char *label;
+    void (*apply)(int, int);
+} D_free_01F80558[];
+extern const char *D_free_01F7EE54[];
 
 extern char D_free_01FB6230[], D_free_01FA2CB0[];
 extern int D_free_01F80E20[];
@@ -1815,7 +1830,29 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F728);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F21818);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F21A38);
+void func_free_01F21A38(void)
+{
+    if (D_free_01F7EE30)
+        return;
+    D_free_01F7EE40 = 0;
+    D_free_01F7EE48 = 0;
+    D_free_01F7EE44 = 0;
+    D_free_01F7EE30 = func_001171F8(func_free_01F2D498, NULL, NULL);
+    D_free_01F7EE34 = func_00132968(func_00113968(), 40, 22, 5);
+    func_00132BC8(D_free_01F7EE34, -1);
+    func_001213D8(D_free_01F7EE34, 1);
+    D_free_01F7EE34->pos[0] = -400.0f;
+    D_free_01F7EE34->pos[1] = 60.0f;
+    D_free_01F7EE34->flags |= 0x440000;
+    D_free_01F7EE38 = hhPrimCreate(6);
+    func_0012B7A0(D_free_01F7EE38);
+    hhPrimAddFRect(D_free_01F7EE38, D_free_01F7FF58, 0x50202020);
+    func_0012B4A8(D_free_01F7EE38);
+    func_001213D8(D_free_01F7EE38, 1);
+    D_free_01F7EE38->pos[0] = -403.0f;
+    D_free_01F7EE38->pos[1] = 57.0f;
+    D_free_01F7EE38->flags |= 0x440000;
+}
 
 static inline void advance_clock(void)
 {
@@ -1888,7 +1925,38 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F840);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F860);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F21F58);
+static inline void set_group_satisfaction(void)
+{
+    int kind = 0;
+    int win = func_0014C5D0(0x4000, 50, 20, 1, -1);
+    for (;;) {
+        int field, value, cid;
+        func_0014C760(win);
+        func_0014C6B0(win, D_free_01F9F840);
+        kind = func_0015B628(D_free_01F7FFA8, 100, 100, kind);
+        if (kind < 0)
+            break;
+        func_0014C760(win);
+        func_0014C6B0(win, "どれだけいぢりますか");
+        field = func_0014F398(100, 100);
+        func_0014F5E8(field, 0);
+        func_0014F610(field, 100);
+        func_0014F638(field, 100);
+        value = func_0014F758(field);
+        func_0014F500(field);
+        if (value >= 0) {
+            for (cid = 1; cid <= 16; cid++)
+                D_free_01F7FFC0[kind](cid, value);
+        }
+    }
+    func_0014C610(win);
+}
+
+void func_free_01F21F58(void)
+{
+    set_group_satisfaction();
+    return;
+}
 
 void free_debug_player_change(void)
 {
@@ -2283,17 +2351,189 @@ void func_free_01F23348(void)
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F233C0);
 
+#ifdef NON_MATCHING /* The nested selection loops allocate different registers. */
+static inline void edit_motion_blend(void)
+{
+    int cid = 0;
+    int win = func_0014C5D0(0x4000, 50, 20, 1, -1);
+    for (;;) {
+        int motion = 0;
+        func_0014C760(win);
+        func_0014C6B0(win, "誰のモーション補間時間を設定しますか。");
+        cid = func_free_01F20C60(100, 100, cid);
+        if (cid < 0)
+            break;
+        for (;;) {
+            int field, frames;
+            func_0014C760(win);
+            func_0014C6B0(win, D_free_01FA0168);
+            motion = func_0015B628(D_free_01F7EE50, 0x4000, 100, motion);
+            if (motion < 0)
+                break;
+            frames = func_free_01F6D3C0(cid, motion);
+            func_0014C760(win);
+            func_0014C6B0(win, D_free_01FA0188, frames);
+            field = func_0014F398(100, 100);
+            func_0014F5E8(field, 1);
+            func_0014F610(field, 100000);
+            func_0014F638(field, frames);
+            frames = func_0014F758(field);
+            func_0014F500(field);
+            if (frames >= 0)
+                func_free_01F6D3E0(cid, motion, frames);
+        }
+    }
+    func_0014C610(win);
+}
+
+void func_free_01F23598(void)
+{
+    edit_motion_blend();
+    return;
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F23598);
+#endif
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0168);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0188);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F23720);
+static inline void edit_motion_speed(void)
+{
+    int cid = 0;
+    int win = func_0014C5D0(0x4000, 50, 20, 1, -1);
+    for (;;) {
+        int motion;
+        func_0014C760(win);
+        func_0014C6B0(win, "誰のモーション速度を設定しますか。");
+        cid = func_free_01F20C60(100, 100, cid);
+        if (cid < 0)
+            break;
+        motion = 0;
+        for (;;) {
+            int id, field, value;
+            func_0014C760(win);
+            func_0014C6B0(win, D_free_01FA0168);
+            motion = func_0015B628(D_free_01F7EE54, 0x4000, 100, motion);
+            id = motion + 1;
+            if (motion < 0)
+                break;
+            value = -floorf(-(func_free_01F6D400(cid, id) * 1000.0f));
+            func_0014C760(win);
+            func_0014C6B0(win, "速度倍率を指定して下さい(前の値=%d)", value);
+            field = func_0014F398(100, 100);
+            func_0014F5E8(field, 1);
+            func_0014F610(field, 100000);
+            func_0014F638(field, value);
+            value = func_0014F758(field);
+            func_0014F500(field);
+            if (value >= 0)
+                func_free_01F6D440(cid, id, value);
+        }
+    }
+    func_0014C610(win);
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F238D0);
+void func_free_01F23720(void)
+{
+    edit_motion_speed();
+    return;
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F23A48);
+static inline void teleport_player(void)
+{
+    Vec4 pos;
+    int win, map;
+    for (;;) {
+        win = func_0014C5D0(0x4000, 50, 20, 1, -1);
+        func_0014C6B0(win, "どこに行きますか？");
+        map = func_0015B610(D_free_01F7F010, 0x4000, 100);
+        func_0014C610(win);
+        if (map < 0)
+            return;
+        if (func_free_01F42CC0(map, func_00159D20()))
+            break;
+        win = func_0014C5D0(0x4000, 50, 20, 1, -1);
+        func_0014C6B0(win, "そのマップには行けません。");
+        func_0014C7A0(win);
+        func_0014C610(win);
+    }
+    if (map > 0) {
+        win = func_0014C5D0(0x4000, 50, 20, 1, -1);
+        func_0014C760(win);
+        func_0014C6B0(win, "テレポーテーション！");
+        func_free_01F43E30(func_00159D20(), map);
+        func_free_01F415C8(map, &pos);
+        fmCharaPosSet(func_00159D20(), &pos);
+        func_00138580(100, 10);
+        func_free_01F43598(map);
+        func_00138648(100, 10);
+        func_0014C610(win);
+    }
+}
+
+void func_free_01F238D0(void)
+{
+    teleport_player();
+    return;
+}
+
+static inline void edit_calendar(void)
+{
+    GmDate date;
+    int win, field, value;
+    func_0015AE90(&date);
+    win = func_0014C5D0(0x4000, 50, 20, 1, -1);
+year:
+    func_0014C760(win);
+    func_0014C6B0(win, "年を設定して下さい。%4d年%2d月%2d日", date.year, date.month, date.day);
+    field = func_0014F398(100, 100);
+    func_0014F5E8(field, 1600);
+    func_0014F610(field, 2500);
+    func_0014F638(field, date.year);
+    value = func_0014F758(field);
+    func_0014F500(field);
+    if (value < 0)
+        goto done;
+    date.year = value;
+month:
+    func_0014C760(win);
+    func_0014C6B0(win, "月を設定して下さい。%4d年%2d月%2d日", date.year, date.month, date.day);
+    field = func_0014F398(100, 100);
+    func_0014F5E8(field, 1);
+    func_0014F610(field, 12);
+    func_0014F638(field, date.month);
+    value = func_0014F758(field);
+    func_0014F500(field);
+    if (value < 0)
+        goto year;
+    date.month = value;
+    func_0014C760(win);
+    func_0014C6B0(win, "日を設定して下さい。%4d年%2d月%2d日", date.year, date.month, date.day);
+    field = func_0014F398(100, 100);
+    func_0014F5E8(field, 1);
+    func_0014F610(field, 31);
+    func_0014F638(field, date.day);
+    value = func_0014F758(field);
+    func_0014F500(field);
+    if (value < 0)
+        goto month;
+    date.day = value;
+    func_0015AEC0(&date);
+    func_0015AE90(&date);
+    func_0014C760(win);
+    func_0014C6B0(win, "%4d年%2d月%2d日に設定しました。", date.year, date.month, date.day);
+    func_0014C7A0(win);
+done:
+    func_0014C610(win);
+}
+
+void func_free_01F23A48(void)
+{
+    edit_calendar();
+    return;
+}
 
 static inline void edit_pair_value(void)
 {
@@ -2430,7 +2670,22 @@ void func_free_01F23EC0(int x, int z, int *cid)
     fmCharaPosSet(*cid, &pos);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F23F20);
+void func_free_01F23F20(void)
+{
+    Vec4 pos;
+    int x, z, cid, map;
+    int selected = func_free_01F20C48(10, 10);
+    cid = selected;
+    if (selected < 0)
+        return;
+    fcAIStateAbort(selected);
+    map = func_free_01F4D128(func_00159D20());
+    fmCharaPosGet(func_00159D20(), &pos);
+    x = -floorf(-(pos.x * 100.0f));
+    z = -floorf(-(pos.z * 100.0f));
+    func_free_01F43E30(cid, map);
+    func_free_01F20770(&x, &z, func_free_01F23EC0, &cid);
+}
 
 void func_free_01F23FF0(void)
 {
@@ -3451,7 +3706,39 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA17E8);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA17F8);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F278C8);
+static inline void test_character_parts(void)
+{
+    int selection;
+    func_free_01F68038();
+    while ((selection = func_free_01F20C60(50, 50, D_free_01F806D4)) > 0) {
+        D_free_01F806D4 = selection;
+        for (;;) {
+            int i;
+            int menu = func_0014DAB0(0x4000, 0x4000, 10, 8, -1);
+            for (i = 0; i < 47; i++)
+                func_0014DD50(menu, D_free_01FA17F8, D_free_01F80558[i].label);
+            selection = func_0014DDF8(menu, D_free_01F806D0);
+            func_0014DC50(menu);
+            if (selection < 0)
+                break;
+            if (!selection) {
+                func_free_01F5B318();
+                break;
+            }
+            D_free_01F806D0 = selection;
+            func_00105160("%s:%d\n", D_free_01F9FDA0, 0x1808);
+            D_free_01F80558[D_free_01F806D0].apply(D_free_01F806D4, D_free_01F806D0);
+            func_00105160("%s:%d\n", D_free_01F9FDA0, 0x180A);
+        }
+    }
+    func_free_01F68048();
+}
+
+void func_free_01F278C8(void)
+{
+    test_character_parts();
+    return;
+}
 
 void func_free_01F27A50(void)
 {
@@ -3690,7 +3977,46 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1DA0);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1DC0);
 
+#ifdef NON_MATCHING /* The compiler allocates different registers for the event loop. */
+static inline void show_event_list(void)
+{
+    int queue[3];
+    int *events;
+    int i, n, count;
+    int win = func_0014C5D0(0x4000, 0x4000, 21, 17, -1);
+    n = func_free_01F3DF80(queue, 3);
+    func_0014C6B0(win, "待機イベント：[");
+    for (i = 0; i < n; i++)
+        func_0014C6B0(win, " %02d", queue[i]);
+    func_0014C6B0(win, "]\n");
+    n = func_free_01F3E630(-1);
+    events = func_0014A420(n * sizeof(int));
+    count = func_free_01F3E708(events, n);
+    func_0014C6B0(win, "状態一覧\n");
+    for (i = 0; i < count; i++) {
+        int event = events[i];
+        const char *state;
+        if (func_free_01F3DF40(event))
+            state = "可";
+        else
+            state = func_free_01F3DF60(event) ? "−" : D_free_01F9E5E8;
+        func_0014C6B0(win, "%02d%2s%2s ", event, func_001655D8(event) ? "済" : D_free_01F9E5E8, state);
+        if ((i + 1) % 6 == 0)
+            func_0014C6B0(win, D_free_01F9FC40);
+    }
+    func_0014C7A0(win);
+    func_0014C610(win);
+    func_0014A530(events);
+}
+
+void func_free_01F28490(void)
+{
+    show_event_list();
+    return;
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F28490);
+#endif
 
 static inline void preview_setting(void)
 {
@@ -3813,7 +4139,34 @@ void func_free_01F28FB0(void)
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F28FB0);
 #endif
 
+#ifdef NON_MATCHING /* The selection loop stores the previous choice in a different register. */
+void func_free_01F290A8(void)
+{
+    int choice = 0;
+    AngelEntry *list = func_free_01F6D808();
+    for (;;) {
+        AngelEntry *p;
+        int menu = func_0014DAB0(0x4000, 0x4000, 19, 8, -1);
+        for (p = list; p->uid; p++)
+            func_0014DD50(menu, D_free_01FA2428, func_0015D7F8(p->uid), func_00165630(p->uid) ? D_free_01FA2408 : D_free_01FA07F0);
+        choice = func_0014DDF8(menu, choice);
+        func_0014DC50(menu);
+        if (choice < 0)
+            break;
+        p = &list[choice];
+        switch (func_0015B628(D_free_01F80AD8, 0x4000, 0x4000, func_00165630(p->uid) != 0)) {
+        case 0:
+            func_001656A8(p->uid);
+            break;
+        case 1:
+            func_00165670(p->uid);
+            break;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F290A8);
+#endif
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2408);
 
@@ -3823,7 +4176,42 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2420);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2428);
 
+#ifdef NON_MATCHING /* The reservation menu compiles with different branches and saved registers. */
+void func_free_01F29218(void)
+{
+    int menu, choice, n = 0;
+    AngelEntry *list = func_free_01F6D808();
+    AngelEntry *entry;
+    menu = func_0014DAB0(0x4000, 0x4000, 19, 8, -1);
+    for (entry = list; entry->uid; entry++) {
+        const char *name = func_0015D7F8(entry->uid);
+        const char *status = func_00165630(entry->uid) ? D_free_01FA2408 : D_free_01FA07F0;
+        if (entry->uid == D_00333A30.free.next_angel)
+            status = "予約中";
+        func_0014DD50(menu, D_free_01FA2428, name, status);
+        n++;
+    }
+    func_0014DD50(menu, "解除\n");
+    choice = func_0014DDF8(menu, 0);
+    func_0014DC50(menu);
+    if (choice < 0)
+        return;
+    if (choice == n) {
+        func_free_01F3EB48(0);
+        func_0015B740("登場予約を解除しました。");
+        return;
+    }
+    entry = &list[choice];
+    if (func_00165630(entry->uid)) {
+        func_0015B740("もう登場済みです。");
+    } else {
+        func_0015B740("登場予約を設定しました。");
+        func_free_01F3EB48(entry->uid);
+    }
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F29218);
+#endif
 
 #ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 void func_free_01F293C0(void)
@@ -3861,7 +4249,29 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2498);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA24A0);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F296C8);
+static inline void show_character_memory(void)
+{
+    int cid;
+    int win = func_0014C5D0(0x4000, 0x4000, 21, 17, -1);
+    func_0014C6B0(win, "   [海馬     ][新皮質   ][旧皮質   ][残り]");
+    for (cid = 1; cid <= 16; cid++) {
+        int h = func_00158088(cid, 1);
+        int hmax = func_001585A8(cid);
+        int n = func_00158088(cid, 2);
+        int nmax = func_00158600(cid);
+        int o = func_00158088(cid, 3);
+        int omax = func_00158658(cid);
+        func_0014C6B0(win, "%2d:[%4d/%4d][%4d/%4d][%4d/%4d][%4d]\n", cid, h, hmax, n, nmax, o, omax, func_00158088(cid, 0));
+    }
+    func_0014C7A0(win);
+    func_0014C610(win);
+}
+
+void func_free_01F296C8(void)
+{
+    show_character_memory();
+    return;
+}
 
 static inline void play_phone_motions(const char *who)
 {
@@ -4086,7 +4496,6 @@ void func_free_01F2A398(void)
 
 extern const char *D_free_01F7F260[];
 extern int D_free_01F80CA8[9];
-extern char D_free_01FA17F8[];
 
 void func_free_01F2A3A0(void)
 {
@@ -4786,13 +5195,55 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2D498);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2D560);
 
+#ifdef NON_MATCHING /* The degree conversion lacks a register copy. */
+void free_debug_freestatusjob_geom(void)
+{
+    Vec4 pos;
+    int cid;
+    hhTextPrintf(D_free_01F7EE34, "Geometric Status.\n");
+    hhTextPrintf(D_free_01F7EE34, "[ID]MapPoint       Ang\n");
+    for (cid = 1; cid <= 16; cid++) {
+        int map;
+        GeomEnv *env;
+        PathState *path;
+        fmCharaPosGet(cid, &pos);
+        map = func_free_01F4D128(cid);
+        _fcAIStateIMArgGet(cid, __FUNCTION__);
+        env = func_free_01F30240(cid, __FUNCTION__);
+        path = frShellGeomPathenvGet(cid);
+        hhTextPrintf(D_free_01F7EE34, "[%2d]%2d(%5d,%5d)%3d:%d,%d:%2d/%2d,%5d,%d\n", cid, map,
+              (int)(pos.x * 100.0f), (int)(pos.z * 100.0f), (func_free_01F65E18(cid) & 0xFFFF) * 360 / 65536, env->move.state,
+              path->phase, path->point, path->count, path->progress, fmCharaMoveCheck(cid) != 0);
+    }
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_freestatusjob_geom);
+#endif
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA3678);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA3688);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_freestatusjob_ai);
+struct DebugHistory {
+    char pad0[0x20];
+    unsigned char action[10], count, next;
+};
+
+void free_debug_freestatusjob_ai(void)
+{
+    int cid;
+    hhTextPrintf(D_free_01F7EE34, D_free_01FA3678);
+    hhTextPrintf(D_free_01F7EE34, D_free_01FA3688);
+    for (cid = 1; cid <= 16; cid++) {
+        struct DebugHistory *data = (struct DebugHistory *)func_001596F8(cid);
+        int last = data->action[(data->next + 9) % 10];
+        AIEnv *env = func_free_01F301E8(cid, __FUNCTION__);
+        int action = fcAIStateActionGet(cid);
+        const char *state = fcAIStateTrapped(cid) ? D_free_01FA36B8 : D_free_01FA36C0;
+        hhTextPrintf(D_free_01F7EE34, D_free_01FA36D8, cid, env->x11E, last, action, state, fcAIStateDebugTaskAlive(cid) ? D_free_01FA36C8 : D_free_01FA36D0);
+        hhTextPrintf(D_free_01F7EE34, D_free_01FA36F8);
+    }
+}
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA36B8);
 
@@ -4806,11 +5257,70 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA36D8);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA36F8);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_freestatusjob_automove);
+void free_debug_freestatusjob_automove(void)
+{
+    int cid;
+    hhTextPrintf(D_free_01F7EE34, D_free_01FA3678);
+    hhTextPrintf(D_free_01F7EE34, D_free_01FA3688);
+    for (cid = 1; cid <= 16; cid++) {
+        int action = fcAIStateActionGet(cid);
+        const char *state = fcAIStateTrapped(cid) ? D_free_01FA36B8 : D_free_01FA36C0;
+        hhTextPrintf(D_free_01F7EE34, "[%2d] IM %3d %s %s", cid, action, state, fcAIStateDebugTaskAlive(cid) ? D_free_01FA36C8 : D_free_01FA36D0);
+        if (fcAIStateActionGet(cid) == 1)
+            hhTextPrintf(D_free_01F7EE34, "dest %d", _fcAIStateIMArgGet(cid, __FUNCTION__)->go.map);
+        hhTextPrintf(D_free_01F7EE34, D_free_01FA36F8);
+    }
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2DC90);
+void func_free_01F2DC90(void)
+{
+    Vec4 pos, color;
+    char buf[64];
+    int i, map;
+    hhTextPrintf(D_free_01F7EE34, "Light Effect Status.\n");
+    hhTextPrintf(D_free_01F7EE34, "dayofmin %5d\n", func_0015AF80());
+    for (i = 0; i < 5; i++)
+        hhTextPrintf(D_free_01F7EE34, "term %2d: %5d\n", i, func_free_01F5CF98(func_free_01F4D128(func_00159D20()), i));
+    fmCharaPosGet(func_00159D20(), &pos);
+    for (map = 1; map < 8; map++) {
+        func_free_01F647A0(func_00159D20(), map, map, &pos, &color);
+        func_001BE248(buf, "map %2d: %7.4f %7.4f %7.4f\n", map, color.x, color.y, color.z);
+        hhTextPrintf(D_free_01F7EE34, buf);
+    }
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2DDF0);
+static inline void show_gateways(void)
+{
+    Vec4 pos;
+    int map, cid, area;
+    hhTextPrintf(D_free_01F7EE34, "Gateway Condition.\n");
+    hhTextPrintf(D_free_01F7EE34, "[ID] Gateway\n");
+    map = func_free_01F4D128(func_00159D20());
+    for (cid = 1; cid <= 16; cid++) {
+        int current = func_free_01F4D128(cid);
+        if (current == map) {
+            int gate;
+            fmCharaPosGet(cid, &pos);
+            gate = func_free_01F6D228(current, &pos);
+            if (gate < 0)
+                hhTextPrintf(D_free_01F7EE34, "[%2d] in Map\n", cid, gate);
+            else
+                hhTextPrintf(D_free_01F7EE34, "[%2d] Gate %d\n", cid, gate);
+        } else {
+            hhTextPrintf(D_free_01F7EE34, "[%2d] Other Map\n", cid);
+        }
+    }
+    fmCharaPosGet(func_00159D20(), &pos);
+    area = func_free_01F6D158(func_free_01F4D128(func_00159D20()), &pos, -1);
+    hhTextPrintf(D_free_01F7EE34, "\nCamere Area Condition.\n");
+    hhTextPrintf(D_free_01F7EE34, "Player %2d (%4d,%4d) in %2d\n", area, (int)(pos.x * 100.0f), (int)(pos.z * 100.0f), func_free_01F4D128(func_00159D20()));
+}
+
+void func_free_01F2DDF0(void)
+{
+    show_gateways();
+    return;
+}
 
 static inline void show_pad_status(void)
 {
@@ -4840,7 +5350,19 @@ void func_free_01F2E048(void)
         func_free_01F2E0F8(cid);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2E0F8);
+void func_free_01F2E0F8(int cid)
+{
+    const char *name = "print0";
+    AIEnv *env = func_free_01F301E8(cid, name);
+    _fcAIStateIMArgGet(cid, name);
+    hhTextPrintf(D_free_01F7EE34, "%2d:%3d:%2d,%2d,%2d,%2d,%2d:%3d,%2d:%2d,%2d\n", cid, func_00152BC8(cid),
+                 func_00159880(cid) >= 100 ? 99 : func_00159880(cid),
+                 func_001598F8(cid) >= 100 ? 99 : func_001598F8(cid),
+                 func_00159970(cid) >= 100 ? 99 : func_00159970(cid),
+                 func_001599E8(cid) >= 100 ? 99 : func_001599E8(cid),
+                 func_00159A60(cid) >= 100 ? 99 : func_00159A60(cid),
+                 fcAIStateActionGet(cid), env->desire, func_free_01F4D128(cid), fcAIStateTrapIgnoreGet(cid));
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2E290);
 
@@ -4869,7 +5391,23 @@ void func_free_01F2E7A8(void)
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2E7A8);
 #endif
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_freestatusjob_motion);
+void free_debug_freestatusjob_motion(void)
+{
+    int cid;
+    hhTextPrintf(D_free_01F7EE34, "Motion Status.\n");
+    hhTextPrintf(D_free_01F7EE34, "[ID]:Ordered :<Status>\n");
+    for (cid = 1; cid <= 16; cid++) {
+        func_free_01F30240(cid, __FUNCTION__);
+        hhTextPrintf(D_free_01F7EE34, "[%2d] %3d", cid, fmCharaAlphaGet(cid));
+        if (func_free_01F62730(cid)) {
+            CharaEnv *env = func_free_01F62A88(cid);
+            float speed = func_001277E8(env->parts[0]);
+            hhTextPrintf(D_free_01F7EE34, "<%4d/%4d> %4d", func_001272F0(env->parts[0]) / 32768, func_001277C8(env->parts[0]), (int)(speed * 1000.0f));
+            hhTextPrintf(D_free_01F7EE34, "<%4d/%4d> %4d", func_001272F0(env->parts[1]) / 32768, func_001277C8(env->parts[1]), (int)(speed * 1000.0f));
+        }
+        hhTextPrintf(D_free_01F7EE34, D_free_01FA36F8);
+    }
+}
 
 void free_debug_freestatusjob_task(void)
 {

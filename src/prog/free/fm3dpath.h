@@ -38,7 +38,7 @@ struct PathState {
         unsigned short heading;
     };
     int speed;
-    char pad900[12];
+    int point, progress, x908;
     int angles[8];
     int cursor;
     int distance[17];               /* +0x930 previous distance by character */
