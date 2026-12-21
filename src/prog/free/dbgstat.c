@@ -79,26 +79,24 @@ void func_free_01F2D498(HHObject *object, void *work)
     }
 }
 
-#ifdef NON_MATCHING /* The slid column is computed in a different register. */
-static inline void debug_text_place(int x)
+static inline void object_place(HHObject *object, float x, float y)
 {
-    int text = x + 20, panel = x + 17;
-    D_free_01F7EE34->pos[0] = text;
-    D_free_01F7EE34->pos[1] = 90.0f;
-    D_free_01F7EE34->flags |= 0x440000;
-    if (D_free_01F7EE38) {
-        D_free_01F7EE38->pos[0] = panel;
-        D_free_01F7EE38->pos[1] = 87.0f;
-        D_free_01F7EE38->flags |= 0x440000;
-    }
+    object->pos[0] = x;
+    object->pos[1] = y;
+    object->flags |= 0x440000;
 }
 
 void func_free_01F2D560(void)
 {
+    int x, text;
     switch (D_free_01F7EE40) {
     case 0:
         D_free_01F7EE44++;
-        debug_text_place(-((5 - D_free_01F7EE44) * 80));
+        x = -((5 - D_free_01F7EE44) * 80);
+        text = x + 20;
+        object_place(D_free_01F7EE34, text, 90.0f);
+        if (D_free_01F7EE38)
+            object_place(D_free_01F7EE38, x + 17, 87.0f);
         if (D_free_01F7EE44 >= 5)
             D_free_01F7EE40 = 1;
         break;
@@ -114,7 +112,12 @@ void func_free_01F2D560(void)
         break;
     case 2:
         D_free_01F7EE44++;
-        debug_text_place(-(D_free_01F7EE44 * 80));
+        x = D_free_01F7EE44 * 80;
+        x *= -1;
+        text = x + 20;
+        object_place(D_free_01F7EE34, text, 90.0f);
+        if (D_free_01F7EE38)
+            object_place(D_free_01F7EE38, x + 17, 87.0f);
         if (D_free_01F7EE44 >= 5) {
             D_free_01F7EE40 = 3;
             D_free_01F7EE44 = 0;
@@ -122,7 +125,12 @@ void func_free_01F2D560(void)
         break;
     case 4:
         D_free_01F7EE44++;
-        debug_text_place(-(D_free_01F7EE44 * 80));
+        x = D_free_01F7EE44 * 80;
+        x *= -1;
+        text = x + 20;
+        object_place(D_free_01F7EE34, text, 90.0f);
+        if (D_free_01F7EE38)
+            object_place(D_free_01F7EE38, x + 17, 87.0f);
         if (D_free_01F7EE44 >= 5) {
             D_free_01F7EE40 = 5;
             D_free_01F7EE44 = 0;
@@ -144,9 +152,6 @@ void func_free_01F2D560(void)
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgstat", func_free_01F2D560);
-#endif
 
 static inline int to_degrees(int angle)
 {
