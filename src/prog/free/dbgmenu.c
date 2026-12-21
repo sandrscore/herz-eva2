@@ -2381,7 +2381,40 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA05B8);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA05E0);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F23D70);
+static inline void select_debug_camera(void)
+{
+    int current = func_free_01F5A328();
+    int count = func_free_01F5A348();
+    int win, keys;
+    if (count < 2)
+        return;
+    func_free_01F5A4C8(0);
+    win = func_0014C5D0(10, 10, 10, 1, -1);
+    for (;;) {
+        func_0014C760(win);
+        func_0014C6B0(win, "Camera %2d/%2d", current + 1, count);
+        keys = func_0012A358(0);
+        if (keys & 1) {
+            current = (current + 1) % count;
+            func_free_01F5A378(current);
+        }
+        if (keys & 2) {
+            current = (current + count - 1) % count;
+            func_free_01F5A378(current);
+        }
+        if (keys & 0x40)
+            break;
+        hhTaskTrans();
+    }
+    func_free_01F5A4C8(1);
+    func_0014C610(win);
+}
+
+void func_free_01F23D70(void)
+{
+    select_debug_camera();
+    return;
+}
 
 void func_free_01F23EA8(int cid)
 {
@@ -2783,13 +2816,14 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0A90);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0A98);
 
-#ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 static inline void print_angle(int rotation, int *window)
 {
     int angle = (rotation * 3600 + 0x7E90) / 65536;
+    int degrees = angle / 10;
+    int tenths = angle % 10;
     int win = *window;
     func_0014C760(win);
-    func_0014C6B0(win, "角度 %3d.%d 度", angle / 10, angle % 10);
+    func_0014C6B0(win, "角度 %3d.%d 度", degrees, tenths);
 }
 
 void func_free_01F25C88(int rotation, int *window)
@@ -2797,11 +2831,32 @@ void func_free_01F25C88(int rotation, int *window)
     print_angle(rotation, window);
     return;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F25C88);
-#endif
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F25D28);
+extern const char *D_free_01F80340[];
+extern void (*D_free_01F80360[])(int);
+extern int (*D_free_01F80378[])(void);
+extern int D_free_01F80390;
+
+void func_free_01F25D28(void)
+{
+    int index, win, field, value;
+    while ((index = func_0015B628(D_free_01F80340, 50, 100, D_free_01F80390)) >= 0) {
+        D_free_01F80390 = index;
+        win = func_0014C5D0(100, 160, 12, 1, -1);
+        value = D_free_01F80378[index]();
+        field = func_0014F398(100, 100);
+        func_0014F5E8(field, 1);
+        func_0014F610(field, 0x8000);
+        func_0014F638(field, value);
+        func_0014F730(field, func_free_01F25C88, &win);
+        value = func_0014F758(field);
+        func_0014F500(field);
+        func_0014C610(win);
+        if (value < 0)
+            break;
+        D_free_01F80360[index](value);
+    }
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F25E48);
 
@@ -3863,7 +3918,30 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F29A58);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2518);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F29BA0);
+struct DebugRelation {
+    const char **name;
+    int cid, other, window;
+};
+
+static inline void show_relation(int value, struct DebugRelation *data)
+{
+    func_free_01F29A58(data, value);
+    func_0014C760(data->window);
+    func_0014C6B0(data->window, "%s\n%s\n%-18s%6d\n", func_0015C110(data->cid),
+                  *data->name, "ＡＴ", func_00152BC8(data->cid));
+    if (data->other) {
+        func_0014C6B0(data->window, "%-8sへの友情　%6d\n%-8sへの性愛　%6d\n%-8sへの親愛　%6d\n",
+                      func_0015C110(data->other), func_00152C08(data->cid, data->other),
+                      func_0015C110(data->other), func_00152C40(data->cid, data->other),
+                      func_0015C110(data->other), func_00152C78(data->cid, data->other));
+    }
+}
+
+void func_free_01F29BA0(int value, struct DebugRelation *data)
+{
+    show_relation(value, data);
+    return;
+}
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2578);
 
@@ -4006,7 +4084,28 @@ void func_free_01F2A398(void)
 {
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2A3A0);
+extern const char *D_free_01F7F260[];
+extern int D_free_01F80CA8[9];
+extern char D_free_01FA17F8[];
+
+void func_free_01F2A3A0(void)
+{
+    int choice = 0;
+    for (;;) {
+        int i, id;
+        int win = func_0014DAB0(0x4000, 50, 19, 8, -1);
+        for (i = 0; i < 9; i++)
+            func_0014DD50(win, D_free_01FA17F8, D_free_01F7F260[D_free_01F80CA8[i]]);
+        choice = func_0014DDF8(win, choice);
+        func_0014DC50(win);
+        if (choice < 0)
+            break;
+        id = D_free_01F80CA8[choice];
+        func_free_01F4A3E0(id, func_00159D20());
+        func_free_01F215B8();
+        func_free_01F4A4F0(id, func_00159D20());
+    }
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2A4B8);
 
