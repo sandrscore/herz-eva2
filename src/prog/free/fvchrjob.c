@@ -198,7 +198,50 @@ void func_free_01F63340(int cid)
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F63340);
 #endif
 
+#ifdef NON_MATCHING /* The node pointer and joint use swapped registers in one branch. */
+void func_free_01F63428(int cid)
+{
+    CharaEnv *env = func_free_01F62A88(cid);
+    HHObject *body, *object;
+    Vec4 pos;
+    int moved;
+    if (!env)
+        return;
+    body = func_free_01F62948(cid);
+    if (!body)
+        return;
+    moved = 0;
+    env->x7 = 0;
+    if (!env->note_index && !func_00127308(body))
+        moved = func_001272F0(body) > 0;
+    if (env->x2)
+        env->x2 = 0;
+    if (!env->track)
+        return;
+    if (moved) {
+        env->track = 0;
+        object = env->node;
+        pos.x = 0.0f;
+        pos.y = 0.0f;
+        pos.z = 0.0f;
+        object->flags |= 0x440000;
+        *(WorldPos *)object->pos = *(WorldPos *)&pos;
+    } else {
+        if (!env->note_index)
+            env->x7 = 1;
+        func_free_01F635C0(cid, &env->root_pos);
+        pos.x = -env->root_pos.x;
+        env->node->flags |= 0x440000;
+        pos.y = -env->root_pos.y;
+        pos.z = -env->root_pos.z;
+        *(WorldPos *)env->node->pos = *(WorldPos *)&pos;
+        *(WorldPos *)&env->current_pos = *(WorldPos *)&env->previous_pos;
+        __builtin_memcpy(&env->previous_pos, &pos, sizeof(pos));
+    }
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F63428);
+#endif
 
 int func_free_01F635C0(int cid, Vec4 *pos)
 {

@@ -284,7 +284,38 @@ void func_free_01F5C7D8(HHLight *light, int map, int index)
     func_00117DB0(light, power);
 }
 
+#ifdef NON_MATCHING /* The original measures from a position it never sets. */
+HHObject *func_free_01F5C890(int map, int index, Vec4 *pos)
+{
+    Vec4 origin, d;
+    HHObject *nearest = NULL;
+    float best = 6.8056469327705772e+38f;
+    int i;
+    for (i = 0; i < D_free_01FD94C8.count; i++) {
+        HHObject *object = D_free_01FD94C8.object[i];
+        struct PointLightTable { LightColor colors[48][5]; } *lights;
+        float distance;
+        if (!object)
+            continue;
+        lights = object->userparam;
+        if (!lights)
+            continue;
+        if (lights->colors[map][index].a <= 0.0f)
+            continue;
+        d.x = pos->x - origin.x;
+        d.y = pos->y - origin.y;
+        d.z = pos->z - origin.z;
+        distance = d.x * d.x + d.y * d.y + d.z * d.z;
+        if (distance < best) {
+            best = distance;
+            nearest = object;
+        }
+    }
+    return nearest;
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5C890);
+#endif
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmaplgt", D_free_01FB0EF8);
 

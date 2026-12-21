@@ -118,8 +118,8 @@ struct JointNode {
 };
 
 struct CharaEnv {
-    unsigned char note_index, track;
-    char pad2[4];
+    unsigned char note_index, track, x2;
+    char pad3[3];
     unsigned char fixed_light, x7;
     unsigned char x8, query[2], notified;
     char padC[0x14];
@@ -159,7 +159,7 @@ struct CharaEnv {
     int note_count;
     char pad520[0x10];
     Vec4 current_pos, previous_pos;
-    char pad550[0x10];
+    Vec4 root_pos;                  /* +0x550 */
     int look_state, look_frame, look_angle;
     HHObject *attachment;
     MotionSlot slot[3];

@@ -1,4 +1,3 @@
-#define EVA2_NO_HEADER_STRINGS /* The menu data includes the original header block. */
 #include "common.h"
 #include "fmmap.h"
 #include "gmgame.h"
@@ -31,7 +30,7 @@ extern void (*D_free_01F7FFC0[])(int, int);
 extern HHObject *D_free_01F7EE30;
 extern int D_free_01F7EE40, D_free_01F7EE44, D_free_01F7EE48;
 extern short D_free_01F7FF58[];
-extern char D_free_01F9E5E8[], D_free_01FA17F8[];
+extern char D_free_01F9E5E8[], D_free_01FA17F8[], D_free_01FA0BC0[];
 extern int D_free_01F806D0, D_free_01F806D4;
 extern struct {
     const char *label;
@@ -39,6 +38,7 @@ extern struct {
 } D_free_01F80558[];
 extern const char *D_free_01F7EE54[];
 extern WorldPos D_free_01F80200, D_free_01F80520;
+extern float func_001B5360(float x);                                 /* asinf */
 extern int D_free_01F80CE4, D_free_01F7FF4C, D_free_01F7FF50, D_free_01F803A8, D_free_01F803AC;
 extern const char *D_free_01F7FF40[], *D_free_01F80398[];
 extern char D_free_01FA0BC8[];
@@ -70,6 +70,74 @@ extern const char *D_free_01F801E8[], *D_free_01F80408[], *D_free_01F80FE0[];
 extern char D_free_01FA0A38[], D_free_01FA0A40[], D_free_01FA0A48[];
 extern char D_free_01F9FC40[], D_free_01F9FDA0[], D_free_01FA07F0[], D_free_01FA36F8[], D_free_01FA3AF8[], D_free_01F9EF28[];
 extern int D_free_01F81130[];
+
+struct RelOut {
+    int n;                          /* memories found */
+    int total[17][3];               /* +0x004 naming each person, by relation */
+    int counted[17][3];             /* +0x0D0 */
+};
+
+/* The part of a camera's work that limits its angles. */
+struct CameraLimit {
+    char pad0[0x1D0];
+    unsigned short x, z;
+    unsigned short width, depth;    /* +0x1D4 */
+};
+
+struct DebugIm {
+    char pad0[2];
+    unsigned char face, intercept;
+    char pad4[2];
+    unsigned char feeling, power;
+    struct { unsigned short number, next; } list[4]; /* +0x08 */
+    unsigned char flags, x19;
+    unsigned char active_kind, passive_kind;
+    char active[8], passive[8];     /* +0x1C */
+};
+
+extern const char *D_free_01F80018[], *D_free_01F80040[], *D_free_01F80060[], *D_free_01F80080[];
+extern int D_free_01F806E4;
+extern struct DebugFace { int id; const char *name; } D_free_01F80D30[30];
+
+struct Chara {
+    char pad[0x23C];
+    DebugMemory *mem;
+};
+
+/* A door between two maps, as the attribute archive lists them. */
+struct DebugDoor {
+    short line[4];
+    short from, from_x, from_z;     /* +0x08 */
+    short to, to_x, to_z;           /* +0x0E */
+    char pad14[12];
+};
+
+typedef struct ColorPoint {
+    short x, z;
+    unsigned char r, g, b, a;
+} ColorPoint;
+
+extern int D_free_01FB6228;
+
+/* The light that follows a person, by map and time of day. */
+struct DebugCharaLight {
+    float color[4];
+    float direction[3];             /* +0x10 */
+    int mode;                       /* 1: turns with the person, 2: with the camera */
+};
+
+extern const char *D_free_01F80220[], *D_free_01F800A0[], *D_free_01F800B8[], *D_free_01F800D8[], *D_free_01F800F0[];
+extern int D_free_01F8024C, D_free_01F80250;
+extern int D_free_01F80D24, D_free_01F80D28;
+extern const char *D_free_01F80CE8[], *D_free_01F80D18[];
+extern short D_free_01F7FE28[];
+
+static inline float ang2rad(int a)
+{
+    return (((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f;
+}
+extern WorldPos D_free_01F801F0;
+extern short D_free_01F809E0[];
 
 struct MemStat {
     int used, free, total, maxfree, large, count;
@@ -109,7 +177,12 @@ extern char D_free_01FA0980[];
 extern Vec4 D_free_01F81080;
 #include "dbgmenu.h"
 
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B350);
+static inline void object_note_set(HHObject *object, void (*callback)())
+{
+    if (object->note_func)
+        func_001433A8("[警告] イベント処理コールバックを上書きします。\n");
+    object->note_func = callback;
+}
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B408);
 
@@ -1649,7 +1722,89 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F618);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F638);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F20770);
+void func_free_01F20770(int *x, int *z, void (*changed)(int x, int z, void *arg), void *arg)
+{
+    Vec4 pos, eye;
+    char text[32];
+    int turn = 0;
+    int win = func_0014C5D0(10, 10, 12, 1, -1);
+    int map = func_free_01F4D128(func_00159D20());
+    HHObject *marker;
+    pos.x = *x / 100.0f;
+    pos.y = 0;
+    pos.z = *z / 100.0f;
+    marker = hhPrimCreate(10);
+    func_0012B458(marker);
+    func_0012B7A0(marker);
+    hhPrimAddFTri(marker, D_free_01F7FE28, 0x800000FF);
+    func_0012B4A8(marker);
+    func_00122A40(marker, 0);
+    func_001213D8(marker, 1);
+    *(WorldPos *)marker->pos = *(WorldPos *)&pos;
+    marker->flags |= 0x440000;
+    hhObjectEulerSet(marker, 0, 0, 0);
+    marker->scale[0] = marker->scale[1] = marker->scale[2] = 0.01f;
+    marker->flags |= 0x440000;
+    marker->flags = (marker->flags & ~0x200000) |
+        ((marker->scale[0] != 1.0f || marker->scale[1] != 1.0f || marker->scale[2] != 1.0f) << 21);
+    func_free_01F5A2F8(marker);
+    do {
+        int radius, angle, buttons, area;
+        unsigned int color;
+        hhTaskTrans();
+        radius = func_0012A3C8(0, 0);
+        angle = func_0012A3F8(0, 0);
+        buttons = func_0012A390(0);
+        if (buttons & 2)
+            buttons = func_0012A358(0);
+        if (buttons & 0x1000) {
+            angle = -0x4000;
+            radius = 51;
+        }
+        if (buttons & 0x2000) {
+            angle = 0;
+            radius = 51;
+        }
+        if (buttons & 0x4000) {
+            angle = 0x4000;
+            radius = 51;
+        }
+        if (buttons & 0x8000) {
+            angle = 0x8000;
+            radius = 51;
+        }
+        if (radius > 50) {
+            int heading;
+            func_free_01F5A480(&eye);
+            heading = angle;
+            heading += rad2ang(func_001B5378(pos.z - eye.z, pos.x - eye.x));
+            pos.x += func_001B51E8(ang2rad(-heading)) * 0.01f;
+            pos.y = 0;
+            pos.z += cosf(ang2rad(heading)) * 0.01f;
+        }
+        func_0012A390(0);
+        area = func_free_01F6C938(map, &pos);
+        color = area < 0 ? 0xFF0000FF : 0xFFFF0000;
+        func_0012B458(marker);
+        func_0012B7A0(marker);
+        hhPrimAddFTri(marker, D_free_01F7FE28, color);
+        func_0012B4A8(marker);
+        *(WorldPos *)marker->pos = *(WorldPos *)&pos;
+        marker->flags |= 0x440000;
+        hhObjectEulerSet(marker, 0, turn, 0);
+        turn += 182;
+        func_001BE248(text, "[%3d] %6.2f, %6.2f", area, pos.x, pos.z);
+        func_0014C760(win);
+        func_0014C6B0(win, text);
+        if (changed)
+            changed(pos.x * 100.0f, pos.z * 100.0f, arg);
+    } while (!(func_0012A358(0) & 0x20));
+    func_free_01F627C8(func_00159D20());
+    hhObjectDestroy(marker);
+    *x = pos.x * 100.0f;
+    *z = pos.z * 100.0f;
+    func_0014C610(win);
+}
 
 int func_free_01F20C48(int x, int y)
 {
@@ -2029,6 +2184,8 @@ void func_free_01F21D10(void)
     func_free_01F20D40(fmCharaSidespeedGet, fmCharaSidespeedSet, "横速度", 10000.0f);
 }
 
+__asm__(".align 3");
+
 void func_free_01F21D48(void)
 {
     func_free_01F20F20(fmCharaMotionSpeedGet, fmCharaMotionSpeedSet, "モーション速度");
@@ -2044,11 +2201,52 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F800);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F810);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F21D78);
+static inline void edit_fullness(void)
+{
+    int cid = 0, kind = 0;
+    int win = func_0014C5D0(0x4000, 50, 20, 1, -1);
+    for (;;) {
+        func_0014C760(win);
+        func_0014C6B0(win, "誰の充足度をいぢりますか？");
+        cid = func_free_01F20C60(100, 100, cid);
+        if (cid <= 0)
+            break;
+        for (;;) {
+            int input, value;
+            func_0014C760(win);
+            func_0014C6B0(win, "どの充足度をいぢりますか？");
+            kind = func_0015B628(D_free_01F7FF60, 100, 100, kind);
+            if (kind < 0)
+                break;
+            func_0014C760(win);
+            func_0014C6B0(win, "どれだけいぢりますか(元の値 = %d)", D_free_01F7FF90[kind](cid));
+            input = func_0014F398(100, 100);
+            func_0014F5E8(input, 0);
+            func_0014F610(input, 100);
+            func_0014F638(input, D_free_01F7FF90[kind](cid));
+            value = func_0014F758(input);
+            func_0014F500(input);
+            if (value < 0)
+                continue;
+            {
+                if (cid) {
+                    D_free_01F7FF78[kind](cid, value);
+                } else {
+                    int i;
+                    for (i = 1; i < 17; i++)
+                        D_free_01F7FF78[kind](i, value);
+                }
+            }
+        }
+    }
+    func_0014C610(win);
+}
 
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F840);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F860);
+void func_free_01F21D78(void)
+{
+    edit_fullness();
+    return;
+}
 
 static inline void set_group_satisfaction(void)
 {
@@ -2346,11 +2544,37 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FB68);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FB78);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F227E8);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FC40);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FC48);
+void func_free_01F227E8(unsigned int number, int *win)
+{
+    char title[33];
+    struct DebugIm *im;
+    int i;
+    const char *name = func_free_01F3AAC8(number);
+    if (!name)
+        name = "？？？";
+    func_001BED68(title, name, 32);
+    title[32] = 0;
+    im = (struct DebugIm *)func_00168FB8(number);
+    func_0014C760(*win);
+    func_0014C6B0(*win, "● %s\n表情：%-6s　インタラプト：%s\n感情：%s×%d フラグ %02x%s%s\n", title,
+                  D_free_01F80018[im->face], D_free_01F80040[im->intercept], D_free_01F80060[im->feeling], im->power, im->flags,
+                  im->flags & 1 ? "(起点)" : D_free_01F9E5E8, im->flags & 2 ? "(システム)" : D_free_01F9E5E8);
+    func_0014C6B0(*win, "＜能動者側記憶＞%s\n", D_free_01F80080[im->active_kind]);
+    func_free_01F226C0(*win, im->active_kind, im->active);
+    func_0014C6B0(*win, "＜受動者側記憶＞%s\n", D_free_01F80080[im->passive_kind]);
+    func_free_01F226C0(*win, im->passive_kind, im->passive);
+    func_0014C6B0(*win, "＜次のＩＭ＞%04x/%04x/%04x/%04x\n", im->list[0].next, im->list[1].next,
+                  im->list[2].next, im->list[3].next);
+    for (i = 0; i < 4; i++) {
+        if (im->list[i].number == 0) {
+            func_0014C6B0(*win, "\n");
+        } else {
+            func_001BED68(title, func_free_01F3AAC8(im->list[i].number), 32);
+            title[32] = 0;
+            func_0014C6B0(*win, "%4d：%s\n", im->list[i].number, title);
+        }
+    }
+}
 
 void func_free_01F22A20(int n)
 {
@@ -2443,9 +2667,36 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FD80);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FD90);
 
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FDA0);
-
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F22C20);
+void func_free_01F22C20(int index, int *window)
+{
+    char title[33];
+    SpIm *spim = func_free_01F31E78() + index;
+    int win = *window;
+    func_001BED68(title, func_free_01F3AAC8(spim->number), 32);
+    title[32] = 0;
+    spim->player < 6 ? (void)0 : func_001051D0("freedbg.c", 0xB3D, "spim->player < Arraysize(playerstr)");
+    spim->range < 7 ? (void)0 : func_001051D0("freedbg.c", 0xB3E, "spim->range < Arraysize(rangestr )");
+    spim->mode < 4 ? (void)0 : func_001051D0("freedbg.c", 0xB3F, "spim->mode < Arraysize(movemode )");
+    spim->mapcond < 6 ? (void)0 : func_001051D0("freedbg.c", 0xB40, "spim->mapcond < Arraysize(mapcondstr)");
+    func_0014C760(win);
+    func_0014C6B0(win,
+        "IM%03d:%-s\nＰＣ%-12s　%-6s　%-8s\n%-10s　%02x %4d %02x [%02x] %02x %02x\n能動　%04x　受動　%04x　%02d：%02d〜%02d：%02d\n能動者１：%2d %3d：%5d 〜 %5d\n能動者２：%2d %3d：%5d 〜 %5d\n受動者１：%2d %3d：%5d 〜 %5d\n受動者２：%2d %3d：%5d 〜 %5d\n能動→受：%2d    ：%5d 〜 %5d\n受動→能：%2d    ：%5d 〜 %5d\n体 %3d〜%3d　水 %3d〜%3d　睡 %3d〜%3d\n生 %3d〜%3d　清 %3d〜%3d\n[%08x:%08x] [%3d,%3d/%3d,%3d]\n[%1d %1d %1d %1d %1d %1d %1d %1d %1d %1d %1d]\n[%2d][%2d,%2d]\n",
+        spim->number, title, D_free_01F800A0[spim->player], D_free_01F800B8[spim->range], D_free_01F800F0[spim->mode], D_free_01F800D8[spim->mapcond],
+        spim->intercept, spim->x5, spim->locate, spim->flags, spim->gameflag, spim->special, spim->act, spim->psv,
+        spim->begin / 60 % 24, spim->begin % 60, spim->end / 60 % 24, spim->end % 60,
+        spim->actparam[0].type, spim->actparam[0].bits, spim->actparam[0].min, spim->actparam[0].max,
+        spim->actparam[1].type, spim->actparam[1].bits, spim->actparam[1].min, spim->actparam[1].max,
+        spim->psvparam[0].type, spim->psvparam[0].bits, spim->psvparam[0].min, spim->psvparam[0].max,
+        spim->psvparam[1].type, spim->psvparam[1].bits, spim->psvparam[1].min, spim->psvparam[1].max,
+        spim->rel[0].type, spim->rel[0].min, spim->rel[0].max, spim->rel[1].type, spim->rel[1].min, spim->rel[1].max,
+        spim->satis[0].min, spim->satis[0].max, spim->satis[1].min, spim->satis[1].max,
+        spim->satis[2].min, spim->satis[2].max, spim->satis[3].min, spim->satis[3].max,
+        spim->satis[4].min, spim->satis[4].max, spim->nomap[0], spim->nomap[1],
+        spim->notyet[0], spim->notyet[1], spim->done[0], spim->done[1],
+        spim->scenario[1], spim->scenario[2], spim->scenario[3], spim->scenario[4], spim->scenario[5], spim->scenario[6],
+        spim->scenario[7], spim->scenario[8], spim->scenario[9], spim->scenario[10], spim->scenario[11],
+        spim->third, spim->third1, spim->third2);
+}
 
 static inline void show_start_parameters(void)
 {
@@ -3011,7 +3262,80 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA06B8);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA06C8);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F24640);
+#define DEGREE (PI / 180.0f)
+
+void func_free_01F24640(void *arg, void (*changed)(void *arg, Vec4 *direction), Vec4 *direction)
+{
+    char text[128];
+    HHObject *base = func_free_01F24A80((HHCamera *)*(HHObject **)func_00139138());
+    HHObject *marker = func_free_01F24D30(base);
+    HHObject *turn = func_free_01F24B40(base);
+    HHObject *ring = func_free_01F24B40(base);
+    float size, pitch, yaw, level;
+    int win, buttons;
+    hhObjectEulerSet(ring, 0x4000, 0, 0);
+    size = ring->scale[0];
+    win = func_0014C5D0(392, 360, 5, 3, -1);
+    direction->w = 0;
+    sceVu0Normalize((float *)direction, (float *)direction);
+    pitch = func_001B5360(direction->y);
+    yaw = func_001B5378(direction->z, direction->x);
+    goto show;
+    do {
+        float scale;
+        WorldPos *pos;
+        buttons = func_0012A390(0);
+        if (buttons & 0x4000) {
+            pitch += DEGREE;
+            if (pitch > PI / 2)
+                pitch = PI / 2;
+        } else if (buttons & 0x1000) {
+            pitch -= DEGREE;
+            if (pitch < -PI / 2)
+                pitch = -PI / 2;
+        }
+        if (buttons & 0x2000) {
+            yaw += DEGREE;
+            while (yaw >= PI * 2)
+                yaw -= PI * 2;
+        } else if (buttons & 0x8000) {
+            yaw -= DEGREE;
+            while (yaw <= -PI * 2)
+                yaw += PI * 2;
+        }
+        hhObjectEulerSet(turn, 0, rad2ang(-yaw), 0);
+        pos = &D_free_01F801F0;
+        pos->y = func_001B51E8(-pitch);
+        ring->flags |= 0x440000;
+        *(WorldPos *)ring->pos = *pos;
+        scale = size * cosf(pitch);
+        ring->scale[0] = ring->scale[1] = ring->scale[2] = scale;
+        ring->flags |= 0x440000;
+        ring->flags = (ring->flags & ~0x200000) |
+            ((ring->scale[0] != 1.0f || ring->scale[1] != 1.0f || ring->scale[2] != 1.0f) << 21);
+        if (buttons & 0xF000) {
+        show:
+            direction->y = func_001B51E8(pitch);
+            direction->x = cosf(pitch) * cosf(yaw);
+            level = cosf(pitch);
+            level *= func_001B51E8(yaw);
+            direction->z = level;
+            direction->w = 0;
+            func_free_01F24E28(marker, direction);
+            if (changed)
+                changed(arg, direction);
+            func_0014C760(win);
+            func_001BE248(text, "x:%8.5f\ny:%8.5f\nz:%8.5f", direction->x, direction->y, direction->z);
+            func_0014C670(win, text);
+        }
+        hhTaskTrans();
+    } while (!(func_0012A358(0) & 0xF0));
+    func_0014C610(win);
+    func_free_01F24D18(turn);
+    func_free_01F24D18(ring);
+    func_free_01F24E10(marker);
+    hhObjectDestroy(base);
+}
 
 static inline void set_marker_position(HHObject *obj, GimmickPos *pos)
 {
@@ -3098,9 +3422,105 @@ void func_free_01F24E10(HHObject *object)
     hhObjectDestroy(object);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F24E28);
+void func_free_01F24E28(HHObject *object, Vec4 *offset)
+{
+    Vec4 pos;
+    pos.x = -offset->x;
+    pos.y = -offset->y;
+    pos.z = -offset->z;
+    object->flags |= 0x440000;
+    *(WorldPos *)object->pos = *(WorldPos *)&pos;
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F24E88);
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA06F8);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0700);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0708);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0718);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0720);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0728);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0730);
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0740);
+
+static inline int light_level(float value)
+{
+    return -floorf(-(value * 1000.0f));
+}
+
+void func_free_01F24E88(void)
+{
+    char text[288];
+    Vec4 angles;
+    int choice;
+    while ((choice = func_free_01F20C60(50, 50, D_free_01F8024C)) >= 0) {
+        struct DebugCharaLight *light;
+        CharaEnv *env;
+        int win;
+        D_free_01F8024C = choice;
+        choice = func_0015B628(D_free_01F7EFF8, 50, 50, D_free_01F80250);
+        if (choice < 0)
+            continue;
+        D_free_01F80250 = choice;
+        light = func_free_01F6D630(D_free_01F8024C, func_free_01F4D128(D_free_01F8024C), D_free_01F80250);
+        choice = func_0015B628(D_free_01F80220, 50, 50, light->mode);
+        if (choice < 0)
+            continue;
+        light->mode = choice;
+        env = func_free_01F62A88(D_free_01F8024C);
+        env->fixed_light = 1;
+        env->color.x = light->color[0];
+        env->color.y = light->color[1];
+        env->color.z = light->color[2];
+        func_free_01F5D350(env->directional, &env->color);
+        env->direction.x = light->direction[0];
+        env->direction.y = light->direction[1];
+        env->direction.z = light->direction[2];
+        switch (light->mode) {
+        case 1:
+            func_free_01F58870(&env->direction, -fmCharaRotGet(D_free_01F8024C));
+            break;
+        case 2:
+            if (func_free_01F5A790(&angles, NULL)) {
+                func_free_01F58910(&env->direction, -rad2ang(angles.x));
+                func_free_01F58870(&env->direction, -rad2ang(angles.y));
+            }
+            break;
+        }
+        func_free_01F24640(env, NULL, &env->direction);
+        switch (light->mode) {
+        case 1:
+            func_free_01F58870(&env->direction, fmCharaRotGet(D_free_01F8024C));
+            break;
+        case 2:
+            if (func_free_01F5A790(&angles, NULL)) {
+                func_free_01F58870(&env->direction, rad2ang(angles.y));
+                func_free_01F58910(&env->direction, rad2ang(angles.x));
+            }
+            break;
+        }
+        light->color[0] = env->color.x;
+        light->color[1] = env->color.y;
+        light->color[2] = env->color.z;
+        light->direction[0] = env->direction.x;
+        light->direction[1] = env->direction.y;
+        light->direction[2] = env->direction.z;
+        hhTaskTrans();
+        env->fixed_light = 0;
+        win = func_0014C5D0(100, 100, 16, 8, -1);
+        func_001BE248(text, "色   - Ｒ：%d\n       Ｇ：%d\n       Ｂ：%d\n位置 - Ｘ：%f\n       Ｙ：%f\n       Ｚ：%f\n属性     ：%s\n",
+                      light_level(light->color[0]), light_level(light->color[1]), light_level(light->color[2]),
+                      light->direction[0], light->direction[1], light->direction[2], D_free_01F80220[light->mode]);
+        func_0014C6B0(win, text);
+        func_0014C7A0(win);
+        func_0014C610(win);
+    }
+}
 
 void func_free_01F252A8(void)
 {
@@ -3142,24 +3562,6 @@ void func_free_01F253B0(void)
         func_free_01F4EF60(cid);
     }
 }
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA06F8);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0700);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0708);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0718);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0720);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0728);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0730);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0740);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0750);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA07B8);
 
@@ -3597,7 +3999,7 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0C18);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0C20);
 
-#ifdef NON_MATCHING /* The stack frame is 16 bytes smaller. */
+#ifdef NON_MATCHING /* Matches once an unused 16 byte local fills the frame. */
 static inline void edit_map_lighting(void)
 {
     int map;
@@ -3621,7 +4023,64 @@ void func_free_01F265D0(void)
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F265D0);
 #endif
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F26680);
+void func_free_01F26680(void)
+{
+    struct DebugLine line;
+    int x, z;
+    for (;;) {
+        struct DebugDoor *doors = func_free_01F6E0A8();
+        struct DebugDoor *door;
+        int menu = func_0014DAB0(0x4000, 50, 21, 8, -1);
+        int choice, win;
+        for (door = doors; door->from; door++)
+            func_0014DD50(menu, "%s−%s\n", D_free_01F7F010[door->from], D_free_01F7F010[door->to]);
+        choice = func_0014DDF8(menu, D_free_01FB6228);
+        func_0014DC50(menu);
+        if (choice < 0)
+            break;
+        D_free_01FB6228 = choice;
+        door = &doors[choice];
+        line.points = door->line;
+        line.prim = hhPrimCreate(10);
+        func_00122A40(line.prim, 0);
+        func_001213D8(line.prim, 1);
+        line.prim->pos[0] = 0;
+        line.prim->pos[1] = 0;
+        line.prim->flags |= 0x440000;
+        line.prim->pos[2] = 0;
+        hhObjectEulerSet(line.prim, 0x4000, 0, 0);
+        line.prim->scale[0] = line.prim->scale[1] = line.prim->scale[2] = 0.01f;
+        line.prim->flags |= 0x440000;
+        line.prim->flags = (line.prim->flags & ~0x200000) |
+            ((line.prim->scale[0] != 1.0f || line.prim->scale[1] != 1.0f || line.prim->scale[2] != 1.0f) << 21);
+        func_001229B8(line.prim, 2, 2);
+        win = func_0014C5D0(10, 40, 20, 1, -1);
+        func_0014C760(win);
+        func_0014C6B0(win, "基準ラインの設定");
+        x = door->line[0];
+        z = door->line[1];
+        func_free_01F20770(&x, &z, func_free_01F269B0, &line);
+        x = door->line[2];
+        z = door->line[3];
+        func_free_01F20770(&x, &z, func_free_01F26A30, &line);
+        func_0014C760(win);
+        func_0014C6B0(win, "%sのポイント設定", D_free_01F7F010[door->from]);
+        x = door->from_x;
+        z = door->from_z;
+        func_free_01F20770(&x, &z, func_free_01F26AB0, &line);
+        door->from_x = *(short *)&x;
+        door->from_z = *(short *)&z;
+        func_0014C760(win);
+        func_0014C6B0(win, "%sのポイント設定", D_free_01F7F010[door->to]);
+        x = door->to_x;
+        z = door->to_z;
+        func_free_01F20770(&x, &z, func_free_01F26AC0, &line);
+        door->to_x = *(short *)&x;
+        door->to_z = *(short *)&z;
+        func_0014C610(win);
+        hhObjectDestroy(line.prim);
+    }
+}
 
 void func_free_01F269B0(int x, int y, struct DebugLine *line)
 {
@@ -3939,7 +4398,70 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1390);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA13B8);
 
+#ifdef NON_MATCHING /* The remainder is copied once more and the call arguments are scheduled differently. */
+void func_free_01F270E0(void)
+{
+    char text[128];
+    Chara *chara;
+    int count, index, win, shown;
+    int cid = func_free_01F20C48(100, 100);
+    if (cid < 0)
+        return;
+    index = 0;
+    chara = func_001596F8(cid);
+    count = func_00158108(cid);
+    while (index < count) {
+        if (chara->mem[index].id)
+            break;
+        index++;
+    }
+    if (index == count)
+        return;
+    win = func_0014C5D0(0x4000, 0x4000, 20, 10, -1);
+    shown = -1;
+    for (;;) {
+        int buttons, i;
+        if (shown != index) {
+            shown = index;
+            func_0015DDE8(cid, (Mem *)&chara->mem[index], 0, text, sizeof(text));
+            func_0014C760(win);
+            func_0014C6B0(win, "[%4d/%4d] type %d\n%4d <%3d %4d> %6d\n[%08x %08x] %3d\n%s\n",
+                          index, count, chara->mem[index].id, chara->mem[index].event,
+                          chara->mem[index].kind, chara->mem[index].value, chara->mem[index].time,
+                          chara->mem[index].first, chara->mem[index].second, chara->mem[index].rank, text);
+        }
+        buttons = func_0012A358(0);
+        if (buttons & 0x1000) {
+            for (i = 1; i < count; i++) {
+                int next = (index + i) % count;
+                if (chara->mem[next].id) {
+                    index = next;
+                    break;
+                }
+            }
+            if (i == count)
+                return;
+        }
+        if (buttons & 0x4000) {
+            for (i = 1; i < count; i++) {
+                int next = (index + count - i) % count;
+                if (chara->mem[next].id) {
+                    index = next;
+                    break;
+                }
+            }
+            if (i == count)
+                return;
+        }
+        if (buttons & 0x40)
+            break;
+        hhTaskTrans();
+    }
+    func_0014C610(win);
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F270E0);
+#endif
 
 static inline void show_stages(void)
 {
@@ -4224,13 +4746,38 @@ void func_free_01F27AB8(void)
     func_free_01F27A50();
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F27AD0);
-
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1808);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1818);
 
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1828);
+void func_free_01F27AD0(void)
+{
+    int rate[3];
+    int cid;
+    while ((cid = func_free_01F20C60(100, 100, D_free_01F806E4)) > 0) {
+        RelOut *rel;
+        int win, i, j;
+        D_free_01F806E4 = cid;
+        func_00153D80(D_free_01F806E4);
+        rel = func_00155A78(D_free_01F806E4);
+        win = func_0014C5D0(10, 25, 21, 16, -1);
+        for (i = 1; i < 17; i++) {
+            for (j = 0; j < 3; j++) {
+                rate[j] = 0;
+                if (rel->total[i][j]) {
+                    rate[j] = rel->counted[i][j] * 100 / rel->total[i][j];
+                    rate[j] = func_001523D8(rate[j], 0, 99);
+                }
+            }
+            func_0014C6B0(win, "%5d:%3d/%3d %5d:%3d/%3d %5d:%3d/%3d\n",
+                          func_00152C08(D_free_01F806E4, i), rel->counted[i][0], rel->total[i][0],
+                          func_00152C40(D_free_01F806E4, i), rel->counted[i][1], rel->total[i][1],
+                          func_00152C78(D_free_01F806E4, i), rel->counted[i][2], rel->total[i][2]);
+        }
+        func_0014C7A0(win);
+        func_0014C610(win);
+    }
+}
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1850);
 
@@ -4394,7 +4941,84 @@ void func_free_01F27E88(void)
     func_00110A88(30);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F27EA0);
+static inline int motion_file_id(int motion)
+{
+    return ((func_00159D20() << 8) + motion) << 4;
+}
+
+void func_free_01F27EA0(void)
+{
+    int window[1];
+    HHObject *body, *panel, *task;
+    float speed;
+    int i, shown, id;
+    func_free_01F748D0();
+    func_free_01F58178(0);
+    func_free_01F66158(func_00159D20(), 1);
+    func_free_01F63FA0(0);
+    speed = fmCharaMotionSpeedGet(func_00159D20());
+    func_free_01F66848(func_00159D20(), speed);
+    body = func_free_01F62948(func_00159D20());
+    object_note_set(body, func_free_01F28320);
+    panel = hhPrimCreate(0x92);
+    func_0012B7A0(panel);
+    hhPrimAddFRect(panel, D_free_01F809E0, 0x80808080);
+    func_0012B4A8(panel);
+    func_001213D8(panel, 1);
+    window[0] = func_0014C5D0(0x4000, 400, 20, 1, -1);
+    task = func_001171F8((void *)func_free_01F28200, NULL, window);
+    for (i = 0; i < 105; i++) {
+        id = motion_file_id(i);
+        if (func_00114AF0(id | 0x12000000) > 0) {
+            int slot = (int)func_free_01F6D460(i);
+            func_001433A8("Index %3d(%08x) - %2d/%2d\n", i, id, slot, slot + 16);
+        }
+    }
+    shown = 0;
+    i = 0;
+    for (;;) {
+        int buttons = func_0012A358(0);
+        if (buttons & 0x20)
+            func_free_01F281B8();
+        if (buttons & 0x10)
+            func_free_01F282E0();
+        if (buttons & 2) {
+            do {
+                i++;
+                if (i >= 105)
+                    i = 0;
+                id = motion_file_id(i);
+            } while (func_00114AF0(id | 0x12000000) <= 0);
+        }
+        if (buttons & 1) {
+            do {
+                i--;
+                if (i < 0)
+                    i = 104;
+                id = motion_file_id(i);
+            } while (func_00114AF0(id | 0x12000000) <= 0);
+        }
+        if (buttons & 0x40)
+            break;
+        if (shown != i) {
+            CharaEnv *env;
+            shown = i;
+            id = i << 4;
+            env = func_free_01F62A88(func_00159D20());
+            env->query[0] = 0;
+            env->query[1] = 0;
+            func_free_01F66318(func_00159D20(), id);
+        }
+        hhTaskTrans();
+    }
+    hhObjectDestroy(panel);
+    func_001172A0(task);
+    func_0014C610(window[0]);
+    object_note_set(body, func_free_01F66A78);
+    func_free_01F63FA0(1);
+    func_free_01F58178(1);
+    func_free_01F74830();
+}
 
 static inline void advance_motion_marker(void)
 {
@@ -4881,11 +5505,6 @@ struct DebugRelation {
     unsigned int mask;
 };
 
-struct Chara {
-    char pad[0x23C];
-    DebugMemory *mem;
-};
-
 extern struct DebugParameter D_free_01F80B40[];
 
 static inline void scale_memory(struct DebugRelation *data, int percent)
@@ -5124,7 +5743,54 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2890);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2898);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2A0E8);
+void func_free_01F2A0E8(void)
+{
+    int rate[3];
+    int win, i, j, done;
+    int cid = func_free_01F20C60(40, 50, 0);
+    if (cid < 0)
+        return;
+    win = func_0014C5D0(0x4000, 0x4000, 21, 17, -1);
+    do {
+        RelOut *rel;
+        int year, month;
+        func_0014C760(win);
+        year = func_0015B060();
+        month = func_0015B040();
+        func_0014C6B0(win, "%4d 年 %2d 月 %2d 日\n", year, month, func_0015B000());
+        func_00153D80(cid);
+        rel = func_00155A78(cid);
+        for (i = 1; i < 17; i++) {
+            for (j = 0; j < 3; j++) {
+                rate[j] = 0;
+                if (rel->total[i][j]) {
+                    rate[j] = rel->counted[i][j] * 100 / rel->total[i][j];
+                    rate[j] = func_001523D8(rate[j], 0, 99);
+                }
+            }
+            func_0014C6B0(win, "%5d:%3d/%3d %5d:%3d/%3d %5d:%3d/%3d\n",
+                          func_00152C08(cid, i), rel->counted[i][0], rel->total[i][0],
+                          func_00152C40(cid, i), rel->counted[i][1], rel->total[i][1],
+                          func_00152C78(cid, i), rel->counted[i][2], rel->total[i][2]);
+        }
+        done = 0;
+        for (;;) {
+            int buttons;
+            hhTaskTrans();
+            buttons = func_0012A358(0);
+            if (buttons & 0x20) {
+                func_0015AB40(1440);
+                break;
+            }
+            if (buttons & 0x40) {
+                done = 1;
+                break;
+            }
+        }
+    } while (!done);
+    func_0014C7A0(win);
+    func_0014C610(win);
+}
 
 void func_free_01F2A350(void)
 {
@@ -5233,7 +5899,84 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA28E0);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2900);
 
+#ifdef NON_MATCHING /* Matches once an unused Vec4 local fills the 16 byte larger frame. */
+void func_free_01F2A808(void)
+{
+    char text[288];
+    Vec4 angles, direction;
+    int choice;
+    if (!func_free_01F61550())
+        return;
+    while (D_free_01F80D24 = 5, (choice = func_0015B628(D_free_01F7EFF8, 50, 50, D_free_01F80D28)) >= 0) {
+        struct DebugCharaLight *light;
+        int i, win;
+        D_free_01F80D28 = choice;
+        light = func_free_01F6D630(D_free_01F80D24, 23, choice);
+        win = func_0014C5D0(30, 50, 20, 1, -1);
+        for (i = 0; i < 3; i++) {
+            int editor, value;
+            float *values = light->color;
+            func_0014C760(win);
+            func_0014C6B0(win, "%-4sの設定：(%4d,%4d,%4d)", D_free_01F80D18[i], light_level(light->color[0]),
+                          light_level(light->color[1]), light_level(light->color[2]));
+            editor = func_0014F398(100, 100);
+            func_0014F5E8(editor, 0);
+            func_0014F610(editor, 1000);
+            func_0014F638(editor, light_level(values[i]));
+            func_0014F730(editor, (void (*)(int, void *))func_free_01F217F0, &light->color[i]);
+            value = func_0014F758(editor);
+            func_0014F500(editor);
+            if (value < 0)
+                break;
+        }
+        func_0014C610(win);
+        choice = func_0015B628(D_free_01F80CE8, 50, 50, light->mode);
+        if (choice < 0)
+            continue;
+        light->mode = 0;
+        direction.x = light->direction[0];
+        direction.y = light->direction[1];
+        direction.z = light->direction[2];
+        switch (choice) {
+        case 1:
+            func_free_01F58870(&direction, -fmCharaRotGet(D_free_01F80D24));
+            break;
+        case 2:
+            if (func_free_01F5A790(&angles, NULL)) {
+                func_free_01F58910(&direction, -rad2ang(angles.x));
+                func_free_01F58870(&direction, -rad2ang(angles.y));
+            }
+            break;
+        }
+        func_free_01F24640(&D_free_01F80D28, (void (*)(void *, Vec4 *))func_free_01F2A7C0, &direction);
+        switch (choice) {
+        case 1:
+            func_free_01F58870(&direction, fmCharaRotGet(D_free_01F80D24));
+            break;
+        case 2:
+            if (func_free_01F5A790(&angles, NULL)) {
+                func_free_01F58870(&direction, rad2ang(angles.y));
+                func_free_01F58910(&direction, rad2ang(angles.x));
+            }
+            break;
+        }
+        light->direction[0] = direction.x;
+        light->direction[1] = direction.y;
+        light->direction[2] = direction.z;
+        hhTaskTrans();
+        light->mode = choice;
+        win = func_0014C5D0(100, 100, 16, 8, -1);
+        func_001BE248(text, "色   - Ｒ：%d\n       Ｇ：%d\n       Ｂ：%d\n位置 - Ｘ：%f\n       Ｙ：%f\n       Ｚ：%f\n属性     ：%s\n",
+                      light_level(light->color[0]), light_level(light->color[1]), light_level(light->color[2]),
+                      light->direction[0], light->direction[1], light->direction[2], D_free_01F80CE8[light->mode]);
+        func_0014C6B0(win, text);
+        func_0014C7A0(win);
+        func_0014C610(win);
+    }
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2A808);
+#endif
 
 void func_free_01F2AD10(void)
 {
@@ -5300,7 +6043,41 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2C28);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2C40);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2AD38);
+void func_free_01F2AD38(void)
+{
+    func_free_01F316F0();
+    for (;;) {
+        func_free_01F43E30(func_00159D20(), 0x17);
+        func_free_01F43598(0x17);
+        hhTaskSleep(30);
+        func_free_01F43E30(func_00159D20(), 1);
+        func_free_01F43598(1);
+        hhTaskSleep(30);
+    }
+}
+void func_free_01F2AD98(void)
+{
+    int choice = 0;
+    for (;;) {
+        int i, value;
+        int menu = func_0014DAB0(0x4000, 50, 19, 8, -1);
+        for (i = 0; i < 30; i++)
+            func_0014DD50(menu, "%s:%s\n", D_free_01F80D30[i].name, func_00164CA0(D_free_01F80D30[i].id) ? D_free_01FA0A40 : D_free_01FA0A48);
+        choice = func_0014DDF8(menu, choice);
+        func_0014DC50(menu);
+        if (choice < 0)
+            break;
+        if (D_free_01F80D30[choice].id) {
+            menu = func_0014DAB0(0x4000, 50, 19, 8, -1);
+            func_0014DD50(menu, "%s：×\n", D_free_01F80D30[choice].name);
+            func_0014DD50(menu, "%s：○\n", D_free_01F80D30[choice].name);
+            value = func_0014DDF8(menu, func_00164CA0(D_free_01F80D30[choice].id));
+            func_0014DC50(menu);
+            if (value >= 0)
+                func_00164C18(D_free_01F80D30[choice].id, value);
+        }
+    }
+}
 
 void func_free_01F2AF20(void)
 {
@@ -5339,7 +6116,98 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2C70);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2C80);
 
+#ifdef NON_MATCHING /* The entry and format pointers use swapped registers. */
+static inline char *format_copy(char *buf, const char *text)
+{
+    func_001BE248(buf, text);
+    return buf;
+}
+
+void func_free_01F2B0E0(void)
+{
+    char title[48], format[256];
+    int cid = func_00159D20();
+    Mem **list;
+    int *age;
+    for (;;) {
+        Chara *chara;
+        int count, win, i, top, choice;
+        choice = func_free_01F20C60(50, 50, cid);
+        if (choice <= 0)
+            break;
+        top = 0;
+        cid = choice;
+        chara = func_001596F8(choice);
+        count = func_00158108(choice);
+        win = func_0014C5D0(0x4000, 0x4000, 21, 17, -1);
+        list = func_0014A420(count * sizeof(*list));
+        age = func_0014A420(count * sizeof(*age));
+        for (i = 0; i < count; i++) {
+            list[i] = (Mem *)&chara->mem[i];
+            age[i] = func_0015ABD0() - chara->mem[i].time;
+        }
+        func_001527F8(age, count, list);
+        for (;;) {
+            const char *name;
+            int first, second, buttons;
+            func_0014C760(win);
+            name = func_0015C110(choice);
+            first = func_00158088(choice, 1);
+            second = func_00158088(choice, 2);
+            func_0014C6B0(win, "%-8s[%4d/%4d]%4d/%4d/%4d\n", name, top, count, first, second, func_00158088(choice, 3));
+            for (i = 0; i < 16; i++) {
+                Mem *mem;
+                if (top + i >= count)
+                    break;
+                mem = list[top + i];
+                if (mem->type) {
+                    char *f;
+                    func_free_01F3AB68(mem->tag, title);
+                    if (func_001BE7EC(title))
+                        title[16] = 0;
+                    else
+                        func_001BE248(title, "IM-%d", mem->tag);
+                    if (func_00159650(mem->kind) > 0) {
+                        f = (func_001BE248(format, "%%d:%%-16s(%%3d)[%%2p%%2d%%1p,%%5d]%%8d\n"), format);
+                    } else if (func_00159650(mem->kind) < 0) {
+                        f = (func_001BE248(format, "%%d:%%-16s(%%3d)[%%4p%%2d%%1p,%%5d]%%8d\n"), format);
+                    } else {
+                        f = (func_001BE248(format, "%%d:%%-16s(%%3d)[%%2d,%%5d]%%8d\n"), format);
+                    }
+                    func_0014C6B0(win, f, mem->type, title, mem->sub, mem->kind, mem->power,
+                                  func_0015ABD0() - mem->time);
+                } else {
+                    func_0014C6B0(win, "\n");
+                }
+            }
+            for (;;) {
+                hhTaskTrans();
+                buttons = func_0012A358(0);
+                if (buttons & 0x8000) {
+                    top -= 16;
+                    if (top < 0)
+                        top = count - 16;
+                    break;
+                }
+                if (buttons & 0x2000) {
+                    top += 16;
+                    if (top >= count)
+                        top = 0;
+                    break;
+                }
+                if (buttons & 0x40)
+                    goto close;
+            }
+        }
+    close:
+        func_0014C610(win);
+        func_0014A530(list);
+        func_0014A530(age);
+    }
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2B0E0);
+#endif
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2CB0);
 
@@ -5453,25 +6321,123 @@ void func_free_01F2B8B8(int win, DebugMemory *entry)
               entry->kind, entry->value, func_0015ABD0() - entry->time);
 }
 
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2EE8);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2EF0);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2EF8);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2F00);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2F08);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2F20);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2F50);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2F80);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2FB0);
-
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2B9E0);
+void func_free_01F2B9E0(void)
+{
+    const char *order[5] = { D_free_01FA0BC0, "時間", "感想", "行動", "変更" };
+    const char *header[3] = {
+        "  行動        能動者   受動者 感AT友性親 強度",
+        "  行動             MAP  基  強度 経過時間",
+        "  行動      変更ID 感AT友性親 強度 経過時間 "
+    };
+    int cid = func_00159D20();
+    Chara *chara;
+    Mem **list, *mem;
+    int *key;
+    int page = 0, sort = 0;
+    int choice;
+    while ((choice = func_free_01F20C60(50, 50, cid)) > 0) {
+        int i, top = 0, count, win, buttons;
+        cid = choice;
+        chara = func_001596F8(choice);
+        count = func_00158108(choice);
+        win = func_0014C5D0(0x4000, 90, 23, 14, -1);
+        list = func_0014A420(count * sizeof(*list));
+        key = func_0014A420(count * sizeof(*key));
+    resort:
+        for (i = 0; i < count; i++) {
+            mem = (Mem *)&chara->mem[i];
+            list[i] = mem;
+            switch (sort) {
+            case 1:
+                key[i] = func_0015ABD0() - mem->time;
+                break;
+            case 2:
+                key[i] = mem->kind;
+                break;
+            case 3:
+                key[i] = mem->tag;
+                break;
+            case 4:
+                if (mem->rate >= 9)
+                    key[i] = 100;
+                else
+                    key[i] = -mem->rate;
+                break;
+            default:
+                key[i] = -mem->power;
+                break;
+            }
+            if (!mem->type)
+                key[i] = 0x7FFFFFFF;
+        }
+        func_001527F8(key, count, list);
+        for (;;) {
+            const char *name;
+            int first, second;
+            func_0014C760(win);
+            name = func_001697A8(choice);
+            first = func_00158088(choice, 1);
+            second = func_00158088(choice, 2);
+            func_0014C6B0(win, " %s[%4d/%4d]%4d/%4d/%4d %s順\n%s\n", name, top, count, first, second,
+                          func_00158088(choice, 3), order[sort], header[page]);
+            i = 0;
+            if (top + i < count) {
+            row:
+                mem = list[top + i];
+                if (mem->type) {
+                    switch (page) {
+                    case 1:
+                        func_free_01F2B7F8(win, (DebugMemory *)mem);
+                        break;
+                    case 2:
+                        func_free_01F2B8B8(win, (DebugMemory *)mem);
+                        break;
+                    default:
+                        func_free_01F2B6D0(win, (DebugMemory *)mem);
+                        break;
+                    }
+                } else {
+                    func_0014C6B0(win, "\n");
+                }
+                i++;
+                if (i < 12 && top + i < count)
+                    goto row;
+            }
+            for (;;) {
+                hhTaskTrans();
+                buttons = func_0012A358(0);
+                if (buttons & 0x1000) {
+                    top -= 12;
+                    if (top < 0)
+                        top = count - 12;
+                    break;
+                }
+                if (buttons & 0x4000) {
+                    top += 12;
+                    if (top >= count)
+                        top = 0;
+                    break;
+                }
+                if (buttons & 0x2000) {
+                    if (++page >= 3)
+                        page = 0;
+                    break;
+                }
+                if (buttons & 0x8000) {
+                    if (++sort >= 5)
+                        sort = 0;
+                    goto resort;
+                }
+                if (buttons & 0x40)
+                    goto close;
+            }
+        }
+    close:
+        func_0014C610(win);
+        func_0014A530(list);
+        func_0014A530(key);
+    }
+}
 
 #ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 static inline void show_positions(void)
@@ -5962,7 +6928,74 @@ void func_free_01F2D498(HHObject *object, void *work)
     }
 }
 
+#ifdef NON_MATCHING /* The slid column is computed in a different register. */
+static inline void debug_text_place(int x)
+{
+    int text = x + 20, panel = x + 17;
+    D_free_01F7EE34->pos[0] = text;
+    D_free_01F7EE34->pos[1] = 90.0f;
+    D_free_01F7EE34->flags |= 0x440000;
+    if (D_free_01F7EE38) {
+        D_free_01F7EE38->pos[0] = panel;
+        D_free_01F7EE38->pos[1] = 87.0f;
+        D_free_01F7EE38->flags |= 0x440000;
+    }
+}
+
+void func_free_01F2D560(void)
+{
+    switch (D_free_01F7EE40) {
+    case 0:
+        D_free_01F7EE44++;
+        debug_text_place(-((5 - D_free_01F7EE44) * 80));
+        if (D_free_01F7EE44 >= 5)
+            D_free_01F7EE40 = 1;
+        break;
+    case 1:
+        if (func_0012A358(0) & 1) {
+            D_free_01F7EE40 = 2;
+            D_free_01F7EE44 = 0;
+        }
+        if (func_0012A358(0) & 2) {
+            D_free_01F7EE40 = 4;
+            D_free_01F7EE44 = 0;
+        }
+        break;
+    case 2:
+        D_free_01F7EE44++;
+        debug_text_place(-(D_free_01F7EE44 * 80));
+        if (D_free_01F7EE44 >= 5) {
+            D_free_01F7EE40 = 3;
+            D_free_01F7EE44 = 0;
+        }
+        break;
+    case 4:
+        D_free_01F7EE44++;
+        debug_text_place(-(D_free_01F7EE44 * 80));
+        if (D_free_01F7EE44 >= 5) {
+            D_free_01F7EE40 = 5;
+            D_free_01F7EE44 = 0;
+            D_free_01F7EE48++;
+        }
+        break;
+    case 5:
+        D_free_01F7EE44++;
+        if (D_free_01F7EE44 >= 3) {
+            D_free_01F7EE44 = 0;
+            D_free_01F7EE40 = 0;
+        }
+        break;
+    case 3:
+        if (func_0012A358(0) & 1) {
+            D_free_01F7EE40 = 0;
+            D_free_01F7EE44 = 0;
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2D560);
+#endif
 
 #ifdef NON_MATCHING /* The degree conversion lacks a register copy. */
 void free_debug_freestatusjob_geom(void)
@@ -6133,9 +7166,78 @@ void func_free_01F2E0F8(int cid)
                  fcAIStateActionGet(cid), env->desire, func_free_01F4D128(cid), fcAIStateTrapIgnoreGet(cid));
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2E290);
+static inline int rad2deg(float rad)
+{
+    return rad * 180.0f / PI;
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2E470);
+static inline int deg_wrap(int deg)
+{
+    deg -= 180;
+    if (deg < -180)
+        deg += 360;
+    return deg;
+}
+
+void func_free_01F2E290(void)
+{
+    Vec4 pos, angles, original;
+    int region, ax, ay, ox, oy;
+    struct CameraLimit *limit;
+    fmCharaPosGet(func_00159D20(), &pos);
+    func_free_01F5A790(&angles, &original);
+    region = func_free_01F6D158(func_free_01F4D128(func_00159D20()), &pos, -1);
+    ax = 90 - rad2deg(angles.x);
+    ay = deg_wrap(rad2deg(angles.y));
+    ox = 90 - rad2deg(original.x);
+    oy = deg_wrap(rad2deg(original.y));
+    limit = ((struct { HHObject *camera; } *)func_00139138())->camera->work;
+    hhTextPrintf(D_free_01F7EE34, "Camera Status.\n");
+    hhTextPrintf(D_free_01F7EE34, "Area: %2d / %2d\n- %5d %5d\n- %5d %5d\n\nLimiter\nx=(%4d - %4d)\nz=(%4d - %4d\n",
+                 region, func_free_01F5A348(), ax, ay, ox, oy,
+                 (unsigned short)(limit->x - limit->width), (unsigned short)(limit->x + limit->width),
+                 (unsigned short)(limit->z - limit->depth), (unsigned short)(limit->z + limit->depth));
+}
+
+void func_free_01F2E470(void)
+{
+    Vec4 pos;
+    MapMesh mesh;
+    int x, z, i;
+    ColorPoint *pt;
+    MapTri *tri;
+    hhTextPrintf(D_free_01F7EE34, "Ambient Condition.\n");
+    if (func_free_01F6C8B0(func_free_01F4D128(func_00159D20()), &mesh))
+        return;
+    fmCharaPosGet(func_00159D20(), &pos);
+    x = pos.x * 100.0f;
+    z = pos.z * 100.0f;
+    tri = mesh.tri;
+    pt = (ColorPoint *)mesh.pt;
+    for (i = 0; i < mesh.count; i++) {
+        MapTri *tri = &mesh.tri[i];
+        int bx = pt[tri->pt[1]].x - pt[tri->pt[0]].x, cx = pt[tri->pt[2]].x - pt[tri->pt[0]].x, dx = x - pt[tri->pt[0]].x;
+        int bz = pt[tri->pt[1]].z - pt[tri->pt[0]].z, cz = pt[tri->pt[2]].z - pt[tri->pt[0]].z, dz = z - pt[tri->pt[0]].z;
+        int denom = bx * cz - cx * bz;
+        float u, v;
+        if (!denom)
+            continue;
+        u = (float)(dx * cz - cx * dz) / denom;
+        v = (float)(-dx * bz + bx * dz) / denom;
+        if (u >= 0.0f && u <= 1.0f && v >= 0.0f && v <= 1.0f && u + v <= 1.0f) {
+            float r = (pt[tri->pt[0]].r + (pt[tri->pt[1]].r - pt[tri->pt[0]].r) * u + (pt[tri->pt[2]].r - pt[tri->pt[0]].r) * v) / 255.0f;
+            float g = (pt[tri->pt[0]].g + (pt[tri->pt[1]].g - pt[tri->pt[0]].g) * u + (pt[tri->pt[2]].g - pt[tri->pt[0]].g) * v) / 255.0f;
+            float b = (pt[tri->pt[0]].b + (pt[tri->pt[1]].b - pt[tri->pt[0]].b) * u + (pt[tri->pt[2]].b - pt[tri->pt[0]].b) * v) / 255.0f;
+            hhTextPrintf(D_free_01F7EE34, "Color0 : (%3d,%3d,%3d)\nColor1 : (%3d,%3d,%3d)\nColor2 : (%3d,%3d,%3d)\nResult : (%3d,%3d,%3d)\nS,T    : %4d/%4d\n",
+                         pt[tri->pt[0]].r, pt[tri->pt[0]].g, pt[tri->pt[0]].b,
+                         pt[tri->pt[1]].r, pt[tri->pt[1]].g, pt[tri->pt[1]].b,
+                         pt[tri->pt[2]].r, pt[tri->pt[2]].g, pt[tri->pt[2]].b,
+                         (int)(r * 255.0f), (int)(g * 255.0f), (int)(b * 255.0f),
+                         (int)(u * 1000.0f), (int)(v * 1000.0f));
+            return;
+        }
+    }
+}
 
 #ifdef NON_MATCHING /* The table pointer and index use different registers. */
 void func_free_01F2E7A8(void)

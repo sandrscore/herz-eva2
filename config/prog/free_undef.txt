@@ -15,3 +15,7 @@ D_free_01FB2490 = 0x01FB2490; /* fvchrenv.c assertion file */
 D_free_01FB24A0 = 0x01FB24A0; /* fvchrenv.c character range check */
 D_free_01FB3A60 = 0x01FB3A60; /* fvgimick callback warning, emitted by common.h */
 D_free_01F8CEF0 = 0x01F8CEF0; /* fvchrtex subset and node name pairs */
+D_free_01F9FC40 = 0x01F9FC40; /* "\n", first used by the event list in dbgmenu.c */
+D_free_01F9FDA0 = 0x01F9FDA0; /* "freedbg.c" */
+D_free_01F9F840 = 0x01F9F840; /* dbgmenu satisfaction prompt, emitted by C */
+D_free_01FA0750 = 0x01FA0750; /* dbgmenu light parameter format, emitted by C */
