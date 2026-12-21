@@ -495,20 +495,20 @@ static inline void set_node_enabled(HHObject *object, int enabled)
     func_00123280(object, enabled);
 }
 
-#ifdef NON_MATCHING /* The missing node lookup becomes a tail call. */
+static inline void enable_map_part(HHObject **object, int id, int enabled)
+{
+    *object = func_001214A8(D_free_01FD8850, id);
+    if (!*object)
+        func_free_01F599A0(id);
+    else
+        func_00123280(*object, enabled);
+}
+
 void func_free_01F597C0(int id, int enabled)
 {
-    HHObject *object = func_001214A8(D_free_01FD8850, id);
-    if (!object) {
-        func_free_01F599A0(id);
-        return;
-    }
-    set_node_enabled(object, enabled);
-    return;
+    HHObject *object;
+    enable_map_part(&object, id, enabled);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmap", func_free_01F597C0);
-#endif
 
 void func_free_01F59828(int enabled)
 {

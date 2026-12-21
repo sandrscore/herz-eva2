@@ -22,7 +22,7 @@ struct DebugMemory {
 extern char D_free_01FA36D0[], D_free_01FA3B00[];
 extern int D_free_01F80FF8[], D_free_01F80FDC;
 extern const char *D_free_01F80FC0[];
-extern char D_free_01FA36D8[], D_free_01FA2408[], D_free_01FA2428[], D_free_01FA0168[], D_free_01FA0188[];
+extern char D_free_01FA36D8[], D_free_01FA0168[], D_free_01FA0188[];
 extern const char *D_free_01F80AD8[];
 extern char D_free_01F9F840[], D_free_01FA3678[], D_free_01FA3688[], D_free_01FA36B8[], D_free_01FA36C0[], D_free_01FA36C8[];
 extern const char *D_free_01F7FFA8[];
@@ -1909,7 +1909,11 @@ void func_free_01F20FF8(void)
     } while (!func_0012A358(0));
 }
 
-#ifdef NON_MATCHING /* Angle conversion order and register allocation differ. */
+static inline int ang2deg(int angle)
+{
+    return angle * 360 / 65536;
+}
+
 int *func_free_01F21020(int yaw, int pitch, int distance)
 {
     Vec4 pos, target;
@@ -1918,37 +1922,29 @@ int *func_free_01F21020(int yaw, int pitch, int distance)
     fmCharaPosGet(func_00159D20(), &target);
     r = distance / 100.0f;
     y = yaw * PI / 180.0f;
-    p = pitch * PI / 180.0f;
-    pos.x = target.x + r * func_001B51E8(y) * cosf(p);
-    pos.z = target.z + r * cosf(y) * cosf(p);
+    pos.x = target.x + r * func_001B51E8(y) * cosf((pitch * PI / 180.0f));
+    pos.z = target.z + r * cosf(y) * cosf((pitch * PI / 180.0f));
     angle = rad2ang(func_001B5378(target.x - pos.x, target.z - pos.z));
-    return D_free_01F7FF00[(angle * 360 / 65536 + 45) % 360 / 90];
+    angle = ang2deg(angle);
+    return D_free_01F7FF00[(angle + 45) % 360 / 90];
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F21020);
-#endif
 
-#ifdef NON_MATCHING /* Floating point register allocation differs. */
 void func_free_01F211D8(int yaw, int pitch, int distance)
 {
     Vec4 pos, target;
-    float r, y, p;
     int rot[3];
+    float y, p, r;
     fmCharaPosGet(func_00159D20(), &target);
     r = distance / 100.0f;
     y = yaw * PI / 180.0f;
-    p = pitch * PI / 180.0f;
-    pos.x = target.x + r * func_001B51E8(y) * cosf(p);
-    pos.y = target.y + r * func_001B51E8(p) + 1.2f;
-    pos.z = target.z + r * cosf(y) * cosf(p);
+    pos.x = target.x + r * func_001B51E8(y) * cosf((pitch * PI / 180.0f));
+    pos.y = target.y + r * func_001B51E8((pitch * PI / 180.0f)) + 1.2f;
+    pos.z = target.z + r * cosf(y) * cosf((pitch * PI / 180.0f));
     rot[0] = pitch * 182;
     rot[1] = rad2ang(func_001B5378(target.x - pos.x, target.z - pos.z));
     rot[2] = 0;
     func_free_01F5A6B8(&pos, rot);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F211D8);
-#endif
 
 void func_free_01F21378(void)
 {
@@ -2544,6 +2540,7 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FB68);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FB78);
 
+__asm__(".align 3");
 void func_free_01F227E8(unsigned int number, int *win)
 {
     char title[33];
@@ -5103,7 +5100,6 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1DA0);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1DC0);
 
-#ifdef NON_MATCHING /* The compiler allocates different registers for the event loop. */
 static inline void show_event_list(void)
 {
     int queue[3];
@@ -5121,12 +5117,16 @@ static inline void show_event_list(void)
     func_0014C6B0(win, "状態一覧\n");
     for (i = 0; i < count; i++) {
         int event = events[i];
-        const char *state;
+        const char *state = D_free_01F9E5E8;
+        const char *done;
         if (func_free_01F3DF40(event))
             state = "可";
-        else
-            state = func_free_01F3DF60(event) ? "−" : D_free_01F9E5E8;
-        func_0014C6B0(win, "%02d%2s%2s ", event, func_001655D8(event) ? "済" : D_free_01F9E5E8, state);
+        else if (func_free_01F3DF60(event))
+            state = "−";
+        done = D_free_01F9E5E8;
+        if (func_001655D8(event))
+            done = "済";
+        func_0014C6B0(win, "%02d%2s%2s ", event, done, state);
         if ((i + 1) % 6 == 0)
             func_0014C6B0(win, D_free_01F9FC40);
     }
@@ -5140,9 +5140,6 @@ void func_free_01F28490(void)
     show_event_list();
     return;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F28490);
-#endif
 
 static inline void preview_setting(void)
 {
@@ -5244,14 +5241,19 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA23D0);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", jtbl_free_01FA23E0);
 
-#ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 static inline void show_angel_list(void)
 {
     int win = func_0014C5D0(0x4000, 0x4000, 21, 17, -1);
-    AngelEntry *entry = func_free_01F6D808();
+    AngelEntry *list = func_free_01F6D808();
+    AngelEntry *entry;
     func_0014C6B0(win, "話数：%d\n", func_0015C948());
-    for (; entry->uid; entry++)
-        func_0014C6B0(win, "%-14s：%s\n", func_0015D7F8(entry->uid), func_00165630(entry->uid) ? "殲滅" : D_free_01FA07F0);
+    for (entry = list; entry->uid; entry++) {
+        const char *name = func_0015D7F8(entry->uid);
+        const char *state = D_free_01FA07F0;
+        if (func_00165630(entry->uid))
+            state = "殲滅";
+        func_0014C6B0(win, "%-14s：%s\n", name, state);
+    }
     func_0014C7A0(win);
     func_0014C610(win);
 }
@@ -5261,9 +5263,8 @@ void func_free_01F28FB0(void)
     show_angel_list();
     return;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F28FB0);
-#endif
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2420);
 
 void func_free_01F290A8(void)
 {
@@ -5276,8 +5277,8 @@ void func_free_01F290A8(void)
             const char *name = func_0015D7F8(p->uid);
             const char *flag = D_free_01FA07F0;
             if (func_00165630(p->uid))
-                flag = D_free_01FA2408;
-            func_0014DD50(menu, D_free_01FA2428, name, flag);
+                flag = "殲滅";
+            func_0014DD50(menu, "%s(%s)\n", name, flag);
         }
         selection = func_0014DDF8(menu, choice);
         func_0014DC50(menu);
@@ -5297,14 +5298,6 @@ void func_free_01F290A8(void)
     }
 }
 
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2408);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2410);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2420);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2428);
-
 #ifdef NON_MATCHING /* The reservation menu compiles with different branches and saved registers. */
 void func_free_01F29218(void)
 {
@@ -5314,10 +5307,10 @@ void func_free_01F29218(void)
     menu = func_0014DAB0(0x4000, 0x4000, 19, 8, -1);
     for (entry = list; entry->uid; entry++) {
         const char *name = func_0015D7F8(entry->uid);
-        const char *status = func_00165630(entry->uid) ? D_free_01FA2408 : D_free_01FA07F0;
+        const char *status = func_00165630(entry->uid) ? "殲滅" : D_free_01FA07F0;
         if (entry->uid == D_00333A30.free.next_angel)
             status = "予約中";
-        func_0014DD50(menu, D_free_01FA2428, name, status);
+        func_0014DD50(menu, "%s(%s)\n", name, status);
         n++;
     }
     func_0014DD50(menu, "解除\n");
@@ -6439,8 +6432,7 @@ void func_free_01F2B9E0(void)
     }
 }
 
-#ifdef NON_MATCHING /* Register allocation and scheduling differ. */
-static inline void show_positions(void)
+void func_free_01F2BE80(void)
 {
     int cid;
     Vec4 pos;
@@ -6454,16 +6446,8 @@ static inline void show_positions(void)
     }
     func_0014C7A0(win);
     func_0014C610(win);
-}
-
-void func_free_01F2BE80(void)
-{
-    show_positions();
     return;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2BE80);
-#endif
 
 static inline void edit_report_count(void)
 {

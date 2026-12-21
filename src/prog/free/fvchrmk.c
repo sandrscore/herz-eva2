@@ -72,16 +72,25 @@ void func_free_01F67968(JointConstraint *axis, JointNode *node)
         axis->target = -axis->limit;
 }
 
-#ifdef NON_MATCHING /* The original applies a second angle wrap before limiting speed. */
+static inline int ang_diff(int to, int from)
+{
+    int angle = (to & 0xFFFF) - (from & 0xFFFF);
+    if (angle < -0x8000)
+        angle += 0x10000;
+    if (angle > 0x8000)
+        angle -= 0x10000;
+    return angle;
+}
+
 void func_free_01F67998(JointConstraint *axis, JointNode *node)
 {
-    int delta = (axis->target & 0xFFFF) - (axis->current & 0xFFFF);
+    int delta = ang_diff(axis->target, axis->current);
     int speed;
 
-    if (delta < -0x8000)
-        delta += 0x10000;
     if (delta > 0x8000)
         delta -= 0x10000;
+    if (delta < -0x8000)
+        delta += 0x10000;
     if (node->accelerate) {
         speed = (axis->frames + 1) * 182 / 8;
         if (delta < -speed)
@@ -101,9 +110,6 @@ void func_free_01F67998(JointConstraint *axis, JointNode *node)
         node->accelerate = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrmk", func_free_01F67998);
-#endif
 
 void func_free_01F67A88(JointConstraint *axis, JointNode *node)
 {
@@ -205,18 +211,10 @@ void func_free_01F67D70(PartQuery *query)
     PLAY_PART(query, D_free_01F8BBC4[query->index][0]);
 }
 
-#ifdef NON_MATCHING /* The motion increment and character load are swapped. */
 void func_free_01F67DB0(PartQuery *query)
 {
-    int motion = D_free_01F8BBC4[query->index][0];
-
-    if (func_free_01F4D2A8(query->cid))
-        motion += 3;
-    PLAY_PART(query, motion);
+    PLAY_PART(query, D_free_01F8BBC4[query->index][0] + (func_free_01F4D2A8(query->cid) ? 3 : 0));
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrmk", func_free_01F67DB0);
-#endif
 
 static inline void play_part_motion(HHObject *object, int motion, int cid)
 {

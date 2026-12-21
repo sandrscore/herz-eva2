@@ -169,35 +169,30 @@ void func_free_01F63270(void)
     }
 }
 
-#ifdef NON_MATCHING /* The second angle wrap uses a different register and delay slot. */
 void func_free_01F63340(int cid)
 {
     HHObject *node = func_free_01F62968(cid);
     if (node) {
         CharaEnv *env = func_free_01F62A88(cid);
-        int yaw = env->yaw;
-        int delta = angle_delta(env->desired_yaw, yaw);
-        int step = delta;
-        int speed = env->turn_speed;
+        int step = angle_delta(env->desired_yaw, env->yaw);
+        int speed;
         if (step > 0x8000)
             step -= 0x10000;
         if (step < -0x8000)
             step += 0x10000;
+        speed = env->turn_speed;
         if (step < -speed)
             step = -speed;
         if (step > speed)
             step = speed;
         if (step) {
-            env->yaw = yaw + step;
+            env->yaw += step;
             hhObjectEulerSet(node, 0, env->yaw, 0);
         } else {
             env->turn_frame = 0;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F63340);
-#endif
 
 #ifdef NON_MATCHING /* The node pointer and joint use swapped registers in one branch. */
 void func_free_01F63428(int cid)

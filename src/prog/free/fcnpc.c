@@ -13,7 +13,6 @@ static int idle[4];
 extern int D_free_01FD2BAC;         /* stopped by the debug menu */
 static int npc_desire;              /* for all, when set */
 
-#ifdef NON_MATCHING /* the first entry's address is kept in another register (diff 5) */
 /* Check the tables. */
 void func_free_01F349F8(void)
 {
@@ -29,8 +28,8 @@ void func_free_01F349F8(void)
         first = &list[table->desire[i].first];
         for (j = 0; j < table->desire[i].count; j++) {
             script = &first[j];
+            func_free_01F35918(script->code, CP_SHINJI, CP_MISATO);
             code = script->code;
-            func_free_01F35918(code, CP_SHINJI, CP_MISATO);
             do {
                 code++;
             } while (*code);
@@ -39,9 +38,6 @@ void func_free_01F349F8(void)
         }
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fcnpc", func_free_01F349F8);
-#endif
 
 void func_free_01F34B28(void)
 {

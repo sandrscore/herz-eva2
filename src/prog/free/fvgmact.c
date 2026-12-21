@@ -381,7 +381,14 @@ void func_free_01F6ABB8(int id, int cid)
     return;
 }
 
-#ifdef NON_MATCHING /* Scale division and acceleration copy scheduling differ. */
+static inline void vec_scale(Vec4 *v, float scale)
+{
+    v->x *= scale;
+    v->y *= scale;
+    v->z *= scale;
+    v->w *= scale;
+}
+
 void func_free_01F6ABF0(int id)
 {
     ViewGimmick *g = func_free_01F696E8(id);
@@ -413,18 +420,10 @@ void func_free_01F6ABF0(int id)
         g->velocity.y = -g->velocity.y;
     if (g->velocity.z * (start.z - pos.z) < 0.0f)
         g->velocity.z = -g->velocity.z;
-    a = &g->acceleration;
-    scale /= speed;
     g->acceleration = g->velocity;
-    a->x *= scale;
-    a->y *= scale;
-    a->z *= scale;
-    a->w *= scale;
     g->moving = 1;
+    vec_scale(&g->acceleration, scale / speed);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvgmact", func_free_01F6ABF0);
-#endif
 
 void func_free_01F6AE08(int id, int turn)
 {

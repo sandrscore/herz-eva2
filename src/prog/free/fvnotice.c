@@ -149,20 +149,20 @@ void func_free_01F758F0(void)
     }
 }
 
-#ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 static inline void position_notice(MenuNotice *notice, struct NoticeLayout *layout)
 {
-    int duration = 12;
-    int frame = notice->state == 4 ? duration : notice->frame;
-    int alpha = (notice->frame << 7) / duration;
-    int x = (layout->end * frame + layout->start * (duration - frame)) / duration;
-
+    int frame = notice->frame;
+    int alpha, x;
+    if (notice->state == 4)
+        frame = 12;
+    x = (layout->end * frame + layout->start * (12 - frame)) / 12;
+    alpha = (notice->frame << 7) / 12;
     if (alpha < 0)
         alpha = 0;
     func_0014C2F0(notice->window, x, layout->y);
     func_0014CC58(notice->window, alpha);
     func_0014B5A0(notice->sprite, x + layout->dx, layout->y + layout->dy);
-    func_0014B6C8(notice->sprite, (notice->frame << 7) / duration);
+    func_0014B6C8(notice->sprite, (notice->frame << 7) / 12);
 }
 
 void func_free_01F759C8(MenuNotice *notice, struct NoticeLayout *layout)
@@ -170,9 +170,6 @@ void func_free_01F759C8(MenuNotice *notice, struct NoticeLayout *layout)
     position_notice(notice, layout);
     return;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvnotice", func_free_01F759C8);
-#endif
 
 extern struct { int window; char rest[20]; } D_free_01FE9E14[];
 

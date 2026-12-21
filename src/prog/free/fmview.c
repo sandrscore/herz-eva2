@@ -68,31 +68,23 @@ void func_free_01F4DF78(int cid)
         hhTaskTrans();
 }
 
-#ifdef NON_MATCHING /* The switch merges the distance and result registers. */
 int func_free_01F4DFB8(int cid, int other, int kind)
 {
-    int distance;
     int result = 0;
 
     switch (kind) {
     case 1:
-        distance = 36;
+        result = func_free_01F4E440(cid, other, 36);
         break;
     case 2:
-        distance = 86;
+        result = func_free_01F4E440(cid, other, 86);
         break;
     case 3:
-        distance = 136;
+        result = func_free_01F4E440(cid, other, 136);
         break;
-    default:
-        return result;
     }
-    result = func_free_01F4E440(cid, other, distance);
     return result;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", func_free_01F4DFB8);
-#endif
 
 void func_free_01F4E030(int cid, int other, int offset)
 {
@@ -450,19 +442,15 @@ void func_free_01F4F070(int cid)
 
 extern ZoneFilter D_free_01F89970, D_free_01F89978;
 
-#ifdef NON_MATCHING /* The equal-map branch restores s0 in its delay slot instead of copying cid. */
 void func_free_01F4F098(int cid, int map)
 {
     Vec4 pos;
     if (func_free_01F4D128(cid) != map) {
         ZoneFilter *filter = cid == func_00159D20() ? &D_free_01F89970 : &D_free_01F89978;
         func_free_01F415E8(func_free_01F4D128(cid), &pos, filter);
-        fmCharaWarp(cid, map, &pos, 0);
     }
+    fmCharaWarp(cid, map, &pos, 0);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", func_free_01F4F098);
-#endif
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fmview", D_free_01FAFC98);
 

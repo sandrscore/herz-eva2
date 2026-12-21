@@ -180,7 +180,6 @@ void func_free_01F73270(void)
     copy_layout(&layout[0], &layout[1]);
 }
 
-#ifdef NON_MATCHING /* The icon pointer and transition 2 constant are loaded in reverse order. */
 void func_free_01F73330(void)
 {
     int i;
@@ -190,32 +189,29 @@ void func_free_01F73330(void)
                 D_free_01FE9BF8.icon[i]->transition = 4;
                 D_free_01FE9BF8.layout[1].step[i].frame = 0;
                 D_free_01FE9BF8.layout[1].step[i].duration = 32;
-                continue;
+            } else {
+                D_free_01FE9BF8.icon[i]->transition = 0;
             }
         } else if (D_free_01FE9BF8.layout[0].step[i].rank) {
             if (D_free_01FE9BF8.layout[1].step[i].rank) {
-                int delta = D_free_01FE9BF8.layout[0].step[i].rank - D_free_01FE9BF8.layout[1].step[i].rank;
-                D_free_01FE9BF8.icon[i]->transition = 3;
-                D_free_01FE9BF8.layout[1].step[i].frame = 0;
-                D_free_01FE9BF8.layout[1].step[i].duration = (delta < 0 ? -delta : delta) * 32;
+            int delta = D_free_01FE9BF8.layout[0].step[i].rank - D_free_01FE9BF8.layout[1].step[i].rank;
+            D_free_01FE9BF8.icon[i]->transition = 3;
+            D_free_01FE9BF8.layout[1].step[i].frame = 0;
+            D_free_01FE9BF8.layout[1].step[i].duration = (delta < 0 ? -delta : delta) * 32;
             } else {
                 D_free_01FE9BF8.icon[i]->transition = 1;
                 D_free_01FE9BF8.layout[1].step[i].frame = 0;
                 D_free_01FE9BF8.layout[1].step[i].duration = 32;
             }
-            continue;
         } else if (D_free_01FE9BF8.layout[1].step[i].rank) {
             D_free_01FE9BF8.icon[i]->transition = 2;
             D_free_01FE9BF8.layout[1].step[i].frame = 0;
             D_free_01FE9BF8.layout[1].step[i].duration = 32;
-            continue;
+        } else {
+            D_free_01FE9BF8.icon[i]->transition = 0;
         }
-        D_free_01FE9BF8.icon[i]->transition = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvstatus", func_free_01F73330);
-#endif
 
 void func_free_01F733F8(int i)
 {

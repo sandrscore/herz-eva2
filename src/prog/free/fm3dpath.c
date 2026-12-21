@@ -1025,7 +1025,6 @@ int func_free_01F56F60(int cid, PathState *state)
     return func_free_01F57800(cid, state);
 }
 
-#ifdef NON_MATCHING /* The cid move fills the branch delay slot instead of the getter call slot. */
 float func_free_01F56F78(int cid)
 {
     float speed = func_free_01F66950(cid);
@@ -1037,13 +1036,14 @@ float func_free_01F56F78(int cid)
             get = fmCharaWalkHekomiSpeedGet;
         speed = get(cid);
     }
-    if (!func_free_01F62730(cid) || (func_free_01F31678() && func_free_01F31A80()))
+    if (!func_free_01F62730(cid)) {
         speed *= 8.0f;
+    } else if (func_free_01F31678()) {
+        if (func_free_01F31A80())
+            speed *= 8.0f;
+    }
     return speed;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F56F78);
-#endif
 
 int fm_auto_trace_back_on_init(int cid, Vec4 *goal, PathState *state)
 {

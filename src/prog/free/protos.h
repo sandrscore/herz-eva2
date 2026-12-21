@@ -3146,7 +3146,7 @@ extern void func_free_01F5AB10(HHObject *self, void *work);              /* fvma
 extern void func_free_01F5AB78(void);                                    /* fvmapcam.c */
 extern void func_free_01F5ABB0(void);                                    /* fvmapcam.c */
 extern int func_free_01F5AC80(void);                                     /* fvmapcam.c */
-extern void func_free_01F5AD68(void);                                    /* fvmapcam.c */
+extern int func_free_01F5AD68(void);                                     /* fvmapcam.c */
 extern void func_free_01F5ADE0(CameraParams *data);                      /* fvmapcam.c */
 extern void func_free_01F5AE08(CameraParams *data);                      /* fvmapcam.c */
 extern void func_free_01F5AE20(CameraParams *data, GimmickPos *center);  /* fvmapcam.c */

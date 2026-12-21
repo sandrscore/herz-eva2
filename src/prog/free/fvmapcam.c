@@ -522,8 +522,7 @@ int func_free_01F5AC80(void)
     return screen[0] >= 0 && screen[0] <= 512;
 }
 
-#ifdef NON_MATCHING /* The switch arms end in sibling jumps instead of calls. */
-void func_free_01F5AD68(void)
+int func_free_01F5AD68(void)
 {
     HHObject *camera = func_free_01F5A680();
     if (camera) {
@@ -534,6 +533,8 @@ void func_free_01F5AD68(void)
                 func_free_01F5ADE0(data);
                 break;
             case 1:
+                func_free_01F5AE08(data);
+                break;
             default:
                 func_free_01F5AE08(data);
                 break;
@@ -541,9 +542,6 @@ void func_free_01F5AD68(void)
         }
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmapcam", func_free_01F5AD68);
-#endif
 
 void func_free_01F5ADE0(CameraParams *data)
 {
