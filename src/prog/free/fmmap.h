@@ -72,12 +72,27 @@ struct MapMesh {
 };
 
 /* The three objects held by a character model (fvchara.c). */
+typedef struct LightColor {
+    float r, g, b, a;
+} LightColor;
+
+typedef struct LightData {
+    float dir[4];
+    LightColor color;
+    float power;
+} LightData;
+
+struct HHLight {
+    char pad[0xE4];
+    LightData *work;
+};
+
 typedef struct MotionSlot {
     HHObject *object;
     int thing;
     short x8;
     short state;                    /* 2 requests removal */
-    char padC[0x10];
+    HHLight *lights[4];
 } MotionSlot;
 
 struct JointConstraint {
@@ -110,7 +125,8 @@ struct CharaEnv {
     HHObject *shadow;
     char pad4C[0x24];
     int archive, variant;
-    char pad78[0x30];
+    char pad78[0x28];
+    HHLight *point_lights[2];
     int slot_used[2];
     HHLight *lights[2];
     char padB8[8];
@@ -135,12 +151,13 @@ struct CharaEnv {
     int look_state, look_frame, look_angle;
     HHObject *attachment;
     MotionSlot slot[3];
-    char pad5C4[0x40];
-    int x604;
+    HHModel *models[16];
+    int model_count;
     HHObject *draw_link;
     char pad60C[0x48];
     int x654;
-    short x658, x65A;
+    short x658;
+    unsigned short x65A;
     int draw_priority;
     void *work[2];
     char pad668[8];

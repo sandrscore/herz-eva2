@@ -1,5 +1,5 @@
 #include "common.h"
-#include "fmmap.h"
+#include "fvmap.h"
 extern struct {
     int map;
     float x0, z0, x1, z1;
@@ -80,7 +80,44 @@ void func_free_01F62F80(int cid)
     }
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", fv_chara_job_look_reqbody);
+void fv_chara_job_look_reqbody(int cid)
+{
+    CharaEnv *env = func_free_01F62A88(cid);
+    int speed = 0x444;
+    int delta, i, left, motion, limit, distance;
+    if (!func_free_01F4D2A8(cid))
+        speed = 0x4FA;
+    func_free_01F65EE0(cid, env->look_angle);
+    func_free_01F65F40(cid, speed);
+    distance = angle_delta(env->look_angle, fmCharaRotGet(cid));
+    distance = distance < 0 ? -distance : distance;
+    for (i = 0; i < 2; i++) {
+        func_free_01F67208(cid, i, 0);
+        if (distance) {
+            int rate = func_free_01F67228(cid, i) * speed / distance;
+            rate = rate < 0 ? -rate : rate;
+            func_free_01F67300(cid, i, rate);
+        } else {
+            func_free_01F67410(cid, i);
+        }
+    }
+    delta = angle_delta(fmCharaRotGet(cid), env->look_angle);
+    if (func_free_01F4D2A8(cid)) {
+        left = 0x4A0;
+        motion = 0x500;
+    } else {
+        left = 0x490;
+        motion = 0x4F0;
+    }
+    if (delta <= 0)
+        motion = left;
+    limit = func_free_01F52598();
+    if (-limit < delta && delta < limit)
+        motion = 0;
+    if (motion)
+        func_free_01F4B708(cid, motion, __FUNCTION__);
+    env->look_state = 4;
+}
 
 void fv_chara_job_look_chkbody(int cid)
 {
@@ -148,9 +185,93 @@ int func_free_01F635C0(int cid, Vec4 *pos)
     return 0;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F63620);
+void func_free_01F63620(int cid)
+{
+    Vec4 eye, pos;
+    int enabled = D_free_01F8B864;
+    int map = func_free_01F4D128(cid);
+    CharaEnv *env;
+    int alpha, limit;
+    switch (map) {
+    case 7:
+    case 19:
+    case 20:
+        if (func_free_01F5A328() > 0)
+            enabled = 0;
+        break;
+    }
+    env = func_free_01F62A88(cid);
+    if (!env->x65A)
+        enabled = 0;
+    alpha = func_free_01F5F148(4);
+    if (enabled) {
+        float x, z, distance;
+        eye = *(Vec4 *)((HHObject *)func_00139138()->camera)->pos;
+        func_free_01F65C58(cid, &pos);
+        x = eye.x - pos.x;
+        z = eye.z - pos.z;
+        distance = x * x + z * z;
+        if (distance < 2.25f) {
+            int min;
+            distance = sqrtf(distance);
+            distance -= 0.3f;
+            if (distance < 0)
+                distance = 0;
+            min = func_free_01F5F148(5);
+            alpha = min + (int)((distance / 1.2f) * (func_free_01F5F148(4) - min));
+        }
+    }
+    limit = fmCharaAlphaGet(cid);
+    if (limit < alpha)
+        alpha = limit;
+    env->x658 = alpha;
+    if (func_00122C88(func_free_01F62948(cid), 0x4F4D))
+        func_free_01F66268(cid, alpha);
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F637F0);
+void func_free_01F637F0(int cid)
+{
+    CharaEnv *env = func_free_01F62A88(cid);
+    int i;
+    for (i = 0; i < 3; i++) {
+        MotionSlot *slot = &env->slot[i];
+        if (slot->object) {
+            ObjectInfo *info = func_free_01F6D868(slot->thing);
+            int alpha;
+            switch (slot->state) {
+            case 0:
+                slot->x8 += 8;
+                if (slot->x8 >= 128) {
+                    slot->state = 1;
+                    slot->x8 = 128;
+                }
+                break;
+            case 1:
+                break;
+            case 2:
+                slot->x8 -= 8;
+                if (slot->x8 <= 0) {
+                    slot->x8 = 0;
+                    slot->state = 3;
+                }
+                break;
+            case 3:
+                func_free_01F69C08(slot->thing, cid);
+                break;
+            }
+            alpha = slot->x8;
+            if (!(info->movable & 8))
+                alpha = slot->x8 < env->x658 ? slot->x8 : env->x658;
+            if (alpha >= 128)
+                alpha = 127;
+            if (slot->object) {
+                func_free_01F581B0(slot->object, alpha);
+                func_free_01F582C0(slot->object, 128 - info->alpha);
+                func_001213D8(slot->object, alpha != 0);
+            }
+        }
+    }
+}
 
 void func_free_01F63980(int cid)
 {
@@ -178,7 +299,38 @@ void func_free_01F639D8(int cid)
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F63A38);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F63E08);
+void func_free_01F63E08(int cid)
+{
+    CharaEnv *env = func_free_01F62A88(cid);
+    if (env) {
+        int map = func_free_01F4D128(cid);
+        int i;
+        for (i = 0; i < 3; i++) {
+            MotionSlot *slot = &env->slot[i];
+            if (slot->object) {
+                func_free_01F5C6B0(slot->lights[0], map);
+                func_free_01F5C7D8(slot->lights[1], map, 0);
+                func_free_01F5C7D8(slot->lights[2], map, 1);
+                func_free_01F5C7D8(slot->lights[3], map, 2);
+                if (func_free_01F6D868(slot->thing)->light_mode == 1) {
+                    int start = 0;
+                    int percent, j;
+                    if (map != 1)
+                        start = 1;
+                    percent = func_free_01F5F148(6);
+                    for (j = start; j < 4; j++) {
+                        float factor = percent / 100.0f;
+                        LightColor color = slot->lights[j]->work->color;
+                        color.r *= factor;
+                        color.g *= factor;
+                        color.b *= factor;
+                        hhLightColorSet(slot->lights[j], &color.r);
+                    }
+                }
+            }
+        }
+    }
+}
 
 void func_free_01F63F90(int enabled)
 {
@@ -264,11 +416,91 @@ void func_free_01F649A8(int cid)
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F64A48);
 
+#ifdef NON_MATCHING /* Position copy scheduling and registers differ. */
+static inline void move_point_light(HHObject *node, WorldPos *pos)
+{
+    node->flags |= 0x440000;
+    *(WorldPos *)node->pos = *pos;
+}
+
+void func_free_01F64CD8(int cid, HHObject *object, int index, int map, float weight)
+{
+    union { Vec4 vec; WorldPos pos; } position;
+    float r = 0, g = 0, b = 0, power = 0;
+    CharaEnv *env = func_free_01F62A88(cid);
+    int i;
+    if (object) {
+        struct PointLightTable { LightColor colors[48][5]; } *lights = object->userparam;
+        HHObject *node;
+        for (i = 0; i < 5; i++) {
+            float rate = func_free_01F5CF98(map, i) / 1000.0f;
+            r += lights->colors[map][i].r * rate;
+            g += lights->colors[map][i].g * rate;
+            b += lights->colors[map][i].b * rate;
+            power += lights->colors[map][i].a * rate;
+        }
+        hhLightColorRGBSet(env->point_lights[index], r, g, b);
+        func_00117DB0(env->point_lights[index], power);
+        position.vec = *(Vec4 *)object->pos;
+        node = (HHObject *)env->point_lights[index];
+        move_point_light(node, &position.pos);
+    }
+    for (i = 0; i < env->model_count; i++) {
+        func_0011E7C0(env->models[i], index, weight);
+        func_0011E710(env->models[i], index, env->point_lights[index], (int)env->body);
+    }
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F64CD8);
+#endif
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F64F00);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F65100);
+struct DirectionalSample {
+    float r, g, b, intensity;
+    float x, y, z;
+    int relative;
+};
+
+void func_free_01F65100(int cid, int map, int kind, Vec4 *dir, Vec4 *color)
+{
+    Vec4 angles;
+    struct DirectionalSample *light = func_free_01F6D630(cid, map, kind);
+    int level;
+    float weight;
+    if (!light) {
+        func_001BD148(dir, 0, sizeof(*dir));
+        func_001BD148(color, 0, sizeof(*color));
+        return;
+    }
+    level = func_free_01F5CF98(map, kind);
+    if (level > 0) {
+        dir->x = light->x;
+        dir->y = light->y;
+        dir->z = light->z;
+        switch (light->relative) {
+        case 1:
+            func_free_01F58870(dir, -fmCharaRotGet(cid));
+            break;
+        case 2:
+            if (func_free_01F5A790(&angles, NULL)) {
+                func_free_01F58910(dir, -rad2ang(angles.x));
+                func_free_01F58870(dir, -rad2ang(angles.y));
+            }
+            break;
+        }
+    } else {
+        dir->x = dir->y = dir->z = 0;
+    }
+    weight = level / 1000.0f;
+    color->x = light->r * weight;
+    color->y = light->g * weight;
+    color->z = light->b * weight;
+    dir->x *= weight;
+    dir->y *= weight;
+    dir->z *= weight;
+    dir->w *= weight;
+}
 
 void func_free_01F65310(int cid, int map, LightSample *out)
 {

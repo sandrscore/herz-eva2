@@ -23,7 +23,8 @@ struct ObjectInfo {
     unsigned char movable;
     unsigned short replaces[2];     /* +0x40 */
     float start[3], end[3];
-    char pad5C[3];
+    char pad5C[2];
+    unsigned char light_mode;
     unsigned char cid;
 };
 

@@ -14,21 +14,6 @@ struct MapLights {
     int level[48];
 };
 
-typedef struct LightColor {
-    float r, g, b, a;
-} LightColor;
-
-typedef struct LightData {
-    float dir[4];
-    LightColor color;
-    float power;
-} LightData;
-
-struct HHLight {
-    char pad[0xE4];
-    LightData *work;
-};
-
 struct LightEdit {
     HHLight *light;
     LightColor *color;

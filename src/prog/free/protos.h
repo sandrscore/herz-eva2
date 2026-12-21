@@ -3218,8 +3218,11 @@ extern void func_free_01F62EE8(int cid);                                 /* fvch
 extern void func_free_01F62F80(int cid);                                 /* fvchrjob.c */
 extern void func_free_01F63270(void);                                    /* fvchrjob.c */
 extern int func_free_01F635C0(int cid, Vec4 *pos);                       /* fvchrjob.c */
+extern void func_free_01F63620(int cid);                                 /* fvchrjob.c */
+extern void func_free_01F637F0(int cid);                                 /* fvchrjob.c */
 extern void func_free_01F63980(int cid);                                 /* fvchrjob.c */
 extern void func_free_01F639D8(int cid);                                 /* fvchrjob.c */
+extern void func_free_01F63E08(int cid);                                 /* fvchrjob.c */
 extern void func_free_01F63F90(int enabled);                             /* fvchrjob.c */
 extern void func_free_01F63FA0(int enabled);                             /* fvchrjob.c */
 extern void func_free_01F63FB0(int cid);                                 /* fvchrjob.c */
@@ -3227,6 +3230,8 @@ extern int func_free_01F64770(int cid, int map, Vec4 *pos, Vec4 *color); /* fvch
 extern int func_free_01F647A0(int cid, int source, int map, Vec4 *pos, Vec4 *color); /* fvchrjob.c */
 extern int func_free_01F648B8(int map, Vec4 *pos);                       /* fvchrjob.c */
 extern void func_free_01F649A8(int cid);                                 /* fvchrjob.c */
+extern void func_free_01F64CD8(int cid, HHObject *object, int index, int map, float weight); /* fvchrjob.c */
+extern void func_free_01F65100(int cid, int map, int kind, Vec4 *dir, Vec4 *color); /* fvchrjob.c */
 extern void func_free_01F65310(int cid, int map, LightSample *out);      /* fvchrjob.c */
 extern void func_free_01F65448(float samples[][4], int count, Vec4 *rgb); /* fvchrjob.c */
 extern int func_free_01F65B18(int cid);                                  /* fvchrjob.c */
@@ -3817,15 +3822,10 @@ extern void func_free_01F61338();
 extern int fvCharaSummonArchive();
 extern void func_free_01F63340();
 extern long func_free_01F63428();
-extern void func_free_01F63620();
-extern void func_free_01F637F0();
 extern int func_free_01F63A38();
-extern void func_free_01F63E08();
 extern void func_free_01F64008();
 extern void func_free_01F64A48();
-extern void func_free_01F64CD8(void *, int, int, float);
 extern void func_free_01F64F00();
-extern void func_free_01F65100();
 extern void func_free_01F65520();
 extern void func_free_01F65720();
 extern void func_free_01F65920();
