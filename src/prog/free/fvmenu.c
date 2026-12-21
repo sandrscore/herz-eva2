@@ -31,7 +31,6 @@ extern struct {
 } D_free_01FE9E08;
 extern void (*D_free_01F8E508[])(MenuNotice *);
 extern struct NoticeLayout D_free_01F8E4D0[2];
-extern int D_free_01F8E4DC[][7];
 extern void (*D_free_01F8E520[])(MenuNotice *, struct NoticeLayout *);
 extern int D_free_01FE9DD0, D_free_01FE9E3C;
 
@@ -385,21 +384,17 @@ void func_free_01F75870(MenuNotice *notice)
     }
 }
 
-#ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 void func_free_01F758F0(void)
 {
     int i;
     for (i = 0; i < 2; i++) {
         if (D_free_01FE9E08.notice[i].state != 1) {
-            void (*draw)(MenuNotice *, struct NoticeLayout *) = D_free_01F8E520[D_free_01F8E4DC[i][0]];
+            void (*draw)(MenuNotice *, struct NoticeLayout *) = D_free_01F8E520[D_free_01F8E4D0[i].kind];
             if (draw)
                 draw(&D_free_01FE9E08.notice[i], &D_free_01F8E4D0[i]);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F758F0);
-#endif
 
 #ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 static inline void position_notice(MenuNotice *notice, struct NoticeLayout *layout)

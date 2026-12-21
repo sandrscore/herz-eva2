@@ -105,6 +105,10 @@ struct MapRecord {
 
 struct WorldPos { float x, y, z, w; };
 
+struct PathPoint {
+    float x, y, z, w;
+};
+
 struct GeomEnv {
     int map;
     char pad4[4];
@@ -145,7 +149,8 @@ struct GeomEnv {
     int doormotion;                 /* +0xDCC */
     int xDD0, destination;
     GimmickRewrite rewrite[4];      /* +0xDD8 */
-    char padDF8[0x68];
+    char padDF8[0x18];
+    struct PathPoint extra[5];
     int xE60;
     char padE64[12];
     LookSetting look[3];            /* +0xE70 */

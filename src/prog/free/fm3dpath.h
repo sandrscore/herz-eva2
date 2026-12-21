@@ -1,16 +1,12 @@
 #ifndef FM3DPATH_H
 #define FM3DPATH_H
 
-struct PathPoint {
-    float x, y, z, w;
-};
-
 struct PathRequest {
     Vec4 pos;
     MoveKind kind;
     int map, x18, x1C;
     int flags;
-    void *path;
+    PathPoint *path;
     int count, options, rot, x34;
     char pad38[8];
 };

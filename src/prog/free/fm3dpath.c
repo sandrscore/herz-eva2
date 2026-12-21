@@ -115,15 +115,15 @@ float func_free_01F54640(int map, Vec4 *pos)
     return closest;
 }
 
-#ifdef NON_MATCHING /* The switch branches and point copy differ. */
 int func_free_01F54748(int cid, PathPoint *out)
 {
     PathState *state = frShellGeomPathenvGet(cid);
     union { Vec4 v; PathPoint point; } tmp;
     PathPoint *src = NULL;
-    switch (state->request.kind) {
+    int result;
+    switch ((int)state->request.kind) {
     case 0:
-        return 0;
+        break;
     case 1:
         src = &state->positions[state->count];
         break;
@@ -135,15 +135,13 @@ int func_free_01F54748(int cid, PathPoint *out)
         src = &tmp.point;
         break;
     }
+    result = 0;
     if (src) {
         *out = *src;
-        return 1;
+        result = 1;
     }
-    return 0;
+    return result;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F54748);
-#endif
 
 int func_free_01F54810(int cid, PathState *state, int map, Vec4 *goal)
 {
@@ -335,7 +333,23 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F55640);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fm3dpath", D_free_01FB03E8);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", fm_auto_find_path_extend);
+void fm_auto_find_path_extend(int cid, PathState *state)
+{
+    int map = func_free_01F4D128(cid);
+    if (state->result == map || !state->result) {
+        GeomEnv *env = func_free_01F30240(cid, __FUNCTION__);
+        PathPoint goal;
+        int i;
+        env->xE60 = state->request.count;
+        goal = state->positions[state->count];
+        for (i = 0; i < state->request.count; i++) {
+            state->positions[state->count] = state->request.path[i];
+            env->extra[i] = state->request.path[i];
+            state->count++;
+        }
+        state->positions[state->count] = goal;
+    }
+}
 
 int func_free_01F55798(int cid, PathState *state)
 {

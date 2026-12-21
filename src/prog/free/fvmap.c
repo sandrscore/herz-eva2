@@ -215,22 +215,23 @@ int func_free_01F58ED8(int map)
     return result;
 }
 
-#ifdef NON_MATCHING /* Archive checks use different early returns and registers. */
 int func_free_01F58F50(int map)
 {
-    if (D_free_01FD8850 && D_free_01FD943C >= 0) {
-        char *old = D_free_01F8A798[D_free_01FD943C].archive;
-        if (old) {
-            char *next = D_free_01F8A798[map].archive;
-            if (next)
-                return func_001BE594(next, old) == 0;
-        }
-    }
-    return 0;
+    char *old, *next;
+    int current;
+    if (!D_free_01FD8850)
+        return 0;
+    current = D_free_01FD943C;
+    if (current < 0)
+        return 0;
+    old = D_free_01F8A798[current].archive;
+    if (!old)
+        return 0;
+    next = D_free_01F8A798[map].archive;
+    if (!next)
+        return 0;
+    return !func_001BE594(next, old);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmap", func_free_01F58F50);
-#endif
 
 int func_free_01F58FC0(void)
 {

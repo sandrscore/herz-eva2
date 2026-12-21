@@ -1019,6 +1019,7 @@ extern void fmOnInterpolateEnd(void);                                    /* fmdo
 extern void fmWarningPopup(void);                                        /* fmwarning.c */
 extern unsigned int fm_3dctrl_motion(int cid, MoveStick *stick);         /* fm3dctrl.c */
 extern int fm_3dctrl_out3dmap(int cid, int map);                         /* fm3dctrl.c */
+extern void fm_auto_find_path_extend(int cid, PathState *state);         /* fm3dpath.c */
 extern int fm_auto_trace_exit_2_start(int cid, PathState *state);        /* fm3dpath.c */
 extern int fm_auto_trace_init_driver(int cid, Vec4 *goal, PathState *trace); /* fm3dpath.c */
 extern int fm_chara_automove_inmaporder(int cid);                        /* fmchmove.c */
@@ -3794,7 +3795,6 @@ extern int fm_auto_find_init();
 extern int func_free_01F54D70();
 extern int fm_auto_find_point_convert();
 extern void func_free_01F55640();
-extern void *fm_auto_find_path_extend();
 extern int func_free_01F557D8();
 extern int func_free_01F55998();
 extern int func_free_01F568F0();
