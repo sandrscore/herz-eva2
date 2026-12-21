@@ -679,7 +679,182 @@ void func_free_01F5D698(HHLight *light)
     func_free_01F5D350(light, NULL);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5D6B0);
+extern const char *D_free_01F8AFD8[];
+extern int D_free_01F8AFF0;
+extern struct MapArchive {
+    const char *archive;
+    char pad4[28];
+} D_free_01F8A798[48];
+
+typedef struct ColorPoint {
+    short x, z;
+    unsigned char r, g, b, a;
+} ColorPoint;
+
+static inline float point_distance(Vec4 *a, Vec4 *b)
+{
+    Vec4 d;
+    d.x = a->x - b->x;
+    d.y = a->y - b->y;
+    d.z = a->z - b->z;
+    return sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+}
+
+static inline void place_overlay(HHObject *self)
+{
+    self->pos[0] = 256.0f;
+    self->pos[1] = 204.0f;
+    self->flags |= 0x440000;
+    self->scale[0] = self->scale[1] = self->scale[2] = 0.25f;
+    self->flags = (self->flags & ~0x200000) |
+        ((self->scale[0] != 1.0f || self->scale[1] != 1.0f || self->scale[2] != 1.0f) << 21);
+}
+
+/* Shows the map's point lights over its floor plan and edits their colours. */
+void func_free_01F5D6B0(HHObject **objects, int count)
+{
+    struct {
+        HHObject **objects;
+        HHObject *marker;
+        int choice;
+    } view;
+    MapMesh mesh;
+    struct { short x, z; } v[3];
+    Vec4 pos, center;
+    LightColor color;
+    HHObject *plan;
+    int i, win, map, kind;
+    struct PointLights *lights;
+    float power;
+
+    if (!count)
+        return;
+    while ((kind = func_0015B628(D_free_01F8AFD8, 100, 100, D_free_01F8AFF0)) >= 0) {
+        int nearest;
+        float closest;
+        D_free_01F8AFF0 = kind;
+        map = func_free_01F59880();
+        plan = hhPrimCreate(10);
+        func_001213D8(plan, 1);
+        place_overlay(plan);
+        view.marker = hhPrimCreate(9);
+        func_001213D8(view.marker, 1);
+        place_overlay(view.marker);
+        func_0012B7A0(plan);
+        for (i = 0; i < 48; i++) {
+            int j, k;
+            if (!D_free_01F8A798[i].archive || func_001BE594(D_free_01F8A798[map].archive, D_free_01F8A798[i].archive))
+                continue;
+            if (func_free_01F42B48(i) != 1)
+                continue;
+            if (func_free_01F6C8B0(i, &mesh))
+                continue;
+            for (j = 0; j < mesh.count; j++) {
+                for (k = 0; k < 3; k++) {
+                    v[k].x = ((ColorPoint *)mesh.pt)[mesh.tri[j].pt[k]].x;
+                    v[k].z = ((ColorPoint *)mesh.pt)[mesh.tri[j].pt[k]].z;
+                }
+                hhPrimAddFTri(plan, &v[0].x, 0x40605050);
+            }
+        }
+        func_free_01F62A88(func_00159D20());
+        for (i = 0; i < count; i++) {
+            HHObject *object = objects[i];
+            int size = 40, x, z;
+            unsigned int shade = 0x60FF0000;
+            if (!(((HHLight *)object)->work->power > 0)) {
+                size = 30;
+                shade = 0x60000000;
+            }
+            pos = *(Vec4 *)object->pos;
+            x = pos.x * 100.0f;
+            z = pos.z * 100.0f;
+            v[0].x = x;
+            v[0].z = z;
+            v[1].x = x - size;
+            v[1].z = z - size;
+            v[2].x = x + size;
+            v[2].z = z - size;
+            hhPrimAddFTri(plan, &v[0].x, shade);
+        }
+        nearest = 0;
+        func_free_01F65C58(func_00159D20(), &center);
+        {
+            int x = center.x * 100.0f, z = center.z * 100.0f;
+            v[0].x = x;
+            v[0].z = z;
+            v[1].x = x - 10;
+            v[1].z = z + 10;
+            v[2].x = x + 10;
+            v[2].z = z + 10;
+            hhPrimAddFTri(plan, &v[0].x, 0x5000FFFF);
+        }
+        func_0012B4A8(plan);
+        closest = 6.8056469327705772e+38f;
+        for (i = 0; i < count; i++) {
+            HHObject *object = objects[i];
+            pos = *(Vec4 *)object->pos;
+            if (((HHLight *)object)->work->power > 0 && point_distance(&pos, &center) < closest) {
+                closest = point_distance(&pos, &center);
+                nearest = i;
+            }
+        }
+        view.objects = objects;
+        view.choice = nearest;
+        for (;;) {
+            win = func_0014DAB0(10, 50, 17, 1, -1);
+            func_0014E2B0(win, (void (*)(int, void *))func_free_01F5D110, &view);
+            closest = 6.8056469327705772e+38f;
+            for (i = 0; i < count; i++) {
+                lights = objects[i]->userparam;
+                func_001433A8("Light %3d/%3d - %p %p <%f, %f, %f>\n", i, count, objects[i], lights,
+                              lights->colors[map][D_free_01F8AFF0].r, lights->colors[map][D_free_01F8AFF0].g,
+                              lights->colors[map][D_free_01F8AFF0].b);
+                color.r = lights->colors[map][D_free_01F8AFF0].r;
+                color.g = lights->colors[map][D_free_01F8AFF0].g;
+                color.b = lights->colors[map][D_free_01F8AFF0].b;
+                power = lights->colors[map][D_free_01F8AFF0].a;
+                hhLightColorSet((HHLight *)objects[i], &color.r);
+                func_00117DB0((HHLight *)objects[i], lights->colors[map][D_free_01F8AFF0].a);
+                func_0014DD50(win, "%2d：色 %4d,%4d,%4d 強度 %6d\n", i, light_level(color.r), light_level(color.g),
+                              light_level(color.b), light_level(power));
+                pos = *(Vec4 *)objects[i]->pos;
+                if (point_distance(&pos, &center) < closest)
+                    closest = point_distance(&pos, &center);
+            }
+            i = 0;
+            view.choice = func_0014DDF8(win, view.choice);
+            func_0014DC50(win);
+            if (view.choice < 0)
+                break;
+            lights = objects[view.choice]->userparam;
+            color.r = lights->colors[map][D_free_01F8AFF0].r;
+            color.g = lights->colors[map][D_free_01F8AFF0].g;
+            color.b = lights->colors[map][D_free_01F8AFF0].b;
+            func_free_01F5D350((HHLight *)objects[view.choice], &color);
+            lights->colors[map][D_free_01F8AFF0].r = color.r;
+            lights->colors[map][D_free_01F8AFF0].g = color.g;
+            lights->colors[map][D_free_01F8AFF0].b = color.b;
+            lights->colors[map][D_free_01F8AFF0].a = ((HHLight *)objects[view.choice])->work->power;
+        }
+        for (; i < 64; i++) {
+            HHObject *object = D_free_01FD94C8.object[i];
+            if (!object)
+                continue;
+            lights = object->userparam;
+            if (!lights)
+                continue;
+            color = ((HHLight *)object)->work->color;
+            power = ((HHLight *)object)->work->power;
+            lights->colors[map][D_free_01F8AFF0].r = color.r;
+            lights->colors[map][D_free_01F8AFF0].g = color.g;
+            lights->colors[map][D_free_01F8AFF0].b = color.b;
+            lights->colors[map][D_free_01F8AFF0].a = power;
+        }
+        hhObjectDestroy(plan);
+        hhObjectDestroy(view.marker);
+    }
+}
 
 void func_free_01F5E060(void)
 {
@@ -690,8 +865,6 @@ void func_free_01F5E080(int value, float *out)
 {
     *out = value / 1000.0f;
 }
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmaplgt", D_free_01FB0FC0);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmaplgt", D_free_01FB0FC8);
 
@@ -787,7 +960,130 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmaplgt", D_free_01FB1320);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmaplgt", D_free_01FB1330);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5E0A8);
+extern const char *D_free_01F8AFD8[], *D_free_01F8AFF8[], *D_free_01F8B098[], *D_free_01F8B0A8[], *D_free_01F8B0B8[];
+extern int D_free_01F8B0C4;
+
+/* Number editor parameters (fcimfunc.c). */
+struct GmNumParam {
+    int max;
+    int value;
+    int x, y;
+    void (*func)(int value, float *arg);
+    float *arg;
+};
+
+/* Edits the colours and directions of a map's directional lights. */
+void func_free_01F5E0A8(void)
+{
+    Vec4 angles;
+    GmNumParam num;
+    int value;
+    struct MapLightSet *set;
+    int i, choice;
+
+    value = func_0015B628(D_free_01F8AFF8, 50, 50, D_free_01F8B0C4);
+    if (value <= 0)
+        return;
+    D_free_01F8B0C4 = value;
+    for (i = 0; i < 3; i++) {
+        if (D_free_01FD94C8.directional[D_free_01F8B0C4])
+            break;
+    }
+    if (i == 3)
+        return;
+    for (;;) {
+        int kind = func_0015B610(D_free_01F8AFD8, 100, 100);
+        if (kind < 0)
+            return;
+        choice = 0;
+        set = func_free_01F6D570(D_free_01F8B0C4, kind);
+        for (;;) {
+            HHLight *light;
+            float *axes;
+            char *text, *p;
+            int win = func_0014DAB0(10, 50, 14, 3, -1);
+            for (i = 0; i < 3; i++)
+                func_0014DD50(win, "%2d：色 %4d,%4d,%4d\n", i, light_level(set->source[i].color.r),
+                              light_level(set->source[i].color.g), light_level(set->source[i].color.b));
+            choice = func_0014DDF8(win, choice);
+            func_0014DC50(win);
+            if (choice < 0)
+                break;
+            light = D_free_01FD94C8.directional[D_free_01F8B0C4][choice];
+            if (!light)
+                continue;
+            win = func_0014C5D0(50, 50, 15, 1, -1);
+            axes = &set->source[choice].color.r;
+            for (i = 0; i < 3; i++) {
+                int editor, result;
+                func_0014C760(win);
+                func_0014C6B0(win, "%sの補正設定(%d,%d,%d)", D_free_01F8B098[i], light_level(set->source[choice].color.r),
+                              light_level(set->source[choice].color.g), light_level(set->source[choice].color.b));
+                editor = func_0014F398(100, 100);
+                func_0014F5E8(editor, 0);
+                func_0014F610(editor, 1000);
+                func_0014F638(editor, light_level(axes[i]));
+                func_0014F730(editor, (void (*)(int, void *))func_free_01F5E080, &axes[i]);
+                result = func_0014F758(editor);
+                func_0014F500(editor);
+                if (result < 0)
+                    break;
+            }
+            func_0014C610(win);
+            switch (func_0015B610(D_free_01F8B0B8, 50, 50)) {
+            case 0: {
+                Vec4 *dir = (Vec4 *)&set->source[choice].direction;
+                if (choice == 3) {
+                    func_free_01F5C578(0);
+                    if (func_free_01F5A790(&angles, NULL)) {
+                        func_free_01F58910(dir, -rad2ang(angles.x));
+                        func_free_01F58870(dir, -rad2ang(angles.y));
+                    }
+                }
+                func_free_01F5E8E0(light, (WorldPos *)dir);
+                if (choice == 3 && func_free_01F5A790(&angles, NULL)) {
+                    func_free_01F58870(dir, rad2ang(angles.y));
+                    func_free_01F58910(dir, rad2ang(angles.x));
+                }
+                break;
+            }
+            case 1: {
+                axes = &set->source[choice].direction.x;
+                num.max = 1000;
+                num.arg = NULL;
+                num.x = 100;
+                num.y = 100;
+                num.func = func_free_01F5E080;
+                win = func_0014C5D0(50, 50, 15, 1, -1);
+                for (i = 0; i < 3; i++) {
+                    func_0014C760(win);
+                    func_0014C6B0(win, "%sの位置設定(%d,%d,%d)", D_free_01F8B0A8[i], light_level(set->source[choice].direction.x),
+                                  light_level(set->source[choice].direction.y), light_level(set->source[choice].direction.z));
+                    num.value = light_level(axes[i]);
+                    num.arg = &axes[i];
+                    if (func_0015C168(&num, &value))
+                        break;
+                    axes[i] = value / 1000.0f;
+                }
+                func_0014C610(win);
+                break;
+            }
+            }
+            func_free_01F5C578(1);
+            win = func_0014C5D0(0x4000, 100, 20, 5, -1);
+            text = p = func_0016DA78();
+            p += func_001BE248(text, "ID：Ｒ   Ｇ   Ｂ  ：Ｘ     Ｙ     Ｚ\n");
+            for (i = 0; i < 3; i++)
+                p += func_001BE248(p, "%2d：%4d %4d %4d：%6.3f %6.3f %6.3f\n", i, light_level(set->source[i].color.r),
+                                   light_level(set->source[i].color.g), light_level(set->source[i].color.b),
+                                   set->source[i].direction.x, set->source[i].direction.y, set->source[i].direction.z);
+            func_0014C6B0(win, text);
+            func_0016DA90(text);
+            func_0014C7A0(win);
+            func_0014C610(win);
+        }
+    }
+}
 
 extern short D_free_01F8B0C8[];
 extern Vec4 D_free_01F8B0E0;

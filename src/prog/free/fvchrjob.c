@@ -426,7 +426,121 @@ void func_free_01F63FB0(int cid)
     return;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F64008);
+static inline void move_marker(HHObject *marker, Vec4 *pos)
+{
+    marker->flags |= 0x440000;
+    *(WorldPos *)marker->pos = *(WorldPos *)pos;
+}
+
+/* Blend the floor light across a doorway between two maps. */
+void func_free_01F64008(int cid)
+{
+    Vec4 color, near_color, edge_color, other_color, pos, point;
+    MapPoint side, a, b, nearest, here;
+    struct BoundaryHit hit;
+    CharaEnv *env = func_free_01F62A88(cid);
+    int map = func_free_01F6FAE8(func_free_01F65B70(cid));
+    int found = 0;
+
+    fmCharaPosGet(cid, &pos);
+    while (1) {
+        int other, brighter, distance, level;
+        float edge_power, other_power, near_power, facing, ratio, blend, range;
+        struct MapBoundary *wall = func_free_01F6DEC0(map, &pos.x, &hit);
+        move_marker(env->marker, &pos);
+        env->marker_moved = 0;
+        if (!wall || !wall->blended)
+            break;
+        a.x = wall->x0;
+        a.z = wall->z0;
+        b.x = wall->x1;
+        b.z = wall->z1;
+        if (wall->door) {
+            int thing = func_free_01F492E8(wall->door);
+            if (func_free_01F6A8A8(thing) == 2)
+                break;
+            if (func_free_01F6B1F8(thing, &a.x, &b.x))
+                break;
+        }
+        side.x = map == wall->map ? wall->x : wall->other_x;
+        side.z = map == wall->map ? wall->z : wall->other_z;
+        here.x = pos.x * 100.0f;
+        here.z = pos.z * 100.0f;
+        if (func_free_01F6EBD8(&side, &here, &a, &b))
+            map = map == wall->map ? wall->other_map : wall->map;
+        other = map == wall->map ? wall->other_map : wall->map;
+        point.x = (map == wall->map ? wall->x : wall->other_x) / 100.0f;
+        point.z = (map == wall->map ? wall->z : wall->other_z) / 100.0f;
+        if (func_free_01F64770(cid, map, &point, &near_color))
+            break;
+        point.x = (wall->x0 + wall->x1) / 200.0f;
+        point.z = (wall->z0 + wall->z1) / 200.0f;
+        if (func_free_01F64770(cid, map, &point, &edge_color))
+            break;
+        if (func_free_01F64770(cid, other, &point, &other_color))
+            break;
+        edge_power = edge_color.x * edge_color.x + edge_color.y * edge_color.y + edge_color.z * edge_color.z;
+        other_power = other_color.x * other_color.x + other_color.y * other_color.y + other_color.z * other_color.z;
+        brighter = other;
+        if (edge_power < other_power) {
+            *(WorldPos *)&edge_color = *(WorldPos *)&other_color;
+            edge_power = other_power;
+            brighter = map;
+        }
+        near_power = near_color.x * near_color.x + near_color.y * near_color.y + near_color.z * near_color.z;
+        if (edge_power < near_power)
+            break;
+        if (map != brighter)
+            break;
+        side.x = map == wall->map ? wall->x : wall->other_x;
+        side.z = map == wall->map ? wall->z : wall->other_z;
+        distance = func_free_01F6E1F8(&side, &a, &b, &nearest);
+        if (distance < hit.distance)
+            break;
+        if (distance * hit.distance == 0)
+            break;
+        {
+            int wx = b.x - a.x, px = here.x - hit.point.x;
+            int wz = b.z - a.z, pz = here.z - hit.point.z;
+            int dot = wx * px + wz * pz;
+            facing = sqrtf((float)(dot * dot) / (float)((wx * wx + wz * wz) * hit.distance));
+        }
+        facing = fabsf(facing);
+        ratio = hit.distance;
+        facing = facing * 0.5f + 0.5f;
+        range = distance;
+        ratio = sqrtf(ratio / range);
+        blend = ratio;
+        level = func_free_01F5CF98(map, 4);
+        if (level < func_free_01F5CF98(other, 4)) {
+            float gap, push;
+            {
+                int gx = here.x - hit.point.x, gz = here.z - hit.point.z;
+                gap = sqrtf(gx * gx + gz * gz);
+            }
+            push = func_free_01F5F148(3) * (range / 100.0f - gap) / (range / 100.0f);
+            point.x = ((here.x - hit.point.x) / gap * push + here.x) / 100.0f;
+            point.y = 0;
+            point.z = ((here.z - hit.point.z) / gap * push + here.z) / 100.0f;
+            move_marker(env->marker, &point);
+            env->marker_moved = 1;
+            hhObjectEulerSet(env->turn_node, 0, 0, 0);
+        }
+        if (ratio < facing)
+            blend = facing;
+        color.x = edge_color.x + (near_color.x - edge_color.x) * blend;
+        color.y = edge_color.y + (near_color.y - edge_color.y) * blend;
+        color.z = edge_color.z + (near_color.z - edge_color.z) * blend;
+        found = 1;
+        break;
+    }
+    if (!found) {
+        map = func_free_01F4D128(cid);
+        func_free_01F647A0(cid, func_free_01F648B8(map, &pos), map, &pos, &color);
+    }
+    *(int *)&env->target.w = map;
+    func_free_01F62830(cid, color.x, color.y, color.z);
+}
 
 int func_free_01F64770(int cid, int map, Vec4 *pos, Vec4 *color)
 {

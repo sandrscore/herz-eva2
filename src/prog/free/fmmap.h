@@ -129,6 +129,21 @@ struct GimmickPos {
     float x, y, z, w;
 };
 
+/* A doorway or border between two maps, and the nearest point on it. */
+struct MapBoundary {
+    short x0, z0, x1, z1;
+    short map, x, z, other_map, other_x, other_z;
+    short door;
+    char pad16[4];
+    unsigned char blended;
+    char pad1B[5];
+};
+
+struct BoundaryHit {
+    int distance;
+    MapPoint point;
+};
+
 struct CharaEnv {
     unsigned char note_index, track, x2;
     char pad3[3];
@@ -160,7 +175,8 @@ struct CharaEnv {
     int scale_cursor;
     char pad33C[0xC4];
     Vec4 target;
-    char pad410[8];
+    unsigned char marker_moved;     /* +0x410 the ground marker left the person's feet */
+    HHObject *marker;
     HHObject *turn_node;
     int yaw, desired_yaw, turn_speed, turn_frame;
     JointNode joint[3];             /* +0x42C */

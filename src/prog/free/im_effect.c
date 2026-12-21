@@ -40,19 +40,20 @@ int func_free_01F047D8(int x0, int y0, int x1, int y1)
     return func_00146000((void *)&d);
 }
 
-#ifdef NON_MATCHING /* register allocation of the two bars */
+#ifdef NON_MATCHING /* The frame counter and the lower edge use swapped registers. */
 /* Two lines shoot across, then the band opens to height h. */
 void func_free_01F04840(int h)
 {
     Letterbox b;
-    int t, p, q, len;
+    int p, q, t, len;
 
     len = 8;
     for (t = 1; t <= len; t++) {
         p = func_0014FAA0(0, 0x1FF, t, len);
         b.band = func_free_01F04710(0x200, func_0014FAA0(0, 8, t, len));
         b.top = func_free_01F047D8(0, 0xDC, p, 0xDC);
-        q = 0x1FF - p;
+        q = 0x1FF;
+        q -= p;
         b.bottom = func_free_01F047D8(0x1FF, 0xE4, q, 0xE4);
         b.top2 = func_free_01F047D8(0, 0xDD, p, 0xDD);
         b.bottom2 = func_free_01F047D8(0x1FF, 0xE3, q, 0xE3);
@@ -68,8 +69,9 @@ void func_free_01F04840(int h)
     len = 16;
     for (t = 1; t <= len; t++) {
         q = func_0014FAA0(0, h, t, len);
+        p = 0x1C0 - q;
         b.band = func_free_01F04710(0x1FF, q);
-        p = (0x1C0 - q) / 2;
+        p /= 2;
         b.top = func_free_01F047D8(0, p, 0x1FF, p);
         q = (0x1C0 + q) / 2;
         b.bottom = func_free_01F047D8(0, q, 0x1FF, q);
@@ -84,10 +86,12 @@ void func_free_01F04840(int h)
         func_00146130(b.top2);
         func_00146130(b.bottom2);
     }
-    D_free_01FB6030.band = func_free_01F04710(0x1FF, h);
-    p = (0x1C0 - h) / 2;
+    q = h;
+    p = 0x1C0 - q;
+    D_free_01FB6030.band = func_free_01F04710(0x1FF, q);
+    p /= 2;
     D_free_01FB6030.top = func_free_01F047D8(0, p, 0x1FF, p);
-    q = (0x1C0 + h) / 2;
+    q = (0x1C0 + q) / 2;
     D_free_01FB6030.bottom = func_free_01F047D8(0, q, 0x1FF, q);
     p++;
     D_free_01FB6030.top2 = func_free_01F047D8(0, p, 0x1FF, p);

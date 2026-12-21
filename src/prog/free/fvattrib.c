@@ -23,17 +23,6 @@ typedef struct ColorPoint {
     unsigned char r, g, b, a;
 } ColorPoint;
 
-struct MapBoundary {
-    short x0, z0, x1, z1;
-    short map, x, z, other_map, other_x, other_z;
-    char pad14[12];
-};
-
-struct BoundaryHit {
-    int distance;
-    MapPoint point;
-};
-
 extern struct MapBoundary *D_free_01FE9BA4;
 
 extern void *D_free_01FE9BAC;
