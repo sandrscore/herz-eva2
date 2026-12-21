@@ -2744,6 +2744,7 @@ extern void func_free_01F49358(void);                                    /* fmdo
 extern int func_free_01F493E8(int cid, int *list);                       /* fmplace.c */
 extern void *func_free_01F49480(int cid, int id);                        /* fmplace.c */
 extern int func_free_01F494F8(int cid, int number, GimmickSpot **list, int max); /* fmplace.c */
+extern int func_free_01F49598(int cid, int number, GimmickSpot **list, int max); /* fmplace.c */
 extern int func_free_01F49790(int cid, int number);                      /* fmplace.c */
 extern int func_free_01F49BA8(float *bounds, MapArea *area);             /* fmplace.c */
 extern int func_free_01F49C98(MapArea *area, Vec4 *pos);                 /* fmplace.c */
@@ -2986,6 +2987,7 @@ extern int func_free_01F55798(int cid, PathState *state);                /* fm3d
 extern int func_free_01F557D8(int cid, PathState *state);                /* fm3dpath.c */
 extern float func_free_01F55BD8(int cid, Vec4 *goal);                    /* fm3dpath.c */
 extern void func_free_01F55CF0(int cid, int from, int to);               /* fm3dpath.c */
+extern void func_free_01F55D40(void);                                    /* fm3dpath.c */
 extern TraceDriver *func_free_01F55F38(PathState *state);                /* fm3dpath.c */
 extern int func_free_01F55F58(void);                                     /* fm3dpath.c */
 extern void func_free_01F55F90(void);                                    /* fm3dpath.c */
@@ -3017,6 +3019,7 @@ extern int func_free_01F57AD0(int cid, PathState *state);                /* fm3d
 extern int func_free_01F57B40(int cid, PathState *state, Vec4 *pos, Vec4 *goal); /* fm3dpath.c */
 extern int func_free_01F57BE0(int cid, PathState *state, Vec4 *pos, Vec4 *goal); /* fm3dpath.c */
 extern int func_free_01F57CF8(int cid, PathState *state, Vec4 *pos, Vec4 *goal); /* fm3dpath.c */
+extern int func_free_01F57EC8(int cid, PathState *state, Vec4 *pos, Vec4 *goal); /* fm3dpath.c */
 extern void func_free_01F58178(int visible);                             /* fvcommon.c */
 extern void func_free_01F581B0(HHObject *root, int alpha);               /* fvcommon.c */
 extern void func_free_01F58218(HHObject *object, void *arg);             /* fvcommon.c */
@@ -3439,6 +3442,7 @@ extern void func_free_01F6AA78(int id, GimmickPos *pos);                 /* fvgm
 extern void func_free_01F6AB00(int id, int alpha);                       /* fvgmact.c */
 extern void func_free_01F6AB78(int id, HHObject *object);                /* fvgmact.c */
 extern void func_free_01F6ABB8(int id, int cid);                         /* fvgmact.c */
+extern void func_free_01F6ABF0(int id);                                  /* fvgmact.c */
 extern void func_free_01F6AE08(int id, int turn);                        /* fvgmact.c */
 extern void func_free_01F6AE68(int id);                                  /* fvgmact.c */
 extern int func_free_01F6AE90(int id, Vec4 *pos);                        /* fvgmact.c */
@@ -3792,7 +3796,6 @@ extern void func_free_01F37AB0();
 extern int func_free_01F37BA0();
 extern void func_free_01F3FA18();
 extern void func_free_01F405D0();
-extern int func_free_01F49598();
 extern int func_free_01F497B0();
 extern int func_free_01F4E468();
 extern int func_free_01F4EAA0();
@@ -3809,7 +3812,6 @@ extern int fm_auto_find_init();
 extern void func_free_01F55640();
 extern int func_free_01F55998();
 extern int func_free_01F568F0();
-extern int func_free_01F57EC8();
 extern void func_free_01F591B0();
 extern void func_free_01F593E0();
 extern int func_free_01F5A850();
@@ -3834,7 +3836,6 @@ extern unsigned char func_free_01F66358();
 extern void func_free_01F66C38();
 extern void func_free_01F688A8();
 extern int func_free_01F69898();
-extern void func_free_01F6ABF0();
 extern void func_free_01F6BD60();
 extern void func_free_01F6C390();
 extern int func_free_01F6CA48();

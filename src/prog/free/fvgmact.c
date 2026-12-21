@@ -381,7 +381,50 @@ void func_free_01F6ABB8(int id, int cid)
     return;
 }
 
+#ifdef NON_MATCHING /* Scale division and acceleration copy scheduling differ. */
+void func_free_01F6ABF0(int id)
+{
+    ViewGimmick *g = func_free_01F696E8(id);
+    struct ObjectInfo *info;
+    Vec4 pos, start, delta;
+    float distance, speed, scale;
+    Vec4 *v, *a;
+    if (!g || !g->follow)
+        return;
+    func_00121AA8(g->root, &pos.x);
+    info = func_free_01F6D868(g->id);
+    start.x = info->start[0];
+    start.y = info->start[1];
+    start.z = info->start[2];
+    delta.x = pos.x - start.x;
+    delta.y = pos.y - start.y;
+    delta.z = pos.z - start.z;
+    distance = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+    if (distance <= 0.0f)
+        return;
+    v = &g->velocity;
+    speed = sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
+    if (speed < 0.0f)
+        return;
+    scale = speed * speed * 0.5f * distance;
+    if (g->velocity.x * (start.x - pos.x) < 0.0f)
+        g->velocity.x = -g->velocity.x;
+    if (g->velocity.y * (start.y - pos.y) < 0.0f)
+        g->velocity.y = -g->velocity.y;
+    if (g->velocity.z * (start.z - pos.z) < 0.0f)
+        g->velocity.z = -g->velocity.z;
+    a = &g->acceleration;
+    scale /= speed;
+    g->acceleration = g->velocity;
+    a->x *= scale;
+    a->y *= scale;
+    a->z *= scale;
+    a->w *= scale;
+    g->moving = 1;
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvgmact", func_free_01F6ABF0);
+#endif
 
 void func_free_01F6AE08(int id, int turn)
 {

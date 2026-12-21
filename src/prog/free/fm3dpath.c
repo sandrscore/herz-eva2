@@ -492,7 +492,48 @@ void func_free_01F55CF0(int cid, int from, int to)
     return;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F55D40);
+extern int D_free_01F8A6B0[17];
+
+void func_free_01F55D40(void)
+{
+    PathState path;
+    int i, test = 0;
+    for (i = 0; i < 17; i++) {
+        RouteNode *nodes;
+        path.map = D_free_01F8A6B0[i];
+        path.cid = 1;
+        func_free_01F49D28(path.map, &path.mesh);
+        nodes = func_0014A420(path.mesh.count * sizeof(RouteNode));
+        for (path.start_tri = 0; path.start_tri < path.mesh.count; path.start_tri++) {
+            for (path.end_tri = 0; path.end_tri < path.mesh.count; path.end_tri++) {
+                int timer = func_0015B8C0();
+                int elapsed, tri;
+                func_free_01F54D70(&path, nodes);
+                func_free_01F54F30(&path, nodes);
+                elapsed = func_0015B8E8(timer);
+                path.count = 0;
+                tri = path.start_tri;
+                for (;;) {
+                    int next;
+                    if (path.count > path.mesh.count)
+                        func_001051D0(D_free_01FB0318, 0x46F, "pathenv.length <= pathenv.ambdata.trinum");
+                    path.route[path.count] = tri;
+                    next = nodes[tri].next;
+                    path.count++;
+                    if (tri == next)
+                        break;
+                    tri = next;
+                }
+                func_001433A8("test %d map %d path %d to %d - valid - spend %d length %d\n",
+                              test, path.map, path.start_tri, path.end_tri, elapsed, path.count);
+                test++;
+            }
+        }
+        func_0014A530(nodes);
+    }
+}
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/fm3dpath", D_free_01FB04A0);
 
 TraceDriver *func_free_01F55F38(PathState *state)
 {
@@ -994,4 +1035,39 @@ int func_free_01F57CF8(int cid, PathState *state, Vec4 *pos, Vec4 *goal)
     return 0;
 }
 
+#ifdef NON_MATCHING /* Sample logging shares the X and Z base register. */
+int func_free_01F57EC8(int cid, PathState *state, Vec4 *pos, Vec4 *goal)
+{
+    int i, j;
+    float max, limit;
+    if (state->sample_count < 16)
+        return 0;
+    for (i = 0; i < 15; i++)
+        if (state->sample_speed[i] < 0.01f)
+            return 0;
+    max = 0.0f;
+    for (i = 0; i < 15; i++) {
+        for (j = i + 1; j < 16; j++) {
+            float d = path_distance(&state->samples[i], &state->samples[j]);
+            if (max < d)
+                max = d;
+        }
+    }
+    limit = func_free_01F55F38(state)->speed(cid) * 1.5f;
+    if (max < limit) {
+        func_001433A8("\n\n\n\n\n\n\n\n\n\n");
+        func_001433A8("【見てはいけない】この表示を見たら教えて下さい【出るはずもない】\n");
+        func_001433A8("キャラ %d\n", cid);
+        func_001433A8("判定   %f/%f\n", max, limit);
+        for (i = 0; i < 15; i++) {
+            j = (state->sample_count + i) % 16;
+            func_001433A8("座標／速度 (%f, %f) %f\n", state->samples[j].x, state->samples[j].z, state->sample_speed[j]);
+        }
+        func_001433A8("\n\n\n\n\n\n\n\n\n\n");
+        return 1;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F57EC8);
+#endif

@@ -44,7 +44,33 @@ int func_free_01F494F8(int cid, int number, GimmickSpot **list, int max)
     return count;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmplace", func_free_01F49598);
+int func_free_01F49598(int cid, int number, GimmickSpot **list, int max)
+{
+    ThingKind *things[32];
+    GimmickSpot *spots[32];
+    Vec4 pos, target, delta;
+    int i, j, n, found, count = 0;
+    int map = func_free_01F4D128(cid);
+    fmCharaPosGet(cid, &pos);
+    n = func_free_01F70138(map, cid, number, things, 32);
+    for (i = 0; i < n; i++) {
+        found = func_free_01F70268(things[i], spots, 32);
+        for (j = 0; j < found; j++) {
+            target.x = spots[j]->pos[cid].x / 100.0f;
+            target.y = 0;
+            target.z = spots[j]->pos[cid].z / 100.0f;
+            delta.x = pos.x - target.x;
+            delta.y = pos.y - target.y;
+            delta.z = pos.z - target.z;
+            if (sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z) < 0.03f) {
+                list[count++] = spots[j];
+                if (count >= max)
+                    break;
+            }
+        }
+    }
+    return count;
+}
 
 int func_free_01F49790(int cid, int number)
 {
