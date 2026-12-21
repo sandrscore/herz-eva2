@@ -2435,7 +2435,29 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA06C8);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F24640);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F24A80);
+static inline void set_marker_position(HHObject *obj, GimmickPos *pos)
+{
+    *(GimmickPos *)obj->pos = *pos;
+    obj->flags |= 0x440000;
+}
+
+extern float (*func_00111B68(HHCamera *self))[4];
+
+HHObject *func_free_01F24A80(HHCamera *camera)
+{
+    Vec4 direction, pos;
+    sceVu0FMATRIX matrix;
+    HHObject *obj;
+
+    func_001339E0(matrix, func_00111B68(camera));
+    direction.x = direction.y = 0.0f;
+    direction.w = 1.0f;
+    direction.z = func_00112FF8(camera) / 100.0f;
+    sceVu0ApplyMatrix(&pos.x, matrix, &direction.x);
+    obj = hhObjectCreate();
+    set_marker_position(obj, (GimmickPos *)&pos);
+    return obj;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F24B40);
 
@@ -2444,7 +2466,27 @@ void func_free_01F24D18(HHObject *object)
     hhObjectDestroy(object);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F24D30);
+extern short D_free_01F80210[];
+
+HHObject *func_free_01F24D30(HHObject *parent)
+{
+    HHObject *marker = hhPrimCreate(10);
+    func_0012B458(marker);
+    func_0012B7A0(marker);
+    hhPrimAddFTri(marker, D_free_01F80210, 0x800000FF);
+    func_0012B4A8(marker);
+    func_00122A40(marker, 0);
+    hhObjectEulerSet(marker, 0, 0, 0);
+    marker->scale[2] = 0.005f;
+    marker->scale[1] = 0.005f;
+    marker->scale[0] = 0.005f;
+    marker->flags |= 0x440000;
+    marker->flags = (marker->flags & ~0x200000) |
+        ((marker->scale[0] != 1.0f || marker->scale[1] != 1.0f || marker->scale[2] != 1.0f) << 21);
+    func_001213D8(marker, 1);
+    func_001214E0(marker, parent);
+    return marker;
+}
 
 void func_free_01F24E10(HHObject *object)
 {

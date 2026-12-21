@@ -385,7 +385,36 @@ int func_free_01F5D0C8(int map)
     return map;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5D110);
+struct MapLightMarker {
+    HHObject **objects;
+    HHObject *marker;
+};
+
+static inline void draw_light_marker(int index, struct MapLightMarker *view)
+{
+    short v[6];
+    Vec4 pos;
+    int x, z;
+    func_0012B458(view->marker);
+    func_0012B7A0(view->marker);
+    pos = *(Vec4 *)view->objects[index]->pos;
+    x = pos.x * 100.0f;
+    z = pos.z * 100.0f;
+    v[0] = x;
+    v[1] = z;
+    v[2] = x - 50;
+    v[3] = z - 50;
+    v[4] = x + 50;
+    v[5] = z - 50;
+    hhPrimAddFTri(view->marker, v, 0x800000FF);
+    func_0012B4A8(view->marker);
+}
+
+void func_free_01F5D110(int index, struct MapLightMarker *view)
+{
+    draw_light_marker(index, view);
+    return;
+}
 
 void func_free_01F5D1D8(int value, LightEdit *edit)
 {

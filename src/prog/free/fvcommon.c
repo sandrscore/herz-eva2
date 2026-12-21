@@ -107,6 +107,16 @@ void func_free_01F58388(HHObject *object, void *arg)
     object->note_func = callback;
 }
 
+static inline int load_motion(HHObject *object, int motion, int frames)
+{
+    if (frames > 0) {
+        int result = hhObjectMotionLoadByIDWithIP(object, motion, frames);
+        func_001229B8(object, 8, 0);
+        return result;
+    }
+    return func_00127490(object, motion);
+}
+
 int _fvMotionPlay(const char *caller, HHObject *object, int motion)
 {
     int result;
@@ -117,7 +127,7 @@ int _fvMotionPlay(const char *caller, HHObject *object, int motion)
         return 0;
     }
     func_free_01F58590(__FUNCTION__, object);
-    result = func_00127490(object, motion);
+    result = load_motion(object, motion, 0);
     if (result == 1) {
         func_00127648(object);
         func_001229B8(object, 8, 0);
@@ -127,7 +137,22 @@ int _fvMotionPlay(const char *caller, HHObject *object, int motion)
     return result;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvcommon", _fvMotionPlayIP);
+int _fvMotionPlayIP(const char *caller, HHObject *object, int motion, int frames)
+{
+    int result;
+    if (!object)
+        return 0;
+    if (func_free_01F585B0(object, motion))
+        return 0;
+    if (frames < 5)
+        frames = 5;
+    func_free_01F58590(__FUNCTION__, object);
+    result = load_motion(object, motion, frames);
+    if (!result)
+        func_001433A8("モデル %p に対する motion %08x が失敗。\n", object, motion);
+    func_00127648(object);
+    return result;
+}
 
 static inline void stop_object_motion(HHObject *object)
 {

@@ -4308,3 +4308,16 @@ Run pgen after the split so it sees the new callback reference.
   different address. The scale editors use -floorf(-x).
 * The map warp 0x01F4F098 remains guarded due to a branch delay slot.
   The full build, FREE.BIN comparison, Linux tests and native sample passed.
+
+## FREE motion interpolation and marker drawing (2026-12-20)
+
+2950/3218 functions, 352200/495572 bytes. The full build, direct FREE.BIN
+comparison, desktop tests and native sample passed.
+
+* Share load_motion between _fvMotionPlay and _fvMotionPlayIP. The former
+  passes zero frames. The latter clamps to at least five before the call.
+* For 0x01F24A80 keep the matrix output aligned on the stack and pass
+  its address to the inline GimmickPos setter. This gives the unaligned
+  copy without holding a pointer across hhObjectCreate.
+* The marker at 0x01F24D30 sets scale in z, y, x order. The light editor
+  0x01F5D110 copies the selected position before computing the triangle.

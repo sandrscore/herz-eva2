@@ -112,6 +112,7 @@ typedef struct ZoneFilter ZoneFilter;
 struct Barycentric;
 struct DebugLine;
 struct HHTextFont;
+struct MapLightMarker;
 struct MenuEntry;
 struct MeshData;
 struct NoticeLayout;
@@ -886,6 +887,7 @@ extern int _fmCharaMotionDelayIP(int cid, int motion, int blend, const char *who
 extern int _fmCharaMotionJump(int cid, int motion, const char *who);     /* fmchara.c */
 extern void _fmCharaMovePause(const char *who, int cid, int paused);     /* fmchmove.c */
 extern int _fvMotionPlay(const char *caller, HHObject *object, int motion); /* fvcommon.c */
+extern int _fvMotionPlayIP(const char *caller, HHObject *object, int motion, int frames); /* fvcommon.c */
 extern void fcAINPCActselDesireSatisfy(int cid);                         /* fcnpc.c */
 extern int fcAIPlayerActsel(int cid);                                    /* fcplayer.c */
 extern int fcAIStateAbort(int cid);                                      /* fcstate.c */
@@ -1958,7 +1960,9 @@ extern void func_free_01F23EC0(int x, int z, int *cid);                  /* dbgm
 extern void func_free_01F24108(void);                                    /* dbgmenu.c */
 extern void func_free_01F24180(void);                                    /* dbgmenu.c */
 extern void func_free_01F24208(void);                                    /* dbgmenu.c */
+extern HHObject *func_free_01F24A80(HHCamera *camera);                   /* dbgmenu.c */
 extern void func_free_01F24D18(HHObject *object);                        /* dbgmenu.c */
+extern HHObject *func_free_01F24D30(HHObject *parent);                   /* dbgmenu.c */
 extern void func_free_01F24E10(HHObject *object);                        /* dbgmenu.c */
 extern void func_free_01F252A8(void);                                    /* dbgmenu.c */
 extern void func_free_01F252D0(void);                                    /* dbgmenu.c */
@@ -3053,6 +3057,7 @@ extern void func_free_01F5C9B8(void);                                    /* fvma
 extern int func_free_01F5CF98(int map, int kind);                        /* fvmaplgt.c */
 extern int func_free_01F5D068(int map);                                  /* fvmaplgt.c */
 extern int func_free_01F5D0C8(int map);                                  /* fvmaplgt.c */
+extern void func_free_01F5D110(int index, struct MapLightMarker *view);  /* fvmaplgt.c */
 extern void func_free_01F5D1D8(int value, LightEdit *edit);              /* fvmaplgt.c */
 extern void func_free_01F5D240(int value, LightEdit *edit);              /* fvmaplgt.c */
 extern void func_free_01F5D2A8(int value, LightEdit *edit);              /* fvmaplgt.c */
@@ -3664,9 +3669,7 @@ extern void func_free_01F226C0();
 extern void func_free_01F227E8();
 extern void func_free_01F22C20();
 extern void func_free_01F24640();
-extern int func_free_01F24A80();
 extern void *func_free_01F24B40();
-extern void *func_free_01F24D30();
 extern int func_free_01F24E28();
 extern void func_free_01F29A58();
 extern void func_free_01F29BA0();
@@ -3737,7 +3740,6 @@ extern void func_free_01F57260();
 extern int func_free_01F57BE0();
 extern int func_free_01F57CF8();
 extern int func_free_01F57EC8();
-extern int _fvMotionPlayIP();
 extern int func_free_01F585B0();
 extern int func_free_01F58C98();
 extern void func_free_01F591B0();
@@ -3751,7 +3753,6 @@ extern int func_free_01F5C120();
 extern void *func_free_01F5C890();
 extern void func_free_01F5CA40();
 extern void func_free_01F5CBA8();
-extern void func_free_01F5D110();
 extern void func_free_01F5D350();
 extern void func_free_01F5D6B0();
 extern void func_free_01F5E8E0();
