@@ -109,8 +109,6 @@ extern char D_free_01FA0980[];
 extern Vec4 D_free_01F81080;
 #include "dbgmenu.h"
 
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B348);
-
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B350);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9B408);
@@ -5349,7 +5347,6 @@ char *func_free_01F2B538(char *buf, int id)
     return buf;
 }
 
-#ifdef NON_MATCHING /* The generated jump table increases the alignment of the entire read-only data section. */
 const char *func_free_01F2B5B0(DebugMemory *entry)
 {
     switch (entry->source) {
@@ -5365,9 +5362,6 @@ const char *func_free_01F2B5B0(DebugMemory *entry)
     default: return "未定義";
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2B5B0);
-#endif
 
 const char *func_free_01F2B670(int value)
 {
