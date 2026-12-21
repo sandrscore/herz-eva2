@@ -15,9 +15,10 @@ extern struct DemoArea *D_free_01FE9BD0;
 extern const char *D_free_01F8D608[][6];
 extern HHObject *D_free_01FE9BC0, *D_free_01FE9BEC, *D_free_01FE9BF0;
 extern struct {
-    short index, count;
+    unsigned short area_count;
+    short count;
     int x4;
-    void *data;
+    struct DemoArea *data;
 } D_free_01FE9BC8;
 extern void func_001101D0(int bank);
 
@@ -119,7 +120,30 @@ void func_free_01F718C0(int index)
     }
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvdemo", func_free_01F71920);
+extern float D_free_01F8E3B8;
+
+void func_free_01F71920(void)
+{
+    int cid;
+    for (cid = 1; cid <= 16; cid++) {
+        if (func_free_01F62730(cid)) {
+            Vec4 pos;
+            int i, visible;
+            func_free_01F65C58(cid, &pos);
+            visible = 0;
+            for (i = 0; i < D_free_01FE9BC8.area_count; i++) {
+                struct DemoArea *area = &D_free_01FE9BC8.data[i];
+                if (area->active && pos.x - D_free_01F8E3B8 < area->x1 &&
+                    pos.x + D_free_01F8E3B8 > area->x0 && -pos.z - D_free_01F8E3B8 < area->z0 &&
+                    D_free_01F8E3B8 - pos.z > area->z1) {
+                    visible = 1;
+                    break;
+                }
+            }
+            func_free_01F66158(cid, visible);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvdemo", func_free_01F71A30);
 

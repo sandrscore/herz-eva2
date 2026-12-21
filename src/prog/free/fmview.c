@@ -1,5 +1,6 @@
 #include "common.h"
 #include "fmmap.h"
+#include "im.h"
 extern float D_free_01FAFCF4;
 
 extern const unsigned char D_free_01FAFC98[];
@@ -19,7 +20,38 @@ void func_free_01F4DDB0(int cid, int motion)
     fmCharaMotionEndWaitWithTimeout(cid, motion, 600, 600);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", fmCharaMotionEndWaitWithTimeout);
+void fmCharaMotionEndWaitWithTimeout(int cid, int motion, int start, int end)
+{
+    GeomEnv *env = func_free_01F30240(cid, __FUNCTION__);
+    int timeout = start;
+    int loops, previous;
+    if (!func_free_01F62730(cid))
+        return;
+    while (!func_free_01F4EFA0(cid) && func_free_01F4BA40(cid) != motion) {
+        hhTaskTrans();
+        if (--timeout <= 0)
+            return;
+    }
+    timeout = end;
+    loops = env->loops;
+    previous = -1;
+    for (;;) {
+        if (func_free_01F4EFA0(cid) || func_free_01F4BA40(cid) != motion)
+            break;
+        if (!func_free_01F66778(cid)) {
+            int frame = func_free_01F4B918(cid);
+            if (previous >= frame)
+                break;
+            previous = frame;
+            if (loops < env->loops)
+                break;
+            loops = env->loops;
+        }
+        hhTaskTrans();
+        if (--timeout <= 0)
+            return;
+    }
+}
 
 void func_free_01F4DEF0(int cid, Vec4 *target)
 {
@@ -70,9 +102,54 @@ void func_free_01F4E030(int cid, int other, int offset)
     func_free_01F4BA88(cid, offset + rad2ang(func_001B5378(target.x - pos.x, target.z - pos.z)));
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", func_free_01F4E0D8);
+int func_free_01F4E0D8(int cid, int distance)
+{
+    Vec4 pos, other, d;
+    int i, map = func_free_01F4D128(cid);
+    float limit;
+    fmCharaPosGet(cid, &pos);
+    limit = distance / 100.0f;
+    for (i = 1; i <= 16; i++) {
+        /* The original only checks the supplied character. */
+        if (i == cid && func_free_01F4D128(i) == map) {
+            fmCharaPosGet(i, &other);
+            d.x = pos.x - other.x;
+            d.y = pos.y - other.y;
+            d.z = pos.z - other.z;
+            if (sqrtf(d.x * d.x + d.y * d.y + d.z * d.z) < limit)
+                return 1;
+        }
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", func_free_01F4E1F0);
+static inline float view_distance(Vec4 *a, Vec4 *b)
+{
+    Vec4 d;
+    d.x = a->x - b->x;
+    d.y = a->y - b->y;
+    d.z = a->z - b->z;
+    return sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+}
+
+int func_free_01F4E1F0(int cid, Vec4 *next, Vec4 *current)
+{
+    Vec4 other;
+    int list[16];
+    int i;
+    int count = func_free_01F4D168(func_free_01F4D128(cid), list);
+    for (i = 0; i < count; i++) {
+        if (list[i] != cid) {
+            float before, after;
+            fmCharaPosGet(list[i], &other);
+            before = view_distance(current, &other);
+            after = view_distance(next, &other);
+            if (after < 20 * 0.01f && after < before)
+                return 1;
+        }
+    }
+    return 0;
+}
 
 int func_free_01F4E388(int cid, int other)
 {
@@ -104,7 +181,31 @@ int func_free_01F4E440(int cid, int other, int distance)
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", func_free_01F4E468);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", func_free_01F4E8C0);
+extern Vec4 D_free_01F89920[5];
+
+int func_free_01F4E8C0(int cid, int map, Vec4 *pos)
+{
+    Vec4 target, from;
+    int i, current;
+    float limit;
+
+    if (func_free_01F41450(map, pos) || func_free_01F41470(map, pos))
+        return 1;
+    limit = func_free_01F5F148(10) / 1000.0f;
+    if (func_free_01F54640(map, pos) < limit)
+        return 1;
+    current = func_free_01F4D128(cid);
+    fmCharaPosGet(cid, &from);
+    for (i = 0; i < 5; i++) {
+        target.x = pos->x + D_free_01F89920[i].x;
+        target.y = pos->y + D_free_01F89920[i].y;
+        target.z = pos->z + D_free_01F89920[i].z;
+        target.w = pos->w + D_free_01F89920[i].w;
+        if (!func_free_01F4F2C8(current, &from, map, &target))
+            return 1;
+    }
+    return 0;
+}
 
 int func_free_01F4EA18(int cid, int other, int x, int y, int z)
 {
@@ -284,7 +385,32 @@ int func_free_01F4F248(int cid, int other)
     return func_free_01F4F2C8(map, &a, other_map, &b);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", func_free_01F4F2C8);
+extern struct {
+    int map, x4, x0, z0, x1, z1;
+} D_free_01F89980[89];
+
+int func_free_01F4F2C8(int map, Vec4 *from, int other, Vec4 *to)
+{
+    MapPoint line[2], wall[2];
+    int i;
+    if (!func_free_01F590A0(map, other))
+        return 0;
+    line[0].x = from->x * 100.0f;
+    line[0].z = from->z * 100.0f;
+    line[1].x = to->x * 100.0f;
+    line[1].z = to->z * 100.0f;
+    for (i = 0; i < 89; i++) {
+        if (func_free_01F590A0(map, D_free_01F89980[i].map)) {
+            wall[0].x = D_free_01F89980[i].x0;
+            wall[0].z = D_free_01F89980[i].z0;
+            wall[1].x = D_free_01F89980[i].x1;
+            wall[1].z = D_free_01F89980[i].z1;
+            if (func_free_01F6E8F8(&line[0], &line[1], &wall[0], &wall[1]))
+                return 0;
+        }
+    }
+    return 1;
+}
 
 void func_free_01F4F3F0(int cid, Vec4 *target, int offset)
 {

@@ -596,7 +596,33 @@ int func_free_01F57B40(int cid, PathState *state, Vec4 *pos, Vec4 *goal)
     return func_free_01F57CF8(cid, state, pos, goal) != 0;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F57BE0);
+int func_free_01F57BE0(int cid, PathState *state, Vec4 *pos, Vec4 *goal)
+{
+    int size;
+    int map, limit, other;
+    if (fcAIStateActionGet(cid) != 1)
+        return 0;
+    map = func_free_01F4D128(cid);
+    if (func_free_01F6C938(map, pos) < 0)
+        return 0;
+    if (fcAIStateNearmissStateGet(cid) > 0)
+        return 0;
+    size = func_free_01F42C98(map);
+    limit = func_00152BC8(cid) * size;
+    for (other = 1; other <= 16; other++) {
+        if (cid != other) {
+            int distance = func_free_01F4BD50(cid, other);
+            int previous = state->distance[other];
+            state->distance[other] = distance;
+            if (distance >= 0 && previous >= 0 && distance <= limit && previous > limit) {
+                fcAIStateNearmissStateSet(cid, 10);
+                fcAIStateNearmissFlagSet(cid, 1);
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F57CF8);
 

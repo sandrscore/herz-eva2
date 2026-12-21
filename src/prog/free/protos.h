@@ -978,6 +978,7 @@ extern void fmCharaLookSettingDiscard(int cid);                          /* fmst
 extern int fmCharaManualMove(int cid);                                   /* fmchara.c */
 extern int fmCharaMapChangeDestGet(int cid);                             /* fmview.c */
 extern void fmCharaMotionControl(int cid, int now, int reason);          /* fmmotion.c */
+extern void fmCharaMotionEndWaitWithTimeout(int cid, int motion, int start, int end); /* fmview.c */
 extern unsigned char fmCharaMotionNotetrackSEONIgnoreGet(int cid);       /* fmstatus.c */
 extern void fmCharaMotionNotetrackSEONIgnoreSet(int cid, int ignore);    /* fmstatus.c */
 extern int fmCharaMotionPauseEnd(void);                                  /* fmstatus.c */
@@ -1924,7 +1925,7 @@ extern int func_free_01F20C48(int x, int y);                             /* dbgm
 extern int func_free_01F20C60(int x, int y, int cid);                    /* dbgmenu.c */
 extern int func_free_01F20CA8(int x, int y, int start);                  /* dbgmenu.c */
 extern int func_free_01F20CD8(int x, int y);                             /* dbgmenu.c */
-extern void func_free_01F20D00(int value, float *scale);                 /* dbgmenu.c */
+extern void func_free_01F20D00(int value, void *arg);                    /* dbgmenu.c */
 extern void func_free_01F20D40(float (*get)(int), void (*set)(int, float), const char *label, float scale); /* dbgmenu.c */
 extern void func_free_01F20F20(float (*get)(int), void (*set)(int, float), const char *label); /* dbgmenu.c */
 extern int func_free_01F20F40(void);                                     /* dbgmenu.c */
@@ -1934,6 +1935,7 @@ extern void func_free_01F215B8(void);                                    /* dbgm
 extern void func_free_01F215D8(int sync);                                /* dbgmenu.c */
 extern void func_free_01F216C0(void);                                    /* dbgmenu.c */
 extern void func_free_01F216D8(void);                                    /* dbgmenu.c */
+extern void func_free_01F216F0(void);                                    /* dbgmenu.c */
 extern void func_free_01F217F0(int value, float *out);                   /* dbgmenu.c */
 extern void func_free_01F21C30(void);                                    /* dbgmenu.c */
 extern void func_free_01F21C68(void);                                    /* dbgmenu.c */
@@ -2800,8 +2802,11 @@ extern void func_free_01F4DEF0(int cid, Vec4 *target);                   /* fmvi
 extern void func_free_01F4DF78(int cid);                                 /* fmview.c */
 extern int func_free_01F4DFB8(int cid, int other, int kind);             /* fmview.c */
 extern void func_free_01F4E030(int cid, int other, int offset);          /* fmview.c */
+extern int func_free_01F4E0D8(int cid, int distance);                    /* fmview.c */
+extern int func_free_01F4E1F0(int cid, Vec4 *next, Vec4 *current);       /* fmview.c */
 extern int func_free_01F4E388(int cid, int other);                       /* fmview.c */
 extern int func_free_01F4E440(int cid, int other, int distance);         /* fmview.c */
+extern int func_free_01F4E8C0(int cid, int map, Vec4 *pos);              /* fmview.c */
 extern int func_free_01F4EA18(int cid, int other, int x, int y, int z);  /* fmview.c */
 extern int func_free_01F4ECE0(int cid, int part);                        /* fmview.c */
 extern int func_free_01F4ED08(int cid, int part);                        /* fmview.c */
@@ -2820,6 +2825,7 @@ extern void func_free_01F4F048(int cid);                                 /* fmvi
 extern void func_free_01F4F070(int cid);                                 /* fmview.c */
 extern void func_free_01F4F098(int cid, int map);                        /* fmview.c */
 extern int func_free_01F4F248(int cid, int other);                       /* fmview.c */
+extern int func_free_01F4F2C8(int map, Vec4 *from, int other, Vec4 *to); /* fmview.c */
 extern void func_free_01F4F3F0(int cid, Vec4 *target, int offset);       /* fmview.c */
 extern void func_free_01F4F488(int cid, int other, int offset);          /* fmview.c */
 extern float func_free_01F4F4D0(int cid, int map, Vec4 *pos);            /* fmview.c */
@@ -2948,6 +2954,7 @@ extern int func_free_01F57970(int cid, PathState *state);                /* fm3d
 extern int func_free_01F579C8(int cid, PathState *state);                /* fm3dpath.c */
 extern int func_free_01F57AD0(int cid, PathState *state);                /* fm3dpath.c */
 extern int func_free_01F57B40(int cid, PathState *state, Vec4 *pos, Vec4 *goal); /* fm3dpath.c */
+extern int func_free_01F57BE0(int cid, PathState *state, Vec4 *pos, Vec4 *goal); /* fm3dpath.c */
 extern void func_free_01F58178(int visible);                             /* fvcommon.c */
 extern void func_free_01F581B0(HHObject *root, int alpha);               /* fvcommon.c */
 extern void func_free_01F58218(HHObject *object, void *arg);             /* fvcommon.c */
@@ -3452,6 +3459,7 @@ extern void func_free_01F70E28(HHObject *object, int *timer);            /* fvde
 extern void func_free_01F717E8(HHObject *object);                        /* fvdemo.c */
 extern float func_free_01F71848(float x, float z, float origin_x, float origin_z, float angle); /* fvdemo.c */
 extern void func_free_01F718C0(int index);                               /* fvdemo.c */
+extern void func_free_01F71920(void);                                    /* fvdemo.c */
 extern void func_free_01F72BC8(void);                                    /* fvdemo.c */
 extern void func_free_01F72C28(void);                                    /* fvdemo.c */
 extern void func_free_01F72C70(void);                                    /* fvdemo.c */
@@ -3704,11 +3712,8 @@ extern int func_free_01F49598();
 extern int func_free_01F497B0();
 extern void func_free_01F4D7E0();
 extern void func_free_01F4DAD0();
-extern void fmCharaMotionEndWaitWithTimeout();
 extern int func_free_01F4E468();
-extern int func_free_01F4E8C0();
 extern int func_free_01F4EAA0();
-extern int func_free_01F4F2C8();
 extern int fm3DManualMove_impl();
 extern int fm_3dctrl_at_stop();
 extern int fm_3dctrl_at_walk();
@@ -3739,7 +3744,6 @@ extern int func_free_01F557D8();
 extern int func_free_01F55998();
 extern int func_free_01F568F0();
 extern void func_free_01F57260();
-extern int func_free_01F57BE0();
 extern int func_free_01F57CF8();
 extern int func_free_01F57EC8();
 extern int func_free_01F585B0();

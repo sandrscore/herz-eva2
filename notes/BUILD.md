@@ -4335,3 +4335,19 @@ function also removed an old assembler relocation failure in the unit.
 * 0x01F58C98 reads music by index and the archive through a MapInfo pointer.
 * 0x01F56F78 stays guarded with two delay-slot differences. Duplicating
   the speed multiplier in two branches matched but was rejected.
+
+## FREE movement checks and debug controls (2026-12-20)
+
+2963/3218 functions and 355660/495572 bytes. Full build and raw overlay
+comparison passed, along with desktop tests and the 18-case native sample.
+
+* fmCharaMotionEndWaitWithTimeout reuses a local timeout for both phases.
+  Keep the second phase's termination tests in the body of the loop.
+* 0x01F4E0D8 really does skip every character except the one supplied.
+  The original branch at 0x01F4E130 is bnel. In the wall test 0x01F4F2C8
+  use two pairs of MapPoints to get eight bytes between the endpoints.
+* 0x01F57BE0 saves the map factor before multiplying it on the right.
+  The previous distance array begins at PathState +0x930. The demo
+  visibility check reads the unsigned area count at 0x01FE9BC8.
+* The debug overlay toggle uses the global pointer directly throughout.
+  The numeric editor callback receives the address of its float scale.

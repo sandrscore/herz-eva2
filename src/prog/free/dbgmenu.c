@@ -1640,8 +1640,9 @@ int func_free_01F20CD8(int x, int y)
     return func_0015B610(D_free_01F7FEC8, x, y);
 }
 
-void func_free_01F20D00(int value, float *scale)
+void func_free_01F20D00(int value, void *arg)
 {
+    float *scale = arg;
     D_free_01FB6278(D_free_01FB627C, value / *scale);
 }
 
@@ -1665,7 +1666,24 @@ void func_free_01F20D40(float (*get)(int), void (*set)(int, float), const char *
     func_0014C610(win);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F20E10);
+void func_free_01F20E10(float (*get)(int), void (*set)(int, float), const char *label, int cid, float scale)
+{
+    D_free_01FB6278 = set;
+    D_free_01FB627C = cid;
+    if (cid >= 0) {
+        float current = get(cid);
+        int field = func_0014F398(100, 100);
+        int value;
+        func_0014F5E8(field, 1);
+        func_0014F610(field, 100000);
+        func_0014F638(field, -floorf(-(current * scale)));
+        func_0014F730(field, func_free_01F20D00, &scale);
+        value = func_0014F758(field);
+        func_0014F500(field);
+        if (value > 0)
+            set(cid, value / scale);
+    }
+}
 
 void func_free_01F20F20(float (*get)(int), void (*set)(int, float), const char *label)
 {
@@ -1756,7 +1774,33 @@ void func_free_01F216D8(void)
     func_free_01F215D8(1);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F216F0);
+extern HHObject *D_free_01FB6270;
+
+void func_free_01F216F0(void)
+{
+    if (!D_free_01FB6270) {
+        D_free_01FB6270 = hhPrimCreate(10);
+        func_free_01F41B40(D_free_01FB6270);
+        func_00122A40(D_free_01FB6270, 0);
+        func_001213D8(D_free_01FB6270, 1);
+        D_free_01FB6270->pos[0] = 0;
+        D_free_01FB6270->pos[1] = 0;
+        D_free_01FB6270->pos[2] = 0;
+        D_free_01FB6270->flags |= 0x440000;
+        hhObjectEulerSet(D_free_01FB6270, 0x4000, 0, 0);
+        D_free_01FB6270->scale[2] = 0.01f;
+        D_free_01FB6270->scale[1] = 0.01f;
+        D_free_01FB6270->scale[0] = 0.01f;
+        D_free_01FB6270->flags |= 0x440000;
+        D_free_01FB6270->flags = (D_free_01FB6270->flags & ~0x200000) |
+            ((D_free_01FB6270->scale[0] != 1.0f || D_free_01FB6270->scale[1] != 1.0f ||
+              D_free_01FB6270->scale[2] != 1.0f) << 21);
+        func_001229B8(D_free_01FB6270, 2, 2);
+    } else {
+        hhObjectDestroy(D_free_01FB6270);
+        D_free_01FB6270 = NULL;
+    }
+}
 
 void func_free_01F217F0(int value, float *out)
 {

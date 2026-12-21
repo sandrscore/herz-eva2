@@ -41,7 +41,8 @@ struct PathState {
     char pad900[12];
     int angles[8];
     int cursor;
-    char pad930[0x344];
+    int distance[17];               /* +0x930 previous distance by character */
+    char pad974[0x300];
     int exit_step;
     char padC78[0xC];
     int door_started;
