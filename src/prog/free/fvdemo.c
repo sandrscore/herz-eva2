@@ -1,5 +1,16 @@
 #include "common.h"
 #include "fmmap.h"
+struct DemoPart {
+    int id, active;
+};
+
+struct DemoArea {
+    float x0, z0, x1, z1;
+    struct DemoPart *parts[12];
+    int active;
+};
+
+extern struct DemoArea *D_free_01FE9BD0;
 
 extern const char *D_free_01F8D608[][6];
 extern HHObject *D_free_01FE9BC0, *D_free_01FE9BEC, *D_free_01FE9BF0;
@@ -98,7 +109,15 @@ float func_free_01F71848(float x, float z, float origin_x, float origin_z, float
     return func_001B51E8(angle) * (x - origin_x) - cosf(angle) * (z - origin_z);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvdemo", func_free_01F718C0);
+void func_free_01F718C0(int index)
+{
+    int i;
+    D_free_01FE9BD0[index].active = 1;
+    for (i = 0; i < 12; i++) {
+        if (D_free_01FE9BD0[index].parts[i])
+            D_free_01FE9BD0[index].parts[i]->active = 1;
+    }
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvdemo", func_free_01F71920);
 

@@ -35,24 +35,19 @@ extern int D_free_01F8E4DC[][7];
 extern void (*D_free_01F8E520[])(MenuNotice *, struct NoticeLayout *);
 extern int D_free_01FE9DD0, D_free_01FE9E3C;
 
-#ifdef NON_MATCHING /* Initialization stores are reordered. */
 void func_free_01F749E8(void)
 {
     D_free_01FE9DA0.object = func_001171F8(func_free_01F74B08, NULL, NULL);
-    D_free_01FE9DA0.state = 1;
-    D_free_01FE9DA0.window = -1;
-    D_free_01FE9DA0.icons = 0;
     D_free_01FE9DA0.count[0] = 1;
+    D_free_01FE9DA0.state = 1;
     D_free_01FE9DA0.frame = 0;
+    D_free_01FE9DA0.window = -1;
     D_free_01FE9DA0.enabled = 0;
     D_free_01FE9DA0.current = 0;
+    D_free_01FE9DA0.icons = 0;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F749E8);
-#endif
 
-#ifdef NON_MATCHING /* Register allocation and scheduling differ. */
-void func_free_01F74A40(void)
+static inline void close_menu(void)
 {
     int i;
     if (D_free_01FE9DA0.window >= 0)
@@ -63,9 +58,12 @@ void func_free_01F74A40(void)
     if (D_free_01FE9DA0.object)
         func_001172A0(D_free_01FE9DA0.object);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F74A40);
-#endif
+
+void func_free_01F74A40(void)
+{
+    close_menu();
+    return;
+}
 
 void func_free_01F74AE8(int enabled)
 {
@@ -229,10 +227,9 @@ void func_free_01F75118(void)
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F75118);
 #endif
 
-#ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 int func_free_01F75288(struct MenuEntry **entries, int count)
 {
-    int i, n = 0;
+    int i, n;
     for (i = 0; i < count; i++) {
         struct MenuEntry *entry = entries[i];
         if (entry->kind == 2 && (entry->disabled ||
@@ -240,19 +237,16 @@ int func_free_01F75288(struct MenuEntry **entries, int count)
              entry->number != 212 && entry->number != 737)))
             entries[i] = NULL;
     }
+    n = 0;
     for (i = 0; i < count; i++)
         if (entries[i])
             entries[n++] = entries[i];
     return n;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F75288);
-#endif
 
-#ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 int func_free_01F75398(struct MenuEntry **entries, int count)
 {
-    int i, j, n = 0;
+    int i, j, n;
     for (i = 0; i < count; i++) {
         struct MenuEntry *entry = entries[i];
         if (entry->kind == 1 && !entry->disabled) {
@@ -263,14 +257,12 @@ int func_free_01F75398(struct MenuEntry **entries, int count)
                 entries[i] = NULL;
         }
     }
+    n = 0;
     for (i = 0; i < count; i++)
         if (entries[i])
             entries[n++] = entries[i];
     return n;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F75398);
-#endif
 
 void func_free_01F754C8(void)
 {
@@ -288,25 +280,20 @@ void func_free_01F754C8(void)
     D_free_01FE9E08.object = func_001171F8(func_free_01F755F0, NULL, NULL);
 }
 
-#ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 void func_free_01F75540(void)
 {
     int i;
     for (i = 0; i < 2; i++) {
-        MenuNotice *notice = &D_free_01FE9E08.notice[i];
-        if (notice->window >= 0)
-            func_0014C610(notice->window);
-        if (notice->sprite >= 0)
-            func_0014B988(notice->sprite);
+        if (D_free_01FE9E08.notice[i].window >= 0)
+            func_0014C610(D_free_01FE9E08.notice[i].window);
+        if (D_free_01FE9E08.notice[i].sprite >= 0)
+            func_0014B988(D_free_01FE9E08.notice[i].sprite);
     }
     if (D_free_01FE9E08.object) {
         func_001172A0(D_free_01FE9E08.object);
         D_free_01FE9E08.object = NULL;
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F75540);
-#endif
 
 void func_free_01F755D0(int enabled)
 {
@@ -323,10 +310,9 @@ static inline void update_notices(void)
 {
     int i;
     for (i = 0; i < 2; i++) {
-        MenuNotice *notice = &D_free_01FE9E08.notice[i];
-        void (*update)(MenuNotice *) = D_free_01F8E508[notice->state];
+        void (*update)(MenuNotice *) = D_free_01F8E508[D_free_01FE9E08.notice[i].state];
         if (update)
-            update(notice);
+            update(&D_free_01FE9E08.notice[i]);
     }
     func_free_01F758F0();
     func_free_01F75AC8();
@@ -411,11 +397,10 @@ void func_free_01F758F0(void)
 {
     int i;
     for (i = 0; i < 2; i++) {
-        MenuNotice *notice = &D_free_01FE9E08.notice[i];
-        if (notice->state != 1) {
+        if (D_free_01FE9E08.notice[i].state != 1) {
             void (*draw)(MenuNotice *, struct NoticeLayout *) = D_free_01F8E520[D_free_01F8E4DC[i][0]];
             if (draw)
-                draw(notice, &D_free_01F8E4D0[i]);
+                draw(&D_free_01FE9E08.notice[i], &D_free_01F8E4D0[i]);
         }
     }
 }
@@ -462,39 +447,11 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F75AC8);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F75C90);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F75E28);
-
-static inline void show_at_requirement(void)
+void func_free_01F75E28(int cid, char *buf)
 {
-    char text[64];
-
-    func_free_01F4AEC0();
-    func_001507C8(text, "ΑΤを%D以上に上げてください。", func_free_01F401F8());
-    func_0014FC38(text);
-    func_free_01F4AEF0();
-}
-
-void func_free_01F75EB0(void)
-{
-    show_at_requirement();
-    return;
-}
-
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F75EF8);
-
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", fv2dTitleBack_main);
-
-void func_free_01F762E8(int day)
-{
-    int frame;
-    int *sprites = func_00183338(day, 48);
-    func_00183528(sprites);
-    func_00169BE0("SkipDaysDisplay", 4, 48);
-    frame = 0;
-    do {
-        frame++;
-        hhTaskTrans();
-    } while (frame < 180 && (frame < 60 || !(D_00215804 & 0xFF)));
-    func_00169C48(4, 48);
-    func_00183588(sprites);
+    int action = fcAIStateActionGet(cid);
+    if (action == 0x240 || action == 0x25D)
+        __builtin_strcpy(buf, "来客の対応に向かっている");
+    else
+        buf[0] = 0;
 }

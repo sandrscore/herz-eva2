@@ -20,11 +20,6 @@ extern struct PolygonList *D_free_01FE9818[];
 extern unsigned short *D_free_01FE9898[], *D_free_01FE9A60[];
 extern void *D_free_01FE9BA4;
 
-struct MapRecord {
-    int id;
-    unsigned char data[32];
-};
-
 extern unsigned short *D_free_01FE9BAC, *D_free_01FE9918[];
 extern struct MeshData *D_free_01FE99E0[], *D_free_01FE9BA8;
 extern struct BlendRow { unsigned char value[32]; } *D_free_01FE9998;

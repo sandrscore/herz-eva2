@@ -1,5 +1,18 @@
 #include "common.h"
 #include "fmmap.h"
+extern struct {
+    int map;
+    float x0, z0, x1, z1;
+} D_free_01F8B8E8[];
+struct LightSample {
+    float intensity, red, green, blue;
+    char pad10[16];
+};
+
+struct LightList {
+    int id, count;
+    struct LightSample entries[1];
+};
 
 extern int D_free_01F8B860, D_free_01F8B864;
 extern void (*D_free_01F8B868[])(int);
@@ -171,14 +184,47 @@ void func_free_01F63FB0(int cid)
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F64008);
 
-int func_free_01F64770(int cid, int map, int x, int z)
+int func_free_01F64770(int cid, int map, Vec4 *pos, Vec4 *color)
 {
-    return func_free_01F647A0(cid, map, map == 47 ? 23 : map, x, z);
+    return func_free_01F647A0(cid, map, map == 47 ? 23 : map, pos, color);
 }
 
+#ifdef NON_MATCHING /* The two map arguments use opposite saved registers. */
+int func_free_01F647A0(int cid, int source, int map, Vec4 *pos, Vec4 *color)
+{
+    struct LightSample light;
+    color->z = color->y = color->x = 1.0f;
+    if (func_free_01F42B48(map) != 1) {
+        map = source = fmCharaPrevMap(cid);
+        if (func_free_01F42B48(source) != 1)
+            return 1;
+    }
+    if (func_free_01F6CA48(map, pos, color))
+        return 1;
+    func_free_01F65310(cid, source, &light);
+    color->x *= light.red * light.intensity;
+    color->y *= light.green * light.intensity;
+    color->z *= light.blue * light.intensity;
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F647A0);
+#endif
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F648B8);
+int func_free_01F648B8(int map, Vec4 *pos)
+{
+    int i;
+    int selected = map;
+    for (i = 0; i < 22; i++) {
+        if (func_free_01F590A0(map, D_free_01F8B8E8[i].map) &&
+            pos->x >= D_free_01F8B8E8[i].x0 && pos->z >= D_free_01F8B8E8[i].z0 &&
+            pos->x <= D_free_01F8B8E8[i].x1 && pos->z <= D_free_01F8B8E8[i].z1) {
+            selected = D_free_01F8B8E8[i].map;
+            break;
+        }
+    }
+    return func_free_01F6FAE8(selected);
+}
 
 void func_free_01F649A8(int cid)
 {
@@ -199,7 +245,24 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F64F00);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F65100);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F65310);
+void func_free_01F65310(int cid, int map, LightSample *out)
+{
+    int i;
+    out->intensity = 0.0f;
+    out->red = 0.0f;
+    out->green = 0.0f;
+    out->blue = 0.0f;
+    for (i = 0; i < 5; i++) {
+        struct LightList *list = func_free_01F6D5E8(cid, i);
+        if (list && map > 0 && map <= list->count) {
+            float weight = func_free_01F5CF98(map, i) / 1000.0f;
+            out->red += list->entries[map - 1].red * weight;
+            out->green += list->entries[map - 1].green * weight;
+            out->blue += list->entries[map - 1].blue * weight;
+            out->intensity += list->entries[map - 1].intensity * weight;
+        }
+    }
+}
 
 void func_free_01F65448(float samples[][4], int count, Vec4 *rgb)
 {

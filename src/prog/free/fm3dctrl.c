@@ -278,7 +278,23 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F52A90);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F52E08);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F53130);
+int func_free_01F53130(int cid, int map, Vec4 *goal, int flags)
+{
+    int result, cell;
+    func_free_01F53208();
+    func_free_01F53378(cid, map, goal, flags);
+    func_free_01F534F8(cid, map, goal, flags);
+    cell = func_free_01F6C938(map, goal);
+    result = 0;
+    if (cell < 0) {
+        void *mesh = func_free_01F6C708(map);
+        MapPoint *points = func_free_01F6C748(map);
+        Vec4 pos;
+        fmCharaPosGet(cid, &pos);
+        result = func_free_01F53648(&pos, goal, mesh, points, flags);
+    }
+    return result;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F53208);
 

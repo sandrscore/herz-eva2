@@ -4269,3 +4269,16 @@ starting at 0x01FB5260 after the skip-days display.
   circle and cross marks. Keep debug-only callbacks in dbgmenu.h.
   Global declarations changed the address calculation in fmmotion.
 * Full build, overlay comparison, desktop tests and native sample passed.
+
+## FREE status, map and menu callbacks (2026-12-20)
+
+FREE reaches 2931/3217 functions and 348880/495572 bytes. The full build
+and direct FREE.BIN comparison passed, along with Linux desktop tests
+and the six-function native sample (18/18 cases).
+
+* Split f2title at 0x01F75EB0 with header strings at 0x01FB50C0.
+  fv2dTitleBack_main still uses assembly. MapRecord is shared in shell.h.
+* For fvmenu 0x01F749E8 write count[0] before state. At 0x01F74A40
+  an inline wrapper with an explicit return keeps the last call as jal.
+  At 0x01F75288 and 0x01F75398 initialize the second counter after
+  the first loop.

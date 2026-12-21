@@ -1,5 +1,6 @@
 #include "common.h"
 #include "fmmap.h"
+extern float D_free_01FAFB20;
 
 /* Restore the camera and gaze targets after entering the map. */
 extern int D_free_01FD8780;
@@ -129,10 +130,38 @@ void fm_chara_reentry_lookset_person_node(int cid)
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fmchrent", func_free_01F4D7E0);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmchrent", func_free_01F4D9C8);
+float func_free_01F4D9C8(int cid, int map, Vec4 *pos)
+{
+    Vec4 other, d;
+    float closest = D_free_01FAFB20;
+    int i;
+    for (i = 1; i <= 16; i++) {
+        if (i != cid && func_free_01F590A0(map, func_free_01F4D128(i))) {
+            float distance;
+            fmCharaPosGet(i, &other);
+            d.x = other.x - pos->x;
+            d.y = other.y - pos->y;
+            d.z = other.z - pos->z;
+            distance = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+            if (distance < closest)
+                closest = distance;
+        }
+    }
+    return closest;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fmchrent", func_free_01F4DAD0);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fmchrent", D_free_01FAFB20);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmchrent", fm_chara_pos_set);
+void fm_chara_pos_set(int cid, WorldPos *pos)
+{
+    int cell;
+    fmCharaPosSet(cid, pos);
+    cell = func_free_01F6C938(func_free_01F4D128(cid), pos);
+    if (cell >= 0) {
+        GeomEnv *env = func_free_01F30240(cid, __FUNCTION__);
+        env->last_pos = *pos;
+        env->last_cell = cell;
+    }
+}

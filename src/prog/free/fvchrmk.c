@@ -1,5 +1,7 @@
 #include "common.h"
 #include "fmmap.h"
+extern int D_free_01F8CF80[][5];
+struct PartDefaults { unsigned char first[16], second[16]; };
 
 struct PartQuery {
     int cid;
@@ -139,7 +141,41 @@ void func_free_01F67B30(int cid, unsigned int motion)
     func_free_01F67EC0(cid, motion);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrmk", func_free_01F67B80);
+void func_free_01F67B80(PartQuery *query, int cid, unsigned int motion)
+{
+    MapRecord *record;
+    struct PartDefaults *defaults;
+    int first, second;
+    CharaEnv *env;
+    if (D_free_01FE0A84)
+        return;
+    first = 0;
+    second = 0;
+    record = func_free_01F6D478(motion);
+    if (record) {
+        first = record->data[cid - 1];
+        second = record->data[cid + 15];
+    }
+    defaults = func_free_01F6D460((motion & 0xFFFFFF) >> 4);
+    if (!first)
+        first = defaults->first[cid - 1];
+    if (!second)
+        second = defaults->second[cid - 1];
+    env = func_free_01F62A88(cid);
+    if (first == env->query[0])
+        first = 0;
+    else
+        env->query[0] = first;
+    if (second == env->query[1])
+        second = 0;
+    else
+        env->query[1] = second;
+    query->cid = cid;
+    query->part[0] = env->parts[0];
+    query->part[1] = env->parts[1];
+    query->request[0] = first;
+    query->request[1] = second;
+}
 
 void func_free_01F67C78(PartQuery *query)
 {
@@ -262,4 +298,25 @@ void func_free_01F68048(void)
     D_free_01FE0A84 = 0;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrmk", func_free_01F68058);
+static inline void replace_part_textures(HHObject *object, int cid, int variant)
+{
+    TextureSubset *src, *dst;
+    HHObject *node;
+    if ((unsigned)(cid - 1) >= 16 || (unsigned)variant >= 4)
+        return;
+    src = func_free_01F681D8(cid, variant);
+    if (!src)
+        return;
+    dst = func_free_01F681D8(cid, D_free_01F8CF80[cid][variant]);
+    if (!dst)
+        return;
+    node = func_free_01F68450(object, cid, variant);
+    if (node)
+        func_free_01F68260((HHModel *)node, src, dst);
+}
+
+void func_free_01F68058(HHObject *object, int cid, int variant)
+{
+    replace_part_textures(object, cid, variant);
+    return;
+}

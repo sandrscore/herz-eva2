@@ -1,5 +1,6 @@
 #include "common.h"
 #include "fmmap.h"
+extern float D_free_01FAFCF4;
 
 extern const unsigned char D_free_01FAFC98[];
 
@@ -287,6 +288,24 @@ void func_free_01F4F488(int cid, int other, int offset)
     func_free_01F4F3F0(cid, &target, offset);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", func_free_01F4F4D0);
+float func_free_01F4F4D0(int cid, int map, Vec4 *pos)
+{
+    Vec4 other, d;
+    float closest = D_free_01FAFCF4;
+    int i;
+    for (i = 1; i <= 16; i++) {
+        if (i != cid && func_free_01F590A0(func_free_01F4D128(i), map)) {
+            float distance;
+            fmCharaPosGet(i, &other);
+            d.x = pos->x - other.x;
+            d.y = pos->y - other.y;
+            d.z = pos->z - other.z;
+            distance = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+            if (distance < closest)
+                closest = distance;
+        }
+    }
+    return closest;
+}
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fmview", D_free_01FAFCF4);

@@ -98,6 +98,13 @@ typedef struct AutoMove {
     char pad92[14];
 } AutoMove;
 
+struct MapRecord {
+    int id;
+    unsigned char data[32];
+};
+
+struct WorldPos { float x, y, z, w; };
+
 struct GeomEnv {
     int map;
     char pad4[4];
@@ -108,7 +115,8 @@ struct GeomEnv {
     unsigned char ignoreSE;
     Vec4 pos;                       /* +0x10 */
     int last_cell;
-    char pad24[0x1C];
+    char pad24[0xC];
+    WorldPos last_pos;
     int rot;                        /* +0x40 */
     short x44;
     short display_action;
