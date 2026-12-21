@@ -18,7 +18,18 @@ struct MeshData {
 
 extern struct PolygonList *D_free_01FE9818[];
 extern unsigned short *D_free_01FE9898[], *D_free_01FE9A60[];
-extern void *D_free_01FE9BA4;
+struct MapBoundary {
+    short x0, z0, x1, z1;
+    short map, x, z, other_map, other_x, other_z;
+    char pad14[12];
+};
+
+struct BoundaryHit {
+    int distance;
+    MapPoint point;
+};
+
+extern struct MapBoundary *D_free_01FE9BA4;
 
 extern unsigned short *D_free_01FE9BAC, *D_free_01FE9918[];
 extern struct MeshData *D_free_01FE99E0[], *D_free_01FE9BA8;
@@ -384,7 +395,42 @@ int func_free_01F6D228(int mapno, void *pos)
     return func_free_01F6EF50(data, pos, -1);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6D278);
+int func_free_01F6D278(int map, int id, void *out)
+{
+    float *pos = out;
+    short *data;
+    map = func_free_01F6FAE8(map);
+    data = (short *)D_free_01FE9898[map];
+    if (!data)
+        return 1;
+    {
+        int count = data[0];
+        short *offset = data + 1;
+        int x = 0, z = 0;
+        int i, j;
+        for (i = 0; i < count; i++) {
+            short *area = (short *)((char *)data + offset[i]);
+            if (area[0] == id) {
+                unsigned short *polygon = (unsigned short *)(area + 2);
+                MapPoint *points = (MapPoint *)((char *)polygon + sizeof(short) * (polygon[0] + 2));
+                int corners = polygon[1];
+                for (j = 0; j < corners; j++) {
+                    x += points[j + 1].x;
+                    z += points[j + 1].z;
+                }
+                if (polygon[1]) {
+                    x /= corners;
+                    z /= corners;
+                }
+                pos[0] = x / 100.0f;
+                pos[1] = 0;
+                pos[2] = z / 100.0f;
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
 
 int func_free_01F6D3C0(int cid, unsigned int kind)
 {
@@ -569,6 +615,11 @@ void *func_free_01F6D858(void)
     return D_free_01FE99D0;
 }
 
+struct SpotMatch {
+    short x0, number;
+    GimmickSpot *spot;
+};
+
 struct ObjectInfo *func_free_01F6D868(int id)
 {
     return &D_free_01FE99B4[id - 1];
@@ -584,7 +635,35 @@ void *func_free_01F6DEC0(int mapno, float *pos, void *out)
     return func_free_01F6DF30(func_free_01F6FAE8(mapno), x, z, out);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6DF30);
+void *func_free_01F6DF30(int map, int x, int z, struct BoundaryHit *out)
+{
+    MapPoint point, a, b, nearest, projection, side;
+    struct MapBoundary *p, *best = NULL;
+    out->distance = 0x7FFFFFFF;
+    point.x = x;
+    point.z = z;
+    map = func_free_01F6FAE8(map);
+    for (p = D_free_01FE9BA4; p->map; p++) {
+        if (p->map == map || p->other_map == map) {
+            int dist;
+            a.x = p->x0;
+            a.z = p->z0;
+            b.x = p->x1;
+            b.z = p->z1;
+            dist = func_free_01F6E1F8(&point, &a, &b, &nearest);
+            if (dist >= 0 && dist <= out->distance) {
+                side.x = map == p->map ? p->x : p->other_x;
+                side.z = map == p->map ? p->z : p->other_z;
+                if (func_free_01F6E1F8(&side, &a, &b, &projection) >= dist) {
+                    out->point = nearest;
+                    best = p;
+                    out->distance = dist;
+                }
+            }
+        }
+    }
+    return best;
+}
 
 void *func_free_01F6E0A8(void)
 {
@@ -639,7 +718,32 @@ int func_free_01F6E1F8(MapPoint *p, MapPoint *a, MapPoint *b, MapPoint *out)
     return dist;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6E2F0);
+float func_free_01F6E2F0(MapPoint *p, MapPoint *a, MapPoint *b, Vec4 *out)
+{
+    MapPoint ap, ab, bp;
+    float scale, x, z, dx, dz;
+    int dot, length;
+    ap.x = p->x - a->x;
+    ap.z = p->z - a->z;
+    ab.x = b->x - a->x;
+    ab.z = b->z - a->z;
+    dot = ap.x * ab.x + ap.z * ab.z;
+    if (dot < 0)
+        return -1;
+    bp.x = p->x - b->x;
+    bp.z = p->z - b->z;
+    if (-(bp.x * ab.x + bp.z * ab.z) < 0)
+        return -1;
+    length = ab.x * ab.x + ab.z * ab.z;
+    scale = (float)dot / length;
+    x = ab.x * scale;
+    z = ab.z * scale;
+    dx = ap.x - x;
+    dz = ap.z - z;
+    out->x = (a->x + x) / 100.0f;
+    out->z = (a->z + z) / 100.0f;
+    return dx * dx + dz * dz;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6E460);
 
@@ -863,9 +967,68 @@ int func_free_01F6EF50(short *data, Vec4 *pos, int preferred)
     return found;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6F060);
+int func_free_01F6F060(short *data, Vec4 *pos, int preferred, int *result)
+{
+    MapPoint point, nearest;
+    int i, count;
+    result[0] = func_free_01F6EF50(data, pos, preferred);
+    if (result[0] >= 0) {
+        result[1] = 0;
+        return 0;
+    }
+    {
+        short *offset;
+        result[1] = 0x7FFFFFFF;
+        result[0] = -1;
+        point.x = pos->x * 100.0f;
+        point.z = pos->z * 100.0f;
+        count = data[0];
+        offset = data + 1;
+        for (i = 0; i < count; i++) {
+            short *area = (short *)((char *)data + offset[i]);
+            int id = *area;
+            unsigned short *polygon = (unsigned short *)(area + 2);
+            MapPoint *points = (MapPoint *)((char *)polygon + sizeof(short) * (polygon[0] + 2));
+            MapPoint *prev = &points[polygon[1]];
+            MapPoint *current = points + 1;
+            int j, best = 0x7FFFFFFF;
+            for (j = 0; j < polygon[1]; j++) {
+                int dist = func_free_01F6E1F8(&point, current, prev, &nearest);
+                if (dist < best)
+                    best = dist;
+                prev = current++;
+            }
+            if (best < result[1]) {
+                result[0] = id;
+                result[1] = best;
+            }
+        }
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6F1E0);
+int func_free_01F6F1E0(int map, int tri, Vec4 *pos)
+{
+    MapMesh mesh;
+    MapPoint point, vertices[3], nearest;
+    int dist[3];
+    int i, best;
+    MapTri *triangle;
+    if (func_free_01F6C8B0(map, &mesh))
+        return -1;
+    point.x = pos->x * 100.0f;
+    point.z = pos->z * 100.0f;
+    triangle = &mesh.tri[tri];
+    for (i = 0; i < 3; i++) {
+        vertices[i].x = mesh.pt[triangle->pt[i]].x;
+        vertices[i].z = mesh.pt[triangle->pt[i]].z;
+    }
+    dist[0] = func_free_01F6E1F8(&point, &vertices[0], &vertices[1], &nearest);
+    dist[1] = func_free_01F6E1F8(&point, &vertices[1], &vertices[2], &nearest);
+    dist[2] = func_free_01F6E1F8(&point, &vertices[2], &vertices[0], &nearest);
+    best = dist[0] < dist[1] ? dist[0] : dist[1];
+    return best < dist[2] ? best : dist[2];
+}
 
 void *func_free_01F6F348(int archive, int id)
 {
@@ -893,7 +1056,35 @@ struct GimmickSpot *func_free_01F6F3B8(void)
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6F3C8);
 
+#ifdef NON_MATCHING /* Marker color selection and loop spills differ. */
+void func_free_01F6F5B8(HHObject *self, unsigned short *polygon, MapPoint *points)
+{
+    short marker[6];
+    int i, j;
+    for (i = 0; i <= polygon[0]; i++) {
+        MapPoint *prev = points + polygon[i + 1];
+        marker[0] = points->x;
+        marker[1] = points->z;
+        marker[2] = points->x - 5;
+        marker[3] = points->z - 20;
+        marker[4] = points->x + 5;
+        marker[5] = points->z - 20;
+        points++;
+        hhPrimAddFTri(self, marker, 0xFF00FF00);
+        for (j = 0; j < polygon[i + 1]; j++) {
+            int color = !j ? 0xFF : 0xFFFF;
+            if (!j)
+                color |= 0xFFFF0000;
+            else
+                color |= 0xFF000000;
+            hhPrimAddFLine(self, points->x, points->z, prev->x, prev->z, color);
+            prev = points++;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6F5B8);
+#endif
 
 static inline void reload_map_tables(void)
 {
@@ -946,7 +1137,29 @@ int func_free_01F6FAE8(int mapno)
     return mapno;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6FB18);
+int func_free_01F6FB18(int map, Vec4 *pos, int rot, int cid, struct MenuEntry **list, int max)
+{
+    ThingKind *p;
+    int count = 0;
+    int mask = (1 << cid) >> 1;
+    int x = -floorf(-(pos->x * 100.0f));
+    int z = -floorf(-(pos->z * 100.0f));
+    for (p = func_free_01F6F3A8(); p->map; p++) {
+        if (p->mask & mask) {
+            if (map) {
+                int current = map;
+                if (p->type == 1)
+                    current = func_free_01F70DE0(map);
+                if (current != p->map || x < p->x0 || x > p->x1 || z < p->y0 || z > p->y1)
+                    continue;
+            }
+            list[count++] = (struct MenuEntry *)p;
+            if (count >= max)
+                break;
+        }
+    }
+    return count;
+}
 
 int func_free_01F6FCA0(int no, int cid, Gimmick **list, int max)
 {
@@ -1067,7 +1280,27 @@ int func_free_01F70320(void *thing)
     return count;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F703A8);
+int func_free_01F703A8(int map, int cid, struct SpotMatch *list, int max)
+{
+    GimmickSpot *spot;
+    int count = 0, i;
+    for (spot = func_free_01F6F3B8(); spot->on; spot++) {
+        for (i = 0; i < spot->on; i++) {
+            ThingKind *p;
+            for (p = func_free_01F6F3A8(); p->map; p++)
+                if (p->id == spot->thing[i])
+                    break;
+            if (p->map && p->map == map && p->type == 2) {
+                list[count].number = p->number;
+                list[count].spot = spot;
+                if (++count >= max)
+                    goto done;
+            }
+        }
+    }
+done:
+    return count;
+}
 
 struct GimmickSpot *func_free_01F70500(int id)
 {
@@ -1079,4 +1312,40 @@ struct GimmickSpot *func_free_01F70500(int id)
     return NULL;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F70560);
+extern const char *D_free_01F8D5E0[];
+extern void (*D_free_01F8D5F0[])(void *);
+
+static inline void edit_map_things(void)
+{
+    HHObject *marker = hhPrimCreate(10);
+    ThingKind *thing;
+    func_00122A40(marker, 0);
+    func_001213D8(marker, 1);
+    marker->pos[0] = 0;
+    marker->pos[1] = 0;
+    marker->pos[2] = 0;
+    marker->flags |= 0x440000;
+    hhObjectEulerSet(marker, 0x4000, 0, 0);
+    marker->scale[2] = marker->scale[1] = marker->scale[0] = 0.01f;
+    marker->flags |= 0x440000;
+    marker->flags = (marker->flags & ~0x200000) |
+        ((marker->scale[0] != 1.0f || marker->scale[1] != 1.0f || marker->scale[2] != 1.0f) << 21);
+    func_001229B8(marker, 2, 2);
+    for (;;) {
+        int index;
+        func_free_01F70B80(marker);
+        thing = func_free_01F70698();
+        if (!thing)
+            break;
+        index = func_0015B610(D_free_01F8D5E0, 10, 10);
+        if (index >= 0)
+            D_free_01F8D5F0[index](thing);
+    }
+    hhObjectDestroy(marker);
+}
+
+void func_free_01F70560(void)
+{
+    edit_map_things();
+    return;
+}

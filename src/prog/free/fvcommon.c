@@ -170,7 +170,7 @@ int func_free_01F585B0(HHObject *object, int motion)
     unsigned short offsets[512];
     unsigned char count, kind;
     unsigned short total;
-    int file = ((motion & 0xFFFFFF) | 0x12000000) + *(int *)((char *)object + 0x100);
+    int file = ((motion & 0xFFFFFF) | 0x12000000) + object->i100;
     int fd = func_00114700(file);
     int size, required;
     if (fd == -1) {

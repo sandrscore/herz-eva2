@@ -580,14 +580,14 @@ const short D_free_01FB0DA8[4] __attribute__((aligned(8))) = { 0, 0, 200, 40 };
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvmapcam", func_free_01F5B4B8);
 
-static inline void draw_camera(int x, int y)
+static inline void draw_camera(float *pos, int *angles)
 {
-    func_free_01F5B4B8(func_free_01F5A680(), x, y);
+    func_free_01F5B4B8(func_free_01F5A680(), pos, angles);
 }
 
-void func_free_01F5BA50(int x, int y)
+void func_free_01F5BA50(float *pos, int *angles)
 {
-    draw_camera(x, y);
+    draw_camera(pos, angles);
     return;
 }
 

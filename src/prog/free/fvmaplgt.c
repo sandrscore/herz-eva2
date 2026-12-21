@@ -330,11 +330,103 @@ void func_free_01F5C9B8(void)
     }
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5CA40);
+void func_free_01F5CA40(void)
+{
+    signed char maps[48];
+    int current = func_free_01F59880();
+    int i, count;
+    if (current < 0)
+        return;
+    count = func_free_01F58FD0(current, maps, 48);
+    for (i = 0; i < count; i++) {
+        HHLight *light = D_free_01FD94C8.ambient[func_free_01F5D0C8(maps[i])];
+        if (light) {
+            float r = 0, g = 0, b = 0;
+            int j;
+            int map = func_free_01F5D068(maps[i]);
+            for (j = 0; j < 5; j++) {
+                LightColor *color = func_free_01F6D570(map, j);
+                float weight = func_free_01F5CF98(map, j) / 1000.0f;
+                r += color->r * weight;
+                g += color->g * weight;
+                b += color->b * weight;
+            }
+            hhLightColorRGBSet(light, r, g, b);
+        }
+    }
+}
 
+struct MapLightSet {
+    LightColor ambient;
+    struct {
+        LightColor color;
+        WorldPos direction;
+    } source[3];
+};
+
+#ifdef NON_MATCHING /* Direction pointer copies and loop alignment differ. */
+void func_free_01F5CBA8(void)
+{
+    signed char maps[48];
+    int current = func_free_01F59880();
+    float dir[4];
+    int count, i;
+    if (current < 0)
+        return;
+    count = func_free_01F58FD0(current, maps, 48);
+    for (i = 0; i < count; i++) {
+        int j;
+        for (j = 0; j < 3; j++) {
+            HHLight *light = D_free_01FD94C8.directional[func_free_01F5D0C8(maps[i])][j];
+            if (light) {
+                float r = 0, g = 0, b = 0, power;
+                int k;
+                int map = func_free_01F5D068(maps[i]);
+                dir[2] = dir[1] = dir[0] = 0;
+                for (k = 0; k < 5; k++) {
+                    struct MapLightSet *table = func_free_01F6D570(map, k);
+                    float weight = func_free_01F5CF98(map, k);
+                    r += table->source[j].color.r * weight / 1000.0f;
+                    g += table->source[j].color.g * weight / 1000.0f;
+                    b += table->source[j].color.b * weight / 1000.0f;
+                    dir[0] += table->source[j].direction.x * weight / 1000.0f;
+                    dir[1] += table->source[j].direction.y * weight / 1000.0f;
+                    dir[2] += table->source[j].direction.z * weight / 1000.0f;
+                    power = table->source[j].color.a * weight / 1000.0f;
+                }
+                sceVu0Normalize(dir, dir);
+                hhLightDirectionSet(light, dir);
+                hhLightColorRGBSet(light, r, g, b);
+                func_00117DB0(light, power);
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5CBA8);
+#endif
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5CE40);
+void func_free_01F5CE40(void)
+{
+    signed char maps[48];
+    Vec4 dir, angles;
+    int current, i, count;
+    if (!func_free_01F5A790(&angles, NULL))
+        return;
+    current = func_free_01F59880();
+    if (current < 0)
+        return;
+    count = func_free_01F58FD0(current, maps, 48);
+    for (i = 0; i < count; i++) {
+        HHLight *light = D_free_01FD94C8.directional[func_free_01F5D0C8(maps[i]) + 1][0];
+        if (light) {
+            func_00117CD8(light, &dir.x);
+            func_free_01F58910(&dir, -rad2ang(angles.x));
+            func_free_01F58870(&dir, -rad2ang(angles.y));
+            hhLightDirectionSet(light, &dir.x);
+        }
+    }
+}
 
 int func_free_01F5CF98(int map, int kind)
 {
@@ -571,7 +663,36 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5E0A8);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5E8E0);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5ED80);
+HHObject *func_free_01F5ED80(void)
+{
+    WorldPos pos;
+    HHObject *marker;
+    short *points = func_0014A420(30 * 2 * sizeof(short));
+    int i;
+    for (i = 0; i < 30; i++) {
+        float angle = i * (PI * 2) / 29.0f;
+        points[2 * i] = cosf(angle) * 1000.0f;
+        points[2 * i + 1] = func_001B51E8(angle) * 1000.0f;
+    }
+    marker = hhPrimCreate(10);
+    func_0012B458(marker);
+    func_0012B7A0(marker);
+    hhPrimAddFLines(marker, points, 0x8000FF00, 30);
+    func_0012B4A8(marker);
+    func_00122A40(marker, 0);
+    fmCharaPosGet(func_00159D20(), &pos);
+    pos.y += 0.8f;
+    marker->flags |= 0x440000;
+    *(WorldPos *)marker->pos = pos;
+    hhObjectEulerSet(marker, 0, 0, 0);
+    marker->scale[0] = marker->scale[1] = marker->scale[2] = 0.001f;
+    marker->flags |= 0x440000;
+    marker->flags = (marker->flags & ~0x200000) |
+        ((marker->scale[0] != 1.0f || marker->scale[1] != 1.0f || marker->scale[2] != 1.0f) << 21);
+    func_001213D8(marker, 1);
+    func_0014A530(points);
+    return marker;
+}
 
 void func_free_01F5EF60(HHObject *self)
 {
