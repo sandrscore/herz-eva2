@@ -5382,6 +5382,7 @@ char *func_free_01F2B538(char *buf, int id)
     return buf;
 }
 
+__asm__(".align 3");
 const char *func_free_01F2B5B0(DebugMemory *entry)
 {
     switch (entry->source) {

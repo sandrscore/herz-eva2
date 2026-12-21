@@ -355,7 +355,7 @@ unit    fvgimick  1f68598  1fb3a60  c
 unit    fvgmact   1f6a078  1fb3e20  c
 unit    fvgmpos   1f6afc8  1fb3fa0  c
 unit    fvgmupd   1f6b3d8  1fb4060  c
-unit    fvattrib  1f6bc80  1fb4118  c
+unit    fvattrib  1f6bb78  1fb4118  c
 unit    fvdemo    1f70698  1fb4340  c
 unit    fv2d      1f72d08  1fb4890  c
 unit    fvpopup   1f72d90  1fb4948  c

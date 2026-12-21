@@ -55,7 +55,60 @@ void func_free_01F609A8(void)
     }
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmape19", func_free_01F60A50);
+static inline void create_reflection(int cid)
+{
+    CharaEnv *env = func_free_01F62A88(cid);
+    HHObject *node, *copy;
+    int id;
+    HHObject *shadow;
+    HHObject *root;
+    D_free_01FD9BF0[cid] = hhObjectCreate();
+    D_free_01FD9BA8[cid] = hhObjectGetByID(func_free_01F62D98(cid));
+    func_001213D8(D_free_01FD9BA8[cid], 1);
+    root = D_free_01FD9BF0[cid];
+    root->flags |= 0x440000;
+    root->scale[0] = -1.0f;
+    root->scale[1] = 1.0f;
+    root->scale[2] = 1.0f;
+    root->flags = (root->flags & ~0x200000) |
+        ((root->scale[0] != 1.0f || root->scale[1] != 1.0f || root->scale[2] != 1.0f) << 21);
+    shadow = hhObjectNodeFindByName(D_free_01FD9BA8[cid], "SHDW");
+    if (shadow)
+        func_00123280(shadow, 0);
+    node = env->body;
+    id = 0xF000;
+    do {
+        if (!func_001214A8(D_free_01FD9BA8[cid], node->id)) {
+            HHObject *part = hhObjectCreate();
+            hhObjectGroupMasterSet(part, D_free_01FD9BA8[cid]);
+            if (!node->id) {
+                node->id = part->id = id++;
+            } else
+                part->id = node->id;
+        }
+        node = func_00122A38(node);
+    } while (node != env->body);
+    do {
+        copy = func_001214A8(D_free_01FD9BA8[cid], node->id);
+        if (node && func_001234C8(node) != func_001234C8(copy)) {
+            if (!func_001234C8(node))
+                func_001214E0(copy, NULL);
+            else
+                func_001214E0(copy, func_001214A8(D_free_01FD9BA8[cid], func_001234C8(node)->id));
+        }
+        node = func_00122A38(node);
+    } while (node != env->body);
+    node = hhObjectCreate();
+    hhObjectGroupMasterSet(node, D_free_01FD9BA8[cid]);
+    func_001214E0(node, D_free_01FD9BF0[cid]);
+    func_001214E0(D_free_01FD9BA8[cid], node);
+}
+
+void func_free_01F60A50(int cid)
+{
+    create_reflection(cid);
+    return;
+}
 
 void func_free_01F60C98(int cid)
 {

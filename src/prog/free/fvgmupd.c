@@ -172,37 +172,3 @@ void func_free_01F6BAC8(ViewGimmick *g)
     update_gimmick_alpha(g);
     return;
 }
-
-void func_free_01F6BB78(int *points, int *weights)
-{
-    int x = points[6] - points[0];
-    int ax = points[1] - points[0];
-    int bx = points[2] - points[0];
-    int ay = points[4] - points[3];
-    int by = points[5] - points[3];
-    int y = points[7] - points[3];
-
-    weights[2] = ax * by - bx * ay;
-    weights[0] = x * by - bx * y;
-    weights[1] = -x * ay + ax * y;
-}
-
-struct Barycentric {
-    int u, v, area;
-};
-
-int func_free_01F6BBE8(struct Barycentric *weights)
-{
-    struct Barycentric w;
-    if (weights->area == 0)
-        return 0;
-    w = *weights;
-    if (w.area < 0) {
-        w.area = -w.area;
-        w.u = -w.u;
-        w.v = -w.v;
-    }
-    if (w.u < 0 || w.u > w.area || w.v < 0 || w.v > w.area || w.u + w.v > w.area)
-        return 0;
-    return 1;
-}

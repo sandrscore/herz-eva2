@@ -18,6 +18,11 @@ struct MeshData {
 
 extern struct PolygonList *D_free_01FE9818[];
 extern unsigned short *D_free_01FE9898[], *D_free_01FE9A60[];
+typedef struct ColorPoint {
+    short x, z;
+    unsigned char r, g, b, a;
+} ColorPoint;
+
 struct MapBoundary {
     short x0, z0, x1, z1;
     short map, x, z, other_map, other_x, other_z;
@@ -31,8 +36,10 @@ struct BoundaryHit {
 
 extern struct MapBoundary *D_free_01FE9BA4;
 
-extern unsigned short *D_free_01FE9BAC, *D_free_01FE9918[];
-extern struct MeshData *D_free_01FE99E0[], *D_free_01FE9BA8;
+extern void *D_free_01FE9BAC;
+extern unsigned short *D_free_01FE9918[];
+extern struct MeshData *D_free_01FE99E0[];
+extern void *D_free_01FE9BA8;
 extern struct BlendRow { unsigned char value[32]; } *D_free_01FE9998;
 extern unsigned char (*D_free_01FE99A0)[32], *D_free_01FE99A8;
 extern struct SpeedRow { unsigned short value[32]; } *D_free_01FE999C;
@@ -41,15 +48,53 @@ extern char *D_free_01F8D5D0[];
 extern char (*D_free_01FE99B8)[24], (*D_free_01FE9B10[])[112];
 extern int *D_free_01FE9AE0[];
 extern struct ObjectInfo *D_free_01FE99B4;
-extern struct NpcTable *D_free_01FE99BC;
-extern struct EventEntry *D_free_01FE99C0;
-extern struct AngelEntry *D_free_01FE99C4;
-extern SpIm *D_free_01FE99C8;
-extern SpIntercept *D_free_01FE99CC;
-extern struct RoomTable *D_free_01FE99D8;
+extern void *D_free_01FE99BC;
+extern void *D_free_01FE99C0;
+extern void *D_free_01FE99C4;
+extern void *D_free_01FE99C8;
+extern void *D_free_01FE99CC;
+extern void *D_free_01FE99D8;
 extern void *D_free_01FE99D4;
 extern void *D_free_01FE99D0;
-extern int *D_free_01FE9AF4, *D_free_01FE9AF8[];
+extern void *D_free_01FE9994;
+extern struct LightCurve *D_free_01FE9B24;
+extern void *D_free_01FE9B28[];
+extern void *D_free_01FE9AF4;
+extern int *D_free_01FE9AF8[];
+
+void func_free_01F6BB78(int *points, int *weights)
+{
+    int x = points[6] - points[0];
+    int ax = points[1] - points[0];
+    int bx = points[2] - points[0];
+    int ay = points[4] - points[3];
+    int by = points[5] - points[3];
+    int y = points[7] - points[3];
+
+    weights[2] = ax * by - bx * ay;
+    weights[0] = x * by - bx * y;
+    weights[1] = -x * ay + ax * y;
+}
+
+struct Barycentric {
+    int u, v, area;
+};
+
+int func_free_01F6BBE8(struct Barycentric *weights)
+{
+    struct Barycentric w;
+    if (weights->area == 0)
+        return 0;
+    w = *weights;
+    if (w.area < 0) {
+        w.area = -w.area;
+        w.u = -w.u;
+        w.v = -w.v;
+    }
+    if (w.u < 0 || w.u > w.area || w.v < 0 || w.v > w.area || w.u + w.v > w.area)
+        return 0;
+    return 1;
+}
 
 void func_free_01F6BC80(void)
 {
@@ -90,7 +135,71 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/fvattrib", D_free_01FB41E0);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fvattrib", D_free_01FB41F8);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6BD60);
+static inline int file_id(int group, int kind, int number)
+{
+    return (group << 24) | (kind << 16) | (number & 0xFFFF);
+}
+#define MAP_FILE(kind, number) file_id(2, kind, number)
+
+static inline void load_map_files(int archive)
+{
+    int i;
+    for (i = 0; i < 31; i++) {
+        D_free_01FE9898[i] = func_free_01F6F348(archive, MAP_FILE(2, i));
+        D_free_01FE9818[i] = func_free_01F6F348(archive, MAP_FILE(1, i));
+        D_free_01FE9918[i] = func_free_01F6F348(archive, MAP_FILE(3, i));
+        D_free_01FE99E0[i] = func_free_01F6F348(archive, MAP_FILE(6, i));
+        D_free_01FE9A60[i] = func_free_01F6F348(archive, MAP_FILE(4, i));
+        D_free_01FE9B28[i] = func_free_01F6F348(archive, MAP_FILE(8, i + 0x100));
+    }
+    D_free_01FE9BA8 = func_free_01F6F348(archive, MAP_FILE(6, 99));
+    D_free_01FE9BAC = func_free_01F6F348(archive, MAP_FILE(1, 99));
+    D_free_01FE99AC = func_free_01F6F390(archive, MAP_FILE(7, 1), D_free_01FB41E0);
+    D_free_01FE99B0 = func_free_01F6F390(archive, MAP_FILE(7, 2), D_free_01FB41F8);
+    D_free_01FE99C8 = func_free_01F6F390(archive, MAP_FILE(8, 31), "game/spdata.dat");
+    D_free_01FE99CC = func_free_01F6F390(archive, MAP_FILE(8, 32), "game/tpdata.dat");
+    D_free_01FE99C0 = func_free_01F6F390(archive, MAP_FILE(8, 13), "game/eventry.fmd");
+    D_free_01FE99D8 = func_free_01F6F390(archive, MAP_FILE(8, 35), "game/rndmove.fmd");
+    D_free_01FE9998 = func_free_01F6F348(archive, MAP_FILE(8, 0));
+    D_free_01FE99B8 = func_free_01F6F348(archive, MAP_FILE(8, 36));
+    D_free_01FE99BC = func_free_01F6F348(archive, MAP_FILE(8, 37));
+    D_free_01FE999C = func_free_01F6F348(archive, MAP_FILE(8, 3));
+    D_free_01FE9AF4 = func_free_01F6F348(archive, MAP_FILE(8, 4));
+    D_free_01FE9994 = func_free_01F6F348(archive, MAP_FILE(8, 6));
+    D_free_01FE99B4 = func_free_01F6F348(archive, MAP_FILE(8, 7));
+    D_free_01FE9B10[0] = func_free_01F6F348(archive, MAP_FILE(8, 8));
+    D_free_01FE9B10[1] = func_free_01F6F348(archive, MAP_FILE(8, 9));
+    D_free_01FE9B10[2] = func_free_01F6F348(archive, MAP_FILE(8, 10));
+    D_free_01FE9B10[3] = func_free_01F6F348(archive, MAP_FILE(8, 11));
+    D_free_01FE9B10[4] = func_free_01F6F348(archive, MAP_FILE(8, 27));
+    D_free_01FE9B24 = func_free_01F6F348(archive, MAP_FILE(8, 12));
+    D_free_01FE99C4 = func_free_01F6F348(archive, MAP_FILE(8, 14));
+    D_free_01FE99A0 = func_free_01F6F348(archive, MAP_FILE(8, 15));
+    D_free_01FE99A4 = func_free_01F6F348(archive, MAP_FILE(8, 17));
+    D_free_01FE99A8 = func_free_01F6F348(archive, MAP_FILE(8, 18));
+    D_free_01FE9AF8[0] = func_free_01F6F348(archive, MAP_FILE(8, 19));
+    D_free_01FE9AF8[1] = func_free_01F6F348(archive, MAP_FILE(8, 20));
+    D_free_01FE9AF8[2] = func_free_01F6F348(archive, MAP_FILE(8, 21));
+    D_free_01FE9AF8[3] = func_free_01F6F348(archive, MAP_FILE(8, 22));
+    D_free_01FE9AF8[4] = func_free_01F6F348(archive, MAP_FILE(8, 28));
+    D_free_01FE9AE0[0] = func_free_01F6F348(archive, MAP_FILE(8, 23));
+    D_free_01FE9AE0[1] = func_free_01F6F348(archive, MAP_FILE(8, 24));
+    D_free_01FE9AE0[2] = func_free_01F6F348(archive, MAP_FILE(8, 25));
+    D_free_01FE9AE0[3] = func_free_01F6F348(archive, MAP_FILE(8, 26));
+    D_free_01FE9AE0[4] = func_free_01F6F348(archive, MAP_FILE(8, 29));
+    D_free_01FE9BA4 = func_free_01F6F348(archive, MAP_FILE(8, 30));
+    D_free_01FE99D0 = func_free_01F6F348(archive, MAP_FILE(8, 33));
+    D_free_01FE99D4 = func_free_01F6F348(archive, MAP_FILE(8, 34));
+    func_free_01F6C390();
+    func_free_01F6C380();
+    func_free_01F6C388();
+}
+
+void func_free_01F6BD60(int archive)
+{
+    load_map_files(archive);
+    return;
+}
 
 void func_free_01F6C278(void)
 {
@@ -123,7 +232,61 @@ void func_free_01F6C388(void)
 {
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6C390);
+extern struct RegionPatch {
+    int map, area, corner, point;
+    MapPoint value;
+} D_free_01F8D2A0[];
+
+void func_free_01F6C390(void)
+{
+    int i, j;
+
+    for (i = 0; i < 34; i++) {
+        short *data = (short *)*(D_free_01FE9898 + D_free_01F8D2A0[i].map);
+        if (data) {
+            int count = data[0];
+            short *offset = data + 1;
+            short *area = NULL;
+            struct PolygonList *polygon;
+            MapPoint *points;
+
+            j = 0;
+            if (count > 0) {
+                do {
+                    int id;
+                    area = (short *)((char *)data + offset[j]);
+                    id = *area;
+                    area += 2;
+                    if (id == D_free_01F8D2A0[i].area)
+                        break;
+                } while (++j < count);
+            }
+            if (j == count)
+                continue;
+            polygon = (struct PolygonList *)area;
+            points = (MapPoint *)((char *)polygon + sizeof(short) * (polygon->count + 2));
+            for (j = 0; j < D_free_01F8D2A0[i].corner; j++)
+                points += polygon->sizes[j] + 1;
+            if (D_free_01F8D2A0[i].point < 0) {
+                for (j = 0; j <= polygon->sizes[D_free_01F8D2A0[i].corner]; j++)
+                    func_001433A8("%4d: <%6d, %6d, %6d, %6d>\n", j, points[j].x, points[j].z, points[j].attr, points[j].x6);
+            } else {
+                int x, z;
+                points[D_free_01F8D2A0[i].point] = D_free_01F8D2A0[i].value;
+                x = points[1].x;
+                z = points[1].z;
+                for (j = 2; j <= polygon->sizes[D_free_01F8D2A0[i].corner]; j++) {
+                    if (points[j].x < x)
+                        x = points[j].x;
+                    if (points[j].z < z)
+                        z = points[j].z;
+                }
+                points[0].x = x - 10;
+                points[0].z = z - 9;
+            }
+        }
+    }
+}
 
 void func_free_01F6C618(void)
 {
@@ -260,7 +423,52 @@ int func_free_01F6C9D8(int mapno, int x, int z, void *out)
     return func_free_01F6CA48(func_free_01F6FAE8(mapno), pos, out);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6CA48);
+int func_free_01F6CA48(int mapno, Vec4 *pos, float *out)
+{
+    MapMesh mesh;
+    int index;
+
+    mapno = func_free_01F6FAE8(mapno);
+    if (func_free_01F6C8B0(mapno, &mesh))
+        return 1;
+    index = func_free_01F6C938(mapno, pos);
+    if (index < 0)
+        index = func_free_01F6C988(mapno, pos);
+    {
+        int x = pos->x * 100.0f;
+        int z = pos->z * 100.0f;
+        MapPoint *pt = mesh.pt;
+        MapTri *tri = &mesh.tri[index];
+        int bx = pt[tri->pt[1]].x - pt[tri->pt[0]].x, bz = pt[tri->pt[1]].z - pt[tri->pt[0]].z;
+        int cx = pt[tri->pt[2]].x - pt[tri->pt[0]].x, cz = pt[tri->pt[2]].z - pt[tri->pt[0]].z;
+        int dx = x - pt[tri->pt[0]].x, dz = z - pt[tri->pt[0]].z;
+        int denom = bx * cz - cx * bz;
+        float u, v, w;
+
+        if (!denom)
+            return 1;
+        u = (float)(dx * cz - cx * dz) / denom;
+        v = (float)(-dx * bz + bx * dz) / denom;
+        if (u + v > 1.0f) {
+            float d = v - u;
+            u = (1.0f - d) * 0.5f;
+            v = (d + 1.0f) * 0.5f;
+        }
+        if (u < 0.0f) {
+            u = 0.0f;
+            v = func_001523F0(v, 0.0f, 1.0f);
+        }
+        if (v < 0.0f) {
+            u = func_001523F0(u, 0.0f, 1.0f);
+            v = 0.0f;
+        }
+        w = 1.0f - u - v;
+        out[0] = (((ColorPoint *)pt)[tri->pt[0]].r * w + ((ColorPoint *)pt)[tri->pt[1]].r * u + ((ColorPoint *)pt)[tri->pt[2]].r * v) / 255.0f;
+        out[1] = (((ColorPoint *)pt)[tri->pt[0]].g * w + ((ColorPoint *)pt)[tri->pt[1]].g * u + ((ColorPoint *)pt)[tri->pt[2]].g * v) / 255.0f;
+        out[2] = (((ColorPoint *)pt)[tri->pt[0]].b * w + ((ColorPoint *)pt)[tri->pt[1]].b * u + ((ColorPoint *)pt)[tri->pt[2]].b * v) / 255.0f;
+    }
+    return 0;
+}
 
 int func_free_01F6CD60(int mapno, int tri, Vec4 *pos, int flags)
 {
@@ -336,7 +544,6 @@ struct MapEntrance {
     } point[1];
 };
 
-extern struct MapEntrance *D_free_01FE9994;
 
 /* Pick a random entrance point from each matching record. */
 int func_free_01F6D008(int from, int to, Vec4 *pos)
@@ -385,6 +592,7 @@ int func_free_01F6D1B0(int mapno, void *pos)
     return -1;
 }
 
+__asm__(".align 3");
 int func_free_01F6D228(int mapno, void *pos)
 {
     void *data = NULL;
@@ -543,7 +751,6 @@ struct LightCurve {
     short value[1];
 };
 
-extern struct LightCurve *D_free_01FE9B24;
 
 int func_free_01F6D6D8(int kind)
 {
@@ -620,7 +827,112 @@ struct ObjectInfo *func_free_01F6D868(int id)
     return &D_free_01FE99B4[id - 1];
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6D888);
+/* Heights of a map's floor: units are centimetres. */
+typedef struct HeightPoint {
+    short x, y, z;
+} HeightPoint;
+
+typedef struct HeightTri {
+    short pt[3];
+} HeightTri;
+
+struct HeightMesh {
+    short points, triangles;
+    HeightPoint pt[1];
+};
+
+float func_free_01F6D888(int map, Vec4 *pos)
+{
+    int points[8];
+    struct Barycentric weights;
+    MapPoint p, a, b, near, nearest;
+    struct HeightMesh *mesh;
+    HeightPoint *pt;
+    HeightTri *tri, *t;
+    float best = 0.0f, height, u, v;
+    int level;
+    int i, j, found;
+
+    map = func_free_01F6FAE8(map);
+    if (map < 1 || map > 30)
+        return best;
+    mesh = D_free_01FE9B28[map];
+    if (!mesh)
+        return best;
+    pt = mesh->pt;
+    tri = (HeightTri *)&mesh->pt[mesh->points];
+    found = 0;
+    p.x = floorf(pos->x * 100.0f + 0.5f);
+    p.z = floorf(pos->z * 100.0f + 0.5f);
+    for (i = 0; i < mesh->triangles; i++) {
+        t = &tri[i];
+        points[0] = pt[t->pt[0]].x;
+        points[3] = pt[t->pt[0]].z;
+        points[1] = pt[t->pt[1]].x;
+        points[4] = pt[t->pt[1]].z;
+        points[2] = pt[t->pt[2]].x;
+        points[5] = pt[t->pt[2]].z;
+        points[6] = p.x;
+        points[7] = p.z;
+        func_free_01F6BB78(points, (int *)&weights);
+        if (!func_free_01F6BBE8(&weights))
+            continue;
+        if (weights.area < 0) {
+            weights.area = -weights.area;
+            weights.u = -weights.u;
+            weights.v = -weights.v;
+        }
+        u = (float)weights.u / weights.area;
+        v = (float)weights.v / weights.area;
+        level = pt[tri[i].pt[0]].y * (1.0f - u - v) + pt[tri[i].pt[1]].y * u + pt[tri[i].pt[2]].y * v;
+        height = level / 100.0f;
+        if (fabs(best) < fabs(height))
+            best = height;
+        found = 1;
+    }
+    if (found)
+        return best;
+    if (map == 6)
+        return 0.0f;
+    best = -6.8056469327705772e+38f;
+    for (i = 0; i < mesh->triangles; i++) {
+        int min, prev;
+        t = &tri[i];
+        prev = 2;
+        min = 0x7FFFFFFF;
+        for (j = 0; j < 3; prev = j++) {
+            int dist;
+            a.x = pt[t->pt[j]].x;
+            a.z = pt[t->pt[j]].z;
+            b.x = pt[t->pt[prev]].x;
+            b.z = pt[t->pt[prev]].z;
+            dist = func_free_01F6E1F8(&p, &a, &b, &near);
+            if (dist < min) {
+                nearest = near;
+                min = dist;
+            }
+        }
+        if (min < 400) {
+            points[6] = nearest.x;
+            points[7] = nearest.z;
+            func_free_01F6BB78(points, (int *)&weights);
+            if (weights.area < 0) {
+                weights.area = -weights.area;
+                weights.u = -weights.u;
+                weights.v = -weights.v;
+            }
+            u = (float)weights.u / weights.area;
+            v = (float)weights.v / weights.area;
+            level = pt[tri[i].pt[0]].y * (1.0f - u - v) + pt[tri[i].pt[1]].y * u + pt[tri[i].pt[2]].y * v;
+            height = level * sqrtf(400 - min) / 20.0f / 100.0f;
+            if (height > best)
+                best = height;
+        }
+    }
+    if (best > -6.8056469327705772e+38f)
+        return best;
+    return 0.0f;
+}
 
 void *func_free_01F6DEC0(int mapno, float *pos, void *out)
 {
@@ -740,7 +1052,63 @@ float func_free_01F6E2F0(MapPoint *p, MapPoint *a, MapPoint *b, Vec4 *out)
     return dx * dx + dz * dz;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6E460);
+/* Whether a point is outside a region: zero when it is in every outline. */
+int func_free_01F6E460(int x, int z, struct PolygonList *area, MapPoint *points)
+{
+    MapPoint from, to;
+    int i, j, k, tries;
+
+    from.x = x;
+    from.z = z;
+    for (i = 0; i <= area->count; i++) {
+        MapPoint *start;
+        to = *points++;
+        start = points;
+        tries = 1;
+        if (i == 0 && to.attr == 0)
+            tries = 2;
+        for (j = 0; j < tries; j++) {
+            MapPoint *prev;
+            int hits = 0, skip = 0, first = 0;
+            int maxx = 0x80000000, maxz = 0x80000000;
+
+            points = start;
+            prev = points + area->sizes[i] - 1;
+            for (k = 0; k < area->sizes[i]; k++) {
+                if (start[k].x > maxx)
+                    maxx = start[k].x;
+                if (start[k].z > maxz)
+                    maxz = start[k].z;
+                if (skip) {
+                    skip = 0;
+                } else if (k != area->sizes[i] - 1 || !first) {
+                    switch ((unsigned int)func_free_01F6E8F8(prev, points, &from, &to)) {
+                    case 0:
+                        break;
+                    case 1:
+                    case 3:
+                        hits++;
+                        break;
+                    case 2:
+                        if (func_free_01F6EBD8(prev, &start[(k + 1) % area->sizes[i]], &from, &to))
+                            hits++;
+                        if (k)
+                            skip = 1;
+                        else
+                            first = 1;
+                        break;
+                    }
+                }
+                prev = points++;
+            }
+            if (!(hits & 1))
+                return 1;
+            to.x = maxx + 10;
+            to.z = maxz + 10;
+        }
+    }
+    return 0;
+}
 
 int func_free_01F6E718(int mapno, MapPoint *from, MapPoint *to)
 {
@@ -1034,7 +1402,8 @@ void *func_free_01F6F348(int archive, int id)
     return data;
 }
 
-void *func_free_01F6F390(int archive, int id)
+/* The name is where the data came from before it was archived. */
+void *func_free_01F6F390(int archive, int id, const char *name)
 {
     return func_free_01F6F348(archive, id);
 }
@@ -1049,8 +1418,65 @@ struct GimmickSpot *func_free_01F6F3B8(void)
     return D_free_01FE99B0;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6F3C8);
+#define MAP_RGBA(r, g, b, a) ((r) | ((unsigned)(a) << 24) | (((b) << 16) | ((g) << 8)))
 
+static inline void create_map_primitive(HHObject **slot)
+{
+    HHObject *obj, *scaled;
+    *slot = hhPrimCreate(10);
+    func_00122A40(*slot, 0);
+    func_001213D8(*slot, 1);
+    obj = *slot;
+    obj->flags |= 0x440000;
+    obj->pos[0] = 0.0f;
+    obj->pos[1] = 0.0f;
+    obj->pos[2] = 0.0f;
+    hhObjectEulerSet(*slot, 0x4000, 0, 0);
+    scaled = *slot;
+    scaled->flags |= 0x440000;
+    scaled->scale[0] = 0.01f;
+    scaled->scale[1] = 0.01f;
+    scaled->scale[2] = 0.01f;
+    scaled->flags = (scaled->flags & ~0x200000) |
+        ((scaled->scale[0] != 1.0f || scaled->scale[1] != 1.0f || scaled->scale[2] != 1.0f) << 21);
+    func_001229B8(*slot, 2, 2);
+    func_0012B7A0(*slot);
+}
+
+void func_free_01F6F3C8(int map)
+{
+    short *data, *offset;
+    int i, count, at;
+    unsigned short *polygon;
+
+    if (D_free_01FE9BB0) {
+        hhObjectDestroy(D_free_01FE9BB0);
+        D_free_01FE9BB0 = NULL;
+        return;
+    }
+    create_map_primitive(&D_free_01FE9BB0);
+    data = (short *)D_free_01FE9A60[map];
+    if (data) {
+        count = data[0];
+        offset = data + 1;
+        for (i = 0; i < count; i++) {
+            polygon = (unsigned short *)((char *)data + offset[i]);
+            polygon += 2;
+            func_free_01F6F5B8(D_free_01FE9BB0, polygon, (MapPoint *)((char *)polygon + sizeof(short) * (polygon[0] + 2)));
+        }
+    }
+    data = (short *)D_free_01FE9898[map];
+    if (data) {
+        count = data[0];
+        offset = data + 1;
+        for (i = 0; i < count; i++) {
+            polygon = (unsigned short *)((char *)data + offset[i]);
+            polygon += 2;
+            func_free_01F6F5B8(D_free_01FE9BB0, polygon, (MapPoint *)((char *)polygon + sizeof(short) * (polygon[0] + 2)));
+        }
+    }
+    func_0012B4A8(D_free_01FE9BB0);
+}
 #ifdef NON_MATCHING /* Marker color selection and loop spills differ. */
 void func_free_01F6F5B8(HHObject *self, unsigned short *polygon, MapPoint *points)
 {
@@ -1115,9 +1541,55 @@ void func_free_01F6F718(void)
     return;
 }
 
-INCLUDE_RODATA("asm/prog/free/nonmatchings/fvattrib", D_free_01FB42F4);
+#ifdef NON_MATCHING /* The unused remainder check precedes the message arguments. */
+static inline int wrap3(int i)
+{
+    return i % 3;
+}
 
+void func_free_01F6F7F8(int map)
+{
+    MapMesh mesh;
+    struct { short x, z; } marker[3];
+    int i, j;
+    if (D_free_01FE9BB4) {
+        hhObjectDestroy(D_free_01FE9BB4);
+        D_free_01FE9BB4 = NULL;
+        return;
+    }
+    map = func_free_01F6FAE8(map);
+    create_map_primitive(&D_free_01FE9BB4);
+    func_free_01F6C8B0(map, &mesh);
+    for (i = 0; i < mesh.x0; i++) {
+        ColorPoint *p = (ColorPoint *)(i * 8 + (int)mesh.pt);
+        unsigned char r, g, b;
+        unsigned int color;
+        marker[0].x = p->x;
+        marker[0].z = p->z;
+        marker[1].x = p->x - 5;
+        marker[1].z = p->z - 20;
+        marker[2].x = p->x + 5;
+        marker[2].z = p->z - 20;
+        b = p->b;
+        g = p->g;
+        r = p->r;
+        color = MAP_RGBA(r >> 1, g >> 1, b >> 1, 0x7F);
+        func_001433A8("VertexColor [%3d/%3d] (%5d,%5d) %3d %3d %3d\n",
+                      i, mesh.x0, p->x, p->z, r, g, b);
+        hhPrimAddFTri(D_free_01FE9BB4, (short *)marker, color);
+    }
+    for (i = 0; i < mesh.count; i++) {
+        func_001433A8("Tri %4d: %5d %5d %5d\n", i, mesh.tri[i].next[0], mesh.tri[i].next[wrap3(1)], mesh.tri[i].next[2]);
+        for (j = 0; j < 3; j++) {
+            hhPrimAddFLine(D_free_01FE9BB4, mesh.pt[mesh.tri[i].pt[j]].x, mesh.pt[mesh.tri[i].pt[j]].z,
+                           mesh.pt[mesh.tri[i].pt[(j + 1) % 3]].x, mesh.pt[mesh.tri[i].pt[(j + 1) % 3]].z, 0xFF008000);
+        }
+    }
+    func_0012B4A8(D_free_01FE9BB4);
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6F7F8);
+#endif
 
 int func_free_01F6FAE8(int mapno)
 {
