@@ -3309,7 +3309,7 @@ extern void func_free_01F64CD8(int cid, HHObject *object, int index, int map, fl
 extern void func_free_01F64F00(int cid);                                 /* fvchrjob.c */
 extern void func_free_01F65100(int cid, int map, int kind, Vec4 *dir, Vec4 *color); /* fvchrjob.c */
 extern void func_free_01F65310(int cid, int map, LightSample *out);      /* fvchrjob.c */
-extern void func_free_01F65448(float samples[][4], int count, Vec4 *rgb); /* fvchrjob.c */
+extern void func_free_01F65448(GimmickPos *samples, int count, Vec4 *rgb); /* fvchrjob.c */
 extern void func_free_01F65520(int cid);                                 /* fvchrjob.c */
 extern void func_free_01F65720(int cid);                                 /* fvchrjob.c */
 extern void func_free_01F65920(int cid);                                 /* fvchrjob.c */

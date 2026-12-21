@@ -891,7 +891,6 @@ int fm_auto_trace_phase_move(int cid, PathState *state, TraceDriver *driver)
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", fm_auto_trace_phase_move);
 #endif
 
-#ifdef NON_MATCHING /* The two tangent products have their operands swapped. */
 static inline float curve_tangent(int t)
 {
     t += 10000;
@@ -928,7 +927,7 @@ int func_free_01F568F0(int cid, PathState *state, TraceDriver *driver)
     limit = 0.25f;
     for (; state->point < state->count; state->point++, state->progress = 0) {
         float length = path_distance((Vec4 *)&state->positions[state->point], (Vec4 *)&state->positions[state->point + 1]);
-        float tangent, scale, weight;
+        float tangent, scale, weight, bend;
         int steps = length * 1024.0f;
         if (steps < 0x400)
             steps = 0x400;
@@ -946,14 +945,10 @@ int func_free_01F568F0(int cid, PathState *state, TraceDriver *driver)
             int t;
             state->x908++;
             t = state->progress * 10000 / steps;
-            {
-                float w = tangent * curve_tangent(t);
-                vec_scale(&part[0], &state->direction[state->point], w);
-            }
-            {
-                float w = tangent * curve_tangent(t - 10000);
-                vec_scale(&part[1], &state->direction[state->point + 1], w);
-            }
+            bend = curve_tangent(t) * tangent;
+            vec_scale(&part[0], &state->direction[state->point], bend);
+            bend = curve_tangent(t - 10000) * tangent;
+            vec_scale(&part[1], &state->direction[state->point + 1], bend);
             weight = curve_position(t);
             scale = weight;
             vec_scale(&part[2], &state->positions[state->point], scale);
@@ -979,9 +974,6 @@ int func_free_01F568F0(int cid, PathState *state, TraceDriver *driver)
     *(PathPoint *)&state->target = state->positions[state->count];
     return 0;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F568F0);
-#endif
 
 int func_free_01F56D48(int cid, PathState *state, TraceDriver *driver)
 {

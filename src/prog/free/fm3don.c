@@ -138,7 +138,6 @@ int func_free_01F4F988(int cid, int other)
     return sqrtf(x * x + z * z) * 100.0f;
 }
 
-#ifdef NON_MATCHING /* absolute value branches and division registers differ */
 static inline void set_yaw_speed(int cid, int part, int speed)
 {
     func_free_01F67300(cid, part, speed);
@@ -147,40 +146,38 @@ static inline void set_yaw_speed(int cid, int part, int speed)
 /* Scale the slower axis so both turns finish together. */
 void func_free_01F4FA60(int cid, int part, int yaw, int pitch)
 {
-    int x, y, dx, dy, limit, speed, step;
+    int x, y, dx, dy, ax, ay, limit, limit2, speed, step;
     func_free_01F67208(cid, part, yaw);
     func_free_01F67430(cid, part, pitch);
     x = func_free_01F67228(cid, part);
     y = func_free_01F67450(cid, part);
     dx = angle_delta(yaw, x);
     limit = func_free_01F67358(cid, part);
-    dx = abs(dx);
-    dx = MIN(limit, dx);
+    ax = abs(dx);
+    if (limit < ax)
+        ax = limit;
     dy = angle_delta(pitch, y);
-    dy = abs(dy);
-    limit = func_free_01F674C0(cid, part);
-    dy = MIN(limit, dy);
-    if (dy < dx) {
+    ay = abs(dy);
+    limit2 = func_free_01F674C0(cid, part);
+    if (limit2 < ay)
+        ay = limit2;
+    if (ay < ax) {
         func_free_01F67410(cid, part);
         speed = func_free_01F67320(cid, part);
         step = 0;
-        if (dx)
-            step = dy * speed / dx;
+        if (ax)
+            step = ay * speed / ax;
         func_free_01F67468(cid, part, step);
         return;
     }
     func_free_01F67578(cid, part);
-    speed = func_free_01F67488(cid, part);
-    if (dy)
-        speed = dx * speed / dy;
-    else
-        speed = 0;
+    step = func_free_01F67488(cid, part);
+    speed = 0;
+    if (ay)
+        speed = ax * step / ay;
     set_yaw_speed(cid, part, speed);
     return;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3don", func_free_01F4FA60);
-#endif
 
 int func_free_01F4FC48(int cid, int part)
 {

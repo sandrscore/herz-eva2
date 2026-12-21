@@ -1541,7 +1541,6 @@ void func_free_01F6F718(void)
     return;
 }
 
-#ifdef NON_MATCHING /* The unused remainder check precedes the message arguments. */
 static inline int wrap3(int i)
 {
     return i % 3;
@@ -1579,7 +1578,7 @@ void func_free_01F6F7F8(int map)
         hhPrimAddFTri(D_free_01FE9BB4, (short *)marker, color);
     }
     for (i = 0; i < mesh.count; i++) {
-        func_001433A8("Tri %4d: %5d %5d %5d\n", i, mesh.tri[i].next[0], mesh.tri[i].next[wrap3(1)], mesh.tri[i].next[2]);
+        func_001433A8("Tri %4d: %5d %5d %5d\n", i, mesh.tri[i].next[wrap3(0)], mesh.tri[i].next[wrap3(1)], mesh.tri[i].next[2]);
         for (j = 0; j < 3; j++) {
             hhPrimAddFLine(D_free_01FE9BB4, mesh.pt[mesh.tri[i].pt[j]].x, mesh.pt[mesh.tri[i].pt[j]].z,
                            mesh.pt[mesh.tri[i].pt[(j + 1) % 3]].x, mesh.pt[mesh.tri[i].pt[(j + 1) % 3]].z, 0xFF008000);
@@ -1587,9 +1586,6 @@ void func_free_01F6F7F8(int map)
     }
     func_0012B4A8(D_free_01FE9BB4);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6F7F8);
-#endif
 
 int func_free_01F6FAE8(int mapno)
 {

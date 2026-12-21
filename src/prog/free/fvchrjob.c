@@ -581,7 +581,7 @@ void func_free_01F64F00(int cid)
         Vec4 color, pos, dir;
         float r = 0, g = 0, b = 0;
         int map, kind;
-        float *sample;
+        GimmickPos *sample;
 
         func_001BD148(&env->direction, 0, sizeof(Vec4));
         fmCharaPosGet(cid, &pos);
@@ -594,11 +594,11 @@ void func_free_01F64F00(int cid)
             b += color.z;
             add_direction(direction, &dir);
         }
-        sample = env->colors[env->color_cursor % 12];
+        sample = &env->colors[env->color_cursor % 12];
         env->color_cursor++;
-        sample[0] = r;
-        sample[1] = g;
-        sample[2] = b;
+        sample->x = r;
+        sample->y = g;
+        sample->z = b;
         func_free_01F65448(env->colors, 12, &env->color);
     }
     hhLightDirectionSet(env->directional, &env->direction.x);
@@ -672,14 +672,14 @@ void func_free_01F65310(int cid, int map, LightSample *out)
     }
 }
 
-void func_free_01F65448(float samples[][4], int count, Vec4 *rgb)
+void func_free_01F65448(GimmickPos *samples, int count, Vec4 *rgb)
 {
     int i;
     func_001BD148(rgb, 0, sizeof(*rgb));
     for (i = 0; i < count; i++) {
-        rgb->x += samples[i][0];
-        rgb->y += samples[i][1];
-        rgb->z += samples[i][2];
+        rgb->x += samples[i].x;
+        rgb->y += samples[i].y;
+        rgb->z += samples[i].z;
     }
     rgb->x /= count;
     rgb->y /= count;

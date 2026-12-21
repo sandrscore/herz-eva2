@@ -1,11 +1,9 @@
-#ifndef NON_MATCHING
-#define EVA2_NO_HEADER_STRINGS /* emitted with the camera parameter loader */
-#endif
 #include "common.h"
 #include "fvmap.h"
 
 struct CameraParams {
-    Vec4 points[22];
+    Vec4 points[5];
+    GimmickPos anchor[17];
     short path_size, path_count;
     short positions, position_count;
     short hidden_size, hidden_count;
@@ -45,7 +43,6 @@ void func_free_01F59E90(void)
     D_free_01FD9450.lock = 0;
 }
 
-#ifdef NON_MATCHING /* The final point write lacks two address register copies. */
 /* Camera attributes use a 16-bit index followed by unaligned wire data. */
 typedef union CameraValue {
     GimmickPos pos;
@@ -164,17 +161,14 @@ void func_free_01F59EE0(HHObject *camera, int kind, short *value)
         {
             int index = *value;
             record.point = *(CameraPoint *)(value + 1);
-            data->points[index + 5].x = record.point.x;
-            data->points[index + 5].y = record.point.y;
-            data->points[index + 5].z = record.point.z;
+            data->anchor[index].x = record.point.x;
+            data->anchor[index].y = record.point.y;
+            data->anchor[index].z = record.point.z;
         }
         break;
     }
 }
 
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmapcam", func_free_01F59EE0);
-#endif
 
 void func_free_01F5A2A0(void)
 {

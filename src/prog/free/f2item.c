@@ -243,7 +243,6 @@ void func_free_01F784B8(void)
     func_001063F8(0);
 }
 
-#ifdef NON_MATCHING /* The item and topic registers and the final calls differ. */
 void func_free_01F78510(void)
 {
     int slot = func_free_01F3D878();
@@ -261,9 +260,8 @@ void func_free_01F78510(void)
             func_0014C670(win, (const char *)func_00165350(item));
         } else {
             int level = func_00167140(D_free_01FE9F30.cid, topic);
-            const char *name = func_00169A08(topic);
-            const char *before = func_00169A38(level - 1);
-            func_0014C6B0(win, "%sに関する情報が\n%sから%sにあがりました。", name, before, func_00169A38(level));
+            int last = level - 1;
+            func_0014C6B0(win, "%sに関する情報が\n%sから%sにあがりました。", func_00169A08(topic), func_00169A38(last), func_00169A38(level));
         }
         func_0014C7A0(win);
         func_0014C610(win);
@@ -277,9 +275,7 @@ void func_free_01F78510(void)
     func_0014C670(win, message);
     func_0014C7A0(win);
     func_0014C610(win);
-    if (func_free_01F77A08(D_free_01FE9F30.cid, slot))
-        func_free_01F3D898(D_free_01FE9F30.cid, slot);
+    if (!func_free_01F77A08(D_free_01FE9F30.cid, slot))
+        return;
+    func_free_01F3D898(D_free_01FE9F30.cid, slot);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/f2item", func_free_01F78510);
-#endif

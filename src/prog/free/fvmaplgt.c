@@ -427,7 +427,11 @@ struct MapLightSet {
     } source[3];
 };
 
-#ifdef NON_MATCHING /* Direction pointer copies and loop alignment differ. */
+static inline void vec_normalize(float *out, float *in)
+{
+    sceVu0Normalize(out, in);
+}
+
 void func_free_01F5CBA8(void)
 {
     signed char maps[48];
@@ -457,7 +461,7 @@ void func_free_01F5CBA8(void)
                     dir[2] += table->source[j].direction.z * weight / 1000.0f;
                     power = table->source[j].color.a * weight / 1000.0f;
                 }
-                sceVu0Normalize(dir, dir);
+                vec_normalize(dir, dir);
                 hhLightDirectionSet(light, dir);
                 hhLightColorRGBSet(light, r, g, b);
                 func_00117DB0(light, power);
@@ -465,9 +469,6 @@ void func_free_01F5CBA8(void)
         }
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5CBA8);
-#endif
 
 void func_free_01F5CE40(void)
 {

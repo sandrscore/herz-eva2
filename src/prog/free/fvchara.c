@@ -431,18 +431,7 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/fvchara", D_free_01FB2150);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fvchara", D_free_01FB2178);
 
-#ifdef NON_MATCHING /* The motion caller string uses a different register and branch delay slot. */
-static inline void release_character(int cid, CharaEnv *env, const char *caller)
-{
-    if (env->motion) {
-        func_free_01F4B708(cid, env->motion, caller);
-        env->motion = 0;
-    }
-    func_free_01F61828(cid);
-    func_free_01F62620(cid);
-}
-
-void fvCharaDisperse(int cid)
+static inline void disperse_character(int cid)
 {
     CharaEnv *env;
 
@@ -467,12 +456,19 @@ void fvCharaDisperse(int cid)
         func_0014A530(env->node_pos);
         env->node_pos = NULL;
     }
-    release_character(cid, env, __FUNCTION__);
+    if (env->motion) {
+        func_free_01F4B708(cid, env->motion, "fvCharaDisperse");
+        env->motion = 0;
+    }
+    func_free_01F61828(cid);
+    func_free_01F62620(cid);
+}
+
+void fvCharaDisperse(int cid)
+{
+    disperse_character(cid);
     return;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchara", fvCharaDisperse);
-#endif
 
 static inline void reset_character(int cid)
 {
@@ -567,7 +563,6 @@ void func_free_01F627F0(int cid, const unsigned char *name)
     return;
 }
 
-#ifdef NON_MATCHING /* The history stores use one common base instead of three. */
 void func_free_01F62830(int cid, float x, float y, float z)
 {
     CharaEnv *env = func_free_01F62A88(cid);
@@ -578,17 +573,14 @@ void func_free_01F62830(int cid, float x, float y, float z)
         do {
             unsigned int slot = i % 12;
 
-            env->history[slot][0] = x;
-            env->history[slot][1] = y;
-            env->history[slot][2] = z;
+            env->history[slot].x = x;
+            env->history[slot].y = y;
+            env->history[slot].z = z;
             i++;
         } while (i < 12);
         env->cursor = i;
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchara", func_free_01F62830);
-#endif
 
 void func_free_01F628C8(int cid, float x, float y, float z)
 {

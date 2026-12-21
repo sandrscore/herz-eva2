@@ -125,6 +125,10 @@ extern struct CharacterFile {
     int pan, tilt;                  /* +0x18 joint limits */
 } D_free_01F8B380[];
 
+struct GimmickPos {
+    float x, y, z, w;
+};
+
 struct CharaEnv {
     unsigned char note_index, track, x2;
     char pad3[3];
@@ -148,9 +152,9 @@ struct CharaEnv {
     HHObject *near_light[2];        /* +0x0A8 map lights that shine on the person */
     float near_weight[2];
     int near_map[2];
-    float history[12][4];
+    GimmickPos history[12];         /* light samples, four-byte aligned */
     unsigned int cursor;
-    float colors[12][4];
+    GimmickPos colors[12];
     unsigned int color_cursor;
     float scales[60];               /* +0x248 */
     int scale_cursor;
@@ -186,10 +190,6 @@ struct CharaEnv {
     Vec4 *node_pos;
     int node_count;
     char pad66C[4];
-};
-
-struct GimmickPos {
-    float x, y, z, w;
 };
 
 /* Actions for the objects on a map. */

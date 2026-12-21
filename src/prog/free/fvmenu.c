@@ -251,25 +251,24 @@ void func_free_01F75068(void)
     }
 }
 
-#ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 void func_free_01F75118(void)
 {
-    int duration = 15;
-    int frame = D_free_01FE9DA0.state == 4 ? duration : D_free_01FE9DA0.frame;
-    int x = 492 - D_free_01FE9DA0.width * 22 + (D_free_01FE9DA0.width * 11 + 40) * (duration - frame) / duration;
-    int alpha, i;
-
+    int frame = D_free_01FE9DA0.frame;
+    int x, alpha, i;
+    if (D_free_01FE9DA0.state == 4)
+        frame = 15;
+    x = 492 - D_free_01FE9DA0.width * 11 * 2;
+    x += (D_free_01FE9DA0.width * 11 + 40) * (15 - frame) / 15;
     func_0014C2F0(D_free_01FE9DA0.window, x, 20);
-    for (i = 0; i < D_free_01FE9DA0.icons; i++)
-        func_0014B5A0(D_free_01FE9DA0.sprite[i], x + D_free_01FE9DA0.column[i] * 11 - 3, 20);
-    alpha = (D_free_01FE9DA0.frame << 7) / duration;
+    for (i = 0; i < D_free_01FE9DA0.icons; i++) {
+        int left = x + D_free_01FE9DA0.column[i] * 11 - 3;
+        func_0014B5A0(D_free_01FE9DA0.sprite[i], left, 20);
+    }
+    alpha = (D_free_01FE9DA0.frame << 7) / 15;
     func_0014CC58(D_free_01FE9DA0.window, alpha);
     for (i = 0; i < D_free_01FE9DA0.icons; i++)
         func_0014B6C8(D_free_01FE9DA0.sprite[i], alpha);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F75118);
-#endif
 
 int func_free_01F75288(struct MenuEntry **entries, int count)
 {

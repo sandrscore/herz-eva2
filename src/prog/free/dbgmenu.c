@@ -6981,7 +6981,11 @@ void func_free_01F2D560(void)
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2D560);
 #endif
 
-#ifdef NON_MATCHING /* The degree conversion lacks a register copy. */
+static inline int to_degrees(int angle)
+{
+    return (angle & 0xFFFF) * 360 / 65536;
+}
+
 void free_debug_freestatusjob_geom(void)
 {
     Vec4 pos;
@@ -6998,13 +7002,10 @@ void free_debug_freestatusjob_geom(void)
         env = func_free_01F30240(cid, __FUNCTION__);
         path = frShellGeomPathenvGet(cid);
         hhTextPrintf(D_free_01F7EE34, "[%2d]%2d(%5d,%5d)%3d:%d,%d:%2d/%2d,%5d,%d\n", cid, map,
-              (int)(pos.x * 100.0f), (int)(pos.z * 100.0f), (func_free_01F65E18(cid) & 0xFFFF) * 360 / 65536, env->move.state,
+              (int)(pos.x * 100.0f), (int)(pos.z * 100.0f), to_degrees(func_free_01F65E18(cid)), env->move.state,
               path->phase, path->point, path->count, path->progress, fmCharaMoveCheck(cid) != 0);
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_freestatusjob_geom);
-#endif
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA3678);
 

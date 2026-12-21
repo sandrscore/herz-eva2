@@ -47,27 +47,35 @@ void func_free_01F6B450(ViewGimmick *g)
     }
 }
 
-#ifdef NON_MATCHING /* Clamp bounds use different float registers. */
-static inline void clamp_axis(float *value, float start, float end, float base)
-{
-    float low = (end < start ? end : start) - base;
-    float high = (start < end ? end : start) - base;
-    if (*value < low)
-        *value = low;
-    if (*value > high)
-        *value = high;
-}
-
 void func_free_01F6B570(ViewGimmick *g, GimmickPos *pos)
 {
     struct ObjectInfo *info = func_free_01F6D868(g->id);
+    float low, high;
 
-    if (info->movable & 1)
-        clamp_axis(&pos->x, info->start[0], info->end[0], info->x);
-    if (info->movable & 2)
-        clamp_axis(&pos->y, info->start[1], info->end[1], info->y);
-    if (info->movable & 4)
-        clamp_axis(&pos->z, info->start[2], info->end[2], info->z);
+    if (info->movable & 1) {
+        low = info->start[0] > info->end[0] ? info->end[0] - info->x : info->start[0] - info->x;
+        high = info->end[0] > info->start[0] ? info->end[0] - info->x : info->start[0] - info->x;
+        if (pos->x < low)
+            pos->x = low;
+        if (pos->x > high)
+            pos->x = high;
+    }
+    if (info->movable & 2) {
+        low = info->start[1] > info->end[1] ? info->end[1] - info->y : info->start[1] - info->y;
+        high = info->end[1] > info->start[1] ? info->end[1] - info->y : info->start[1] - info->y;
+        if (pos->y < low)
+            pos->y = low;
+        if (pos->y > high)
+            pos->y = high;
+    }
+    if (info->movable & 4) {
+        low = info->start[2] > info->end[2] ? info->end[2] - info->z : info->start[2] - info->z;
+        high = info->end[2] > info->start[2] ? info->end[2] - info->z : info->start[2] - info->z;
+        if (pos->z < low)
+            pos->z = low;
+        if (pos->z > high)
+            pos->z = high;
+    }
     if (!(info->movable & 1))
         pos->x = 0;
     if (!(info->movable & 2))
@@ -77,9 +85,6 @@ void func_free_01F6B570(ViewGimmick *g, GimmickPos *pos)
     *(GimmickPos *)g->root->pos = *pos;
     g->root->flags |= 0x440000;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvgmupd", func_free_01F6B570);
-#endif
 
 void func_free_01F6B758(ViewGimmick *g)
 {
