@@ -30,9 +30,125 @@ int func_free_01F50B80(int cid)
     return map;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", fm3DManualMove_impl);
+extern int D_free_01FD87EC;
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", fm_3dctrl_at_stop);
+#ifdef NON_MATCHING /* The compiler merges the door and pause transitions instead of pause and warning. */
+int fm3DManualMove_impl(int cid)
+{
+    int phase = 0;
+    int done, map, gate, dest;
+    Im *im;
+    Vec4 pos, *start;
+    D_free_01FD87EC = 0;
+    hhTaskTrans();
+    im = _fcAIStateIMArgGet(cid, __FUNCTION__);
+    im->go.next = 0;
+    start = &func_free_01F30240(cid, __FUNCTION__)->move_start;
+    fmCharaPosGet(cid, start);
+    do {
+        done = 0;
+        switch (phase) {
+        case 0:
+            phase = fm_3dctrl_at_stop(cid);
+            break;
+        case 1:
+            phase = fm_3dctrl_at_walk(cid);
+            break;
+        case 2:
+            done = 1;
+            break;
+        case 3:
+            im->go.next = 0;
+            return 0;
+        case 7:
+            return 0;
+        case 8:
+            return func_free_01F4D128(cid);
+        case 6:
+            if (func_free_01F488E0(cid)) {
+                fmLocalDoorProc(cid, 1);
+                phase = 0;
+                hhTaskTrans();
+            }
+            break;
+        case 4:
+            func_free_01F78828();
+            phase = 0;
+            hhTaskTrans();
+            break;
+        case 5:
+            fmWarningPopup();
+            phase = 0;
+            hhTaskTrans();
+            break;
+        }
+    } while (!done);
+    map = func_free_01F4D128(cid);
+    fmCharaPosGet(cid, &pos);
+    gate = func_free_01F415B0(map, start);
+    dest = 0;
+    if (gate >= 0)
+        dest = func_free_01F43C18(cid, map, gate);
+    if (!dest)
+        dest = func_free_01F4D128(cid);
+    return dest;
+}
+#else
+INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", fm3DManualMove_impl);
+#endif
+
+int fm_3dctrl_at_stop(int cid)
+{
+    MoveStick stick;
+    Vec4 pos;
+    int i, map, gate, dest;
+    for (i = 0; i < 2; i++) {
+        func_free_01F67208(cid, i, 0);
+        func_free_01F671B0(cid, i, 0);
+    }
+    func_free_01F51CC8(&stick);
+    if (stick.radius < 50) {
+        func_free_01F5A480(&D_free_01FD8790);
+        fmCharaPosGet(cid, &pos);
+        map = func_free_01F4D128(cid);
+        gate = func_free_01F415B0(map, &pos);
+        if (gate >= 0) {
+            dest = func_free_01F43C18(cid, map, gate);
+            switch (dest) {
+            case 31: case 32:
+                break;
+            default:
+                if (dest != map)
+                    return 2;
+            }
+        }
+        func_free_01F4B708(cid, 0x30, __FUNCTION__);
+        fmCharaRotGet(cid);
+        func_free_01F4D128(cid);
+        for (;;) {
+            int event, buttons;
+            if (func_free_01F51BD8())
+                return 8;
+            func_free_01F5A480(&D_free_01FD8790);
+            func_free_01F51CC8(&stick);
+            if (stick.radius >= 50)
+                break;
+            event = func_free_01F3B348();
+            if (event) {
+                _fcAIStateIMArgGet(cid, __FUNCTION__)->go.next = event;
+                return 7;
+            }
+            buttons = func_0012A358(0);
+            if (buttons & 0xF0FC)
+                return 3;
+            if (buttons & 0x900)
+                return 4;
+            if (func_free_01F4AD58())
+                return 5;
+        }
+    }
+    return func_free_01F51BD8() ? 8 : 1;
+}
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fm3dctrl", D_free_01FB0040);
 

@@ -963,6 +963,7 @@ extern int fc_im_itemsel_npc(int cid, int other, ImNext *next, int n);   /* fcim
 extern void fc_im_normal_move_mode_npc_plan(Im *im, MovePlan *plan);     /* fcimfunc.c */
 extern void fc_im_pre(Im *im);                                           /* fcim.c */
 extern void fm2DMyRoom(int cid, int map);                                /* fm2d.c */
+extern int fm3DManualMove_impl(int cid);                                 /* fm3dctrl.c */
 extern void fm3DOffMotionGimmickLogicSync(int cid, int motion);          /* fm3doff.c */
 extern int fm3DPathTraceSync(int cid);                                   /* fm3dpath.c */
 extern void fmAutoMoveDone(int cid, int failure);                        /* fm3dpath.c */
@@ -1017,6 +1018,7 @@ extern int fmLocalDoorProc(int cid, int cut);                            /* fmdo
 extern int fmLocalDoorUpdate(int cid);                                   /* fmdoor.c */
 extern void fmOnInterpolateEnd(void);                                    /* fmdoor.c */
 extern void fmWarningPopup(void);                                        /* fmwarning.c */
+extern int fm_3dctrl_at_stop(int cid);                                   /* fm3dctrl.c */
 extern unsigned int fm_3dctrl_motion(int cid, MoveStick *stick);         /* fm3dctrl.c */
 extern int fm_3dctrl_out3dmap(int cid, int map);                         /* fm3dctrl.c */
 extern void fm_auto_find_path_extend(int cid, PathState *state);         /* fm3dpath.c */
@@ -3641,6 +3643,8 @@ extern void func_free_01F75688(MenuNotice *notice);                      /* fvme
 extern void func_free_01F75870(MenuNotice *notice);                      /* fvmenu.c */
 extern void func_free_01F758F0(void);                                    /* fvmenu.c */
 extern void func_free_01F759C8(MenuNotice *notice, struct NoticeLayout *layout); /* fvmenu.c */
+extern void func_free_01F75AC8(void);                                    /* fvmenu.c */
+extern int func_free_01F75C90(int cid, int other);                       /* fvmenu.c */
 extern void func_free_01F75E28(int cid, char *buf);                      /* fvmenu.c */
 extern void func_free_01F75EB0(void);                                    /* f2title.c */
 extern void func_free_01F75EF8(void);                                    /* f2title.c */
@@ -3792,8 +3796,6 @@ extern int func_free_01F49598();
 extern int func_free_01F497B0();
 extern int func_free_01F4E468();
 extern int func_free_01F4EAA0();
-extern int fm3DManualMove_impl();
-extern int fm_3dctrl_at_stop();
 extern int fm_3dctrl_at_walk();
 extern int func_free_01F520B8();
 extern int func_free_01F525C8();
@@ -3846,8 +3848,6 @@ extern void func_free_01F71A30();
 extern void func_free_01F71DA0();
 extern void func_free_01F72178();
 extern void func_free_01F72770();
-extern void func_free_01F75AC8();
-extern int func_free_01F75C90();
 extern void fv2dTitleBack_main();
 
 #endif

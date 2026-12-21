@@ -149,7 +149,8 @@ struct GeomEnv {
     int doormotion;                 /* +0xDCC */
     int xDD0, destination;
     GimmickRewrite rewrite[4];      /* +0xDD8 */
-    char padDF8[0x18];
+    char padDF8[8];
+    Vec4 move_start;                /* +0xE00 */
     struct PathPoint extra[5];
     int xE60;
     char padE64[12];

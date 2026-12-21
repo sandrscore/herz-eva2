@@ -166,13 +166,14 @@ void func_free_01F74F80(void)
         D_free_01FE9DA0.state = 3;
 }
 
-#ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 void func_free_01F74FD0(void)
 {
     int i, changed = 0;
-    if (!D_free_01FE9DA0.count[D_free_01FE9DA0.current] || D_free_01FE9DA0.count[0] != D_free_01FE9DA0.count[1]) {
+    if (!D_free_01FE9DA0.count[D_free_01FE9DA0.current])
         changed = 1;
-    } else {
+    else if (D_free_01FE9DA0.count[0] != D_free_01FE9DA0.count[1])
+        changed = 1;
+    else {
         for (i = 0; i < D_free_01FE9DA0.count[0]; i++) {
             if (D_free_01FE9DA0.entries[0][i] != D_free_01FE9DA0.entries[1][i]) {
                 changed = 1;
@@ -183,9 +184,6 @@ void func_free_01F74FD0(void)
     if (changed)
         D_free_01FE9DA0.state = 4;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F74FD0);
-#endif
 
 void func_free_01F75068(void)
 {
@@ -319,7 +317,6 @@ void func_free_01F755F0(HHObject *self, void *work)
     return;
 }
 
-#ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 void func_free_01F75688(MenuNotice *notice)
 {
     int id, i;
@@ -327,9 +324,9 @@ void func_free_01F75688(MenuNotice *notice)
         if (!func_free_01F75C90(func_00159D20(), id))
             continue;
         for (i = 0; i < 2; i++)
-            if (D_free_01FE9E08.notice[i].id == id)
+            if (id == D_free_01FE9E08.notice[i].id)
                 break;
-        if (i == 2) {
+        if (i >= 2) {
             notice->state = 2;
             notice->id = id;
             notice->frame = 0;
@@ -342,9 +339,6 @@ void func_free_01F75688(MenuNotice *notice)
         }
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F75688);
-#endif
 
 void func_free_01F757C0(MenuNotice *notice)
 {
@@ -431,9 +425,90 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmenu", D_free_01FB4FC8);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmenu", D_free_01FB4FD0);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F75AC8);
+extern struct { int window; char rest[20]; } D_free_01FE9E14[];
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F75C90);
+#ifdef NON_MATCHING /* The loop initializes and advances the notice and layout pointers in a different order. */
+void func_free_01F75AC8(void)
+{
+    int i;
+    MenuNotice *notice = D_free_01FE9E08.notice;
+    char text[48], idle[48];
+    for (i = 0; i < 2; i++, notice++) {
+        int im, target;
+        if (notice->state == 1 || !notice->id)
+            continue;
+        im = fcAIStateLastIMGet(notice->id);
+        target = fcAIStateLastTargetGet(notice->id);
+        if (im != notice->last_im) {
+            int indent, j;
+            text[0] = 0;
+            switch (im) {
+            case 223:
+                break;
+            case 1:
+                func_free_01F75E28(notice->id, text);
+                break;
+            default:
+                func_free_01F3AC30(im, target, text);
+                break;
+            }
+            text[24] = 0;
+            switch (im) {
+            case -1: case 0: case 1:
+                func_free_01F3AC30(1, 0, idle);
+                if (!func_001BE594(text, idle))
+                    continue;
+            }
+            indent = (24 - (int)func_001BE7EC(text)) / 2;
+            if (indent < 0)
+                indent = 0;
+            indent += D_free_01F8E4D0[i].indent;
+            func_0014C760(notice->window);
+            for (j = 0; j < indent; j++)
+                func_0014C6B0(D_free_01FE9E14[i].window, " ");
+            func_0014C6B0(notice->window, text);
+        }
+        notice->last_im = im;
+    }
+}
+#else
+INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F75AC8);
+#endif
+
+int func_free_01F75C90(int cid, int other)
+{
+    Vec4 a, b, delta;
+    int action;
+    if (!D_free_01FE9E3C)
+        return 0;
+    if (cid == other)
+        return 0;
+    switch (fcAIStateActionGet(other)) {
+    case -1: case 0:
+        return 0;
+    }
+    switch (fcAIStateLastIMGet(other)) {
+    case -1: case 0:
+    case 223: case 224:
+    case 0x397 ... 0x39D:
+        return 0;
+    case 1:
+        action = fcAIStateActionGet(other);
+        if (action != 0x240 && action != 0x25D)
+            return 0;
+        break;
+    }
+    if (!func_free_01F4F248(cid, other))
+        return 0;
+    fmCharaPosGet(cid, &a);
+    fmCharaPosGet(other, &b);
+    delta.x = a.x - b.x;
+    delta.y = a.y - b.y;
+    delta.z = a.z - b.z;
+    if (sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z) > 2.0f)
+        return 0;
+    return 1;
+}
 
 void func_free_01F75E28(int cid, char *buf)
 {
