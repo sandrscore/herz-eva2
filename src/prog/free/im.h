@@ -6,8 +6,7 @@
 
 /* Default position and resource for a map object. */
 struct ObjectInfo {
-    unsigned char kind;
-    char pad1;
+    unsigned char kind, joint;      /* and the node it is held by */
     unsigned short angle;
     float x, y, z;
     unsigned int map_mask;
@@ -18,12 +17,13 @@ struct ObjectInfo {
         unsigned char type, value;
         unsigned char x2, sound;
     } action[5];                    /* +0x28 */
-    char pad3C[2];
+    unsigned short speed;           /* +0x3C in thousandths */
     unsigned char loadcond;
     unsigned char movable;
     unsigned short replaces[2];     /* +0x40 */
     float start[3], end[3];
-    char pad5C[2];
+    char pad5C;
+    unsigned char setup;            /* +0x5D index of the start function */
     unsigned char light_mode;
     unsigned char cid;
 };

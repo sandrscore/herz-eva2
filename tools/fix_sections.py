@@ -72,7 +72,22 @@ FPMOVE = re.compile(r"^\s*(dsra\s+\$\w+,\s*\$\w+,\s*32\b|cvt\.\w+\.\w+|trunc\.\w
 # right before a branch: the original assembler left the branch's slot empty
 # (gmbattle func_0015D880, unk_20fa10 func_0017B448: "sdr; sw; jr; nop").
 USTORE = re.compile(r"^\s*(sdl|sdr|swl|swr)\s")
+# The same for the store that ends gcc's float-to-int-in-memory pair ("cvt.w.s $f0,$f1; s.s
+# $f0,mem"): four such stores precede a branch in the original binaries and all four have an
+# empty slot (FREE.BIN func_free_01F5F4B8, BATTLE.BIN 0x1F12D30, 0x1F4AD7C and 0x1F4B1C8).
+CVTW = re.compile(r"^\s*(?:cvt\.w\.s|trunc\.w\.s)\s+(\$f\d+),")
+FSTORE = re.compile(r"^\s*(?:s\.s|swc1)\s+(\$f\d+),")
 INSN = re.compile(r"^\s*[a-z]")
+
+
+def ends_pair(prev, line):
+    """line is the last part of an instruction pair the assembler kept out of delay slots"""
+    if USTORE.match(prev):
+        return True
+    cvt, store = CVTW.match(prev), FSTORE.match(line)
+    return bool(cvt and store and cvt[1] == store[1])
+
+
 final, nore = [], False
 for i, line in enumerate(out):
     s = line.strip()
@@ -94,7 +109,7 @@ for i, line in enumerate(out):
         k = i - 1
         while k >= 0 and (not out[k].strip() or out[k].strip().startswith("#")):
             k -= 1
-        if j < len(out) and BRANCH.match(out[j]) and k >= 0 and USTORE.match(out[k]):
+        if j < len(out) and BRANCH.match(out[j]) and k >= 0 and ends_pair(out[k], line):
             final += ["\t.set\tnoreorder\n", line, "\t.set\treorder\n"]
             continue
     final.append(line)

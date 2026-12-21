@@ -380,10 +380,10 @@ void func_free_01F63E08(int cid)
         for (i = 0; i < 3; i++) {
             MotionSlot *slot = &env->slot[i];
             if (slot->object) {
-                func_free_01F5C6B0(slot->lights[0], map);
-                func_free_01F5C7D8(slot->lights[1], map, 0);
-                func_free_01F5C7D8(slot->lights[2], map, 1);
-                func_free_01F5C7D8(slot->lights[3], map, 2);
+                func_free_01F5C6B0((HHLight *)slot->lights[0], map);
+                func_free_01F5C7D8((HHLight *)slot->lights[1], map, 0);
+                func_free_01F5C7D8((HHLight *)slot->lights[2], map, 1);
+                func_free_01F5C7D8((HHLight *)slot->lights[3], map, 2);
                 if (func_free_01F6D868(slot->thing)->light_mode == 1) {
                     int start = 0;
                     int percent, j;
@@ -392,11 +392,11 @@ void func_free_01F63E08(int cid)
                     percent = func_free_01F5F148(6);
                     for (j = start; j < 4; j++) {
                         float factor = percent / 100.0f;
-                        LightColor color = slot->lights[j]->work->color;
+                        LightColor color = ((HHLight *)slot->lights[j])->work->color;
                         color.r *= factor;
                         color.g *= factor;
                         color.b *= factor;
-                        hhLightColorSet(slot->lights[j], &color.r);
+                        hhLightColorSet((HHLight *)slot->lights[j], &color.r);
                     }
                 }
             }

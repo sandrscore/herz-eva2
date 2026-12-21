@@ -99,7 +99,7 @@ typedef struct MotionSlot {
     int thing;
     short x8;
     short state;                    /* 2 requests removal */
-    HHLight *lights[4];
+    HHObject *lights[4];
 } MotionSlot;
 
 struct JointConstraint {

@@ -58,6 +58,7 @@ typedef struct LightEdit LightEdit;
 typedef struct LightLeak LightLeak;
 typedef struct LightSample LightSample;
 typedef struct MapArea MapArea;
+typedef struct MapEffect MapEffect;
 typedef struct MapHandler MapHandler;
 typedef struct MapMesh MapMesh;
 typedef struct MapPath MapPath;
@@ -2774,6 +2775,7 @@ extern void *func_free_01F49480(int cid, int id);                        /* fmpl
 extern int func_free_01F494F8(int cid, int number, GimmickSpot **list, int max); /* fmplace.c */
 extern int func_free_01F49598(int cid, int number, GimmickSpot **list, int max); /* fmplace.c */
 extern int func_free_01F49790(int cid, int number);                      /* fmplace.c */
+extern int func_free_01F497B0(int id, MapArea *area);                    /* fmplace.c */
 extern int func_free_01F49BA8(float *bounds, MapArea *area);             /* fmplace.c */
 extern int func_free_01F49C98(MapArea *area, Vec4 *pos);                 /* fmplace.c */
 extern int func_free_01F49D28(int map, MapMesh *mesh);                   /* fmplace.c */
@@ -2883,6 +2885,7 @@ extern int func_free_01F4E0D8(int cid, int distance);                    /* fmvi
 extern int func_free_01F4E1F0(int cid, Vec4 *next, Vec4 *current);       /* fmview.c */
 extern int func_free_01F4E388(int cid, int other);                       /* fmview.c */
 extern int func_free_01F4E440(int cid, int other, int distance);         /* fmview.c */
+extern int func_free_01F4E468(int cid, int other, int distance);         /* fmview.c */
 extern int func_free_01F4E8C0(int cid, int map, Vec4 *pos);              /* fmview.c */
 extern int func_free_01F4EA18(int cid, int other, int x, int y, int z);  /* fmview.c */
 extern int func_free_01F4EAA0(int cid, Vec4 *target, int part, int yaw, int pitch); /* fmview.c */
@@ -3203,6 +3206,7 @@ extern int func_free_01F5F148(int index);                                /* fvma
 extern void func_free_01F5F160(int index, int value);                    /* fvmapeff.c */
 extern void func_free_01F5F380(void);                                    /* fvmape00.c */
 extern void func_free_01F5F470(HHObject *self, void *work);              /* fvmape00.c */
+extern void func_free_01F5F4B8(MapEffect *effect);                       /* fvmape00.c */
 extern void func_free_01F5FE10(void);                                    /* fvmape01.c */
 extern void func_free_01F5FF10(HHObject *self, void *work);              /* fvmape01.c */
 extern void func_free_01F5FF50(void);                                    /* fvmape01.c */
@@ -3226,6 +3230,7 @@ extern void func_free_01F60988(HHObject *self, void *work);              /* fvma
 extern void func_free_01F609A8(void);                                    /* fvmape19.c */
 extern void func_free_01F60A50(int cid);                                 /* fvmape19.c */
 extern void func_free_01F60C98(int cid);                                 /* fvmape19.c */
+extern void func_free_01F60CF8(int cid);                                 /* fvmape19.c */
 extern void func_free_01F610A8(void);                                    /* fvmape19.c */
 extern void func_free_01F61120(void);                                    /* fvmape21.c */
 extern void func_free_01F61160(void);                                    /* fvmape21.c */
@@ -3421,6 +3426,7 @@ extern void func_free_01F68598(void);                                    /* fvgi
 extern void func_free_01F68698(void);                                    /* fvgimick.c */
 extern void func_free_01F686F8(int map);                                 /* fvgimick.c */
 extern int func_free_01F68838(ViewGimmick *g, int id, int map);          /* fvgimick.c */
+extern void func_free_01F688A8(ViewGimmick *g, int id, int map);         /* fvgimick.c */
 extern void func_free_01F68C78(HHObject *self, int kind, GimmickPos *pos); /* fvgimick.c */
 extern void func_free_01F68D08(HHObject *object);                        /* fvgimick.c */
 extern int func_free_01F68D78(void);                                     /* fvgimick.c */
@@ -3456,11 +3462,12 @@ extern int func_free_01F697C8(int id, int visible);                      /* fvgi
 extern void func_free_01F69800(void);                                    /* fvgimick.c */
 extern void func_free_01F69808(int visible);                             /* fvgimick.c */
 extern int func_free_01F69858(ViewGimmick *g);                           /* fvgimick.c */
-extern void func_free_01F69C00(void);                                    /* fvgimick.c */
+extern int func_free_01F69898(int id, int cid);                          /* fvgimick.c */
+extern void func_free_01F69C00(HHObject *object, HHObject *root);        /* fvgimick.c */
 extern int func_free_01F69C08(int id, int cid);                          /* fvgimick.c */
 extern void func_free_01F69CE0(int cid);                                 /* fvgimick.c */
 extern void func_free_01F69D90(int id, int archive);                     /* fvgimick.c */
-extern void func_free_01F69E28(void);                                    /* fvgimick.c */
+extern void func_free_01F69E28(ViewGimmick *g);                          /* fvgimick.c */
 extern void func_free_01F69E30(void);                                    /* fvgimick.c */
 extern void func_free_01F69EA8(int id, int state);                       /* fvgimick.c */
 extern int func_free_01F69EC0(int id, int action, int cid);              /* fvgimick.c */
@@ -3699,24 +3706,25 @@ extern void func_free_01F74A40(void);                                    /* fvme
 extern void func_free_01F74AE8(int enabled);                             /* fvmenu.c */
 extern int func_free_01F74AF8(void);                                     /* fvmenu.c */
 extern void func_free_01F74B08(HHObject *self, void *work);              /* fvmenu.c */
+extern void func_free_01F74C20(void);                                    /* fvmenu.c */
 extern void func_free_01F74F80(void);                                    /* fvmenu.c */
 extern void func_free_01F74FD0(void);                                    /* fvmenu.c */
 extern void func_free_01F75068(void);                                    /* fvmenu.c */
 extern void func_free_01F75118(void);                                    /* fvmenu.c */
 extern int func_free_01F75288(struct MenuEntry **entries, int count);    /* fvmenu.c */
 extern int func_free_01F75398(struct MenuEntry **entries, int count);    /* fvmenu.c */
-extern void func_free_01F754C8(void);                                    /* fvmenu.c */
-extern void func_free_01F75540(void);                                    /* fvmenu.c */
-extern void func_free_01F755D0(int enabled);                             /* fvmenu.c */
-extern int func_free_01F755E0(void);                                     /* fvmenu.c */
-extern void func_free_01F755F0(HHObject *self, void *work);              /* fvmenu.c */
-extern void func_free_01F75688(MenuNotice *notice);                      /* fvmenu.c */
-extern void func_free_01F75870(MenuNotice *notice);                      /* fvmenu.c */
-extern void func_free_01F758F0(void);                                    /* fvmenu.c */
-extern void func_free_01F759C8(MenuNotice *notice, struct NoticeLayout *layout); /* fvmenu.c */
-extern void func_free_01F75AC8(void);                                    /* fvmenu.c */
-extern int func_free_01F75C90(int cid, int other);                       /* fvmenu.c */
-extern void func_free_01F75E28(int cid, char *buf);                      /* fvmenu.c */
+extern void func_free_01F754C8(void);                                    /* fvnotice.c */
+extern void func_free_01F75540(void);                                    /* fvnotice.c */
+extern void func_free_01F755D0(int enabled);                             /* fvnotice.c */
+extern int func_free_01F755E0(void);                                     /* fvnotice.c */
+extern void func_free_01F755F0(HHObject *self, void *work);              /* fvnotice.c */
+extern void func_free_01F75688(MenuNotice *notice);                      /* fvnotice.c */
+extern void func_free_01F75870(MenuNotice *notice);                      /* fvnotice.c */
+extern void func_free_01F758F0(void);                                    /* fvnotice.c */
+extern void func_free_01F759C8(MenuNotice *notice, struct NoticeLayout *layout); /* fvnotice.c */
+extern void func_free_01F75AC8(void);                                    /* fvnotice.c */
+extern int func_free_01F75C90(int cid, int other);                       /* fvnotice.c */
+extern void func_free_01F75E28(int cid, char *buf);                      /* fvnotice.c */
 extern void func_free_01F75EB0(void);                                    /* f2title.c */
 extern void func_free_01F75EF8(void);                                    /* f2title.c */
 extern void func_free_01F762E8(int day);                                 /* f2title.c */
@@ -3812,8 +3820,10 @@ extern void func_free_01F7A798(int sheet, int first, int last, int priority); /*
 extern void func_free_01F7A7B8(int id);                                  /* f2sash.c */
 extern void func_free_01F7A810(int id);                                  /* f2sash.c */
 extern void func_free_01F7A868(void);                                    /* f2sash.c */
+extern void fv2dTitleBack_main(int scenario, int episode);               /* f2title.c */
 extern void fvCharaDisperse(int cid);                                    /* fvchara.c */
 extern void fvMapEffectCommonInit(void);                                 /* fvmape00.c */
+extern void fvMapEffectMansionInit(void);                                /* fvmape01.c */
 extern void fv_chara_job_update(HHObject *self, void *work);             /* fvchrjob.c */
 extern int fv_chara_motion_play(HHObject *body, int motion, int blend);  /* fvchrmot.c */
 extern int fv_gimmick_actionstart_loopplay(ViewGimmick *g);              /* fvgmact.c */
@@ -3856,21 +3866,13 @@ extern void func_free_01F37AB0();
 extern int func_free_01F37BA0();
 extern void func_free_01F3FA18();
 extern void func_free_01F405D0();
-extern int func_free_01F497B0();
-extern int func_free_01F4E468();
 extern int fm_3dctrl_at_walk();
 extern int func_free_01F53648();
 extern void func_free_01F55640();
 extern void func_free_01F5D6B0();
-extern void func_free_01F5F4B8();
-extern void fvMapEffectMansionInit();
-extern void func_free_01F60CF8();
 extern int fvCharaSummonArchive();
 extern int func_free_01F63A38();
 extern void func_free_01F64008();
-extern void func_free_01F688A8();
-extern int func_free_01F69898();
 extern int func_free_01F710B8();
-extern void fv2dTitleBack_main();
 
 #endif

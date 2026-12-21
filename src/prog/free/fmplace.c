@@ -79,7 +79,120 @@ int func_free_01F49790(int cid, int number)
     return func_free_01F494F8(cid, number, list, 32);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmplace", func_free_01F497B0);
+int func_free_01F497B0(int id, MapArea *area)
+{
+    struct {
+        float x0, z0, x1, z1;
+    } bounds;
+    int action, state;
+    if (func_free_01F6AE90(id, &bounds.x0))
+        return 1;
+    switch (id) {
+    case 4:
+        action = func_free_01F6A8A8(4);
+        state = func_free_01F6A8D8(4);
+        if (action == 1 && state == 2) {
+            bounds.x0 -= 0.3f;
+            bounds.x1 += 0.22f;
+            bounds.z0 -= 0.3f;
+            bounds.z1 += 0.3f;
+        } else {
+            bounds.x0 -= 0.2f;
+            bounds.x1 += 0.2f;
+        }
+        break;
+    case 1:
+        action = func_free_01F6A8A8(1);
+        state = func_free_01F6A8D8(1);
+        if (action != 1 || state != 2) {
+            bounds.x0 += 0.1f;
+            bounds.x1 -= 0.1f;
+        }
+        break;
+    case 111:
+        action = func_free_01F6A8A8(111);
+        state = func_free_01F6A8D8(111);
+        if (action != 1 || state != 2) {
+            bounds.x0 += 0.1f;
+            bounds.x1 -= 0.1f;
+        }
+        bounds.z0 -= 0.2f;
+        bounds.z1 += 0.2f;
+        break;
+    case 20:
+        bounds.x0 -= 0.3f;
+        bounds.z0 -= 0.3f;
+        bounds.z1 -= 0.27f;
+        break;
+    case 11:
+        bounds.x0 -= 0.2f;
+        bounds.x1 += 0.2f;
+        bounds.z0 += 0.1f;
+        bounds.z1 += 0.7f;
+        break;
+    case 12:
+    case 13:
+        bounds.x0 -= 0.2f;
+        bounds.x1 += 0.2f;
+        bounds.z0 -= 0.2f;
+        bounds.z1 += 0.7f;
+        break;
+    case 98:
+        bounds.x0 -= 0.1f;
+        bounds.x1 += 0.1f;
+        bounds.z0 += 0.1f;
+        bounds.z1 += 0.65f;
+        break;
+    case 46:
+        bounds.x0 -= 0.2f;
+        bounds.x1 += 0.2f;
+        bounds.z0 -= 0.3f;
+        bounds.z1 += 0.3f;
+        break;
+    case 66:
+    case 67:
+    case 68:
+    case 69:
+    case 70:
+    case 76:
+    case 77:
+    case 78:
+    case 79:
+    case 80:
+    case 86:
+    case 87:
+    case 88:
+    case 89:
+    case 90:
+        bounds.x0 -= 0.4f;
+        bounds.x1 -= 0.2f;
+        bounds.z0 += 0.02f;
+        bounds.z1 += 0.38f;
+        break;
+    case 71:
+    case 72:
+    case 73:
+    case 74:
+    case 75:
+    case 81:
+    case 82:
+    case 83:
+    case 84:
+    case 85:
+    case 91:
+    case 92:
+    case 93:
+    case 94:
+    case 95:
+        bounds.x0 += 0.2f;
+        bounds.x1 += 0.4f;
+        bounds.z0 += 0.02f;
+        bounds.z1 += 0.38f;
+        break;
+    }
+    func_free_01F49BA8(&bounds.x0, area);
+    return 0;
+}
 
 int func_free_01F49BA8(float *bounds, MapArea *area)
 {

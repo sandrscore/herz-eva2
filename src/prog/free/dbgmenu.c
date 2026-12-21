@@ -1,7 +1,4 @@
 #include "common.h"
-/* Declared first: gcc orders some instructions by the address of a symbol's name. */
-struct DebugLine;
-extern void func_free_01F269B0(int x, int z, struct DebugLine *line);
 #include "fmmap.h"
 #include "gmgame.h"
 #include "fcevent.h"
@@ -4029,7 +4026,7 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F265D0);
 void func_free_01F26680(void)
 {
     struct DebugLine line;
-    int x, z;
+    struct { int value; } x, z;     /* plain ints get an unset alias set here (notes/BUILD.md) */
     for (;;) {
         struct DebugDoor *doors = func_free_01F6E0A8();
         struct DebugDoor *door;
@@ -4060,26 +4057,26 @@ void func_free_01F26680(void)
         win = func_0014C5D0(10, 40, 20, 1, -1);
         func_0014C760(win);
         func_0014C6B0(win, "基準ラインの設定");
-        x = door->line[0];
-        z = door->line[1];
-        func_free_01F20770(&x, &z, func_free_01F269B0, &line);
-        x = door->line[2];
-        z = door->line[3];
-        func_free_01F20770(&x, &z, func_free_01F26A30, &line);
+        x.value = door->line[0];
+        z.value = door->line[1];
+        func_free_01F20770(&x.value, &z.value, func_free_01F269B0, &line);
+        x.value = door->line[2];
+        z.value = door->line[3];
+        func_free_01F20770(&x.value, &z.value, func_free_01F26A30, &line);
         func_0014C760(win);
         func_0014C6B0(win, "%sのポイント設定", D_free_01F7F010[door->from]);
-        x = door->from_x;
-        z = door->from_z;
-        func_free_01F20770(&x, &z, func_free_01F26AB0, &line);
-        door->from_x = *(short *)&x;
-        door->from_z = *(short *)&z;
+        x.value = door->from_x;
+        z.value = door->from_z;
+        func_free_01F20770(&x.value, &z.value, func_free_01F26AB0, &line);
+        door->from_x = *(short *)&x.value;
+        door->from_z = *(short *)&z.value;
         func_0014C760(win);
         func_0014C6B0(win, "%sのポイント設定", D_free_01F7F010[door->to]);
-        x = door->to_x;
-        z = door->to_z;
-        func_free_01F20770(&x, &z, func_free_01F26AC0, &line);
-        door->to_x = *(short *)&x;
-        door->to_z = *(short *)&z;
+        x.value = door->to_x;
+        z.value = door->to_z;
+        func_free_01F20770(&x.value, &z.value, func_free_01F26AC0, &line);
+        door->to_x = *(short *)&x.value;
+        door->to_z = *(short *)&z.value;
         func_0014C610(win);
         hhObjectDestroy(line.prim);
     }

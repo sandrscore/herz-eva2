@@ -36,7 +36,113 @@ void func_free_01F75EF8(void)
     }
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/f2title", fv2dTitleBack_main);
+/* Where a title picture puts its text, and how often it comes up in each chapter. */
+extern struct TitleCard {
+    signed char layout;             /* 1: bottom, 2: right, 4: vertical */
+    signed char weight[11];
+} D_free_01F8E530[];
+extern signed char D_free_01F8E788[];
+
+void fv2dTitleBack_main(int scenario, int episode)
+{
+    char name[80];
+    int title = 0;
+    int i, chapter, total, roll, layout, back, text, x, y, frame;
+    if (episode == 1) {
+        title = D_free_01F8E788[scenario];
+    } else {
+        switch (func_00167EE0()) {
+        case 1:
+            chapter = 0;
+            break;
+        case 2:
+            chapter = 1;
+            break;
+        case 3:
+            chapter = 2;
+            break;
+        case 4:
+            chapter = 3;
+            break;
+        case 5:
+            chapter = 4;
+            break;
+        case 6:
+            chapter = 5;
+            break;
+        case 7:
+            chapter = 6;
+            break;
+        case 8:
+            chapter = 7;
+            break;
+        case 9:
+            chapter = 8;
+            break;
+        case 10:
+        default:
+            chapter = 9;
+            break;
+        }
+        total = 0;
+        for (i = 11; i < 51; i++)
+            if (!func_0015C848(i))
+                total += D_free_01F8E530[i].weight[chapter];
+        roll = func_0010CC00(total);
+        for (i = 11; i < 51; i++) {
+            if (func_0015C848(i))
+                continue;
+            roll -= D_free_01F8E530[i].weight[chapter];
+            if (roll < 0) {
+                title = i;
+                break;
+            }
+        }
+    }
+    if (!title)
+        title = func_0010CC00(39) + 11;
+    layout = D_free_01F8E530[title - 1].layout;
+    func_0015C868(title);
+    func_001BE248(name, "st_t%02d", title);
+    back = func_0014B898(name, 0, 0, 100);
+    func_001BE248(name, "st_%c%02d", layout & 4 ? 'y' : 'x', episode);
+    text = func_0014B898(name, 0, 0, 100);
+    switch (layout) {
+    case 1:
+    case 5:
+        x = 24;
+        y = 424 - func_0014BA18(text);
+        break;
+    case 2:
+    case 6:
+        x = 488 - func_0014B9D8(text);
+        y = 24;
+        break;
+    case 3:
+    case 7:
+        x = 488 - func_0014B9D8(text);
+        y = 424 - func_0014BA18(text);
+        break;
+    case 0:
+    case 4:
+    default:
+        y = 24;
+        x = 24;
+        break;
+    }
+    func_0014B5A0(text, x, y);
+    func_0014B410(back);
+    func_0014B410(text);
+    func_00169BE0(__FUNCTION__, 4, 48);
+    for (frame = 0; frame < 180; frame++) {
+        hhTaskTrans();
+        if (D_00215804 & 0xFF)
+            break;
+    }
+    func_00169C48(4, 48);
+    func_0014B988(text);
+    func_0014B988(back);
+}
 
 void func_free_01F762E8(int day)
 {

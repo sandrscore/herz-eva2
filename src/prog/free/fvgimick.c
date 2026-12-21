@@ -13,6 +13,7 @@ extern const char D_free_01FB3D18[], D_free_01FB3D70[];
 extern int D_free_01FE8800, D_free_01FE8804;
 extern HHObject *D_free_01FE8808;
 extern const char *D_free_01F8D0EC;
+extern const unsigned char D_free_01FB3D60[];
 
 static const ViewGimmick empty_slot __attribute__((aligned(16))) = {
     .archive = -1, .visible = 1, .x18 = 0x00FF00FF,
@@ -109,7 +110,102 @@ int func_free_01F68838(ViewGimmick *g, int id, int map)
     }
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvgimick", func_free_01F688A8);
+extern void (*D_free_01F8D178[])(ViewGimmick *, void *);
+extern void (*D_free_01F8D190[])(ViewGimmick *);
+
+static inline void set_note_callback(HHObject *object, void (*callback)(int, ViewGimmick *, int), void *param, int mask)
+{
+    object->notemask |= mask;
+    object->userparam = param;
+    if (object->note_func)
+        func_001433A8("[警告] イベント処理コールバックを上書きします。\n");
+    object->note_func = callback;
+}
+
+void func_free_01F688A8(ViewGimmick *g, int id, int map)
+{
+    GimmickPos pos;
+    ObjectInfo *info = func_free_01F6D868(id);
+    HHObject *node;
+    int i, found, here, state, turn;
+    void *param;
+    hhObjectUserParamFuncSet(func_free_01F68C78, 0, 31);
+    g->object = hhObjectGetByID(info->file);
+    func_00122F50();
+    func_free_01F68D08(g->object);
+    g->root = hhObjectCreate();
+    func_001214E0(g->object, g->root);
+    g->parent = hhObjectCreate();
+    func_001214E0(g->root, g->parent);
+    param = g->object->userparam;
+    if (param) {
+        D_free_01F8D178[info->kind](g, param);
+        func_0014A530(param);
+    }
+    func_free_01F58340(g->object, func_free_01F6A640, g);
+    set_note_callback(g->object, func_free_01F6A640, g, 1);
+    func_free_01F582C0(g->object, 128 - info->alpha);
+    func_free_01F697C8(g->id, 1);
+    hhObjectUpdatePrioSet(g->object, 0xC0);
+    if (info->kind == 1)
+        g->object->i100 = 0;
+    pos.x = info->x;
+    pos.y = info->y;
+    pos.z = info->z;
+    *(GimmickPos *)g->parent->pos = pos;
+    g->parent->flags |= 0x440000;
+    hhObjectEulerSet(g->root, 0, info->angle, 0);
+    g->speed *= info->speed / 1000.0f;
+    here = func_free_01F693E8(info, map);
+    found = 0;
+    for (i = 0; i < 2; i++) {
+        if (info->maps[i] == here) {
+            found = 1;
+            func_free_01F5C5B8(g->object, info->maps[i]);
+            func_free_01F5C740(g->object, info->maps[i]);
+            break;
+        }
+    }
+    if (!found) {
+        if (info->maps[0]) {
+            func_free_01F5C5B8(g->object, info->maps[0]);
+            func_free_01F5C740(g->object, info->maps[0]);
+        } else {
+            func_free_01F5C710(g->object);
+        }
+    }
+    func_free_01F4AD08(id, &pos);
+    func_free_01F6AA78(id, &pos);
+    if (!(info->movable & 0x10)) {
+        node = hhObjectNodeFindByName(g->object, D_free_01FB3D60);
+        if (node) {
+            hhTaskTrans();
+            func_00121AA8(node, &g->saved_pos.x);
+            g->use_saved = 1;
+        }
+    }
+    if (info->setup < 7)
+        D_free_01F8D190[info->setup](g);
+    state = func_free_01F4A398(id);
+    switch (state) {
+    case 1:
+        func_free_01F69EA8(id, 1);
+        hhTaskTrans();
+        func_free_01F6A468(id);
+        hhTaskTrans();
+        break;
+    case 2:
+        func_free_01F69EA8(id, 0);
+        break;
+    default:
+        func_free_01F69EA8(id, state);
+        break;
+    }
+    turn = func_free_01F4A8B0(id);
+    if (turn)
+        func_free_01F6AE08(id, turn);
+    func_free_01F69E28(g);
+}
 
 void func_free_01F68C78(HHObject *self, int kind, GimmickPos *pos)
 {
@@ -178,7 +274,6 @@ void func_free_01F68E50(ViewGimmick *g, GimmickPos *pos)
     *(GimmickPos *)g->start = *pos;
 }
 
-extern const unsigned char D_free_01FB3D60[];
 
 static inline void node_scale(HHObject *obj, Vec4 *dst)
 {
@@ -504,9 +599,87 @@ int func_free_01F69858(ViewGimmick *g)
         func_001213D8(g->object, D_free_01FE87FC * g->visible);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvgimick", func_free_01F69898);
+extern const int D_free_01F8D1B0[4];
 
-void func_free_01F69C00(void)
+int func_free_01F69898(int id, int cid)
+{
+    GimmickPos pos;
+    ObjectInfo *info = func_free_01F6D868(id);
+    CharaEnv *env;
+    MotionSlot *slot;
+    HHObject *parent;
+    char *name;
+    int i, map, file, archive;
+    if (info->kind != 4)
+        return 0;
+    if (!info->file)
+        return 1;
+    slot = NULL;
+    env = func_free_01F62A88(cid);
+    for (i = 0; i < 3; i++) {
+        if (!env->slot[i].object) {
+            slot = &env->slot[i];
+            break;
+        }
+    }
+    if (!slot)
+        return 1;
+    file = info->file | 0x11000000;
+    archive = func_free_01F62DF0();
+    if (!func_00115038(D_free_01FE8800, file) && !func_00115038(D_free_01FE8804, file) && archive >= 0 && !func_00115038(archive, file))
+        return 1;
+    slot->object = hhObjectGetByID(info->file);
+    if (!slot->object)
+        return 1;
+    slot->thing = id;
+    slot->x8 = 0;
+    slot->state = 0;
+    pos.x = info->x;
+    pos.y = info->y;
+    pos.z = info->z;
+    *(GimmickPos *)slot->object->pos = pos;
+    slot->object->flags |= 0x440000;
+    hhObjectEulerSet(slot->object, 0, info->angle, 0);
+    func_001213D8(slot->object, 1);
+    func_free_01F581B0(slot->object, 0);
+    func_free_01F68D08(slot->object);
+    for (i = 0; i < 4; i++) {
+        slot->lights[i] = (HHObject *)func_00117E70();
+        hhObjectGroupMasterSet(slot->lights[i], slot->object);
+        func_0011E130((HHModel *)slot->object, D_free_01F8D1B0[i], (HHLight *)slot->lights[i]);
+    }
+    if (cid)
+        map = func_free_01F4D128(cid);
+    else
+        map = 0;
+    for (i = 0; i < 2; i++) {
+        if (info->maps[i] == map) {
+            func_free_01F5C5B8(slot->object, info->maps[i]);
+            func_free_01F5C740(slot->object, info->maps[i]);
+            break;
+        }
+    }
+    parent = env->attachment;
+    name = func_free_01F6D4E8(info->joint);
+    if (name)
+        parent = hhObjectNodeFindByName(func_free_01F62948(cid), name);
+    if (parent)
+        func_001214E0(slot->object, parent);
+    func_free_01F582C0(slot->object, 128 - info->alpha);
+    func_free_01F69C00(slot->object, slot->object);
+    for (i = 0; i < 256; i++) {
+        if (!D_free_01FE8810[i].object) {
+            D_free_01FE8810[i].object = slot->object;
+            D_free_01FE8810[i].cid = cid;
+            D_free_01FE8810[i].action = fcAIStateActionGet(cid);
+            D_free_01FE8810[i].number = id;
+            break;
+        }
+    }
+    return 0;
+}
+
+void func_free_01F69C00(HHObject *object, HHObject *root)
 {
 }
 
@@ -565,7 +738,7 @@ void func_free_01F69D90(int id, int archive)
     return;
 }
 
-void func_free_01F69E28(void)
+void func_free_01F69E28(ViewGimmick *g)
 {
 }
 

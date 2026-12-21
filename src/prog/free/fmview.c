@@ -180,7 +180,100 @@ int func_free_01F4E440(int cid, int other, int distance)
     return fmCharaMoveSync(cid);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", func_free_01F4E468);
+static inline void vec_normalize(Vec4 *out, Vec4 *in)
+{
+    sceVu0Normalize(&out->x, &in->x);
+}
+
+static inline float position_distance(Vec4 *a, Vec4 *b)
+{
+    Vec4 d;
+    d.x = a->x - b->x;
+    d.y = a->y - b->y;
+    d.z = a->z - b->z;
+    return sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+}
+
+int func_free_01F4E468(int cid, int other, int distance)
+{
+    Vec4 best, spot, offset, pos, target;
+    int from = func_free_01F4D128(cid);
+    int to = func_free_01F4D128(other);
+    int i, mode, failed;
+    float apart, reach, nearest;
+    if (!func_free_01F590A0(from, to))
+        return 1;
+    fmCharaPosGet(cid, &pos);
+    fmCharaPosGet(other, &target);
+    apart = position_distance(&pos, &target) * 100.0f;
+    if (apart < 0.01f)
+        return 1;
+    if (from != to && !func_free_01F41450(to, &pos)) {
+        func_free_01F43E30(cid, to);
+        if (func_free_01F590A0(from, to) && cid == func_00159D20())
+            func_free_01F43598(to);
+    }
+    reach = distance / 100.0f;
+    mode = 0;
+    if (from == to && apart < reach)
+        mode = 2;
+    offset.x = pos.x - target.x;
+    offset.y = pos.y - target.y;
+    offset.z = pos.z - target.z;
+    offset.w = pos.w - target.w;
+    vec_normalize(&offset, &offset);
+    offset.x *= reach;
+    offset.y *= reach;
+    offset.z *= reach;
+    offset.w *= reach;
+    failed = 1;
+    nearest = 6.8056469327705772e+38f;
+    for (i = 0; i < 72; i++) {
+        spot = offset;
+        func_free_01F58870(&spot, i * 910);
+        spot.x = target.x + spot.x;
+        spot.y = target.y + spot.y;
+        spot.z = target.z + spot.z;
+        spot.w = target.w + spot.w;
+        if (!func_free_01F4E8C0(cid, to, &spot)) {
+            float length = func_free_01F55BD8(cid, &spot);
+            if (length >= 0 && length < nearest) {
+                nearest = length;
+                failed = 0;
+                best = spot;
+            }
+        }
+    }
+    if (failed) {
+        func_001433A8("[警告] キャラからの位置指定移動のターゲットが駄目駄目でした。\n");
+        return 1;
+    }
+    if (mode == 2) {
+        MovePlan plan;
+        func_001BD148(&plan, 0, sizeof(plan));
+        plan.kind = MOVE_SPOT;
+        plan.x8 = 0;
+        plan.map = to;
+        plan.pos = best;
+        plan.x4 = mode;
+        plan.flags |= 8;
+        plan.x1C = other;
+        fmCharaMoveAuto(cid, &plan);
+    } else {
+        MovePlan plan;
+        func_001BD148(&plan, 0, sizeof(plan));
+        plan.kind = MOVE_SPOT;
+        plan.x8 = 0;
+        plan.map = to;
+        plan.x4 = mode;
+        plan.pos = best;
+        plan.flags |= 9;
+        plan.rot = rad2ang(func_001B5378(target.x - best.x, target.z - best.z));
+        plan.x1C = other;
+        fmCharaMoveAuto(cid, &plan);
+    }
+    return 0;
+}
 
 extern Vec4 D_free_01F89920[5];
 
@@ -370,8 +463,6 @@ void func_free_01F4F098(int cid, int map)
 #else
 INCLUDE_ASM("asm/prog/free/nonmatchings/fmview", func_free_01F4F098);
 #endif
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/fmview", D_free_01FAFC90);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fmview", D_free_01FAFC98);
 

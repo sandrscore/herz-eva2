@@ -118,7 +118,68 @@ void func_free_01F60C98(int cid)
     D_free_01FD9BF0[cid] = NULL;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmape19", func_free_01F60CF8);
+static inline void object_pos_set(HHObject *object, float x, float y, float z)
+{
+    object->pos[0] = x;
+    object->pos[1] = y;
+    object->pos[2] = z;
+    object->flags |= 0x440000;
+}
+
+static inline void object_pos_put(HHObject *object, void *pos)
+{
+    object->flags |= 0x440000;
+    __builtin_memcpy(object->pos, pos, sizeof(GimmickPos));
+}
+
+static inline void object_pos_move(HHObject *object, GimmickPos *pos)
+{
+    *(GimmickPos *)object->pos = *pos;
+    object->flags |= 0x440000;
+}
+
+void func_free_01F60CF8(int cid)
+{
+    float quat[4];
+    Vec4 v;
+    CharaEnv *env = func_free_01F62A88(cid);
+    HHObject *root = func_free_01F62968(cid);
+    HHObject *node, *copy;
+    if (root->pos[2] >= -1.18f || !func_free_01F597B0()) {
+        func_001213D8(D_free_01FD9BA8[cid], 0);
+        return;
+    }
+    func_001213D8(D_free_01FD9BA8[cid], 1);
+    object_pos_set(D_free_01FD9BF0[cid], 4.34f - root->pos[0], root->pos[1], root->pos[2]);
+    hhObjectQuatGet(root, quat);
+    func_00133318(&v.x, quat);
+    v.y = -v.y;
+    if (v.y < 0)
+        v.y += 2 * PI;
+    func_00132EC8(quat, rad2ang(v.x), rad2ang(v.y), rad2ang(v.z));
+    hhObjectQuatSet(D_free_01FD9BF0[cid], (HHQuat *)quat);
+    node = env->body;
+    do {
+        copy = func_001214A8(D_free_01FD9BA8[cid], node->id);
+        if (copy) {
+            v = *(Vec4 *)node->pos;
+            object_pos_put(copy, &v);
+            hhObjectQuatGet(node, &v.x);
+            if (v.x != 0 || v.y != 0 || v.x != 0 || v.z != 0)
+                hhObjectQuatSet(copy, (HHQuat *)&v);
+            if (copy->objtype == 0x4F4D) {
+                hhModelLightAssign((HHModel *)copy, (HHModel *)node);
+                hhModelMaterialAssign((HHModel *)copy, (HHModel *)node);
+            }
+        }
+        node = func_00122A38(node);
+    } while (node != env->body);
+    v = *(Vec4 *)func_001234C8(node)->pos;
+    object_pos_move(func_001234C8(D_free_01FD9BA8[cid]), (GimmickPos *)&v);
+    hhObjectQuatGet(func_001234C8(env->body), &v.x);
+    if (v.x != 0 || v.y != 0 || v.x != 0 || v.z != 0)
+        hhObjectQuatSet(D_free_01FD9BA8[cid], (HHQuat *)&v);
+}
 
 void func_free_01F610A8(void)
 {
