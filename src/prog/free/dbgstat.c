@@ -391,7 +391,6 @@ void func_free_01F2E470(void)
     }
 }
 
-#ifdef NON_MATCHING /* The table pointer and index use different registers. */
 void func_free_01F2E7A8(void)
 {
     struct TextStats {
@@ -401,18 +400,15 @@ void func_free_01F2E7A8(void)
     } *stats = (struct TextStats *)func_00131BD8();
     int i;
     for (i = 0; i < stats->count; i++) {
-        int value = stats->values[i][1];
+        int id = stats->values[i][0], value = stats->values[i][1];
         if (value > 0)
             hhTextPrintf(D_free_01F7EE34, "%4d ", value);
         else
-            hhTextPrintf(D_free_01F7EE34, "---- ", value);
+            hhTextPrintf(D_free_01F7EE34, "---- ");
         if ((i + 1) % 6 == 0)
             hhTextPrintf(D_free_01F7EE34, D_free_01FA36F8);
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgstat", func_free_01F2E7A8);
-#endif
 
 void free_debug_freestatusjob_motion(void)
 {
@@ -492,7 +488,6 @@ void func_free_01F2ED38(void)
     }
 }
 
-#ifdef NON_MATCHING /* Model status loop layout and angle scheduling differ. */
 static inline int angle_degrees(int angle)
 {
     return (angle & 0xFFFF) * 360 / 65536;
@@ -505,24 +500,24 @@ void func_free_01F2EE48(void)
     hhTextPrintf(D_free_01F7EE34, "     Body    Head    Spine\n");
     for (cid = 1; cid < CP_MAX; cid++) {
         hhTextPrintf(D_free_01F7EE34, D_free_01FA3AF8, cid);
-        if (func_free_01F62730(cid)) {
-            CharaEnv *env = func_free_01F62A88(cid);
-            if (env) {
-                hhTextPrintf(D_free_01F7EE34, "%3d/%3d %3d/%3d %3d/%3d",
-                      angle_degrees(env->yaw),
-                      angle_degrees(env->desired_yaw),
-                      angle_degrees(env->joint[0].axis[0].current),
-                      angle_degrees(env->joint[0].axis[0].target),
-                      angle_degrees(env->joint[1].axis[0].current),
-                      angle_degrees(env->joint[1].axis[0].target));
-            }
-        }
+        do {
+            CharaEnv *env;
+            if (!func_free_01F62730(cid))
+                break;
+            env = func_free_01F62A88(cid);
+            if (!env)
+                break;
+            hhTextPrintf(D_free_01F7EE34, "%3d/%3d %3d/%3d %3d/%3d",
+                  angle_degrees(env->yaw),
+                  angle_degrees(env->desired_yaw),
+                  angle_degrees(env->joint[0].axis[0].current),
+                  angle_degrees(env->joint[0].axis[0].target),
+                  angle_degrees(env->joint[1].axis[0].current),
+                  angle_degrees(env->joint[1].axis[0].target));
+        } while (0);
         hhTextPrintf(D_free_01F7EE34, D_free_01FA36F8);
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgstat", func_free_01F2EE48);
-#endif
 
 void func_free_01F2F068(void)
 {
