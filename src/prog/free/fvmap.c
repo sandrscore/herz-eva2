@@ -126,7 +126,34 @@ void func_free_01F58C40(int map)
     return;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmap", func_free_01F58C98);
+extern int *D_free_01F8AE78[4];
+
+int func_free_01F58C98(int map)
+{
+    MapInfo *info = &D_free_01F8A798[map];
+    int music = D_free_01F8A798[map].music;
+    /* Maps 1 through 7 share the mansion archive. In the next group,
+     * the last three maps have a daytime track. */
+    if (info->archive && map > 0 && map >= 8 && map < 22 && map >= 19) {
+        unsigned int time = func_0015AF80();
+        if (time < 420 || time >= 1050)
+            music = -1;
+    }
+    if (func_00164CA0(0xB23)) {
+        int group = D_free_01F8A798[map].group;
+        int track = 0;
+        if ((unsigned int)group < 4)
+            track = D_free_01F8AE78[group][func_00167EE0()];
+        if (track)
+            music = track;
+        func_00164C18(0xB23, 0);
+    }
+    if (func_00164CA0(0xA17))
+        music = 14;
+    if (map == 25)
+        music = 10;
+    return music;
+}
 
 static inline void select_map(int map)
 {

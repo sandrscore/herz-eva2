@@ -688,13 +688,12 @@ void func_free_01F62C10(int cid, float value)
         data->map[map - 1].x10 = value;
 }
 
-#ifdef NON_MATCHING /* The compiler unrolls the two light resets and emits a sibling call. */
-void func_free_01F62C70(int cid)
+static inline void clear_character_lights(int cid)
 {
     CharaEnv *env = func_free_01F62A88(cid);
     int i;
 
-    for (i = 1; i >= 0; i--)
+    for (i = 0; i < 2; i++)
         env->lights[i] = NULL;
     if (env->body) {
         func_0011E710((HHModel *)env->body, 0, NULL, (int)env->body);
@@ -702,9 +701,12 @@ void func_free_01F62C70(int cid)
         func_0011E710((HHModel *)env->body, 2, NULL, (int)env->body);
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchara", func_free_01F62C70);
-#endif
+
+void func_free_01F62C70(int cid)
+{
+    clear_character_lights(cid);
+    return;
+}
 
 int func_free_01F62D00(int cid, int map)
 {

@@ -4321,3 +4321,17 @@ comparison, desktop tests and native sample passed.
   copy without holding a pointer across hhObjectCreate.
 * The marker at 0x01F24D30 sets scale in z, y, x order. The light editor
   0x01F5D110 copies the selected position before computing the triangle.
+
+## FREE local doors, map music and light reset (2026-12-20)
+
+2954/3218 functions and 352972/495572 bytes. Full build, FREE.BIN
+comparison, desktop tests and native sample passed. PathState +0xC84
+tracks whether automatic door handling started. In 0x01F57AD0 use separate
+early exits for the two bounds and for the destination. The new door
+function also removed an old assembler relocation failure in the unit.
+
+* 0x01F62C70 uses a forward loop in an inline helper. The compiler reverses
+  the light resets and leaves the last model light call as jal.
+* 0x01F58C98 reads music by index and the archive through a MapInfo pointer.
+* 0x01F56F78 stays guarded with two delay-slot differences. Duplicating
+  the speed multiplier in two branches matched but was rejected.

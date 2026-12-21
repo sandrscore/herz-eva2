@@ -43,7 +43,9 @@ struct PathState {
     int cursor;
     char pad930[0x344];
     int exit_step;
-    char padC78[0x18];
+    char padC78[0xC];
+    int door_started;
+    char padC88[8];
 };
 
 extern int func_free_01F53F68(int cid, PathRequest *request, Vec4 *goal);

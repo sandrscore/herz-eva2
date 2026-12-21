@@ -354,16 +354,16 @@ int func_free_01F56F60(int cid, PathState *state)
     return func_free_01F57800(cid, state);
 }
 
-#ifdef NON_MATCHING /* The speed getter selection uses different branches. */
+#ifdef NON_MATCHING /* The cid move fills the branch delay slot instead of the getter call slot. */
 float func_free_01F56F78(int cid)
 {
     float speed = func_free_01F66950(cid);
     if (speed < 0.0f) {
         float (*get)(int);
-        if (func_free_01F4D2A8(cid))
-            get = fmCharaWalkHekomiSpeedGet;
-        else
+        if (!func_free_01F4D2A8(cid))
             get = fmCharaWalkNormalSpeedGet;
+        else
+            get = fmCharaWalkHekomiSpeedGet;
         speed = get(cid);
     }
     if (!func_free_01F62730(cid) || (func_free_01F31678() && func_free_01F31A80()))
@@ -544,19 +544,48 @@ int func_free_01F57970(int cid, PathState *state)
     return 1;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F579C8);
+int func_free_01F579C8(int cid, PathState *state)
+{
+    int map = func_free_01F4D128(cid);
+    if (!state->result || map == state->result)
+        return 0;
+    if (func_free_01F55F58() && func_00169D30())
+        return 0;
+    if (!state->door_started) {
+        if (func_free_01F62730(cid)) {
+            Vec4 pos;
+            ThingKind *door;
+            int id;
+            fmCharaPosGet(cid, &pos);
+            door = func_free_01F6FDA0(map, &pos, cid);
+            if (!door)
+                return 0;
+            id = func_free_01F492E8(door->kind);
+            if (func_free_01F48A28(id))
+                return 0;
+            if (!func_free_01F48958(id))
+                return 1;
+        }
+        if (fmLocalDoorAuto(cid, 0))
+            return 0;
+        state->door_started = 1;
+    }
+    return fmLocalDoorUpdate(cid);
+}
 
-#ifdef NON_MATCHING /* The compiler combines the map bounds into one unsigned test. */
 int func_free_01F57AD0(int cid, PathState *state)
 {
+    int result = 0;
     int map = func_free_01F4D128(func_00159D20());
-    if ((map == 31 || map == 32) && state->result >= 31 && state->result <= 32)
-        return func_0015AAE0() != 0;
-    return 0;
+    if (map > 32)
+        return result;
+    if (map < 31)
+        return result;
+    if (state->result != 31 && state->result != 32)
+        return result;
+    result = func_0015AAE0() != 0;
+    return result;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F57AD0);
-#endif
 
 int func_free_01F57B40(int cid, PathState *state, Vec4 *pos, Vec4 *goal)
 {

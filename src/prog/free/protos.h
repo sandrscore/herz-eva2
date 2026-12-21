@@ -2945,6 +2945,7 @@ extern int func_free_01F57800(int cid, PathState *state);                /* fm3d
 extern int func_free_01F57890(int cid, PathState *state);                /* fm3dpath.c */
 extern int func_free_01F578E0(int cid, PathState *state);                /* fm3dpath.c */
 extern int func_free_01F57970(int cid, PathState *state);                /* fm3dpath.c */
+extern int func_free_01F579C8(int cid, PathState *state);                /* fm3dpath.c */
 extern int func_free_01F57AD0(int cid, PathState *state);                /* fm3dpath.c */
 extern int func_free_01F57B40(int cid, PathState *state, Vec4 *pos, Vec4 *goal); /* fm3dpath.c */
 extern void func_free_01F58178(int visible);                             /* fvcommon.c */
@@ -2968,6 +2969,7 @@ extern void func_free_01F58B68(void);                                    /* fvma
 extern void func_free_01F58BB8(void);                                    /* fvmap.c */
 extern void func_free_01F58BF0(int map, int *options);                   /* fvmap.c */
 extern void func_free_01F58C40(int map);                                 /* fvmap.c */
+extern int func_free_01F58C98(int map);                                  /* fvmap.c */
 extern void func_free_01F58DA0(int map);                                 /* fvmap.c */
 extern void func_free_01F58E00(void);                                    /* fvmap.c */
 extern int func_free_01F58E58(int map);                                  /* fvmap.c */
@@ -3741,7 +3743,6 @@ extern int func_free_01F57BE0();
 extern int func_free_01F57CF8();
 extern int func_free_01F57EC8();
 extern int func_free_01F585B0();
-extern int func_free_01F58C98();
 extern void func_free_01F591B0();
 extern void func_free_01F593E0();
 extern int func_free_01F59BD0();
