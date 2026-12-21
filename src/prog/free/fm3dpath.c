@@ -38,26 +38,23 @@ int func_free_01F53F68(int cid, PathRequest *request, Vec4 *goal)
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F54020);
 
-#ifdef NON_MATCHING /* The return value moves past the saved register restore. */
 int func_free_01F54360(int cid, PathState *state, int driver)
 {
     Vec4 from, to;
     if (driver) {
         state->driver = driver;
-    } else {
-        from.x = state->from_x / 100.0f;
-        from.y = 0.0f;
-        from.z = state->from_z / 100.0f;
-        to.x = state->to_x / 100.0f;
-        to.y = 0.0f;
-        to.z = state->to_z / 100.0f;
-        state->driver = func_free_01F54430(&from, &to, fmCharaRotGet(cid));
+        return 0;
     }
+
+    from.x = state->from_x / 100.0f;
+    from.y = 0.0f;
+    from.z = state->from_z / 100.0f;
+    to.x = state->to_x / 100.0f;
+    to.y = 0.0f;
+    to.z = state->to_z / 100.0f;
+    state->driver = func_free_01F54430(&from, &to, fmCharaRotGet(cid));
     return 0;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F54360);
-#endif
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fm3dpath", D_free_01FB01F8);
 

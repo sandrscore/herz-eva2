@@ -75,30 +75,27 @@ int func_free_01F74AF8(void)
     return D_free_01FE9DD0;
 }
 
-#ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 void func_free_01F74B08(HHObject *self, void *work)
 {
     Vec4 pos;
-    int map, rot, count = 0;
+    int map, rot, count;
     void (*update)(int);
 
     map = func_free_01F4D128(func_00159D20());
     fmCharaPosGet(func_00159D20(), &pos);
     rot = fmCharaRotGet(func_00159D20());
+    count = 0;
     D_free_01FE9DA0.current ^= 1;
     if (D_free_01FE9DA0.enabled) {
         count = func_free_01F6FB18(map, &pos, rot, func_00159D20(), D_free_01FE9DA0.entries[D_free_01FE9DA0.current], 4);
         count = func_free_01F75288(D_free_01FE9DA0.entries[D_free_01FE9DA0.current], count);
         count = func_free_01F75398(D_free_01FE9DA0.entries[D_free_01FE9DA0.current], count);
     }
-    D_free_01FE9DA0.count[D_free_01FE9DA0.current] = count;
     update = D_free_01F8E418[D_free_01FE9DA0.state];
+    D_free_01FE9DA0.count[D_free_01FE9DA0.current] = count;
     if (update)
         update(count);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F74B08);
-#endif
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmenu", D_free_01FB4DC0);
 
@@ -305,7 +302,6 @@ int func_free_01F755E0(void)
     return D_free_01FE9E3C;
 }
 
-#ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 static inline void update_notices(void)
 {
     int i;
@@ -323,9 +319,6 @@ void func_free_01F755F0(HHObject *self, void *work)
     update_notices();
     return;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmenu", func_free_01F755F0);
-#endif
 
 #ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 void func_free_01F75688(MenuNotice *notice)

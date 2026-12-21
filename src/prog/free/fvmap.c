@@ -91,18 +91,21 @@ void func_free_01F58BB8(void)
     return;
 }
 
-#ifdef NON_MATCHING /* The current map address is not saved across calls. */
-void func_free_01F58BF0(int map, int *options)
+static inline void set_map(int map)
 {
+    int *current = &D_free_01FD943C;
     func_free_01F72C70();
     func_free_01F590E8(map);
-    D_free_01FD943C = map;
+    *current = map;
     if (map > 0)
         func_free_01F58C40(map);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmap", func_free_01F58BF0);
-#endif
+
+void func_free_01F58BF0(int map, int *options)
+{
+    set_map(map);
+    return;
+}
 
 static inline void start_map_music(int map)
 {

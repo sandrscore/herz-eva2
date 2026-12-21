@@ -171,15 +171,17 @@ void func_free_01F76AE0(void)
     func_0016A4C8();
 }
 
-#ifdef NON_MATCHING /* The loop uses an immediate frame limit instead of a saved register. */
 void func_free_01F76B00(void)
 {
     int frame, i;
-    for (frame = 1; frame <= 30; frame++) {
+    int duration = 24, limit = duration + 6;
+    for (frame = 1; frame <= limit; frame++) {
         for (i = 0; i < 4; i++) {
-            if (frame >= i * 2 && frame <= i * 2 + 24) {
+            int start = i * 2, end_frame = start + duration;
+            if (frame >= start && frame <= end_frame) {
+                int elapsed = frame - start;
                 int end = D_free_01F8E798[i + 2].x;
-                int x = func_0014FAF8(end - func_0014B9D8(D_free_01FE9E40.sprites[i + 2]), end, frame - i * 2, 24);
+                int x = func_0014FAF8(end - func_0014B9D8(D_free_01FE9E40.sprites[i + 2]), end, elapsed, duration);
                 func_0014B6C8(D_free_01FE9E40.sprites[i + 2], 128);
                 func_0014B5A0(D_free_01FE9E40.sprites[i + 2], x, 0x8000);
             }
@@ -188,9 +190,6 @@ void func_free_01F76B00(void)
     }
     hhTaskTrans();
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/f2status", func_free_01F76B00);
-#endif
 
 void func_free_01F76C08(void)
 {

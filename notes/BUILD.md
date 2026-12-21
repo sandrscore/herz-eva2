@@ -4282,3 +4282,13 @@ and the six-function native sample (18/18 cases).
   an inline wrapper with an explicit return keeps the last call as jal.
   At 0x01F75288 and 0x01F75398 initialize the second counter after
   the first loop.
+
+## FREE status animation and menu updates (2026-12-20)
+
+2936/3217 functions, 349860/495572 bytes. Full build and direct comparison
+passed. At 0x01F76B00 derive the loop limit from the 24-frame duration and
+compute elapsed time before measuring the sprite. At 0x01F74B08 initialize
+count after the rotation query and read the callback before storing count.
+The notice update at 0x01F755F0 now matches. Keep 0x01F06518 guarded until
+0x01F05EC0 matches (one branch byte in the link). The jump table at
+0x01F2B5B0 still shifts the linked read-only data.
