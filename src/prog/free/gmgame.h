@@ -19,7 +19,10 @@ typedef struct GmGameFree {
     int angel_hour;                 /* +0x58690 */
     unsigned int angel_time;        /* +0x58694 game minutes */
     int next_angel;                 /* +0x58698 set by a script */
-    char pad5869C[0x84];
+    struct GmStage {
+        unsigned char battles, total, events, flags, character, sub[3];
+    } stage[16];                    /* +0x5869C */
+    char pad5871C[4];
     unsigned short angel_min;       /* +0x58720 */
     unsigned char entry[3];         /* +0x58722 today's events */
     char pad58725[0x1B];

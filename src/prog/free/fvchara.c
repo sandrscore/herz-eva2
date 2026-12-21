@@ -177,7 +177,6 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/fvchara", D_free_01FB1F60);
 
 extern HHTask *D_free_01FE0A70;
 extern HHObject *D_free_01FE0A74, *D_free_01FE0A78;
-extern void D_free_01F62E38(HHObject *, void *);
 extern int D_001D8140;
 
 void func_free_01F61650(void)
@@ -195,7 +194,7 @@ void func_free_01F61650(void)
     D_free_01FE0A64 = -1;
     D_free_01FE0A68 = -1;
     D_free_01FE0A70 = hhTaskMake(func_free_01F62E00, 110);
-    D_free_01FE0A78 = func_001171F8(D_free_01F62E38, NULL, NULL);
+    D_free_01FE0A78 = func_001171F8(fv_chara_job_update, NULL, NULL);
     D_free_01FE0A74 = func_00117268(func_free_01F63270, NULL, NULL);
     func_free_01F668F0(NULL);
     func_free_01F66900(NULL);

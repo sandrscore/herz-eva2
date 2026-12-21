@@ -17,7 +17,32 @@ struct LightList {
 extern int D_free_01F8B860, D_free_01F8B864;
 extern void (*D_free_01F8B868[])(int);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F62E00);
+void func_free_01F62E00(void)
+{
+    int cid;
+    for (;;) {
+        for (cid = 1; cid <= 16; cid++)
+            func_free_01F62A88(cid)->notified = 0;
+        hhTaskTrans();
+    }
+}
+
+static inline void update_characters(void)
+{
+    int cid;
+    func_0012E410("Free3DUpdate");
+    for (cid = 1; cid <= 16; cid++) {
+        if (func_free_01F62A88(cid)->body)
+            func_free_01F62EA0(cid);
+    }
+    func_0012E5E0("Free3DUpdate");
+}
+
+void fv_chara_job_update(HHObject *self, void *work)
+{
+    update_characters();
+    return;
+}
 
 static inline void update_look_state(int cid)
 {

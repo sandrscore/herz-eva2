@@ -4292,3 +4292,19 @@ count after the rotation query and read the callback before storing count.
 The notice update at 0x01F755F0 now matches. Keep 0x01F06518 guarded until
 0x01F05EC0 matches (one branch byte in the link). The jump table at
 0x01F2B5B0 still shifts the linked read-only data.
+
+## FREE character jobs and debug editors (2026-12-20)
+
+2946/3218 functions, 351368/495572 bytes. The old scan included the
+0x01F62E38 callback inside the infinite 0x01F62E00 task. Both now have
+their own scan records and C bodies. The total byte count is unchanged.
+Run pgen after the split so it sees the new callback reference.
+
+* The position editor 0x01F20750 takes two integer pointers. Share the
+  inlined coordinate conversion in the two character movement editors.
+  At 0x01F253B0 return on cancel inside an infinite loop.
+* Index the stage array directly for each field in the debug table at
+  0x01F273C8. Taking a pointer to one entry folds the base into a
+  different address. The scale editors use -floorf(-x).
+* The map warp 0x01F4F098 remains guarded due to a branch delay slot.
+  The full build, FREE.BIN comparison, Linux tests and native sample passed.

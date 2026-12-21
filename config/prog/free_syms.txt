@@ -235,6 +235,7 @@ fvMapEffectCommonInit = 0x01F5F178; // type:func
 fvMapEffectMansionInit = 0x01F5FA40; // type:func
 fvCharaSummonArchive = 0x01F61D38; // type:func
 fvCharaDisperse = 0x01F62510; // type:func
+fv_chara_job_update = 0x01F62E38; // type:func
 fv_chara_job_look_reqbody = 0x01F62FF0; // type:func
 fv_chara_job_look_chkbody = 0x01F631C0; // type:func
 fv_chara_job_look_finish = 0x01F63210; // type:func

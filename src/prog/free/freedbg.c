@@ -190,7 +190,7 @@ int func_free_01F206C0(GmMenuItem *menu, int count, int cursor)
     return cursor;
 }
 
-void func_free_01F20750(int a, int b)
+void func_free_01F20750(int *x, int *z)
 {
-    func_free_01F20770(a, b, 0, 0);
+    func_free_01F20770(x, z, 0, 0);
 }

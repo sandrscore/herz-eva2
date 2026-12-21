@@ -1723,7 +1723,28 @@ void func_free_01F215B8(void)
     return;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F215D8);
+static inline void edit_character_position(int cid, Vec4 *pos)
+{
+    int x, z;
+    fmCharaPosGet(cid, pos);
+    x = pos->x * 100.0f;
+    z = pos->z * 100.0f;
+    func_free_01F20750(&x, &z);
+    pos->x = x / 100.0f;
+    pos->z = z / 100.0f;
+}
+
+void func_free_01F215D8(int sync)
+{
+    Vec4 pos;
+    int cid = func_free_01F20C48(40, 40);
+    if (cid >= 0) {
+        edit_character_position(cid, &pos);
+        func_free_01F4C4C8(cid, func_free_01F4D128(cid), &pos, 0);
+        if (sync)
+            fmCharaMoveSync(cid);
+    }
+}
 
 void func_free_01F216C0(void)
 {
@@ -1848,7 +1869,15 @@ void func_free_01F22338(void)
     func_free_01F6F7F8(func_free_01F4D128(func_00159D20()));
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F22360);
+void func_free_01F22360(void)
+{
+    Vec4 pos;
+    int x, z;
+    fmCharaPosGet(func_00159D20(), &pos);
+    x = pos.x * 100.0f;
+    z = pos.z * 100.0f;
+    func_free_01F20750(&x, &z);
+}
 
 static inline void edit_minute_length(void)
 {
@@ -2453,7 +2482,19 @@ void func_free_01F252D0(void)
     }
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F253B0);
+void func_free_01F253B0(void)
+{
+    Vec4 pos;
+    int cid;
+    for (;;) {
+        cid = func_free_01F20C48(40, 40);
+        if (cid < 0)
+            return;
+        edit_character_position(cid, &pos);
+        func_free_01F4EEC8(cid, &pos, 0);
+        func_free_01F4EF60(cid);
+    }
+}
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA06F8);
 
@@ -3071,7 +3112,25 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA13B8);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F270E0);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F273C8);
+static inline void show_stages(void)
+{
+    int i;
+    int win = func_0014C5D0(0x4000, 0x4000, 20, 10, -1);
+    func_0014C6B0(win, "回数 Ev 戦闘  Fg\n");
+    for (i = 0; i < 16; i++) {
+        func_0014C6B0(win, "[%2d] %2d %2d/%2d %02x\n", i,
+                      D_00333A30.free.stage[i].events, D_00333A30.free.stage[i].battles,
+                      D_00333A30.free.stage[i].total, D_00333A30.free.stage[i].flags);
+    }
+    func_0014C7A0(win);
+    func_0014C610(win);
+}
+
+void func_free_01F273C8(void)
+{
+    show_stages();
+    return;
+}
 
 #ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 void free_debug_motion_play(void)
@@ -3092,12 +3151,28 @@ void free_debug_motion_play(void)
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_motion_play);
 #endif
 
-void func_free_01F27538(int value)
+void func_free_01F27538(int value, void *arg)
 {
     func_free_01F5AAB0(value / 100.0f);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F27568);
+static inline void edit_camera_scale(void)
+{
+    float scale = func_free_01F5AAE0();
+    int field = func_0014F398(100, 100);
+    func_0014F5E8(field, 1);
+    func_0014F610(field, 1000);
+    func_0014F638(field, (int)-floorf(-(scale * 100.0f)));
+    func_0014F730(field, func_free_01F27538, NULL);
+    func_0014F758(field);
+    func_0014F500(field);
+}
+
+void func_free_01F27568(void)
+{
+    edit_camera_scale();
+    return;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", free_debug_kokoro_labyrinth_test);
 
@@ -3423,7 +3498,18 @@ void func_free_01F282E0(void)
     D_free_01F80A00 = func_free_01F206C0(&D_free_01F809E8, 3, D_free_01F80A00);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F28320);
+void func_free_01F28320(HHObject *self, void *work, int flags, short *note)
+{
+    if (flags & 8) {
+        func_001433A8("NOTETRACK opcode=%08x\n", *note);
+    } else if (flags & 5) {
+        unsigned int marker = hhObjectMotionMarkerCurrentIndexGet(func_free_01F62948(func_00159D20()));
+        CharaEnv *env = func_free_01F62A88(func_00159D20());
+        env->current_motion = (env->current_motion & 0xFFFFFF) | (marker << 24);
+        func_free_01F67B30(func_00159D20(), env->current_motion);
+    }
+    return;
+}
 
 #ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 static inline void edit_memory_decay(void)
@@ -3617,7 +3703,16 @@ void func_free_01F293C0(void)
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F293C0);
 #endif
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F29468);
+extern unsigned short D_0038D170[];
+
+void func_free_01F29468(void)
+{
+    int i, j;
+    D_0038D170[221] = 0xFFFF;
+    for (i = 1; i <= 16; i++)
+        for (j = 1; j <= 16; j++)
+            func_001677E8(i, j, 1);
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F294D8);
 
@@ -3829,13 +3924,29 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2A3A0);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2A4B8);
 
-void func_free_01F2A6C8(int value)
+void func_free_01F2A6C8(int value, void *arg)
 {
     float scale = value / 1000.0f;
     *(float *)((char *)func_free_01F6D5C8(5) + 0x2D8) = scale;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2A710);
+static inline void edit_character_scale(void)
+{
+    float scale = func_free_01F62BC8(5, 23);
+    int field = func_0014F398(100, 100);
+    func_0014F5E8(field, 1);
+    func_0014F610(field, 100000);
+    func_0014F638(field, (int)-floorf(-(scale * 1000.0f)));
+    func_0014F730(field, func_free_01F2A6C8, NULL);
+    func_0014F758(field);
+    func_0014F500(field);
+}
+
+void func_free_01F2A710(void)
+{
+    edit_character_scale();
+    return;
+}
 
 void func_free_01F2A7C0(int *kind, Vec4 *pos)
 {
