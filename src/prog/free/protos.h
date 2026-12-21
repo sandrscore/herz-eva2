@@ -393,7 +393,7 @@ extern void func_00152E68(int cid);                                      /* cpge
 extern int func_00152E90(int cid);                                       /* cpget.c */
 extern void func_00152EB0(int cid, int v);                               /* cpget.c */
 extern void func_00152ED8(int cid);                                      /* cpget.c */
-extern void func_00153010(int cid);                                      /* cpget.c */
+extern int func_00153010(int cid);                                       /* cpget.c */
 extern int func_00153A88(int cid);                                       /* cpget.c */
 extern void func_00153BA0(int cid, int v);                               /* cpget.c */
 extern void func_00153BF0(int cid);                                      /* cpget.c */
@@ -2107,17 +2107,17 @@ extern void func_free_01F2CD00(void);                                    /* dbgm
 extern void func_free_01F2CD68(void);                                    /* dbgmenu.c */
 extern void func_free_01F2CDC0(void);                                    /* dbgmenu.c */
 extern void func_free_01F2CFB0(void);                                    /* dbgmenu.c */
-extern void func_free_01F2D438(int on);                                  /* dbgmenu.c */
-extern void func_free_01F2D560(void);                                    /* dbgmenu.c */
-extern void func_free_01F2DC90(void);                                    /* dbgmenu.c */
-extern void func_free_01F2DDF0(void);                                    /* dbgmenu.c */
-extern void func_free_01F2DFA8(void);                                    /* dbgmenu.c */
-extern void func_free_01F2E048(void);                                    /* dbgmenu.c */
-extern void func_free_01F2E0F8(int cid);                                 /* dbgmenu.c */
-extern void func_free_01F2E290(void);                                    /* dbgmenu.c */
-extern void func_free_01F2E470(void);                                    /* dbgmenu.c */
-extern void func_free_01F2EB80(void);                                    /* dbgmenu.c */
-extern void func_free_01F2EE48(void);                                    /* dbgmenu.c */
+extern void func_free_01F2D438(int on);                                  /* dbgstat.c */
+extern void func_free_01F2D560(void);                                    /* dbgstat.c */
+extern void func_free_01F2DC90(void);                                    /* dbgstat.c */
+extern void func_free_01F2DDF0(void);                                    /* dbgstat.c */
+extern void func_free_01F2DFA8(void);                                    /* dbgstat.c */
+extern void func_free_01F2E048(void);                                    /* dbgstat.c */
+extern void func_free_01F2E0F8(int cid);                                 /* dbgstat.c */
+extern void func_free_01F2E290(void);                                    /* dbgstat.c */
+extern void func_free_01F2E470(void);                                    /* dbgstat.c */
+extern void func_free_01F2EB80(void);                                    /* dbgstat.c */
+extern void func_free_01F2EE48(void);                                    /* dbgstat.c */
 extern void func_free_01F2F630(void);                                    /* dbgc.c */
 extern void func_free_01F2F6A8(void);                                    /* dbgc.c */
 extern void func_free_01F2F718(const char *file, int line, const char *fmt, ...); /* dbgc.c */
@@ -3193,8 +3193,10 @@ extern void func_free_01F5D2A8(int value, LightEdit *edit);              /* fvma
 extern void func_free_01F5D310(int value, LightEdit *edit);              /* fvmaplgt.c */
 extern void func_free_01F5D350(HHLight *light, LightColor *color);       /* fvmaplgt.c */
 extern void func_free_01F5D698(HHLight *light);                          /* fvmaplgt.c */
+extern void func_free_01F5D6B0(HHObject **objects, int count);           /* fvmaplgt.c */
 extern void func_free_01F5E060(void);                                    /* fvmaplgt.c */
 extern void func_free_01F5E080(int value, float *out);                   /* fvmaplgt.c */
+extern void func_free_01F5E0A8(void);                                    /* fvmaplgt.c */
 extern void func_free_01F5E8E0(HHLight *light, WorldPos *out);           /* fvmaplgt.c */
 extern HHObject *func_free_01F5ED80(void);                               /* fvmaplgt.c */
 extern void func_free_01F5EF60(HHObject *self);                          /* fvmaplgt.c */
@@ -3300,6 +3302,7 @@ extern void func_free_01F63E08(int cid);                                 /* fvch
 extern void func_free_01F63F90(int enabled);                             /* fvchrjob.c */
 extern void func_free_01F63FA0(int enabled);                             /* fvchrjob.c */
 extern void func_free_01F63FB0(int cid);                                 /* fvchrjob.c */
+extern void func_free_01F64008(int cid);                                 /* fvchrjob.c */
 extern int func_free_01F64770(int cid, int map, Vec4 *pos, Vec4 *color); /* fvchrjob.c */
 extern int func_free_01F647A0(int cid, int source, int map, Vec4 *pos, Vec4 *color); /* fvchrjob.c */
 extern int func_free_01F648B8(int map, Vec4 *pos);                       /* fvchrjob.c */
@@ -3822,6 +3825,7 @@ extern void func_free_01F7A810(int id);                                  /* f2sa
 extern void func_free_01F7A868(void);                                    /* f2sash.c */
 extern void fv2dTitleBack_main(int scenario, int episode);               /* f2title.c */
 extern void fvCharaDisperse(int cid);                                    /* fvchara.c */
+extern int fvCharaSummonArchive(int cid, int archive, int model);        /* fvchara.c */
 extern void fvMapEffectCommonInit(void);                                 /* fvmape00.c */
 extern void fvMapEffectMansionInit(void);                                /* fvmape01.c */
 extern void fv_chara_job_update(HHObject *self, void *work);             /* fvchrjob.c */
@@ -3869,10 +3873,7 @@ extern void func_free_01F405D0();
 extern int fm_3dctrl_at_walk();
 extern int func_free_01F53648();
 extern void func_free_01F55640();
-extern void func_free_01F5D6B0();
-extern int fvCharaSummonArchive();
 extern int func_free_01F63A38();
-extern void func_free_01F64008();
 extern int func_free_01F710B8();
 
 #endif

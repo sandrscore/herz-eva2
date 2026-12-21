@@ -268,6 +268,7 @@ unit    mode      1f1f460  1f9ae70  c
 unit    system    1f1f990  1f9af58  c
 unit    freedbg   1f20170  -        c
 unit    dbgmenu   1f20770  1f9b348  c
+unit    dbgstat   1f2d438  1fa3500  c
 unit    dbgc      1f2f630  1fa3dd8  c
 unit    dbgprint  1f2fa80  1fa3ea0  c
 unit    dbgm      1f2fc40  1fa3fb8  c

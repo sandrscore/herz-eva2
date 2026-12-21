@@ -425,7 +425,7 @@ void func_00152ED8(int cid)
     }
 }
 
-void func_00153010(int cid)
+int func_00153010(int cid)
 {
     Chara *c;
     CpWork *w;

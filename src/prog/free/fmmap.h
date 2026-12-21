@@ -163,7 +163,7 @@ struct CharaEnv {
     HHLight *directional;
     int x7C;
     Vec4 direction, color;
-    HHLight *point_lights[2];
+    HHObject *point_lights[2];
     HHObject *near_light[2];        /* +0x0A8 map lights that shine on the person */
     float near_weight[2];
     int near_map[2];
@@ -197,7 +197,9 @@ struct CharaEnv {
     HHModel *models[16];
     int model_count;
     HHObject *draw_link;
-    char pad60C[0x48];
+    HHObject *shadow_nodes[16];     /* +0x60C the parts that cast a shadow */
+    int shadow_count;
+    HHObject *shadow_root;
     float light_weight;
     short x658;
     unsigned short x65A;

@@ -18,10 +18,9 @@ typedef struct CharacterMaps {
 } CharacterMaps;
 
 #define CHECK_CID(line) \
-    ((cid >= 1 && cid < 17) ? (void)0 : func_001051D0(D_free_01FB2000, line, D_free_01FB2010))
+    ((cid >= 1 && cid < 17) ? (void)0 : func_001051D0("fvchara.c", line, "cid >= PID_BEGIN && cid < PID_MAX"))
 
 extern char *D_free_01F8B800[];
-extern const char D_free_01FB2000[], D_free_01FB2010[];
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fvchara", D_free_01FB1C68);
 
@@ -372,11 +371,149 @@ int func_free_01F61D18(int cid, int model, int unused)
     return fvCharaSummonArchive(cid, -1, model);
 }
 
-INCLUDE_RODATA("asm/prog/free/nonmatchings/fvchara", D_free_01FB2000);
+#include "hh_assert.h"
 
-INCLUDE_RODATA("asm/prog/free/nonmatchings/fvchara", D_free_01FB2010);
+#define FVCHARA_MODEL_NODE_MAX 16
+#define CHARA_ASSERTMSG(line, e, text, msg) \
+    ((e) ? 0 : (D_00215848 = text, D_00215844 = "fvCharaSummonArchive", D_0021583C = "fvchara.c", \
+                D_00215840 = line, func_00134B58 msg))
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchara", fvCharaSummonArchive);
+typedef struct ShadowName {
+    const unsigned char *name;
+    int x4;
+} ShadowName;
+
+extern int D_free_01F8B8D0[2];
+extern ShadowName *D_free_01F8B8D8[2];
+extern const unsigned char *D_free_01F8B5A0[2], *D_free_01F8B5A8, *D_free_01F8B740[48];
+extern WorldPos D_free_01F8B850;
+
+static inline int node_id(const unsigned char *name)
+{
+    return name[0] | ((unsigned)name[3] << 24) | ((name[2] << 16) | (name[1] << 8));
+}
+
+static inline void object_set_callback(HHObject *self, void (*callback)(HHObject *, void *, int, void *))
+{
+    if (self->note_func)
+        func_001433A8("[警告] イベント処理コールバックを上書きします。\n");
+    self->note_func = (void *)callback;
+}
+
+static inline void object_place(HHObject *self, const WorldPos *pos)
+{
+    *(WorldPos *)self->pos = *pos;
+    self->flags |= 0x440000;
+}
+
+static inline void object_scale(HHObject *self, float scale)
+{
+    self->scale[0] = self->scale[1] = self->scale[2] = scale;
+    self->flags |= 0x440000;
+    self->flags = (self->flags & ~0x200000) |
+        ((self->scale[0] != 1.0f || self->scale[1] != 1.0f || self->scale[2] != 1.0f) << 21);
+}
+
+/* Builds a character's model from its archive. */
+int fvCharaSummonArchive(int cid, int archive, int model)
+{
+    HHObject *root, *node;
+    CharaEnv *env;
+    int id, i, j, group;
+
+    CHECK_CID(0x23A);
+    fvCharaDisperse(cid);
+    root = func_free_01F62968(cid);
+    env = func_free_01F62A88(cid);
+    env->model = model;
+    env->x514 = 0;
+    if (archive >= 0) {
+        func_free_01F61CC0(cid);
+        env->archive = archive;
+    }
+    id = func_free_01F62D98(cid);
+    func_00115038(D_free_01FE0A64, id | 0x11000000);
+    env->body = hhObjectGetByID(id);
+    env->draw_priority = 124;
+    func_free_01F582C0(env->body, 124);
+    func_free_01F68058(env->body, cid, env->variant);
+    node = env->body;
+    env->model_count = 0;
+    env->draw_link = NULL;
+    do {
+        switch (node->objtype) {
+        case 0x4F4D:
+            CHARA_ASSERTMSG(609, env->model_count < FVCHARA_MODEL_NODE_MAX, "chara->modelnodecount < FVCHARA_MODEL_NODE_MAX",
+                            ("モデルノードバッファのサイズが足りません。"));
+            env->models[env->model_count++] = (HHModel *)node;
+            break;
+        case 0x4C44:
+            CHARA_ASSERTMSG(616, env->draw_link == NULL, "chara->drawlinknode == NULL",
+                            ("DrawLinkノードが複数存在したデータには対応していません。"));
+            env->draw_link = node;
+            break;
+        }
+        node = func_00122A38(node);
+    } while (node != env->body);
+    env->parts[0] = (HHObject *)func_0011DDA0();
+    hhObjectGroupMasterSet(env->parts[0], env->body);
+    env->parts[0]->i100 = id;
+    env->parts[1] = (HHObject *)func_0011DDA0();
+    hhObjectGroupMasterSet(env->parts[1], env->body);
+    env->parts[1]->i100 = id;
+    env->marker = hhObjectCreate();
+    hhObjectGroupMasterSet(env->marker, env->body);
+    env->marker->id = node_id((const unsigned char *)"LEAK");
+    env->shadow_count = 0;
+    for (group = 0; group < 2; group++) {
+        for (j = 0; j < D_free_01F8B8D0[group]; j++)
+            env->shadow_nodes[env->shadow_count++] = hhObjectNodeFindByName(env->body, D_free_01F8B8D8[group][j].name);
+    }
+    CHARA_ASSERTMSG(647, env->shadow_count <= FVCHARA_MODEL_NODE_MAX, "chara->shadownodecount <= FVCHARA_MODEL_NODE_MAX",
+                    ("影ノードバッファのサイズが足りません。"));
+    env->shadow_root = hhObjectNodeFindByName(env->body, (const unsigned char *)"SHDW");
+    func_001214E0(env->body, env->node);
+    object_place(env->body, &D_free_01F8B850);
+    object_scale(root, D_free_01F8B380[model].x14);
+    for (i = 0; i < 2; i++)
+        func_free_01F62420(&env->joint[i], env->body, D_free_01F8B5A0[i]);
+    {
+        unsigned char *parent = &env->joint[2].parent;
+        func_free_01F62420(&env->joint[2], env->body, D_free_01F8B5A8);
+        *parent = 0;
+    }
+    for (i = 0; i < 2; i++) {
+        env->near_weight[i] = 0;
+        env->point_lights[i] = (HHObject *)func_00117E70();
+        hhObjectGroupMasterSet(env->point_lights[i], env->body);
+    }
+    env->directional = func_00117E70();
+    hhObjectGroupMasterSet((HHObject *)env->directional, env->body);
+    env->shadow = (HHObject *)func_00117E70();
+    hhLightColorRGBSet((HHLight *)env->shadow, 0, 0, 0);
+    func_0011E710((HHModel *)env->body, 3, env->shadow, (int)env->body);
+    func_0011E710((HHModel *)env->body, 0, NULL, (int)env->body);
+    func_0011E710((HHModel *)env->body, 1, NULL, (int)env->body);
+    func_0011E710((HHModel *)env->body, 2, NULL, (int)env->body);
+    func_free_01F66158(cid, 0);
+    func_free_01F66318(cid, 48);
+    env->body->userparam = env;
+    object_set_callback(env->body, func_free_01F66A78);
+    env->body->notemask |= 13;
+    env->turn_node = hhObjectNodeFindByName(env->body, (const unsigned char *)"SHDW");
+    if (env->turn_node) {
+        hhModelZWriteEnableSet((HHModel *)env->turn_node, 0);
+        func_00122E30(env->turn_node, (void (*)(HHObject *, void *))func_free_01F623A0, func_001234C8(env->turn_node));
+        func_001214E0(env->turn_node, NULL);
+    }
+    env->nodes = func_0014A420(48 * sizeof(*env->nodes));
+    env->node_pos = func_0014A420(48 * sizeof(*env->node_pos));
+    env->node_count = 48;
+    for (i = 0; i < 48; i++)
+        env->nodes[i] = hhObjectNodeFindByName(env->body, D_free_01F8B740[i]);
+    func_free_01F623B8(cid);
+    return 0;
+}
 
 void func_free_01F623A0(HHObject *self, HHObject *parent)
 {
@@ -422,14 +559,6 @@ void func_free_01F62420(JointNode *joint, HHObject *model, const unsigned char *
     attach_joint(joint, model, name);
     return;
 }
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/fvchara", D_free_01FB2110);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/fvchara", D_free_01FB2118);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/fvchara", D_free_01FB2150);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/fvchara", D_free_01FB2178);
 
 static inline void disperse_character(int cid)
 {
