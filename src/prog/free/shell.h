@@ -169,6 +169,11 @@ extern AIEnv *func_free_01F301E8(int cid, const char *who);
 extern GeomEnv *func_free_01F30240(int cid, const char *who);
 extern Im *_fcAIStateIMArgGet(int cid, const char *who);
 
+struct SpotMatch {
+    unsigned short x0, number;
+    GimmickSpot *spot;
+};
+
 /* A spot from which a thing on the map is used: units are centimetres. */
 struct GimmickSpot {
     unsigned short id;              /* the event it is for */

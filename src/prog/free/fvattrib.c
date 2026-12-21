@@ -615,11 +615,6 @@ void *func_free_01F6D858(void)
     return D_free_01FE99D0;
 }
 
-struct SpotMatch {
-    short x0, number;
-    GimmickSpot *spot;
-};
-
 struct ObjectInfo *func_free_01F6D868(int id)
 {
     return &D_free_01FE99B4[id - 1];

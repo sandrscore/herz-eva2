@@ -1937,6 +1937,7 @@ extern int func_free_01F20F40(void);                                     /* dbgm
 extern void func_free_01F20FF8(void);                                    /* dbgmenu.c */
 extern int *func_free_01F21020(int yaw, int pitch, int distance);        /* dbgmenu.c */
 extern void func_free_01F211D8(int yaw, int pitch, int distance);        /* dbgmenu.c */
+extern void func_free_01F21378(void);                                    /* dbgmenu.c */
 extern void func_free_01F215B0(void);                                    /* dbgmenu.c */
 extern void func_free_01F215B8(void);                                    /* dbgmenu.c */
 extern void func_free_01F215D8(int sync);                                /* dbgmenu.c */
@@ -1953,6 +1954,7 @@ extern void func_free_01F21CD8(void);                                    /* dbgm
 extern void func_free_01F21D10(void);                                    /* dbgmenu.c */
 extern void func_free_01F21D48(void);                                    /* dbgmenu.c */
 extern void func_free_01F21F58(void);                                    /* dbgmenu.c */
+extern void func_free_01F22118(void);                                    /* dbgmenu.c */
 extern void func_free_01F22310(void);                                    /* dbgmenu.c */
 extern void func_free_01F22338(void);                                    /* dbgmenu.c */
 extern void func_free_01F22360(void);                                    /* dbgmenu.c */
@@ -1988,6 +1990,7 @@ extern void func_free_01F24E10(HHObject *object);                        /* dbgm
 extern void func_free_01F252A8(void);                                    /* dbgmenu.c */
 extern void func_free_01F252D0(void);                                    /* dbgmenu.c */
 extern void func_free_01F253B0(void);                                    /* dbgmenu.c */
+extern void func_free_01F25488(void);                                    /* dbgmenu.c */
 extern void func_free_01F256F8(void);                                    /* dbgmenu.c */
 extern void func_free_01F257D8(void);                                    /* dbgmenu.c */
 extern void func_free_01F25850(void);                                    /* dbgmenu.c */
@@ -1997,6 +2000,7 @@ extern void func_free_01F259B8(void);                                    /* dbgm
 extern void func_free_01F25A30(void);                                    /* dbgmenu.c */
 extern void func_free_01F25C88(int rotation, int *window);               /* dbgmenu.c */
 extern void func_free_01F25D28(void);                                    /* dbgmenu.c */
+extern void func_free_01F25E48(void);                                    /* dbgmenu.c */
 extern void func_free_01F26258(void);                                    /* dbgmenu.c */
 extern void func_free_01F264C8(void);                                    /* dbgmenu.c */
 extern void func_free_01F26550(void);                                    /* dbgmenu.c */
@@ -2029,13 +2033,16 @@ extern void func_free_01F28688(void);                                    /* dbgm
 extern void func_free_01F290A8(void);                                    /* dbgmenu.c */
 extern void func_free_01F29218(void);                                    /* dbgmenu.c */
 extern void func_free_01F29468(void);                                    /* dbgmenu.c */
+extern void func_free_01F294D8(void);                                    /* dbgmenu.c */
 extern void func_free_01F296C8(void);                                    /* dbgmenu.c */
 extern void func_free_01F298C0(void);                                    /* dbgmenu.c */
 extern int func_free_01F29908(int cid);                                  /* dbgmenu.c */
 extern int func_free_01F29968(int cid);                                  /* dbgmenu.c */
 extern int func_free_01F299B8(int cid);                                  /* dbgmenu.c */
 extern int func_free_01F29A08(int cid);                                  /* dbgmenu.c */
+extern void func_free_01F29A58(struct DebugRelation *data, int percent); /* dbgmenu.c */
 extern void func_free_01F29BA0(int value, struct DebugRelation *data);   /* dbgmenu.c */
+extern void func_free_01F29CC0(void);                                    /* dbgmenu.c */
 extern void func_free_01F29F38(void);                                    /* dbgmenu.c */
 extern void func_free_01F29F60(void);                                    /* dbgmenu.c */
 extern void func_free_01F29F88(void);                                    /* dbgmenu.c */
@@ -3731,13 +3738,11 @@ extern void imTrap(Im *im);                                              /* init
 /* not converted yet: guessed by tools/pguess.py */
 extern void func_free_01F1F3E0(int, void *, long, long, long, long, long, float, float, float, float, float, float, float, float);
 extern void func_free_01F20770();
-extern void func_free_01F21378();
 extern void func_free_01F226C0();
 extern void func_free_01F227E8();
 extern void func_free_01F22C20();
 extern void func_free_01F24640();
 extern int func_free_01F24E28();
-extern void func_free_01F29A58();
 extern void func_free_01F2D498();
 extern void func_free_01F2D560();
 extern void func_free_01F35B58();

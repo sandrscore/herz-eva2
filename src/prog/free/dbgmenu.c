@@ -43,6 +43,10 @@ extern const char *D_free_01F7F260[], *D_free_01F7FF60[];
 extern int (*D_free_01F7FF90[])(int);
 extern void (*D_free_01F7FF78[])(int, int);
 extern struct DebugSound { int id, loop; const char *name; } D_free_01F806E8[];
+extern HHObject *D_free_01FB6274;
+extern char D_free_01FA06B8[];
+extern int D_free_01F80270[];
+extern const char *D_free_01F80288[];
 
 extern char D_free_01FB6230[], D_free_01FA2CB0[];
 extern int D_free_01F80E20[];
@@ -1787,7 +1791,43 @@ void func_free_01F211D8(int yaw, int pitch, int distance)
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F211D8);
 #endif
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F21378);
+void func_free_01F21378(void)
+{
+    Vec4 pos;
+    int yaw = 0, distance = 200;
+    for (;;) {
+        int step, *keys;
+        hhTaskTrans();
+        step = D_00215808 & 0x10 ? 1 : 5;
+        keys = func_free_01F21020(yaw, 89, distance);
+        fmCharaPosGet(func_00159D20(), &pos);
+        if (D_00215808 & keys[0])
+            pos.x += step * 0.002f;
+        if (D_00215808 & keys[1])
+            pos.x -= step * 0.002f;
+        if (D_00215808 & keys[2])
+            pos.z -= step * 0.002f;
+        if (D_00215808 & keys[3])
+            pos.z += step * 0.002f;
+        fmCharaPosSet(func_00159D20(), &pos);
+        if (D_00215808 & 0x20)
+            yaw--;
+        if (D_00215808 & 0x80)
+            yaw++;
+        if (D_00215804 & 4)
+            yaw = (yaw - 90) / 90 * 90;
+        if (D_00215804 & 8)
+            yaw = (yaw + 90) / 90 * 90;
+        if (D_00215808 & 1)
+            distance--;
+        if (D_00215808 & 2)
+            distance++;
+        if (D_00215804 & 0x40)
+            return;
+        func_free_01F211D8(yaw, 89, distance);
+        fmCharaRotSet(func_00159D20(), yaw * 182 - 0x8000);
+    }
+}
 
 void func_free_01F215B0(void)
 {
@@ -2050,7 +2090,45 @@ void free_debug_player_change(void)
     func_0014C610(win);
 }
 
+#ifdef NON_MATCHING /* Grid line color constants use different registers. */
+void func_free_01F22118(void)
+{
+    if (!D_free_01FB6274) {
+        int x, y;
+        D_free_01FB6274 = hhPrimCreate(5);
+        func_0012B7A0(D_free_01FB6274);
+        for (x = 0; x < 512; x += 20) {
+            int color;
+            if (x % 100)
+                color = 0x20FF0000;
+            else
+                color = 0x40FF0000;
+            hhPrimAddFLine(D_free_01FB6274, x, 0, x, 448, color);
+        }
+        for (y = 0; y < 480; y += 20) {
+            int color;
+            if (y % 100)
+                color = 0x20FF0000;
+            else
+                color = 0x40FF0000;
+            hhPrimAddFLine(D_free_01FB6274, 0, y, 512, y, color);
+        }
+        hhPrimAddFLine(D_free_01FB6274, 0, 224, 512, 224, 0x400000FF);
+        hhPrimAddFLine(D_free_01FB6274, 256, 0, 256, 448, 0x400000FF);
+        hhPrimAddFLine(D_free_01FB6274, 16, 16, 16, 432, 0x400000FF);
+        hhPrimAddFLine(D_free_01FB6274, 16, 432, 496, 432, 0x400000FF);
+        hhPrimAddFLine(D_free_01FB6274, 496, 432, 496, 16, 0x400000FF);
+        hhPrimAddFLine(D_free_01FB6274, 496, 16, 16, 16, 0x400000FF);
+        func_0012B4A8(D_free_01FB6274);
+        func_001213D8(D_free_01FB6274, 1);
+    } else {
+        hhObjectDestroy(D_free_01FB6274);
+        D_free_01FB6274 = NULL;
+    }
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F22118);
+#endif
 
 void func_free_01F22310(void)
 {
@@ -3063,7 +3141,59 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA07E8);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA07F0);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F25488);
+static inline void edit_unit_status(void)
+{
+    char buf[80];
+    int index = 0;
+    int menu = func_0014DAB0(64, 64, 7, 5, -1);
+    for (;;) {
+        int i, unit, state;
+        func_0014E3C0(menu);
+        for (i = 0; i < 5; i++) {
+            unit = D_free_01F80270[i];
+            if (func_0015CFC8(unit))
+                func_001507C8(buf, (const unsigned char *)"%s…ロスト\n", func_0015D7F8(unit));
+            else if (func_0015CFF0(unit)) {
+                int current = func_0015D170(unit);
+                func_001507C8(buf, (const unsigned char *)"%s…%3D\n", func_0015D7F8(unit), current);
+            } else
+                func_001507C8(buf, (const unsigned char *)"%s…未登場\n", func_0015D7F8(unit));
+            func_0014DCB0(menu, buf);
+        }
+        index = func_0014DDF8(menu, index);
+        if (index < 0)
+            break;
+        unit = D_free_01F80270[index];
+        state = 2;
+        if (!func_0015CFC8(unit))
+            state = func_0015CFF0(unit) != 0;
+        switch (func_0015B628(D_free_01F80288, 0x4000, 100, state)) {
+        case 0:
+            if (state)
+                func_0014FC38("未登場には戻せません");
+            break;
+        case 1: {
+            int current = func_0015D170(unit);
+            int value = func_0014F9D8(0x4000, 0x4000, current, 0, func_0015D150(unit), 1, NULL, NULL);
+            if (value >= 0) {
+                func_0015CFA0(unit);
+                func_0015D190(unit, value);
+            }
+            break;
+        }
+        case 2:
+            func_0015CF78(unit);
+            break;
+        }
+    }
+    func_0014DC50(menu);
+}
+
+void func_free_01F25488(void)
+{
+    edit_unit_status();
+    return;
+}
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0840);
 
@@ -3272,7 +3402,55 @@ void func_free_01F25D28(void)
     }
 }
 
+#ifdef NON_MATCHING /* Stack frame and spot lookup registers differ. */
+void func_free_01F25E48(void)
+{
+    MovePlan plan;
+    struct SpotMatch list[64];
+    for (;;) {
+        int cid = func_free_01F20C48(50, 50);
+        int map, count, menu, i, index;
+        GimmickSpot *spot;
+        if (cid < 0)
+            break;
+        map = func_0015C140(50, 50);
+        if (map < 0)
+            continue;
+        count = func_free_01F703A8(map, cid, list, 64);
+        menu = func_0014DAB0(0x4000, 50, 20, 8, -1);
+        for (i = 0; i < count; i++) {
+            int number = list[i].number;
+            const char *name = func_free_01F3AC18(number);
+            spot = list[i].spot;
+            func_0014DD50(menu, D_free_01FA06B8, number, name, spot->pos[cid].x, spot->pos[cid].z);
+        }
+        index = func_0014DDF8(menu, 0);
+        func_0014DC50(menu);
+        if (index < 0)
+            continue;
+        spot = list[index].spot;
+        func_001BD148(&plan, 0, sizeof(plan));
+        plan.kind = MOVE_SPOT;
+        plan.x4 = MOVE_MODE_1;
+        plan.x8 = 0;
+        plan.map = map;
+        plan.pos.x = spot->pos[cid].x / 100.0f;
+        plan.pos.z = spot->pos[cid].z / 100.0f;
+        plan.count = spot->count;
+        if (spot->attr & 1) {
+            plan.flags = 1;
+            plan.rot = spot->rot;
+        }
+        for (i = 0; i < spot->count; i++) {
+            plan.path[i].x = spot->path[i].x / 100.0f;
+            plan.path[i].z = spot->path[i].z / 100.0f;
+        }
+        fmCharaMoveAuto(cid, &plan);
+    }
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F25E48);
+#endif
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0AB8);
 
@@ -4549,7 +4727,47 @@ void func_free_01F29468(void)
             func_001677E8(i, j, 1);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F294D8);
+static inline void draw_sight_lines(void)
+{
+    HHObject *marker = hhPrimCreate(10);
+    int i, j;
+    Vec4 a, b;
+    func_00122A40(marker, 0);
+    func_001213D8(marker, 1);
+    marker->pos[0] = 0;
+    marker->pos[1] = 0;
+    marker->pos[2] = 0;
+    marker->flags |= 0x440000;
+    hhObjectEulerSet(marker, 0x4000, 0, 0);
+    marker->scale[0] = marker->scale[1] = marker->scale[2] = 0.01f;
+    marker->flags |= 0x440000;
+    marker->flags = (marker->flags & ~0x200000) |
+        ((marker->scale[0] != 1.0f || marker->scale[1] != 1.0f || marker->scale[2] != 1.0f) << 21);
+    func_001229B8(marker, 2, 2);
+    func_0012B7A0(marker);
+    for (i = 1; i < CP_MAX - 1; i++) {
+        for (j = i + 1; j < CP_MAX; j++) {
+            int map = func_free_01F4D128(i);
+            if (func_free_01F590A0(map, func_free_01F4D128(j))) {
+                int color = 0xFF0000FF;
+                if (func_free_01F4F248(i, j))
+                    color = 0xFFFF0000;
+                fmCharaPosGet(i, &a);
+                fmCharaPosGet(j, &b);
+                hhPrimAddFLine(marker, a.x * 100.0f, a.z * 100.0f, b.x * 100.0f, b.z * 100.0f, color);
+            }
+        }
+    }
+    func_0012B4A8(marker);
+    func_free_01F215B8();
+    hhObjectDestroy(marker);
+}
+
+void func_free_01F294D8(void)
+{
+    draw_sight_lines();
+    return;
+}
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2498);
 
@@ -4630,21 +4848,63 @@ int func_free_01F29A08(int cid)
     return func_00159698(cid);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F29A58);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2518);
+struct DebugParameter {
+    const char *name;
+    unsigned int mask;
+    int (*score)(int);
+    int sign;
+};
 
 struct DebugRelation {
-    const char **name;
+    struct DebugParameter *param;
     int cid, other, window;
+    DebugMemory *original;
+    int count;
+    unsigned int mask;
 };
+
+struct Chara {
+    char pad[0x23C];
+    DebugMemory *mem;
+};
+
+extern struct DebugParameter D_free_01F80B40[];
+
+static inline void scale_memory(struct DebugRelation *data, int percent)
+{
+    Chara *chara = func_001596F8(data->cid);
+    int i;
+    for (i = 0; i < data->count; i++) {
+        DebugMemory *mem = &data->original[i];
+        if (mem->id && ((mem->first | mem->second) & data->mask)) {
+            if (data->param->score(mem->kind) * data->param->sign > 0) {
+                int value = mem->value * percent / 100;
+                if (value < 1)
+                    value = 1;
+                if (value > 65535)
+                    value = 65535;
+                chara->mem[i].value = value;
+            }
+        }
+    }
+    func_00152ED8(data->cid);
+    func_00153D80(data->cid);
+}
+
+void func_free_01F29A58(struct DebugRelation *data, int percent)
+{
+    scale_memory(data, percent);
+    return;
+}
+
+INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2518);
 
 static inline void show_relation(int value, struct DebugRelation *data)
 {
     func_free_01F29A58(data, value);
     func_0014C760(data->window);
     func_0014C6B0(data->window, "%s\n%s\n%-18s%6d\n", func_0015C110(data->cid),
-                  *data->name, "ＡＴ", func_00152BC8(data->cid));
+                  data->param->name, "ＡＴ", func_00152BC8(data->cid));
     if (data->other) {
         func_0014C6B0(data->window, "%-8sへの友情　%6d\n%-8sへの性愛　%6d\n%-8sへの親愛　%6d\n",
                       func_0015C110(data->other), func_00152C08(data->cid, data->other),
@@ -4691,7 +4951,66 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA26B8);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA26C8);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F29CC0);
+static inline void edit_relation(void)
+{
+    struct DebugRelation data;
+    int win, index = 0;
+    data.cid = 0;
+    win = func_0014C5D0(10, 10, 20, 1, -1);
+    for (;;) {
+        int cid, menu, i, size;
+        data.other = 0;
+        func_0014C760(win);
+        func_0014C6B0(win, "誰のパラメータを変更しますか？");
+        cid = func_free_01F20C60(40, 50, data.cid);
+        if (cid < 0)
+            break;
+        data.cid = cid;
+        func_0014C760(win);
+        func_0014C6B0(win, "どのパラメータを変更しますか？");
+        menu = func_0014DAB0(40, 50, 10, 8, -1);
+        for (i = 0; i < 16; i++)
+            func_0014DD50(menu, D_free_01FA17F8, D_free_01F80B40[i].name);
+        index = func_0014DDF8(menu, index);
+        func_0014DC50(menu);
+        if (index < 0)
+            break;
+        data.param = &D_free_01F80B40[index];
+        data.mask = data.param->mask;
+        if (!data.mask) {
+            func_0014C760(win);
+            func_0014C6B0(win, "誰に対して行ないますか？");
+            cid = func_free_01F20C60(40, 50, 0);
+            if (cid < 0)
+                break;
+            data.other = cid;
+            data.mask = 1U << cid;
+        }
+        func_0014C760(win);
+        func_0014C6B0(win, "記憶強度倍率を％で指定して下さい");
+        size = func_00158178(data.cid);
+        data.original = func_0014A420(size);
+        data.count = func_00158108(data.cid);
+        func_001BCF94(data.original, func_001596F8(data.cid)->mem, size);
+        data.window = func_0014C5D0(100, 100, 12, 6, -1);
+        menu = func_0014F398(40, 50);
+        func_0014F5E8(menu, 0);
+        func_0014F610(menu, 100000);
+        func_0014F638(menu, 100);
+        func_0014F730(menu, (void (*)(int, void *))func_free_01F29BA0, &data);
+        func_0014F758(menu);
+        func_0014F500(menu);
+        func_0014C610(data.window);
+        func_0014A530(data.original);
+    }
+    func_0014C610(win);
+}
+
+void func_free_01F29CC0(void)
+{
+    edit_relation();
+    return;
+}
 
 void func_free_01F29F38(void)
 {
