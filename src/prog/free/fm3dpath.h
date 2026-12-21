@@ -1,5 +1,6 @@
 #ifndef FM3DPATH_H
 #define FM3DPATH_H
+#include "fmpotent.h"
 
 struct PathRequest {
     Vec4 pos;
@@ -13,7 +14,7 @@ struct PathRequest {
 
 struct PathState {
     PathPoint positions[64];
-    Vec4 direction[64];
+    PathPoint direction[64];
     MapMesh mesh;
     int x80C;
     PathRequest request;
@@ -37,7 +38,11 @@ struct PathState {
     int angles[8];
     int cursor;
     int distance[17];               /* +0x930 previous distance by character */
-    char pad974[0x1BC];
+    Vec4 target;                    /* +0x980 */
+    Vec4 previous;
+    int x9A0;
+    Potential potential;            /* +0x9B0 */
+    Vec4 xB20;
     WorldPos samples[16];
     float sample_speed[16];
     int sample_count;

@@ -5,7 +5,26 @@ struct MoveHit {
     int found;
     Vec4 start, end;
 };
+
+/* What stopped a step, and where it ends. */
+struct MoveResult {
+    struct MoveHit hit;
+    int chara;                      /* +0x30 someone was in the way */
+    Vec4 pos;                       /* +0x40 */
+};
+
+/* The space a person takes up, from the head to between the feet. */
+struct CharaBody {
+    Vec4 head, feet;
+    MapArea area;                   /* +0x20 */
+    float radius;                   /* +0x6C */
+    int valid;
+    float distance;                 /* +0x74 */
+    int hit;
+    int x7C;
+};
 extern Zone *D_free_01FD8808[16];
+extern float D_free_01FD87A8[PID_MAX];
 
 /* Stick direction and the last eight frames of input. */
 struct MoveStick {
@@ -301,7 +320,42 @@ void func_free_01F51F68(MoveStick *stick)
     }
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F520B8);
+int func_free_01F520B8(int cid, int count)
+{
+    char *text = func_00150308();
+    int map = func_free_01F4D128(cid);
+    int win, result;
+    func_001BE248(text, "%sを出ますか？", func_free_01F46260(map));
+    switch (map) {
+    case 2:
+        if (cid == 1 || cid == 2 || cid == 4)
+            __builtin_strcpy(text, "外に出かけますか？");
+        break;
+    case 19:
+        if (cid == 3)
+            __builtin_strcpy(text, "外に出かけますか？");
+        break;
+    case 23:
+        if (count > 0)
+            __builtin_strcpy(text, "未清算の商品を持ったままです。\n商品の清算を済ませるか\n商品を商品棚に戻して下さい。");
+        break;
+    }
+    win = func_0014C5D0(16, 315, 22, 3, -1);
+    func_0014CD10(win);
+    func_0014C670(win, text);
+    func_0014CD38(win);
+    if (count > 0) {
+        func_0014C7A0(win);
+        result = 1;
+    } else {
+        result = func_0014C9F8(win, 0, 1);
+    }
+    func_0014C610(win);
+    func_00150350(text);
+    if (result)
+        hhTaskTrans();
+    return result;
+}
 
 int fm_3dctrl_out3dmap(int cid, int map)
 {
@@ -403,15 +457,205 @@ int func_free_01F525B8(void)
     return D_free_01FD8804;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F525C8);
+static inline float point_distance(Vec4 *a, Vec4 *b)
+{
+    Vec4 d;
+    d.x = a->x - b->x;
+    d.y = a->y - b->y;
+    d.z = a->z - b->z;
+    return sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F52820);
+static inline float ang2rad(int a)
+{
+    return (((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f;
+}
 
-INCLUDE_RODATA("asm/prog/free/nonmatchings/fm3dctrl", D_free_01FB0124);
+int func_free_01F525C8(int cid, int angle, int radius, int normal, struct MoveResult *result)
+{
+    Vec4 pos, next;
+    float speed;
+    int map;
+    func_001BD148(result, 0, sizeof(*result));
+    fmCharaPosGet(cid, &result->pos);
+    if (radius < 50)
+        return 0;
+    speed = func_free_01F66950(cid);
+    if (speed < 0.0f) {
+        float (*get)(int);
+        if (normal)
+            get = fmCharaWalkNormalSpeedGet;
+        else
+            get = fmCharaWalkHekomiSpeedGet;
+        speed = get(cid);
+        if (radius >= 115)
+            speed = fmCharaRunspeedGet(cid);
+    }
+    fmCharaPosGet(cid, &pos);
+    next.x = pos.x + speed * func_001B51E8(ang2rad(angle));
+    next.y = 0.0f;
+    next.z = pos.z + speed * cosf(ang2rad(-angle));
+    next.w = 0.0f;
+    map = func_free_01F4D128(cid);
+    if (func_free_01F52820(cid, map, &next, result))
+        return 0;
+    if (func_free_01F53130(cid, map, &next, &result->hit))
+        return 0;
+    next.y = 0.0f;
+    result->pos = next;
+    return point_distance(&next, &pos) > 0.00005f;
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F52A90);
+int func_free_01F52820(int cid, int map, Vec4 *goal, struct MoveResult *result)
+{
+    struct CharaBody body;
+    Vec4 pos, target, best;
+    int i, nearest = 0;
+    float closest, previous, high;
+    fmCharaPosGet(cid, &pos);
+    closest = 6.8056469327705772e+38f;
+    previous = 0.0f;
+    for (i = 1; i < 17; i++) {
+        if (i != cid && func_free_01F590A0(func_free_01F4D128(i), map)) {
+            *(WorldPos *)&target = *(WorldPos *)goal;
+            func_001BD148(&body, 0, sizeof(body));
+            func_free_01F52A90(i, &body);
+            func_free_01F52E08(i, &pos, &target, &body);
+            if (body.hit) {
+                if (body.distance < closest) {
+                    closest = body.distance;
+                    nearest = i;
+                    best = target;
+                    previous = D_free_01FD87A8[i];
+                }
+                D_free_01FD87A8[i] = body.distance;
+            } else {
+                high = func_free_01F5F148(8) / 1000.0f;
+                D_free_01FD87A8[i] = high;
+            }
+        }
+    }
+    if (nearest) {
+        float step;
+        result->chara = 1;
+        *goal = best;
+        step = func_free_01F5F148(9) / 1000.0f;
+        if (func_free_01F47178(nearest))
+            D_free_01FD87A8[nearest] = previous + step;
+        else
+            D_free_01FD87A8[nearest] = previous - step;
+        high = func_free_01F5F148(8) / 1000.0f;
+        D_free_01FD87A8[nearest] = func_001523F0(D_free_01FD87A8[nearest], func_free_01F5F148(10) / 1000.0f, high);
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F52E08);
+static inline void vec_add(Vec4 *out, Vec4 *a, Vec4 *b)
+{
+    out->x = a->x + b->x;
+    out->y = a->y + b->y;
+    out->z = a->z + b->z;
+    out->w = a->w + b->w;
+}
+
+static inline void vec_sub(Vec4 *out, Vec4 *a, Vec4 *b)
+{
+    out->x = a->x - b->x;
+    out->y = a->y - b->y;
+    out->z = a->z - b->z;
+    out->w = a->w - b->w;
+}
+
+static inline void vec_mul(Vec4 *v, float scale)
+{
+    v->x *= scale;
+    v->y *= scale;
+    v->z *= scale;
+    v->w *= scale;
+}
+
+void func_free_01F52A90(int cid, struct CharaBody *body)
+{
+    Vec4 right, left, along, side, other;
+    float length;
+    body->radius = D_free_01FD87A8[cid];
+    func_free_01F53A50(cid, &body->head, "HEAD");
+    func_free_01F53A50(cid, &right, "RFOT");
+    func_free_01F53A50(cid, &left, "LFOT");
+    vec_add(&body->feet, &right, &left);
+    vec_mul(&body->feet, 0.5f);
+    vec_sub(&along, &body->feet, &body->head);
+    length = sqrtf(along.x * along.x + along.y * along.y + along.z * along.z);
+    if (length < 0.05f)
+        return;
+    vec_mul(&along, body->radius / length);
+    other = along;
+    side = along;
+    func_free_01F58870(&other, 0x4000);
+    func_free_01F58870(&side, -0x4000);
+    body->valid = 1;
+    body->area.attr = 0;
+    body->area.count = 4;
+    body->area.pt[0].x = floorf((body->feet.x + body->head.x) * 0.5f * 100.0f + 0.5f);
+    body->area.pt[0].z = floorf((body->feet.z + body->head.z) * 0.5f * 100.0f + 0.5f);
+    body->area.pt[0].attr = 1;
+    body->area.pt[1].x = floorf((body->head.x + other.x) * 100.0f + 0.5f);
+    body->area.pt[1].z = floorf((body->head.z + other.z) * 100.0f + 0.5f);
+    body->area.pt[2].x = floorf((body->feet.x + other.x) * 100.0f + 0.5f);
+    body->area.pt[2].z = floorf((body->feet.z + other.z) * 100.0f + 0.5f);
+    body->area.pt[3].x = floorf((body->feet.x + side.x) * 100.0f + 0.5f);
+    body->area.pt[3].z = floorf((body->feet.z + side.z) * 100.0f + 0.5f);
+    body->area.pt[4].x = floorf((body->head.x + side.x) * 100.0f + 0.5f);
+    body->area.pt[4].z = floorf((body->head.z + side.z) * 100.0f + 0.5f);
+}
+
+void func_free_01F52E08(int cid, Vec4 *from, Vec4 *goal, struct CharaBody *body)
+{
+    MapPoint p, near1, near2;
+    Vec4 *ends[2];
+    Vec4 next, delta;
+    int i;
+    *(WorldPos *)&next = *(WorldPos *)goal;
+    body->distance = 0.0f;
+    body->hit = 0;
+    if (body->valid) {
+        MapArea *area = &body->area;
+        MapPoint *points = body->area.pt;
+        p.x = floorf(goal->x * 100.0f + 0.5f);
+        p.z = floorf(goal->z * 100.0f + 0.5f);
+        if (func_free_01F6E460(p.x, p.z, area, points)) {
+            int d1 = func_free_01F6E0B8(&p, &body->area.pt[1], &body->area.pt[2], &near1);
+            int d2 = func_free_01F6E0B8(&p, &body->area.pt[3], &body->area.pt[4], &near2);
+            if (d1 < 0)
+                d1 = 0x7FFFFFFF;
+            if (d2 < 0)
+                d2 = 0x7FFFFFFF;
+            if (d1 != 0x7FFFFFFF && d2 != 0x7FFFFFFF) {
+                int d = d1 < d2 ? d1 : d2;
+                MapPoint *near = d1 < d2 ? &near1 : &near2;
+                next.x = near->x / 100.0f;
+                next.z = near->z / 100.0f;
+                body->distance = sqrtf(d) / 100.0f;
+                body->hit = 1;
+            }
+        }
+        *goal = next;
+    }
+    ends[0] = &body->head;
+    ends[1] = &body->feet;
+    for (i = 0; i < 2; i++) {
+        float distance;
+        vec_sub(&delta, goal, ends[i]);
+        distance = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+        if (distance > 0.0f && distance <= body->radius) {
+            vec_mul(&delta, body->radius / distance);
+            vec_add(&next, ends[i], &delta);
+            body->distance = distance;
+            body->hit = 1;
+        }
+    }
+    *goal = next;
+}
 
 int func_free_01F53130(int cid, int map, Vec4 *goal, struct MoveHit *hit)
 {
@@ -524,17 +768,10 @@ void func_free_01F53A50(int cid, Vec4 *pos, const unsigned char *name)
     return;
 }
 
-extern float D_free_01FD87A8[PID_MAX];
-
 int func_free_01F53AC0(void)
 {
     int cid;
-    struct {
-        char pad0[0x74];
-        float distance;
-        int hit;
-        int x7C;
-    } check;
+    struct CharaBody check;
     Vec4 player, target;
     int map = func_free_01F4D128(func_00159D20());
     float distance;

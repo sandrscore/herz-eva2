@@ -4,6 +4,9 @@
 #include "im.h"
 #include "npc.h"
 
+typedef void (*OpNameFunc)();
+typedef unsigned short (*OpEditFunc)(unsigned short op);
+
 static void func_free_01F36220(NpcScript *script);
 static void func_free_01F36360(unsigned short op, char *buf);
 static void func_free_01F36388(unsigned short op, char *buf);
@@ -51,10 +54,10 @@ void func_free_01F36098(void)
     }
 }
 
-static void (*namefunclist[])() = {
+static OpNameFunc namefunclist[] = {
     NULL, func_free_01F36360, func_free_01F36388, func_free_01F36410, func_free_01F363D8
 };
-static unsigned short (*editfunclist[])(unsigned short op) = {
+static OpEditFunc editfunclist[] = {
     NULL, func_free_01F36448, NULL, NULL, NULL
 };
 

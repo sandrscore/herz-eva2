@@ -10,7 +10,7 @@ extern MapPath D_free_01F8A580[];
 
 struct TraceDriver {
     int (*init)(int, Vec4 *, PathState *);
-    int (*trace)(int, PathState *, PathState *);
+    int (*trace)(int, Vec4 *, Vec4 *, PathState *);
     int (*exit)(int, PathState *);
     float (*speed)(int);
 };
@@ -43,7 +43,77 @@ int func_free_01F53F68(int cid, PathRequest *request, Vec4 *goal)
     return 0;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F54020);
+static inline float path_distance(Vec4 *a, Vec4 *b)
+{
+    Vec4 d;
+    d.x = a->x - b->x;
+    d.y = a->y - b->y;
+    d.z = a->z - b->z;
+    return sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+}
+
+static inline int deg2ang(int a)
+{
+    return a * 65536 / 360;
+}
+
+struct ExitSpot {
+    int map, gate;
+    Vec4 pos;
+    int rot;
+};
+
+int func_free_01F54020(int cid, PathRequest *request, Vec4 *goal)
+{
+    struct ExitSpot exits[2] = {
+        { 1, 2, { -1.7f, 0.0f, -0.7f, 1.0f }, deg2ang(270) },
+        { 2, 1, { -1.7f, 0.0f, -0.7f, 1.0f }, deg2ang(90) },
+    };
+    Vec4 pos, spot;
+    int gates[8];
+    int map = func_free_01F4D128(cid);
+    int gate = 0;
+    int count = func_free_01F439F8(map, request->map, cid, gates);
+    int i;
+    float closest;
+    Gimmick *door;
+    request->flags &= ~1;
+    if (count <= 0) {
+        request->map = map;
+        func_free_01F53F00(cid, request, goal);
+        return 0;
+    }
+    closest = 6.8056469327705772e+38f;
+    fmCharaPosGet(cid, &pos);
+    for (i = 0; i < count; i++) {
+        int id = gates[i];
+        if (!func_free_01F6D278(map, id, &spot)) {
+            float distance = path_distance(&spot, &pos);
+            if (distance < closest) {
+                *goal = spot;
+                closest = distance;
+                gate = func_free_01F43C18(cid, map, id);
+            }
+        }
+    }
+    for (i = 0; i < 2; i++) {
+        if (map == exits[i].map && gate == exits[i].gate) {
+            *goal = exits[i].pos;
+            request->rot = exits[i].rot;
+            break;
+        }
+    }
+    door = func_free_01F6FDA0(map, goal, cid);
+    if (door && !((unsigned char *)door)[0x15]) {
+        GimmickSpot *spots[1];
+        func_free_01F48B90(door, cid, goal);
+        if (func_free_01F70268(door, spots, 1) > 0) {
+            request->flags |= 5;
+            request->rot = spots[0]->rot;
+        }
+    }
+    return gate;
+}
 
 int func_free_01F54360(int cid, PathState *state, int driver)
 {
@@ -61,17 +131,6 @@ int func_free_01F54360(int cid, PathState *state, int driver)
     to.z = state->to_z / 100.0f;
     state->driver = func_free_01F54430(&from, &to, fmCharaRotGet(cid));
     return 0;
-}
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/fm3dpath", D_free_01FB01F8);
-
-static inline float path_distance(Vec4 *a, Vec4 *b)
-{
-    Vec4 d;
-    d.x = a->x - b->x;
-    d.y = a->y - b->y;
-    d.z = a->z - b->z;
-    return sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
 }
 
 int func_free_01F54430(Vec4 *from, Vec4 *to, int rotation)
@@ -179,11 +238,72 @@ int func_free_01F54810(int cid, PathState *state, int map, Vec4 *goal)
     return func_free_01F54960(cid, &pos, goal, state);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F54960);
+int func_free_01F54960(int cid, PathPoint *pos, Vec4 *goal, PathState *state)
+{
+    int timer, i;
+    int result = fm_auto_find_init(cid, pos, goal, state);
+    if (result)
+        return result;
+    timer = func_0015B8C0();
+    result = func_free_01F54C48(state);
+    func_0015B8E8(timer);
+    timer = func_0015B8C0();
+    fm_auto_find_point_convert(state);
+    func_free_01F55208(cid, state);
+    func_free_01F55398(cid, state);
+    func_free_01F55640(cid, state);
+    fm_auto_find_path_extend(cid, state);
+    func_free_01F55798(cid, state);
+    func_0015B8E8(timer);
+    for (i = 0; i <= state->count; i++)
+        ;
+    return result;
+}
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fm3dpath", D_free_01FB0240);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", fm_auto_find_init);
+int fm_auto_find_init(int cid, Vec4 *pos, PathPoint *goal, PathState *state)
+{
+    PathPoint to = *goal;
+    int map = func_free_01F4D128(cid);
+    if ((state->result == map || !state->result) && state->request.count > 0)
+        to = state->request.path[0];
+    state->cid = cid;
+    state->count = 0;
+    state->map = func_free_01F4D128(cid);
+    state->from_x = pos->x * 100.0f;
+    state->from_z = pos->z * 100.0f;
+    state->to_x = goal->x * 100.0f;
+    state->to_z = goal->z * 100.0f;
+    state->end_tri = func_free_01F49D88(state->map, &to);
+    if (state->end_tri < 0) {
+        state->end_tri = func_free_01F49DF8(state->map, &to);
+        if (state->end_tri < 0)
+            return 1;
+    }
+    if (func_free_01F49D28(state->map, &state->mesh))
+        return 1;
+    state->start_tri = func_free_01F49D88(state->map, pos);
+    if (state->start_tri >= 0)
+        return 0;
+    {
+        int tri = func_free_01F49DF8(state->map, pos);
+        state->start_tri = tri;
+        if (state->start_tri < 0)
+            return 1;
+        if (func_free_01F6F1E0(state->map, state->start_tri, pos) < 900)
+            return 0;
+        {
+            GeomEnv *env = func_free_01F30240(cid, __FUNCTION__);
+            if (env->last_cell >= 0) {
+                state->start_tri = env->last_cell;
+                return 0;
+            }
+            state->start_tri = tri;
+        }
+    }
+    return 0;
+}
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fm3dpath", D_free_01FB0318);
 
@@ -256,20 +376,20 @@ int func_free_01F54D70(PathState *state, RouteNode *nodes)
     return 0;
 }
 
-#ifdef NON_MATCHING /* Count extension and register allocation differ. */
 int func_free_01F54F30(PathState *state, RouteNode *nodes)
 {
     short end = state->end_tri;
     int current;
     short count = state->mesh.count;
+    nodes[end].distance = 0;
     nodes[end].visited = 1;
     nodes[end].next = end;
-    nodes[end].distance = 0;
     current = end;
     do {
         int i, best;
+        MapTri *tri = &state->mesh.tri[current];
         for (i = 0; i < 3; i++) {
-            int next = state->mesh.tri[current].next[i];
+            int next = tri->next[i];
             if (next >= 0 && !nodes[next].visited) {
                 int distance = nodes[current].distance + nodes[next].cost;
                 if (distance < nodes[next].distance) {
@@ -280,7 +400,7 @@ int func_free_01F54F30(PathState *state, RouteNode *nodes)
         }
         current = -1;
         best = 0x7FFFFFFF;
-        for (i = 0; i < count; i++) {
+        for (i = 0; i < state->mesh.count; i++) {
             if (!nodes[i].visited && nodes[i].distance < best) {
                 best = nodes[i].distance;
                 current = i;
@@ -292,9 +412,6 @@ int func_free_01F54F30(PathState *state, RouteNode *nodes)
     } while (!nodes[state->start_tri].visited);
     return 0;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F54F30);
-#endif
 
 int fm_auto_find_point_convert(PathState *state)
 {
@@ -422,7 +539,6 @@ int func_free_01F55798(int cid, PathState *state)
     return 0;
 }
 
-#ifdef NON_MATCHING /* The last visible index and state pointer use different saved registers. */
 int func_free_01F557D8(int cid, PathState *state)
 {
     int *keep = func_0014A420(63 * sizeof(int));
@@ -431,22 +547,19 @@ int func_free_01F557D8(int cid, PathState *state)
     Vec4 pos, *from;
     int i, j;
     fmCharaPosGet(cid, &pos);
-    keep[0] = 0;
     from = &pos;
+    keep[0] = 0;
     i = 0;
     while (i < state->count) {
         int last;
-        Vec4 *point;
-        j = i + 1;
-        last = j;
-        point = (Vec4 *)&state->positions[j];
-        for (; j <= state->count; j++, point++) {
-            if (func_free_01F49F48(map, from, point) || func_free_01F49D88(map, point) < 0)
+        last = i + 1;
+        for (j = last; j <= state->count; j++) {
+            if (func_free_01F49F48(map, from, (Vec4 *)&state->positions[j]) || func_free_01F49D88(map, (Vec4 *)&state->positions[j]) < 0)
                 break;
             last = j;
         }
+        keep[count++] = last;
         i = last;
-        keep[count++] = i;
         from = (Vec4 *)&state->positions[i];
     }
     if (keep[count - 1] != state->count)
@@ -457,11 +570,31 @@ int func_free_01F557D8(int cid, PathState *state)
     func_0014A530(keep);
     return 0;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F557D8);
-#endif
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F55998);
+int func_free_01F55998(int cid, PathState *state)
+{
+    PathPoint *out = func_0014A420(63 * sizeof(PathPoint));
+    int count = 1;
+    int i;
+    out[0] = state->positions[0];
+    for (i = 1; i <= state->count; i++) {
+        float distance = path_distance((Vec4 *)&state->positions[i], (Vec4 *)&state->positions[i - 1]);
+        if (distance > 2.0f) {
+            out[count] = state->positions[i];
+            out[count].x += (state->positions[i - 1].x - state->positions[i].x) / distance;
+            out[count].y += (state->positions[i - 1].y - state->positions[i].y) / distance;
+            out[count].z += (state->positions[i - 1].z - state->positions[i].z) / distance;
+            count++;
+        }
+        out[count] = state->positions[i];
+        count++;
+    }
+    for (i = 0; i < count; i++)
+        state->positions[i] = out[i];
+    state->count = count - 1;
+    func_0014A530(out);
+    return 0;
+}
 
 float func_free_01F55BD8(int cid, Vec4 *goal)
 {
@@ -618,7 +751,11 @@ int func_free_01F56188(int cid, PathState *state)
     return 0;
 }
 
-#ifdef NON_MATCHING /* The driver clamp and final point address differ. */
+static inline int path_driver(PathState *state)
+{
+    return state->driver;
+}
+
 int func_free_01F561B8(int cid, PathState *state)
 {
     fmAutoMoveInit(cid);
@@ -627,18 +764,14 @@ int func_free_01F561B8(int cid, PathState *state)
     if (state->driver >= 6)
         state->driver = 0;
     state->failure = 0;
-    if (state->driver == 2) {
-        PathPoint *points = state->positions;
+    if (path_driver(state) == 2) {
         int last = state->count;
         state->count = 1;
-        points[1] = points[last];
+        state->positions[1] = state->positions[last];
     }
     func_free_01F57490(cid, state);
     return 0;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F561B8);
-#endif
 
 int fm3DPathTraceSync(int cid)
 {
@@ -648,11 +781,207 @@ int fm3DPathTraceSync(int cid)
     return 0;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F562C8);
+int func_free_01F562C8(int cid, PathState *state, TraceDriver *driver)
+{
+    int result = 0;
+    if (state->request.flags & 1) {
+        PathPoint goal = state->positions[1];
+        if (state != frShellGeomPathenvGet(cid))
+            func_001433A8("cid=%d %p %p\n", cid, state, frShellGeomPathenvGet(cid));
+        if (state != frShellGeomPathenvGet(cid))
+            func_001051D0(D_free_01FB0570, 0x1AA, "path == frShellGeomPathenvGet(cid)");
+        result = driver->init(cid, (Vec4 *)&goal, state);
+    }
+    if (!result) {
+        int i;
+        func_free_01F57260(cid, state);
+        if (state->driver != 2 && !(state->request.flags & 1))
+            func_free_01F573E8(cid, state);
+        if (state->request.options & 1) {
+            int rot = state->request.rot;
+            float angle, x, z;
+            if (state->driver == 2)
+                rot -= 0x8000;
+            angle = (((rot + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f;
+            x = func_001B51E8(angle);
+            state->direction[state->count].x = x;
+            state->direction[state->count].y = 0.0f;
+            z = cosf(angle);
+            state->direction[state->count].z = z;
+        }
+        func_free_01F57498(cid, state);
+        if (!result) {
+            for (i = 1; i <= 16; i++)
+                state->distance[i] = -1;
+            fmCharaPosGet(cid, &state->target);
+            state->previous = state->target;
+            state->x9A0 = 0;
+            state->sample_count = 0;
+            func_free_01F41E20(&state->potential);
+        }
+    }
+    return result;
+}
 
+#ifdef NON_MATCHING /* The push length lacks a register copy and the sample count is not reloaded. */
+static inline float vec_length(Vec4 *v)
+{
+    return sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
+}
+
+static inline float trace_step(int cid, PathState *state, TraceDriver *driver, Vec4 *pos, Vec4 *push, float length, Vec4 *next)
+{
+    float speed = driver->speed(cid);
+    func_001BD148(&state->xB20, 0, sizeof(state->xB20));
+    if (length > 0.0f) {
+        float scale = speed / length;
+        push->x *= scale;
+        push->y *= scale;
+        push->z *= scale;
+        push->w *= scale;
+        next->x = pos->x + push->x;
+        next->y = pos->y + push->y;
+        next->z = pos->z + push->z;
+        next->w = pos->w + push->w;
+    }
+    return speed;
+}
+
+int fm_auto_trace_phase_move(int cid, PathState *state, TraceDriver *driver)
+{
+    PotentialMove move;
+    Vec4 pos, next, push;
+    int result = 1;
+    int tri, slot;
+    float speed;
+    fmCharaPosGet(cid, &pos);
+    if (path_distance(&pos, &state->target) < 1.0f)
+        func_free_01F568F0(cid, state, driver);
+    next = state->target;
+    move.x0 = func_free_01F4D128(cid);
+    move.from = pos;
+    move.to = next;
+    func_free_01F41E60(cid, &move, &state->potential, &push);
+    speed = trace_step(cid, state, driver, &pos, &push, vec_length(&push), &next);
+    slot = state->sample_count % 16;
+    state->samples[slot] = *(WorldPos *)&pos;
+    state->sample_speed[slot] = speed;
+    state->sample_count++;
+    if (path_distance(&next, (Vec4 *)&state->positions[state->count]) < speed) {
+        *(PathPoint *)&next = state->positions[state->count];
+        result = 0;
+    }
+    if (func_free_01F57B40(cid, state, &pos, &next)) {
+        _fm3DPathTraceUpdateMoveAbort(cid, state, 2);
+        return 0;
+    }
+    func_free_01F57258(state->object, &pos, &next, 0xFF008000);
+    driver->trace(cid, &pos, &next, state);
+    fmCharaPosSet(cid, &next);
+    state->previous = pos;
+    tri = func_free_01F6C938(func_free_01F4D128(cid), &state->target);
+    if (tri >= 0) {
+        GeomEnv *env = func_free_01F30240(cid, __FUNCTION__);
+        env->last_cell = tri;
+        *(Vec4 *)&env->last_pos = next;
+    }
+    return result;
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", fm_auto_trace_phase_move);
+#endif
 
+#ifdef NON_MATCHING /* The two tangent products have their operands swapped. */
+static inline float curve_tangent(int t)
+{
+    t += 10000;
+    if (t >= 0 && t < 20001)
+        return ((float *)D_free_01FD884C)[t];
+    return 0.0f;
+}
+
+static inline float curve_position(int t)
+{
+    t += 10000;
+    if (t >= 0 && t < 20001)
+        return ((float *)D_free_01FD8848)[t];
+    return 0.0f;
+}
+
+static inline void vec_scale(Vec4 *out, PathPoint *in, float scale)
+{
+    out->x = in->x * scale;
+    out->y = in->y * scale;
+    out->z = in->z * scale;
+    out->w = in->w * scale;
+}
+
+int func_free_01F568F0(int cid, PathState *state, TraceDriver *driver)
+{
+    Vec4 part[4], sum, delta, pos;
+    int fast = 0;
+    float limit;
+    fmCharaPosGet(cid, &pos);
+    state->x908 = 0;
+    if (func_free_01F55F58())
+        fast = func_00169D30() != 0;
+    limit = 0.25f;
+    for (; state->point < state->count; state->point++, state->progress = 0) {
+        float length = path_distance((Vec4 *)&state->positions[state->point], (Vec4 *)&state->positions[state->point + 1]);
+        float tangent, scale, weight;
+        int steps = length * 1024.0f;
+        if (steps < 0x400)
+            steps = 0x400;
+        if (steps > 0x4000) {
+            if (steps > 0x28000) {
+                func_0015B4E8(1);
+                func_0015B4E8(0);
+            }
+            steps = 0x4000;
+        }
+        tangent = length;
+        if (tangent > 1.0f)
+            tangent = 1.0f;
+        for (; state->progress < steps; state->progress++) {
+            int t;
+            state->x908++;
+            t = state->progress * 10000 / steps;
+            {
+                float w = tangent * curve_tangent(t);
+                vec_scale(&part[0], &state->direction[state->point], w);
+            }
+            {
+                float w = tangent * curve_tangent(t - 10000);
+                vec_scale(&part[1], &state->direction[state->point + 1], w);
+            }
+            weight = curve_position(t);
+            scale = weight;
+            vec_scale(&part[2], &state->positions[state->point], scale);
+            weight = curve_position(t - 10000);
+            scale = weight;
+            vec_scale(&part[3], &state->positions[state->point + 1], scale);
+            sum.x = part[3].x + (part[2].x + (part[0].x + part[1].x));
+            sum.y = part[3].y + (part[2].y + (part[0].y + part[1].y));
+            sum.z = part[3].z + (part[2].z + (part[0].z + part[1].z));
+            sum.w = part[3].w + (part[2].w + (part[0].w + part[1].w));
+            delta.x = sum.x - pos.x;
+            delta.y = sum.y - pos.y;
+            delta.z = sum.z - pos.z;
+            delta.w = sum.w - pos.w;
+            if (delta.x * delta.x + delta.z * delta.z > limit) {
+                state->target = sum;
+                return 1;
+            }
+            if (fast)
+                state->progress = steps;
+        }
+    }
+    *(PathPoint *)&state->target = state->positions[state->count];
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F568F0);
+#endif
 
 int func_free_01F56D48(int cid, PathState *state, TraceDriver *driver)
 {
@@ -778,38 +1107,41 @@ float func_free_01F57240(int cid)
     return fmCharaSidespeedGet(cid);
 }
 
-void func_free_01F57258(void)
+void func_free_01F57258(HHObject *object, Vec4 *from, Vec4 *to, int color)
 {
 }
 
-#ifdef NON_MATCHING /* Three indexed addresses add the base and offset in reverse order. */
+static inline void vec_sub(PathPoint *out, PathPoint *to, PathPoint *from)
+{
+    out->x = to->x - from->x;
+    out->y = to->y - from->y;
+    out->z = to->z - from->z;
+    out->w = to->w - from->w;
+}
+
+static inline void normalize_direction(PathPoint *dir)
+{
+    float length, scale;
+    length = sqrtf(dir->x * dir->x + dir->y * dir->y + dir->z * dir->z);
+    if (length < 0.0001f)
+        length = 0.0001f;
+    scale = 1.0f / length;
+    dir->x *= scale;
+    dir->y *= scale;
+    dir->z *= scale;
+    dir->w *= scale;
+}
+
 void func_free_01F57260(int cid, PathState *state)
 {
     int i;
     for (i = 0; i <= state->count; i++) {
         int end = i < state->count ? i + 1 : state->count;
         int start = i < 0 ? 0 : i;
-        PathPoint *to = &state->positions[end];
-        PathPoint *from = &state->positions[start];
-        Vec4 *dir = &state->direction[i];
-        float length, scale;
-        dir->x = to->x - from->x;
-        dir->y = to->y - from->y;
-        dir->z = to->z - from->z;
-        dir->w = to->w - from->w;
-        length = sqrtf(dir->x * dir->x + dir->y * dir->y + dir->z * dir->z);
-        if (length < 0.0001f)
-            length = 0.0001f;
-        scale = 1.0f / length;
-        dir->x *= scale;
-        dir->y *= scale;
-        dir->z *= scale;
-        dir->w *= scale;
+        vec_sub(&state->direction[i], &state->positions[end], &state->positions[start]);
+        normalize_direction(&state->direction[i]);
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F57260);
-#endif
 
 void func_free_01F573E8(int cid, PathState *state)
 {
@@ -829,7 +1161,7 @@ void func_free_01F57490(int cid, PathState *state)
 {
 }
 
-void func_free_01F57498(void)
+void func_free_01F57498(int cid, PathState *state)
 {
 }
 
