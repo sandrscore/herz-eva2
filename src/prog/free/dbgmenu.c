@@ -2561,18 +2561,18 @@ void func_free_01F233C0(void)
     }
 }
 
-#ifdef NON_MATCHING /* The nested selection loops allocate different registers. */
 static inline void edit_motion_blend(void)
 {
     int cid = 0;
     int win = func_0014C5D0(0x4000, 50, 20, 1, -1);
     for (;;) {
-        int motion = 0;
+        int motion;
         func_0014C760(win);
         func_0014C6B0(win, "誰のモーション補間時間を設定しますか。");
         cid = func_free_01F20C60(100, 100, cid);
         if (cid < 0)
             break;
+        motion = 0;
         for (;;) {
             int field, frames;
             func_0014C760(win);
@@ -2601,9 +2601,6 @@ void func_free_01F23598(void)
     edit_motion_blend();
     return;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F23598);
-#endif
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0168);
 
@@ -3323,26 +3320,23 @@ void func_free_01F25AA8(void)
     func_0014C610(win);
 }
 
-#ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 void func_free_01F25BB0(void)
 {
     int choice, index = 0;
     while ((choice = func_0015B628(D_free_01F802E8, 100, 100, index)) >= 0) {
-        int cid = choice + 1;
-        int mode = func_0015B628(D_free_01F802D0, 100, 100, func_00166B80(cid));
+        int cid;
         index = choice;
-        if (mode < 0)
+        cid = index + 1;
+        choice = func_0015B628(D_free_01F802D0, 100, 100, func_00166B80(cid));
+        if (choice < 0)
             break;
-        func_00166BA0(cid, mode);
+        func_00166BA0(cid, choice);
         fcAIStateAbort(cid);
         fcAIStateDebugTaskRestart(cid);
-        if (mode != 1)
+        if (choice != 1)
             fmCharaWarp(cid, 31, &D_free_01F80330, 0);
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F25BB0);
-#endif
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0A38);
 
@@ -4623,22 +4617,28 @@ void func_free_01F28FB0(void)
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F28FB0);
 #endif
 
-#ifdef NON_MATCHING /* The selection loop stores the previous choice in a different register. */
 void func_free_01F290A8(void)
 {
-    int choice = 0;
+    int choice = 0, selection;
     AngelEntry *list = func_free_01F6D808();
     for (;;) {
         AngelEntry *p;
         int menu = func_0014DAB0(0x4000, 0x4000, 19, 8, -1);
-        for (p = list; p->uid; p++)
-            func_0014DD50(menu, D_free_01FA2428, func_0015D7F8(p->uid), func_00165630(p->uid) ? D_free_01FA2408 : D_free_01FA07F0);
-        choice = func_0014DDF8(menu, choice);
+        for (p = list; p->uid; p++) {
+            const char *name = func_0015D7F8(p->uid);
+            const char *flag = D_free_01FA07F0;
+            if (func_00165630(p->uid))
+                flag = D_free_01FA2408;
+            func_0014DD50(menu, D_free_01FA2428, name, flag);
+        }
+        selection = func_0014DDF8(menu, choice);
         func_0014DC50(menu);
-        if (choice < 0)
+        if (selection < 0)
             break;
-        p = &list[choice];
-        switch (func_0015B628(D_free_01F80AD8, 0x4000, 0x4000, func_00165630(p->uid) != 0)) {
+        choice = selection;
+        p = &list[selection];
+        selection = func_0015B628(D_free_01F80AD8, 0x4000, 0x4000, func_00165630(p->uid) != 0);
+        switch (selection) {
         case 0:
             func_001656A8(p->uid);
             break;
@@ -4648,9 +4648,6 @@ void func_free_01F290A8(void)
         }
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F290A8);
-#endif
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2408);
 
@@ -4697,12 +4694,12 @@ void func_free_01F29218(void)
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F29218);
 #endif
 
-#ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 void func_free_01F293C0(void)
 {
-    int item = 0;
-    while ((item = func_0015B628(D_free_01F7F0D8, 0x4000, 0x4000, item)) >= 0) {
-        switch (func_0015B628(D_free_01F80AE8, 0x4000, 0x4000, func_001655D8(item) != 0)) {
+    int item = 0, selection;
+    while ((selection = item = func_0015B628(D_free_01F7F0D8, 0x4000, 0x4000, item)) >= 0) {
+        selection = func_0015B628(D_free_01F80AE8, 0x4000, 0x4000, func_001655D8(item) != 0);
+        switch (selection) {
         case 0:
             func_00165610(item);
             break;
@@ -4712,9 +4709,6 @@ void func_free_01F293C0(void)
         }
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F293C0);
-#endif
 
 extern unsigned short D_0038D170[];
 
@@ -5484,10 +5478,9 @@ void func_free_01F2BE80(void)
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2BE80);
 #endif
 
-#ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 static inline void edit_report_count(void)
 {
-    int field;
+    int field, result;
     int count = func_0015C8A0();
     int win = func_0014C5D0(0x4000, 50, 20, 1, -1);
     func_0014C6B0(win, "始末書の枚数設定(現在=%d)", count);
@@ -5495,11 +5488,11 @@ static inline void edit_report_count(void)
     func_0014F5E8(field, 1);
     func_0014F610(field, 100000);
     func_0014F638(field, count);
-    count = func_0014F758(field);
+    result = func_0014F758(field);
     func_0014F500(field);
     func_0014C610(win);
-    if (count >= 0)
-        func_0015C8B0(count);
+    if (result >= 0)
+        func_0015C8B0(result);
 }
 
 void func_free_01F2BF98(void)
@@ -5507,9 +5500,6 @@ void func_free_01F2BF98(void)
     edit_report_count();
     return;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2BF98);
-#endif
 
 void func_free_01F2C068(void)
 {
@@ -5695,22 +5685,21 @@ void func_free_01F2C950(void)
     return;
 }
 
-#ifdef NON_MATCHING /* The selection loop omits one register copy. */
 void func_free_01F2CA00(void)
 {
-    int cid = 1;
-    while ((cid = func_free_01F20C60(100, 100, cid)) > 0) {
-        int field, level;
+    int cid = 1, selection;
+    while ((selection = cid = func_free_01F20C60(100, 100, cid)) > 0) {
+        int field;
         field = func_0014F398(100, 100);
         func_0014F5E8(field, 1);
         func_0014F610(field, 100);
         func_0014F638(field, 0);
-        level = func_0014F758(field);
+        selection = func_0014F758(field);
         func_0014F500(field);
-        if (level > 0) {
+        if (selection > 0) {
             func_00166BA0(cid, 2);
             func_00166BE8(cid, 1);
-            func_00166E10(cid, level);
+            func_00166E10(cid, selection);
         } else {
             func_00166BA0(cid, 1);
             func_00166BE8(cid, 0);
@@ -5718,55 +5707,46 @@ void func_free_01F2CA00(void)
         }
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2CA00);
-#endif
 
-#ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 void func_free_01F2CAF8(void)
 {
-    int cid = 1;
-    while ((cid = func_free_01F20C60(100, 100, cid)) > 0) {
-        if (func_00165C68(cid) < 16) {
+    int cid = 1, selection;
+    while ((selection = cid = func_free_01F20C60(100, 100, cid)) > 0) {
+        if (func_00165C68(cid) >= 16) {
+            func_0015B740("アイテム満載です。");
+        } else {
             int i;
             int menu = func_0014DAB0(100, 100, 12, 8, -1);
             for (i = 0; i < func_001653F0(); i++)
-                func_0014DD50(menu, "%s\n", func_001652F0(i));
-            i = func_0014DDF8(menu, 0);
+                func_0014DD50(menu, D_free_01FA17F8, func_001652F0(i));
+            selection = func_0014DDF8(menu, 0);
             func_0014DC50(menu);
-            if (i > 0)
-                func_00165E08(cid, i);
-        } else {
-            func_0015B740("アイテム満載です。");
+            if (selection > 0)
+                func_00165E08(cid, selection);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2CAF8);
-#endif
 
-#ifdef NON_MATCHING /* Register allocation and scheduling differ. */
 void func_free_01F2CC08(void)
 {
-    int cid = 1;
-    while ((cid = func_free_01F20C60(100, 100, cid)) > 0) {
-        int skill = func_0015B628(D_free_01F80FE0, 100, 100, 0);
-        if (skill > 0) {
-            int field, level;
+    int cid = 1, selection;
+    while ((selection = cid = func_free_01F20C60(100, 100, cid)) > 0) {
+        int skill;
+        selection = func_0015B628(D_free_01F80FE0, 100, 100, 0);
+        if (selection > 0) {
+            int field;
+            skill = selection;
             field = func_0014F398(100, 100);
             func_0014F5E8(field, 1);
             func_0014F610(field, 100);
             func_0014F638(field, func_00165A38(cid, skill));
-            level = func_0014F758(field);
+            selection = func_0014F758(field);
             func_0014F500(field);
-            if (level >= 0)
-                func_00165A88(cid, skill, level);
+            if (selection >= 0)
+                func_00165A88(cid, skill, selection);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2CC08);
-#endif
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA3308);
 
