@@ -44,7 +44,42 @@ void func_free_01F61318(HHObject *self, void *work)
     func_free_01F615B0();
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmape23", func_free_01F61338);
+void func_free_01F61338(void)
+{
+    Vec4 pos, ambient, direction, color, rgb, dir;
+    HHModel *model;
+    void *point;
+    float weight;
+    int i;
+    if (!D_free_01FD9C48.light || !D_free_01FD9C48.directional)
+        return;
+    model = (HHModel *)func_free_01F69460(52);
+    if (!model)
+        return;
+    func_free_01F4AD08(52, (GimmickPos *)&pos);
+    func_free_01F647A0(5, 23, 23, &pos, &ambient);
+    hhLightColorSet(D_free_01FD9C48.light, &ambient.x);
+    point = func_free_01F5C890(23, 0, &pos);
+    weight = func_free_01F62BC8(5, 23);
+    func_001BD148(&direction, 0, sizeof(direction));
+    func_001BD148(&color, 0, sizeof(color));
+    for (i = 0; i < 5; i++) {
+        func_free_01F65100(5, 23, i, &dir, &rgb);
+        direction.x += dir.x;
+        direction.y += dir.y;
+        direction.z += dir.z;
+        direction.w += dir.w;
+        color.x += rgb.x;
+        color.y += rgb.y;
+        color.z += rgb.z;
+    }
+    hhLightDirectionSet(D_free_01FD9C48.directional, &direction.x);
+    hhLightColorSet(D_free_01FD9C48.directional, &color.x);
+    func_0011E130(model, 3, D_free_01FD9C48.light);
+    func_0011E710(model, 0, point, (int)model);
+    func_0011E7C0(model, 0, weight);
+    func_0011E130(model, 2, D_free_01FD9C48.directional);
+}
 
 HHLight *func_free_01F61550(void)
 {

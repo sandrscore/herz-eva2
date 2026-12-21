@@ -4,6 +4,8 @@
 #include "im.h"
 #include "shell.h"
 
+extern HHObject *func_free_01F59BD0(void);
+
 static inline int rad2ang(float a)
 {
     return (int)(a * 32768.0f / PI) & 0xFFFF;
@@ -112,7 +114,8 @@ struct JointNode {
 
 struct CharaEnv {
     unsigned char note_index, track;
-    char pad2[6];
+    char pad2[4];
+    unsigned char fixed_light, x7;
     unsigned char x8, query[2], notified;
     char padC[0x14];
     int cid, visible;
@@ -125,14 +128,18 @@ struct CharaEnv {
     HHObject *shadow;
     char pad4C[0x24];
     int archive, variant;
-    char pad78[0x28];
+    HHLight *directional;
+    int x7C;
+    Vec4 direction, color;
     HHLight *point_lights[2];
     int slot_used[2];
     HHLight *lights[2];
     char padB8[8];
     float history[12][4];
     unsigned int cursor;
-    char pad184[0x27C];
+    float colors[12][4];
+    unsigned int color_cursor;
+    char pad248[0x1B8];
     Vec4 target;
     char pad410[8];
     HHObject *turn_node;
@@ -155,7 +162,7 @@ struct CharaEnv {
     int model_count;
     HHObject *draw_link;
     char pad60C[0x48];
-    int x654;
+    float light_weight;
     short x658;
     unsigned short x65A;
     int draw_priority;

@@ -250,3 +250,4 @@ fv_gimmick_loopend_startupplay = 0x01F6A798; // type:func
 fv2dTitleBack_main = 0x01F75FC8; // type:func
 fm2DMyRoom = 0x01F7A078; // type:func
 D_free_01FA34F4 = 0x01FA34F4; // size:0xC4
+D_free_01F81090 = 0x01F81090; // size:0x4

@@ -183,7 +183,7 @@ int fmCategoryAutomoveAuto(int cid, Im *im)
     return gate->next(cid, *(int *)((char *)im + 0xC));
 }
 
-int fmCategoryAutomoveUpdate(int cid)
+void fmCategoryAutomoveUpdate(int cid)
 {
     GeomEnv *env = func_free_01F30240(cid, __FUNCTION__);
     int map = func_free_01F4D128(cid);

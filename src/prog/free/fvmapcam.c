@@ -502,7 +502,24 @@ void func_free_01F5AE08(CameraParams *data)
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvmapcam", func_free_01F5AE20);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmapcam", func_free_01F5B228);
+void func_free_01F5B228(void)
+{
+    Vec4 target, eye, delta;
+    float length;
+    if (!func_free_01F5A680() || !D_free_01FD9450.follow)
+        return;
+    target = *(Vec4 *)D_free_01FD9450.follow->pos;
+    func_free_01F5A480(&eye);
+    delta.x = (target.x - eye.x) / 3.0f;
+    delta.y = 0.0f;
+    delta.z = (target.z - eye.z) / 3.0f;
+    length = sqrtf(delta.x * delta.x + delta.z * delta.z);
+    if (length < 1.0f)
+        return;
+    length = (length - 1.0f) / length;
+    delta.x *= length;
+    delta.z *= length;
+}
 
 void func_free_01F5B318(void)
 {

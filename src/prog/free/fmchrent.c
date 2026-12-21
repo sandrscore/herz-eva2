@@ -150,7 +150,53 @@ float func_free_01F4D9C8(int cid, int map, Vec4 *pos)
     return closest;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmchrent", func_free_01F4DAD0);
+extern ZoneFilter D_free_01F89908, D_free_01F89910;
+
+struct EvMark {
+    int map;
+    float x, z;
+};
+
+void func_free_01F4DAD0(void)
+{
+    EvMark mark;
+    union { Vec4 vec; WorldPos world; } pos;
+    int cid, map;
+    func_001BD148(&pos, 0, sizeof(pos));
+    pos.vec.z = 1.0f;
+    for (cid = 1; cid <= 16; cid++) {
+        ZoneFilter *filter = cid == func_00159D20() ? &D_free_01F89908 : &D_free_01F89910;
+        func_free_01F415E8(func_free_01F4D128(cid), &pos.vec, filter);
+        fm_chara_pos_set(cid, &pos.world);
+        func_free_01F66158(cid, fmCharaDispGet(cid));
+    }
+    map = func_0015C928();
+    if (map == 1 && func_0015C948() < 3) {
+        if (func_free_01F4D128(4) == map) {
+            pos.vec.x = 3.0f;
+            pos.vec.y = 0;
+            pos.vec.z = 0;
+            fm_chara_pos_set(4, &pos.world);
+            fmCharaRotSet(4, 0xE70E);
+        }
+        if (func_free_01F4D128(16) == map) {
+            pos.vec.x = 2.6799999f;
+            pos.vec.y = 0;
+            pos.vec.z = 1.06f;
+            fm_chara_pos_set(16, &pos.world);
+            fmCharaRotSet(16, 0xA43A);
+        }
+    }
+    if (func_00164CA0(0xB24)) {
+        func_00164C18(0xB24, 0);
+        func_0017B448(&mark);
+        pos.vec.x = mark.x;
+        pos.vec.y = 0;
+        pos.vec.z = mark.z;
+        if (!func_free_01F41450(func_free_01F4D128(func_00159D20()), &pos.vec))
+            fm_chara_pos_set(func_00159D20(), &pos.world);
+    }
+}
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fmchrent", D_free_01FAFB20);
 

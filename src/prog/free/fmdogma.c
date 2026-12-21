@@ -424,7 +424,7 @@ int func_free_01F46F08(int cid, int map, int minutes)
     return env->move.plan.map = map;
 }
 
-int fmDogmaAutomoveUpdate(int cid)
+void fmDogmaAutomoveUpdate(int cid)
 {
     GeomEnv *env = func_free_01F30240(cid, __FUNCTION__);
     int map = func_free_01F4D128(cid);

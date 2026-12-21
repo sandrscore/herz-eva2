@@ -6,6 +6,11 @@
 #include "fm3dpath.h"
 #include "spim.h"
 #include "hahig/hhmem.h"
+extern const char *D_free_01F80340[];
+extern void (*D_free_01F80360[])(int);
+extern int (*D_free_01F80378[])(void);
+extern int D_free_01F80390;
+
 extern const char *D_free_01F80258[];
 struct DebugMemory {
     int time;
@@ -3371,11 +3376,6 @@ void func_free_01F25C88(int rotation, int *window)
     return;
 }
 
-extern const char *D_free_01F80340[];
-extern void (*D_free_01F80360[])(int);
-extern int (*D_free_01F80378[])(void);
-extern int D_free_01F80390;
-
 void func_free_01F25D28(void)
 {
     int index, win, field, value;
@@ -4179,7 +4179,7 @@ void func_free_01F278C8(void)
 void func_free_01F27A50(void)
 {
     HHObject *object;
-    while ((object = (HHObject *)func_free_01F59BD0()) != NULL) {
+    while ((object = func_free_01F59BD0()) != NULL) {
         int on = func_0015B610(D_free_01F806D8, 100, 100);
         if (on >= 0)
             func_00123280(object, on);
@@ -5908,7 +5908,29 @@ void func_free_01F2D438(int on)
     return;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2D498);
+struct DebugPage {
+    int page;
+    void (*draw)(void);
+};
+
+extern struct DebugPage D_free_01F81090[];
+
+void func_free_01F2D498(HHObject *object, void *work)
+{
+    func_free_01F2D560();
+    if (D_free_01F7EE34) {
+        int page = (unsigned)D_free_01F7EE48 % 6;
+        int i;
+        hhTextCls(D_free_01F7EE34);
+        hhTextPrintf(D_free_01F7EE34, "                   %8d <Page %2d/%2d>\n", D_001D3A38, page + 1, 6);
+        for (i = 0; i < 20; i++) {
+            if (page == D_free_01F81090[i].page) {
+                D_free_01F81090[i].draw();
+                break;
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2D560);
 

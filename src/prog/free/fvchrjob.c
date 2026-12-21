@@ -168,7 +168,35 @@ void func_free_01F63270(void)
     }
 }
 
+#ifdef NON_MATCHING /* The second angle wrap uses a different register and delay slot. */
+void func_free_01F63340(int cid)
+{
+    HHObject *node = func_free_01F62968(cid);
+    if (node) {
+        CharaEnv *env = func_free_01F62A88(cid);
+        int yaw = env->yaw;
+        int delta = angle_delta(env->desired_yaw, yaw);
+        int step = delta;
+        int speed = env->turn_speed;
+        if (step > 0x8000)
+            step -= 0x10000;
+        if (step < -0x8000)
+            step += 0x10000;
+        if (step < -speed)
+            step = -speed;
+        if (step > speed)
+            step = speed;
+        if (step) {
+            env->yaw = yaw + step;
+            hhObjectEulerSet(node, 0, env->yaw, 0);
+        } else {
+            env->turn_frame = 0;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F63340);
+#endif
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F63428);
 
@@ -454,7 +482,47 @@ void func_free_01F64CD8(int cid, HHObject *object, int index, int map, float wei
 INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F64CD8);
 #endif
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F64F00);
+static inline void add_direction(Vec4 *direction, Vec4 *dir)
+{
+    direction->x += dir->x;
+    direction->y += dir->y;
+    direction->z += dir->z;
+    direction->w += dir->w;
+}
+
+void func_free_01F64F00(int cid)
+{
+    CharaEnv *env = func_free_01F62A88(cid);
+    int i;
+    if (!env->fixed_light) {
+        Vec4 color, pos, dir;
+        float r = 0, g = 0, b = 0;
+        int map, kind;
+        float *sample;
+
+        func_001BD148(&env->direction, 0, sizeof(Vec4));
+        fmCharaPosGet(cid, &pos);
+        map = func_free_01F6FAE8(func_free_01F648B8(func_free_01F65B70(cid), &pos));
+        for (kind = 0; kind < 5; kind++) {
+            Vec4 *direction = &env->direction;
+            func_free_01F65100(cid, map, kind, &dir, &color);
+            r += color.x;
+            g += color.y;
+            b += color.z;
+            add_direction(direction, &dir);
+        }
+        sample = env->colors[env->color_cursor % 12];
+        env->color_cursor++;
+        sample[0] = r;
+        sample[1] = g;
+        sample[2] = b;
+        func_free_01F65448(env->colors, 12, &env->color);
+    }
+    hhLightDirectionSet(env->directional, &env->direction.x);
+    hhLightColorSet(env->directional, &env->color.x);
+    for (i = 0; i < env->model_count; i++)
+        func_0011E130(env->models[i], 2, env->directional);
+}
 
 struct DirectionalSample {
     float r, g, b, intensity;
@@ -535,11 +603,131 @@ void func_free_01F65448(float samples[][4], int count, Vec4 *rgb)
     rgb->z /= count;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F65520);
+void func_free_01F65520(int cid)
+{
+    CharaEnv *env = func_free_01F62A88(cid);
+    HHLight *light;
+    float color[4];
+    int slot, count, frame, i;
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F65720);
+    if (fcAIStateActionGet(cid) != 0x248) {
+        env->light_weight = 0.0f;
+        return;
+    }
+    slot = func_free_01F65B18(cid);
+    if (slot < 0)
+        return;
+    light = func_free_01F69490(6);
+    if (!light)
+        return;
+    count = func_free_01F6A968(6);
+    if (count <= 0)
+        return;
+    frame = func_free_01F6A998(6);
+    if (frame < 0)
+        return;
+    frame >>= 16;
+    if (func_free_01F6A8A8(6) == 2 && func_free_01F6A8D8(6) == 1) {
+        frame++;
+        if (frame == count && env->light_weight < 0.5f)
+            frame = 0;
+    }
+    env->light_weight = (float)frame / count;
+    color[0] = func_free_01F5F148(11) / 1000.0f;
+    color[1] = func_free_01F5F148(12) / 1000.0f;
+    color[2] = func_free_01F5F148(13) / 1000.0f;
+    hhLightColorSet(light, color);
+    func_00117DB0(light, 10.0f);
+    for (i = 0; i < env->model_count; i++) {
+        func_0011E7C0(env->models[i], slot, env->light_weight);
+        func_0011E710(env->models[i], slot, light, (int)env->body);
+    }
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F65920);
+void func_free_01F65720(int cid)
+{
+    CharaEnv *env;
+    HHLight *light;
+    float color[4], power;
+    int r, g, b, i;
+    int slot = func_free_01F65B18(cid);
+    if (slot < 0)
+        return;
+    light = func_free_01F69490(5);
+    if (!light)
+        return;
+    switch (func_free_01F6A8A8(5)) {
+    case 1:
+        r = 22;
+        g = 23;
+        b = 24;
+        if (func_free_01F6A8D8(5) != 3)
+            light = NULL;
+        break;
+    case 3:
+        r = 25;
+        g = 26;
+        b = 27;
+        break;
+    case 4:
+        r = 19;
+        g = 20;
+        b = 21;
+        break;
+    default:
+        return;
+    }
+    color[0] = func_free_01F5F148(r) / 1000.0f;
+    color[1] = func_free_01F5F148(g) / 1000.0f;
+    color[2] = func_free_01F5F148(b) / 1000.0f;
+    power = func_free_01F6D6D8(7) / 1000.0f;
+    if (light) {
+        hhLightColorSet(light, color);
+        func_00117DB0(light, power);
+    }
+    env = func_free_01F62A88(cid);
+    for (i = 0; i < env->model_count; i++) {
+        func_0011E7C0(env->models[i], slot, 1.0f);
+        func_0011E710(env->models[i], slot, light, (int)env->body);
+    }
+}
+
+extern struct { int map, id; } D_free_01F8BAA8[];
+
+void func_free_01F65920(int cid)
+{
+    CharaEnv *env;
+    HHLight *light;
+    float color[4], power;
+    int id = -1;
+    int i, slot;
+    int map = func_free_01F6FAE8(func_free_01F4D128(cid));
+    for (i = 0; i < 3; i++) {
+        if (D_free_01F8BAA8[i].map == map) {
+            id = D_free_01F8BAA8[i].id;
+            break;
+        }
+    }
+    if (id < 0)
+        return;
+    slot = func_free_01F65B18(cid);
+    if (slot < 0)
+        return;
+    light = func_free_01F69490(id);
+    if (!light || func_free_01F6A8A8(id) != 1)
+        return;
+    color[0] = func_free_01F5F148(28) / 1000.0f;
+    color[1] = func_free_01F5F148(29) / 1000.0f;
+    color[2] = func_free_01F5F148(30) / 1000.0f;
+    power = func_free_01F6D6D8(8) / 1000.0f;
+    hhLightColorSet(light, color);
+    func_00117DB0(light, power);
+    env = func_free_01F62A88(cid);
+    for (i = 0; i < env->model_count; i++) {
+        func_0011E7C0(env->models[i], slot, 1.0f);
+        func_0011E710(env->models[i], slot, light, (int)env->body);
+    }
+}
 
 int func_free_01F65B18(int cid)
 {

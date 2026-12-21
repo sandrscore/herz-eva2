@@ -119,7 +119,7 @@ int func_free_01F79FC8(int cid, MovePlan *plan, int mode)
     return use_gateway(cid, map, plan->map);
 }
 
-int func_free_01F7A048(int cid)
+void func_free_01F7A048(int cid)
 {
     return fmAutoMoveDone(cid, 0);
 }

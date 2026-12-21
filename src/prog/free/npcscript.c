@@ -58,7 +58,6 @@ static NpcBinary *binaryfunclist[] = {
     func_free_01F36060, func_free_01F36068, func_free_01F36070, func_free_01F36078
 };
 
-#ifdef NON_MATCHING /* the op is loaded into v0 and masked into a0 (diff 4) */
 int func_free_01F35918(unsigned short *code, int act, int pas)
 {
     NpcVm vm;
@@ -69,16 +68,14 @@ int func_free_01F35918(unsigned short *code, int act, int pas)
     vm.count = 0;
     i = 0;
     while (code[i]) {
-        int op = code[i++];
+        short op = code[i];
 
-        opfunclist[(unsigned short)op >> 12](op, &vm);
+        opfunclist[(op >> 12) & 15](code[i], &vm);
+        i++;
     }
     v = func_free_01F35B88(&vm);
     return v < 0 ? 0 : v;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/npcscript", func_free_01F35918);
-#endif
 
 /* A number of 12 bits. */
 static void func_free_01F359A0(unsigned short op, NpcVm *vm)

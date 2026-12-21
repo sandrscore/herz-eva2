@@ -79,17 +79,12 @@ void fmAutoMoveInit(int cid)
     env->failure = 0;
 }
 
-#ifdef NON_MATCHING /* Returning the environment adds a register copy before the byte stores. */
-int fmAutoMoveDone(int cid, int failure)
+void fmAutoMoveDone(int cid, int failure)
 {
     GeomEnv *env = func_free_01F30240(cid, __FUNCTION__);
     env->failure = failure;
     env->in_motion = 0;
-    return (int)env;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", fmAutoMoveDone);
-#endif
 
 static inline float path_distance(Vec4 *a, Vec4 *b)
 {
@@ -618,7 +613,34 @@ void func_free_01F57258(void)
 {
 }
 
+#ifdef NON_MATCHING /* Three indexed addresses add the base and offset in reverse order. */
+void func_free_01F57260(int cid, PathState *state)
+{
+    int i;
+    for (i = 0; i <= state->count; i++) {
+        int end = i < state->count ? i + 1 : state->count;
+        int start = i < 0 ? 0 : i;
+        PathPoint *to = &state->positions[end];
+        PathPoint *from = &state->positions[start];
+        Vec4 *dir = &state->direction[i];
+        float length, scale;
+        dir->x = to->x - from->x;
+        dir->y = to->y - from->y;
+        dir->z = to->z - from->z;
+        dir->w = to->w - from->w;
+        length = sqrtf(dir->x * dir->x + dir->y * dir->y + dir->z * dir->z);
+        if (length < 0.0001f)
+            length = 0.0001f;
+        scale = 1.0f / length;
+        dir->x *= scale;
+        dir->y *= scale;
+        dir->z *= scale;
+        dir->w *= scale;
+    }
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F57260);
+#endif
 
 void func_free_01F573E8(int cid, PathState *state)
 {
@@ -629,9 +651,9 @@ void func_free_01F573E8(int cid, PathState *state)
         state->angles[i] = rot;
     state->cursor = 0;
     angle = (((rot + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f;
-    state->direction.x = func_001B51E8(angle);
-    state->direction.y = 0.0f;
-    state->direction.z = cosf(angle);
+    state->direction[0].x = func_001B51E8(angle);
+    state->direction[0].y = 0.0f;
+    state->direction[0].z = cosf(angle);
 }
 
 void func_free_01F57490(int cid, PathState *state)
@@ -654,7 +676,25 @@ int fm_auto_trace_init_driver(int cid, Vec4 *goal, PathState *trace)
     return 1;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F57528);
+int func_free_01F57528(int cid, Vec4 *goal, PathState *env, const char *who)
+{
+    Vec4 pos;
+    int current, i;
+    if (env != frShellGeomPathenvGet(cid))
+        func_001433A8("cid=%d %p %p %s\n", cid, env, frShellGeomPathenvGet(cid), who);
+    if (env != frShellGeomPathenvGet(cid))
+        func_001051D0(D_free_01FB0570, 0x4D0, "env == frShellGeomPathenvGet(cid)");
+    fmCharaPosGet(cid, &pos);
+    current = fmCharaRotGet(cid);
+    env->rotation = rad2ang(func_001B5378(goal->x - pos.x, goal->z - pos.z));
+    env->turn_delta = angle_delta(env->rotation, current);
+    env->speed = func_free_01F4D2A8(cid) ? 0x444 : 0x4FA;
+    env->turn_step = 0;
+    for (i = 0; i < 8; i++)
+        env->angles[i] = env->rotation;
+    env->cursor = 0;
+    return 1;
+}
 
 int fm_auto_trace_init_turn(int cid, Vec4 *goal, PathState *trace, const char *who)
 {

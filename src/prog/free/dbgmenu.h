@@ -1,6 +1,7 @@
 extern void func_free_01F20E10(float (*get)(int), void (*set)(int, float), const char *label, int cid, float scale);
 
 /* Debug menu callbacks. */
+extern void func_free_01F2D498(HHObject *object, void *work);
 extern void func_free_01F21B80(void);
 extern void func_free_01F224C0(void);
 extern void func_free_01F22B08(void);

@@ -13,8 +13,7 @@ struct PathRequest {
 
 struct PathState {
     PathPoint positions[64];
-    Vec4 direction;
-    char pad410[0x3F0];
+    Vec4 direction[64];
     MapMesh mesh;
     int x80C;
     PathRequest request;
@@ -27,7 +26,7 @@ struct PathState {
     short route[63];
     int phase, failure;
     int init_step;
-    char pad8F0[8];
+    int turn_step, turn_delta;
     union {
         int rotation;
         unsigned short heading;
@@ -46,6 +45,7 @@ struct PathState {
 
 extern int func_free_01F53F68(int cid, PathRequest *request, Vec4 *goal);
 extern int func_free_01F54810(int cid, PathState *state, int map, Vec4 *goal);
+extern int func_free_01F57528(int cid, Vec4 *goal, PathState *env, const char *who);
 extern int func_free_01F57788(int cid, Vec4 *goal, PathState *trace, const char *who);
 
 #endif

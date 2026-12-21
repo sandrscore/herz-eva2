@@ -496,7 +496,7 @@ static inline void reset_character(int cid)
     env->pivot = hhObjectCreate();
     env->draw_link = NULL;
     env->model_count = 0;
-    env->x654 = 0;
+    env->light_weight = 0.0f;
     func_001214E0(env->pivot, env->root);
     func_001214E0(env->node, env->pivot);
     func_free_01F65FA0(cid);

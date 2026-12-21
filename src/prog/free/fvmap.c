@@ -531,7 +531,36 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmap", D_free_01FB0AE8);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmap", D_free_01FB0B08);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmap", func_free_01F59BD0);
+extern int D_free_01F8AE88;
+
+HHObject *func_free_01F59BD0(void)
+{
+    int win, i, choice;
+    MapName *entry;
+    char *name;
+    if (!D_free_01FD8854 || !D_free_01FD8858)
+        return NULL;
+    win = func_0014DAB0(0x4000, 50, 19, 8, -1);
+    for (entry = D_free_01FD8858, i = 0; entry->name >= 0; entry++, i++)
+        func_0014DD50(win, "%s\n", D_free_01FD8854 + entry->name);
+    if (D_free_01F8AE88 >= i)
+        D_free_01F8AE88 = 0;
+    choice = func_0014DDF8(win, D_free_01F8AE88);
+    func_0014DC50(win);
+    if (choice < 0)
+        return NULL;
+    i = 0;
+    name = NULL;
+    for (entry = D_free_01FD8858; entry->name >= 0; entry++, i++) {
+        char *candidate = D_free_01FD8854 + entry->name;
+        if (i == choice)
+            name = candidate;
+    }
+    if (!name)
+        return NULL;
+    D_free_01F8AE88 = choice;
+    return func_free_01F59960(name);
+}
 
 HHObject *func_free_01F59D48(void)
 {
