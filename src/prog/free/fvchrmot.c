@@ -172,7 +172,7 @@ int func_free_01F667F8(int cid, int marker)
 
 void func_free_01F66848(int cid, float speed)
 {
-    void *caller;
+    void *caller;  /* never used; see notes/MATCH_AUDIT.md */
     __asm__ volatile("move %0,$31" : "=r"(caller));
     if (func_free_01F670F8(cid)) {
         CharaEnv *env = func_free_01F62A88(cid);

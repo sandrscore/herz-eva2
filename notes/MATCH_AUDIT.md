@@ -30,6 +30,28 @@ See “Face plate task and archive long names” and “Model draw callback” i
 [BUILD.md](BUILD.md). An earlier exception for `func_001410F0` was withdrawn
 on 2026-12-17, before the owner approved this one.
 
+### FREE overlay
+
+On 2026-12-21 the owner allowed exceptions for twelve named FREE functions
+where they are the best choice. Eleven use one. `func_free_01F53648` does not
+match yet and stays guarded.
+
+| Source | Function | What it contains |
+| --- | --- | --- |
+| dbgmenu.c | `func_free_01F25E48`, `func_free_01F265D0`, `func_free_01F2A4B8`, `func_free_01F2A808` | a 16-byte local that is never used (it only enlarges the frame) |
+| fm3doff.c | `func_free_01F50640` | vector helpers read components that are never set |
+| fvmaplgt.c | `func_free_01F5BD68` | `color.a` is passed to the light setter before it is set, and `dir.w` is never set |
+| fvmaplgt.c | `func_free_01F5C890` | `origin` is never set, so the light it calls nearest depends on old stack contents (a bug in the game) |
+| fvmape01.c | `func_free_01F60610` | `color[3]` is never set |
+| fvchrjob.c | `func_free_01F63A38` | vector helpers read components that are never set |
+| fvgmupd.c | `func_free_01F6BA30` | `base.w` is never set |
+| fvchrmot.c | `func_free_01F66848` | inline asm copies the return address to an unused local |
+
+The sources are in src/prog/free. The original instructions show each of these:
+the larger frame, the reads of unwritten stack slots and the unused `move`. The
+C follows them, so behavior is unchanged. A native build must not depend on the
+unset values.
+
 ## Original inventory
 
 Reviewed the matching game source at `fd878e9` on 2026-12-16. This inventory

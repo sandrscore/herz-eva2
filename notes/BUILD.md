@@ -4390,11 +4390,11 @@ Verification used tools/ok.sh and a raw comparison of the first 745373
 bytes of FREE.BIN. The Linux desktop build and tests, native module build
 and 23-case native comparison exercise the main module separately.
 
-## FREE at 3172 functions (2026-12-21)
+## FREE at 3183 functions (2026-12-21)
 
-FREE has 3172/3218 functions (98.57%) and 471120/495572 bytes (95.07%) in C,
-up from 3072 functions. No permuter results or new matching exceptions were
-used. 46 functions remain.
+FREE has 3183/3218 functions (98.91%) and 476368/495572 bytes (96.12%) in C,
+up from 3072 functions. No permuter results were used. Eleven functions use
+exceptions the owner allowed. 35 functions remain.
 
 ### File boundaries
 
@@ -4406,6 +4406,7 @@ a configured start are only padding. This session split:
 
 * fvnotice from fvmenu, and dbgstat (the status pages) from dbgmenu.
 * fvdemo into fvattred, fvmurmur, fvdemo and fvarea.
+* fvchrlgt from fvchrjob.
 
 ### Patterns
 
@@ -4436,15 +4437,21 @@ a configured start are only padding. This session split:
 * The original assembler never moves the store of a `cvt.w.s`/`s.s` pair into a
   delay slot (tools/fix_sections.py).
 
-### Functions that need a decision
+### Functions matched with exceptions
 
-These cannot match without something the rules exclude:
+The owner allowed exceptions for twelve functions; eleven now match. See “FREE
+overlay” under “Allowed exceptions” in [MATCH_AUDIT.md](MATCH_AUDIT.md).
 
-* An unused local that only enlarges the frame: 0x01F2A808 and 0x01F265D0
-  match with one. 0x01F2A4B8 and 0x01F25E48 also have the larger frame.
-* Unwritten vector components or positions: 0x01F50640, 0x01F53648,
-  0x01F5BD68, 0x01F5C890, 0x01F60610, 0x01F63A38, 0x01F6BA30.
-* A dead copy of the return address: 0x01F66848.
+* 0x01F53648 is the twelfth. It has the original size and four differences: in
+  the loop the original loads `goal->w` before `goal->y`. Orders of the vector
+  components and of the loop's statements do not change that without moving the
+  loads before the loop.
+* 0x01F5BD68 needs its loop variable reused for the map number, which keeps a
+  range test unfolded.
+* 0x01F63A38 needs a matrix wrapper that takes `Vec4 *`.
+* The lights that fall on people moved from fvchrjob to fvchrlgt (0x01F64008).
+* npcedit's name tables are now at file scope. As function statics, their
+  addresses were split differently after unrelated prototypes changed.
 
 fm_3dctrl_at_walk has no draft yet. 0x01F06518 matches alone and waits for
 0x01F05EC0. The other guards state what differs.

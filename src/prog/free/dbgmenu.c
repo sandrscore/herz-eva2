@@ -3912,7 +3912,7 @@ void func_free_01F25E48(void)
 {
     MovePlan plan;
     struct SpotMatch list[64];
-    Vec4 unused;
+    Vec4 unused;  /* never used; see notes/MATCH_AUDIT.md */
     for (;;) {
         int cid = func_free_01F20C48(50, 50);
         int map, count, menu, i, index;
@@ -4073,7 +4073,7 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0C20);
 static inline void edit_map_lighting(void)
 {
     int map;
-    char unused[16];
+    char unused[16];  /* never used; see notes/MATCH_AUDIT.md */
     int win = func_0014C5D0(0x4000, 50, 20, 1, -1);
     func_0014C6B0(win, "どこの電気をいぢりますか");
     map = func_0015B610(D_free_01F7F010, 0x4000, 100);
@@ -6004,7 +6004,7 @@ void func_free_01F2A3A0(void)
 
 void func_free_01F2A4B8(void)
 {
-    Vec4 unused;
+    Vec4 unused;  /* never used; see notes/MATCH_AUDIT.md */
     for (;;) {
         int kind = func_0015B628(D_free_01F7EFF8, 50, 50, D_free_01F80CE4);
         float *values;
@@ -6078,7 +6078,7 @@ void func_free_01F2A808(void)
 {
     char text[288];
     Vec4 angles, direction;
-    int choice, unused[4];
+    int choice, unused[4];  /* never used; see notes/MATCH_AUDIT.md */
     if (!func_free_01F61550())
         return;
     while (D_free_01F80D24 = 5, (choice = func_0015B628(D_free_01F7EFF8, 50, 50, D_free_01F80D28)) >= 0) {
