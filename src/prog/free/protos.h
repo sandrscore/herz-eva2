@@ -92,6 +92,7 @@ typedef struct RoomList RoomList;
 typedef struct RoomTable RoomTable;
 typedef struct RoomTime RoomTime;
 typedef struct Route Route;
+typedef struct RouteNode RouteNode;
 typedef struct Secret Secret;
 typedef struct Shop Shop;
 typedef struct Site Site;
@@ -116,6 +117,7 @@ struct HHTextFont;
 struct MapLightMarker;
 struct MenuEntry;
 struct MeshData;
+struct MoveHit;
 struct NoticeLayout;
 struct NpcGateway;
 struct NpcTable;
@@ -2915,6 +2917,7 @@ extern void func_free_01F51D88(MoveStick *stick, int cid);               /* fm3d
 extern void func_free_01F51E70(MoveStick *stick, int cid);               /* fm3dctrl.c */
 extern void func_free_01F51F28(MoveStick *stick, int cid);               /* fm3dctrl.c */
 extern void func_free_01F51F30(MoveStick *stick);                        /* fm3dctrl.c */
+extern void func_free_01F51F68(MoveStick *stick);                        /* fm3dctrl.c */
 extern int func_free_01F52448(int cid);                                  /* fm3dctrl.c */
 extern void func_free_01F524C8(void);                                    /* fm3dctrl.c */
 extern void func_free_01F52508(int value);                               /* fm3dctrl.c */
@@ -2929,7 +2932,10 @@ extern void func_free_01F52588(int value);                               /* fm3d
 extern int func_free_01F52598(void);                                     /* fm3dctrl.c */
 extern void func_free_01F525A8(int value);                               /* fm3dctrl.c */
 extern int func_free_01F525B8(void);                                     /* fm3dctrl.c */
-extern int func_free_01F53130(int cid, int map, Vec4 *goal, int flags);  /* fm3dctrl.c */
+extern int func_free_01F53130(int cid, int map, Vec4 *goal, struct MoveHit *hit); /* fm3dctrl.c */
+extern int func_free_01F53208(int cid, int map, Vec4 *goal, struct MoveHit *out); /* fm3dctrl.c */
+extern int func_free_01F53378(int cid, int map, Vec4 *goal, struct MoveHit *out); /* fm3dctrl.c */
+extern int func_free_01F534F8(int cid, int map, Vec4 *goal, struct MoveHit *out); /* fm3dctrl.c */
 extern void func_free_01F53A50(int cid, Vec4 *pos, const unsigned char *name); /* fm3dctrl.c */
 extern int func_free_01F53AC0(void);                                     /* fm3dctrl.c */
 extern int func_free_01F53BE8(int cid, MovePlan *plan, int flags);       /* fm3dctrl.c */
@@ -2942,7 +2948,12 @@ extern int func_free_01F54360(int cid, PathState *state, int driver);    /* fm3d
 extern int func_free_01F545C0(int cid, PathState *state, int map, Vec4 *goal); /* fm3dpath.c */
 extern float func_free_01F54640(int map, Vec4 *pos);                     /* fm3dpath.c */
 extern int func_free_01F54748(int cid, PathPoint *out);                  /* fm3dpath.c */
+extern int func_free_01F54C48(PathState *state);                         /* fm3dpath.c */
+extern int func_free_01F54F30(PathState *state, RouteNode *nodes);       /* fm3dpath.c */
+extern void func_free_01F55208(int cid, PathState *state);               /* fm3dpath.c */
+extern void func_free_01F55398(int cid, PathState *state);               /* fm3dpath.c */
 extern MapPath *func_free_01F554B8(int from, int to);                    /* fm3dpath.c */
+extern MapPath *func_free_01F554D8(int from, int to, PathPoint *pos, int first); /* fm3dpath.c */
 extern int func_free_01F55798(int cid, PathState *state);                /* fm3dpath.c */
 extern float func_free_01F55BD8(int cid, Vec4 *goal);                    /* fm3dpath.c */
 extern void func_free_01F55CF0(int cid, int from, int to);               /* fm3dpath.c */
@@ -2985,6 +2996,7 @@ extern void func_free_01F58320(HHObject *object, void *arg);             /* fvco
 extern void func_free_01F58340(HHObject *root, void (*callback)(HHObject *, void *, int, int), void *param); /* fvcommon.c */
 extern void func_free_01F58388(HHObject *object, void *arg);             /* fvcommon.c */
 extern void func_free_01F58590(const char *caller, HHObject *object);    /* fvcommon.c */
+extern int func_free_01F585B0(HHObject *object, int motion);             /* fvcommon.c */
 extern int func_free_01F58718(HHObject *object, int index, int force);   /* fvcommon.c */
 extern void *func_free_01F58778(int archive, int id);                    /* fvcommon.c */
 extern int func_free_01F587F8(int archive);                              /* fvcommon.c */
@@ -3734,27 +3746,18 @@ extern int func_free_01F4EAA0();
 extern int fm3DManualMove_impl();
 extern int fm_3dctrl_at_stop();
 extern int fm_3dctrl_at_walk();
-extern void func_free_01F51F68();
 extern int func_free_01F520B8();
 extern int func_free_01F525C8();
 extern int func_free_01F52820();
 extern void func_free_01F52A90();
 extern void func_free_01F52E08();
-extern int func_free_01F53208();
-extern int func_free_01F53378();
-extern void *func_free_01F534F8();
 extern int func_free_01F53648();
 extern int func_free_01F54020();
 extern int func_free_01F54430();
 extern int func_free_01F54960();
 extern int fm_auto_find_init();
-extern int func_free_01F54C48();
 extern int func_free_01F54D70();
-extern int func_free_01F54F30();
 extern int fm_auto_find_point_convert();
-extern void func_free_01F55208();
-extern void func_free_01F55398();
-extern void *func_free_01F554D8();
 extern void func_free_01F55640();
 extern void *fm_auto_find_path_extend();
 extern int func_free_01F557D8();
@@ -3763,7 +3766,6 @@ extern int func_free_01F568F0();
 extern void func_free_01F57260();
 extern int func_free_01F57CF8();
 extern int func_free_01F57EC8();
-extern int func_free_01F585B0();
 extern void func_free_01F591B0();
 extern void func_free_01F593E0();
 extern int func_free_01F59BD0();

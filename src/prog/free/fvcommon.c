@@ -165,7 +165,35 @@ void func_free_01F58590(const char *caller, HHObject *object)
     return;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvcommon", func_free_01F585B0);
+int func_free_01F585B0(HHObject *object, int motion)
+{
+    unsigned short offsets[512];
+    unsigned char count, kind;
+    unsigned short total;
+    int file = ((motion & 0xFFFFFF) | 0x12000000) + *(int *)((char *)object + 0x100);
+    int fd = func_00114700(file);
+    int size, required;
+    if (fd == -1) {
+        func_001433A8("ファイル %08x がありません。\n", file);
+        return 1;
+    }
+    size = (hhFileSizeGet(fd) + 3) / 4 * 4;
+    hhFileSeek(fd, 4, 0);
+    func_001143F0(fd, &count, 1);
+    func_001143F0(fd, &kind, 1);
+    func_001143F0(fd, &total, 2);
+    func_001143F0(fd, offsets, count * 2);
+    hhFileClose(fd);
+    required = count * 176 + size;
+    required -= offsets[0];
+    required += count * 16;
+    required += (total - count) * 8;
+    if (required + 4 <= 0) {
+        func_free_01F2F718("fvcommon.c", 0x156, "Motion %08x is illigal.", motion);
+        return 1;
+    }
+    return 0;
+}
 
 int func_free_01F58718(HHObject *object, int index, int force)
 {

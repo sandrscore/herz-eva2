@@ -16,12 +16,11 @@ struct PathRequest {
 };
 
 struct PathState {
-    union {
-        Vec4 points[64];
-        PathPoint positions[64];
-    };
+    PathPoint positions[64];
     Vec4 direction;
-    char pad410[0x400];
+    char pad410[0x3F0];
+    MapMesh mesh;
+    int x80C;
     PathRequest request;
     HHObject *object;
     short from_x, from_z, to_x, to_z;

@@ -1,6 +1,11 @@
 #include "common.h"
 #include "fmmap.h"
 #include "fm3dpath.h"
+struct MoveHit {
+    int found;
+    Vec4 start, end;
+};
+extern Zone *D_free_01FD8808[16];
 
 /* Stick direction and the last eight frames of input. */
 struct MoveStick {
@@ -164,7 +169,21 @@ void func_free_01F51F30(MoveStick *stick)
         stick->history[i] = 0;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F51F68);
+void func_free_01F51F68(MoveStick *stick)
+{
+    Vec4 pos, angles;
+    if (stick->radius >= 50 && func_free_01F5A358() && func_free_01F5A790(&angles, NULL)) {
+        int yaw, facing, delta;
+        fmCharaPosGet(func_00159D20(), &pos);
+        yaw = rad2ang(angles.y);
+        facing = rad2ang(func_001B5378(pos.z - D_free_01FD8790.z, pos.x - D_free_01FD8790.x));
+        delta = angle_delta(yaw, -(stick->angle + facing));
+        if (delta < 0)
+            delta = -delta;
+        if (delta >= 0x4000)
+            func_free_01F5A750();
+    }
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F520B8);
 
@@ -278,12 +297,12 @@ INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F52A90);
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F52E08);
 
-int func_free_01F53130(int cid, int map, Vec4 *goal, int flags)
+int func_free_01F53130(int cid, int map, Vec4 *goal, struct MoveHit *hit)
 {
     int result, cell;
-    func_free_01F53208();
-    func_free_01F53378(cid, map, goal, flags);
-    func_free_01F534F8(cid, map, goal, flags);
+    func_free_01F53208(cid, map, goal, hit);
+    func_free_01F53378(cid, map, goal, hit);
+    func_free_01F534F8(cid, map, goal, hit);
     cell = func_free_01F6C938(map, goal);
     result = 0;
     if (cell < 0) {
@@ -291,16 +310,87 @@ int func_free_01F53130(int cid, int map, Vec4 *goal, int flags)
         MapPoint *points = func_free_01F6C748(map);
         Vec4 pos;
         fmCharaPosGet(cid, &pos);
-        result = func_free_01F53648(&pos, goal, mesh, points, flags);
+        result = func_free_01F53648(&pos, goal, mesh, points, hit);
     }
     return result;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F53208);
+int func_free_01F53208(int cid, int map, Vec4 *goal, struct MoveHit *out)
+{
+    Vec4 pos;
+    struct MoveHit hit;
+    Vec4 next;
+    int x, z, i;
+    fmCharaPosGet(cid, &pos);
+    x = floorf(goal->x * 100.0f + 0.5f);
+    z = floorf(goal->z * 100.0f + 0.5f);
+    for (i = 0; i < 16; i++) {
+        if (D_free_01FD8808[i] && func_free_01F590A0(map, D_free_01FD8808[i]->map)) {
+            MapArea *area = &D_free_01FD8808[i]->area;
+            if (func_free_01F6E460(x, z, area, area->pt)) {
+                *(WorldPos *)&next = *(WorldPos *)goal;
+                if (!func_free_01F53648(&pos, &next, area, area->pt, &hit)) {
+                    *goal = next;
+                }
+            }
+        }
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F53378);
+int func_free_01F53378(int cid, int map, Vec4 *goal, struct MoveHit *out)
+{
+    int ids[128];
+    MapArea area;
+    struct MoveHit hit;
+    Vec4 next;
+    int x, z, count, i;
+    Vec4 pos;
+    x = floorf(goal->x * 100.0f + 0.5f);
+    z = floorf(goal->z * 100.0f + 0.5f);
+    count = func_free_01F694B8(ids, 128);
+    fmCharaPosGet(cid, &pos);
+    for (i = 0; i < count; i++) {
+        if (!func_free_01F497B0(ids[i], &area)) {
+            if (func_free_01F6E460(x, z, &area, area.pt)) {
+                *(WorldPos *)&next = *(WorldPos *)goal;
+                if (!func_free_01F53648(&pos, &next, &area, area.pt, &hit)) {
+                    *goal = next;
+                }
+            }
+        }
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F534F8);
+int func_free_01F534F8(int cid, int map, Vec4 *goal, struct MoveHit *out)
+{
+    MapMesh *mesh;
+    MapPoint *points;
+    struct MoveHit hit;
+    Vec4 next, pos;
+    int x, z;
+
+    if (map != 23)
+        return 0;
+    mesh = func_free_01F61560(0);
+    if (!mesh)
+        return 0;
+    points = func_free_01F61588(0);
+    if (!points)
+        return 0;
+    x = floorf(goal->x * 100.0f + 0.5f);
+    z = floorf(goal->z * 100.0f + 0.5f);
+    mesh->x0 = 0;
+    if (func_free_01F6E460(x, z, mesh, points)) {
+        *(WorldPos *)&next = *(WorldPos *)goal;
+        fmCharaPosGet(cid, &pos);
+        if (!func_free_01F53648(&pos, &next, mesh, points, &hit)) {
+            *goal = next;
+        }
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F53648);
 
