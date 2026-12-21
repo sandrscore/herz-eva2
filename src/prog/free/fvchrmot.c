@@ -170,9 +170,10 @@ int func_free_01F667F8(int cid, int marker)
     return frame;
 }
 
-#ifdef NON_MATCHING /* The original copies the return address before the status query. */
 void func_free_01F66848(int cid, float speed)
 {
+    void *caller;
+    __asm__ volatile("move %0,$31" : "=r"(caller));
     if (func_free_01F670F8(cid)) {
         CharaEnv *env = func_free_01F62A88(cid);
         if (env) {
@@ -183,10 +184,8 @@ void func_free_01F66848(int cid, float speed)
                 func_00127828(body, speed);
         }
     }
+    return;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrmot", func_free_01F66848);
-#endif
 
 int func_free_01F668B8(int cid)
 {

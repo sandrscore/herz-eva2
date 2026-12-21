@@ -94,46 +94,46 @@ static void func_free_01F36360(unsigned short op, char *buf)
     func_001BE248(buf, "%d", op);
 }
 
+static const char *whoname[] = {
+    "自分", "対象者", "能動者", "受動者", "見ているキャラ", "見られているキャラ"
+};
+static const char *valuename[] = {
+    "ＡＴ", "AT", "人物", "友情", "性愛", "親愛",
+    "体力", "睡眠", "水分", "清潔", "生理", "普通",
+    "爽快", "悲しみ", "悲哀", "怒り", "苦痛", "緊張",
+    "発情", "家事", "事務", "情報", "戦闘", "世界の謎"
+};
+
 static void func_free_01F36388(unsigned short op, char *buf)
 {
-    static const char *whoname[] = {
-        "自分", "対象者", "能動者", "受動者", "見ているキャラ", "見られているキャラ"
-    };
-    static const char *valuename[] = {
-        "ＡＴ", "AT", "人物", "友情", "性愛", "親愛",
-        "体力", "睡眠", "水分", "清潔", "生理", "普通",
-        "爽快", "悲しみ", "悲哀", "怒り", "苦痛", "緊張",
-        "発情", "家事", "事務", "情報", "戦闘", "世界の謎"
-    };
-
     int end;
 
     func_001BE248(buf, "%sの%s", whoname[(op & 0xF00) >> 8], valuename[op & 0xFF]);
     GM_NO_SIBCALL(end);
 }
 
+static const char *opname[] = {
+    "＋", "−", "×", "÷"
+};
+
 static void func_free_01F363D8(unsigned short op, char *buf)
 {
-    static const char *name[] = {
-        "＋", "−", "×", "÷"
-    };
-
     int end;
 
-    func_001BE248(buf, "%s", name[op]);
+    func_001BE248(buf, "%s", opname[op]);
     GM_NO_SIBCALL(end);
 }
 
+static const char *rankname[] = {
+    "（絶対値）", "（１番目に高い）",
+    "（２番目に高い）", "（３番目に高い）"
+};
+
 static void func_free_01F36410(unsigned short op, char *buf)
 {
-    static const char *name[] = {
-        "（絶対値）", "（１番目に高い）",
-        "（２番目に高い）", "（３番目に高い）"
-    };
-
     int end;
 
-    func_001BE248(buf, "%s", name[op]);
+    func_001BE248(buf, "%s", rankname[op]);
     GM_NO_SIBCALL(end);
 }
 

@@ -41,32 +41,36 @@ static inline void map_light_set_callback(HHObject *self, void (*callback)(HHObj
     hhLightColorSet((edit)->light, &(edit)->color->r); \
 } while (0)
 
-#ifdef NON_MATCHING /* Original leaves ambient alpha and the direction's fourth component unwritten. */
 void func_free_01F5BD68(void)
 {
-    int i, j;
+    int i, j, cid;
     LightColor color;
     Vec4 dir;
 
     D_free_01FD94C8.count = 0;
-    for (i = 1; i < 48; i++) {
-        color.r = color.g = color.b = 0;
-        color.a = 1;
-        D_free_01FD94C8.ambient[i] = func_00117E70();
-        hhLightColorSet(D_free_01FD94C8.ambient[i], &color.r);
+    for (j = 1; j < 48; j++) {
+        color.r = 0;
+        color.g = 0;
+        color.b = 0;
+        D_free_01FD94C8.ambient[j] = func_00117E70();
+        hhLightColorSet(D_free_01FD94C8.ambient[j], &color.r);
     }
-    for (j = 0; j < 3; j++)
-        D_free_01FD94C8.directional[0][j] = NULL;
+    D_free_01FD94C8.directional[0][0] = NULL;
+    D_free_01FD94C8.directional[0][1] = NULL;
+    D_free_01FD94C8.directional[0][2] = NULL;
     for (i = 1; i < 48; i++) {
         for (j = 0; j < 3; j++) {
-            HHLight **light = &D_free_01FD94C8.directional[i][j];
-            *light = func_00117E70();
-            color.r = color.g = color.b = 0;
-            color.a = 1;
-            dir.x = dir.y = dir.z = dir.w = 0;
-            hhLightColorSet(*light, &color.r);
-            func_00117DB0(*light, 0);
-            hhLightDirectionSet(*light, &dir.x);
+            D_free_01FD94C8.directional[i][j] = func_00117E70();
+            color.r = 0;
+            color.g = 0;
+            color.b = 0;
+            color.a = 1.0f;
+            dir.x = 0;
+            dir.y = 0;
+            dir.z = 0;
+            hhLightColorSet(D_free_01FD94C8.directional[i][j], &color.r);
+            func_00117DB0(D_free_01FD94C8.directional[i][j], 0);
+            hhLightDirectionSet(D_free_01FD94C8.directional[i][j], &dir.x);
         }
     }
     D_free_01FD94C8.task = func_001171F8(func_free_01F5C968, NULL, NULL);
@@ -74,16 +78,16 @@ void func_free_01F5BD68(void)
     for (i = 1; i < 48; i++)
         D_free_01FD94C8.on[i] = 0;
     if (func_free_01F6D6D8(4) > 0) {
-        for (i = PID_BEGIN; i < PID_MAX; i++) {
-            int map = func_free_01F4D128(i);
-            if (map < 3 && map > 0)
-                func_free_01F5C4C8(map, 1);
+        for (cid = PID_BEGIN; cid < PID_MAX; cid++) {
+            i = func_free_01F4D128(cid);
+            if (i >= 3)
+                continue;
+            if (i <= 0)
+                continue;
+            func_free_01F5C4C8(i, 1);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5BD68);
-#endif
 
 void func_free_01F5BF48(void)
 {
@@ -255,6 +259,7 @@ static inline void apply_map_ambient(HHObject *model, int map)
     func_0011E130((HHModel *)model, 3, D_free_01FD95D4[map]);
 }
 
+__asm__(".align 3");  /* old-as lui bug, see notes/BUILD.md */
 void func_free_01F5C5B8(HHObject *model, int map)
 {
     apply_map_ambient(model, map);
@@ -331,7 +336,6 @@ void func_free_01F5C7D8(HHLight *light, int map, int index)
     func_00117DB0(light, power);
 }
 
-#ifdef NON_MATCHING /* The original measures from a position it never sets. */
 HHObject *func_free_01F5C890(int map, int index, Vec4 *pos)
 {
     Vec4 origin, d;
@@ -360,11 +364,6 @@ HHObject *func_free_01F5C890(int map, int index, Vec4 *pos)
     }
     return nearest;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmaplgt", func_free_01F5C890);
-#endif
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/fvmaplgt", D_free_01FB0EF8);
 
 static inline void update_lights(void)
 {
@@ -1093,7 +1092,6 @@ static inline void object_place(HHObject *self, WorldPos *pos)
     self->flags |= 0x440000;
     *(WorldPos *)self->pos = *pos;
 }
-
 
 /* Turns a light's direction with the pad. */
 void func_free_01F5E8E0(HHLight *light, WorldPos *out)

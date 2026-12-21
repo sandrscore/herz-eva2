@@ -3908,11 +3908,11 @@ void func_free_01F25D28(void)
     }
 }
 
-#ifdef NON_MATCHING /* Stack frame and spot lookup registers differ. */
 void func_free_01F25E48(void)
 {
     MovePlan plan;
     struct SpotMatch list[64];
+    Vec4 unused;
     for (;;) {
         int cid = func_free_01F20C48(50, 50);
         int map, count, menu, i, index;
@@ -3926,9 +3926,7 @@ void func_free_01F25E48(void)
         menu = func_0014DAB0(0x4000, 50, 20, 8, -1);
         for (i = 0; i < count; i++) {
             int number = list[i].number;
-            const char *name = func_free_01F3AC18(number);
-            spot = list[i].spot;
-            func_0014DD50(menu, "%3d:%s(%d,%d)\n", number, name, spot->pos[cid].x, spot->pos[cid].z);
+            func_0014DD50(menu, "%3d:%s(%d,%d)\n", number, func_free_01F3AC18(number), list[i].spot->pos[cid].x, list[i].spot->pos[cid].z);
         }
         index = func_0014DDF8(menu, 0);
         func_0014DC50(menu);
@@ -3954,9 +3952,6 @@ void func_free_01F25E48(void)
         fmCharaMoveAuto(cid, &plan);
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F25E48);
-#endif
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0AB8);
 
@@ -4075,10 +4070,10 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0C18);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA0C20);
 
-#ifdef NON_MATCHING /* Matches once an unused 16 byte local fills the frame. */
 static inline void edit_map_lighting(void)
 {
     int map;
+    char unused[16];
     int win = func_0014C5D0(0x4000, 50, 20, 1, -1);
     func_0014C6B0(win, "どこの電気をいぢりますか");
     map = func_0015B610(D_free_01F7F010, 0x4000, 100);
@@ -4095,9 +4090,6 @@ void func_free_01F265D0(void)
     edit_map_lighting();
     return;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F265D0);
-#endif
 
 void func_free_01F26680(void)
 {
@@ -6010,9 +6002,9 @@ void func_free_01F2A3A0(void)
     }
 }
 
-#ifdef NON_MATCHING /* Stack frame is 16 bytes smaller. */
 void func_free_01F2A4B8(void)
 {
+    Vec4 unused;
     for (;;) {
         int kind = func_0015B628(D_free_01F7EFF8, 50, 50, D_free_01F80CE4);
         float *values;
@@ -6041,9 +6033,6 @@ void func_free_01F2A4B8(void)
         func_0014C610(win);
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2A4B8);
-#endif
 
 void func_free_01F2A6C8(int value, void *arg)
 {
@@ -6085,12 +6074,11 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA28E0);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2900);
 
-#ifdef NON_MATCHING /* Matches once an unused Vec4 local fills the 16 byte larger frame. */
 void func_free_01F2A808(void)
 {
     char text[288];
     Vec4 angles, direction;
-    int choice;
+    int choice, unused[4];
     if (!func_free_01F61550())
         return;
     while (D_free_01F80D24 = 5, (choice = func_0015B628(D_free_01F7EFF8, 50, 50, D_free_01F80D28)) >= 0) {
@@ -6160,9 +6148,6 @@ void func_free_01F2A808(void)
         func_0014C610(win);
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2A808);
-#endif
 
 void func_free_01F2AD10(void)
 {

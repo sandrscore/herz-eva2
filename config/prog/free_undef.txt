@@ -21,4 +21,3 @@ D_free_01F9F840 = 0x01F9F840; /* dbgmenu satisfaction prompt, emitted by C */
 D_free_01FA0750 = 0x01FA0750; /* dbgmenu light parameter format, emitted by C */
 D_free_01FA2408 = 0x01FA2408; /* dbgmenu destroyed-Angel label, emitted by C */
 D_free_01FA2428 = 0x01FA2428; /* dbgmenu name(state) format, emitted by C */
-D_free_01FA06B8 = 0x01FA06B8;

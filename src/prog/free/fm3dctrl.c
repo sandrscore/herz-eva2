@@ -754,7 +754,60 @@ int func_free_01F534F8(int cid, int map, Vec4 *goal, struct MoveHit *out)
     return 0;
 }
 
+#ifdef NON_MATCHING /* Two loads of the goal are scheduled in the other order (diff 4). */
+/* Slide a step along the nearest edge it crosses: 0 when the goal was moved onto one. */
+int func_free_01F53648(Vec4 *start, Vec4 *goal, struct PolygonList *area, MapPoint *points, struct MoveHit *hit)
+{
+    Vec4 from, to, along, edge, side, point, delta, nearest;
+    int i, j, clear = 1;
+    float best;
+
+    hit->found = 0;
+    vec_sub(&delta, start, goal);
+    best = (delta.x * delta.x + delta.z * delta.z) * 2.0f;
+    for (i = 0; i <= area->count; i++) {
+        MapPoint *prev;
+        points++;
+        prev = points + area->sizes[i] - 1;
+        for (j = 0; j < area->sizes[i]; j++) {
+            float dot, length, t, distance;
+            from.x = points->x / 100.0f;
+            from.z = points->z / 100.0f;
+            to.x = prev->x / 100.0f;
+            to.z = prev->z / 100.0f;
+            prev = points++;
+            vec_sub(&along, goal, &from);
+            vec_sub(&edge, &to, &from);
+            dot = along.x * edge.x + along.z * edge.z;
+            length = edge.x * edge.x + edge.z * edge.z;
+            if (length <= 0)
+                continue;
+            t = dot / length;
+            if (t <= 0 || t >= 1.0f)
+                continue;
+            side.x = edge.x * t;
+            side.z = edge.z * t;
+            vec_add(&point, &from, &side);
+            vec_sub(&delta, &point, start);
+            distance = delta.x * delta.x + delta.z * delta.z;
+            if (distance < best) {
+                best = distance;
+                clear = 0;
+                nearest = point;
+                hit->found = 1;
+                hit->start = from;
+                hit->end = to;
+            }
+        }
+    }
+    if (clear)
+        return 1;
+    *goal = nearest;
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F53648);
+#endif
 
 static inline void get_node_position(int cid, Vec4 *pos, const unsigned char *name)
 {

@@ -3000,6 +3000,7 @@ extern int func_free_01F53130(int cid, int map, Vec4 *goal, struct MoveHit *hit)
 extern int func_free_01F53208(int cid, int map, Vec4 *goal, struct MoveHit *out); /* fm3dctrl.c */
 extern int func_free_01F53378(int cid, int map, Vec4 *goal, struct MoveHit *out); /* fm3dctrl.c */
 extern int func_free_01F534F8(int cid, int map, Vec4 *goal, struct MoveHit *out); /* fm3dctrl.c */
+extern int func_free_01F53648(Vec4 *start, Vec4 *goal, struct PolygonList *area, MapPoint *points, struct MoveHit *hit); /* fm3dctrl.c */
 extern void func_free_01F53A50(int cid, Vec4 *pos, const unsigned char *name); /* fm3dctrl.c */
 extern int func_free_01F53AC0(void);                                     /* fm3dctrl.c */
 extern int func_free_01F53BE8(int cid, MovePlan *plan, int flags);       /* fm3dctrl.c */
@@ -3298,26 +3299,27 @@ extern void func_free_01F63620(int cid);                                 /* fvch
 extern void func_free_01F637F0(int cid);                                 /* fvchrjob.c */
 extern void func_free_01F63980(int cid);                                 /* fvchrjob.c */
 extern void func_free_01F639D8(int cid);                                 /* fvchrjob.c */
+extern void func_free_01F63A38(int cid);                                 /* fvchrjob.c */
 extern void func_free_01F63E08(int cid);                                 /* fvchrjob.c */
 extern void func_free_01F63F90(int enabled);                             /* fvchrjob.c */
 extern void func_free_01F63FA0(int enabled);                             /* fvchrjob.c */
 extern void func_free_01F63FB0(int cid);                                 /* fvchrjob.c */
-extern void func_free_01F64008(int cid);                                 /* fvchrjob.c */
-extern int func_free_01F64770(int cid, int map, Vec4 *pos, Vec4 *color); /* fvchrjob.c */
-extern int func_free_01F647A0(int cid, int source, int map, Vec4 *pos, Vec4 *color); /* fvchrjob.c */
-extern int func_free_01F648B8(int map, Vec4 *pos);                       /* fvchrjob.c */
-extern void func_free_01F649A8(int cid);                                 /* fvchrjob.c */
-extern void func_free_01F64A48(int cid);                                 /* fvchrjob.c */
-extern void func_free_01F64CD8(int cid, HHObject *object, int index, int map, float weight); /* fvchrjob.c */
-extern void func_free_01F64F00(int cid);                                 /* fvchrjob.c */
-extern void func_free_01F65100(int cid, int map, int kind, Vec4 *dir, Vec4 *color); /* fvchrjob.c */
-extern void func_free_01F65310(int cid, int map, LightSample *out);      /* fvchrjob.c */
-extern void func_free_01F65448(GimmickPos *samples, int count, Vec4 *rgb); /* fvchrjob.c */
-extern void func_free_01F65520(int cid);                                 /* fvchrjob.c */
-extern void func_free_01F65720(int cid);                                 /* fvchrjob.c */
-extern void func_free_01F65920(int cid);                                 /* fvchrjob.c */
-extern int func_free_01F65B18(int cid);                                  /* fvchrjob.c */
-extern int func_free_01F65B70(int cid);                                  /* fvchrjob.c */
+extern void func_free_01F64008(int cid);                                 /* fvchrlgt.c */
+extern int func_free_01F64770(int cid, int map, Vec4 *pos, Vec4 *color); /* fvchrlgt.c */
+extern int func_free_01F647A0(int cid, int source, int map, Vec4 *pos, Vec4 *color); /* fvchrlgt.c */
+extern int func_free_01F648B8(int map, Vec4 *pos);                       /* fvchrlgt.c */
+extern void func_free_01F649A8(int cid);                                 /* fvchrlgt.c */
+extern void func_free_01F64A48(int cid);                                 /* fvchrlgt.c */
+extern void func_free_01F64CD8(int cid, HHObject *object, int index, int map, float weight); /* fvchrlgt.c */
+extern void func_free_01F64F00(int cid);                                 /* fvchrlgt.c */
+extern void func_free_01F65100(int cid, int map, int kind, Vec4 *dir, Vec4 *color); /* fvchrlgt.c */
+extern void func_free_01F65310(int cid, int map, LightSample *out);      /* fvchrlgt.c */
+extern void func_free_01F65448(GimmickPos *samples, int count, Vec4 *rgb); /* fvchrlgt.c */
+extern void func_free_01F65520(int cid);                                 /* fvchrlgt.c */
+extern void func_free_01F65720(int cid);                                 /* fvchrlgt.c */
+extern void func_free_01F65920(int cid);                                 /* fvchrlgt.c */
+extern int func_free_01F65B18(int cid);                                  /* fvchrlgt.c */
+extern int func_free_01F65B70(int cid);                                  /* fvchrlgt.c */
 extern void func_free_01F65BC8(int cid, void *pos);                      /* fvchrenv.c */
 extern void func_free_01F65C58(int cid, Vec4 *pos);                      /* fvchrenv.c */
 extern int func_free_01F65CD8(int cid, const unsigned char *name, void *pos); /* fvchrenv.c */
@@ -3872,8 +3874,6 @@ extern int func_free_01F37BA0();
 extern void func_free_01F3FA18();
 extern void func_free_01F405D0();
 extern int fm_3dctrl_at_walk();
-extern int func_free_01F53648();
 extern void func_free_01F55640();
-extern int func_free_01F63A38();
 
 #endif

@@ -7,9 +7,6 @@ extern HHObject *D_free_01FE9BB0, *D_free_01FE9BB4;
 extern struct ThingKind *D_free_01FE99AC;
 extern struct GimmickSpot *D_free_01FE99B0;
 
-struct PolygonList {
-    unsigned short count, sizes[1];
-};
 
 struct MeshData {
     short vertices, triangles;

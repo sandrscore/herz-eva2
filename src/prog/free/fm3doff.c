@@ -202,13 +202,41 @@ int func_free_01F505C0(int cid)
     return 0;
 }
 
-#ifdef NON_MATCHING /* EE interpolates the unused fourth component from unwritten stack slots */
+static inline void vec_sub(Vec4 *out, Vec4 *a, Vec4 *b)
+{
+    out->x = a->x - b->x;
+    out->y = a->y - b->y;
+    out->z = a->z - b->z;
+    out->w = a->w - b->w;
+}
+
+static inline void vec_add(Vec4 *out, Vec4 *a, Vec4 *b)
+{
+    out->x = a->x + b->x;
+    out->y = a->y + b->y;
+    out->z = a->z + b->z;
+    out->w = a->w + b->w;
+}
+
+static inline void vec_scale(Vec4 *v, float scale)
+{
+    v->x *= scale;
+    v->y *= scale;
+    v->z *= scale;
+    v->w *= scale;
+}
+
+static inline float vec_length(Vec4 *v)
+{
+    return sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
+}
+
 void func_free_01F50640(int id, float distance)
 {
     Vec4 a, b, d;
-    GimmickPos pos;
+    Vec4 pos;
     struct ObjectInfo *obj = func_free_01F6D868(id);
-    float length, scale;
+    float length;
 
     if (!obj->movable)
         return;
@@ -218,22 +246,14 @@ void func_free_01F50640(int id, float distance)
     b.x = obj->end[0];
     b.y = obj->end[1];
     b.z = obj->end[2];
-    d.x = b.x - a.x;
-    d.y = b.y - a.y;
-    d.z = b.z - a.z;
-    length = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+    vec_sub(&d, &b, &a);
+    length = vec_length(&d);
     if (length < 0.001f)
         return;
-    scale = distance / length;
-    pos.x = a.x + d.x * scale;
-    pos.y = a.y + d.y * scale;
-    pos.z = a.z + d.z * scale;
-    pos.w = 1.0f;
-    func_free_01F4AC78(id, &pos);
+    vec_scale(&d, distance / length);
+    vec_add(&pos, &a, &d);
+    func_free_01F4AC78(id, (GimmickPos *)&pos);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3doff", func_free_01F50640);
-#endif
 
 static inline void stand(int cid)
 {

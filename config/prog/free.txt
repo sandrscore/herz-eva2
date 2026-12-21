@@ -347,6 +347,7 @@ unit    fvmape23  1f61258  1fb1a40  c
 unit    fvmape26  1f61640  1fb1af8  c
 unit    fvchara   1f61650  1fb1bb0  c
 unit    fvchrjob  1f62e00  1fb2190  c
+unit    fvchrlgt  1f64008  1fb2320  c
 unit    fvchrenv  1f65bc8  1fb23d8  c
 unit    fvchrmot  1f66318  1fb24d0  c
 unit    fvchrjnt  1f67118  1fb2650  c

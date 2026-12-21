@@ -130,6 +130,10 @@ struct GimmickPos {
 };
 
 /* A doorway or border between two maps, and the nearest point on it. */
+struct PolygonList {
+    unsigned short count, sizes[1];
+};
+
 struct MapBoundary {
     short x0, z0, x1, z1;
     short map, x, z, other_map, other_x, other_z;

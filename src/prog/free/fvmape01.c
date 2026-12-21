@@ -290,7 +290,6 @@ void func_free_01F60588(LightLeak *leak, LeakParams *params)
     }
 }
 
-#ifdef NON_MATCHING /* The original copies an unwritten fourth color component. */
 void func_free_01F60610(void)
 {
     float color[4];
@@ -305,7 +304,6 @@ void func_free_01F60610(void)
     color[0] = (r * weight + r2 * (1000 - weight)) / 1000000.0f;
     color[1] = (g * weight + g2 * (1000 - weight)) / 1000000.0f;
     color[2] = (b * weight + b2 * (1000 - weight)) / 1000000.0f;
-    color[3] = 0.0f;
     light = func_free_01F69490(115);
     if (light)
         hhLightColorSet(light, color);
@@ -313,6 +311,3 @@ void func_free_01F60610(void)
     if (light)
         hhLightColorSet(light, color);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmape01", func_free_01F60610);
-#endif

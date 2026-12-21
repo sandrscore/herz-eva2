@@ -139,7 +139,6 @@ void func_free_01F6B8A0(ViewGimmick *g)
     }
 }
 
-#ifdef NON_MATCHING /* The original adds an unwritten fourth component to the root position. */
 void func_free_01F6BA30(ViewGimmick *g)
 {
     struct ObjectInfo *info = func_free_01F6D868(g->id);
@@ -148,14 +147,10 @@ void func_free_01F6BA30(ViewGimmick *g)
     base.x = info->x;
     base.y = info->y;
     base.z = info->z;
-    base.w = 0;
     offset = *(Vec4 *)g->root->pos;
     add_position(&pos, &offset, &base);
     func_free_01F4ACB8(g->id, (GimmickPos *)&pos);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvgmupd", func_free_01F6BA30);
-#endif
 
 static inline void update_gimmick_alpha(ViewGimmick *g)
 {
