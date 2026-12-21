@@ -3,7 +3,8 @@
 
 extern void func_0010FEE0(int id);
 struct LightLeak {
-    HHObject *first, *second, *root, *light;
+    HHObject *first, *second, *root;
+    HHLight *light;
     int index;
 };
 
@@ -11,6 +12,7 @@ struct LeakParams {
     char pad0[24];
     float min_scale, max_scale;
     int map;
+    int scale, first, second;
 };
 
 extern struct {
@@ -43,7 +45,7 @@ static inline void release_leaks(void)
         if (leak->root)
             hhObjectDestroy(leak->root);
         if (leak->light)
-            hhObjectDestroy(leak->light);
+            hhObjectDestroy((HHObject *)leak->light);
     }
     if (D_free_01FD9AF8.morning >= 0) {
         func_0010FEE0(D_free_01FD9AF8.morning);
@@ -108,7 +110,40 @@ void func_free_01F60088(void)
         func_free_01F6AB00(D_free_01F8B318[i].id, func_free_01F5CF98(D_free_01F8B318[i].map, 0) * 128 / 1000);
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmape01", func_free_01F60100);
+extern LeakParams D_free_01F8B188[8];
+extern LightLeak D_free_01FD9B04[8];
+typedef void (*LeakUpdate)(LightLeak *, LeakParams *);
+extern LeakUpdate D_free_01F8B340[], D_free_01F8B348[], D_free_01F8B350[];
+
+void func_free_01F60100(void)
+{
+    int i;
+    for (i = 0; i < 8; i++) {
+        LightLeak *leak = &D_free_01FD9B04[i];
+        LeakParams *params = &D_free_01F8B188[i];
+        int visible = func_free_01F597B0();
+        if (leak->first)
+            func_001213D8(leak->first, visible);
+        if (leak->second)
+            func_001213D8(leak->second, visible);
+        if (visible) {
+            float color[4];
+            LeakUpdate update;
+
+            update = D_free_01F8B340[params->scale];
+            update(leak, params);
+            update = D_free_01F8B348[params->first];
+            update(leak, params);
+            update = D_free_01F8B350[params->second];
+            update(leak, params);
+            func_free_01F5C658(params->map, &color[0], &color[1], &color[2]);
+            color[0] *= func_free_01F5F148(16) / 1000.0f * func_free_01F5CF98(params->map, 3) / 1000.0f + 1.0f;
+            color[1] *= func_free_01F5F148(17) / 1000.0f * func_free_01F5CF98(params->map, 3) / 1000.0f + 1.0f;
+            color[2] *= func_free_01F5F148(18) / 1000.0f * func_free_01F5CF98(params->map, 3) / 1000.0f + 1.0f;
+            hhLightColorSet(leak->light, color);
+        }
+    }
+}
 
 void func_free_01F60378(LightLeak *leak, LeakParams *params)
 {

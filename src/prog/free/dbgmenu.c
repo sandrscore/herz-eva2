@@ -2259,7 +2259,42 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F9C0);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F9D0);
 
+extern const char *D_free_01F7FFE8[], *D_free_01F80000[];
+
+#ifdef NON_MATCHING /* The second label table uses a folded address. */
+void func_free_01F226C0(int win, int kind, void *data)
+{
+    struct Effect { unsigned char id, impression; short value, sex, family; } *effect = data;
+    switch (kind) {
+    case 0:
+        func_0014C6B0(win, "無効値\n");
+        return;
+    case 1:
+        func_0014C6B0(win, "無し\n");
+        return;
+    case 2:
+        func_0014C6B0(win, "感想 %3d, 強度 %5d\n", effect->id, (unsigned short)effect->value);
+        return;
+    case 3:
+        func_0014C6B0(win, "友 %5d 性 %5d, 親 %5d 感想 %3d/%3d\n",
+                      effect->value, effect->sex, effect->family, effect->id, effect->impression);
+        return;
+    case 4:
+        func_0014C6B0(win, "%s 感想 %3d, 倍率 %5d\n", D_free_01F7FFE8[effect->id], effect->impression, effect->value);
+        return;
+    case 5: {
+        const char *label = D_free_01F80000[effect->id];
+        func_0014C6B0(win, "%s 感想 %2d, 倍率 %5d\n", label, effect->impression, effect->value);
+        return;
+    }
+    case 6:
+        func_0014C6B0(win, "特殊処理\n");
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F226C0);
+#endif
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FA90);
 

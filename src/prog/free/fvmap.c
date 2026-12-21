@@ -9,7 +9,7 @@ typedef struct MapInfo {
 } MapInfo;
 
 typedef struct MapSettings {
-    int kind, id, x8, xC;
+    int kind, id, x8, region_count;
     float r, g, b;
 } MapSettings;
 
@@ -314,9 +314,114 @@ void func_free_01F59198(int map)
     func_free_01F59618();
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmap", func_free_01F591B0);
+static inline void load_map_model(int model, int archive)
+{
+    int i;
+    HHObject *obj;
+    func_free_01F58B68();
+    func_free_01F58BB8();
+    hhObjectUserParamFuncSet(func_free_01F59EE0, 1, 11);
+    hhObjectUserParamFuncSet(func_free_01F5C120, 12, 13);
+    hhObjectUserParamFuncSet(func_free_01F593E0, 24, 24);
+    hhObjectUserParamFuncSet(func_free_01F593E0, 9, 9);
+    hhObjectUserParamFuncSet(func_free_01F593E0, 25, 25);
+    D_free_01FD8850 = hhObjectGetByID(model);
+    if (func_00127490(D_free_01FD8850, model))
+        func_00127648(D_free_01FD8850);
+    func_free_01F582C0(D_free_01FD8850, 0x87);
+    func_00122F50();
+    if (!D_free_01FD8850)
+        func_001051D0("fvmap.c", 0x370, "MapModel != NULL");
+    for (i = 0; i < 64; i++) {
+        obj = func_00122BA0(D_free_01FD8850, "DC0", i);
+        if (obj) {
+            func_free_01F5C3C0(obj, D_free_01FD9420.id);
+            D_free_01FD9420.id++;
+        }
+    }
+    for (i = 0; i < 8; i++) {
+        obj = func_00122BA0(D_free_01FD8850, "DAL", i);
+        if (obj) {
+            func_free_01F5C3C0(obj, D_free_01FD9420.id);
+            D_free_01FD9420.id++;
+        }
+    }
+    for (i = 0; i < 16; i++) {
+        obj = func_00122BA0(D_free_01FD8850, "C000", i);
+        if (obj)
+            func_free_01F5A2B0(obj, i);
+    }
+    func_free_01F5A750();
+    D_free_01FD8854 = func_free_01F58778(archive, 0x2080001);
+    D_free_01FD8858 = func_free_01F58778(archive, 0x2080002);
+    func_free_01F72770();
+    func_free_01F72CA8(0);
+    func_0014A910();
+}
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvmap", func_free_01F593E0);
+void func_free_01F591B0(int model, int archive)
+{
+    load_map_model(model, archive);
+    return;
+}
+
+extern HHObject *D_free_01FD8860[128];
+extern int D_free_01FB0AC8[8], D_free_01FB0AE8[8], D_free_01FB0B08[8];
+
+typedef struct MapBounds {
+    struct { float x, y, z; } point[2];
+} MapBounds;
+
+typedef struct MapRegion {
+    WorldPos corner[8];
+    int x80, map, x88, x8C;
+} MapRegion;
+
+static inline void map_region_callback(HHObject *obj, void (*callback)(HHObject *, void *, int, int))
+{
+    if (obj->note_func)
+        func_001433A8("[警告] イベント処理コールバックを上書きします。\n");
+    obj->note_func = callback;
+    obj->notemask |= 2;
+}
+
+void func_free_01F593E0(HHObject *obj, int kind, void *data)
+{
+    MapRegion *region = obj->userparam;
+    if (!region) {
+        region = func_0014A740(sizeof(MapRegion), 1);
+        obj->userparam = region;
+        map_region_callback(obj, func_free_01F596C0);
+        if (D_free_01FD9420.region_count < 128) {
+            D_free_01FD8860[D_free_01FD9420.region_count] = obj;
+            D_free_01FD9420.region_count++;
+        }
+    }
+    switch (kind) {
+    case 25: {
+        MapBounds bounds = *(MapBounds *)data;
+        Vec4 pos = *(Vec4 *)obj->pos;
+        Vec4 scale = *(Vec4 *)obj->scale;
+        int i;
+        for (i = 0; i < 8; i++) {
+            region->corner[i].x = pos.x + scale.x * bounds.point[D_free_01FB0AC8[i]].x;
+            /* The original uses the X transform for Y as well. */
+            region->corner[i].y = pos.x + scale.x * bounds.point[D_free_01FB0AE8[i]].y;
+            region->corner[i].z = pos.z + scale.z * bounds.point[D_free_01FB0B08[i]].z;
+        }
+        break;
+    }
+    case 24: {
+        unsigned short map = *(unsigned short *)data;
+        if (map <= 48) {
+            region->map = (short)map;
+            func_free_01F5C5B8(obj, region->map);
+            func_free_01F5C740(obj, region->map);
+        }
+        break;
+    }
+    }
+}
 
 static inline void release_map(void)
 {

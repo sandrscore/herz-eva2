@@ -1967,6 +1967,7 @@ extern void func_free_01F22488(int value, void *arg);                    /* dbgm
 extern void func_free_01F22568(void);                                    /* dbgmenu.c */
 extern void func_free_01F225E0(void);                                    /* dbgmenu.c */
 extern void func_free_01F22610(void);                                    /* dbgmenu.c */
+extern void func_free_01F226C0(int win, int kind, void *data);           /* dbgmenu.c */
 extern void func_free_01F22A20(int n);                                   /* dbgmenu.c */
 extern void func_free_01F230D8(void);                                    /* dbgmenu.c */
 extern void func_free_01F23178(void);                                    /* dbgmenu.c */
@@ -3053,6 +3054,8 @@ extern int func_free_01F58FD0(int map, signed char *maps, int capacity); /* fvma
 extern int func_free_01F590A0(int from, int to);                         /* fvmap.c */
 extern void func_free_01F590E8(int map);                                 /* fvmap.c */
 extern void func_free_01F59198(int map);                                 /* fvmap.c */
+extern void func_free_01F591B0(int model, int archive);                  /* fvmap.c */
+extern void func_free_01F593E0(HHObject *obj, int kind, void *data);     /* fvmap.c */
 extern void func_free_01F59618(void);                                    /* fvmap.c */
 extern void func_free_01F596C0(HHObject *object, void *param, int mask, int arg); /* fvmap.c */
 extern void func_free_01F596F0(int alpha);                               /* fvmap.c */
@@ -3114,7 +3117,7 @@ extern void func_free_01F5BF48(void);                                    /* fvma
 extern void func_free_01F5C018(void);                                    /* fvmaplgt.c */
 extern void func_free_01F5C058(void);                                    /* fvmaplgt.c */
 extern void func_free_01F5C390(HHObject *self, void *param, int mask, int arg); /* fvmaplgt.c */
-extern void func_free_01F5C3C0(HHObject *self);                          /* fvmaplgt.c */
+extern void func_free_01F5C3C0(HHObject *self, int id);                  /* fvmaplgt.c */
 extern HHObject *func_free_01F5C450(int index);                          /* fvmaplgt.c */
 extern void func_free_01F5C4C8(int map, int on);                         /* fvmaplgt.c */
 extern int func_free_01F5C528(int map);                                  /* fvmaplgt.c */
@@ -3159,6 +3162,7 @@ extern void func_free_01F5FF10(HHObject *self, void *work);              /* fvma
 extern void func_free_01F5FF50(void);                                    /* fvmape01.c */
 extern void func_free_01F5FFE8(void);                                    /* fvmape01.c */
 extern void func_free_01F60088(void);                                    /* fvmape01.c */
+extern void func_free_01F60100(void);                                    /* fvmape01.c */
 extern void func_free_01F60378(LightLeak *leak, LeakParams *params);     /* fvmape01.c */
 extern void func_free_01F60380(LightLeak *leak, LeakParams *params);     /* fvmape01.c */
 extern void func_free_01F60450(LightLeak *leak, LeakParams *params);     /* fvmape01.c */
@@ -3768,7 +3772,6 @@ extern void imTrap(Im *im);                                              /* init
 /* not converted yet: guessed by tools/pguess.py */
 extern void func_free_01F1F3E0(int, void *, long, long, long, long, long, float, float, float, float, float, float, float, float);
 extern void func_free_01F20770();
-extern void func_free_01F226C0();
 extern void func_free_01F227E8();
 extern void func_free_01F22C20();
 extern void func_free_01F24640();
@@ -3812,8 +3815,6 @@ extern int fm_auto_find_init();
 extern void func_free_01F55640();
 extern int func_free_01F55998();
 extern int func_free_01F568F0();
-extern void func_free_01F591B0();
-extern void func_free_01F593E0();
 extern int func_free_01F5A850();
 extern void *func_free_01F5AE20();
 extern void func_free_01F5B4B8();
@@ -3824,7 +3825,6 @@ extern void func_free_01F5D6B0();
 extern void func_free_01F5E8E0();
 extern void func_free_01F5F4B8();
 extern void fvMapEffectMansionInit();
-extern void func_free_01F60100();
 extern void func_free_01F60A50();
 extern void func_free_01F60CF8();
 extern int fvCharaSummonArchive();

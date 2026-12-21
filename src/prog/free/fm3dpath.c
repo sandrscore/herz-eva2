@@ -1035,7 +1035,6 @@ int func_free_01F57CF8(int cid, PathState *state, Vec4 *pos, Vec4 *goal)
     return 0;
 }
 
-#ifdef NON_MATCHING /* Sample logging shares the X and Z base register. */
 int func_free_01F57EC8(int cid, PathState *state, Vec4 *pos, Vec4 *goal)
 {
     int i, j;
@@ -1048,7 +1047,7 @@ int func_free_01F57EC8(int cid, PathState *state, Vec4 *pos, Vec4 *goal)
     max = 0.0f;
     for (i = 0; i < 15; i++) {
         for (j = i + 1; j < 16; j++) {
-            float d = path_distance(&state->samples[i], &state->samples[j]);
+            float d = path_distance((Vec4 *)&state->samples[i], (Vec4 *)&state->samples[j]);
             if (max < d)
                 max = d;
         }
@@ -1068,6 +1067,3 @@ int func_free_01F57EC8(int cid, PathState *state, Vec4 *pos, Vec4 *goal)
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F57EC8);
-#endif

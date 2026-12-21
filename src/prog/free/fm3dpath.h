@@ -38,7 +38,7 @@ struct PathState {
     int cursor;
     int distance[17];               /* +0x930 previous distance by character */
     char pad974[0x1BC];
-    Vec4 samples[16];
+    WorldPos samples[16];
     float sample_speed[16];
     int sample_count;
     int exit_step;

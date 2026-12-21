@@ -141,7 +141,7 @@ void func_free_01F5C390(HHObject *self, void *param, int mask, int arg)
         func_0014A530(self->userparam);
 }
 
-void func_free_01F5C3C0(HHObject *self)
+void func_free_01F5C3C0(HHObject *self, int id)
 {
     D_free_01FD94C8.object[D_free_01FD94C8.count++] = self;
     if (!self->userparam) {
