@@ -3616,25 +3616,26 @@ extern int func_free_01F70320(void *thing);                              /* fvat
 extern int func_free_01F703A8(int map, int cid, struct SpotMatch *list, int max); /* fvattrib.c */
 extern struct GimmickSpot *func_free_01F70500(int id);                   /* fvattrib.c */
 extern void func_free_01F70560(void);                                    /* fvattrib.c */
-extern ThingKind *func_free_01F70698(void);                              /* fvdemo.c */
-extern void func_free_01F709D8(GimmickSpot *spot);                       /* fvdemo.c */
-extern void func_free_01F70B80(HHObject *self);                          /* fvdemo.c */
-extern int func_free_01F70DE0(int id);                                   /* fvdemo.c */
-extern void func_free_01F70DF0(int group, int index);                    /* fvdemo.c */
+extern ThingKind *func_free_01F70698(void);                              /* fvattred.c */
+extern void func_free_01F709D8(GimmickSpot *spot);                       /* fvattred.c */
+extern void func_free_01F70B80(HHObject *self);                          /* fvattred.c */
+extern int func_free_01F70DE0(int id);                                   /* fvmurmur.c */
+extern void func_free_01F70DF0(int group, int index);                    /* fvmurmur.c */
 extern void func_free_01F70E28(HHObject *object, int *timer);            /* fvdemo.c */
 extern void func_free_01F70E90(HHObject *self, void *param, int mask);   /* fvdemo.c */
+extern int func_free_01F710B8(int index);                                /* fvdemo.c */
 extern void func_free_01F717E8(HHObject *object);                        /* fvdemo.c */
-extern float func_free_01F71848(float x, float z, float origin_x, float origin_z, float angle); /* fvdemo.c */
-extern void func_free_01F718C0(int index);                               /* fvdemo.c */
-extern void func_free_01F71920(void);                                    /* fvdemo.c */
-extern void func_free_01F71A30(int area, struct DemoView here);          /* fvdemo.c */
-extern void func_free_01F71DA0(HHObject *self, struct DemoView *view);   /* fvdemo.c */
-extern void func_free_01F72178(void);                                    /* fvdemo.c */
-extern void func_free_01F72770(void);                                    /* fvdemo.c */
-extern void func_free_01F72BC8(void);                                    /* fvdemo.c */
-extern void func_free_01F72C28(void);                                    /* fvdemo.c */
-extern void func_free_01F72C70(void);                                    /* fvdemo.c */
-extern void func_free_01F72CA8(int enabled);                             /* fvdemo.c */
+extern float func_free_01F71848(float x, float z, float origin_x, float origin_z, float angle); /* fvarea.c */
+extern void func_free_01F718C0(int index);                               /* fvarea.c */
+extern void func_free_01F71920(void);                                    /* fvarea.c */
+extern void func_free_01F71A30(int area, struct DemoView here);          /* fvarea.c */
+extern void func_free_01F71DA0(HHObject *self, struct DemoView *view);   /* fvarea.c */
+extern void func_free_01F72178(void);                                    /* fvarea.c */
+extern void func_free_01F72770(void);                                    /* fvarea.c */
+extern void func_free_01F72BC8(void);                                    /* fvarea.c */
+extern void func_free_01F72C28(void);                                    /* fvarea.c */
+extern void func_free_01F72C70(void);                                    /* fvarea.c */
+extern void func_free_01F72CA8(int enabled);                             /* fvarea.c */
 extern void func_free_01F72D08(void);                                    /* fv2d.c */
 extern void func_free_01F72D50(void);                                    /* fv2d.c */
 extern void func_free_01F72D90(const char *message);                     /* fvpopup.c */
@@ -3874,6 +3875,5 @@ extern int fm_3dctrl_at_walk();
 extern int func_free_01F53648();
 extern void func_free_01F55640();
 extern int func_free_01F63A38();
-extern int func_free_01F710B8();
 
 #endif
