@@ -4375,9 +4375,8 @@ including 27 to reach the requested 3068 milestone.
 * The archive preview at 0x01F27810 loads and releases the one-entry
   archive list. The six heap pages at 0x01F2D0A0 share one name buffer,
   index and area pointer. The last page title used to carry the following
-  header strings in its assembly block. Keep the separate read-only
-  data symbol at 0x01FA34F4 in config/prog/free_syms.txt. Regenerate with
-  `.venv/bin/python configure.py --split` before building a stale checkout.
+  header strings in its assembly block. That block now starts dbgstat.c
+  (see the next section).
 
 Next candidates are the path direction array at PathState +0x400
 (0x01F57260) and turn initialization (0x01F57528). Check the first
@@ -4390,3 +4389,71 @@ Keep near matches guarded and avoid uninitialized inputs or stack padding.
 Verification used tools/ok.sh and a raw comparison of the first 745373
 bytes of FREE.BIN. The Linux desktop build and tests, native module build
 and 23-case native comparison exercise the main module separately.
+
+## FREE at 3172 functions (2026-12-21)
+
+FREE has 3172/3218 functions (98.57%) and 471120/495572 bytes (95.07%) in C,
+up from 3072 functions. No permuter results or new matching exceptions were
+used. 46 functions remain.
+
+### File boundaries
+
+Every original file starts its read-only data with the header strings
+("[警告] イベント処理…"). A second header block or a repeated string inside one
+of our units means that unit is several files. `tools/prog_split.py --units free`
+lists the blocks; compare them with config/prog/free.txt. Blocks 8 bytes after
+a configured start are only padding. This session split:
+
+* fvnotice from fvmenu, and dbgstat (the status pages) from dbgmenu.
+* fvdemo into fvattred, fvmurmur, fvdemo and fvarea.
+
+### Patterns
+
+* A call can look as if it passes an argument that is only a leftover register
+  or a delay slot filled from the other branch. 0x01F2E7A8 matched once the
+  "---- " print passed no value.
+* `do { if (!a) break; ...; } while (0)` moves the last block in front of the
+  loop (0x01F2EE48).
+* Similar cases that share function-wide variables get globally allocated
+  registers; block-scoped variables get local ones. Try both: 0x01F2D560 needs
+  `int x, text;` shared, 0x01F710B8 needs one `map` per block.
+* A macro body with its own local array is not the same as an inline function
+  with one: the array address is then kept in a register (0x01F70B80).
+* Declare name tables at the top of the file when the original does not split
+  their address. Read a global again in each test when the original reloads it.
+* A pointer set before a loop and shared by several cases stops gcse from
+  merging the row address (0x01F5E0A8).
+* 4-byte-aligned array elements split the base address, Vec4 rows do not.
+  A 16-byte copy with `ldl/sdl` is a WorldPos or GimmickPos, `ld/sd` a Vec4.
+* An address copied before the first store of `array[i].x` means a BLKmode
+  element. Small wrappers that take `Vec4 *` or `HHObject **` give such copies.
+* A `static inline` body called from a function that ends in `return;` stops
+  the final tail call.
+* A unit can change when an unrelated prototype changes, since cse hashes
+  symbol addresses. Single-field structs or an earlier declaration fix it.
+* func_00153010 returns int without a return statement; its caller in dbgmenu
+  shows it.
+* The original assembler never moves the store of a `cvt.w.s`/`s.s` pair into a
+  delay slot (tools/fix_sections.py).
+
+### Functions that need a decision
+
+These cannot match without something the rules exclude:
+
+* An unused local that only enlarges the frame: 0x01F2A808 and 0x01F265D0
+  match with one. 0x01F2A4B8 and 0x01F25E48 also have the larger frame.
+* Unwritten vector components or positions: 0x01F50640, 0x01F53648,
+  0x01F5BD68, 0x01F5C890, 0x01F60610, 0x01F63A38, 0x01F6BA30.
+* A dead copy of the return address: 0x01F66848.
+
+fm_3dctrl_at_walk has no draft yet. 0x01F06518 matches alone and waits for
+0x01F05EC0. The other guards state what differs.
+
+### Checks
+
+tools/ok.sh, a comparison of the overlay binaries, tools/pcheck.py for all five
+overlays, the desktop build and tests and the native module build pass. The
+native comparison of the cpget score functions agrees for func_00152ED8,
+func_00153010, func_00153A88 and func_00153B50 (23 cases each). func_00153148
+differs in two of 23 cases with made-up arguments. It did so with the previous
+source as well; the cause is not known.
