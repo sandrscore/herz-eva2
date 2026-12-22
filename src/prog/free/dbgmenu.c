@@ -5482,7 +5482,6 @@ void func_free_01F290A8(void)
     }
 }
 
-#ifdef NON_MATCHING /* The reservation menu compiles with different branches and saved registers. */
 static inline AngelEntry *angel_list(void)
 {
     return func_free_01F6D808();
@@ -5497,39 +5496,37 @@ void func_free_01F29218(void)
     AngelEntry *list, *entry;
     int menu, choice, n;
     list = func_free_01F6D808();
-    n = 0;
-    entry = list;
-    menu = func_0014DAB0(0x4000, 0x4000, 19, 8, -1);
-    for (; entry->uid; entry++) {
-        const char *status = D_free_01FA07F0;
-        const char *name = func_0015D7F8(entry->uid);
-        if (func_00165630(entry->uid))
-            status = "殲滅";
-        func_0014DD50(menu, "%s(%s)\n", name, entry->uid == D_00333A30.free.next_angel ? "予約中" : status);
-        n++;
-    }
-    func_0014DD50(menu, "解除\n");
-    choice = func_0014DDF8(menu, 0);
-    func_0014DC50(menu);
-    if (choice < 0)
-        return;
-    if (choice == n) {
-        func_free_01F3EB48(0);
-        func_0015B740("登場予約を解除しました。");
-        return;
-    }
-    entry = &list[choice];
-    if (func_00165630(entry->uid)) {
-        func_0015B740("もう登場済みです。");
-    } else {
-        func_0015B740("登場予約を設定しました。");
-        func_free_01F3EB48(entry->uid);
-    }
-    GM_NO_SIBCALL(menu);
+    do {
+        n = 0;
+        entry = list;
+        menu = func_0014DAB0(0x4000, 0x4000, 19, 8, -1);
+        for (; entry->uid; entry++) {
+            const char *status = D_free_01FA07F0;
+            const char *name = func_0015D7F8(entry->uid);
+            if (func_00165630(entry->uid))
+                status = "殲滅";
+            func_0014DD50(menu, "%s(%s)\n", name, entry->uid == D_00333A30.free.next_angel ? "予約中" : status);
+            n++;
+        }
+        func_0014DD50(menu, "解除\n");
+        choice = func_0014DDF8(menu, 0);
+        func_0014DC50(menu);
+        if (choice < 0)
+            break;
+        if (choice == n) {
+            func_free_01F3EB48(0);
+            func_0015B740("登場予約を解除しました。");
+            break;
+        }
+        entry = &list[choice];
+        if (func_00165630(entry->uid)) {
+            func_0015B740("もう登場済みです。");
+        } else {
+            func_0015B740("登場予約を設定しました。");
+            func_free_01F3EB48(entry->uid);
+        }
+    } while (0);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F29218);
-#endif
 
 void func_free_01F293C0(void)
 {

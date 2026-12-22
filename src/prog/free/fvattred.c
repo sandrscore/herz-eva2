@@ -10,37 +10,35 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/fvattred", D_free_01FB43F8);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fvattred", D_free_01FB4408);
 
-#ifdef NON_MATCHING /* Cursor copy and loop alignment differ. */
 ThingKind *func_free_01F70698(void)
 {
-    ThingKind *start = func_free_01F6F3A8();
-    ThingKind *p = start;
+    ThingKind *start, *p;
     int menu, index;
-    menu = func_0014DAB0(0x4000, 50, 22, 8, -1);
-    for (; p->map; p++) {
-        if (!func_free_01F58F50(p->map)) {
-            func_0014DD50(menu, "＜現在編集できません＞");
-        } else {
-            switch (p->type) {
-            case 1:
-                func_0014DD50(menu, "DOOR %4d map %d (%5d,%5d-%5d,%5d)\n", p->kind, p->map, p->x0, p->y0, p->x1, p->y1);
-                break;
-            case 2:
-                func_0014DD50(menu, "IM   %4d map %d (%5d,%5d-%5d,%5d)\n", p->number, p->map, p->x0, p->y0, p->x1, p->y1);
-                break;
+    start = func_free_01F6F3A8();
+    do {
+        menu = func_0014DAB0(0x4000, 50, 22, 8, -1);
+        for (p = start; p->map; p++) {
+            if (!func_free_01F58F50(p->map)) {
+                func_0014DD50(menu, "＜現在編集できません＞");
+            } else {
+                switch (p->type) {
+                case 1:
+                    func_0014DD50(menu, "DOOR %4d map %d (%5d,%5d-%5d,%5d)\n", p->kind, p->map, p->x0, p->y0, p->x1, p->y1);
+                    break;
+                case 2:
+                    func_0014DD50(menu, "IM   %4d map %d (%5d,%5d-%5d,%5d)\n", p->number, p->map, p->x0, p->y0, p->x1, p->y1);
+                    break;
+                }
             }
         }
-    }
-    func_0014DD50(menu, "追加");
-    index = func_0014DDF8(menu, 0);
-    func_0014DC50(menu);
-    if (index < 0)
-        return NULL;
-    return &start[index];
+        func_0014DD50(menu, "追加");
+        index = func_0014DDF8(menu, 0);
+        func_0014DC50(menu);
+        if (index < 0)
+            return NULL;
+        return &start[index];
+    } while (0);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattred", func_free_01F70698);
-#endif
 
 void func_free_01F70800(void *thing)
 {
