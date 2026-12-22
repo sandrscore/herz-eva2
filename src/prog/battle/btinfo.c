@@ -39,7 +39,49 @@ void func_battle_01F2D898(BtUnit *unit)
     func_battle_01F2D848();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2D938);
+static inline void btObjPosSet2(HHObject *o, float x, float y)
+{
+    o->pos[0] = x;
+    o->flags |= 0x440000;
+    o->pos[1] = y;
+    o->flags |= 0x440000;
+}
+int func_battle_01F2D938(BtUnit *arg0)
+{
+    HHObject *o[4];
+    int i, t, r, y;
+    o[0] = func_battle_01F2DD10(arg0);
+    o[1] = func_battle_01F2DC10(arg0);
+    o[2] = func_battle_01F2DB68(arg0);
+    o[3] = func_battle_01F2DAC8(arg0);
+    for (t = 0; t <= 30; t++) {
+        hhTaskTrans();
+        for (i = 0; i < 4; i++) {
+            y = func_0014FAF8(((short (*)[2]) D_battle_01F61350)[i][0], ((short (*)[2]) D_battle_01F61350)[i][1], t, 30);
+            func_001213D8(o[i], 1);
+            o[i]->pos[0] = 18.0f;
+            o[i]->pos[1] = y;
+            o[i]->flags |= 0x440000;
+        }
+    }
+    while (1) {
+        hhTaskTrans();
+        if (func_battle_01F3E770(0x202C) != 0) {
+            r = 0;
+            func_0010FBB0(0x3D);
+            break;
+        }
+        if (func_battle_01F3E770(0x4043) != 0) {
+            r = 1;
+            func_0010FBB0(0x4F);
+            break;
+        }
+    }
+    for (i = 0; i < 4; i++) {
+        func_battle_01F53528(o[i]);
+    }
+    return r;
+}
 
 int func_battle_01F2DAC8(BtUnit *unit)
 {
@@ -234,7 +276,46 @@ void *func_battle_01F2E458(int a, int b, int c)
     return func_battle_01F2E4B8(func_battle_01F41358(a), (unsigned char *) b, c);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2E4B8);
+char *func_battle_01F2E4B8(char *buf2, char *buf3, int c2)
+{
+    char *s = buf2;
+    char *d = buf3;
+    int n = 0;
+    while (*s != 0) {
+        if (!((d - buf3) + 9 * 2 + 1 < c2)) {
+            func_001051D0("btinfo2.c", 0x112, "d-buf+9*2+1<size");
+        }
+        if (*s == '\n') {
+            d = func_battle_01F2E660(d, 18 - n);
+            *d++ = '\n';
+            s++;
+            n = 0;
+        } else if (func_battle_01F2E698(*s) == 0) {
+            if (n >= 18) {
+                *d++ = '\n';
+                n = 0;
+            }
+            *d++ = *s++;
+            n++;
+        } else {
+            if (n >= 17) {
+                *d++ = '\n';
+                n = 0;
+            }
+            *d++ = *s++;
+            *d++ = *s++;
+            n += 2;
+        }
+    }
+    if (!((d - buf3) + 9 * 2 + 1 < c2)) {
+        func_001051D0("btinfo2.c", 0x122, "d-buf+9*2+1<size");
+    }
+    if (n != 0) {
+        d = func_battle_01F2E660(d, 18 - n);
+    }
+    *d = 0;
+    return buf3;
+}
 
 int func_battle_01F2E660(char *buf, int b)
 {

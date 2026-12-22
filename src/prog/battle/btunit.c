@@ -467,7 +467,28 @@ int func_battle_01F37600(BtUnit *unit)
     return 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F37658);
+static inline int btTurnDeg(int a)
+{
+    return a * 360 / 65536;
+}
+void func_battle_01F37658(BtUnit *arg0)
+{
+    float local;
+    double m;
+    func_001433A8("uid          :%d(%s)\n", arg0->x4, func_battle_01F566B0(arg0->x4));
+    func_001433A8("pilot        :%d(%s)\n", arg0->xC, func_0015B9A8(arg0->xC));
+    func_001433A8("stamina      :%d\n", arg0->x1E);
+    func_001433A8("n_stamina    :%d\n", arg0->x20);
+    func_001433A8("hayflick     :%g\n", arg0->x30 / 65536.0f);
+    func_001433A8("hayflick_add :%g\n", arg0->x34 / 65536.0f);
+    func_001433A8("atf          :%d\n", arg0->x22);
+    func_001433A8("atfrange     :%g\n", arg0->x3C);
+    func_001433A8("synchro      :%d\n", arg0->x28);
+    local = arg0->x44;
+    m = local * 12.5f / 0.1f;
+    func_001433A8("speed        :%g(%g Meter)\n", local, m);
+    func_001433A8("rotate       :%d(%d Degree)\n", arg0->x4C, btTurnDeg(arg0->x4C));
+}
 
 void func_battle_01F37808(BtUnitInfo4 *self)
 {

@@ -231,7 +231,39 @@ void func_battle_01F09500(BtAuto *self, int b)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F09578);
+void func_battle_01F09578(BtAuto *self, int b, int c)
+{
+    struct Wk { int x0, x4; int id[6]; int x20[3]; int x2C[3]; short x38[3]; char p[0x9E]; BtCity *xDC; } *w = (struct Wk *) self->x28;
+    struct Tm { int id[12]; short x30[3]; } *t = (struct Tm *) w->id;
+    int n = 3, k;
+    func_001433A8("powside_near_to_other(num:%d,other:%d)\n", b, c);
+    if (func_battle_01F591B0(t->id[b]) != 0) {
+        func_battle_01F09E00(self, b, c);
+        return;
+    }
+    goto start;
+retry:
+    if (--n == 0) {
+    fail:
+        func_battle_01F09710(self, b);
+        return;
+    }
+start:
+    k = func_battle_01F438C8(w->xDC, (BtAuto1Info6 *) &w->x2C[c], t->x30[c]);
+    if (k < 0) {
+        goto fail;
+    }
+    if (func_battle_01F09CE8((BtWork *) w, b, k) != 0) {
+        goto retry;
+    }
+    if (func_battle_01F09A48((BtWork *) w, k, (BtMiscInfo *) &w->x2C[b]) == 0) {
+        goto retry;
+    }
+    if (func_battle_01F09B88((BtWork *) w, b) != 0) {
+        goto retry;
+    }
+    t->x30[b] = k;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F09710);
 

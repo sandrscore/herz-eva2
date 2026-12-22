@@ -45,7 +45,52 @@ void func_battle_01F51AD8(BtVunitInfo *self, int b)
     func_00123280((HHObject *) self->x14, b);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btvunit", func_battle_01F51B18);
+static inline void btObjPosXSet(HHObject *o, float x)
+{
+    o->pos[0] = x;
+    o->flags |= 0x440000;
+}
+static inline int btVuId(int id, int on)
+{
+    return on ? 0x22 : id;
+}
+void func_battle_01F51B18(BtVunitInfo3 *arg0, BtVunitInfo2 *arg1)
+{
+    short r[4];
+    short q[4];
+    struct Vn { int id; char *name; int col; } *e;
+    void *t;
+    HHObject *o;
+    int k;
+    e = (struct Vn *) func_battle_01F3FD58(btVuId(arg1->x4, arg1->x8), D_battle_01F63FF0, 0xA8, 0xC);
+    o = arg0->x10;
+    func_0012B458(o);
+    func_0012B7A0(o);
+    func_001340A8(*(void **) o->work, e->name, 0);
+    t = *(void **) o->work;
+    func_00133F68(t, e->col);
+    func_00134048(t, r);
+    q[0] = 5;
+    q[1] = 5;
+    q[2] = r[2] + 5;
+    q[3] = r[3] + 5;
+    hhPrimAddFRect(o, q, 0x60000000);
+    q[0] = 0;
+    q[1] = 0;
+    func_battle_01F57558(o, e->col, q, 0x80808080);
+    if (arg1->x4 == 0x16) {
+        k = func_battle_01F51CA8(arg1->x40);
+        if (k >= 0) {
+            q[0] = 0;
+            q[1] = 0x24;
+            func_battle_01F57558(o, k, q, 0x80808080);
+        }
+    }
+    func_0012B4A8(o);
+    arg0->x18 = arg1;
+    btObjPosXSet(arg0->x14, r[2] - 0x2A);
+    func_battle_01F51D08(arg0);
+}
 
 int func_battle_01F51CA8(int a)
 {

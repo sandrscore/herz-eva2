@@ -246,7 +246,56 @@ void func_battle_01F39488(BtEnv *env)
     func_battle_01F1B8B8();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F394B8);
+static inline int btIsId(BtUnit *u, int id) { return u->x4 == id; }
+void func_battle_01F394B8(BtUnit *arg0, BtUnit *arg1, int arg2)
+{
+    struct Kn { BtUnit *x0; struct { int a[8]; } x4; } *a = NULL, *b = NULL, *c;
+    BtEnv *env = arg0->xAC;
+    int n = 1, i;
+    if (arg2 != 0) {
+        n = arg2;
+    }
+    if (btFlagGet(arg1->flag, 1)) {
+        if (!btFlagGet(arg0->flag, 3) && !btIsId(arg0, 16)) {
+            return;
+        }
+        a = (struct Kn *) arg1->xA8;
+        func_battle_01F35E28((BtLaughInfo2 *) &a->x4, n, func_battle_01F40440(&arg0->x60, &arg1->x60));
+        if (btFlagGet(arg0->flag, 4)) {
+            goto knock;
+        }
+        return;
+    } else if (btFlagGet(arg1->flag, 3)) {
+        b = (struct Kn *) arg1->xA8;
+        func_battle_01F35E28((BtLaughInfo2 *) &b->x4, n, func_battle_01F40440(&arg0->x60, &arg1->x60));
+        if (btFlagGet(arg1->flag, 4)) {
+            goto knock;
+        }
+        return;
+    } else {
+        if (btIsId(arg1, 16)) {
+            c = (struct Kn *) arg1->xA8;
+            i = func_battle_01F40440(&arg0->x60, &arg1->x60);
+            func_battle_01F35E28((BtLaughInfo2 *) &c->x4, n, i);
+        }
+        return;
+    }
+knock:
+    func_001433A8("knockback\n");
+    for (i = 0; i < 60; i++) {
+        hhTaskTrans();
+        if (a != NULL) {
+            func_battle_01F35EC0((BtLaughInfo *) &a->x4);
+        }
+        if (b != NULL) {
+            func_battle_01F35EC0((BtLaughInfo *) &b->x4);
+            func_battle_01F50AD0(b->x0->x9C);
+        }
+        func_battle_01F0CC70(env);
+        func_battle_01F0EEA8(env);
+        func_battle_01F0FCE8(env);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F39660);
 

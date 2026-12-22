@@ -476,7 +476,41 @@ void func_battle_01F598C0(int *p)
     func_0014DC50(n);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F59950);
+void func_battle_01F59950(BtKiraInfo2 *self)
+{
+    struct Ki { int x0, x4; int on[5]; int val[5]; } *s = (struct Ki *) self;
+    int cur = 0, i, n;
+    int m = func_0014DAB0(0x4000, 0x30, 0xA, 6, -1);
+loop:
+        func_0014E3C0(m);
+        for (i = 0; i < 5; i++) {
+            func_0014DD50(m, "%s%s(%d)", func_battle_01F42448(s->on[i]), func_battle_01F560E0(D_battle_01F64648[i]), s->val[i]);
+        }
+        func_0014DD50(m, "　ＡＴ変更");
+        cur = func_0014DDF8(m, cur);
+        if (cur == 5) {
+            func_0014E4A0(m);
+            func_battle_01F5A468();
+            func_0014E438(m);
+            func_battle_01F5A1F8(self);
+            goto loop;
+        }
+        if (cur >= 0) {
+            s->on[cur] = !s->on[cur];
+            goto loop;
+        }
+        n = 0;
+        for (i = 0; i < 5; i++) {
+            if (s->on[i]) {
+                n++;
+            }
+        }
+        if (!(n >= 1 && n <= 3)) {
+        func_0010FBB0(0x3E);
+        goto loop;
+    }
+    func_0014DC50(m);
+}
 
 struct Btl { int x[4]; };
 int func_battle_01F59B00(int arg0)

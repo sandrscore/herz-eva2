@@ -223,7 +223,40 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/bt2d", D_battle_01F64C18);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/bt2d", D_battle_01F64C30);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt2d", func_battle_01F00650);
+void func_battle_01F00650(void)
+{
+    int cur = 0, day = 1, k = 0;
+    char *p;
+    int m = func_0014DAB0(0x4000, 0x4000, 0xA, 3, -1);
+loop:
+        func_0014E3C0(m);
+        func_0014DD50(m, "●テスト");
+        p = (char *) D_battle_01F5AA68 + k;
+        func_0014DD50(m, "○%s", func_battle_01F56EC0(*p));
+        func_0014DD50(m, "○%s日", func_001527C8(day));
+        cur = func_0014DDF8(m, cur);
+        switch (cur) {
+        case 0:
+            func_0014E4A0(m);
+            func_battle_01F42CE8();
+            func_00183298(day, *p);
+            func_battle_01F42D28();
+            func_0014E438(m);
+        case 1:
+            k++;
+            if (k >= 3) {
+                k = 0;
+            }
+            goto loop;
+        case 2:
+            day++;
+            if (day >= 100) {
+                day = 1;
+            }
+            goto loop;
+        }
+    func_0014DC50(m);
+}
 
 void func_battle_01F007D8(BtWork *work)
 {

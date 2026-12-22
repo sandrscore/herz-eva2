@@ -7,15 +7,7 @@ typedef enum BtPid { PID_NONE, PID_BEGIN, PID_MAX = 17 } BtPid;
 /* A cell of the building map. */
 typedef struct BtCell { short x0, x2; } BtCell;
 typedef struct BtPresent { unsigned short x0; short x2; } BtPresent;
-typedef struct {
-    int x0;
-    int x4;
-    int x8;
-    unsigned short xC;
-    unsigned char xE;
-    int x10;
-    int x14;
-} BtMemDat;
+typedef struct BtMemDat { int x0, x4, x8; unsigned short xC; unsigned char xE; int x10, x14; } BtMemDat;
 
 typedef struct Bt104Info Bt104Info;
 typedef struct Bt128Info Bt128Info;
@@ -93,7 +85,6 @@ typedef struct BtCounterInfo13 BtCounterInfo13;
 typedef struct BtCounterInfo2 BtCounterInfo2;
 typedef struct BtCounterInfo3 BtCounterInfo3;
 typedef struct BtCounterInfo4 BtCounterInfo4;
-typedef struct BtCounterInfo5 BtCounterInfo5;
 typedef struct BtCounterInfo6 BtCounterInfo6;
 typedef struct BtCounterInfo7 BtCounterInfo7;
 typedef struct BtCounterInfo8 BtCounterInfo8;
@@ -295,6 +286,7 @@ typedef struct BtMapInfo7 BtMapInfo7;
 typedef struct BtMapInfo8 BtMapInfo8;
 typedef struct BtMapInfo9 BtMapInfo9;
 typedef struct BtMapView BtMapView;
+typedef struct BtMemDat BtMemDat;
 typedef struct BtMemoryInfo BtMemoryInfo;
 typedef struct BtMemoryInfo2 BtMemoryInfo2;
 typedef struct BtMemoryInfo3 BtMemoryInfo3;
@@ -1803,17 +1795,6 @@ struct BtCounterInfo3 {
 struct BtCounterInfo4 {
     char pad0[0x4];
     int x4;
-};
-
-struct BtCounterInfo5 {
-    char pad0[0x2];
-    char x2;
-    char pad3[0x1];
-    unsigned char x4;
-    char pad5[0x1FF];
-    int x204;
-    char pad208[0x24];
-    BtEnv x22C;
 };
 
 struct BtCounterInfo6 {

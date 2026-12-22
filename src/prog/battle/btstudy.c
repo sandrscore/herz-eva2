@@ -123,7 +123,28 @@ void func_battle_01F16458(BtStudyInfo2 *self)
     hhObjectDestroy((HHObject *) self->x78);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstudy", func_battle_01F16570);
+void func_battle_01F16570(BtStudyInfo3 *self)
+{
+    int i = 0;
+    int y0 = func_battle_01F57538(self->x0) / 2 + 0x76;
+    int y1 = func_battle_01F57538(self->x0) / 2 + 0x28;
+    btObjPosSet(self->x0, 256.0f, y0);
+    btObjPosSet(self->x4, 256.0f, func_battle_01F57538(self->x4) / 2 + 0xD0);
+    func_battle_01F59258(self->x0, 0x28);
+    func_battle_01F17738(0xB);
+    func_battle_01F59258(self->x4, 0x28);
+    func_battle_01F17738(0xC);
+    for (; i <= 40; i++) {
+        hhTaskTrans();
+        if (func_battle_01F42DD8() != 0) {
+            i = 40;
+        }
+        self->x0->pos[1] = func_0014FAA0(y0, y1, i, 40);
+        self->x0->flags |= 0x440000;
+        func_battle_01F592F0(self->x4, func_0014FAA0(0xFF, 0, i, 40));
+    }
+    func_001213D8(self->x4, 0);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btstudy", func_battle_01F16710);
 

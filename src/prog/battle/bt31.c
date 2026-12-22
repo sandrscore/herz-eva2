@@ -44,7 +44,38 @@ int func_battle_01F10C38(BtEnv *env)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bt31", func_battle_01F10CF8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt31", func_battle_01F10DB0);
+static inline float btCos(int a)
+{
+    return cosf((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
+}
+static inline float btSin(int a)
+{
+    return sinf((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
+}
+void func_battle_01F10DB0(BtUnit *arg0, BtEnv *arg1)
+{
+    struct Nw { int x0; int x4[9]; int ang; float len; BtUnit *x30; } *w = (struct Nw *) arg0->xA8;
+    BtPos q, *p;
+    int a;
+    if (D_001DC368 & 0x400) {
+        return;
+    }
+    a = func_battle_01F372D8(arg0);
+    if (func_battle_01F35EC0((BtLaughInfo *) w->x4) != 0) {
+        return;
+    }
+    func_battle_01F10F60((void *) w, arg0);
+    if (a != 0 || func_battle_01F11058((void *) w, arg0) == 0) {
+        p = func_battle_01F31C78(w->x30->xA8);
+        if (func_battle_01F40318(&arg0->x60, p) >= w->len) {
+            q.x = p->x + w->len * btCos(w->ang);
+            q.z = p->z + w->len * btSin(w->ang);
+            func_battle_01F37C20(arg0, arg1, func_battle_01F40440(&arg0->x60, &q), 1.0f);
+        } else {
+            func_battle_01F37288(arg0, func_battle_01F40440(&arg0->x60, p));
+        }
+    }
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/bt31", D_battle_01F66FCC);
 

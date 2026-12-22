@@ -41,7 +41,40 @@ loop:
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F2FA18);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F2FBB8);
+int func_battle_01F2FBB8(BtUnit *unit, BtUnit *unit2, int c)
+{
+    int half = 0, r = 0, k;
+    BtEnv *env = unit->xAC;
+    BtAngelInfo *t = (BtAngelInfo *) func_battle_01F40A50(c);
+    if (c == 0x18) {
+        half = func_0010CC00(10) < 2;
+    }
+    if (func_battle_01F40F18(unit, unit2, c, half) != 0) {
+        func_battle_01F29CB8(unit2, unit);
+        func_00164C18(0xA29, 1);
+        r = 1;
+    } else {
+        if (func_battle_01F30460(unit, unit2, c) != 0) {
+            return 0;
+        }
+        if (func_battle_01F30388(unit, unit2) == 0) {
+            k = func_battle_01F40AF0(c);
+            if (func_battle_01F30558(k, unit, unit2) != 0) {
+                func_battle_01F2FFA8(unit, env, k);
+            }
+        }
+        func_battle_01F38648(unit, unit2, ((int *) t)[1]);
+        if (env->x1 != 0) {
+            goto end;
+        }
+        if ((((unsigned short *) t)[16] & 0x40) && !half && btFlagGet(unit2->flag, 5) && !btFlagGet(unit2->flag, 33)) {
+            func_battle_01F1CAB0(unit->xAC);
+        }
+    }
+    func_battle_01F41220(unit, unit2);
+end:
+    return r;
+}
 
 void func_battle_01F2FD48(BtUnitWork *uw, BtUnit *unit, BtEnv *env)
 {

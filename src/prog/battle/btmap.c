@@ -608,7 +608,30 @@ void func_battle_01F4DEB0(int a, BtMapView *view)
     func_battle_01F4D418(view, (int) (a << 0x10) / 360);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4DEE8);
+void func_battle_01F4DEE8(BtMapInfo19 *self)
+{
+    short r[4];
+    int i;
+    struct Md { char p[0x24]; short x, z; } *d = (struct Md *) self->x3C;
+    HHObject *g = hhObjectCreate(), *o;
+    hhObjectEulerSet(g, 0x4000, 0, 0);
+    hhObjectGroupMasterSet(g, (HHObject *) self->x4);
+    r[0] = -d->x;
+    r[1] = -d->z;
+    r[2] = r[0] + self->x40 * 10.0f;
+    r[3] = r[1] + self->x44 * 10.0f;
+    o = hhPrimCreate(0x64);
+    func_00122A40(o, 0);
+    btObjScaleSet(o, 0.1f, 0.1f, 0.1f);
+    func_001214E0(o, g);
+    func_0012B7A0(o);
+    for (i = 0; i < 10; i++) {
+        func_battle_01F4E088(o, r[0] + i, r[1] + i, 0x80FFFFFF);
+    }
+    func_battle_01F4E088(o, 0, 0, 0x8000FFFF);
+    func_0012B4A8(o);
+    hhObjectGroupMasterSet(o, (HHObject *) self->x4);
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmap", D_battle_01F754C8);
 

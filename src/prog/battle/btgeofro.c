@@ -139,7 +139,30 @@ void func_battle_01F071D0(BtEnv *env, BtWork *work)
     btFlagOn(env->flag, 0);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F072A0);
+void func_battle_01F072A0(BtEnv *env, BtWork *work)
+{
+    BtPos p;
+    int n, i;
+    BtUnit *u;
+    BtUnitWork *w;
+    BtCity *c = &work->x104;
+    n = 100 - func_battle_01F43F10(c);
+retry:
+    p.z = (n * (func_0010CC00(15) + 100) / 100 * 10) * 0.1f / 12.5f;
+    p.x = (func_0010CC00(c->xC - 4) + 2) * 0.1f;
+    p.y = 0;
+    for (i = 0; i < (int) env->xAC; i++) {
+        if ((float) (int) func_battle_01F40318(&(&env->xB0)[i]->x60, &p) < 0.8f) {
+            goto retry;
+        }
+    }
+    u = env->xC0;
+    func_battle_01F36ED8(u, &p);
+    w = u->xA8;
+    func_battle_01F31A90(w);
+    func_battle_01F31930(w, u);
+    btFlagOn(u->flag, 26);
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btgeofro", D_battle_01F655B0);
 

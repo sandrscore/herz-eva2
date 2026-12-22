@@ -115,7 +115,43 @@ BtUnit *func_battle_01F06948(BtEnv *env, BtWork *work, int c)
     return n;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btplay", func_battle_01F069E0);
+BtUnit *func_battle_01F069E0(BtEnv *env, BtWork *work, int c2)
+{
+    struct Wk { int x0, x4; struct { int id[12]; short x30[3]; } t; } *w = (struct Wk *) work;
+    int id = w->t.id[c2];
+    BtUnit *u;
+    if (func_battle_01F44B80() != 0) {
+        u = func_battle_01F36558(id, w->t.id[c2 + 1]);
+    } else {
+        u = func_battle_01F36558(id, 0);
+        func_battle_01F3E350(u);
+    }
+    func_battle_01F375E0(u, func_battle_01F40ED0(id));
+    func_battle_01F36ED8(u, func_battle_01F40640((BtMiscInfo *) &work->x2C[c2]));
+    func_battle_01F36F28(u, -0x4000);
+    func_battle_01F0D788(env, u);
+    u->x2F = c2;
+    u->xA8 = func_battle_01F317C8(u);
+    switch (env->x0) {
+    default:
+        func_001051D0("btplay.c", 0x14A, "0");
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+        if (w->t.x30[c2] >= 0) {
+            func_battle_01F06B58(u, env, work, c2);
+        }
+        break;
+    case 5:
+        break;
+    }
+    func_battle_01F3C008(u, work->x20[c2]);
+    if (btFlagGet(u->flag, 12)) {
+        u->x2C = 3;
+    }
+    return u;
+}
 
 void func_battle_01F06B58(BtUnit *unit2, BtEnv *env, BtWork *work, int d)
 {

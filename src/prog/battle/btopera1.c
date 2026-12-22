@@ -556,7 +556,55 @@ int func_battle_01F02F90(BtOpera1Info5 *self)
     return 1;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F03038);
+int func_battle_01F03038(int a, int b)
+{
+    struct Op { int n; int id[5]; char sel[5]; } *s = (struct Op *) a;
+    int r, k;
+    char *w;
+    if (s->sel[b] != 0) {
+        return 0;
+    }
+    b = s->id[b];
+    w = func_0015CD38(b);
+    k = func_battle_01F04F68(b);
+    if (k == 4) {
+        func_00138528(0x67, 0x7F);
+        func_battle_01F582C8(0, D_battle_01F62EE8);
+        func_00138838(0x67);
+        return 1;
+    } else if (k == 5) {
+        func_00138528(0x67, 0x7F);
+        func_00161830(0);
+        func_00161CE0();
+        func_00161B00(D_battle_01F62F18, func_battle_01F566B0(w));
+        func_00161B80();
+        func_00161928();
+        func_00138838(0x67);
+        return 1;
+    } else if (k == 6) {
+        func_00138528(0x67, 0x7F);
+        func_00161830(0);
+        func_00161CE0();
+        func_00161B00(D_battle_01F62EA8, func_battle_01F566B0(w));
+        func_00161B80();
+        func_00161928();
+        func_00138838(0x67);
+        return 1;
+    } else if (k == 3) {
+        func_00138528(0x67, 0x7F);
+        func_00161830(0);
+        func_00161CE0();
+        func_00161B00(D_battle_01F62D80, func_001697A8(b));
+        func_00161B80();
+        func_00161BD0();
+        func_00161B00(D_battle_01F62DB0);
+        r = func_00162458(0, -1);
+        func_00161928();
+        func_00138838(0x67);
+        return r != 0;
+    }
+    return 0;
+}
 
 int func_battle_01F031E8(BtWork *work)
 {

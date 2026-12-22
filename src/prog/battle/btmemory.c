@@ -328,7 +328,21 @@ void func_battle_01F29E38(int a)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F29EA0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F29EE0);
+void func_battle_01F29EE0(int a, int b)
+{
+    int k = func_battle_01F2A718(func_battle_01F449A0());
+    if (k == 0x27) {
+        func_battle_01F2A058(0x45, a, 0x27, b / 8);
+        func_battle_01F2A058(0x46, a, 0x27, b / 16);
+        func_battle_01F2A058(0x47, a, 0x27, b / 32);
+        func_battle_01F2A058(0x48, a, 0x27, b / 64);
+    } else {
+        func_battle_01F2A058(0x41, a, k, b / 8);
+        func_battle_01F2A058(0x42, a, k, b / 16);
+        func_battle_01F2A058(0x43, a, k, b / 32);
+        func_battle_01F2A058(0x44, a, k, b / 64);
+    }
+}
 
 void func_battle_01F2A058(int a, int b, int c, int d)
 {

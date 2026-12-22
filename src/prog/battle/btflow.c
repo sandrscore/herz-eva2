@@ -87,7 +87,49 @@ void func_battle_01F00828(BtWork *work)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btflow", func_battle_01F00A90);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btflow", func_battle_01F00CE8);
+void func_battle_01F00CE8(BtWork *work)
+{
+    switch (work->xD4) {
+    default:
+        func_001051D0("btflow.c", 0x12B, "0");
+    case 1:
+        if (func_battle_01F449A0() != 15) {
+            func_00165670(func_battle_01F449A0());
+            func_battle_01F29570(work);
+            func_battle_01F0B218(work);
+            func_battle_01F58B18();
+            func_00181C38();
+            btFlagOn(&work->x2, 9);
+            work->xD8 = 2;
+            if (func_battle_01F44CC8() != 0) {
+                func_battle_01F57250(9);
+            }
+            break;
+        }
+    case 2:
+        func_00165670(func_battle_01F449A0());
+        if (D_001D3914 == 1) {
+            func_battle_01F41F58("オールクリア・エンディング");
+        }
+        work->xD8 = 4;
+        break;
+    case 3:
+        func_001382D8();
+        if (D_001D3914 == 1) {
+            func_battle_01F41F58("ゲームオーバー・エンディング");
+        }
+        work->xD8 = 4;
+        break;
+    case 4:
+        func_0017FFA0();
+        if (D_001D3914 == 1) {
+            func_battle_01F41F58("パイロット辞めたエンディング");
+        }
+        work->xD8 = 4;
+        break;
+    }
+    GM_NO_SIBCALL(work);
+}
 
 void func_battle_01F00E70(BtWork *work, int b)
 {

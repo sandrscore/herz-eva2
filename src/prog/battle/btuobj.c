@@ -280,7 +280,29 @@ void func_battle_01F47A80(BtUobj *uobj, BtUnitData *data)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F47B90);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F47C20);
+void func_battle_01F47C20(BtUobj *uobj, BtUnitData *data)
+{
+    struct Uo { int x0, x4, x8, xC; HHObject *x10, *x14; } *s = (struct Uo *) uobj;
+    HHObject *o, *p;
+    s->x4 = 0x74;
+    o = func_0012FB68(0x74);
+    func_001229B8(o, 2, 2);
+    func_00122A40(o, 0);
+    func_0012FBE8(o, data->x4, 0);
+    func_0012FBB8(o, (short) data->x8);
+    func_0012FA80(o, 0x10, 0x1E);
+    btObjScaleSet(o, 0.0125f, 0.0125f, 0.0125f);
+    hhObjectRotVecSet(o, (float *) D_battle_01F638D0);
+    func_00127560(o, "unit2.hmn");
+    func_00127648(o);
+    s->x10 = o;
+    p = func_battle_01F47EA0(0x74, D_battle_01F63728, (short) data->x8);
+    btObjScaleSet(p, 0.0125f, 0.0125f, 0.0125f);
+    p->pos[1] = -0.23749999f;
+    p->flags |= 0x440000;
+    hhObjectRotVecSet(p, (float *) D_battle_01F638D0);
+    s->x14 = p;
+}
 
 void func_battle_01F47DA0(BtUobj *uobj, BtUnitData *data)
 {

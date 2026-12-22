@@ -123,7 +123,51 @@ void func_battle_01F31BA8(BtUnitWork *uw)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitwk", func_battle_01F31BF0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitwk", func_battle_01F31C78);
+static inline float btCos(int a)
+{
+    return cosf((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
+}
+static inline float btSin(int a)
+{
+    return sinf((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
+}
+static inline int btFrameSub(unsigned int a, unsigned int b)
+{
+    int d = a - b;
+    if (a < b) {
+        d = (long) a - (long) b + 0x100000000;
+    }
+    return d;
+}
+BtPos *func_battle_01F31C78(BtUnitWork *arg0)
+{
+    BtUnit *u = arg0->x0;
+    float d, v, w;
+    if (arg0->x54 != arg0->x28) {
+        arg0->x54 = arg0->x28;
+        d = u->x48 * (unsigned int) btFrameSub(arg0->x28, arg0->x30);
+        if ((unsigned int) (arg0->x50 - 0x2000) >= 0x4000) {
+            d = 0.0f;
+        }
+        w = arg0->x40.x + d * btCos(arg0->x50);
+        if (w < 0.1f) {
+            w = 0.1f;
+        }
+        if (w > arg0->x70) {
+            w = arg0->x70;
+        }
+        arg0->x60.x = w;
+        v = arg0->x40.z + d * btSin(arg0->x50);
+        if (v < 0.1f) {
+            v = 0.1f;
+        }
+        if (v > arg0->x74) {
+            v = arg0->x74;
+        }
+        arg0->x60.z = v;
+    }
+    return &arg0->x60;
+}
 
 static inline int btIsKaworu(BtUnit *u) { return u->x4 == 0x11; }
 int func_battle_01F31E18(BtUnitWork *arg0)

@@ -251,7 +251,49 @@ block_5:
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F14E18);
+void func_battle_01F14E18(BtPcmisInfo3 *self, BtEnv *env)
+{
+    int m[68];
+    BtUnit *u = self->x4;
+    BtUnitWork *w = u->xA8;
+    int r;
+    func_battle_01F14FB8(m, w->x28, u);
+    func_battle_01F0FC00(env, 0);
+    r = func_battle_01F15278(m, u);
+    func_battle_01F0FC00(env, 1);
+    switch (r) {
+    case 0:
+        break;
+    case 103:
+        func_battle_01F0FBD0(env);
+        func_battle_01F1A3D8(u);
+        break;
+    case 111:
+        func_battle_01F0FBD0(env);
+        func_battle_01F15520(self, env, w);
+        break;
+    case 113:
+        func_battle_01F0FBD0(env);
+        func_battle_01F15380(w, 1, NULL);
+        break;
+    case 112:
+        func_battle_01F0FBD0(env);
+        func_battle_01F15380(w, 5, NULL);
+        break;
+    case 114:
+        func_battle_01F0FBD0(env);
+        func_battle_01F15380(w, 2, NULL);
+        break;
+    case 115:
+        func_battle_01F0FBD0(env);
+        func_battle_01F15380(w, 3, NULL);
+        break;
+    case 116:
+        func_battle_01F0FBD0(env);
+        func_battle_01F15380(w, 4, NULL);
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F14FB8);
 

@@ -372,7 +372,51 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btstat", D_battle_01F75098);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btstat", D_battle_01F750A0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4B6E8);
+void func_battle_01F4B6E8(void)
+{
+    struct St { int x0, id, id2; } *s = (struct St *) D_battle_01FDE560;
+    int cur = 0;
+    int m;
+    func_battle_01F4BAD8(D_battle_01FDE560);
+    s->id = 2;
+    s->id2 = 0;
+    m = func_0014DAB0(0x4000, 0x20, 0xA, 3, -1);
+loop:
+        func_0014E3C0(m);
+        func_0014DD50(m, D_battle_01F75080);
+        func_0014DD50(m, D_battle_01F75098, func_battle_01F566B0(((struct St *) D_battle_01FDE560)->id));
+        func_0014DD50(m, D_battle_01F75098, func_battle_01F566B0(((struct St *) D_battle_01FDE560)->id2));
+        cur = func_0014DDF8(m, cur);
+        switch (cur) {
+        case 0:
+            func_00138758(0x80, 0xFF, 0x800000FF);
+            func_0014E4A0(m);
+            func_battle_01F4B8A0(D_battle_01FDE560);
+            func_0014E438(m);
+            func_00138838(0x80);
+            goto loop;
+        case 1:
+            func_battle_01F426C8(D_battle_01F63E60, &((struct St *) D_battle_01FDE560)->id, 0x4000, 0x100);
+            break;
+        case 2:
+            func_battle_01F426C8(D_battle_01F63E60, &((struct St *) D_battle_01FDE560)->id2, 0x4000, 0x100);
+            break;
+        default:
+            goto end;
+        }
+        {
+        struct St *t = (struct St *) D_battle_01FDE560;
+        if (t->id == t->id2) {
+            t->id2 = 0;
+        }
+        if (t->id == 0) {
+            t->id = 2;
+        }
+        }
+    goto loop;
+end:
+    func_0014DC50(m);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4B8A0);
 
