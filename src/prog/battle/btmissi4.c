@@ -141,7 +141,77 @@ void func_battle_01F05A90(BtMissi4Info2 *self, int b)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmissi4", func_battle_01F05B68);
+static inline void posXy(HHObject *o, int x, int y)
+{
+    o->pos[0] = x;
+    o->pos[1] = y;
+    o->flags |= 0x440000;
+}
+static inline float txtW(HHObject *o)
+{
+    return func_battle_01F57518(o);
+}
+static inline HHObject *mkEqu(int id, HHObject *b)
+{
+    HHObject *e;
+    if (id != 0) {
+        e = (HHObject *) func_battle_01F573A0(0x34, (int) D_battle_01F64190, func_battle_01F54280(id));
+        func_battle_01F59368(e, b);
+        posXy(e, 238, 8);
+    } else {
+        e = NULL;
+    }
+    return e;
+}
+HHObject *func_battle_01F05B68(int arg0, int arg1)
+{
+    HHObject *g, *a, *b, *c, *d, *e, *f;
+    int n;
+    int y, x;
+    float fy;
+    func_001433A8("pilot_create(cid:%s,equ:%s)\n", func_battle_01F560E0(arg0), func_battle_01F41710(arg1));
+    g = (HHObject *) hhPrimCreate(0x34);
+    a = (HHObject *) func_battle_01F573A0(0x34, func_battle_01F05F68(arg0), 0);
+    btObjScaleSet(a, 1.0f, 1.0f, 1.0f);
+    func_001214E0(a, g);
+    b = (HHObject *) func_battle_01F573A0(0x34, (int) D_battle_01F641A0, 0);
+    func_001214E0(b, g);
+    y = func_battle_01F57538(a) + 6.0f - func_battle_01F57538(b);
+    posXy(b, 0, y);
+    c = (HHObject *) func_battle_01F573A0(0x34, (int) D_battle_01F64180, func_battle_01F54208(arg0));
+    func_001214E0(c, g);
+    posXy(c, (int) txtW(a) + 8, 4);
+    d = (HHObject *) func_battle_01F573A0(0x34, (int) D_battle_01F64120, func_battle_01F544F8(func_0015CD38(arg0)));
+    func_001214E0(d, b);
+    y = -func_battle_01F57538(d);
+    posXy(d, 238, y - 4);
+    e = mkEqu(arg1, b);
+    n = func_battle_01F04F68(arg0);
+    switch (n) {
+    case 2:
+    case 3:
+        f = (HHObject *) func_battle_01F573A0(0x34, (int) D_battle_01F64160, func_battle_01F54480(n));
+        func_001214E0(f, c);
+        posXy(f, 4, func_battle_01F57538(c) + 4);
+        break;
+    default:
+        func_001051D0("btmissi4.c", 0x134, "0");
+    case 1:
+        f = NULL;
+        break;
+    }
+    hhObjectGroupMasterSet(a, g);
+    hhObjectGroupMasterSet(b, g);
+    hhObjectGroupMasterSet(c, g);
+    hhObjectGroupMasterSet(d, g);
+    if (e != NULL) {
+        hhObjectGroupMasterSet(e, g);
+    }
+    if (f != NULL) {
+        hhObjectGroupMasterSet(f, g);
+    }
+    return g;
+}
 
 void func_battle_01F05F00(HHObject *obj)
 {

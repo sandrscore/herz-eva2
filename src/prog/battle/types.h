@@ -428,6 +428,7 @@ typedef struct BtStatInfo5 BtStatInfo5;
 typedef struct BtStatInfo6 BtStatInfo6;
 typedef struct BtStatInfo7 BtStatInfo7;
 typedef struct BtStatInfo8 BtStatInfo8;
+typedef struct BtStatInfo9 BtStatInfo9;
 typedef struct BtStudyInfo BtStudyInfo;
 typedef struct BtStudyInfo10 BtStudyInfo10;
 typedef struct BtStudyInfo2 BtStudyInfo2;
@@ -3985,6 +3986,11 @@ struct BtStatInfo7 {
 struct BtStatInfo8 {
     char pad0[0xB8];
     int xB8;
+};
+
+struct BtStatInfo9 {
+    int x0;
+    int x4;
 };
 
 struct BtStudyInfo {    /* 0x80 */

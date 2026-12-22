@@ -564,6 +564,7 @@ extern void func_battle_01F05710(BtMissi4Info *self);                    /* btmi
 extern void func_battle_01F058E0(BtMissi4Info2 *self);                   /* btmissi4.c */
 extern void func_battle_01F05990(BtMissi4Info *self, int b2);            /* btmissi4.c */
 extern void func_battle_01F05A90(BtMissi4Info2 *self, int b);            /* btmissi4.c */
+extern HHObject *func_battle_01F05B68(int arg0, int arg1);               /* btmissi4.c */
 extern void func_battle_01F05F00(HHObject *obj);                         /* btmissi4.c */
 extern void func_battle_01F05F18(HHObject *obj, int b);                  /* btmissi4.c */
 extern void func_battle_01F05F30(HHObject *obj, int b);                  /* btmissi4.c */
@@ -1915,6 +1916,7 @@ extern void func_battle_01F399D8(BtBuild *build, BtCity *city, BtEnv *env); /* b
 extern void func_battle_01F39B20(BtBuildInfo *self);                     /* btbuild.c */
 extern void func_battle_01F39B90(BtBuild *build2, BtUnit *unit);         /* btbuild.c */
 extern void func_battle_01F39C98(BtBuild *build2, BtUnit *unit);         /* btbuild.c */
+extern void func_battle_01F39DE8(BtBuild *build, BtEnv *env);            /* btbuild.c */
 extern void func_battle_01F3A080(BtBuild *build, int b, int c);          /* btbuild.c */
 extern void func_battle_01F3A108(BtBuild *build, int b, int c);          /* btbuild.c */
 extern void func_battle_01F3A1C0(BtBuild *build, int b);                 /* btbuild.c */
@@ -2337,6 +2339,7 @@ extern void func_battle_01F49DE0(BtUobj *uobj);                          /* btst
 extern int func_battle_01F49DF0(BtUobj *uobj);                           /* btstat.c */
 extern void func_battle_01F49E00(BtStat *arg0);                          /* btstat.c */
 extern void func_battle_01F4A0F0(BtStat *arg0, BtUnit *arg1, BtUnitData *arg2); /* btstat.c */
+extern void func_battle_01F4A5E0(BtStat *arg0, BtUnit *arg1, BtUnitData *arg2); /* btstat.c */
 extern void func_battle_01F4AB08(BtStat *arg0, struct Us *arg1);         /* btstat.c */
 extern int func_battle_01F4AB48(int a, int b);                           /* btstat.c */
 extern void func_battle_01F4ABA8(BtStat *stat, BtUnit *unit);            /* btstat.c */

@@ -132,7 +132,58 @@ void func_battle_01F39C98(BtBuild *build2, BtUnit *unit)
     func_001433A8("btBuildDel():削除するビルユニットが見つからない\n");
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F39DE8);
+void func_battle_01F39DE8(BtBuild *build, BtEnv *env)
+{
+    BtPos p = env->x10.x20;
+    float dz = env->x114 * 0.5f;
+    float dx = env->x110 * 0.5f;
+    int x0, x1, z0, z1, x, z;
+    z0 = (p.z - dz) / 0.69999993f;
+    if (z0 < 0) {
+        z0 = 0;
+    }
+    z1 = (p.z + dz) / 0.69999993f;
+    if (z1 >= build->x6) {
+        z1 = build->x6 - 1;
+    }
+    x0 = (p.x - dx) / 0.8f;
+    if (x0 < 0) {
+        x0 = 0;
+    }
+    x1 = (p.x + dx) / 0.8f;
+    if (x1 >= build->x4) {
+        x1 = build->x4 - 1;
+    }
+    for (z = z0; z <= z1; z++) {
+        for (x = x0; x <= x1; x++) {
+            func_battle_01F3A108(build, x, z);
+        }
+    }
+    z = z0 - 1;
+    if (z >= 0) {
+        for (x = x0 - 1; x <= x1 + 1; x++) {
+            func_battle_01F3A080(build, x, z);
+        }
+    }
+    z = z1 + 1;
+    if (z < build->x6) {
+        for (x = x0 - 1; x <= x1 + 1; x++) {
+            func_battle_01F3A080(build, x, z);
+        }
+    }
+    x = x0 - 1;
+    if (x >= 0) {
+        for (z = z0; z <= z1; z++) {
+            func_battle_01F3A080(build, x, z);
+        }
+    }
+    x = x1 + 1;
+    if (x < build->x4) {
+        for (z = z0; z <= z1; z++) {
+            func_battle_01F3A080(build, x, z);
+        }
+    }
+}
 
 void func_battle_01F3A080(BtBuild *build, int b, int c)
 {
