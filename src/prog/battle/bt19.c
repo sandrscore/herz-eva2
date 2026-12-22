@@ -11,7 +11,11 @@ void func_battle_01F0F470(BtEnv *env, int b)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt19", func_battle_01F0F4A0);
+void func_battle_01F0F4A0(BtEnv *env, int b)
+{
+    btFlagSet(env->flag, 6, b);
+    func_battle_01F0F548(env);
+}
 
 void func_battle_01F0F4D8(BtEnv *env, BtPos *pos)
 {

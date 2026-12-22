@@ -1,7 +1,19 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F01698);
+void func_battle_01F01698(BtOpera1Info *self, int b)
+{
+    self->x0 = func_battle_01F573A0(0x34, (int) D_battle_01F64130, 1);
+    self->x4 = func_battle_01F573A0(0x33, (int) D_battle_01F64130, 4);
+    self->x8 = func_battle_01F573A0(0x33, (int) D_battle_01F64150, func_battle_01F54318(b));
+    self->xC = func_battle_01F573A0(0x33, (int) D_battle_01F64150, func_battle_01F54390(b));
+    func_battle_01F59368(self->x4, self->x0);
+    func_battle_01F59368(self->x8, self->x0);
+    func_battle_01F59368(self->xC, self->x0);
+    btObjPosSet(self->x4, 95.0f, 25.0f);
+    btObjPosSet(self->x8, 12.0f, 2.0f);
+    btObjPosSet(self->xC, 95.0f, 8.0f);
+}
 
 void func_battle_01F017D8(BtOpera1Info *self, int b)
 {
@@ -388,7 +400,46 @@ void func_battle_01F02E50(BtOpera1Info4 *self, int b)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F02ED8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F02F90);
+int func_battle_01F02F90(BtOpera1Info5 *self)
+{
+    BtImInfo *info;
+    BtOpera1Info5 *info2;
+    int n;
+    int n2;
+    int n3;
+    char n4;
+
+    n = self->x0;
+    n3 = 0;
+    if (n > 0) {
+        info2 = self + 6;
+        n2 = n;
+        do {
+            n4 = info2->x0;
+            info2 = (BtOpera1Info5 *) ((char *) info2 + 1);
+            n2 -= 1;
+            if ((n4 != 0)) {
+                n3 += 1;
+            }
+        } while (n2 != 0);
+    }
+    if (n3 == 0) {
+        func_0010FBB0(0x3E);
+        func_00138528(0x67, 0x7F);
+        info = (BtImInfo *) D_battle_01F62E78;
+        func_battle_01F582C8(0, info);
+        func_00138838(0x67);
+        return 1;
+    }
+    if (n3 < 4) {
+        return 0;
+    }
+    func_00138528(0x67, 0x7F);
+    info = D_battle_01F62D58;
+    func_battle_01F582C8(0, info);
+    func_00138838(0x67);
+    return 1;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F03038);
 
@@ -452,7 +503,16 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F03EB8);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F03FB0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F042D8);
+int func_battle_01F042D8(BtWork *work, int b, int c)
+{
+    int i;
+    for (i = 0; i < work->x4; i++) {
+        if (i != b && (&work->x38)[i] == c) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 int func_battle_01F04328(BtCity *city, BtOpera1Info8 *self, BtUnit *unit)
 {
@@ -470,7 +530,25 @@ int func_battle_01F04328(BtCity *city, BtOpera1Info8 *self, BtUnit *unit)
     return n2;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F043B8);
+int func_battle_01F043B8(BtEnv *env)
+{
+    int n;
+
+    n = func_battle_01F04650();
+    switch (n) {
+    default:
+        return 0;
+    case 0:
+        func_battle_01F1FFB0(env->x208);
+        return 1;
+    case 1:
+        func_battle_01F20000(env->x208);
+        return 2;
+    case 2:
+        func_battle_01F20050(env->x208);
+        return 4;
+    }
+}
 
 void func_battle_01F04448(int a, BtOpera1Info6 *self)
 {
@@ -494,7 +572,22 @@ void func_battle_01F04448(int a, BtOpera1Info6 *self)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F04500);
+int func_battle_01F04500(BtUnit *unit)
+{
+    if (unit != NULL) {
+        if (btFlagGet(unit->flag, 3)) {
+            return 1;
+        }
+        if (unit->x4 == 0x11) {
+            return 2;
+        }
+        if (unit->x4 == 0x16) {
+            return 3;
+        }
+        return 4;
+    }
+    return 0;
+}
 
 void func_battle_01F04548(BtResWork *rw, BtEnv *env)
 {
@@ -537,7 +630,13 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F04650);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F04768);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F048A8);
+void func_battle_01F048A8(HHObject **obj)
+{
+    int i;
+    for (i = 0; i < 3; i++) {
+        hhObjectDestroy(obj[i]);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F048F0);
 

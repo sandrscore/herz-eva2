@@ -1,7 +1,34 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstatus", func_battle_01F18C68);
+void func_battle_01F18C68(void)
+{
+    int n;
+    int n2;
+    int n3;
+    int n4;
+
+    n3 = 1;
+    n4 = 0;
+    n2 = func_0014DAB0(0x4000, 0x4000, 0xC, 8, -1);
+    while (1) {
+        if (n3 >= (D_001DC958 + 1)) {
+            break;
+        }
+        n = n3;
+        n3 += 1;
+        func_0014DCB0(n2, func_battle_01F566B0(n));
+    }
+loop2:
+    n4 = func_0014DDF8(n2, n4);
+    if (n4 >= 0) {
+        func_0014E4A0(n2);
+        func_battle_01F18D30(n4 + 1);
+        func_0014E438(n2);
+        goto loop2;
+    }
+    func_0014DC50(n2);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btstatus", func_battle_01F18D30);
 

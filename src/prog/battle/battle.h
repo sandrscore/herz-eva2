@@ -16,6 +16,10 @@ typedef unsigned long u_long;
 
 extern float sqrtf(float x);
 extern float cosf(float x);
+extern float atan2f(float y, float x);
+extern float func_001B5378(float y, float x);
+extern float func_001B5390(float x);
+extern float func_001B51E8(float x);
 
 /* The last call was not a tail call: some address of a local was taken. */
 #define GM_NO_SIBCALL(v) { void *no_sibcall_ = &(v); }
@@ -25,6 +29,14 @@ static inline int btFlagGet(char *flag, int n) { return flag[n >> 3] & (1 << (n 
 static inline int btFlagMask(char *flag, int m) { return *flag & m; }
 static inline void btFlagOn(char *flag, int n) { flag[n >> 3] |= 1 << (n & 7); }
 static inline void btFlagOff(char *flag, int n) { flag[n >> 3] &= ~(1 << (n & 7)); }
+static inline void btFlagSet(char *flag, int n, int on)
+{
+    if (on) {
+        flag[n >> 3] |= 1 << (n & 7);
+    } else {
+        flag[n >> 3] &= ~(1 << (n & 7));
+    }
+}
 static inline int btBit(int v, int m) { return v & m; }
 
 /* Appends to a fixed list, ignoring what does not fit. */
@@ -61,3 +73,30 @@ static inline void btTrace(int on, const char *name, const char *fmt, ...)
 #endif
 
 #endif
+static inline void btObjPosSet(HHObject *o, float x, float y)
+{
+    o->pos[0] = x;
+    o->pos[1] = y;
+    o->flags |= 0x440000;
+}
+static inline void btObjPosXyz(HHObject *o, float x, float y, float z)
+{
+    o->pos[0] = x;
+    o->pos[1] = y;
+    o->pos[2] = z;
+    o->flags |= 0x440000;
+}
+static inline void btObjPosVec(HHObject *o, BtPos *p)
+{
+    *(BtPos *) o->pos = *p;
+    o->flags |= 0x440000;
+}
+/* Bit 21 is set when any axis has a scale other than one. */
+static inline void btObjScaleSet(HHObject *o, float x, float y, float z)
+{
+    o->scale[2] = z;
+    o->scale[1] = y;
+    o->scale[0] = x;
+    o->flags |= 0x440000;
+    o->flags = (o->flags & ~0x200000) | ((x != 1.0f || y != 1.0f || z != 1.0f) << 21);
+}

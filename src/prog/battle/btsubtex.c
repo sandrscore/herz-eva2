@@ -197,7 +197,24 @@ int func_battle_01F546D8(int a)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsubtex", func_battle_01F54748);
+int func_battle_01F54748(int a, int b)
+{
+    if (a != 2) {
+        if (a < 3) {
+            if (a != 1) {
+                func_001051D0("btsubtex.c", 0xFA, "0");
+                return 1;
+            }
+            return 1;
+        }
+        if (a != 3) {
+            func_001051D0("btsubtex.c", 0xFA, "0");
+            return 1;
+        }
+        return 3;
+    }
+    return 2;
+}
 
 BtSubtexInfo *func_battle_01F547B8(int a)
 {
@@ -239,4 +256,19 @@ int func_battle_01F548B0(int a)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btsubtex", func_battle_01F548E0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsubtex", func_battle_01F54980);
+int func_battle_01F54980(int a)
+{
+    switch (a) {
+    default:
+    case 1:
+        return 0xB;
+    case 2:
+        return 0xC;
+    case 3:
+        return 0xD;
+    case 4:
+        return 0xE;
+    case 5:
+        return 0xF;
+    }
+}

@@ -3,9 +3,21 @@
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btvunit", func_battle_01F51910);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btvunit", func_battle_01F51A48);
+void func_battle_01F51A48(BtEnv *env)
+{
+    hhObjectDestroy(*(HHObject **) ((char *) env + 0x14));
+    hhObjectDestroy(*(HHObject **) ((char *) env + 0x10));
+    func_00130728(*(HHTex **) ((char *) env + 4));
+    func_00130728(*(HHTex **) ((char *) env + 8));
+    hhTaskSleep(2U);
+    func_00116708(*(HHFontSet **) ((char *) env + 0xC));
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btvunit", func_battle_01F51A98);
+void func_battle_01F51A98(BtEnv *env, int b)
+{
+    func_001213D8(*(HHObject **) ((char *) env + 0x10), b);
+    func_001213D8(*(HHObject **) ((char *) env + 0x14), b);
+}
 
 void func_battle_01F51AD8(BtVunitInfo *self, int b)
 {

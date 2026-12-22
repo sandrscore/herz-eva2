@@ -31,7 +31,19 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btstat", D_battle_01F74F38);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btstat", D_battle_01F74F48);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F49A00);
+void func_battle_01F49A00(void)
+{
+    HHTex *ret_5;
+    HHTex *ret_2;
+    void *ret_3;
+    D_battle_01FDEEF0 = 0;
+    ret_2 = func_00130BF8((char *) D_battle_01F64250, 0);
+    D_battle_01FDE610 = ret_2;
+    ret_5 = func_00130BF8("status.hpt", 0);
+    D_battle_01FDE614 = ret_5;
+    ret_3 = func_battle_01F407F0((int) D_battle_01F64250);
+    D_battle_01FDE618 = ret_3;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F49A68);
 
@@ -234,7 +246,10 @@ void func_battle_01F4B310(BtUobj *uobj)
     *(char *) &uobj->x0 |= 7;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4B328);
+int func_battle_01F4B328(BtUobj *uobj)
+{
+    return !btFlagGet((char *) uobj, 0);
+}
 
 void func_battle_01F4B338(BtStatInfo8 *self)
 {

@@ -58,7 +58,36 @@ void func_battle_01F07068(BtEnv *env, BtWork *work)
     btFlagOn(env->flag, 23);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F070F0);
+void func_battle_01F070F0(BtEnv *env)
+{
+    BtCable *cable;
+    BtUnit *unit;
+    BtUnit *unit2;
+    char n;
+
+    unit2 = env->x80;
+    if (unit2 != NULL) {
+        do {
+            n = unit2->flag[0];
+            unit = unit2->x0;
+            if (n & 8) {
+                cable = unit2->x9C;
+                if (func_battle_01F3BF18(unit2) != 0) {
+                    func_battle_01F3DF88(cable->x8);
+                }
+                func_battle_01F50A20(cable, NULL);
+                func_battle_01F37A30(unit2);
+                func_battle_01F37A78(unit2);
+            } else if (n & 2) {
+                func_battle_01F37A30(unit2);
+            } else if ((unit2->x4 ^ 0x11) == 0) {
+                func_battle_01F0D7A0(env, unit2);
+                func_battle_01F36CC8(unit2);
+            }
+            unit2 = unit;
+        } while (unit2 != NULL);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F071D0);
 
@@ -96,4 +125,11 @@ void func_battle_01F07A10(BtEnv *env, BtCity *city)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F07A88);
+struct S7 { char pad[0x794E]; short v; };
+void func_battle_01F07A88(void)
+{
+    ((struct S7 *) &D_00384738)->v++;
+    if (func_0010CC00(4) < ((struct S7 *) &D_00384738)->v) {
+        func_00167F00(8);
+    }
+}

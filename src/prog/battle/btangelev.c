@@ -62,7 +62,29 @@ void func_battle_01F2C298(BtAngelevInfo4 *self, int b)
     self->x4 = 2;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangelev", func_battle_01F2C2A8);
+void func_battle_01F2C2A8(BtAngelevInfo5 *self, BtWork *work)
+{
+    int n;
+    int n2;
+
+    self->x4 = 3;
+    if (func_battle_01F08AE0(NULL) < 2) {
+        n2 = 0xC;
+        work->xD4 = 3;
+        self->x10 = n2;
+        return;
+    }
+    func_battle_01F085C8(work);
+    n = func_00152BC8(work->x14);
+    if (((int) (n + func_00152BC8(work->x18)) / 2) < 0x1E) {
+        work->xD4 = 3;
+        self->x10 = 0xD;
+        return;
+    }
+    self->x24 = work->x14;
+    self->x10 = 0xB;
+    self->x28 = work->x18;
+}
 
 void func_battle_01F2C368(BtAngelevInfo6 *self, int b)
 {

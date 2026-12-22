@@ -99,7 +99,12 @@ void func_battle_01F30AF8(BtAngel *angel, int b)
     func_battle_01F30EE8(angel, 6, (BtAngel2Info *) b);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel2", func_battle_01F30B50);
+void func_battle_01F30B50(BtAngel *angel, int b, int c)
+{
+    if (((BtUnit *) angel->x0)->xAC->xA4 != 0) {
+        func_battle_01F30CE0(angel, 0x10, 6);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel2", func_battle_01F30B88);
 

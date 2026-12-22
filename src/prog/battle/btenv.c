@@ -1,7 +1,20 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0C5A8);
+void func_battle_01F0C5A8(BtEnv *env, int b)
+{
+    int n;
+    int n2;
+
+    n2 = b;
+    if (n2 == 1) {
+        n = func_00159D20();
+        if (n < 6) {
+            n2 = (n >= 4) ? 2 : n2;
+        }
+    }
+    env->x0 = (char) n2;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0C600);
 
@@ -83,7 +96,18 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btenv", D_battle_01F65FF0);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0CD58);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0CEA8);
+void func_battle_01F0CEA8(BtEnv *env, int b)
+{
+    void *ptr;
+
+    if ((unsigned int) b >= 4U) {
+        func_001051D0(D_battle_01F65FE0, 0x1F9, D_battle_01F65FF0);
+    }
+    ptr = &D_battle_01F5AD68[b * 4];
+    func_battle_01F4D4B8(&env->x10, *(int *) ((char *) ptr + 0xC));
+    env->x110 = *(float *) ((char *) ptr + 0x4);
+    env->x114 = *(float *) ((char *) ptr + 0x8);
+}
 
 void func_battle_01F0CF20(BtEnv *env)
 {
@@ -95,7 +119,11 @@ void func_battle_01F0CF20(BtEnv *env)
     env->xEC = 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0CF70);
+void func_battle_01F0CF70(BtEnv *env, int b)
+{
+    btFlagSet(env->flag, 4, b);
+    func_battle_01F0CFA8(env);
+}
 
 void func_battle_01F0CFA8(BtEnv *env)
 {
@@ -138,7 +166,12 @@ void func_battle_01F0D080(BtEnv *env, int b)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0D0B8);
+void func_battle_01F0D0B8(BtEnv *env, int b)
+{
+    if (btFlagGet(env->flag, 5)) {
+        func_battle_01F4BF48((BtEnv *) &env->xF4, b);
+    }
+}
 
 int func_battle_01F0D0F0(BtEnv *env)
 {
@@ -150,6 +183,24 @@ int func_battle_01F0D0F0(BtEnv *env)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0D128);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0D2A8);
+void func_battle_01F0D2A8(BtEnv *env, int b)
+{
+    BtUnit *unit;
+    int i;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0D320);
+    for (i = 0; i < env->xBC; i++) {
+        unit = (&env->xC0)[i];
+        func_battle_01F36CF0(unit, b);
+    }
+}
+
+void func_battle_01F0D320(BtEnv *env, int b)
+{
+    BtUnit *unit;
+    int i;
+
+    for (i = 0; i < (int) env->xAC; i++) {
+        unit = (&env->xB0)[i];
+        func_battle_01F36CF0(unit, b);
+    }
+}

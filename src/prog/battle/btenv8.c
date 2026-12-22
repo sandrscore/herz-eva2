@@ -19,4 +19,24 @@ BtUnit *func_battle_01F0F8D8(BtEnv *env, BtUnit *unit)
     return n;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv8", func_battle_01F0F970);
+void func_battle_01F0F970(BtEnv *env, BtWork *work)
+{
+    char n;
+
+    n = env->x0;
+    switch (n) {
+    default:
+        func_001051D0("btenv8.c", 0x12, "0");
+        env->x278 = NULL;
+        return;
+    case 1:
+    case 2:
+        env->x278 = NULL;
+        return;
+    case 3:
+    case 4:
+    case 5:
+        env->x278 = func_battle_01F4E250(work);
+        return;
+    }
+}

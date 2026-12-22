@@ -2,6 +2,9 @@
 #ifndef BATTLE_TYPES_H
 #define BATTLE_TYPES_H
 
+/* Character ids. */
+typedef enum BtPid { PID_NONE, PID_BEGIN, PID_MAX = 17 } BtPid;
+
 typedef struct Bt104Info Bt104Info;
 typedef struct Bt128Info Bt128Info;
 typedef struct Bt37Info Bt37Info;
@@ -152,7 +155,6 @@ typedef struct BtEvent2Info21 BtEvent2Info21;
 typedef struct BtEvent2Info22 BtEvent2Info22;
 typedef struct BtEvent2Info23 BtEvent2Info23;
 typedef struct BtEvent2Info24 BtEvent2Info24;
-typedef struct BtEvent2Info25 BtEvent2Info25;
 typedef struct BtEvent2Info26 BtEvent2Info26;
 typedef struct BtEvent2Info27 BtEvent2Info27;
 typedef struct BtEvent2Info28 BtEvent2Info28;
@@ -440,6 +442,7 @@ typedef struct BtUnitwkInfo BtUnitwkInfo;
 typedef struct BtUobj BtUobj;
 typedef struct BtUobjInfo BtUobjInfo;
 typedef struct BtUobjInfo2 BtUobjInfo2;
+typedef struct BtUobjInfo3 BtUobjInfo3;
 typedef struct BtVirtuaInfo BtVirtuaInfo;
 typedef struct BtVirtuaInfo2 BtVirtuaInfo2;
 typedef struct BtVirtuaInfo3 BtVirtuaInfo3;
@@ -1016,7 +1019,7 @@ struct BtUnit {    /* 0xB0 */
     BtUnit *x0;
     int x4;  /* +0x4 */
     int x8;  /* +0x8 */
-    int xC;  /* +0xC */
+    BtPid xC;  /* +0xC */
     int x10;  /* +0x10 */
     char flag[8];  /* +0x14 */
     short x1C;  /* +0x1C */
@@ -2308,13 +2311,6 @@ struct BtEvent2Info23 {
 struct BtEvent2Info24 {
     char pad0[0x4];
     int x4;
-};
-
-struct BtEvent2Info25 {
-    char pad0[0x4];
-    int x4;
-    char pad8[0x4];
-    int xC;
 };
 
 struct BtEvent2Info26 {
@@ -4258,6 +4254,10 @@ struct BtUobjInfo {
 struct BtUobjInfo2 {
     long x0;
     long x8;
+};
+
+struct BtUobjInfo3 {
+    short x0;
 };
 
 struct BtVirtuaInfo {

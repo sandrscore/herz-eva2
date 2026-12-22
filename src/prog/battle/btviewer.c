@@ -40,7 +40,18 @@ void func_battle_01F0AC90(BtResWork *rw)
     func_0014C6B0(rw->x4, "%s %s", ptr2, ptr);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btviewer", func_battle_01F0AD28);
+int func_battle_01F0AD28(BtUnit *unit)
+{
+    if (unit != NULL) {
+        if (btFlagGet(unit->flag, 3)) {
+            return 1;
+        }
+        if (unit->x4 == 0x16) {
+            return 2;
+        }
+    }
+    return 0;
+}
 
 void func_battle_01F0AD60(BtResWork *rw)
 {

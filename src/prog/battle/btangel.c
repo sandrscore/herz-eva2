@@ -32,9 +32,22 @@ void func_battle_01F2FE90(BtUnitWork *uw, int b)
     func_battle_01F37288(unit, func_battle_01F40440(&unit->x60, uw->xAC + 6));
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F2FEC8);
+int func_battle_01F2FEC8(BtUnitWork *uw)
+{
+    BtUnit *unit;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F2FF18);
+    unit = func_battle_01F31EC8(uw);
+    return (unit == NULL) ? 0 : (func_battle_01F40318(&uw->x0->x60, &unit->x60) <= uw->xB8) ? 1 : 0;
+}
+
+int func_battle_01F2FF18(BtUnitWork *uw)
+{
+    if (func_battle_01F37B48(uw->x0) < 0.5f) {
+        uw->xA8 = 0;
+        return 0;
+    }
+    return 1;
+}
 
 int func_battle_01F2FF60(BtUnitWork *uw, int b)
 {

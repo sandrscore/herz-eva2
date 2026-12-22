@@ -79,7 +79,17 @@ void func_battle_01F56090(int a, int b)
     func_00162E68(a);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btname", func_battle_01F560E0);
+void *func_battle_01F560E0(int a)
+{
+    switch (a) {
+    case 18:
+        return "ダミさん";
+    case 17:
+        return "ダミくん";
+    default:
+        return func_001697A8(a);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btname", func_battle_01F56138);
 
@@ -454,7 +464,36 @@ void *func_battle_01F56B60(int a)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btname", func_battle_01F56C80);
+void *func_battle_01F56C80(int a)
+{
+    switch (a) {
+    case 0:
+    case 100:
+    case 101:
+    case 102:
+    case 103:
+    case 104:
+    case 105:
+    case 106:
+    case 108:
+    case 109:
+    case 110:
+    case 111:
+    case 112:
+    case 113:
+    case 114:
+    case 115:
+    case 116:
+    case 117:
+    case 118:
+    case 119:
+    case 120:
+        func_001BE248((char *) D_battle_01FE5BC8, func_battle_01F40B80(a), "○");
+        return D_battle_01FE5BC8;
+    default:
+        return func_battle_01F40AD0(a);
+    }
+}
 
 void *func_battle_01F56D10(int a)
 {

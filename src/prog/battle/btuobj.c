@@ -1,7 +1,16 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F46FF0);
+int func_battle_01F46FF0(int *p, int b)
+{
+    int i;
+    for (i = 0; i < p[0]; i++) {
+        if (p[i + 1] == b) {
+            return i;
+        }
+    }
+    return -1;
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btuobj", D_battle_01F74A60);
 
@@ -16,7 +25,12 @@ void func_battle_01F470B8(void)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F470D8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F47188);
+void func_battle_01F47188(BtCable *cable)
+{
+    func_battle_01F47418(cable);
+    *(unsigned short *) cable = (unsigned short) D_battle_01FDE320;
+    D_battle_01FDE320 = (((char *) cable - (char *) D_battle_01FD9720) >> 2) * 0x286BCA1B;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F471E0);
 
@@ -62,7 +76,12 @@ void func_battle_01F47578(BtUobj *uobj, BtUnitInfo3 *self)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F47620);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F47638);
+void func_battle_01F47638(BtUobj *uobj, int b)
+{
+    HHObject *o = uobj->xC;
+    *(BtPos *) ((char *) o + 0x80) = *(BtPos *) b;
+    o->flags |= 0x440000;
+}
 
 void func_battle_01F47670(BtUobj *uobj, int b)
 {
@@ -118,7 +137,7 @@ HHObject *func_battle_01F47890(BtUobj *uobj)
     return uobj->x8;
 }
 
-void func_battle_01F47898(BtUobj *uobj, char b)
+void func_battle_01F47898(BtUobj *uobj, int b)
 {
     uobj->x2C = (unsigned char) b;
 }
@@ -383,7 +402,49 @@ void func_battle_01F484C8(BtUobj *uobj, int b)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F484F8);
+void func_battle_01F484F8(BtUobj *uobj, int b)
+{
+    BtGaugeInfo3 *info;
+    HHObject *obj;
+    int n;
+    int n2;
+    int n3;
+    int n4;
+
+    if (b != 0) {
+        n4 = 0;
+        obj = (HHObject *)0x80404040;
+        *(short *) ((char *) uobj + 0x2) |= 0x80;
+        func_00127710((HHObject *) uobj->x14);
+        func_battle_01F47898(uobj, 0);
+    } else {
+        n4 = 1;
+        obj = (HHObject *)0x80808080;
+        *(short *) ((char *) uobj + 0x2) &= 0xFF7F;
+        func_00127648((HHObject *) uobj->x14);
+        func_battle_01F47898(uobj, 0x80);
+    }
+    info = uobj->x18;
+    if (info != NULL) {
+        func_001213D8((HHObject *) info, n4);
+    }
+    n = uobj->x1C;
+    if (n != 0) {
+        func_001213D8((HHObject *) n, n4);
+    }
+    n2 = uobj->x20;
+    if (n2 != 0) {
+        func_battle_01F4C368((BtMapInfo9 *) n2, n4);
+    }
+    n3 = uobj->x24;
+    if (n3 != 0) {
+        func_battle_01F4C368((BtMapInfo9 *) n3, n4);
+    }
+    if (*(unsigned short *) ((char *) uobj + 0x2) & 4) {
+        func_battle_01F49090((BtUobj *) &uobj->x30, n4);
+    }
+    func_battle_01F477A0(uobj, obj);
+}
 
 void func_battle_01F48600(BtUobj *uobj)
 {

@@ -24,7 +24,7 @@ void func_battle_01F2C858(BtIm660 *self)
     func_battle_01F585A8(&self->x24);
 }
 
-void func_battle_01F2C8B0(BtIm660Info *self, unsigned short b)
+void func_battle_01F2C8B0(BtIm660Info *self, int b)
 {
     unsigned short n;
 
@@ -121,7 +121,15 @@ int func_battle_01F2CC48(BtIm660Info *self)
     return n3;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim660", func_battle_01F2CCD0);
+void func_battle_01F2CCD0(BtIm660Info *self)
+{
+    int v = self->xA;
+    do {
+        func_battle_01F2C8B0(self, v);
+        func_battle_01F2C8E8(self);
+        v = func_battle_01F2CB40(self);
+    } while (v != 0);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btim660", func_battle_01F2CD18);
 
@@ -249,7 +257,15 @@ void func_battle_01F2D270(BtIm660 *self)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btim660", func_battle_01F2D298);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim660", func_battle_01F2D308);
+void func_battle_01F2D308(BtIm660Info4 *self, int b)
+{
+    int i;
+    for (i = 0; i < 4; i++) {
+        if (((unsigned short *) ((char *) self + 0xE))[i * 2] == 0) {
+            ((unsigned short *) ((char *) self + 0xE))[i * 2] = b;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btim660", func_battle_01F2D340);
 

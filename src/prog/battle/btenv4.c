@@ -91,9 +91,31 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv4", func_battle_01F0EFD8);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv4", func_battle_01F0F088);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv4", func_battle_01F0F318);
+int func_battle_01F0F318(BtUnit *unit, int b)
+{
+    if (btFlagGet(unit->flag, 21)) {
+        ((void (*)(BtEnv *, int)) func_battle_01F1E858)((BtEnv *) unit, unit->xA8->xC0);
+        return 1;
+    }
+    if (!btFlagGet(unit->flag, 20) && btFlagGet(unit->flag, 22)) {
+        func_battle_01F1E9B8((int) unit);
+        return 1;
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv4", func_battle_01F0F378);
+int func_battle_01F0F378(BtUnit *unit)
+{
+    short n;
+    int n2;
+
+    n = unit->x22;
+    if (n != 0) {
+        n2 = (int) (func_001B51E8(((float) unit->x24 * 1.5707963f) / (float) n) * 160.0f);
+        return (n2 >= 0x81) ? 0x80 : n2;
+    }
+    return 0;
+}
 
 void func_battle_01F0F3F0(BtEnv *env)
 {

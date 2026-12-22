@@ -33,7 +33,16 @@ void func_battle_01F57040(int a, int b)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btchara", func_battle_01F57068);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btchara", func_battle_01F570B8);
+int func_battle_01F570B8(int a, BtWork *work)
+{
+    int i;
+    for (i = 0; i < work->x4; i++) {
+        if ((&work->x14)[i] == a) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 int func_battle_01F57100(int a)
 {
@@ -61,7 +70,13 @@ void func_battle_01F57150(void)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btchara", func_battle_01F571A0);
+void func_battle_01F571A0(void)
+{
+    int i;
+    for (i = 1; i < 17; i++) {
+        func_00153BA0(i, D_battle_01FE5C08[i]);
+    }
+}
 
 void func_battle_01F571F8(void)
 {
@@ -87,7 +102,13 @@ void func_battle_01F57260(int a)
     func_00166D10(a);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btchara", func_battle_01F57298);
+int func_battle_01F57298(int a)
+{
+    if (a == 3 && func_00182DB8(a) != 0) {
+        return 1;
+    }
+    return 0;
+}
 
 int func_battle_01F572C8(int a)
 {

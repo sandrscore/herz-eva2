@@ -159,7 +159,36 @@ void func_battle_01F01298(BtWork *work)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btflow", func_battle_01F012C0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btflow", func_battle_01F01368);
+void func_battle_01F01368(BtWork *work)
+{
+    int n;
+
+    func_battle_01F44EF8(work);
+    func_battle_01F44F58(work, 1);
+    func_battle_01F4E110(work);
+    func_battle_01F2BF10(work);
+    func_battle_01F01428();
+    func_battle_01F06DA8(work);
+    func_battle_01F065F0();
+    n = func_battle_01F11640((int) D_battle_01F63440, (int) work);
+    switch (n) {
+    case 0:
+        work->xD4 = 1;
+        break;
+    case 1:
+        work->xD4 = n;
+        break;
+    case 2:
+        work->xD4 = 3;
+        break;
+    default:
+        work->xD4 = 0;
+        break;
+    }
+    func_battle_01F06670();
+    func_battle_01F06F10();
+    func_battle_01F00CE8(work);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btflow", func_battle_01F01428);
 

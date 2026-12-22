@@ -5,7 +5,29 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F41EB0);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F41F58);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42058);
+void func_battle_01F42058(int a)
+{
+    char buf[128];
+    int *ptr;
+    int n2;
+    int n3;
+    int n4;
+    int i;
+    unsigned short n5;
+
+    func_001433A8("gmArchiveListPrint(handle:%d)\n", a);
+    n5 = func_00115010(a);
+    ptr = func_0014A420(n5 * 4);
+    func_001150E8(a, ptr);
+    for (i = 0; i < (int) n5; i++) {
+        n4 = ptr[i];
+        func_001151E0(n4, buf, 0x80);
+        n3 = ptr[i];
+        n2 = i;
+        func_001433A8("Archive %2d Index %3d: %08x :%s\n", a, n2, n3, buf);
+    }
+    func_0014A530(ptr);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42130);
 

@@ -16,7 +16,12 @@ void func_battle_01F52D70(void)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F52DA8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F52E20);
+void func_battle_01F52E20(BtCable *cable)
+{
+    func_battle_01F52FF0(cable);
+    *(BtCable **) cable = *(BtCable **) &D_battle_01FE5A90;
+    *(BtCable **) &D_battle_01FE5A90 = cable;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F52E58);
 
@@ -28,9 +33,17 @@ void func_battle_01F52FF0(BtCable *cable)
     hhObjectDestroy(cable->x4);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F53020);
+void func_battle_01F53020(BtCable *cable, int b)
+{
+    btFlagSet((char *) cable + 0x1C, 1, b);
+    func_battle_01F53090(cable);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F53058);
+void func_battle_01F53058(BtCable *cable, int b)
+{
+    btFlagSet((char *) cable + 0x1C, 0, b);
+    func_battle_01F53090(cable);
+}
 
 void func_battle_01F53090(BtCable *cable)
 {

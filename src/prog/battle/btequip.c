@@ -77,7 +77,23 @@ void *func_battle_01F41650(int a)
     return func_battle_01F415A0(a)->x24;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btequip", func_battle_01F41680);
+int func_battle_01F41680(int a)
+{
+    switch (a) {
+    case 9:
+        return 1;
+    case 10:
+        return 1;
+    case 11:
+        return 1;
+    case 12:
+        return 1;
+    case 13:
+        return 1;
+    default:
+        return 0;
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btequip", func_battle_01F416B8);
 

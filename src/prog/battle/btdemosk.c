@@ -30,7 +30,27 @@ int func_battle_01F28F28(int a)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemosk", func_battle_01F28F60);
+int func_battle_01F28F60(void)
+{
+    char buf[32];
+    int n2;
+
+    if (func_battle_01F44AB0() != 0) {
+        return 2;
+    }
+    if (func_battle_01F44BA8() != 0) {
+        return 0;
+    }
+    if (func_battle_01F44AF0() != 0) {
+        return 2;
+    }
+    func_0015AE90(buf);
+    n2 = func_battle_01F28FE0((BtDemoskInfo *) buf);
+    if (func_battle_01F44C78() != 0) {
+        n2 = (n2 == 0) ? 1 : n2;
+    }
+    return n2;
+}
 
 int func_battle_01F28FE0(BtDemoskInfo *self)
 {
@@ -47,7 +67,16 @@ block_7:
     return 2;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemosk", func_battle_01F29060);
+int func_battle_01F29060(BtDemoskInfo *self, int b, int c)
+{
+    if (self->xC < b)
+        return -1;
+    if (self->xC > b)
+        return 1;
+    if (self->x10 < c)
+        return -1;
+    return self->x10 > c;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemosk", func_battle_01F290A0);
 

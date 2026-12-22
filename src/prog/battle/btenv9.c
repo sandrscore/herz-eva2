@@ -110,7 +110,13 @@ void func_battle_01F0FC30(BtEnv *env, int b)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv9", func_battle_01F0FC60);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv9", func_battle_01F0FCC0);
+int func_battle_01F0FCC0(BtNpcevaInfo *self)
+{
+    if (self->x20C != 0) {
+        return !btFlagGet((char *) self->x20C, 0);
+    }
+    return 0;
+}
 
 void func_battle_01F0FCE8(BtEnv *env)
 {

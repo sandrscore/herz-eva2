@@ -30,9 +30,15 @@ void func_battle_01F4E288(int a)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btenemy", func_battle_01F4E2A0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenemy", func_battle_01F4E370);
+float func_battle_01F4E370(BtWork *work)
+{
+    return func_battle_01F4E3D0((float) work->x64 * 0.1f);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenemy", func_battle_01F4E3A0);
+float func_battle_01F4E3A0(BtWork *work)
+{
+    return func_battle_01F4E410((float) work->x66 * 0.1f);
+}
 
 float func_battle_01F4E3D0(float f)
 {
@@ -101,7 +107,23 @@ HHObject *func_battle_01F4E600(void)
     return n;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenemy", func_battle_01F4E678);
+int func_battle_01F4E678(BtWork *work, BtEnemyInfo4 *self)
+{
+    float val;
+    float val2;
+    float val3;
+
+    val = (float) self->x0 * 0.1f;
+    val3 = (float) self->x2 * 0.1f;
+    val2 = val - func_battle_01F4E370(work);
+    if (!((unsigned int) (((int) ((atan2f(val3 - func_battle_01F4E3A0(work), val2) * 32768.0f) / PI) & 0xFFFF) - 0x1556) < 0x5554U)) {
+        return 0;
+    }
+    if (val3 < func_battle_01F4E450((int) work)) {
+        return 0;
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btenemy", func_battle_01F4E750);
 

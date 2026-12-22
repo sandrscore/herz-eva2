@@ -37,7 +37,20 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F255E8);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F25838);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F258A8);
+void func_battle_01F258A8(int a)
+{
+    HHObject *obj;
+
+    obj = D_battle_01F79708;
+    do {
+        if (obj->objtype == 0x4C4D) {
+            func_00135C80(obj, a);
+        } else {
+            obj->flags = (obj->flags & ~0x1000) | ((a & 1) << 0xC);
+        }
+        obj = func_00122A38(obj);
+    } while (obj != D_battle_01F79708);
+}
 
 void func_battle_01F25950(HHObject *obj, int *p)
 {
@@ -117,7 +130,45 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F28368);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F285F8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F287F0);
+void func_battle_01F287F0(int a, int b)
+{
+    char *ptr;
+
+    if (D_battle_01F603D0 != 0) {
+        func_00114F88(D_battle_01F603D0);
+    }
+    if (a == 2) {
+        switch (b) {
+        case 0:
+            ptr = "btldemo/dayg.har";
+            D_battle_01F603D0 = hhFileArchiveLoad(ptr);
+            return;
+        case 1:
+            ptr = "btldemo/eveningg.har";
+            D_battle_01F603D0 = hhFileArchiveLoad(ptr);
+            return;
+        case 2:
+            ptr = "btldemo/nightg.har";
+            D_battle_01F603D0 = hhFileArchiveLoad(ptr);
+            return;
+        }
+    } else {
+        switch (b) {
+        case 0:
+            ptr = "btldemo/dayn.har";
+            D_battle_01F603D0 = hhFileArchiveLoad(ptr);
+            return;
+        case 1:
+            ptr = "btldemo/eveningn.har";
+            D_battle_01F603D0 = hhFileArchiveLoad(ptr);
+            return;
+        case 2:
+            ptr = "btldemo/nightn.har";
+            D_battle_01F603D0 = hhFileArchiveLoad(ptr);
+            return;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F28910);
 

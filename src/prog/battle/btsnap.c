@@ -68,7 +68,14 @@ void func_battle_01F183C0(void)
     D_battle_01F63660 = 0x11;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsnap", func_battle_01F183D0);
+static inline BtWork *bw(BtUnitWork *w) { return (BtWork *) ((char *) w + 0xE0); }
+void func_battle_01F183D0(void)
+{
+    int buf[2];
+    buf[0] = 0;
+    buf[1] = 0;
+    func_battle_01F440E8(bw(D_battle_01F632C0), &buf[0], &buf[1]);
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btsnap", D_battle_01F68308);
 
@@ -173,11 +180,27 @@ void func_battle_01F18680(void)
     D_battle_01F63500->x68 = D_battle_01F63500->xA8->x78 - 0.49999999f;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsnap", func_battle_01F186A8);
+void func_battle_01F186A8(void)
+{
+    BtPos pos;
+    BtEnv *e = D_battle_01F63440;
+    if (btFlagGet(e->flag, 3)) {
+        pos = e->x98->x60;
+        func_battle_01F36ED8(e->x9C, &pos);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btsnap", func_battle_01F18708);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsnap", func_battle_01F187D8);
+void func_battle_01F187D8(void)
+{
+    int i = func_0015B4F8((GmMenuItem *) D_battle_01F5B180, 0xA, 0x4000, 0x4000, 0);
+    if (i >= 0) {
+        if (D_battle_01F5B180[i].x4 != NULL) {
+            D_battle_01F5B180[i].x4();
+        }
+    }
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btsnap", D_battle_01F68468);
 
@@ -227,7 +250,14 @@ void func_battle_01F188C8(int a, int b, int c, int d, int e, int f, int g, int h
     func_battle_01F304F0(D_battle_01F63440, (BtAngelInfo *) D_battle_01F63440->xC0, unit);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsnap", func_battle_01F18920);
+void func_battle_01F18920(int a, int b, int c, int d, int e, int f, int g, int h)
+{
+    if (D_battle_01F63440->x9C == NULL) {
+        func_battle_01F41F58("PCエヴァが居ません");
+        return;
+    }
+    func_battle_01F304F0(D_battle_01F63440, (BtAngelInfo *) D_battle_01F63440->xC0, D_battle_01F63440->x9C);
+}
 
 void func_battle_01F18968(int a, int b, int c, int d, int e, int f, int g, int h)
 {
@@ -316,9 +346,25 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btsnap", D_battle_01F685E8);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btsnap", D_battle_01F68600);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsnap", func_battle_01F18BC0);
+void func_battle_01F18BC0(int a, int b, int c, int d, int e, int f, int g, int h)
+{
+    if (D_battle_01F63440->x9C == NULL) {
+        func_battle_01F41F58("PCエヴァがありません");
+        return;
+    }
+    func_battle_01F1C1C8(D_battle_01F63440->x9C, D_battle_01F63440);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsnap", func_battle_01F18C00);
+void *func_battle_01F18C00(BtEnv *env)
+{
+    int i;
+    for (i = 0; i < *(int *) &env->xAC; i++) {
+        if (!btFlagGet(((BtUnit **) &env->xB0)[i]->flag, 4)) {
+            return ((BtUnit **) &env->xB0)[i];
+        }
+    }
+    return NULL;
+}
 
 void func_battle_01F18C48(void)
 {

@@ -100,9 +100,26 @@ void func_battle_01F3A890(BtBuild *build, int b, int c, int d)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3A8B0);
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btbuild", D_battle_01F71710);
+BtUnit *func_battle_01F3A918(BtBuild *build, BtUnit *unit)
+{
+    int n;
+    int n2;
+    int n3;
+    int n4;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3A918);
+    build->x10 = D_battle_01F71710;
+    build->x8 = unit;
+    build->x14 = NULL;
+    n = (int) ((unit->x60.x + 0.4f) / 0.8f);
+    n2 = (int) ((unit->x60.z + 0.34999998f) / 0.69999993f);
+    n3 = n2 - 1;
+    n4 = n - 1;
+    func_battle_01F3AA20(build, n4, n3);
+    func_battle_01F3AA20(build, n, n3);
+    func_battle_01F3AA20(build, n4, n2);
+    func_battle_01F3AA20(build, n, n2);
+    return build->x14;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3AA20);
 
@@ -240,3 +257,5 @@ int func_battle_01F3B358(BtBuild *build, BtUnit *unit)
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3B458);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3B520);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btbuild", D_battle_01F71710);

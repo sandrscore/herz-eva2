@@ -9,7 +9,14 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btchrsel", D_battle_01F78D78);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btchrsel", func_battle_01F5A468);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btchrsel", func_battle_01F5A6E0);
+int func_battle_01F5A6E0(int a, int b, int c)
+{
+    int r = func_0015B628((char **) D_battle_01F64680, a, b, (c == 0) ? 0 : (c - 1));
+    if (r < 0) {
+        return r;
+    }
+    return r + 1;
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btchrsel", D_battle_01F78E18);
 

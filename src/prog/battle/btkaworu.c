@@ -205,7 +205,24 @@ int func_battle_01F2BC10(BtKaworu *kaworu)
     return kaworu->x4;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkaworu", func_battle_01F2BC18);
+void func_battle_01F2BC18(void)
+{
+    int n;
+
+    n = 0;
+loop1:
+    n = func_0015B628((char **) D_battle_01F61198, 0x4000, 0x4000, n);
+    switch (n) {
+    case 0:
+        func_battle_01F2BC88();
+        goto loop1;
+    case 1:
+        func_battle_01F2BE40();
+        goto loop1;
+    default:
+        return;
+    }
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btkaworu", D_battle_01F6F588);
 

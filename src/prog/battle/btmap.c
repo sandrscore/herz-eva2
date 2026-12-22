@@ -85,7 +85,15 @@ void func_battle_01F4C340(BtMapInfo8 *self, int b)
     hhObjectEulerSet((HHObject *) self->x14, 0, b, 0);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4C368);
+void func_battle_01F4C368(BtMapInfo9 *self, int b)
+{
+    btFlagSet((char *) self + 4, 1, b);
+    if (self->x120 != 0) {
+        func_battle_01F4CF08((HHObject *) self->x120, b);
+    } else {
+        func_battle_01F4C3C0((BtMapInfo10 *) self);
+    }
+}
 
 void func_battle_01F4C3C0(BtMapInfo10 *self)
 {
@@ -100,7 +108,15 @@ void func_battle_01F4C3C0(BtMapInfo10 *self)
     func_001213D8((HHObject *) self->x14, n);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4C3F0);
+void func_battle_01F4C3F0(BtMapInfo11 *self, int b)
+{
+    btFlagSet((char *) self + 4, 2, b);
+    if (self->x120 != 0) {
+        func_battle_01F4CF20((HHObject *) self->x120, b);
+    } else {
+        func_battle_01F4C3C0((BtMapInfo10 *) self);
+    }
+}
 
 void func_battle_01F4C448(BtMapInfo12 *self, HHObject *obj)
 {
@@ -112,9 +128,22 @@ void func_battle_01F4C460(BtMapInfo13 *self, int b)
     hhObjectDrawPrioSet((HHObject *) self->x14, b);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4C478);
+void func_battle_01F4C478(BtMapInfo14 *self, HHObject *obj)
+{
+    func_00134038(*(void **) self->x14->work, (unsigned int) obj);
+    func_00134038(*(void **) self->x18->work, (unsigned int) obj);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4C4C8);
+void *func_battle_01F4C4C8(void)
+{
+    void *p;
+
+    p = D_battle_01FE1808;
+    if (p != NULL) {
+        D_battle_01FE1808 = *(void **) p;
+    }
+    return p;
+}
 
 void func_battle_01F4C4F0(BtMapInfo15 *self)
 {
@@ -248,7 +277,11 @@ void func_battle_01F4D1D0(BtMapView *view)
     view->x4 = NULL;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4D210);
+void func_battle_01F4D210(BtMapView *view, int b)
+{
+    btFlagSet((char *) view + 1, 1, b);
+    func_battle_01F4D248(view);
+}
 
 void func_battle_01F4D248(BtMapView *view)
 {
@@ -263,7 +296,21 @@ void func_battle_01F4D248(BtMapView *view)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4D2B8);
+void func_battle_01F4D2B8(BtMapView *view, int b)
+{
+    btFlagSet((char *) view + 1, 0, b);
+    if (b != 0) {
+        BtWork *o = view->x3C;
+        BtUobj *p = func_battle_01F4CFE8();
+        view->x4 = p;
+        btObjPosVec((HHObject *) p, (BtPos *) &o->x10);
+        func_0011E130((HHModel *) p, 3, view->x38);
+        func_battle_01F4D248(view);
+    } else {
+        func_battle_01F4D008((HHObject *) view->x4);
+        view->x4 = NULL;
+    }
+}
 
 void func_battle_01F4D378(BtMapView *view, float f)
 {
@@ -305,9 +352,14 @@ void func_battle_01F4D450(BtMapView *view, float f)
     func_battle_01F4D4E8(view);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4D468);
+void func_battle_01F4D468(BtMapView *view, int b)
+{
+    *(BtPos *) &view->x20 = *(BtPos *) b;
+    func_battle_01F4D4E8(view);
+    func_battle_01F4D720(view);
+}
 
-void func_battle_01F4D4B8(BtMapView *view, char b)
+void func_battle_01F4D4B8(BtMapView *view, int b)
 {
     view->x0 = b;
     func_battle_01F4D610(view);
@@ -382,7 +434,15 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4DA78);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4DB70);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4DCB0);
+void func_battle_01F4DCB0(BtMapView *view)
+{
+    int n;
+
+    n = func_0015B628((char **) D_battle_01F63EE0, 0x4000, 0x4000, (int) view->x0);
+    if (n >= 0) {
+        func_battle_01F4D4B8(view, n);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4DD08);
 

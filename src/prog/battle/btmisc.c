@@ -82,7 +82,7 @@ void func_battle_01F40170(BtUnit *unit)
     func_0015D020((EvaSlots *) unit);
 }
 
-void func_battle_01F40188(int *p, char b)
+void func_battle_01F40188(int *p, int b)
 {
     int n;
 

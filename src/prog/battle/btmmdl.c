@@ -11,7 +11,14 @@ int func_battle_01F3E650(void)
     return func_0012A358(0) & 0xF0FC;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmmdl", func_battle_01F3E670);
+int func_battle_01F3E670(BtMapView *view, int b)
+{
+    int r = ((int (*)(int, BtMapView *, int)) func_battle_01F3E6C8)(0, view, b);
+    if (r == 0) {
+        r = ((int (*)(int, BtMapView *, int)) func_battle_01F3E6C8)(1, view, b);
+    }
+    return r;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmmdl", func_battle_01F3E6C8);
 
@@ -20,7 +27,11 @@ int func_battle_01F3E770(int a)
     return func_0012A358(0) & a;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmmdl", func_battle_01F3E7A0);
+int func_battle_01F3E7A0(int a)
+{
+    D_00215808 = func_0012A390(0);
+    return D_00215808 & 0xFFFF & a;
+}
 
 void func_battle_01F3E7E8(void)
 {

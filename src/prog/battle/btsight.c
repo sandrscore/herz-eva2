@@ -12,7 +12,10 @@ void func_battle_01F4BDA8(BtEnv *env)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btsight", func_battle_01F4BDE0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsight", func_battle_01F4BEB0);
+void func_battle_01F4BEB0(BtEnv *env, HHObject *obj)
+{
+    func_001214E0(*(int *) env, obj);
+}
 
 void func_battle_01F4BEC8(BtEnv *env, int b)
 {

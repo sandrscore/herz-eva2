@@ -134,7 +134,18 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btunitst", D_battle_01F70644);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitst", func_battle_01F326F0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitst", func_battle_01F32840);
+void func_battle_01F32840(BtNpc *npc)
+{
+    int v = npc->x68;
+    npc->x68 = 0;
+    switch (v & 0xF) {
+    case 6:
+        if (npc->xC4 != 0) {
+            func_battle_01F15A80(npc->xC4);
+        }
+        break;
+    }
+}
 
 void func_battle_01F32888(BtNpc *npc, BtPos *pos)
 {

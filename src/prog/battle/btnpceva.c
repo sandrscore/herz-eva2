@@ -103,7 +103,15 @@ void func_battle_01F34400(BtNpc *npc)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F34440);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F344B8);
+void func_battle_01F344B8(BtNpc *npc, BtNpcevaInfo7 *self)
+{
+    int p = self->x74 ? self->x74 : self->x78;
+    if (*(float *) ((char *) p + 0x4) <= npc->x40) {
+        func_battle_01F33C70(npc, npc->x44);
+    } else {
+        func_battle_01F37288((BtUnit *) self, npc->x44);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F34508);
 
@@ -188,7 +196,15 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btnpceva", D_battle_01F70A44);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F34E80);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F34EE8);
+void func_battle_01F34EE8(void)
+{
+    int i = func_0015B4F8((GmMenuItem *) D_battle_01F61640, 7, 0x4000, 0x4000, 0);
+    if (i >= 0) {
+        if (D_battle_01F61640[i].x4 != NULL) {
+            D_battle_01F61640[i].x4();
+        }
+    }
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btnpceva", D_battle_01F70A48);
 

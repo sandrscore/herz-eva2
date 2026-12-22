@@ -209,9 +209,30 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F40AF0);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F40B80);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F40E88);
+BtUnitInfo2 *func_battle_01F40E88(int a)
+{
+    int n;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F40ED0);
+    n = func_battle_01F3FD58(a, D_battle_01F62280, 0x110, 0x10)->x4;
+    if (n != 0) {
+        return &func_battle_01F40A50(n)->x8;
+    }
+    return NULL;
+}
+
+BtUnitInfo3 *func_battle_01F40ED0(int a)
+{
+    BtUnitData *data;
+    int *ptr;
+
+    data = func_battle_01F3FD58(a, D_battle_01F62280, 0x110, 0x10);
+    ptr = NULL;
+    if (data->xC == 0.0f) {
+        return (BtUnitInfo3 *) ptr;
+    }
+    ptr = &data->x8;
+    return (BtUnitInfo3 *) ptr;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F40F18);
 
@@ -305,6 +326,36 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F413D0);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F41448);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F414D0);
+void func_battle_01F414D0(int *p2)
+{
+    int n2;
+    int n3;
+    int i;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F41560);
+    func_001433A8("btAtklistDump(al:%p)\n", p2);
+    for (i = 0; i < *p2; i++) {
+        n2 = (p2 + 1)[i];
+        n3 = i;
+        func_001433A8("%d:%s\n", n3, func_battle_01F56C80(n2));
+    }
+}
+
+int func_battle_01F41560(BtUnit *unit)
+{
+    short n;
+
+    n = unit->x1C;
+    if (n < 0x50) {
+        if (n < 0x41) {
+            if (n >= 0x2D) {
+                return 0x16;
+            }
+            if (n >= 0x23) {
+                return 0x1E;
+            }
+            return 0x28;
+        }
+        return 0x10;
+    }
+    return 0xC;
+}

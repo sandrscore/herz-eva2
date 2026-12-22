@@ -17,7 +17,29 @@ void func_battle_01F495E0(int a)
     func_battle_01F498D8((void *) a);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btgauge", func_battle_01F495F8);
+void func_battle_01F495F8(BtGaugeInfo *self, int b, int c)
+{
+    BtRefInfo50 *info;
+    BtRefInfo50 *info2;
+    char *ptr;
+
+    self->x0 = c;
+    self->x8 = func_battle_01F496B8(0x6C, D_battle_01F74D58, c);
+    if (b == 0) {
+        ptr = "gauge01";
+    } else {
+        ptr = "gauge02";
+    }
+    info2 = func_battle_01F496B8(0x6B, ptr, c);
+    self->xC = info2;
+    hhObjectGroupMasterSet((HHObject *) info2, (HHObject *) self->x8);
+    info = self->xC;
+    self->x10 = info->xD0;
+    func_00122820((HHObject *) info, (void (*)(HHObject *, void *)) func_battle_01F497B8);
+    self->xC->xE8 = self;
+    func_battle_01F499A8(self, 0.0f);
+    func_battle_01F49978(self, 0);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btgauge", func_battle_01F496B8);
 
@@ -68,4 +90,8 @@ void func_battle_01F499A8(HHObject *obj, float f)
     obj->world[0][1] = f;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btgauge", func_battle_01F499B0);
+void func_battle_01F499B0(BtGaugeInfo6 *self, HHObject *obj)
+{
+    func_00134038(*(void **) self->x8->work, (unsigned int) obj);
+    func_00134038(*(void **) self->xC->work, (unsigned int) obj);
+}

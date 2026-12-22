@@ -274,7 +274,12 @@ void func_battle_01F1DA98(int a)
     func_battle_01F1DCD8(&ev, 0x58);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1DAC0);
+void func_battle_01F1DAC0(void)
+{
+    Event ev;
+    ev.x48 = (int) func_battle_01F1DD88;
+    func_battle_01F1DCD8(&ev, 0x5E);
+}
 
 int func_battle_01F1DAF0(void)
 {
@@ -287,7 +292,7 @@ int func_battle_01F1DB18(BtUnit *unit)
     Event ev;
 
     ev.x18 = unit->x4;
-    ev.x14 = unit->xC;
+    *(enum BtPid *) &ev.x14 = unit->xC;
     return func_battle_01F1DCD8(&ev, 0x5C) == 0xA;
 }
 
@@ -510,7 +515,20 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1DE58);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1E130);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1E1C8);
+int func_battle_01F1E1C8(int *p)
+{
+    switch (func_0015B610((char **) D_battle_01F5D488, 0x4000, 0x4000)) {
+    case 0:
+        *p = 4;
+        break;
+    case 1:
+        *p = 5;
+        break;
+    default:
+        return 0;
+    }
+    return 1;
+}
 
 int func_battle_01F1E228(int a)
 {

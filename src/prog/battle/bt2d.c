@@ -3,7 +3,18 @@
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bt2d", func_battle_01F00058);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt2d", func_battle_01F00110);
+void func_battle_01F00110(void)
+{
+    int n;
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        n = D_battle_01F5A900[i];
+        if (func_00166C40(n) != 0) {
+            func_00166BA0(n, 1);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bt2d", func_battle_01F00180);
 
@@ -75,13 +86,37 @@ loop:
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt2d", func_battle_01F004B0);
+void func_battle_01F004B0(void)
+{
+    int i = func_0015B4F8((GmMenuItem *) D_battle_01F5A980, 7, 0x4000, 0x4000, 0);
+    if (i >= 0) {
+        D_battle_01F5A980[i].x4();
+    }
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt2d", func_battle_01F00508);
+void func_battle_01F00508(void)
+{
+    int i = func_0015B4F8((GmMenuItem *) D_battle_01F5A9B8, 5, 0x4000, 0x4000, 0);
+    if (i >= 0) {
+        D_battle_01F5A9B8[i].x4();
+    }
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt2d", func_battle_01F00560);
+void func_battle_01F00560(void)
+{
+    int i = func_0015B4F8((GmMenuItem *) D_battle_01F5A9E0, 0xB, 0x4000, 0x4000, 0);
+    if (i >= 0) {
+        D_battle_01F5A9E0[i].x4();
+    }
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt2d", func_battle_01F005B8);
+void func_battle_01F005B8(void)
+{
+    int i = func_0015B4F8((GmMenuItem *) D_battle_01F5AA38, 6, 0x4000, 0x4000, 0);
+    if (i >= 0) {
+        D_battle_01F5AA38[i].x4();
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bt2d", func_battle_01F00610);
 

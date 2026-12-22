@@ -47,6 +47,26 @@ int func_battle_01F35790(int a)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpcmis", func_battle_01F357A8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpcmis", func_battle_01F35840);
+int func_battle_01F35840(BtNpc *npc)
+{
+    int n;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpcmis", func_battle_01F35898);
+    n = func_battle_01F326A8(npc);
+    if (func_battle_01F32660(npc) >= n) {
+        return 0;
+    }
+    func_battle_01F32438(npc, 2, NULL);
+    return 1;
+}
+
+int func_battle_01F35898(BtNpc *npc)
+{
+    int n;
+
+    n = func_battle_01F326A8(npc);
+    if (n >= func_battle_01F32660(npc)) {
+        return 0;
+    }
+    func_battle_01F32438(npc, 3, NULL);
+    return 1;
+}

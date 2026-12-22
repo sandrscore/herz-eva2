@@ -45,7 +45,24 @@ int func_battle_01F29448(int a)
     return n3;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F29488);
+void func_battle_01F29488(BtWork *work)
+{
+    int n;
+    int i;
+
+    for (i = 0; i < 5; i++) {
+        n = D_battle_01F60C38[i];
+        if (func_battle_01F59020(n) != 0) {
+            if (func_battle_01F452E0(work, n) >= 0) {
+                if (func_00166DF0(n) != 0) {
+                    func_battle_01F2A7F0(0x38, n, 0, 0);
+                }
+            } else if ((func_battle_01F449A0() == 9) && (func_00166DF0(n) == 0)) {
+                func_battle_01F2A7F0(0x35, n, 0, 0);
+            }
+        }
+    }
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmemory", D_battle_01F6EB28);
 
@@ -144,7 +161,20 @@ void func_battle_01F29AD8(BtUnit *unit)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F29B38);
+void func_battle_01F29B38(BtUnit *unit)
+{
+    int n;
+    int n2;
+    int i;
+
+    n = unit->xC;
+    for (i = 0; i < 5; i++) {
+        n2 = D_battle_01F60C50[i];
+        if ((func_battle_01F570B8(n2, D_battle_01F632C0) != 0) && (n2 != n)) {
+            func_battle_01F2A7F0(0x2C, n2, n, 0);
+        }
+    }
+}
 
 void func_battle_01F29BD0(BtUnit *unit, BtMemoryInfo *self)
 {
@@ -233,7 +263,10 @@ void func_battle_01F29E38(int a)
     } while (n < 0x11);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F29EA0);
+void func_battle_01F29EA0(BtWork *work)
+{
+    func_battle_01F2A7F0(0x49, (&work->x14)[func_0010CC00(work->x4)], 0x27, 0);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F29EE0);
 
@@ -295,7 +328,28 @@ int func_battle_01F2A718(int a)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F2A7F0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F2A920);
+void func_battle_01F2A920(int a, int b, int c, int d2, int e)
+{
+    int n2;
+    int n3;
+    char *ptr;
+
+    n3 = a;
+    n2 = b;
+    ptr = func_0015B9A8(c);
+    func_001433A8("btMemSelectApply(mno:%d,cnt:%d,cid:%s,who:%s,val:%d)\n", n3, n2, ptr, func_0015B9A8(d2), e);
+    while (1) {
+        if (n2 <= 0) {
+            break;
+        }
+        if (func_battle_01F2A1A0(n3, c) != 0) {
+            func_battle_01F2A7F0(n3, c, d2, e);
+            break;
+        }
+        n3 += 1;
+        n2 -= 1;
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F2A9E8);
 

@@ -61,7 +61,18 @@ BtUnit *func_battle_01F068A0(BtEnv *env, BtWork *work, int c)
     return n;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btplay", func_battle_01F06948);
+BtUnit *func_battle_01F06948(BtEnv *env, BtWork *work, int c)
+{
+    BtUnit *n;
+
+    n = func_battle_01F36558(0x11, 0);
+    func_battle_01F36ED8(n, func_battle_01F40640((BtWork *) ((char *) work + (c * 4) + 0x8C)));
+    func_battle_01F36F28(n, -0x4000);
+    func_battle_01F0D788(env, n);
+    n->x2F = (char) c;
+    n->xA8 = func_battle_01F317C8(n);
+    return n;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btplay", func_battle_01F069E0);
 

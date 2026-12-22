@@ -18,11 +18,30 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F14560);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F14678);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F146E0);
+void func_battle_01F146E0(BtPcmis *mis)
+{
+    BtUnit *unit;
+    int i;
+
+    for (i = 0; i < mis->xB8; i++) {
+        unit = (&mis->xBC)[i];
+        func_battle_01F15A80(unit);
+    }
+    mis->x4 = NULL;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F14748);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F14818);
+void func_battle_01F14818(BtPcmis *mis, int b)
+{
+    BtUnit *unit;
+    int i;
+
+    for (i = 0; i < mis->xB8; i++) {
+        unit = (&mis->xBC)[i];
+        func_battle_01F36DF8(unit, b);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F14890);
 
@@ -53,7 +72,23 @@ void func_battle_01F149D0(BtPcmis *mis, BtEnv *env, BtUnit *unit, int d)
     func_battle_01F14748(mis, env);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F14A20);
+void func_battle_01F14A20(BtPcmisInfo2 *self, BtEnv *env)
+{
+    BtUnit *unit;
+
+    unit = self->x4;
+    if (unit == NULL) {
+        return;
+    }
+    if (unit->x4 == 0x16) {
+        func_battle_01F0FBD0(env);
+        func_battle_01F2EB68(unit);
+    } else {
+        if (btFlagGet(unit->flag, 3)) {
+            func_battle_01F14A88((BtPcmisInfo3 *) self, env);
+        }
+    }
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btpcmis", D_battle_01F675C8);
 
@@ -99,7 +134,16 @@ void func_battle_01F14CE8(BtPcmisInfo4 *self, int b)
     func_battle_01F14D68(self, (BtPcmisInfo5 *) b);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F14D18);
+void func_battle_01F14D18(char *buf, BtUlist *list, BtPcmisInfo6 *self)
+{
+    list->x0 = 0;
+    btUlistAdd(list, 0);
+    btUlistAdd(list, 0x6E);
+    if (!btFlagGet(buf, 1)) {
+        btUlistAdd(list, 0x6C);
+    }
+    func_battle_01F14D68(list, self);
+}
 
 void func_battle_01F14D68(BtUlist *list, BtPcmisInfo6 *self)
 {

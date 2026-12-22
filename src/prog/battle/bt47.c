@@ -51,11 +51,29 @@ void func_battle_01F1FF60(BtWork *work)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt47", func_battle_01F1FFB0);
+void func_battle_01F1FFB0(void *p)
+{
+    if (btFlagGet((char *) p, 4) && !btFlagGet((char *) p + 1, 0)) {
+        btFlagOn((char *) p + 1, 0);
+        func_battle_01F20190(5);
+    }
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt47", func_battle_01F20000);
+void func_battle_01F20000(void *p)
+{
+    if (btFlagGet((char *) p, 4) && !btFlagGet((char *) p + 1, 1)) {
+        btFlagOn((char *) p + 1, 1);
+        func_battle_01F20190(6);
+    }
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt47", func_battle_01F20050);
+void func_battle_01F20050(void *p)
+{
+    if (btFlagGet((char *) p, 4) && !btFlagGet((char *) p + 1, 2)) {
+        btFlagOn((char *) p + 1, 2);
+        func_battle_01F20190(7);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bt47", func_battle_01F200A0);
 

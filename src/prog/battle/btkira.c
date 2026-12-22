@@ -58,13 +58,113 @@ void func_battle_01F58B38(void)
     func_00138528(2, 0xFF);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F58B60);
+void func_battle_01F58B60(int a, int b)
+{
+    int n;
+    int n2;
+    int n3;
+    int n4;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F58BF8);
+    n2 = b - 1;
+    n4 = 0;
+    n3 = (n2 < 0) ? 0 : n2;
+    while (1) {
+        if (n3 >= n4) {
+            n = n4;
+            n4 += 1;
+            func_00138528(a, func_0014FAA0(0xFF, 0, n, n3));
+            hhTaskTrans();
+            if (func_battle_01F42DD8() != 0) {
+                func_00138528(a, 0);
+                hhTaskTrans();
+                break;
+            }
+            continue;
+        }
+        break;
+    }
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F58C90);
+void func_battle_01F58BF8(int a, int b)
+{
+    int n;
+    int n2;
+    int n3;
+    int n4;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F58D28);
+    n2 = b - 1;
+    n4 = 0;
+    n3 = (n2 < 0) ? 0 : n2;
+    while (1) {
+        if (n3 >= n4) {
+            n = n4;
+            n4 += 1;
+            func_00138528(a, func_0014FAA0(0, 0xFF, n, n3));
+            hhTaskTrans();
+            if (func_battle_01F42DD8() != 0) {
+                func_00138528(a, 0xFF);
+                hhTaskTrans();
+                break;
+            }
+            continue;
+        }
+        break;
+    }
+}
+
+void func_battle_01F58C90(int a, int b)
+{
+    int n;
+    int n2;
+    int n3;
+    int n4;
+
+    n2 = b - 1;
+    n4 = 0;
+    n3 = (n2 < 0) ? 0 : n2;
+    while (1) {
+        if (n3 >= n4) {
+            n = n4;
+            n4 += 1;
+            func_00138318(a, func_0014FAA0(0xFF, 0, n, n3));
+            hhTaskTrans();
+            if (func_battle_01F42DD8() != 0) {
+                func_00138318(a, 0);
+                hhTaskTrans();
+                break;
+            }
+            continue;
+        }
+        break;
+    }
+}
+
+void func_battle_01F58D28(int a, int b)
+{
+    int n;
+    int n2;
+    int n3;
+    int n4;
+
+    n2 = b - 1;
+    n4 = 0;
+    n3 = (n2 < 0) ? 0 : n2;
+    while (1) {
+        if (n3 >= n4) {
+            n = n4;
+            n4 += 1;
+            func_00138318(a, func_0014FAA0(0, 0xFF, n, n3));
+            hhTaskTrans();
+            if (func_battle_01F42DD8() != 0) {
+                func_00138318(a, 0xFF);
+                hhTaskTrans();
+                break;
+            }
+            continue;
+        }
+        break;
+    }
+}
 
 int func_battle_01F58DC0(int a, int b)
 {
@@ -80,7 +180,28 @@ int func_battle_01F58DC0(int a, int b)
     return n3;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F58E38);
+int func_battle_01F58E38(int a)
+{
+    int n;
+    int n3;
+
+    n3 = 0;
+    if (a >= 0x10) {
+        if (a < 0x20) {
+            n = 1;
+            n3 = func_00152690(n, 6);
+        } else if (a < 0x40) {
+            n = 2;
+            n3 = func_00152690(n, 6);
+        } else if (a < 0x64) {
+            n = 6;
+            n3 = func_00152690(n, 6);
+        } else {
+            n3 = func_0010CC00(0xE) + 0x25;
+        }
+    }
+    return n3;
+}
 
 int func_battle_01F58EC0(int a, int b)
 {
@@ -119,7 +240,28 @@ void func_battle_01F590F0(void)
     func_battle_01F59110(D_battle_01F644E0);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F59110);
+int func_battle_01F59110(int *p)
+{
+    int *ptr;
+    int n2;
+
+    ptr = p;
+    while (1) {
+        n2 = *ptr;
+        ptr += 1;
+        if (n2 != 0x12) {
+            if (n2 != 0x11) {
+                if (func_00167FF0(n2) != 0) {
+                    break;
+                }
+                continue;
+            }
+            break;
+        }
+        break;
+    }
+    return n2;
+}
 
 int func_battle_01F59180(int a)
 {
@@ -146,7 +288,16 @@ int func_battle_01F591B0(int a)
     return n2;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F59200);
+void func_battle_01F59200(int a)
+{
+    int i;
+    for (i = 0; i < a; i++) {
+        hhTaskTrans();
+        if (func_battle_01F42DD8() != 0) {
+            break;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F59258);
 
@@ -225,7 +376,24 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btkira", D_battle_01F78A80);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F59600);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F598C0);
+void func_battle_01F598C0(int *p)
+{
+    int n;
+    int n2;
+    int n3;
+    int i;
+
+    n = func_0014DAB0(0x4000, 0x4000, 0x10, 8, -1);
+    for (i = 0; i < 0x16; i++) {
+        n3 = i;
+        func_0014DD50(n, func_battle_01F59B00(n3));
+    }
+    n2 = func_0014DDF8(n, *p);
+    if (n2 >= 0) {
+        *p = n2;
+    }
+    func_0014DC50(n);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F59950);
 

@@ -47,7 +47,10 @@ void func_battle_01F53C20(BtUobj *uobj, BtPos *pos)
     uobj->x4 = (int) pos;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btguide", func_battle_01F53C28);
+void func_battle_01F53C28(BtUobj *uobj, float f)
+{
+    *(float *) &uobj->x8 = f;
+}
 
 void func_battle_01F53C30(BtUobj *uobj, int b)
 {

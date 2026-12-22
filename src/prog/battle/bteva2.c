@@ -6,7 +6,13 @@ int func_battle_01F3D190(BtEva2Info *self)
     return self->x1C < 0x1E;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva2", func_battle_01F3D1A0);
+int func_battle_01F3D1A0(BtUnit *unit)
+{
+    if (func_battle_01F3BF18(unit) != 0) {
+        return 0;
+    }
+    return unit->xA0->x10 == 0;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva2", func_battle_01F3D1D8);
 
@@ -356,7 +362,34 @@ int func_battle_01F3DFA8(BtUnit *unit)
     return unit->x40 == 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva2", func_battle_01F3DFB8);
+void func_battle_01F3DFB8(BtUnit *unit)
+{
+    BtEnv *env;
+    BtWork *work;
+    char *ptr;
+    char n;
+
+    if ((unit->x4 == 2) && (!(D_001DC368 & 0x8000)) && !btFlagGet(unit->flag, 12)) {
+        if (func_00164CA0(0xA22) == 0) {
+            if (func_battle_01F3E098(unit) != 0) {
+                func_00164C18(0xA22, 1);
+                env = unit->xAC;
+                ptr = &env->flag[1];
+                n = (unsigned char) env->flag[1] | 4;
+                *ptr = n;
+                return;
+            }
+            return;
+        }
+        if ((func_00164CA0(0xA23) == 0) && (func_battle_01F3E1E8(unit) != 0)) {
+            func_00164C18(0xA23, 1);
+            work = unit->xAC->x208;
+            ptr = &work->x2;
+            n = (unsigned char) work->x2 | 0x40;
+            *ptr = n;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva2", func_battle_01F3E098);
 

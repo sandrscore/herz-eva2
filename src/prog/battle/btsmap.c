@@ -105,7 +105,43 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btsmap", func_battle_01F54FF0);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btsmap", func_battle_01F550C8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsmap", func_battle_01F552A0);
+void func_battle_01F552A0(BtSmap *smap)
+{
+    HHObject *obj;
+    HHObject *obj2;
+    HHObject *obj3;
+    int n;
+    int n2;
+    int i;
+    int j;
+    int k;
+    int n3;
+    char n4;
+
+    n4 = smap->x0;
+    n3 = (n4 & 1) && (n4 & 2);
+    func_001213D8(smap->x4, n3);
+    func_001213D8((HHObject *) smap->x10, n3);
+    func_001213D8(smap->x14, n3);
+    for (i = 0; i < smap->x30; i++) {
+        obj = (&smap->x24)[i];
+        func_001213D8(obj, n3);
+    }
+    for (j = 0; j < smap->x54; j++) {
+        obj3 = (&smap->x34)[j];
+        func_001213D8(obj3, n3);
+    }
+    n = smap->x58;
+    n2 = n3;
+    if (n != 0) {
+        n3 = 0;
+        func_001213D8((HHObject *) n, n2);
+    }
+    for (k = 0; k < smap->x20; k++) {
+        obj2 = (&smap->x1C)[k];
+        func_001213D8(obj2, n3);
+    }
+}
 
 void func_battle_01F553D0(BtSmap *smap, int b)
 {

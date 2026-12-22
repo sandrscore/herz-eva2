@@ -15,11 +15,46 @@ int func_battle_01F05678(int a)
     return func_001615B0((char **) D_battle_01F5AB30) == 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmissi4", func_battle_01F056A0);
+void func_battle_01F056A0(BtWork *work)
+{
+    BtMissi4Info2 local;
+
+    *(BtWork * *) &local.x1C = work;
+    func_battle_01F05710(&local);
+    while (1) {
+        hhTaskTrans();
+        if (func_battle_01F3E770(0x2026) != 0) {
+            break;
+        }
+        if (func_battle_01F3E770(0x4043) != 0) {
+            func_0010FBB0(0x3E);
+        }
+    }
+    func_0010FBB0(0x3D);
+    func_battle_01F058E0((BtMissi4Info2 *) &local);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmissi4", func_battle_01F05710);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmissi4", func_battle_01F058E0);
+void func_battle_01F058E0(BtMissi4Info2 *self)
+{
+    BtRefInfo3 *info;
+    HHObject *obj;
+    int i;
+
+    info = self->x1C;
+    func_battle_01F55ED0(self->x18);
+    func_battle_01F05A90(self, 0x1E);
+    func_0016AA48();
+    func_0016A4C8();
+    func_0014B988(self->x4);
+    func_0014B988(self->x8);
+    for (i = 0; i < info->x4; i++) {
+        obj = (&self->xC)[i];
+        func_battle_01F05F00(obj);
+    }
+    func_00114F88(self->x0);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmissi4", func_battle_01F05990);
 
@@ -50,9 +85,21 @@ void func_battle_01F05F50(int a, int b)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmissi4", func_battle_01F05F68);
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmissi4", D_battle_01F653A0);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmissi4", func_battle_01F05FE0);
+int func_battle_01F05FE0(BtWork *work)
+{
+    if (func_battle_01F42A60((int) work) != 0) {
+        return 0;
+    }
+    if (D_001D3914 == 1) {
+        func_battle_01F450A0(work);
+        func_battle_01F41F58("作戦伝達画面");
+    }
+    if (func_battle_01F449A0() == 0xF) {
+        return 0;
+    }
+    func_battle_01F589F0();
+    return func_battle_01F06070(work);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmissi4", func_battle_01F06070);
 
@@ -66,7 +113,20 @@ void func_battle_01F061C0(BtMissi4Info3 *self, BtWork *work)
     self->x0 = hhFileArchiveLoad("btl/brief.har");
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmissi4", func_battle_01F06218);
+int func_battle_01F06218(BtMissi4Info3 *self, BtWork *work)
+{
+    int i;
+    self->xC = 0;
+    self->x8 = 0;
+    for (i = 0; i < work->x4; i++) {
+        if (func_00166C40((&work->x14)[i]) != 0) {
+            self->xC++;
+        } else {
+            self->x8++;
+        }
+    }
+    return self->x8;
+}
 
 void func_battle_01F062B8(int *p)
 {

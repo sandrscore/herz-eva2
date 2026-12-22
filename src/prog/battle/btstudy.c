@@ -190,7 +190,10 @@ void func_battle_01F178D0(HHObject *obj)
     func_battle_01F592F0(obj, 0xFF);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstudy", func_battle_01F17900);
+void func_battle_01F17900(int a)
+{
+    func_battle_01F592F0((HHObject *) a, (int) (128.0f - (cosf((((((btBit(D_001D3A38, 0x7F)) << 9) + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f) * 128.0f)));
+}
 
 void func_battle_01F17988(HHObject *obj)
 {

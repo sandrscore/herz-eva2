@@ -204,7 +204,21 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2E7A8);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2E8C0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2E9B0);
+int func_battle_01F2E9B0(BtInfoInfo6 *self)
+{
+    int r;
+    r = 0;
+    if (self->x20 & 3) {
+        r |= 1;
+    }
+    if (self->x20 & 0xC) {
+        r |= 4;
+    }
+    if (self->x20 & 0x30) {
+        r |= 0x10;
+    }
+    return r;
+}
 
 void *func_battle_01F2E9D8(int a, char *buf)
 {

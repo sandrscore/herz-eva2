@@ -247,23 +247,51 @@ void func_battle_01F37288(BtUnit *unit, int b)
     func_battle_01F36F28(unit, buf[0]);
 }
 
-void func_battle_01F372C8(BtUnit *unit, short b)
+void func_battle_01F372C8(BtUnit *unit, int b)
 {
     unit->x90 = b;
     unit->x92 = 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F372D8);
+int func_battle_01F372D8(BtUnit *unit)
+{
+    short n;
+
+    n = unit->x90;
+    if (n == 0) {
+        return 0;
+    }
+    if (unit->x92 < n) {
+        unit->x92 = (unsigned short) unit->x92 + 1;
+        return 1;
+    }
+    unit->x90 = 0;
+    return 2;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F37318);
 
-void func_battle_01F37390(BtUnit *unit, short b)
+void func_battle_01F37390(BtUnit *unit, int b)
 {
     unit->x94 = b;
     unit->x96 = 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F373A0);
+int func_battle_01F373A0(BtUnit *unit)
+{
+    short n;
+
+    n = unit->x94;
+    if (n == 0) {
+        return 0;
+    }
+    if (unit->x96 < n) {
+        unit->x96 = (unsigned short) unit->x96 + 1;
+        return 1;
+    }
+    unit->x94 = 0;
+    return 2;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F373E0);
 
@@ -286,11 +314,36 @@ void func_battle_01F375E0(BtUnit *unit, BtUnitInfo4 *self)
     func_battle_01F47578(unit->x80, self);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F37600);
+int func_battle_01F37600(BtUnit *unit)
+{
+    BtEnv *env;
+    BtUnit *unit2;
+
+    env = unit->xAC;
+    unit2 = env->xA0;
+    if (unit2 == NULL) {
+        return 0;
+    }
+    if (func_battle_01F40318(&unit->x60, &unit2->x60) < env->xF0) {
+        return 1;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F37658);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F37808);
+void func_battle_01F37808(BtUnitInfo4 *self)
+{
+    while (1) {
+        hhTaskTrans();
+        if (func_battle_01F3E770(0xFF) != 0) {
+            break;
+        }
+        func_001137C8(2, 2, "%s", func_0015BD80(self->x4));
+        func_001137C8(2, 3, "atf:%d", self->x22);
+        func_001137C8(2, 4, "synchoro:%d", self->x28);
+    }
+}
 
 void func_battle_01F378B0(BtUnit *unit, int b)
 {

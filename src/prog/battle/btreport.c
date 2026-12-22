@@ -76,7 +76,14 @@ void func_battle_01F4EBC8(BtReport *report, int b)
     report->x10 = b;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btreport", func_battle_01F4EBD0);
+void func_battle_01F4EBD0(BtReport *report, int b)
+{
+    if (b == 0) {
+        func_battle_01F4F1A0(report);
+    }
+    btFlagSet((char *) &report->x0, 1, b);
+    func_battle_01F4F270(report);
+}
 
 void func_battle_01F4EC28(BtReport *report, int b)
 {
