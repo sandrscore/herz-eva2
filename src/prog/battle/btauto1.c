@@ -252,7 +252,23 @@ void func_battle_01F090A8(BtWork *work)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F091F0);
+struct Rng { int a; int b; int c; int d; };
+struct Bt91 { struct Rng r[2]; int x20; short x24; short x26; BtWork *x28; };
+struct Bt92 { int a[4]; int b[4]; int x20; short x24; short x26; BtWork *x28; };
+void func_battle_01F091F0(BtAuto1Info2 *arg0, BtWork *arg1)
+{
+#define Q ((struct Bt92 *) arg0)
+    BtCity *c = arg1->xDC;
+    short n = c->xE;
+    arg0->x28 = arg1;
+
+    Q->a[0] = Q->b[0] = 0;
+    Q->a[1] = Q->b[1] = n / 3;
+    Q->a[2] = Q->b[2] = n * 2 / 3;
+    Q->a[3] = Q->b[3] = n;
+    arg0->x24 = 4;
+    arg0->x26 = c->xC - 4;
+}
 
 struct Az { int x0, x4, x8, xC, x10, x14, x18, x1C, x20; short x24, x26; char *m; };
 struct Cz { short x, z; };

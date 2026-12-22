@@ -10,7 +10,26 @@ void func_battle_01F24EF8(void)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F24F38);
+typedef void (*EvF)(void);
+void func_battle_01F24F38(void)
+{
+    int out[8];
+    Event ev;
+    D_battle_01F79CC8 = 0;
+    D_battle_01F79CC0 = 0;
+    func_00182E78((GmEventArg *) D_battle_01F79110, 0);
+    ev.x4 = D_battle_01F79CC4->x0;
+ev.x5C = D_battle_01F79CC4->x4 + 1;
+ev.x0 = 9;
+ev.x14 = D_battle_01F79CD0;
+*(int *) &ev.x4C = (int) func_battle_01F24EF8;
+*(int **) &ev.xC = D_battle_01F79110;
+ev.x60 = 0;
+
+    func_battle_01F58F68(&ev, out);
+    D_battle_01F79CC8 = 1;
+    hhTaskSleep(0xFFFF);
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemo", D_battle_01F6E228);
 

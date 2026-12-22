@@ -30,7 +30,26 @@ int func_battle_01F44F58(BtWork *work, int b)
     return func_battle_01F44FC8((BtAuto1Info *) work, b);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btwork", func_battle_01F44FC8);
+#define W ((BtWork *) arg0)
+struct Wv { short pad[2]; short n; short p6; int a[3]; void *b[3]; };
+int func_battle_01F44FC8(BtAuto1Info *arg0, int arg1)
+{
+int i, k;
+if (W->x4 >= 3) {
+return 0;
+}
+k = func_0015CD38(arg1);
+for (i = 0; i < W->x4; i++) {
+if (W->x8[i] == k) {
+return 0;
+}
+}
+W->x8[W->x4] = k;
+((struct Wv *) arg0)->b[W->x4] = (void *) arg1;
+W->x4++;
+return 1;
+
+}
 
 void func_battle_01F450A0(BtWork *work2)
 {

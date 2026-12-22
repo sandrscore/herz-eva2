@@ -257,7 +257,58 @@ void func_battle_01F07718(BtEnv *env)
     func_0014A530(idx);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F07918);
+typedef struct { float x, y, z, w; } V4;
+static inline float d1(float a, float b)
+{
+    int d;
+    float f;
+    d = a - b;
+    f = d;
+    if (f < 0.0f) {
+        d = -d;
+        f = d;
+    }
+    return f;
+
+}
+static inline float d2(BtUnit *u, BtUnit *t)
+{
+    return d1(u->x60.x, t->x60.x);
+}
+static inline float d3(V4 *u, V4 *t)
+{
+    int d = u->x - t->x;
+    float f = d;
+    if (f < 0.0f) {
+        f = -d;
+    }
+    return f;
+}
+static inline float d4(BtPos u, BtPos t)
+{
+    return d1(u.x, t.x);
+}
+static inline int near_(BtUnit *u, BtUnit *t)
+{
+    return u->x60.z <= t->x60.z && d2(u, t) <= 1.6f;
+}
+static inline int isK(BtUnit *u)
+{
+    return u->x4 == 0x15;
+}
+int func_battle_01F07918(BtUnit *arg0, BtUnit *arg1)
+{
+    BtUnit *u = arg0;
+
+    if (arg0->x60.z <= arg1->x60.z && d1(arg0->x60.x, arg1->x60.x) <= 1.6f) {
+        if (arg0->x4 == 0x15 && func_battle_01F3DF90(arg0) != 0) {
+            return 0;
+        }
+        return 1;
+    }
+    return 0;
+
+}
 
 void func_battle_01F079B8(BtEnv *env2, BtWork *work)
 {

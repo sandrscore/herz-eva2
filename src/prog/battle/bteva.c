@@ -357,7 +357,45 @@ int func_battle_01F3C188(BtUnit *unit, int b)
     return (btBit(D_001DC368, 0x20)) != 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva", func_battle_01F3C240);
+static inline void act(BtUnit *unit, int b)
+{
+    func_battle_01F0E560(unit->xAC);
+    func_battle_01F3B7D8(unit, b, 0xC);
+    func_battle_01F1C8F0(unit, (void *) b);
+    func_battle_01F29AD8(unit);
+    if (func_battle_01F44B80() != 0) {
+        func_battle_01F1CBA0((BtEnv *) b);
+    }
+}
+static inline void quiet(BtUnit *unit)
+{
+    func_battle_01F1EFF0(unit);
+    func_battle_01F29AD8(unit);
+}
+static inline int body(BtUnit *unit, int b)
+{
+if (func_battle_01F3BF18(unit) || btFlagGet(unit->flag, 11)) {
+return 1;
+}
+if (unit->xA0->x10 != 0) {
+if (--unit->xA0->x10 == 0) {
+if (!btFlagGet(unit->flag, 5) && func_battle_01F44B80() == 0) {
+quiet(unit);
+return 0;
+}
+act(unit, b);
+return 0;
+}
+return 1;
+}
+return 0;
+
+}
+int func_battle_01F3C240(BtUnit *unit, int b)
+{
+return body(unit, b);
+
+}
 
 int func_battle_01F3C338(BtUnit *unit)
 {

@@ -617,7 +617,36 @@ void func_battle_01F2A920(int a, int b, int c, int d2, int e)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F2A9E8);
+enum E1 { E1A, E1B };
+struct Me { int x0; int x4; int x8; BtPid xC; int x10; char flag[8]; char pad1C[0xB0 - 0x1C]; };
+struct MeT { struct Me e[3]; };
+struct MeV { int x4; int x8; int xC; int x10; char flag[8]; char pad[0xB0 - 0x18]; };
+struct MeN { struct { int x0; int x4; int x8; BtPid xC; } a; char pad[0xA0]; };
+struct MeNT { struct MeN e[3]; };
+#define U ((struct MeT *) D_battle_01F79CE0)->e
+#define N ((struct MeNT *) D_battle_01F79CE0)->e
+#define K D_battle_01F632C0
+void func_battle_01F2A9E8(void)
+{
+    int i;
+    btFlagOn(D_battle_01F79EF0->flag, 1);
+    D_battle_01F79EF0->x4 = func_battle_01F449A0();
+    for (i = 0; i < 3; i++) {
+        btFlagOff(D_battle_01F79CE0[i].flag, 1);
+        btFlagOn(D_battle_01F79CE0[i].flag, 7);
+    }
+    D_battle_01F79CE0[0].xC = 3;
+D_battle_01F79CE0[0].x4 = 1;
+D_battle_01F79CE0[1].x4 = 2;
+D_battle_01F79CE0[1].xC = 1;
+K->x8[1] = 1;
+D_battle_01F79CE0[2].x4 = 3;
+K->x8[2] = 3;
+D_battle_01F79CE0[2].xC = 2;
+K->x8[0] = 2;
+K->x4 = 3;
+
+}
 
 void func_battle_01F2AA98(void)
 {
