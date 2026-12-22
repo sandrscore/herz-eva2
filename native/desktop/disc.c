@@ -53,8 +53,11 @@ static bool open_folder(const char *path)
     folder = SDL_strdup(path);
     tables = calloc(FIRST_FILE - 16, SECTOR);
     unsigned char *volume = tables, *paths = tables + (TABLE_LSN - 16) * SECTOR;
-    unsigned path_bytes = 10, next = TABLE_LSN + 1, lsn = FIRST_FILE;
+    unsigned char *root = paths + SECTOR;
+    unsigned path_bytes = 10, root_bytes = 0, next = TABLE_LSN + 2, lsn = FIRST_FILE;
     paths[0] = 1, paths[6] = 1;                 /* the root */
+    put_record(root, &root_bytes, "\0", 1, TABLE_LSN + 1, SECTOR, true);
+    put_record(root, &root_bytes, "\1", 1, TABLE_LSN + 1, SECTOR, true);
     qsort(dirs, count, sizeof(*dirs), by_name);
     for (int d = 0; d < count; d++) {
         unsigned length = strlen(dirs[d]);
@@ -73,7 +76,7 @@ static bool open_folder(const char *path)
                 p[8 + i] = SDL_toupper(dirs[d][i]);
             path_bytes += (length + 9) & ~1u;
             unsigned char *self = put_record(base, &at, "\0", 1, next, 0, true);
-            put_record(base, &at, "\1", 1, TABLE_LSN, SECTOR, true);
+            put_record(base, &at, "\1", 1, TABLE_LSN + 1, SECTOR, true);
             qsort(names, n, sizeof(*names), by_name);
             for (int i = 0; i < n; i++) {
                 char upper[20], *full = NULL;
@@ -94,12 +97,16 @@ static bool open_folder(const char *path)
             }
             unsigned sectors = at / SECTOR + 1;
             le32(self + 10, sectors * SECTOR);
+            put_record(root, &root_bytes, (char *)p + 8, length, next, sectors * SECTOR, true);
             next += sectors;
+            if (root_bytes > SECTOR - 64)
+                platform_fail(__FILE__, __LINE__, "too many folders");
             SDL_free(names);
         }
         SDL_free(sub);
     }
     SDL_free(dirs);
+    memcpy(volume + 156, root, 34);
     le32(volume + 0x84, path_bytes);
     le32(volume + 0x8C, TABLE_LSN);
     return file_count > 0;
@@ -165,9 +172,39 @@ void disc_read(unsigned lsn, unsigned sectors, void *buffer)
     }
 }
 
+/* Find a file by its path, as "MOVIE\OPENING.PSS;1". The version does not matter. */
+static bool find(const char *path, unsigned *lsn, unsigned *size)
+{
+    unsigned char sector[SECTOR];
+    disc_read(16, 1, sector);
+    *lsn = rd32(sector + 156 + 2), *size = rd32(sector + 156 + 10);     /* the root */
+    while (*path == '\\')
+        path++;
+    while (*path) {
+        size_t length = strcspn(path, "\\;");
+        unsigned from = *lsn, to = from + (*size + SECTOR - 1) / SECTOR;
+        bool found = false;
+        while (from < to && !found) {
+            disc_read(from++, 1, sector);
+            for (unsigned at = 0; at < SECTOR && sector[at] && !found; at += sector[at]) {
+                const unsigned char *name = sector + at + 33;
+                unsigned n = sector[at + 32];
+                if (n >= length && !memcmp(name, path, length) && (n == length || name[length] == ';'))
+                    *lsn = rd32(sector + at + 2), *size = rd32(sector + at + 10), found = true;
+            }
+        }
+        if (!found)
+            return false;
+        path += length;
+        path += *path == ';' ? strlen(path) : *path == '\\';
+    }
+    return true;
+}
+
 /* The game executable from the disc's root. */
 void *disc_executable(size_t *size)
 {
+    unsigned lsn, bytes;
     if (folder) {
         char *path = NULL;
         SDL_asprintf(&path, "%s/SLPS_252.99", folder);
@@ -175,21 +212,12 @@ void *disc_executable(size_t *size)
         SDL_free(path);
         return data;
     }
-    static _Alignas(4) unsigned char sector[SECTOR];
-    disc_read(16, 1, sector);
-    unsigned lsn = rd32(sector + 156 + 2), bytes = rd32(sector + 156 + 10);
-    for (; bytes >= SECTOR; bytes -= SECTOR) {
-        disc_read(lsn++, 1, sector);
-        for (unsigned at = 0; at < SECTOR && sector[at]; at += sector[at])
-            if (sector[at + 32] >= 11 && !memcmp(sector + at + 33, "SLPS_252.99", 11)) {
-                unsigned start = rd32(sector + at + 2);
-                *size = rd32(sector + at + 10);
-                char *data = SDL_malloc(*size + SECTOR);
-                disc_read(start, (*size + SECTOR - 1) / SECTOR, data);
-                return data;
-            }
-    }
-    return NULL;
+    if (!find("SLPS_252.99", &lsn, &bytes))
+        return NULL;
+    char *data = SDL_malloc(bytes + SECTOR);
+    disc_read(lsn, (bytes + SECTOR - 1) / SECTOR, data);
+    *size = bytes;
+    return data;
 }
 
 /* libcdvd. Reads finish at once. */
@@ -209,6 +237,8 @@ CROSS int sceCdRead(unsigned lsn, unsigned sectors, void *buffer, const void *mo
 }
 
 static unsigned stream;
+typedef struct { unsigned lsn, size; char name[16]; unsigned char date[8]; unsigned flag; } CdFile;
+CROSS int sceCdSearchFile(CdFile *file, const char *path) { return find(path, &file->lsn, &file->size); }
 CROSS int sceCdStInit(unsigned size, unsigned banks, void *buffer) { (void)size; (void)banks; (void)buffer; return 1; }
 CROSS int sceCdStStart(unsigned lsn, const void *mode) { (void)mode; stream = lsn; return 1; }
 CROSS int sceCdStStop(void) { return 1; }

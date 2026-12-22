@@ -2,6 +2,7 @@
 #include "card.h"
 #include "disc.h"
 #include "input.h"
+#include "movie.h"
 #include "platform.h"
 #include "render.h"
 #include "sound.h"
@@ -26,7 +27,7 @@ enum { IMAGE = 0x100000, DATA = 0x1D2780, DATA_END = 0x215784, FILE_OFFSET = 0x1
 static SDL_Window *window;
 static SDL_Renderer *renderer;
 static SDL_Texture *screen;
-static bool show_log;
+static bool show_log, hidden;
 static int frames_left = -1, shot_every, shot_count, period, draw_from, draw_last;
 static bool not_drawing;
 static const char *shot_path, *keys, *then;
@@ -34,7 +35,7 @@ static u64 next_period;
 
 static _Noreturn void quit(const char *problem)
 {
-    if (problem)
+    if (problem && !hidden)
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Evangelion 2", problem, window);
     if (problem)
         fprintf(stderr, "%s\n", problem);
@@ -134,7 +135,9 @@ static void show(void)
     int width, height;
     if (not_drawing)
         return;
-    const u32 *pixels = render_picture(&width, &height);
+    const u32 *pixels = movie_picture(&width, &height);
+    if (!pixels)
+        pixels = render_picture(&width, &height);
     if (!pixels)
         return;
     if (shot_every && period % shot_every == 0 && period >= draw_from) {
@@ -251,7 +254,6 @@ static void usage(void)
 int main(int argc, char **argv)
 {
     const char *files = NULL, *exe = NULL, *saves = NULL, *wav = NULL;
-    bool hidden = false;
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i];
         int left = argc - i - 1;

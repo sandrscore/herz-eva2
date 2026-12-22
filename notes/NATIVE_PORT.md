@@ -174,7 +174,7 @@ a run reaches a late scene quickly. Use a copy of a save folder: the game writes
 
 The whole TITLE overlay runs: logos, title, menu, options, loading from the
 card and scenario selection. Pictures of each screen were checked by eye. The
-opening movie is skipped.
+opening movie plays with its sound, and the start button skips it.
 
 The FREE overlay runs. A new game plays its opening story up to the Eva's launch.
 A loaded save shows its episode card and room. Walking, collision, the action menu,
@@ -270,6 +270,11 @@ endings 1, 2 and 4 (`ending:151` is variant 15 of ending 1), and playing as some
   Nobody has compared it by ear with a PS2 yet. Voice clips need the disc image: a
   folder of extracted files has only the index, so voices stay silent there.
   Effect sequences (`func_001AC310`), used by one demonstration, are silent.
+- **Movie.** `movie.c` decodes `MOVIE/OPENING.PSS`, the only movie: 2703 progressive
+  MPEG-2 pictures of 512x448 and uncompressed sound. It handles only what that file uses
+  and stops with a message at anything else. Compared with ffmpeg, no value of any
+  picture differs by more than 2 before the change to RGB. It takes 2.3 ms for each picture.
+  `desktop_movie` (`kernel.c`) shows one every two display periods, as the original does.
 - **Not done in `gs.c`:** mipmaps, dithering, edge antialiasing and reading pictures
   back from video memory.
 - **Open fidelity point.** The EE rounds floats toward zero and has no infinities.
@@ -277,10 +282,9 @@ endings 1, 2 and 4 (`ending:151` is variant 15 of ending 1), and playing as some
 
 ### Next steps
 
-1. The opening movie (`src/unk_211668.c` returns early on desktop).
-2. Build this program for Windows. Its image must move, as Windows programs
+1. Build this program for Windows. Its image must move, as Windows programs
    start at the address of the device registers the game reads (0x10000000).
-3. Exercise the build on real Windows and with physical controllers.
+2. Exercise the build on real Windows and with physical controllers.
 
 The save browser (`make desktop`) stays as a test fixture.
 

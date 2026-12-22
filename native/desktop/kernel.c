@@ -1,5 +1,6 @@
 /* Game side: the PS2 kernel, DMA and IOP calls the engine makes. There is one
  * PC thread. The few PS2 threads are contexts that run until they wait. */
+#include "movie.h"
 #include "platform.h"
 
 typedef struct {
@@ -213,6 +214,21 @@ int sceGsSyncV(int mode)
     (void)mode;
     vblank(desktop_vblank_wait());
     return *(volatile unsigned long long *)0x12001000 >> 13 & 1;
+}
+
+/* A movie: a picture every two display periods, until the end or the start button. */
+int func_00183668(void);
+void desktop_movie(unsigned lsn, unsigned size)
+{
+    desktop_movie_open(lsn, size);
+    for (int due = 2, on = 1; on && !func_00183668();) {
+        for (; on && due >= 2; due -= 2)
+            on = desktop_movie_next();
+        int passed = desktop_vblank_wait();
+        vblank(passed);
+        due += passed;
+    }
+    desktop_movie_close();
 }
 
 /* IOP start-up. */

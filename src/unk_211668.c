@@ -150,6 +150,9 @@ typedef struct SifDma {
     int mode;
 } SifDma;
 
+#ifdef EVA2_DESKTOP
+extern void desktop_movie(unsigned int lsn, unsigned int size);
+#endif
 extern int func_001433A8(const char *fmt, ...);                /* debug print */
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
 extern int sceSdRemote();                                     /* sceSdRemote */
@@ -672,7 +675,11 @@ void func_00184628(void)
 /* Plays a movie file: from the host with debug flag 4, otherwise from the disc. */
 void func_00184688(const char *name)
 {
-#ifdef EVA2_DESKTOP    /* no movie decoder yet: go on as if it had ended */
+#ifdef EVA2_DESKTOP    /* native/desktop/movie.c decodes it */
+    if (func_00185188(name)) {
+        desktop_movie(D_00323D60.fp.lsn, D_00323D60.fp.size);
+        func_00185498();
+    }
     return;
 #endif
     if (D_001D3910 & 4) {

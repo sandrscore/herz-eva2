@@ -582,6 +582,29 @@ static float clip_sample(void)
     return s * clip.volume;
 }
 
+/* Movies */
+
+static short movie[1 << 18][2];         /* 5 seconds */
+static unsigned movie_first, movie_count;
+static bool movie_on;
+
+void sound_movie(const short *samples, int count)
+{
+    SDL_LockMutex(lock);
+    for (int i = 0; i < count && movie_count < SDL_arraysize(movie); i++, movie_count++)
+        memcpy(movie[(movie_first + movie_count) % SDL_arraysize(movie)], samples + i * 2, 4);
+    SDL_UnlockMutex(lock);
+}
+
+void sound_movie_play(bool on)
+{
+    SDL_LockMutex(lock);
+    movie_on = on;
+    if (!on)
+        movie_first = movie_count = 0;
+    SDL_UnlockMutex(lock);
+}
+
 /* Mixing */
 
 static float master_left = 1, master_right = 1;
@@ -653,6 +676,11 @@ static void mix(short *out)
         float half_way = i & 1 ? 0.5f : 1.0f;
         float l = (dry[i][0] + (last_back[0] + (back[0] - last_back[0]) * half_way) * wet_left) * master_left;
         float r = (dry[i][1] + (last_back[1] + (back[1] - last_back[1]) * half_way) * wet_right) * master_right;
+        if (movie_on && movie_count) {  /* the player sets the volume to full */
+            const short *s = movie[movie_first];
+            l += s[0], r += s[1];
+            movie_first = (movie_first + 1) % SDL_arraysize(movie), movie_count--;
+        }
         if (!settings[0x71])
             l = r = (l + r) / 2;
         out[i * 2] = l > 32767 ? 32767 : l < -32768 ? -32768 : (short)l;

@@ -23,7 +23,7 @@ EXTRA = {"src/debug.c": ["-Dfunc_001051D0=game_error_screen"],
 SKIP = {"src/crt0.c", "src/hahig/hhtask.c"}         # tasks.c includes hhtask.c
 OVERLAYS = ["title", "free", "battle", "ending", "mini"]
 GAME = ["gamelib", "libc", "kernel", "vector", "hig", "tasks"]
-PC = ["platform", "game", "input", "disc", "card", "render", "vu", "gs", "sound"]
+PC = ["platform", "game", "input", "disc", "card", "render", "vu", "gs", "sound", "movie"]
 
 
 def symbols(nm, objects):
