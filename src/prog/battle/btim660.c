@@ -238,7 +238,17 @@ void func_battle_01F2CDE8(BtIm660 *self)
     func_battle_01F2D308((BtIm660Info4 *) self, 0x297U);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim660", func_battle_01F2CF18);
+void func_battle_01F2CF18(BtIm660 *self)
+{
+    int x;
+    int y;
+
+    func_battle_01F2D450(self, "im/im066000.zpt");
+    *(void **) &self->x3C = (void *) func_0010FBB0(0x8041);
+    x = self->x0;
+    y = self->x4;
+    func_battle_01F2D340(self, 1, x, y);
+}
 
 void func_battle_01F2CF60(BtIm660 *self)
 {

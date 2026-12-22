@@ -519,7 +519,36 @@ int func_battle_01F027A8(BtOpera *opera)
     return r;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F028D8);
+enum Mo { MO_0, MO_1 };
+typedef struct { int x0; int t[4]; } Opt;
+struct Ops { char pad[0x84]; struct { int y[18]; } s; enum Mo xCC; enum Mo xD0; enum Mo xD4; int xD8; int xDC; int xE0; };
+#define O ((struct Ops *) arg0)
+#define T ((Opt *) arg0)
+static inline void go(void *s, int n)
+{
+    func_battle_01F02268(s, n); func_battle_01F01C78(s, 1);
+}
+void func_battle_01F028D8(BtOpera *arg0)
+{
+    if (O->xD0 != O->xCC) {
+        O->xD0 = O->xCC;
+        O->xE0 = 0;
+        func_battle_01F02C40(arg0);
+    }
+    if ((int) O->xCC != 5 && O->xD4 != O->xCC) {
+        O->xD4 = O->xCC;
+        func_battle_01F02268((void *) &O->s, T->t[(int) O->xCC]);
+        func_battle_01F01C78((void *) &O->s, 1);
+
+    }
+    O->xE0++;
+    if (O->xE0 == 0x1E) {
+        func_battle_01F02CD8(arg0, 0);
+    } else if (O->xE0 == 0x3C) {
+        func_battle_01F02CD8(arg0, 1);
+        O->xE0 = 0;
+    }
+}
 
 void func_battle_01F029A8(BtOpera1Info3 *self)
 {

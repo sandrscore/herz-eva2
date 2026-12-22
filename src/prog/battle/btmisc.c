@@ -30,9 +30,33 @@ BtUnitData *func_battle_01F3FD58(int a, char *buf, int c2, int d)
     func_001051D0("btmisc.c", 0x3F, "0");
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmisc", D_battle_01F72370);
+int func_battle_01F3FDC8(int a, float f)
+{
+int r;
+if (!(a >= -0x8000 && a < 0x8000)) {
+        func_001051D0("btmisc.c", 0x4F, "da>=-HHANGLE_180 && da<HHANGLE_180");
+    }
+if (f < 0.256f) {
+r = 1;
+if (f < 0.128f) {
+r = 0;
+}
+if (a <= -0x7D3 || a >= 0x7D2) {
+if (a >= -0x2000 && a < 0x2000) {
+r += 2;
+} else {
+if (a < -0x6000 || a >= 0x6000) {
+goto bad;
+}
+r += 4;
+}
+}
+return r;
+}
+bad:
+return -1;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F3FDC8);
+}
 
 int func_battle_01F3FE98(BtUnitInfo3 *self, int b, float f)
 {
@@ -41,7 +65,7 @@ int func_battle_01F3FE98(BtUnitInfo3 *self, int b, float f)
     int n4;
 
     if ((unsigned int) (b + 0x8000) > 0xFFFFU) {
-        func_001051D0("btmisc.c", 0x6C, D_battle_01F72370);
+        func_001051D0("btmisc.c", 0x6C, "da>=-HHANGLE_180 && da<HHANGLE_180");
     }
     n4 = 0;
     if ((f < self->x4) && ((n = self->x0, n2 = -n, ((b < ((int) (n2 + ((unsigned int) n2 >> 0x1F)) >> 1)) != 0)) || (n4 = 1, ((b < ((int) (n + ((unsigned int) n >> 0x1F)) >> 1)) == 0)))) {
@@ -125,7 +149,37 @@ void func_battle_01F40188(int *p, int b)
     *(char *) ((char *) ((int *) ((char *) p + n)) + 0x4) = b;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F401A8);
+int func_battle_01F401A8(unsigned char *p, int b)
+{
+    int n = 0;
+    int i = 0;
+    int r;
+    unsigned char *t = p + 4;
+    do {
+        if (t[i] == b) {
+            n++;
+        }
+    } while (++i < 0x10);
+
+    switch (n) {
+    case 0:
+        goto yes;
+    case 1:
+        r = 0x32;
+        break;
+    case 2:
+        r = 0x19;
+        break;
+    default:
+        goto no;
+    }
+    if (func_0010CC00(0x64) < r) {
+yes:
+        return 1;
+    }
+no:
+    return 0;
+}
 
 int func_battle_01F40250(int a, int b)
 {

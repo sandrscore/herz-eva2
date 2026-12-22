@@ -55,7 +55,15 @@ int func_battle_01F308F0(BtAngel *angel, int b, int c)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel2", func_battle_01F30940);
+void func_battle_01F30940(BtAngel *angel, int b, int c)
+{
+    if (b == 0) {
+        ((void (*)(BtAngel *)) func_battle_01F30B50)(angel);
+        func_battle_01F30C80(angel, 1);
+    } else {
+        func_battle_01F30EE8(angel, 0xE, (BtAngel2Info *) b);
+    }
+}
 
 int func_battle_01F30990(BtAngel *angel, int b, int c)
 {
@@ -68,7 +76,14 @@ int func_battle_01F30990(BtAngel *angel, int b, int c)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel2", func_battle_01F309E0);
+void func_battle_01F309E0(BtAngel *angel, int b, int c)
+{
+    if (b == 0) {
+        ((void (*)(BtAngel *)) func_battle_01F30B50)(angel);
+    } else {
+        func_battle_01F30EE8(angel, 0xF, (BtAngel2Info *) b);
+    }
+}
 
 int func_battle_01F30A18(BtAngel *angel, int b, int c)
 {

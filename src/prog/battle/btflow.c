@@ -438,4 +438,51 @@ void func_battle_01F01528(BtWork *work)
     func_battle_01F00CE8(work);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btflow", func_battle_01F01598);
+static inline int talk(void)
+{
+    return func_00166C40(func_00159D20());
+}
+static inline int out(void)
+{
+    return func_00182C08(func_00159D20());
+}
+int func_battle_01F01598(void)
+{
+    int s;
+    if (func_001680F8(func_00159D20()) == 0) {
+        goto no;
+    }
+    s = func_battle_01F449A0();
+    switch (s) {
+    case 0x17:
+    case 0x18:
+        if (func_00159D20() == 2) {
+            return 0;
+        }
+        if (func_00166C40(func_00159D20())) {
+            return 1;
+        }
+        if (func_00182C08(func_00159D20())) {
+            return 1;
+        }
+        break;
+
+    case 0x1D:
+        if (func_00159D20() == 1) {
+            return 0;
+        }
+        if (func_00166C40(func_00159D20())) {
+            return 1;
+        }
+        if (func_00182C08(func_00159D20()) == 0) {
+            goto no;
+        }
+        goto yes;
+
+    }
+    no:
+    return 0;
+yes:
+    return 1;
+
+}

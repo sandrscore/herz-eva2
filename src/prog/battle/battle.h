@@ -5,8 +5,8 @@
 typedef __builtin_va_list hh_va_list;
 typedef unsigned long u_long;
 #include "types.h"
-#include "protos.h"
 #include "globals.h"
+#include "protos.h"
 
 #ifndef NULL
 #define NULL 0
