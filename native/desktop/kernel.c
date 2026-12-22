@@ -325,13 +325,25 @@ void func_001AD870(unsigned at)
     }
 }
 
-/* The voice player on the IOP (adpcm.c): bound, and always idle for now. */
+CROSS void desktop_sound_note(const int *arguments);
+int func_001AC538(int track, int what, int id, int slot, int program, int bank, int key, int volume, int pan)
+{
+    int a[9];
+    a[0] = track, a[1] = what, a[2] = id, a[3] = slot, a[4] = program, a[5] = bank, a[6] = key, a[7] = volume, a[8] = pan;
+    desktop_sound_note(a);
+    return 0;
+}
+
+/* The voice player on the IOP (adpcm.c) */
+CROSS int desktop_voice(int command, int argument);
 int sceSifBindRpc(int *client, unsigned id, int mode) { (void)id; (void)mode; client[9] = 1; return 0; }
 int func_0019CEB8(void *client, int function, int mode, void *send, int send_size, void *reply, int reply_size,
                   void *done, void *arg)                        /* sceSifCallRpc */
 {
-    (void)client; (void)function; (void)mode; (void)send; (void)send_size; (void)done; (void)arg;
-    __builtin_memset(reply, 0, reply_size);
+    int status = desktop_voice(function & 0xFF, *(int *)send);
+    (void)client; (void)mode; (void)send_size; (void)done; (void)arg;
+    if (reply_size)
+        *(int *)reply = status;
     return 0;
 }
 int func_0019BE00(void) { return 0; }                           /* sceSifInitIopHeap */

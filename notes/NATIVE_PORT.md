@@ -165,13 +165,13 @@ distrobox enter ps2dev -- build/native/eva2/eva2 --saves SAVE_FOLDER GAME_FILES
 GAME_FILES is a disc image or a folder with the disc's files, with SLPS_252.99
 in it or given with `--exe`. Keys are in "Desktop input". `--log` prints the
 game's own messages. For tests: `--hidden`, `--frames N` (does not wait for real
-time), `--shots N PREFIX` and `--keys "900:start 1100:circle"` (display period
-and button). Use a copy of a save folder: the game writes to it.
+time), `--shots N PREFIX` `--keys "900:start 1100:circle"` (display period and button) and
+`--wav FILE` (records the sound). Use a copy of a save folder: the game writes to it.
 
 The whole TITLE overlay runs: logos, title, menu, options, loading from the
 card and scenario selection. Starting or loading a game stops at the missing
 FREE overlay. Pictures of each screen were checked by eye. The opening movie is
-skipped and there is no sound yet.
+skipped.
 
 - **Data.** The program contains no game data. `desktop_ram` has the PS2's 32 MB
   layout. `game.c` loads the executable's data there, then changes the pointers
@@ -189,6 +189,19 @@ skipped and there is no sound yet.
   time, with a brightness or blur step. `desktop_present` runs that copy for both
   fields and joins the lines, so the picture is 512x448 and not interlaced. The
   black lines at the top and bottom come from the original copy.
+- **Sound.** `sound.c` stands in for the IOP modules. The game still unpacks its
+  banks and sends them to IOP and SPU memory, here two arrays. Volume, pan,
+  pitch, vibrato and velocity rules were read from MODHSYN.IRX and the master and
+  reverb scales from SKSOUND.IRX. 0-127 values become 0-128 as value * 128 / 127.
+  The sequencer steps every millisecond, mixing runs at 48 kHz with 64 voices, and
+  reverb is the hardware's method with the Studio C values the game selects.
+  Sequence data is MIDI, except that bit 7 of an event's last byte means the next
+  event has no delay, and controllers 99 and 38 mark loops. Checked with recordings:
+  all 28 sequenced songs play and loop for 400 s without clipping, the title song is
+  in tune, and the 3 streamed songs and 2 voice clips from the disc image decode.
+  Nobody has compared it by ear with a PS2 yet. Voice clips need the disc image: a
+  folder of extracted files has only the index, so voices stay silent there.
+  Effect sequences (`func_001AC310`), used by one demonstration, are silent.
 - **Not done in `gs.c`:** mipmaps, dithering, edge antialiasing and reading pictures
   back from video memory.
 - **Open fidelity point.** The EE rounds floats toward zero and has no infinities.
@@ -196,13 +209,12 @@ skipped and there is no sound yet.
 
 ### Next steps
 
-1. Sound: sequences, effects and voices (`sound.c`).
-2. The FREE overlay, then BATTLE, ENDING and MINIGAME. Each needs its files in
+1. The FREE overlay, then BATTLE, ENDING and MINIGAME. Each needs its files in
    `tools/desktop_game.py`, its entry in `kernel.c` and its data reset in `game.c`.
-3. The opening movie (`src/unk_211668.c` returns early on desktop).
-4. Build this program for Windows. Its image must move, as Windows programs
+2. The opening movie (`src/unk_211668.c` returns early on desktop).
+3. Build this program for Windows. Its image must move, as Windows programs
    start at the address of the device registers the game reads (0x10000000).
-5. Exercise the build on real Windows and with physical controllers.
+4. Exercise the build on real Windows and with physical controllers.
 
 The save browser (`make desktop`) stays as a test fixture.
 

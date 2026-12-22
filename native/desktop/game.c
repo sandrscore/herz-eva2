@@ -4,6 +4,7 @@
 #include "input.h"
 #include "platform.h"
 #include "render.h"
+#include "sound.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,6 +36,7 @@ static _Noreturn void quit(const char *problem)
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Evangelion 2", problem, window);
     if (problem)
         fprintf(stderr, "%s\n", problem);
+    sound_close();
     desktop_input_close();
     SDL_Quit();
     exit(problem != NULL);
@@ -172,8 +174,10 @@ CROSS int desktop_vblank_wait(void)
     period++;
     scripted_keys();
     *(volatile u64 *)0x12001000 ^= 1 << 13;     /* GS CSR: the field shown */
-    if (frames_left >= 0)
+    if (frames_left >= 0) {
+        sound_run(1);
         return 1;
+    }
     u64 now = SDL_GetTicksNS();
     if (now < next_period)
         SDL_DelayPrecise(next_period - now);
@@ -206,13 +210,14 @@ static void usage(void)
           "  --frames N     stop after N display periods, without waiting\n"
           "  --shots N PRE  save every Nth picture as PRE0000.bmp and so on\n"
           "  --keys LIST    press buttons: \"120:start 200:down\"\n"
+          "  --wav FILE     record the sound\n"
           "  --hidden       no window\n", stderr);
     exit(2);
 }
 
 int main(int argc, char **argv)
 {
-    const char *files = NULL, *exe = NULL, *saves = NULL;
+    const char *files = NULL, *exe = NULL, *saves = NULL, *wav = NULL;
     bool hidden = false;
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i];
@@ -222,6 +227,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--exe") && left) exe = argv[++i];
         else if (!strcmp(a, "--saves") && left) saves = argv[++i];
         else if (!strcmp(a, "--frames") && left) frames_left = atoi(argv[++i]);
+        else if (!strcmp(a, "--wav") && left) wav = argv[++i];
         else if (!strcmp(a, "--keys") && left) keys = argv[++i];
         else if (!strcmp(a, "--shots") && left > 1) shot_every = atoi(argv[++i]), shot_path = argv[++i];
         else if (*a != '-' && !files) files = a;
@@ -229,11 +235,12 @@ int main(int argc, char **argv)
     }
     if (!files)
         usage();
-    if (!SDL_Init(hidden ? SDL_INIT_EVENTS : SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
+    if (!SDL_Init(hidden ? SDL_INIT_EVENTS : SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_AUDIO))
         quit(SDL_GetError());
     if (!hidden && (!SDL_CreateWindowAndRenderer("Evangelion 2", 1280, 960, SDL_WINDOW_RESIZABLE, &window, &renderer) ||
                     !SDL_SetRenderLogicalPresentation(renderer, 640, 480, SDL_LOGICAL_PRESENTATION_LETTERBOX)))
         quit(SDL_GetError());
+    sound_init(!hidden && frames_left < 0, wav);
     if (!disc_open(files))
         quit("The game files could not be opened.");
     load_image(exe);
