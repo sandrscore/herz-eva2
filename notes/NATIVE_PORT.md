@@ -342,7 +342,7 @@ one example. Nearly all have one of these causes, none of them game logic:
 - object files parsed from uninitialised heap (`hhObjectGetByName`);
 - return values of functions that return nothing (`func_0012FF70`).
 
-Not traced to a cause: `func_0012A5B0`, `func_0012B4A8`, `func_0012F550`,
+Not traced to a cause: `func_0012A5B0`,
 `func_00112558` and `func_001713D8` (one snapshot), each in a few cases with
 generated pointers or values.
 
@@ -542,8 +542,10 @@ generated case each when native, as before. Against the run above, 17 functions 
 - `func_0016FDE8` and `func_0016FE28` now get past the archive load. The second
   stores the address of its local `Event` in a global, and the native frame has
   another size (0x50 bytes). Both already differed on 2026-12-19.
-- `func_0012B4A8` differs in one of 12 cases, in `func_0012A5F0`. Not traced; it
-  is on the older list above.
+- `func_0012B4A8` was a fault in the test, fixed the same day. `func_0012A5F0`
+  loads sqrt(2) relative to `gp`, and `compare.cpp` left `gp` at 0, so the
+  recompiled side read 0. With `gp` set to 0x21D770 it matches, and so do
+  `func_0012F550` and one more function: 3488 equal, 21 differing.
 
 The `func_001055A0` fault comes from the generated input, not the native code.
 The function prints a DMA transfer and ends its indent string with

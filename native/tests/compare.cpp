@@ -29,6 +29,7 @@ namespace
     constexpr uint32_t kExtreme[] = {0x7FFFFFFF, 0xFFFFFFFF, 0x7F800000, 0xFF800000};
     bool g_extreme = false;
 
+    constexpr uint32_t kGp = 0x0021D770;  // _gp in eva2.elf; func_0012A5F0 loads a constant through it
     constexpr uint32_t kStack = 0x01E00000, kStackSize = 0x10000, kBuffers = 0x01E10000, kSentinel = 0x01EFFFF0;
     constexpr uint32_t kInflate = 0x2C1000, kInflateSize = 0x2000;
     constexpr uint32_t kNativeReturn = 0x3FFF0100;      // in bridge.cpp
@@ -262,6 +263,7 @@ namespace
             Result r;
             context = R5900Context{};
             context.pc = c.function->guest;
+            SET_GPR_U32(&context, 28, kGp);
             SET_GPR_U32(&context, 29, stack);
             SET_GPR_U32(&context, 31, kSentinel);
             size_t integers = 0, floats = 0;
@@ -521,6 +523,7 @@ try
             in >> std::hex >> address;
             h.context = R5900Context{};
             h.context.pc = address;
+            SET_GPR_U32(&h.context, 28, kGp);
             SET_GPR_U32(&h.context, 29, kStack);
             SET_GPR_U32(&h.context, 31, kSentinel);
             int reg = 4;
