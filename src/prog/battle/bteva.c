@@ -393,6 +393,14 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva", func_battle_01F3CE78);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva", func_battle_01F3CF40);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva", func_battle_01F3CFD0);
+int func_battle_01F3CFD0(BtEvaInfo3 *self)
+{
+    int n = func_0015D150(self->x4);
+    if (self->x8 != 0) {
+        n += func_0015D150(self->x8);
+        n /= 2;
+    }
+    return n;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva", func_battle_01F3D030);

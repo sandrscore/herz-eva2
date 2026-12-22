@@ -66,7 +66,15 @@ BtCityInfo3 *func_battle_01F439D0(BtCity *city, int b)
     return (BtCityInfo3 *) &city->x18[b];
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F439E8);
+int func_battle_01F439E8(BtCity *city, int b, int c)
+{
+    unsigned char *p;
+    if (b <= 0 || b >= city->xC || c <= 0 || c >= city->xE) {
+        return -1;
+    }
+    p = (unsigned char *) city->x10 + (city->xC * c + b);
+    return (p[0] | p[-1] | p[-city->xC - 1] | p[-city->xC]) & 3;
+}
 
 void func_battle_01F43A58(BtCity *city, int b, int c, BtMiscInfo *self)
 {
@@ -167,8 +175,16 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F44210);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F442F0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F44390);
+void func_battle_01F44390(BtCity *city2, float f)
+{
+    func_001433A8("btCityBreakWhole(city:%p,rate:%g\n", city2, f);
+    func_battle_01F44460(city2, 2, 1.0f - f);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F443F8);
+void func_battle_01F443F8(BtCity *city2, float f)
+{
+    func_001433A8("btCityDestroyWhole(city:%p,rate:%g\n", city2, f);
+    func_battle_01F44460(city2, 1, 1.0f - f);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F44460);

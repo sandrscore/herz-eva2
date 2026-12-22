@@ -311,11 +311,29 @@ void func_battle_01F59368(HHObject *obj, HHObject *obj2)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F593A0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F59418);
+int func_battle_01F59418(HHObject *obj, unsigned int b)
+{
+    switch (obj->objtype) {
+    case 0x5250:
+        func_00134038(*(int *) obj->work, b);
+        return;
+    case 0x5854:
+        func_00134038(*(int *) (*(HHObject **) ((char *) obj->work + 0x24))->work, b);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F59478);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F59510);
+int func_battle_01F59510(int a, int b, char *buf)
+{
+    int r;
+    if (func_00161628((unsigned int) a) != 0) {
+        r = func_00161198(a, b, buf);
+    } else {
+        r = func_00161198(-1, b, buf);
+    }
+    return r;
+}
 
 int func_battle_01F59578(int a)
 {

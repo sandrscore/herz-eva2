@@ -5,7 +5,7 @@ void func_battle_01F35A30(Event *ev, BtWork *work2)
 {
     func_001433A8("btIsrafeEventCheck(arg:%p,work:%p)\n", ev, work2);
     func_001433A8("arg->uid:%s\n", func_battle_01F566B0(ev->x18));
-    func_001433A8("work->entry[0]:%s\n", func_battle_01F566B0(work2->x8));
+    func_001433A8("work->entry[0]:%s\n", func_battle_01F566B0(work2->x8[0]));
     func_battle_01F35AB8(&ev->x18, work2);
     func_battle_01F35AB8(&ev->x20, work2);
 }
@@ -15,7 +15,7 @@ void func_battle_01F35AB8(int *p, BtWork *work)
     if (func_battle_01F44B80() == 0) {
         return;
     }
-    if (*p == work->x8) {
+    if (*p == work->x8[0]) {
         *p = 0x22;
     }
 }

@@ -84,7 +84,21 @@ int func_battle_01F301B8(int a, int b, int c)
     return (int) ((func_battle_01F30218((void *) a) * 12.5f) / 0.1f) / 100;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F30218);
+float func_battle_01F30218(BtUnit *unit)
+{
+    float t;
+    if (func_battle_01F44C50() != 0) {
+        return 0.0f;
+    }
+    if (btFlagGet(unit->xAC->flag, 0)) {
+        return 0.0f;
+    }
+    t = *(float *) ((char *) unit->xA8 + 0x78) - unit->x60.z;
+    if (t < 0.0f) {
+        t = 0.0f;
+    }
+    return t;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F30280);
 

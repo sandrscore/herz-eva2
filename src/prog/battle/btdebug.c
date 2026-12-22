@@ -242,7 +242,20 @@ void func_battle_01F430B8(int a)
     func_00166BE8(func_00159D20(), 3);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F430E8);
+int func_battle_01F430E8(int a, int *p)
+{
+    int i;
+    for (i = 0; p[i] != 0; i++) {
+        if (p[i] == a) {
+            i++;
+            if (p[i] == 0) {
+                i = 0;
+            }
+            return p[i];
+        }
+    }
+    return p[0];
+}
 
 void func_battle_01F43150(int a)
 {

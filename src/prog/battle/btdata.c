@@ -48,7 +48,24 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btdata", func_battle_01F41AC8);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdata", func_battle_01F41B40);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdata", func_battle_01F41BB8);
+int func_battle_01F41BB8(void)
+{
+    int n;
+    int m;
+    int r = func_00165A38(0xA, 2);
+    if (r < 0x22) {
+        n = 1;
+    } else if (r < 0x44) {
+        n = 3;
+    } else {
+        n = 5;
+    }
+    m = n + func_0010CC00(3) - 1;
+    if (m <= 0) {
+        m = 1;
+    }
+    return m;
+}
 
 int func_battle_01F41C20(void)
 {

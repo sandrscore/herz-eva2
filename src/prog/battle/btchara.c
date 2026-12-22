@@ -37,7 +37,7 @@ int func_battle_01F570B8(int a, BtWork *work)
 {
     int i;
     for (i = 0; i < work->x4; i++) {
-        if ((&work->x14)[i] == a) {
+        if (work->x14[i] == a) {
             return 1;
         }
     }

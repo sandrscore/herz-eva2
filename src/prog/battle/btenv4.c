@@ -29,7 +29,17 @@ void func_battle_01F0EE28(BtEnv *env, BtEff *eff)
     env->x88 = eff;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv4", func_battle_01F0EE38);
+void func_battle_01F0EE38(BtEnv *env, BtUnit *unit)
+{
+    BtUnit **pp;
+    for (pp = (BtUnit **) &env->x88; *pp != NULL; pp = &(*pp)->x0) {
+        if (*pp == unit) {
+            *pp = unit->x0;
+            return;
+        }
+    }
+    func_001051D0("btenv4.c", 0x27, "0");
+}
 
 void func_battle_01F0EEA8(BtEnv *env)
 {

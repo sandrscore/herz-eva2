@@ -212,7 +212,13 @@ void func_battle_01F0A7D8(void)
     func_battle_01F1DC68(func_00159D20());
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F0A7F8);
+void func_battle_01F0A7F8(BtAuto1Info4 *self)
+{
+    int i;
+    for (i = 0; i < self->x4; i++) {
+        self->x14[i] = func_0015CCC0(self->x8[i]);
+    }
+}
 
 int func_battle_01F0A868(BtWork *work, int b)
 {

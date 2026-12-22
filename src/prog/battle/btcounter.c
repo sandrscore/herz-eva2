@@ -145,7 +145,17 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btcounter", func_battle_01F1C4C0);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btcounter", func_battle_01F1C640);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcounter", func_battle_01F1C6D0);
+void func_battle_01F1C6D0(BtCounterInfo *self)
+{
+    if (!btFlagGet((char *) self + 2, 28)) {
+        btFlagOn((char *) self + 2, 28);
+        func_battle_01F1B8E0((int) self);
+        func_battle_01F20288(&self->x22C, 0x40);
+        func_battle_01F1D6C8();
+        func_battle_01F1B8B8();
+        btFlagOff((char *) self + 2, 37);
+    }
+}
 
 void func_battle_01F1C740(int a, int b)
 {
@@ -164,7 +174,19 @@ void func_battle_01F1C7E8(int a, BtCounterInfo6 *self)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btcounter", func_battle_01F1C838);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcounter", func_battle_01F1C8F0);
+void func_battle_01F1C8F0(BtUnit *unit, char *buf)
+{
+    int *p = (int *) (buf + 0x224);
+    if (*p != 0) {
+        func_battle_01F1B8E0((int) buf);
+        func_battle_01F10958(p);
+        func_battle_01F1B8B8();
+    } else {
+        func_battle_01F1B8E0((int) buf);
+        func_battle_01F1D1B8((BtCounterInfo10 *) unit);
+        func_battle_01F1B8B8();
+    }
+}
 
 void func_battle_01F1C960(BtUnit *unit, int b)
 {

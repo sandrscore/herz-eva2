@@ -4,6 +4,9 @@
 
 /* Character ids. */
 typedef enum BtPid { PID_NONE, PID_BEGIN, PID_MAX = 17 } BtPid;
+/* A cell of the building map. */
+typedef struct BtCell { short x0, x2; } BtCell;
+typedef struct BtPresent { unsigned short x0; short x2; } BtPresent;
 
 typedef struct Bt104Info Bt104Info;
 typedef struct Bt128Info Bt128Info;
@@ -544,16 +547,8 @@ struct BtBuild {
     int x20;  /* +0x20 */
     BtMapInfo *x24;  /* +0x24 */
     int x28;  /* +0x28 */
-    BtMapInfo *x2C;  /* +0x2C */
-};
-
-struct Bt104Info {
-    float x0;
-    char pad4[0x4];
-    BtGaugeInfo2 *x8;
-    char padC[0x8];
-    int x14;
-    BtGaugeInfo2 *x18;
+    BtUnit **x2C;  /* +0x2C */
+    BtUnit *x30[64];  /* +0x30 */
 };
 
 struct BtCableInfo2 {
@@ -577,9 +572,7 @@ struct BtCable {
     int x14;  /* +0x14 */
     int x18;  /* +0x18 */
     int x1C;  /* +0x1C */
-    BtPos x20;  /* +0x20 */
-    Bt104Info x30;  /* +0x30 */
-    char pad4C[0x324];
+    BtPos x20[53];  /* +0x20 */
     int x370;  /* +0x370 */
     char pad374[0xD0];
     BtRefInfo57 *x444;  /* +0x444 */
@@ -594,6 +587,15 @@ struct BtCable {
     int x11A0;  /* +0x11A0 */
     char pad11A4[0x4];
     int x11A8;  /* +0x11A8 */
+};
+
+struct Bt104Info {
+    float x0;
+    char pad4[0x4];
+    BtGaugeInfo2 *x8;
+    char padC[0x8];
+    int x14;
+    BtGaugeInfo2 *x18;
 };
 
 struct BtCity {
@@ -749,8 +751,7 @@ struct BtIm660 {
     char pad8[0x2];
     short xA;  /* +0xA */
     short xC;  /* +0xC */
-    unsigned short xE;  /* +0xE */
-    char pad10[0xE];
+    BtPresent xE[4];  /* +0xE */
     short x1E;  /* +0x1E */
     BtWork *x20;  /* +0x20 */
     BtImtextInfo2 x24;  /* +0x24 */
@@ -1164,18 +1165,10 @@ struct BtWork {
     char x3;  /* +0x3 */
     short x4;  /* +0x4 */
     short x6;  /* +0x6 */
-    int x8;  /* +0x8 */
-    int xC;  /* +0xC */
-    int x10;  /* +0x10 */
-    int x14;  /* +0x14 */
-    int x18;  /* +0x18 */
-    char pad1C[0x4];
-    int x20;  /* +0x20 */
-    int x24;  /* +0x24 */
-    int x28;  /* +0x28 */
-    unsigned short x2C;  /* +0x2C */
-    short x2E;  /* +0x2E */
-    char pad30[0x8];
+    int x8[3];  /* +0x8 */
+    int x14[3];  /* +0x14 */
+    int x20[3];  /* +0x20 */
+    BtCell x2C[3];  /* +0x2C */
     short x38;  /* +0x38 */
     char pad3A[0x6];
     int x40;  /* +0x40 */
@@ -1514,6 +1507,9 @@ struct BtAuto1Info3 {
 struct BtAuto1Info4 {
     char pad0[0x4];
     short x4;
+    char pad6[0x2];
+    int x8[3];
+    int x14[3];
 };
 
 struct BtAuto1Info5 {
@@ -1591,12 +1587,16 @@ struct BtBuildInfo2 {
     char x0;
     char pad1[0x3];
     short x4;
+    char pad6[0x2A];
+    BtUnit *x30[64];
 };
 
 struct BtBuildInfo3 {
     char x0;
     char pad1[0x3];
     short x4;
+    char pad6[0x2A];
+    BtUnit *x30[64];
 };
 
 struct BtBuildInfo4 {
@@ -1617,8 +1617,10 @@ struct BtBuildInfo5 {
 struct BtBuildInfo6 {
     char pad0[0x4];
     short x4;
-    char pad6[0x26];
-    int x2C;
+    char pad6[0x22];
+    int x28;
+    BtUnit **x2C;
+    BtUnit *x30[64];
 };
 
 struct BtBuildInfo7 {
@@ -2715,7 +2717,7 @@ struct BtIm660Info {
     short x8;
     short xA;
     short xC;
-    unsigned short xE;
+    BtPresent xE[4];
 };
 
 struct BtImtextInfo {
@@ -3362,7 +3364,7 @@ struct BtNpcevaInfo9 {
 };
 
 struct BtOpera1Info10 {
-    char pad0[0xC];
+    HHObject *x0[3];
     int xC;
     int x10;
 };
@@ -3445,6 +3447,7 @@ struct BtPcmisInfo {
     BtUnit *x4;
     char pad8[0xB0];
     int xB8;
+    BtUnit *xBC[16];
 };
 
 struct BtPcmisInfo2 {
@@ -3494,6 +3497,8 @@ struct BtPcmisInfo8 {
 struct BtPoslistInfo {
     short x0;
     short x2;
+    char pad4[0xC];
+    BtPos x10[16];
 };
 
 struct BtPoslistInfo2 {

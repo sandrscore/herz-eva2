@@ -212,7 +212,17 @@ void func_battle_01F36F28(BtUnit *unit, int b)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F36F48);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F36F90);
+BtUnit *func_battle_01F36F90(void)
+{
+    BtUnit *u;
+    if (D_battle_01F91694 == NULL) {
+        func_001051D0(D_battle_01F71038, 0x293, "free!=NULL");
+    }
+    u = D_battle_01F91694;
+    D_battle_01F91694 = u->x0;
+    func_001BD148(u, 0, 0xB0);
+    return u;
+}
 
 void func_battle_01F37000(BtUnit *unit)
 {

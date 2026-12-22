@@ -99,7 +99,18 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btcable", D_battle_01F75E34);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btcable", func_battle_01F516B8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcable", func_battle_01F51850);
+BtPos *func_battle_01F51850(BtCable *cable, BtPos *pos, int c)
+{
+    BtUnit *u = cable->x8;
+    int i = cable->x10 - c - 1;
+    if (i < 0) {
+        i = 0;
+    }
+    *pos = cable->x20[i];
+    pos->x += u->x60.x;
+    pos->z += u->x60.z;
+    return pos;
+}
 
 void func_battle_01F518C0(BtCable *cable, int b)
 {

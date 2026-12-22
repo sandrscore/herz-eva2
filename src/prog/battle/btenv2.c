@@ -40,11 +40,17 @@ void func_battle_01F0D788(BtEnv *env, BtUnit *unit)
     env->x80 = unit;
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btenv2", D_battle_01F66118);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btenv2", D_battle_01F66128);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv2", func_battle_01F0D7A0);
+void func_battle_01F0D7A0(BtEnv *env, BtUnit *unit)
+{
+    BtUnit **pp;
+    for (pp = (BtUnit **) &env->x80; *pp != NULL; pp = &(*pp)->x0) {
+        if (*pp == unit) {
+            *pp = unit->x0;
+            return;
+        }
+    }
+    func_001051D0("btenv2.c", 0x32, "0");
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv2", func_battle_01F0D810);
 
@@ -195,7 +201,7 @@ void func_battle_01F0DF90(BtEnv *env, BtUnit *unit)
             return;
         }
     }
-    func_001051D0(D_battle_01F66118, 0x1BD, D_battle_01F66128);
+    func_001051D0("btenv2.c", 0x1BD, "0");
 }
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv2", func_battle_01F0E000);

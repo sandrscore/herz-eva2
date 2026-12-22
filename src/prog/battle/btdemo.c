@@ -35,7 +35,18 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemo", D_battle_01F6E260);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F255E8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F25838);
+void func_battle_01F25838(void)
+{
+    if (D_battle_01F79740 == 7) {
+        if (D_battle_01F603D4 == 0x1D0) {
+            func_battle_01F258A8(1);
+        }
+        if (D_battle_01F603D4 == 0x1EF) {
+            func_battle_01F258A8(0);
+        }
+        D_battle_01F603D4++;
+    }
+}
 
 void func_battle_01F258A8(int a)
 {
@@ -172,7 +183,15 @@ void func_battle_01F287F0(int a, int b)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F28910);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F28A40);
+void func_battle_01F28A40(void)
+{
+    int i;
+    func_battle_01F25150();
+    func_battle_01F25A28();
+    D_battle_01F79714 = 0;
+    func_001433A8("Demo Abort\n");
+    GM_NO_SIBCALL(i);
+}
 
 void func_battle_01F28A78(int a)
 {

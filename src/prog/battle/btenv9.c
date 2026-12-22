@@ -76,7 +76,13 @@ void func_battle_01F0FB30(BtEnv *env)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv9", func_battle_01F0FB68);
+void func_battle_01F0FB68(BtEnv9Info *self, int b, int c)
+{
+    if (self->x20C != NULL) {
+        char *s = func_battle_01F58438(b);
+        func_battle_01F4EA98(self->x20C, s, c);
+    }
+}
 
 void func_battle_01F0FBD0(BtEnv *env)
 {

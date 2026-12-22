@@ -194,7 +194,22 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F34C40);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btnpceva", D_battle_01F70A44);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F34E80);
+void func_battle_01F34E80(void)
+{
+    char mtx[64];
+    float len;
+    BtUnit *a = D_battle_01F63440->x9C;
+    BtUnit *b = D_battle_01F63440->xC0;
+    BtPos *p;
+    BtPos *q;
+    if (a == NULL) {
+        a = D_battle_01F63440->xB0;
+    }
+    p = &b->x60;
+    q = &a->x60;
+    func_battle_01F34140((int) mtx, (int) p, (int) q, (int) &len);
+    func_battle_01F34C40((int) mtx, (BtUnit *) p, (BtUnit *) q);
+}
 
 void func_battle_01F34EE8(void)
 {
@@ -224,7 +239,15 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F34F48);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F35040);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F35138);
+void func_battle_01F35138(int a, int b, int c, int d, int e, int f, int g, int h)
+{
+    BtUnit *u = func_battle_01F425D8(0x4000, 0x4000, D_battle_01F63440);
+    if (u != NULL) {
+        *(int *) ((char *) u->xA8 + 0x64) = 2;
+        *(int *) ((char *) u->xA8 + 0x6C) = 0;
+        func_battle_01F41F58("%sをact_attackにしました", func_battle_01F566B0(u->x4));
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F351A8);
 

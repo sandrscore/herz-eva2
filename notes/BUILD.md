@@ -4583,3 +4583,39 @@ first and keeps the original destination registers for both subtractions.
 The owner approved this one EE-only pin. Other builds use a regular float.
 The original only sets x and z of the map endpoints and scaled edge, so
 their y and w components remain unsuitable for native use.
+
+## BATTLE overlay
+
+1638 of 2431 functions match (2026-12-22). The rest are still `INCLUDE_ASM`.
+There are no exceptions and no permuter results. Struct names and field offsets
+in `types.h` are inferred; many are provisional, and raw offset casts remain.
+
+Patterns that solved most functions:
+
+- Plain C first: `for` loops with indexes, early returns, `switch`, `a && b`.
+- Use real array fields instead of offset casts. `w->x2C[i].x0` with
+  `BtCell x2C[3]` gives the original split of base and offset registers.
+- `BtUnit.xC` is an enum (`BtPid`). Its alias set decides the load order in the
+  functions that fill an `Event`.
+- Distances use the builtin `sqrtf`, which emits `sqrt.s` and a NaN check.
+- Flags are bytes, read through `btFlagGet`, `btFlagOn`, `btFlagOff` and
+  `btFlagSet`. Object position and scale go through the `btObj*` inlines.
+- Text tables such as `D_battle_01F5A980` are `BtMenu` arrays (name, function).
+- A function whose last call is not a tail call is an implicit-int function or
+  needs `GM_NO_SIBCALL`.
+- `__asm__(".align 3");` is needed before 1F544F8, 1F545F0, 1F56A00 and 1F56610
+  (the old assembler bug).
+
+Leads:
+
+- 1F342C0 and 1F29EA0 match alone but not in their units.
+- 1F0E588 (range test not folded), 1F2CF88 (one branch target), 1F3BCA8
+  (argument copy order), 1F44EF8 (order of four stores), 1F091F0 (two registers).
+- 1F22758 and 1F228B8 differ by one beq/beql: test them in the full build.
+- 1F4EC70, 1F0FC60, 1F106E8 and 1F53818 are variadic wrappers.
+- Menu loops 1F447F0, 1F57BC0, 1F18340, 1F18B40 and 1F2AFB8 should match once
+  their tables are declared as `BtMenu` arrays.
+
+`tools/battle` is a snapshot of the scripts that drafted and tested these
+functions. They have a scratch directory path written in and need its generated
+files, so treat them as a reference. The checked-in sources are the authority.

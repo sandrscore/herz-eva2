@@ -45,7 +45,14 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F73700);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F73710);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btequip", func_battle_01F415A0);
+struct Equ { int x[10]; };
+BtEquipInfo *func_battle_01F415A0(int arg0)
+{
+    if ((unsigned int) (arg0 - 1) >= 0xDU) {
+        func_001051D0("btequip.c", 0x3B, "equ>0 && equ<Arraysize(equipdata)+1");
+    }
+    return (BtEquipInfo *) &((struct Equ *) D_battle_01F62390)[arg0 - 1];
+}
 
 int func_battle_01F41600(int a)
 {

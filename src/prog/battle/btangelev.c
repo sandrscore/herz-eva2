@@ -75,15 +75,15 @@ void func_battle_01F2C2A8(BtAngelevInfo5 *self, BtWork *work)
         return;
     }
     func_battle_01F085C8(work);
-    n = func_00152BC8(work->x14);
-    if (((int) (n + func_00152BC8(work->x18)) / 2) < 0x1E) {
+    n = func_00152BC8(work->x14[0]);
+    if (((int) (n + func_00152BC8(work->x14[1])) / 2) < 0x1E) {
         work->xD4 = 3;
         self->x10 = 0xD;
         return;
     }
-    self->x24 = work->x14;
+    self->x24 = work->x14[0];
     self->x10 = 0xB;
-    self->x28 = work->x18;
+    self->x28 = work->x14[1];
 }
 
 void func_battle_01F2C368(BtAngelevInfo6 *self, int b)

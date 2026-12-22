@@ -303,7 +303,7 @@ void func_battle_01F4D2B8(BtMapView *view, int b)
         BtWork *o = view->x3C;
         BtUobj *p = func_battle_01F4CFE8();
         view->x4 = p;
-        btObjPosVec((HHObject *) p, (BtPos *) &o->x10);
+        btObjPosVec((HHObject *) p, (BtPos *) &o->x8[2]);
         func_0011E130((HHModel *) p, 3, view->x38);
         func_battle_01F4D248(view);
     } else {

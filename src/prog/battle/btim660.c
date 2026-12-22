@@ -110,7 +110,7 @@ int func_battle_01F2CC48(BtIm660Info *self)
 
     func_00161070();
     for (i = 0; i < 4; i += 1) {
-        n2 = (&self->xE)[i * 2];
+        n2 = self->xE[i].x0;
         if (n2 != 0) {
             func_battle_01F19A78((int) n2, buf);
             func_battle_01F59510(i, (int) n2, buf);
@@ -131,9 +131,27 @@ void func_battle_01F2CCD0(BtIm660Info *self)
     } while (v != 0);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim660", func_battle_01F2CD18);
+int func_battle_01F2CD18(BtWork *work)
+{
+    BtIm660 im;
+    int cid = func_00159D20();
+    func_battle_01F2C7D8((BtIm660Info3 *) &im, 0x294, cid, func_battle_01F2D4F0());
+    func_battle_01F2C850((BtIm660Info3 *) &im, work);
+    func_battle_01F2CCD0((BtIm660Info *) &im);
+    func_battle_01F2C858(&im);
+    return im.x1E;
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim660", func_battle_01F2CD80);
+int func_battle_01F2CD80(BtWork *work)
+{
+    BtIm660 im;
+    int cid = func_00159D20();
+    func_battle_01F2C7D8((BtIm660Info3 *) &im, 0x169, cid, func_battle_01F2D4F0());
+    func_battle_01F2C850((BtIm660Info3 *) &im, work);
+    func_battle_01F2CCD0((BtIm660Info *) &im);
+    func_battle_01F2C858(&im);
+    return im.x1E;
+}
 
 void func_battle_01F2CDE8(BtIm660 *self)
 {
@@ -255,7 +273,15 @@ void func_battle_01F2D270(BtIm660 *self)
     func_battle_01F2D340(self, 1, self->x0, self->x4);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim660", func_battle_01F2D298);
+void func_battle_01F2D298(BtIm660 *self, int b)
+{
+    int i;
+    for (i = 0; i < 4; i++) {
+        if (self->xE[i].x0 == b) {
+            func_001BD148(&self->xE[i], 0, 4);
+        }
+    }
+}
 
 void func_battle_01F2D308(BtIm660Info4 *self, int b)
 {
@@ -306,6 +332,17 @@ void func_battle_01F2D4A0(BtIm660 *self)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim660", func_battle_01F2D4F0);
+int func_battle_01F2D4F0(void)
+{
+    int i;
+    int cid;
+    for (i = 0; i < 8; i++) {
+        cid = D_battle_01F61218[i];
+        if (func_00167FA0(cid) != 0) {
+            return cid;
+        }
+    }
+    return 5;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btim660", func_battle_01F2D560);

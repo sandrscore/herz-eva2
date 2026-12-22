@@ -1,0 +1,2 @@
+cd /home/deck/eva2-decomp; S=/tmp/claude-1000/s/614999242243/scratchpad
+.venv/bin/python $S/gensrc.py && .venv/bin/python tools/pgen.py battle; .venv/bin/ninja -k 0 build/prog/battle.bin > $S/n.log 2>&1;  grep -E "\.[ch]:[0-9]+: |undefined ref|rror" $S/n.log | grep -v "warning\|-Map" | head -${1:-12};  cmp disc/PROG/BATTLE.BIN build/prog/battle.bin && echo IDENTICAL; .venv/bin/python $S/chk.py > $S/chk.txt; cut -c1-260 $S/chk.txt | head -30

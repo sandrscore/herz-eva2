@@ -1,7 +1,13 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdamage", func_battle_01F534B8);
+HHObject *func_battle_01F534B8(BtDamageInfo *self, int b)
+{
+    HHObject *o = func_battle_01F53608(self, b);
+    func_battle_01F59368(func_battle_01F536D8(self, b + 1), o);
+    func_battle_01F59368(((HHObject *(*)(BtDamageInfo *, int)) func_battle_01F53540)(self, b - 1), o);
+    return o;
+}
 
 void func_battle_01F53528(HHObject *obj)
 {

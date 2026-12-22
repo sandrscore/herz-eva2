@@ -42,7 +42,17 @@ void func_battle_01F01878(BtOpera1Info *self, int b)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F01890);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F01948);
+struct S2 { short x, y; };
+void func_battle_01F01948(HHObject *arg0, int arg1)
+{
+    struct S2 pos;
+    HHObject *o = *(HHObject **) arg0;
+    func_0012B458(o);
+    func_0012B7A0(o);
+    pos.x = pos.y = 0;
+    func_battle_01F57558(o, (arg1 != 0) ? 2 : 3, (short *) &pos, 0x80808080U);
+    func_0012B4A8(o);
+}
 
 void func_battle_01F019B8(BtOpera1Info *self, int b, int c)
 {
@@ -638,7 +648,16 @@ void func_battle_01F048A8(HHObject **obj)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F048F0);
+void func_battle_01F048F0(BtOpera1Info10 *self)
+{
+    int i;
+    if (self->x10 != self->xC) {
+        self->x10 = self->xC;
+        for (i = 0; i < 3; i++) {
+            func_battle_01F04958(self->x0[i], self->xC == i, i);
+        }
+    }
+}
 
 HHObject *func_battle_01F04958(HHObject *obj, int b, int c)
 {
@@ -684,7 +703,17 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F04A78);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F04AF8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F04BD0);
+void func_battle_01F04BD0(BtEnv *env, int b, int c2)
+{
+    BtWork *w = env->x208;
+    BtUnit *eva;
+    w->x20[b] = c2;
+    eva = func_battle_01F0DE78(env, w->x8[b]);
+    if (eva == NULL) {
+        func_001051D0("btopera3.c", 0x7A, "eva!=NULL");
+    }
+    func_battle_01F3C008(eva, c2);
+}
 
 int func_battle_01F04C40(int a, int b, int c)
 {
@@ -792,6 +821,15 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F05130);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F05298);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F053B8);
+int func_battle_01F053B8(int a)
+{
+    int i;
+    for (i = 0; i < 5; i++) {
+        if (D_battle_01F5AB18[i] == a) {
+            return i;
+        }
+    }
+    func_001051D0("btoperat.c", 0x10C, D_battle_01F64FC8);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F05428);

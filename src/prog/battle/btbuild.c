@@ -47,9 +47,23 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3A1C0);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3A1F8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3A230);
+void func_battle_01F3A230(BtBuildInfo2 *self, int b, int c)
+{
+    BtUnit *u = ((BtUnit **) ((char *) self + 0x30))[self->x4 * c + b];
+    int f = btFlagGet(&self->x0, 1);
+    for (; u != NULL; u = u->x0) {
+        func_battle_01F36CF0(u, f);
+    }
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3A290);
+void func_battle_01F3A290(BtBuildInfo3 *self, int b, int c)
+{
+    BtUnit *u = ((BtUnit **) ((char *) self + 0x30))[self->x4 * c + b];
+    int f = btFlagGet(&self->x0, 0);
+    for (; u != NULL; u = u->x0) {
+        func_battle_01F36DF8(u, f);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3A2F0);
 
@@ -98,7 +112,15 @@ void func_battle_01F3A890(BtBuild *build, int b, int c, int d)
     func_battle_01F3A2F0(build, func_battle_01F3A8B0, c, d);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3A8B0);
+void func_battle_01F3A8B0(BtBuildInfo6 *self, int b, int c)
+{
+    BtUnit *u;
+    for (u = self->x30[self->x4 * c + b]; u != NULL; u = u->x0) {
+        if (u->x4 == 0x15) {
+            self->x2C[self->x28++] = u;
+        }
+    }
+}
 
 BtUnit *func_battle_01F3A918(BtBuild *build, BtUnit *unit)
 {

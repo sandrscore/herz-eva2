@@ -50,7 +50,17 @@ int func_battle_01F31EC0(int a)
     return 1;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitwk", func_battle_01F31EC8);
+BtUnit *func_battle_01F31EC8(BtUnitWork *uw)
+{
+    BtUnit *u = (BtUnit *) uw->xAC;
+    if (u != NULL) {
+        if (!btFlagGet(u->flag, 2) || (u->x4 == 0x15 && func_battle_01F3DF90(u) != 0)) {
+            func_battle_01F31F38(uw);
+            u = NULL;
+        }
+    }
+    return u;
+}
 
 void func_battle_01F31F38(BtUnitWork *uw)
 {

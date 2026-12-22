@@ -13,7 +13,17 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/bt31", D_battle_01F66FCC);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bt31", func_battle_01F10F60);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt31", func_battle_01F11058);
+int func_battle_01F11058(int a, BtUnit *unit)
+{
+    BtUlist l;
+    l.x0 = 0;
+    func_battle_01F11290(unit, &l);
+    if (l.x0 > 0) {
+        func_battle_01F110C0(unit, unit->xAC, l.x4[func_0010CC00(l.x0)]);
+        return 1;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bt31", func_battle_01F110C0);
 

@@ -18,7 +18,17 @@ void func_battle_01F0FFC0(BtEnv *env, BtRing *ring)
     env->x8C = ring;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv12", func_battle_01F0FFD0);
+void func_battle_01F0FFD0(BtEnv *env, BtUnit *unit)
+{
+    BtUnit **pp;
+    for (pp = (BtUnit **) &env->x8C; *pp != NULL; pp = &(*pp)->x0) {
+        if (*pp == unit) {
+            *pp = unit->x0;
+            return;
+        }
+    }
+    func_001051D0("btenv12.c", 0x27, "0");
+}
 
 void func_battle_01F10040(BtEnv *env)
 {

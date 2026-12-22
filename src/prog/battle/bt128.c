@@ -1,7 +1,17 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt128", func_battle_01F55B50);
+void func_battle_01F55B50(void)
+{
+    int i;
+    float r;
+    D_battle_01FE5BB8 = NULL;
+    for (i = 0; i < 5; i++) {
+        func_battle_01F55BE8(&D_battle_01FE5B40[i]);
+    }
+    r = func_battle_01F40A50(0x28)->xC;
+    D_battle_01FE5BBC = r;
+}
 
 void func_battle_01F55BB8(void)
 {

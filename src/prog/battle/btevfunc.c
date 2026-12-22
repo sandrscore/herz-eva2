@@ -395,7 +395,16 @@ void func_battle_01F212E0(BtEvfuncInfo8 *self)
     func_battle_01F21228(self->xC, self->x18, 0);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevfunc", func_battle_01F21318);
+void func_battle_01F21318(BtEvfuncInfo9 *self)
+{
+    BtEnv *e = self->x8;
+    self->xC = e->x90;
+    ((void (*)(void *, char *, char *)) func_battle_01F4B1B0)(self->xC, (char *) self + 0x10, (char *) self + 0x14);
+    func_battle_01F49CD0(self->x8->x94, 0);
+    func_battle_01F21150(self->xC, 0x90);
+    func_battle_01F0D0B8(e, 0);
+    func_00138528(0x49, 0x40);
+}
 
 void func_battle_01F21388(int a)
 {

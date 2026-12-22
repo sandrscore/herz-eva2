@@ -263,18 +263,42 @@ void func_battle_01F29E38(int a)
     } while (n < 0x11);
 }
 
-void func_battle_01F29EA0(BtWork *work)
-{
-    func_battle_01F2A7F0(0x49, (&work->x14)[func_0010CC00(work->x4)], 0x27, 0);
-}
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F29EA0);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F29EE0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F2A058);
+void func_battle_01F2A058(int a, int b, int c, int d)
+{
+    for (; d != 0; d--) {
+        func_battle_01F2A7F0(a, b, c, 0);
+    }
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F2A0C0);
+int func_battle_01F2A0C0(BtMemoryInfo2 *self, int b, int c)
+{
+    switch (self->x4) {
+    case 0x40:
+        return b;
+    case 0x41:
+        return func_battle_01F2A718(func_battle_01F449A0());
+    case 0x42:
+        return c;
+    }
+    return self->x4;
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F2A130);
+int func_battle_01F2A130(BtMemoryInfo3 *self, int b, int c)
+{
+    switch (self->x8) {
+    case 0x40:
+        return b;
+    case 0x41:
+        return func_battle_01F2A718(func_battle_01F449A0());
+    case 0x42:
+        return c;
+    }
+    return self->x8;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F2A1A0);
 

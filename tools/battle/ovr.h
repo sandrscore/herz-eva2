@@ -1,0 +1,14 @@
+extern float sqrtf(float x);
+extern float func_001B5390(float x);
+extern float func_001B5378(float y, float x);
+extern float cosf(float x);
+extern float func_001B51E8(float x);
+extern BtMenu D_battle_01F5A920[];
+extern BtMenu D_battle_01F5A980[];
+extern BtMenu D_battle_01F5A9B8[];
+extern BtMenu D_battle_01F5A9E0[];
+extern BtMenu D_battle_01F5AA38[];
+extern BtMenu D_battle_01F5B180[];
+extern BtMenu D_battle_01F61640[];
+extern float atan2f(float y, float x);
+extern void func_battle_01F4B1B0(BtUobj *arg0, int *arg1, int *arg2);

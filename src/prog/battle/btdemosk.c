@@ -80,7 +80,16 @@ int func_battle_01F29060(BtDemoskInfo *self, int b, int c)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemosk", func_battle_01F290A0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemosk", func_battle_01F29128);
+int func_battle_01F29128(BtUnit *unit)
+{
+    int n = unit->x60.z / 0.1f;
+    BtWork *w = unit->xAC->x208;
+    int r = 2;
+    if (w->xDC != &w->x104) {
+        r = n < w->xDC->xE * 2 / 3;
+    }
+    return r;
+}
 
 void func_battle_01F29190(int *p)
 {

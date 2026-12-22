@@ -189,9 +189,13 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72F00);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72F10);
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72F28);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F40A50);
+BtInfoInfo6 *func_battle_01F40A50(int a)
+{
+    if ((unsigned int) (a - 1) >= 0x33U) {
+        func_001051D0("btattack.c", 0xAE, "atk>=1 && atk<1+Arraysize(atkdata)");
+    }
+    return &((BtInfoInfo6 *) D_battle_01F619E0)[a - 1];
+}
 
 int func_battle_01F40AB0(int a)
 {

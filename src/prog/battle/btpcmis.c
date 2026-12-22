@@ -16,7 +16,13 @@ void func_battle_01F14548(int a)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F14560);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F14678);
+void func_battle_01F14678(BtPcmisInfo *self)
+{
+    int i;
+    for (i = 0; i < self->xB8; i++) {
+        func_battle_01F36B70(((int *) ((char *) self + 0xBC))[i]);
+    }
+}
 
 void func_battle_01F146E0(BtPcmis *mis)
 {

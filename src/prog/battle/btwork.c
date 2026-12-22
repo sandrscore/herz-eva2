@@ -10,7 +10,13 @@ void func_battle_01F44EC8(BtWork *work)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btwork", func_battle_01F44EF8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btwork", func_battle_01F44F58);
+int func_battle_01F44F58(BtWork *work, int b)
+{
+    if (btFlagGet(&work->x0, 1) && b == func_00159D20()) {
+        return 0;
+    }
+    return func_battle_01F44FC8((BtAuto1Info *) work, b);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btwork", func_battle_01F44FC8);
 
@@ -20,7 +26,7 @@ int func_battle_01F45298(BtWork *work, int b)
 {
     int i;
     for (i = 0; i < work->x4; i++) {
-        if ((&work->x8)[i] == b) {
+        if (work->x8[i] == b) {
             return i;
         }
     }
@@ -31,7 +37,7 @@ int func_battle_01F452E0(BtWork *work, int b)
 {
     int i;
     for (i = 0; i < work->x4; i++) {
-        if ((&work->x14)[i] == b) {
+        if (work->x14[i] == b) {
             return i;
         }
     }

@@ -258,6 +258,19 @@ void func_battle_01F4F2F0(BtReport *report, int b)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btreport", func_battle_01F4F390);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btreport", func_battle_01F4F548);
+int func_battle_01F4F548(unsigned char **p2)
+{
+    unsigned char *p = *p2;
+    int c = *p++;
+    if ((c >= 0x81 && c < 0xA0) || c >= 0xE0) {
+        c = (c << 8) + *p++;
+    } else if (c == '$') {
+        if (*p == 'n') {
+            c = (c << 8) + *p++;
+        }
+    }
+    *p2 = p;
+    return c;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btreport", func_battle_01F4F5B0);

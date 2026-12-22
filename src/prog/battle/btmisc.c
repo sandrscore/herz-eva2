@@ -19,9 +19,16 @@ void *func_battle_01F3FD18(int a)
     return D_battle_01FA0C18;
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmisc", D_battle_01F72358);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F3FD58);
+BtUnitData *func_battle_01F3FD58(int a, char *buf, int c2, int d)
+{
+    char *p;
+    for (p = buf; p < buf + c2; p += d) {
+        if (*(int *) p == a) {
+            return (BtUnitData *) p;
+        }
+    }
+    func_001051D0("btmisc.c", 0x3F, "0");
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmisc", D_battle_01F72370);
 
@@ -34,7 +41,7 @@ int func_battle_01F3FE98(BtUnitInfo3 *self, int b, float f)
     int n4;
 
     if ((unsigned int) (b + 0x8000) > 0xFFFFU) {
-        func_001051D0(D_battle_01F72358, 0x6C, D_battle_01F72370);
+        func_001051D0("btmisc.c", 0x6C, D_battle_01F72370);
     }
     n4 = 0;
     if ((f < self->x4) && ((n = self->x0, n2 = -n, ((b < ((int) (n2 + ((unsigned int) n2 >> 0x1F)) >> 1)) != 0)) || (n4 = 1, ((b < ((int) (n + ((unsigned int) n >> 0x1F)) >> 1)) == 0)))) {
@@ -104,7 +111,7 @@ int func_battle_01F40268(int a)
 
     ptr = func_0015CDC8(a);
     if (ptr->x1C <= 0) {
-        func_001051D0(D_battle_01F72358, 0x14A, "ud->str>0");
+        func_001051D0("btmisc.c", 0x14A, "ud->str>0");
     }
     return (int) (short) (unsigned short) ptr->x1C;
 }
@@ -115,14 +122,24 @@ int func_battle_01F402C0(int a)
 
     ptr = func_0015CDC8(a);
     if (ptr->x1E <= 0) {
-        func_001051D0(D_battle_01F72358, 0x157, "ud->dmg>0");
+        func_001051D0("btmisc.c", 0x157, "ud->dmg>0");
     }
     return (int) (short) (unsigned short) ptr->x1E;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F40318);
+float func_battle_01F40318(BtPos *pos, BtPos *pos2)
+{
+    float dx = pos2->x - pos->x;
+    float dz = pos2->z - pos->z;
+    return sqrtf(dx * dx + dz * dz);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F40370);
+float func_battle_01F40370(BtMiscInfo *self, BtMiscInfo *info)
+{
+    int dx = info->x0 - self->x0;
+    int dz = info->x2 - self->x2;
+    return sqrtf(dx * dx + dz * dz);
+}
 
 float func_battle_01F403D0(int a, int b)
 {
@@ -145,7 +162,12 @@ float func_battle_01F40400(BtPos *pos, BtPos *pos2)
     return val2 + val;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F40440);
+int func_battle_01F40440(BtPos *pos, BtPos *pos2)
+{
+    float dx = pos2->x - pos->x;
+    float dz = pos2->z - pos->z;
+    return (int) (atan2f(dz, dx) * 32768.0f / PI) & 0xFFFF;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F404A0);
 

@@ -119,7 +119,7 @@ int func_battle_01F06218(BtMissi4Info3 *self, BtWork *work)
     self->xC = 0;
     self->x8 = 0;
     for (i = 0; i < work->x4; i++) {
-        if (func_00166C40((&work->x14)[i]) != 0) {
+        if (func_00166C40(work->x14[i]) != 0) {
             self->xC++;
         } else {
             self->x8++;

@@ -196,7 +196,19 @@ int func_battle_01F2BA28(short *p)
     return n6;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkaworu", func_battle_01F2BB20);
+void func_battle_01F2BB20(BtKaworu *kaworu, int b)
+{
+    Event ev;
+    int out[8];
+    int arg[20];
+    kaworu->xC = b;
+    func_001BD148(&ev, 0, 0x74);
+    func_001BD148(arg, 0, 0x4C);
+    ev.x0 = 4;
+    ev.x4 = b;
+    *(int **) &ev.xC = arg;
+    func_battle_01F58F68(&ev, out);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btkaworu", func_battle_01F2BB90);
 
