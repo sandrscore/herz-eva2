@@ -1,8 +1,6 @@
 #include "common.h"
 #include "battle.h"
 
-#ifdef NON_MATCHING
-/* Same code, but the old assembler turns the jump table lui into lw (first function of the file). */
 void func_battle_01F58770(void)
 {
     char b[64];
@@ -44,6 +42,3 @@ void func_battle_01F58770(void)
     func_0010F818((int) (&D_battle_01F6448F)[n]);
     func_00114F88(a);
 }
-#else
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btse", func_battle_01F58770);
-#endif

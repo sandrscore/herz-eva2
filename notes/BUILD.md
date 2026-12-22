@@ -4586,7 +4586,7 @@ their y and w components remain unsuitable for native use.
 
 ## BATTLE overlay
 
-2434 of 2435 functions match (99.96%), 365824 of 366032 bytes (2026-12-22).
+All 2435 functions match, 366032 of 366032 bytes (2026-12-22).
 No permuter results were used. The total rose from 2431 to 2435 when
 `tools/prog_split.py` stopped losing functions at aligned boundaries. Struct
 names and field offsets in `types.h` are inferred; many are provisional, and
@@ -4662,12 +4662,27 @@ pass and at most 58 in the second. Small inline helpers (a flag read returning
 - `__asm__(".align 3");` is needed before functions hit by the old assembler
   bug.
 
-### Remaining function
+### The "old assembler bug" was our C library
 
-`func_battle_01F58770` (52 instructions) is guarded. Its C code is the same,
-but the old assembler emits `lw` for the `lui` of the jump table address. It is
-the only function in btse.c, and `__asm__(".align 3");` does not help. The
-equivalent switch spellings that keep the code all hit the bug.
+`func_battle_01F58770` was the last function. Its C was right, but one `lui`
+came out as the `lw` that follows it. Earlier sections call this the old-as
+bug. The assembler is fine on the systems it was made for:
+
+- gas 2.10 writes a symbol load (`lw $3,sym($2)`) in two forms and later keeps
+  one. `md_convert_frag` moves the kept form down with `memcpy`, although the
+  two regions overlap.
+- The C library of 2000 copied forwards, so this worked. Current glibc copies
+  some sizes and alignments backwards, which overwrites the first word. That is
+  why any change in the position of the code could cause or hide the fault.
+- `tools/cc.sh` now preloads `tools/shim/fwdcpy.so`, a `memcpy` that copies
+  forwards, when it runs the assembler. The source and the build command are in
+  `tools/shim/fwdcpy.c`.
+
+New code no longer needs `__asm__(".align 3");` for this. In a copy of the
+project with all 61 such lines removed, the main game, BATTLE, ENDING, MINI and
+TITLE still built identically. In FREE only the first one in dbgmenu.c, before
+`func_free_01F21D48`, is needed (it reproduces 8 bytes of padding). The other
+60 are harmless and are still in the sources.
 
 `tools/battle` is a snapshot of the scripts that drafted and tested these
 functions. They have a scratch directory path written in and need its generated

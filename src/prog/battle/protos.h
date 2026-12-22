@@ -2824,6 +2824,7 @@ extern void func_battle_01F585A8(BtImtextInfo2 *self);                   /* btim
 extern void func_battle_01F585D0(BtImtextInfo2 *self, int b);            /* btimtext.c */
 extern void func_battle_01F58650(BtImtextInfo2 *self);                   /* btimtext.c */
 extern BtImtextInfo3 *func_battle_01F586A8(BtImtextInfo2 *arg0, int arg1); /* btimtext.c */
+extern void func_battle_01F58770(void);                                  /* btse.c */
 extern void func_battle_01F58840(void);                                  /* bt138.c */
 extern void func_battle_01F58858(void);                                  /* bt139.c */
 extern void func_battle_01F58870(void);                                  /* bt140.c */

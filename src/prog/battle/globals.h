@@ -570,6 +570,6 @@ extern BtPos D_battle_01F64100[];
 extern char D_battle_01F6448F;
 
 /* functions not converted yet */
-extern void func_battle_01F58770(void);
+
 
 #endif

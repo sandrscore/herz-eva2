@@ -37,5 +37,6 @@ asflags=()
 if [ "$rel" = hahig/hhprim.c ]; then
     asflags=(-Wa,-G,4)
 fi
-"${gcc[@]}" -c $flags "${asflags[@]}" -Wa,-I"$R/build/esc" -x assembler "$s2" -o "$R/$out"
+# The assembler relies on memcpy copying forwards; see tools/shim/fwdcpy.c.
+LD_PRELOAD="$R/tools/shim/fwdcpy.so" "${gcc[@]}" -c $flags "${asflags[@]}" -Wa,-I"$R/build/esc" -x assembler "$s2" -o "$R/$out"
 [ -n "$KEEP_S" ] || rm -f "$s1" "$s2"
