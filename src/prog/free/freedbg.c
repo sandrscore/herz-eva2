@@ -75,13 +75,14 @@ void func_free_01F20200(void)
     }
 }
 
-#ifdef NON_MATCHING /* Initial result and menu exit branches differ. */
 unsigned int func_free_01F202B0(void)
 {
     int paused, old, sel;
     void (*run)(void);
 
-    if (!D_free_01F7EE3C || !(D_001D3910 & 0x1000))
+    if (!D_free_01F7EE3C)
+        return 1;
+    if (!(D_001D3910 & 0x1000))
         return 1;
     paused = func_free_01F318B8();
     if (!paused)
@@ -91,7 +92,7 @@ unsigned int func_free_01F202B0(void)
     old = func_0012A508(0, 0x20);
     func_0012A4B8(0, 0x20, 0);
     hhTaskTrans();
-    for (;;) {
+    do {
         sel = func_0015B4F8(D_free_01F7F7D0, 22, 0x4000, 0x4000, D_free_01F7F880);
         if (sel < 0)
             break;
@@ -102,13 +103,14 @@ unsigned int func_free_01F202B0(void)
                 break;
         } else {
             run();
-            sel = -1;
             if (run == func_free_01F24180) {
+                sel = -1;
                 old = 1;
                 break;
             }
+            sel = -1;
         }
-    }
+    } while (1);
     hhTaskTrans();
     func_0012A4B8(0, 0x20, old);
     if (!paused)
@@ -117,9 +119,6 @@ unsigned int func_free_01F202B0(void)
         fcAIStateResume(func_00159D20());
     return sel < 0;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/freedbg", func_free_01F202B0);
-#endif
 
 void func_free_01F20440(void)
 {

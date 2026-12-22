@@ -100,7 +100,6 @@ int func_free_01F4B320(int map)
     return date.hour >= 8 && date.hour < 18;
 }
 
-#ifdef NON_MATCHING /* The event result and character ID use swapped registers. */
 void fm_chara_player_map_switch(int cid, int map, int from, int reset)
 {
     EventCall call;
@@ -147,8 +146,10 @@ void fm_chara_player_map_switch(int cid, int map, int from, int reset)
     }
     if (event && map == 21)
         reset = 0;
-    if (map != dest)
-        enter = func_free_01F58E58(map);
+    if (map != dest) {
+        int again = func_free_01F58E58(map);
+        enter = again;
+    }
     func_free_01F435D8(map, 1, reset);
     func_free_01F4D7E0(cid, map, from);
     if (map == 21 && event)
@@ -167,9 +168,6 @@ void fm_chara_player_map_switch(int cid, int map, int from, int reset)
     func_0015AAD0(last);
     hhTaskTrans();
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmchara", fm_chara_player_map_switch);
-#endif
 
 void func_free_01F4B648(int cid, int map, int from)
 {

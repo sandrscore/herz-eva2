@@ -11,8 +11,10 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/fvattred", D_free_01FB43F8);
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fvattred", D_free_01FB4408);
 
 #ifdef NON_MATCHING /* Cursor copy and loop alignment differ. */
-static inline int choose_map_thing(ThingKind *p)
+ThingKind *func_free_01F70698(void)
 {
+    ThingKind *start = func_free_01F6F3A8();
+    ThingKind *p = start;
     int menu, index;
     menu = func_0014DAB0(0x4000, 50, 22, 8, -1);
     for (; p->map; p++) {
@@ -32,13 +34,6 @@ static inline int choose_map_thing(ThingKind *p)
     func_0014DD50(menu, "追加");
     index = func_0014DDF8(menu, 0);
     func_0014DC50(menu);
-    return index;
-}
-
-ThingKind *func_free_01F70698(void)
-{
-    ThingKind *start = func_free_01F6F3A8();
-    int index = choose_map_thing(start);
     if (index < 0)
         return NULL;
     return &start[index];

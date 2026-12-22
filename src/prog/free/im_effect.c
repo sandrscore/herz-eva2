@@ -41,6 +41,20 @@ int func_free_01F047D8(int x0, int y0, int x1, int y1)
 }
 
 #ifdef NON_MATCHING /* The frame counter and the lower edge use swapped registers. */
+static inline void openBand(Letterbox *b, int h)
+{
+    int top;
+    b->band = func_free_01F04710(0x1FF, h);
+    top = (0x1C0 - h) / 2;
+    b->top = func_free_01F047D8(0, top, 0x1FF, top);
+    h = (h + 0x1C0) / 2;
+    b->bottom = func_free_01F047D8(0, h, 0x1FF, h);
+    top++;
+    b->top2 = func_free_01F047D8(0, top, 0x1FF, top);
+    h--;
+    b->bottom2 = func_free_01F047D8(0, h, 0x1FF, h);
+}
+
 /* Two lines shoot across, then the band opens to height h. */
 void func_free_01F04840(int h)
 {
@@ -52,8 +66,7 @@ void func_free_01F04840(int h)
         p = func_0014FAA0(0, 0x1FF, t, len);
         b.band = func_free_01F04710(0x200, func_0014FAA0(0, 8, t, len));
         b.top = func_free_01F047D8(0, 0xDC, p, 0xDC);
-        q = 0x1FF;
-        q -= p;
+        q = 0x1FF - p;
         b.bottom = func_free_01F047D8(0x1FF, 0xE4, q, 0xE4);
         b.top2 = func_free_01F047D8(0, 0xDD, p, 0xDD);
         b.bottom2 = func_free_01F047D8(0x1FF, 0xE3, q, 0xE3);
@@ -68,17 +81,7 @@ void func_free_01F04840(int h)
     }
     len = 16;
     for (t = 1; t <= len; t++) {
-        q = func_0014FAA0(0, h, t, len);
-        p = 0x1C0 - q;
-        b.band = func_free_01F04710(0x1FF, q);
-        p /= 2;
-        b.top = func_free_01F047D8(0, p, 0x1FF, p);
-        q = (0x1C0 + q) / 2;
-        b.bottom = func_free_01F047D8(0, q, 0x1FF, q);
-        p++;
-        b.top2 = func_free_01F047D8(0, p, 0x1FF, p);
-        q--;
-        b.bottom2 = func_free_01F047D8(0, q, 0x1FF, q);
+        openBand(&b, func_0014FAA0(0, h, t, len));
         hhTaskTrans();
         func_00146130(b.band);
         func_00146130(b.top);
@@ -86,17 +89,7 @@ void func_free_01F04840(int h)
         func_00146130(b.top2);
         func_00146130(b.bottom2);
     }
-    q = h;
-    p = 0x1C0 - q;
-    D_free_01FB6030.band = func_free_01F04710(0x1FF, q);
-    p /= 2;
-    D_free_01FB6030.top = func_free_01F047D8(0, p, 0x1FF, p);
-    q = (0x1C0 + q) / 2;
-    D_free_01FB6030.bottom = func_free_01F047D8(0, q, 0x1FF, q);
-    p++;
-    D_free_01FB6030.top2 = func_free_01F047D8(0, p, 0x1FF, p);
-    q--;
-    D_free_01FB6030.bottom2 = func_free_01F047D8(0, q, 0x1FF, q);
+    openBand(&D_free_01FB6030, h);
     hhTaskSleep(10);
 }
 #else
