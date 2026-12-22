@@ -564,9 +564,9 @@ extern BtMenu D_battle_01F5B120[];
 extern BtMenu D_battle_01F5B1D0[];
 extern BtMenu D_battle_01F60C68[];
 extern HHTex *D_battle_01FDE338;
+extern int D_battle_01F5ACC0[];
 
 /* functions not converted yet */
-extern int func_battle_01F09F10(BtCity *arg0, BtAuto1Info5 *arg1);
 extern void func_battle_01F21850(BtEnv *arg0);
 extern void func_battle_01F26C30(BtDemotInfo *arg0);
 extern int func_battle_01F29358(BtDemoskInfo2 *arg0, BtEnv *arg1);

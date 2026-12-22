@@ -651,6 +651,7 @@ extern void func_battle_01F09BE0(BtAuto1Info4 *self);                    /* btau
 extern int func_battle_01F09CE8(BtWork *work, int b, int c);             /* btauto1.c */
 extern void func_battle_01F09D28(BtAuto *self, int b, int c, int d2);    /* btauto1.c */
 extern void func_battle_01F09E00(BtAuto *arg0, int arg1, int arg2);      /* btauto1.c */
+extern int func_battle_01F09F10(BtCity *arg0, BtAuto1Info5 *arg1);       /* btauto1.c */
 extern int func_battle_01F09FD0(BtCity *city, BtAuto1Info6 *self);       /* btauto1.c */
 extern void func_battle_01F0A040(void);                                  /* btauto1.c */
 extern void func_battle_01F0A2D0(BtAuto1Info7 *self);                    /* btauto1.c */

@@ -602,7 +602,23 @@ again:
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F09F10);
+struct Of { short x, z; };
+int func_battle_01F09F10(BtCity *arg0, BtAuto1Info5 *arg1)
+{
+    struct Of *p = (struct Of *) arg1;
+    int i, o;
+    if (func_battle_01F439E8(arg0, p->x, p->z)) {
+        return 1;
+    }
+    for (i = 0, o = 0; i < 4; i++, o += 4) {
+        short *px = (short *) D_battle_01F5ACC0;
+        short *pz = (short *) D_battle_01F5ACC0 + 1;
+        if (!func_battle_01F439E8(arg0, p->x + *(short *) ((char *) px + o), p->z + *(short *) ((char *) pz + o))) {
+            return 0;
+        }
+    }
+    return 1;
+}
 
 int func_battle_01F09FD0(BtCity *city, BtAuto1Info6 *self)
 {
