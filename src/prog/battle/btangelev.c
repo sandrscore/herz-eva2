@@ -215,7 +215,36 @@ void func_battle_01F2C400(Event *ev, int b)
     func_battle_01F20280((int) &e->x22C);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangelev", func_battle_01F2C4B0);
+enum E1 { E1a, E1b };
+struct Ev { int id; int kind; };
+struct Dv { int x0; int x4; char pad[0x18]; int x20; int x24, x28, x2C, x30, x34, x38; char pad2[0x44]; };
+struct EvT { struct Ev e[12]; };
+void func_battle_01F2C4B0(void)
+{
+    struct Dv v;
+    int m;
+    int cur = 0;
+    int i, k;
+    struct Ev *e;
+    v.x2C = 3;
+    *(float *) &v.x34 = 0.0f;
+    *(enum E1 *) &v.x38 = 1;
+    v.x24 = 1;
+    v.x28 = 2;
+loop:
+    m = func_0014DAB0(0x4000, 0x4000, 0xA, 8, -1);
+    for (i = 0; i < 0xC; i++) {
+        func_0014DD50(m, "%s", func_battle_01F566B0(((struct Ev *) D_battle_01F611A8)[i].id));
+    }
+    cur = func_0014DDF8(m, cur);
+    func_0014DC50(m);
+    if (cur >= 0) {
+        ((void (*)(void *)) func_battle_01F2C5B8)(&v);
+        v.x4 = ((struct EvT *) D_battle_01F611A8)->e[cur].kind;
+        ((void (*)(void *)) func_battle_01F2C3E8)(&v);
+        goto loop;
+    }
+}
 
 void func_battle_01F2C5B8(BtAngelevInfo14 *self)
 {

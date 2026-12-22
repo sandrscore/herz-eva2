@@ -102,7 +102,26 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdebug", D_battle_01F73BE0);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdebug", D_battle_01F73BF0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42338);
+struct Eq { char *name; int v; };
+struct EqT { struct Eq e[15]; };
+void func_battle_01F42338(void)
+{
+    int m;
+    int cur = 0;
+    int i;
+    struct Eq *e;
+    m = func_0014DAB0(0x4000, 0x4000, 0xA, 8, -1);
+loop:
+    func_0014E3C0(m);
+    for (i = 0; i < 0xF; i++) {
+        func_0014DD50(m, "%s:%s", ((char *(*)(int)) func_battle_01F42428)(((struct Eq *) D_battle_01F62640)[i].v), ((struct Eq *) D_battle_01F62640)[i].name);
+    }
+    if ((cur = func_0014DDF8(m, cur)) >= 0) {
+        D_001DC368 ^= ((struct EqT *) D_battle_01F62640)->e[cur].v;
+        goto loop;
+    }
+    func_0014DC50(m);
+}
 
 void func_battle_01F42428(int a)
 {

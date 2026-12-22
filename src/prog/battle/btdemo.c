@@ -379,7 +379,52 @@ void func_battle_01F26958(HHObject *arg0)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F26A10);
+static inline void scl1(HHObject *o, float x, float y, float z)
+{
+    o->scale[2] = z;
+    o->scale[1] = y;
+    o->scale[0] = x;
+    o->flags |= 0x440000;
+    o->flags = (o->flags & ~0x200000) | ((o->scale[0] != 1.0f || o->scale[1] != 1.0f || o->scale[2] != 1.0f) << 21);
+}
+void func_battle_01F26A10(int arg0, int arg1)
+{
+    HHObject *o, *s;
+    HHObject *n;
+    float m[4][4];
+    int i;
+    o = (HHObject *) arg0;
+    i = 0;
+    do {
+        if (*(unsigned short *) ((char *) o + 0xF4) == 0x4C4D) {
+            n = hhObjectNodeFindByName(**(HHObject ***) ((char *) o + 0xE4), "BIP1");
+            if (n != NULL) {
+                s = hhObjectGetByID(0xFFF);
+                func_0011E130(s, 0, NULL);
+                func_0011E130(s, 1, NULL);
+                func_0011E130(s, 2, NULL);
+                func_0011E130(s, 3, NULL);
+                if (*(int *) (arg1 + 0x14) == 0xA && *(int *) ((char *) o + 0xEC) == 0x30474E41) {
+                    scl1(s, 50.0f, 50.0f, 50.0f);
+                    (**(HHObject ***) ((char *) o + 0xE4))->userparam = s;
+                    func_00122880(o, (void (*)(HHObject *, void *)) func_battle_01F265D0);
+                } else {
+                    scl1(s, 15.0f, 15.0f, 15.0f);
+                    (**(HHObject ***) ((char *) o + 0xE4))->userparam = s;
+                    func_00122880(o, (void (*)(HHObject *, void *)) func_battle_01F26248);
+                }
+                func_001239C0(n, m);
+                *(int *) ((char *) s + 0xE8) = m[3][1] * 100.0f;
+                hhObjectGroupMasterSet(s, (HHObject *) arg0);
+                *(int *) ((char *) o + 0xE8) = i;
+                hhModelZWriteEnableSet(s, 0);
+                func_001214E0(s, (HHObject *) **(HHObject ***) ((char *) o + 0xE4));
+            }
+        }
+        i++;
+        o = func_00122A38(o);
+    } while (o != (HHObject *) arg0);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F26C30);
 

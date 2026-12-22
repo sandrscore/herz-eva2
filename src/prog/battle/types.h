@@ -33,6 +33,7 @@ typedef struct BtAngelevInfo11 BtAngelevInfo11;
 typedef struct BtAngelevInfo12 BtAngelevInfo12;
 typedef struct BtAngelevInfo13 BtAngelevInfo13;
 typedef struct BtAngelevInfo14 BtAngelevInfo14;
+typedef struct BtAngelevInfo15 BtAngelevInfo15;
 typedef struct BtAngelevInfo2 BtAngelevInfo2;
 typedef struct BtAngelevInfo3 BtAngelevInfo3;
 typedef struct BtAngelevInfo4 BtAngelevInfo4;
@@ -102,6 +103,7 @@ typedef struct BtDamageInfo BtDamageInfo;
 typedef struct BtDataInfo BtDataInfo;
 typedef struct BtDataInfo2 BtDataInfo2;
 typedef struct BtDebugInfo BtDebugInfo;
+typedef struct BtDebugInfo2 BtDebugInfo2;
 typedef struct BtDebugInfo3 BtDebugInfo3;
 typedef struct BtDebugInfo4 BtDebugInfo4;
 typedef struct BtDebugInfo5 BtDebugInfo5;
@@ -155,6 +157,7 @@ typedef struct BtEvaInfo4 BtEvaInfo4;
 typedef struct BtEvent1Info BtEvent1Info;
 typedef struct BtEvent1Info2 BtEvent1Info2;
 typedef struct BtEvent1Info3 BtEvent1Info3;
+typedef struct BtEvent1Info4 BtEvent1Info4;
 typedef struct BtEvent2Info BtEvent2Info;
 typedef struct BtEvent2Info10 BtEvent2Info10;
 typedef struct BtEvent2Info11 BtEvent2Info11;
@@ -178,6 +181,7 @@ typedef struct BtEvent2Info27 BtEvent2Info27;
 typedef struct BtEvent2Info28 BtEvent2Info28;
 typedef struct BtEvent2Info29 BtEvent2Info29;
 typedef struct BtEvent2Info30 BtEvent2Info30;
+typedef struct BtEvent2Info32 BtEvent2Info32;
 typedef struct BtEvent2Info4 BtEvent2Info4;
 typedef struct BtEvent2Info5 BtEvent2Info5;
 typedef struct BtEvent2Info6 BtEvent2Info6;
@@ -1434,6 +1438,10 @@ struct BtAngelevInfo14 {
     int x38;
 };
 
+struct BtAngelevInfo15 {
+    int x0;
+};
+
 struct BtAngelevInfo2 {    /* 0x2C */
     char pad0[0x4];
     int x4;
@@ -1909,6 +1917,11 @@ struct BtDebugInfo {
     float x3C;  /* +0x3C */
 };
 
+struct BtDebugInfo2 {
+    int x0;
+    int x4;
+};
+
 struct BtDebugInfo3 {
     BtPos x0;
 };
@@ -2250,6 +2263,11 @@ struct BtEvent1Info3 {
     int x38;
 };
 
+struct BtEvent1Info4 {    /* 0x14 */
+    int x0;
+    char pad4[0x10];
+};
+
 struct BtEvent2Info {
     float x0;
     int x4;
@@ -2389,6 +2407,10 @@ struct BtEvent2Info30 {
     int x4;
     char pad8[0x4];
     int xC;
+};
+
+struct BtEvent2Info32 {
+    int x0;
 };
 
 struct BtEvent2Info4 {

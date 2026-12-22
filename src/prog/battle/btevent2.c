@@ -757,7 +757,95 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btevent2", D_battle_01F6CCB8);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btevent2", D_battle_01F6CCD0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F680);
+struct Et { char *name; void (*f)(); int kind; };
+struct EtT { struct Et e[37]; };
+void func_battle_01F1F680(void)
+{
+    BtUnit a, b, c, d, e;
+    int n;
+    int cur = 0;
+    int i, w;
+    int k;
+    w = func_0014DAB0(0x4000, 0x20, 0x14, 8, -1);
+    for (i = 0; i < 37; i++) {
+        func_0014DD50(w, ((struct Et *) D_battle_01F5D5C8)[i].name);
+    }
+loop:
+    {
+        void (*f)();
+        func_0014E438(w);
+        cur = func_0014DDF8(w, cur);
+        func_0014E4A0(w);
+        if (cur < 0) {
+            goto end;
+        }
+        {
+            k = ((struct EtT *) D_battle_01F5D5C8)->e[cur].kind;
+            f = ((struct EtT *) D_battle_01F5D5C8)->e[cur].f;
+            switch (k) {
+            default:
+                func_001051D0("btevent2.c", 0x510, "0");
+            case 1:
+                if (func_battle_01F1F940((BtEvent2Info30 *) &b) != 0 && func_battle_01F1FAD8(&b.x24) != 0 && func_battle_01F1FAD8(&a.x24) != 0) {
+                    f(&b, &a);
+                }
+                break;
+            case 3:
+                if (func_battle_01F1F9A8((int) &b) != 0) {
+                    f(&b, &b.x60);
+                }
+                break;
+            case 0:
+                f();
+                break;
+            case 2:
+                if (func_battle_01F1F940((BtEvent2Info30 *) &b) != 0) {
+                    f(&b);
+                }
+                break;
+            case 8:
+                if (((int (*)(int)) func_battle_01F1F9C8)((int) &d) != 0) {
+                    f(&d);
+                }
+                break;
+            case 9:
+                if (func_battle_01F1FA08((int) &e) != 0) {
+                    f(&e);
+                }
+                break;
+            case 4:
+                if (func_battle_01F1F940((BtEvent2Info30 *) &b) != 0 && func_battle_01F1FA28(&n) != 0) {
+                    f(&b, n);
+                }
+                break;
+            case 5:
+                if (((int (*)(int)) func_battle_01F1F9E8)((int) &d) != 0 && func_battle_01F1FA28(&n) != 0) {
+                    f(&d, n);
+                }
+                break;
+            case 6:
+                if (((int (*)(int)) func_battle_01F1F9C8)((int) &d) != 0 && func_battle_01F1FA28(&n) != 0) {
+                    f(&d, n);
+                }
+                break;
+            case 7:
+                if (func_battle_01F1FA08((int) &e) != 0 && func_battle_01F1FA28(&n) != 0) {
+                    f(&e, n);
+                }
+                break;
+            case 10:
+                c.x4 = 0x10;
+                if (func_battle_01F1FA28(&n) != 0) {
+                    f(&c, n);
+                }
+                break;
+            }
+        }
+        goto loop;
+    }
+end:
+    func_0014DC50(w);
+}
 
 void func_battle_01F1F910(void)
 {
