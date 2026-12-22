@@ -995,7 +995,7 @@ int func_free_01F534F8(int cid, int map, Vec4 *goal, struct MoveHit *out)
     return 0;
 }
 
-#ifdef NON_MATCHING /* Two loads of the goal are scheduled in the other order (diff 4). */
+#ifdef NON_MATCHING /* goal->w is loaded after goal->y (diff 4); reading w first swaps three float registers, see BUILD.md */
 /* Slide a step along the nearest edge it crosses: 0 when the goal was moved onto one. */
 int func_free_01F53648(Vec4 *start, Vec4 *goal, struct PolygonList *area, MapPoint *points, struct MoveHit *hit)
 {

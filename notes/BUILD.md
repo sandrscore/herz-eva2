@@ -4534,3 +4534,39 @@ native comparison of the cpget score functions agrees for func_00152ED8,
 func_00153010, func_00153A88 and func_00153B50 (23 cases each). func_00153148
 differs in two of 23 cases with made-up arguments. It did so with the previous
 source as well; the cause is not known.
+
+## FREE at 3217 functions (2026-12-21)
+
+FREE is at 3217/3218 functions (99.97%) and 494544/495572 bytes (99.79%).
+Three of the last four functions match in plain C. No permuter results and
+no new exceptions.
+
+- fvchrlgt `func_free_01F64CD8`: the setter copies the vector as a packed
+  struct (`*(UnalignedVec4 *)node->pos = *(UnalignedVec4 *)pos;`) instead of
+  `__builtin_memcpy`. The bytes moved are the same, but the instructions
+  before the copy are scheduled differently.
+- dbgmenu `func_free_01F270E0`: the entry display is an inline (`show_entry`)
+  that owns its text buffer. With the buffer in the caller, the text call set
+  its third argument before the buffer address.
+- im0595 `func_free_01F14398`: the original copies 0 from `n`. gcc's cse
+  replaces `n` with 0 after a direct `n == 0` test, but not when the test goes
+  through an inline (`nobody(n)`). `askOut` takes the count and returns it for
+  "stay". The argument's name is a guess.
+
+Reading the scheduler: compile with `-dS -dR -fsched-verbose=5` and read the
+`.17.sched` (before register allocation) and `.25.sched2` dumps. Each block
+lists priorities, the ready list per cycle and the chosen instruction. Equal
+priorities go to the lower register weight, then to the earlier instruction.
+
+What blocks fm3dctrl `func_free_01F53648` (4 instructions):
+- `goal->y` and `goal->w` tie in both passes, so the one read first in the
+  source is loaded first. The draft reads y first, the original w.
+- Reading w first (`float w = a->w;` in the vector inline) gives the original
+  loads, but then along.y, along.w and the constant 0 rotate through
+  $f23-$f25. Allocation order is log2(refs)*refs/length: y and w have 5
+  references each and lengths 78 and 78; 0 has 8 and 188. The original needs
+  w at 78 or less and y at 79 or more.
+- That happens when the first pass places the two subtractions next to each
+  other. In ours `points++` always fills the free slot between them. Moving
+  the pointer statements, a separate current-point local, conversion helpers
+  and `do { } while (0)` groups (about 20000 variants) did not change that.
