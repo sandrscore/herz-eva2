@@ -250,37 +250,128 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemot", func_battle_01F22F68);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemot", D_battle_01F6D8D0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemot", func_battle_01F23278);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemot", D_battle_01F6D908);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemot", D_battle_01F6D910);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemot", D_battle_01F6D918);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemot", D_battle_01F6D930);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemot", D_battle_01F6D948);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemot", D_battle_01F6D960);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemot", D_battle_01F6D978);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemot", D_battle_01F6D990);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemot", D_battle_01F6D9A8);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemot", D_battle_01F6D9B0);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemot", D_battle_01F6D9B8);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemot", D_battle_01F6D9D0);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemot", D_battle_01F6D9E8);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemot", D_battle_01F6D9F8);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemot", jtbl_battle_01F6DA00);
+int func_battle_01F23278(BtDemotInfo *self, BtDemotInfo3 *info)
+{
+    int m, r;
+    self->x0 = info->x4;
+    if (info->x8 == 0) {
+        self->x4 = 0;
+    }
+    if (info->x10 >= 0) {
+        self->xC = info->x10;
+    }
+    if (info->x10 < 0 && (self->xC == 0 || self->xC == 0x10 || self->xC == 0x24)) {
+        self->xC = 2;
+    }
+    if (info->x14 >= 0) {
+        self->x10 = info->x14;
+    }
+    if (info->x14 < 0 && self->x10 == 0) {
+        self->x10 = 3;
+    }
+    if (info->x18 >= 0) {
+        *(int *) &self->x14 = info->x18;
+    }
+    if (info->x18 < 0 && *(int *) &self->x14 == 0) {
+        *(int *) &self->x14 = 6;
+    }
+    if (info->x1C >= 0) {
+        self->x18 = info->x1C;
+    }
+    m = func_0014DAB0(0x4000, 0x20, 0x13, 0xA, -1);
+    for (;;) {
+        func_0014E3C0(m);
+        func_0014DD50(m, "●%s", info->x0);
+        func_0014DD50(m, "　左又は右　　:%s", self->x4 ? "Ｒ" : "Ｌ");
+        func_0014DD50(m, "　アングル　　:%d", self->x8);
+        func_0014DD50(m, "　エヴァ１　　:%s", func_battle_01F23798(self->xC));
+        func_0014DD50(m, "　エヴァ２　　:%s", func_battle_01F23798(self->x10));
+        func_0014DD50(m, "　使徒    　　:%s", func_battle_01F23798(*(int *) &self->x14));
+        func_0014DD50(m, "　背景    　　:%s", D_battle_01F5E2C0[self->x18]);
+        func_0014DD50(m, "　ケーブル　　:%s", self->x24 ? "On" : "Off");
+        func_0014DD50(m, "　ダミープラグ:%s", self->x28 ? "On" : "Off");
+        func_0014DD50(m, "　時間帯  　　:%s", D_battle_01F5E2D0[self->x2C]);
+        r = func_0014DDF8(m, D_battle_01F5E314);
+        if (r < 0) {
+            goto end;
+        }
+        D_battle_01F5E314 = r;
+        switch (r) {
+        default:
+            func_001051D0("btdemot.c", 0x156, "0");
+            goto end;
+        case 0:
+            goto end;
+        case 1:
+            if (info->x8 != 0) {
+                self->x4 = !self->x4;
+            }
+            continue;
+        case 2:
+            self->x8++;
+            if (self->x8 >= info->xC) {
+                self->x8 = 0;
+            }
+            continue;
+        case 3:
+            if (info->x10 == -1) {
+                func_battle_01F237C8((int) D_battle_01F5E118, (int) &self->xC);
+            }
+            if (info->x10 == -3) {
+                func_battle_01F237C8((int) D_battle_01F5E130, (int) &self->xC);
+            }
+            if (info->x10 == -4) {
+                func_battle_01F237C8((int) D_battle_01F5E150, (int) &self->xC);
+            }
+            continue;
+        case 4:
+            if (info->x14 == -1) {
+                func_battle_01F237C8((int) D_battle_01F5E118, (int) &self->x10);
+            }
+            continue;
+        case 5:
+            if (info->x18 == -1) {
+                func_battle_01F237C8((int) &D_battle_01F5E170, (int) &self->x14);
+            }
+            if (info->x18 == -2) {
+                func_battle_01F237C8((int) &D_battle_01F5E198, (int) &self->x14);
+            }
+            if (info->x18 == -3) {
+                func_battle_01F237C8((int) &D_battle_01F5E1C0, (int) &self->x14);
+            }
+            if (info->x18 == -4) {
+                func_battle_01F237C8((int) &D_battle_01F5E1E0, (int) &self->x14);
+            }
+            if (info->x18 == -5) {
+                func_battle_01F237C8((int) &D_battle_01F5E200, (int) &self->x14);
+            }
+            if (info->x18 == -6) {
+                func_battle_01F237C8((int) &D_battle_01F5E220, (int) &self->x14);
+            }
+            if (info->x18 == -7) {
+                func_battle_01F237C8((int) &D_battle_01F5E248, (int) &self->x14);
+            }
+            continue;
+        case 6:
+            if (info->x1C == -1) {
+                func_battle_01F23940(&self->x18);
+            }
+            continue;
+        case 7:
+            self->x24 = !self->x24;
+            continue;
+        case 8:
+            self->x28 = !self->x28;
+            continue;
+        case 9:
+            func_battle_01F239F0(&self->x2C);
+            continue;
+        }
+    }
+end:
+    func_0014DC50(m);
+    return r == 0;
+}
 
 void *func_battle_01F23798(int a)
 {

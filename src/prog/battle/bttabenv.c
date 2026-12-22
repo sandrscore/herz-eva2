@@ -503,7 +503,106 @@ void func_battle_01F12980(void)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bttabenv", func_battle_01F12A28);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bttabenv", func_battle_01F12AD8);
+static inline void unitHpInit(BtUnit *u, BtUnit *v)
+{
+    *(short *) &u->x24 = *(unsigned short *) &u->x22 - *(unsigned short *) &v->x22;
+    if (*(short *) &u->x24 < 0) {
+        *(short *) &u->x24 = 0;
+    }
+}
+static inline void btCamSet(HHCamera *c)
+{
+    func_00139158(func_00139138(), (void *) c);
+}
+void func_battle_01F12AD8(BtEnv *arg0, BtWork *arg1)
+{
+    BtUnit *eva, *enemy, *angel;
+    int h;
+    func_battle_01F0C5A8(arg0, 6);
+    D_battle_01F5AE70->x4 = arg1;
+    D_battle_01F5AE70->x0 = arg0;
+    D_battle_01F5AE70->x8 = 0;
+    D_battle_01F5AE70->xC = 0;
+    D_battle_01F5AE70->x10 = 0;
+    D_battle_01F5AE70->x14 = 0;
+    eva = func_battle_01F36558(2, 0);
+    if (eva == NULL) {
+        func_001051D0("bttabenv.c", 0x15D, "eva!=NULL");
+    }
+    func_battle_01F3E350(eva);
+    func_battle_01F375E0(eva, func_battle_01F40ED0(2));
+    func_battle_01F36ED8(eva, D_battle_01F5ADC0);
+    func_battle_01F36F28(eva, 0xC000);
+    btFlagOn(eva->flag, 4);
+    *(BtEnv **) &eva->xAC = D_battle_01F5AE70->x0;
+    eva->x2F = 0;
+    D_battle_01F5AE70->x18 = eva;
+    enemy = func_battle_01F36558(0xE, 0);
+    if (enemy == NULL) {
+        func_001051D0("bttabenv.c", 0x16D, "enemy!=NULL");
+    }
+    func_battle_01F375E0(enemy, func_battle_01F40ED0(0xE));
+    func_battle_01F36ED8(enemy, D_battle_01F5ADD0);
+    func_battle_01F36F28(enemy, 0xC000);
+    *(BtEnv **) &enemy->xAC = D_battle_01F5AE70->x0;
+    enemy->x2F = 0;
+    D_battle_01F5AE70->x1C = enemy;
+    angel = func_battle_01F36558(0x1D, 0);
+    if (angel == NULL) {
+        func_001051D0("bttabenv.c", 0x17B, "angel!=NULL");
+    }
+    func_battle_01F36ED8(angel, D_battle_01F5ADE0);
+    func_battle_01F36F28(angel, 0xC000);
+    *(BtEnv **) &angel->xAC = D_battle_01F5AE70->x0;
+    angel->x2F = 0;
+    D_battle_01F5AE70->x20 = angel;
+    unitHpInit(eva, enemy);
+    func_battle_01F47898((void *) eva->x80, func_battle_01F12280(eva));
+    unitHpInit(enemy, eva);
+    func_battle_01F47898((void *) enemy->x80, func_battle_01F12280(enemy));
+    *(short *) &angel->x24 = 0;
+    func_battle_01F47898((void *) angel->x80, func_battle_01F12280(angel));
+    func_battle_01F372C8(D_battle_01F5AE70->x1C, 0x3C);
+    *(int *) &eva->x50 = *(int *) &eva->x50 * 1.5f;
+    *(int *) &enemy->x50 = *(int *) &enemy->x50 * 1.5f;
+    *(int *) &angel->x50 = *(int *) &angel->x50 * 1.5f;
+    D_battle_01F5AE70->x28 = func_battle_01F2B508();
+    if (D_battle_01F5AE70->x28 == NULL) {
+        func_001051D0("bttabenv.c", 0x1AF, "tabenv->btkaworu!=NULL");
+    }
+    D_battle_01F5AE70->x2C = 0;
+    D_battle_01F5AE70->x30 = 0;
+    D_battle_01F5AE70->x34 = func_001171F8((void *) func_battle_01F122F8, NULL, NULL);
+    D_battle_01F5AE70->x38 = func_001171F8((void *) func_battle_01F12548, NULL, NULL);
+    D_battle_01F5AE70->x3C = func_001171F8((void *) func_battle_01F12728, NULL, NULL);
+    D_battle_01F5AE70->x40 = func_001171F8((void *) func_battle_01F12980, NULL, NULL);
+    h = hhFileArchiveLoad("btl/b_shaft.har");
+    if (h == -1) {
+        func_001051D0("bttabenv.c", 0x1C7, "handle!=-1");
+    }
+    D_battle_01F5AE70->x48 = hhObjectGetByID(0x90B000);
+    if (D_battle_01F5AE70->x48 == NULL) {
+        func_001051D0("bttabenv.c", 0x1C9, "tabenv->map!=NULL");
+    }
+    func_00114F88(h);
+    btObjPosVec(D_battle_01F5AE70->x48, (BtPos *) D_battle_01F5AE40);
+    D_battle_01F5AE70->x4C = func_00117E70();
+    hhLightColorSet(D_battle_01F5AE70->x4C, (float *) D_battle_01F5AE60);
+    func_0011E130((HHModel *) D_battle_01F5AE70->x48, 3, D_battle_01F5AE70->x4C);
+    func_0011E130((HHModel *) D_battle_01F5AE70->x48, 0, NULL);
+    func_0011E130((HHModel *) D_battle_01F5AE70->x48, 1, NULL);
+    func_0011E130((HHModel *) D_battle_01F5AE70->x48, 2, NULL);
+    D_battle_01F5AE70->x50 = func_00112B20();
+    func_00112CB8(D_battle_01F5AE70->x50, 0x2000);
+    btObjPosVec((HHObject *) D_battle_01F5AE70->x50, (BtPos *) D_battle_01F5AE50);
+    hhObjectEulerSet((HHObject *) D_battle_01F5AE70->x50, 0x4000, 0, 0);
+    btCamSet(D_battle_01F5AE70->x50);
+    D_battle_01F5AE70->x54 = func_001171F8((void *) func_battle_01F12A28, NULL, NULL);
+    D_battle_01F5AE70->x58 = hhFileArchiveLoad("btl/tabris.har");
+    if (D_battle_01F5AE70->x58 == -1) {
+        func_001051D0("bttabenv.c", 0x1EC, "tabenv->harchive!=-1");
+    }
+}
 
 void func_battle_01F12FB8(void)
 {

@@ -166,7 +166,85 @@ int func_battle_01F0B670(int a, int b)
     return n2;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btresult", func_battle_01F0B6C0);
+static inline void btObjPosXyzN(HHObject *o, float x, float y)
+{
+    o->pos[0] = x;
+    o->pos[1] = y;
+    o->flags |= 0x440000;
+}
+static inline void btObjPosY(HHObject *o, float y)
+{
+    o->pos[1] = y;
+    o->flags |= 0x440000;
+}
+static inline int grey(int n)
+{
+    return n | n << 8 | n << 16 | n << 24;
+}
+void func_battle_01F0B6C0(BtResultInfo2 *arg0)
+{
+    HHObject *g = hhObjectCreate();
+    HHObject *a, *b, *c, *d, *e, *f;
+    int x, y, i, n, col;
+    a = (HHObject *) func_battle_01F573A0(0x6E, (int) D_battle_01F641B0, 0);
+    btObjPosXyzN(a, 16.0f, 50.0f);
+    b = (HHObject *) func_battle_01F573A0(0x6E, (int) D_battle_01F641B0, func_battle_01F54660(arg0->x0));
+    func_001214E0(b, a);
+    btObjPosXyzN(b, 140.0f, 0.0f);
+    c = (HHObject *) func_battle_01F573A0(0x6E, (int) D_battle_01F641C0, func_battle_01F546D8(arg0->x4));
+    btObjPosXyzN(c, 0x1F0 - func_battle_01F57518(c), 168.0f);
+    d = (HHObject *) func_battle_01F573A0(0x6E, (int) D_battle_01F641D0, 0);
+    btObjPosXyzN(d, 16.0f, 300.0f);
+    e = (HHObject *) func_battle_01F573A0(0x6E, (int) D_battle_01F641D0, func_battle_01F54578(arg0->x8));
+    func_001214E0(e, d);
+    btObjPosXyzN(e, 0.0f, 50.0f);
+    f = (HHObject *) func_battle_01F573A0(0x6E, (int) D_battle_01F641E0, func_battle_01F545F0(arg0->xC));
+    func_001214E0(f, e);
+    x = func_battle_01F57518(e);
+    y = 0x1F0 - func_battle_01F57518(f);
+    if (y > x + 0x10) {
+        btObjPosXyzN(f, x, 0.0f);
+    } else {
+        btObjPosXyzN(f, y, 50.0f);
+        btObjPosY(c, 152.0f);
+        btObjPosY(d, 284.0f);
+    }
+    hhObjectGroupMasterSet(a, g);
+    hhObjectGroupMasterSet(b, g);
+    hhObjectGroupMasterSet(c, g);
+    hhObjectGroupMasterSet(d, g);
+    hhObjectGroupMasterSet(e, g);
+    hhObjectGroupMasterSet(f, g);
+    if (arg0->x14 != 0) {
+        func_battle_01F58A90(0x3C);
+    }
+    func_battle_01F59200(0x28);
+    func_001213D8(a, 1);
+    func_001213D8(b, 1);
+    func_battle_01F59200(0x28);
+    func_001213D8(c, 1);
+    func_battle_01F59200(0x50);
+    func_001213D8(d, 1);
+    func_001213D8(e, 1);
+    func_battle_01F59200(0x28);
+    func_001213D8(f, 1);
+    func_battle_01F3E7E8();
+    for (i = 0; i <= 0x3C; i++) {
+        hhTaskTrans();
+        if (func_battle_01F42DD8()) {
+            i = 0x3C;
+        }
+        col = grey(func_0014FAA0(0x80, 0, i, 0x3C));
+        func_00134038(*(void **) a->work, col);
+        func_00134038(*(void **) b->work, col);
+        func_00134038(*(void **) c->work, col);
+        func_00134038(*(void **) d->work, col);
+        func_00134038(*(void **) e->work, col);
+        func_00134038(*(void **) f->work, col);
+    }
+    func_battle_01F59200(8);
+    hhObjectDestroy(g);
+}
 
 static inline int btGray(int n)
 {

@@ -112,7 +112,31 @@ void func_battle_01F576D0(HHObject *obj, int b, int c2, int d)
     func_0012C318(obj, v, d, p - v);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btprim", func_battle_01F57818);
+typedef struct { short x, y; } EcPt;
+#define EC_ANGLE(a) ((float)((((a) + 0x8000) & 0xFFFF) - 0x8000) * 3.1415926f / 32768.0f)
+void func_battle_01F57818(HHObject *arg0, int r1, int col1, int r2, int col2)
+{
+    EcPt pt[68];
+    int c[68];
+    EcPt *q = pt;
+    int *cq = c;
+    float f1 = r1;
+    float f2 = r2;
+    float t;
+    int a;
+    for (a = 0; a <= 0x10000; a += 0x800) {
+        t = EC_ANGLE(a);
+        q[0].x = f1 * cosf(t);
+        q[0].y = f1 * sinf(t);
+        cq[0] = col1;
+        q[1].x = f2 * cosf(t);
+        q[1].y = f2 * sinf(t);
+        cq[1] = col2;
+        q += 2;
+        cq += 2;
+    }
+    func_0012C528(arg0, (void *) pt, (void *) c, q - pt);
+}
 
 void func_battle_01F57990(HHObject *obj, int b, int c)
 {

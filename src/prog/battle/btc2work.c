@@ -120,6 +120,176 @@ end:
     return r;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btc2work", func_battle_01F46810);
+struct Gr { int w; int h; char *d; };
+struct Wk { short w; short x2; struct Gr *g; short x, z; int xC; float m[4][4]; float v[4]; float v2[4]; float lim[4]; short t[1]; };
+static inline int inBox(struct Wk *w, int x, int z)
+{
+    float p[4];
+    w->v[0] = x - w->x;
+    w->v[2] = z - w->z;
+    sceVu0ApplyMatrix(p, w->m, w->v);
+    if (p[0] < -10.0f || p[0] >= w->lim[0]) {
+        return 0;
+    }
+    return !(p[2] < -10.0f || p[2] >= w->lim[2]);
+}
+static inline int bitOf(char v, int n)
+{
+    return (v >> n) & 1;
+}
+static inline int cellOf(struct Gr *g, int x, int z)
+{
+    return bitOf(g->d[z * g->w + x], 0);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btc2work", func_battle_01F46C10);
+void func_battle_01F46810(int arg0, int arg1, int arg2, int arg3)
+{
+    struct Wk *w = (struct Wk *) arg0;
+    char f[8];
+    struct Gr *g;
+    short *t = &w->t[(arg2 >> 1) * w->w + (arg1 >> 1)];
+    if (arg3 >= *t) {
+        return;
+    }
+    *t = arg3;
+    if (!inBox(w, arg1, arg2)) {
+        return;
+    }
+    arg3++;
+    if (arg3 >= 16) {
+        return;
+    }
+    g = w->g;
+    func_001BD148(f, 0xFF, 8);
+    if ((arg1 + 2) < g->w) {
+        f[0] = cellOf(g, (arg1 + 2), arg2);
+        if ((arg2 + 2) < g->h) {
+            f[1] = cellOf(g, (arg1 + 2), (arg2 + 2));
+        }
+        if ((arg2 - 2) >= 0) {
+            f[7] = cellOf(g, (arg1 + 2), (arg2 - 2));
+        }
+    }
+    if ((arg2 + 2) < g->h) {
+        f[2] = cellOf(g, arg1, (arg2 + 2));
+    }
+    if ((arg2 - 2) >= 0) {
+        f[6] = cellOf(g, arg1, (arg2 - 2));
+    }
+    if ((arg1 - 2) >= 0) {
+        f[4] = cellOf(g, (arg1 - 2), arg2);
+        if ((arg2 + 2) < g->h) {
+            f[3] = cellOf(g, (arg1 - 2), (arg2 + 2));
+        }
+        if ((arg2 - 2) >= 0) {
+            f[5] = cellOf(g, (arg1 - 2), (arg2 - 2));
+        }
+    }
+    if (f[0] == 0) {
+        func_battle_01F46810(arg0, (arg1 + 2), arg2, arg3);
+    }
+    if (f[1] == 0 && f[0] == 0 && f[2] == 0) {
+        func_battle_01F46810(arg0, (arg1 + 2), (arg2 + 2), arg3);
+    }
+    if (f[2] == 0) {
+        func_battle_01F46810(arg0, arg1, (arg2 + 2), arg3);
+    }
+    if (f[3] == 0 && f[2] == 0 && f[4] == 0) {
+        func_battle_01F46810(arg0, (arg1 - 2), (arg2 + 2), arg3);
+    }
+    if (f[4] == 0) {
+        func_battle_01F46810(arg0, (arg1 - 2), arg2, arg3);
+    }
+    if (f[5] == 0 && f[4] == 0 && f[6] == 0) {
+        func_battle_01F46810(arg0, (arg1 - 2), (arg2 - 2), arg3);
+    }
+    if (f[6] == 0) {
+        func_battle_01F46810(arg0, arg1, (arg2 - 2), arg3);
+    }
+    if (f[7] == 0 && f[6] == 0 && f[0] == 0) {
+        func_battle_01F46810(arg0, (arg1 + 2), (arg2 - 2), arg3);
+    }
+}
+
+struct WkMap { short w; short h; struct Gr *g; short x, z; short dx, dz; float m[4][4]; float v[4]; float v2[4]; float lim[4]; short t[1]; };
+struct Sp { short x, z; };
+static inline int inMap(struct WkMap *w, int x, int z)
+{
+    float p[4];
+    w->v[0] = x - w->x;
+    w->v[2] = z - w->z;
+    sceVu0ApplyMatrix(p, w->m, w->v);
+    if (p[0] < -10.0f || p[0] >= w->lim[0]) {
+        return 0;
+    }
+    return !(p[2] < -10.0f || p[2] >= w->lim[2]);
+}
+static inline short cellAt(struct WkMap *w, int x, int z)
+{
+    x >>= 1;
+    z >>= 1;
+    if (x < 0 || x >= w->w || z < 0 || z >= w->h) {
+        return -1;
+    }
+    return w->t[z * w->w + x];
+}
+int func_battle_01F46C10(int arg0)
+{
+    struct WkMap *w = (struct WkMap *) arg0;
+    struct Sp a;
+    struct Sp b;
+    int x, z, c, n;
+    if (w->x < w->dx) {
+        a.x = w->x;
+        b.x = w->dx;
+    } else {
+        a.x = w->dx;
+        b.x = w->x;
+    }
+    a.x -= 10;
+    if (a.x < 0) {
+        a.x = 0;
+    }
+    b.x += 10;
+    if (b.x > w->w * 2) {
+        b.x = w->w * 2;
+    }
+    if (w->z < w->dz) {
+        a.z = w->z;
+        b.z = w->dz;
+    } else {
+        b.z = w->z;
+        a.z = w->dz;
+    }
+    a.z -= 10;
+    if (a.z < 0) {
+        a.z = 0;
+    }
+    b.z += 10;
+    if (b.z > w->h * 2) {
+        b.x = w->h * 2;
+    }
+    func_001433A8("----------src(%d,%d)-dst(%d,%d)\n", w->x, w->z, w->dx, w->dz);
+    for (z = a.z; z < b.z; z += 2) {
+        for (x = a.x; x < b.x; x += 2) {
+            n = cellAt(w, x, z);
+            c = ' ';
+            if (x == w->x && z == w->z) {
+                c = '+';
+            }
+            if (x == w->dx && z == w->dz) {
+                c = '*';
+            }
+            if (inMap(w, x, z)) {
+                if (n >= 100) {
+                    func_001433A8("XX%c", c);
+                } else {
+                    func_001433A8("%2d%c", n, c);
+                }
+            } else {
+                func_001433A8("..%c", c);
+            }
+        }
+        func_001433A8("\n");
+    }
+}

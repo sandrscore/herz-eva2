@@ -171,7 +171,107 @@ void func_battle_01F3EB60(BtMmdlInfo2 *arg0, BtMapView *arg1, int arg2)
     } while (o != (HHObject *) arg1->x4);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmmdl", func_battle_01F3EC18);
+struct PvLoad { short *v; unsigned short *c; short ix[4]; short fl[3]; };
+struct Mp { int w; int h; int x8; int xC; float m[4][4]; char p50[0xC]; unsigned short id[1]; };
+static inline void apply(float *d, float (*m)[4], float *s)
+{
+    sceVu0ApplyMatrix(d, m, s);
+}
+static inline void vecOf(float *a, short *v)
+{
+    a[0] = v[0];
+    a[1] = v[1];
+    a[2] = v[2];
+}
+void func_battle_01F3EC18(int arg0, int arg1, int arg2)
+{
+    struct Mp *mp = (struct Mp *) arg0;
+    short *v;
+    unsigned short *c;
+    int n, x, z, index;
+    struct PvLoad *pv, *q;
+    float a[4];
+    float b[4];
+    func_battle_01F3EFE8((void *) arg1, (void *) mp->m);
+    v = (short *) hhModelVerDataGet((HHModel *) arg1);
+    c = (unsigned short *) hhModelColDataGet((HHModel *) arg1);
+    n = hhModelVerCountGet((HHModel *) arg1);
+    a[3] = 1.0f;
+    for (; n != 0; n--, v += 4, c++) {
+        vecOf(a, v);
+        apply(b, mp->m, a);
+        x = b[0] / 0.2f;
+        if (x < 0 || x >= mp->w) {
+            continue;
+        }
+        z = b[2] / 0.2f;
+        if (z < 0 || z >= mp->h) {
+            continue;
+        }
+        if (arg2 == 0) {
+            if (b[1] >= 0.1f) {
+                pv = (void *) func_battle_01F3F070(arg0, mp->id[z * mp->w + x], (int) b, (int) c);
+                if (pv != NULL) {
+                    index = (v - pv->v) / 4;
+                    if (index != c - pv->c) {
+                        func_001051D0("btmmdl.c", 0xFF, "index==cp-pv->col");
+                    }
+                    if (!(index >= -0x8000 && index <= 0x7FFF)) {
+                        func_001051D0("btmmdl.c", 0x100, "index>=SHRT_MIN && index<=SHRT_MAX");
+                    }
+                    if (pv->ix[0] == 0) {
+                        pv->ix[0] = index;
+                    } else if (pv->ix[1] == 0) {
+                        pv->ix[1] = index;
+                    } else if (pv->ix[2] == 0) {
+                        pv->ix[2] = index;
+                    } else if (pv->ix[3] == 0) {
+                        pv->ix[3] = index;
+                    } else {
+                        func_001433A8("same over\n");
+                    }
+                    continue;
+                }
+            } else {
+                continue;
+            }
+        } else {
+            if (!(b[1] >= -0.0003f) || !(b[1] < 0.1f)) {
+                continue;
+            }
+            pv = (void *) func_battle_01F3F290(arg0, mp->id[z * mp->w + x], (int) b);
+            if (pv != NULL) {
+                index = (v - pv->v) / 4;
+                if (index != c - pv->c) {
+                    func_001051D0("btmmdl.c", 0x111, "index==cp-pv->col");
+                }
+                if (!(index >= -0x8000 && index <= 0x7FFF)) {
+                    func_001051D0("btmmdl.c", 0x112, "index>=SHRT_MIN && index<=SHRT_MAX");
+                }
+                if (pv->fl[0] == 0) {
+                    pv->fl[0] = index;
+                } else if (pv->fl[1] == 0) {
+                    pv->fl[1] = index;
+                } else if (pv->fl[2] == 0) {
+                    pv->fl[2] = index;
+                } else {
+                    func_001433A8("floor over\n");
+                }
+            }
+            continue;
+        }
+        q = (void *) func_battle_01F3F470((void *) arg0, x, z);
+        q->v = v;
+        q->c = c;
+        q->ix[0] = 0;
+        q->ix[1] = 0;
+        q->ix[2] = 0;
+        q->ix[3] = 0;
+        q->fl[0] = 0;
+        q->fl[1] = 0;
+        q->fl[2] = 0;
+    }
+}
 
 void func_battle_01F3EFE8(int a, int b)
 {
@@ -244,7 +344,6 @@ BtMmdlInfo3 *func_battle_01F3F070(int arg0, unsigned short arg1, float *arg2, in
     return NULL;
 }
 
-#define NEAR(a, b) ((b) >= (a) ? (b) - (a) < 0.0003f : (a) - (b) < 0.0003f)
 BtMmdlInfo4 *func_battle_01F3F290(int arg0, unsigned short arg1, float *arg2)
 {
     struct Vt { short *p; int *x4; short x8, xA, xC, xE, x10, x12, x14; unsigned short x16; } *e;

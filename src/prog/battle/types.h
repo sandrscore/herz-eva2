@@ -9,6 +9,12 @@ typedef struct BtCell { short x0, x2; } BtCell;
 typedef struct BtPresent { unsigned short x0; short x2; } BtPresent;
 typedef struct BtMemDat { int x0, x4, x8; unsigned short xC; unsigned char xE; int x10, x14; } BtMemDat;
 typedef enum TabSt { TAB_IDLE, TAB_MOVE, TAB_TURN } TabSt;
+extern char D_battle_01F6E2E8[];
+extern char D_battle_01F6E2F0[];
+extern char D_battle_01F6E2F8[];
+extern char D_battle_01F6E300[];
+extern char D_battle_01F6E308[];
+extern char D_battle_01F6E310[];
 
 typedef struct Bt104Info Bt104Info;
 typedef struct Bt128Info Bt128Info;
@@ -322,6 +328,7 @@ typedef struct BtNpcevaInfo8 BtNpcevaInfo8;
 typedef struct BtOpera BtOpera;
 typedef struct BtOpera1Info BtOpera1Info;
 typedef struct BtOpera1Info10 BtOpera1Info10;
+typedef struct BtOpera1Info11 BtOpera1Info11;
 typedef struct BtOpera1Info12 BtOpera1Info12;
 typedef struct BtOpera1Info2 BtOpera1Info2;
 typedef struct BtOpera1Info3 BtOpera1Info3;
@@ -426,6 +433,8 @@ typedef struct BtStudyInfo7 BtStudyInfo7;
 typedef struct BtStudyInfo8 BtStudyInfo8;
 typedef struct BtStudyInfo9 BtStudyInfo9;
 typedef struct BtSubtexInfo BtSubtexInfo;
+typedef struct BtTabenvInfo2 BtTabenvInfo2;
+typedef struct BtTabenvInfo3 BtTabenvInfo3;
 typedef struct BtTabenvInfo4 BtTabenvInfo4;
 typedef struct BtTabrisInfo BtTabrisInfo;
 typedef struct BtUlist BtUlist;
@@ -3362,6 +3371,11 @@ struct BtOpera1Info10 {
     int x10;
 };
 
+struct BtOpera1Info11 {
+    unsigned short x0;
+    unsigned short x2;
+};
+
 struct BtOpera1Info12 {
     char *x0;
     char pad4[0x4];
@@ -4101,6 +4115,14 @@ struct BtStudyInfo9 {
 struct BtSubtexInfo {
     int x0;
     int x4;
+};
+
+struct BtTabenvInfo2 {
+    BtPos x0;
+};
+
+struct BtTabenvInfo3 {
+    BtPos x0;
 };
 
 struct BtTabenvInfo4 {

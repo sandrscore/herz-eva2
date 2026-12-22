@@ -214,15 +214,148 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemo", D_battle_01F6E308);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemo", D_battle_01F6E310);
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemo", D_battle_01F6E318);
+union ObjFlags { unsigned long q; struct { int lo; int flags; } w; };
+#define FL(o) ((union ObjFlags *) ((char *) (o) + 0x100))
+typedef struct { char *n[6]; } PartNames;
+void func_battle_01F26248(int arg0)
+{
+    float m[4][4];
+    PartNames nm = { { D_battle_01F6E2E8, D_battle_01F6E2F0, D_battle_01F6E2F8, D_battle_01F6E300, D_battle_01F6E308, D_battle_01F6E310 } };
+    BtPos lo, hi;
+    float m2[4][4];
+    float m3[4][4];
+    HHObject *o = *(HHObject **) ((HHObject *) arg0)->work;
+    HHObject *master, *s;
+    float y, sx, sz;
+    int i, a;
+    master = func_001234C8(o);
+    func_001214E0(o, NULL);
+    s = (HHObject *) o->userparam;
+    func_001239C0(hhObjectNodeFindByName(o, "BIP1"), m);
+    y = m[3][1];
+    y -= (float) *(int *) &s->userparam / 100.0f;
+    m[3][1] = 0.01f;
+    s->flags |= 0x440000;
+    *(BtPos *) s->pos = *(BtPos *) m[3];
+    func_001213D8(s, (FL(o)->q & 0x3000000000UL) == 0x1000000000UL);
+    y = 11.0f - y;
+    y /= 10.0f;
+    y *= 128.0f;
+    a = y;
+    if (a < 0) {
+        a = 0;
+    }
+    if (a > 0x80) {
+        a = 0x80;
+    }
+    hhModelAlphaSet((HHModel *) s, -1, a);
+    func_001239C0(o, m3);
+    for (i = 0; i < 6; i++) {
+        func_001239C0(hhObjectNodeFindByName(o, nm.n[i]), m2);
+        m2[3][0] -= m3[3][0];
+        m2[3][2] -= m3[3][2];
+        if (i == 0 || lo.x > m2[3][0]) {
+            lo.x = m2[3][0];
+        }
+        if (i == 0 || lo.z > m2[3][2]) {
+            lo.z = m2[3][2];
+        }
+        if (i == 0 || hi.x < m2[3][0]) {
+            hi.x = m2[3][0];
+        }
+        if (i == 0 || hi.z < m2[3][2]) {
+            hi.z = m2[3][2];
+        }
+    }
+    s->flags |= 0x440000;
+    s->pos[0] = (hi.x + lo.x) * 0.5f;
+    s->pos[1] = 0.01f - master->pos[1];
+    s->pos[2] = (hi.z + lo.z) * 0.5f;
+    sx = (hi.x - lo.x) * 4.0f;
+    sz = (hi.z - lo.z) * 4.0f;
+    if (sx < 15.0f) {
+        sx = 15.0f;
+    }
+    if (sz < 15.0f) {
+        sz = 15.0f;
+    }
+    s->scale[0] = sx;
+    s->scale[1] = 1.0f;
+    s->scale[2] = sz;
+    s->flags |= 0x440000;
+    s->flags = (s->flags & ~0x200000) | ((sx != 1.0f || 1.0f != 1.0f || sz != 1.0f) << 21);
+    func_001214E0(o, master);
+}
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemo", D_battle_01F6E330);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F26248);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemo", D_battle_01F6E338);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F265D0);
+void func_battle_01F265D0(int arg0)
+{
+    float m[4][4];
+    PartNames nm = { { D_battle_01F6E2E8, D_battle_01F6E2F0, D_battle_01F6E2F8, D_battle_01F6E300, D_battle_01F6E308, D_battle_01F6E310 } };
+    BtPos lo, hi;
+    float m2[4][4];
+    float m3[4][4];
+    HHObject *o = *(HHObject **) ((HHObject *) arg0)->work;
+    HHObject *master, *s;
+    float y, sx, sz;
+    int i, a;
+    master = func_001234C8(o);
+    func_001214E0(o, NULL);
+    s = (HHObject *) o->userparam;
+    func_001239C0(hhObjectNodeFindByName(o, "BIP1"), m);
+    y = m[3][1];
+    y -= (float) *(int *) &s->userparam / 100.0f;
+    m[3][1] = 0.01f;
+    s->flags |= 0x440000;
+    *(BtPos *) s->pos = *(BtPos *) m[3];
+    func_001213D8(s, (FL(o)->q & 0x3000000000UL) == 0x1000000000UL);
+    y = 11.0f - y;
+    y /= 10.0f;
+    y *= 128.0f;
+    a = y;
+    if (a < 0) {
+        a = 0;
+    }
+    if (a > 0x80) {
+        a = 0x80;
+    }
+    hhModelAlphaSet((HHModel *) s, -1, a);
+    func_001239C0(o, m3);
+    for (i = 0; i < 6; i++) {
+        func_001239C0(hhObjectNodeFindByName(o, nm.n[i]), m2);
+        m2[3][0] -= m3[3][0];
+        m2[3][2] -= m3[3][2];
+        if (i == 0 || lo.x > m2[3][0]) {
+            lo.x = m2[3][0];
+        }
+        if (i == 0 || lo.z > m2[3][2]) {
+            lo.z = m2[3][2];
+        }
+        if (i == 0 || hi.x < m2[3][0]) {
+            hi.x = m2[3][0];
+        }
+        if (i == 0 || hi.z < m2[3][2]) {
+            hi.z = m2[3][2];
+        }
+    }
+    s->flags |= 0x440000;
+    s->pos[0] = (hi.x + lo.x) * 0.5f;
+    s->pos[1] = 0.01f - master->pos[1];
+    s->pos[2] = (hi.z + lo.z) * 0.5f;
+    sx = (hi.x - lo.x) * 4.0f;
+    sz = (hi.z - lo.z) * 4.0f;
+    if (sx < 50.0f) {
+        sx = 50.0f;
+    }
+    if (sz < 50.0f) {
+        sz = 50.0f;
+    }
+    s->scale[0] = sx;
+    s->scale[1] = 1.0f;
+    s->scale[2] = sz;
+    s->flags |= 0x440000;
+    s->flags = (s->flags & ~0x200000) | ((sx != 1.0f || 1.0f != 1.0f || sz != 1.0f) << 21);
+    func_001214E0(o, master);
+}
 
 static inline void btNoteSet(HHObject *o, void (*f)(HHObject *, void *, int, int))
 {

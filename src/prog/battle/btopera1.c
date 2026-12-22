@@ -742,11 +742,136 @@ void func_battle_01F03238(BtEnv *env, BtWork *work)
     hhTaskSleep(8U);
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btopera1", D_battle_01F64FA8);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F03318);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btopera1", D_battle_01F64FC8);
+struct GridPt { short x, z; };
+struct Op {
+    int x0;
+    short n;
+    int kind[3];
+    int id[3];
+    int out[3];
+    struct GridPt pos[3];
+    short dir[3];
+    char p3E[0x9E];
+    BtCity *xDC;
+    char pE0[0x50];
+    int on[5];
+    int r[5];
+    struct GridPt p[5];
+    short d[5];
+};
+void func_battle_01F03318(BtWork *arg0)
+{
+    struct Op *w = (struct Op *) arg0;
+    BtCity *c = w->xDC;
+    struct GridPt cell;
+    short e[3];
+    struct GridPt *p;
+    int i, j, k, idx, d, r;
+    int x = func_battle_01F4E370(arg0) / 0.1f;
+    if (w->n & 1) {
+        if (x < *(short *) &c->xC / 2) {
+            e[0] = x - 0x50;
+            if (e[0] < 0) {
+                e[0] = 0;
+            }
+            e[1] = e[0] + 0x50;
+            e[2] = e[1] + 0x50;
+        } else {
+            e[0] = x + 0x50;
+            if (e[0] >= *(short *) &c->xC) {
+                e[0] = *(short *) &c->xC - 1;
+            }
+            e[1] = e[0] - 0x50;
+            e[2] = e[1] - 0x50;
+        }
+    } else {
+        if (x < *(short *) &c->xC / 2) {
+            e[0] = x - 0x28;
+            if (e[0] < 0) {
+                e[0] = 0;
+            }
+            e[1] = e[0] + 0x50;
+            e[2] = e[1] + 0x50;
+        } else {
+            e[0] = x + 0x28;
+            if (e[0] >= *(short *) &c->xC) {
+                e[0] = *(short *) &c->xC - 1;
+            }
+            e[1] = e[0] - 0x50;
+            e[2] = e[1] - 0x50;
+        }
+    }
+    cell.z = *(short *) &c->xE;
+    k = 0;
+    for (i = 0; i < w->n; i++) {
+        p = &w->pos[i];
+        idx = func_battle_01F053B8(w->id[i]);
+        if (w->on[idx] != 0) {
+            *p = w->p[idx];
+            d = w->d[idx];
+            if (d == -1) {
+                w->dir[i] = d;
+                continue;
+            }
+            for (j = 0; j < i; j++) {
+                if (w->dir[j] == d) {
+                    goto retry;
+                }
+            }
+            w->dir[i] = d;
+            continue;
+        }
+retry:
+        if (k >= 3) {
+            func_001051D0("btopera2.c", 0xC3, "j<btENTRY_SIZE");
+        }
+        cell.x = e[k++];
+        d = func_battle_01F438C8(c, (void *) &cell, -1);
+        for (j = 0; j < i; j++) {
+            if (w->dir[j] == d) {
+                goto retry;
+            }
+        }
+        func_battle_01F43A58(c, d, 4, (void *) p);
+        if (func_battle_01F439E8(c, p->x, p->z)) {
+            func_battle_01F43A58(c, d, 0, (void *) p);
+            if (func_battle_01F439E8(c, p->x, p->z)) {
+                func_battle_01F43A58(c, d, 6, (void *) p);
+                if (func_battle_01F439E8(c, p->x, p->z)) {
+                    func_battle_01F43A58(c, d, 2, (void *) p);
+                    if (func_battle_01F439E8(c, p->x, p->z)) {
+                        func_001051D0("btopera2.c", 0xD4, "0");
+                    }
+                }
+            }
+        }
+store:
+        w->dir[i] = d;
+    }
+    for (i = 0; i < w->n; i++) {
+        if (w->kind[i] == 2 && func_00164CA0(0xA25)) {
+            r = 0;
+        } else {
+            idx = func_battle_01F053B8(w->id[i]);
+            if (w->on[idx] != 0) {
+                r = w->r[idx];
+                if (func_battle_01F41680(r)) {
+                    for (j = 0; j < i; j++) {
+                        if (w->out[j] == r) {
+                            goto four;
+                        }
+                    }
+                }
+            } else if (func_battle_01F44CA0() && i < 2) {
+                r = ((int *) D_battle_01F5AA88)[i];
+            } else {
+four:
+                r = 4;
+            }
+        }
+        w->out[i] = r;
+    }
+}
 
 void func_battle_01F03790(BtWork *work)
 {
@@ -823,7 +948,7 @@ void func_battle_01F03A20(BtResWork *rw, BtEnv *env)
     int r;
     switch (func_battle_01F04500(rw->x2C)) {
     default:
-        func_001051D0(D_battle_01F64FA8, 0x1A0, D_battle_01F64FC8);
+        func_001051D0("btopera2.c", 0x1A0, "0");
     case 1:
         func_0010FBB0(0x3D);
         func_battle_01F1FF60(env->x208);
@@ -882,7 +1007,7 @@ void func_battle_01F03BD0(BtResWork *rw, BtEnv *env)
     BtUnit *t = rw->x2C;
     BtUnit *cur = env->xA0;
     if (t == NULL) {
-        func_001051D0(D_battle_01F64FA8, 0x1F0, "target!=NULL");
+        func_001051D0("btopera2.c", 0x1F0, "target!=NULL");
     }
     if (btFlagGet(t->flag, 3) && func_battle_01F3BF18(t) != 0) {
         func_battle_01F3BE98(t);
@@ -939,11 +1064,11 @@ void func_battle_01F03BD0(BtResWork *rw, BtEnv *env)
     func_battle_01F0AC78(rw, (int) env);
 }
 
-void func_battle_01F03EB8(BtUnit *unit, BtUnit *unit2, int c)
+void func_battle_01F03EB8(BtUnit *unit, BtUnit *unit2, int c2)
 {
-    switch (c) {
+    switch (c2) {
     default:
-        func_001051D0(D_battle_01F64FA8, 0x24D, D_battle_01F64FC8);
+        func_001051D0("btopera2.c", 0x24D, "0");
     case 0:
         func_0010CF78(unit2, unit, 0xB0);
         break;
@@ -966,7 +1091,77 @@ void func_battle_01F03EB8(BtUnit *unit, BtUnit *unit2, int c)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F03FB0);
+struct Wx { char pad[0x8C]; BtCell c[3]; };
+int func_battle_01F03FB0(BtUnit *arg0, BtEnv *arg1)
+{
+    BtOpera1Info8 p;
+    BtPos v;
+    BtOpera1Info8 q;
+    int a[4];
+    int n = arg0->x2F;
+    BtWork *w = arg1->x208;
+    int i, best = -1, id;
+    int c, j;
+    p.x0 = (arg0->x60.x + 0.05f) / 0.1f;
+    p.x2 = (arg0->x60.z + 0.05f) / 0.1f;
+    for (i = 0; i < 9; i++) {
+        q.x0 = p.x0 + D_battle_01F5AA90[i].x0;
+        q.x2 = p.x2 + D_battle_01F5AA90[i].x2;
+        switch (func_battle_01F04328((BtCity *) w->xDC, &q, arg0)) {
+        default:
+            func_001051D0("btopera2.c", 0x287, "0");
+        case 2:
+            best = i;
+            goto found;
+        case 1:
+            best = i;
+            break;
+        case 0:
+            break;
+        }
+    }
+    if (best < 0) {
+        func_battle_01F582C8(0, (BtImInfo *) D_battle_01F62F80);
+        return 0;
+    }
+found:
+    p.x0 += D_battle_01F5AA90[best].x0;
+    p.x2 += D_battle_01F5AA90[best].x2;
+    if (btFlagGet(arg0->flag, 3)) {
+        if (btFlagGet(arg0->flag, 11)) {
+            id = -1;
+        } else {
+            c = func_battle_01F43B00((BtCity *) w->xDC, &p, a, 2);
+            if (c == 0) {
+                func_battle_01F582F0(0, (char *) D_battle_01F62FA0, func_001527C8(func_battle_01F41CC8()));
+                if (func_001615B0((char **) D_battle_01F5AAB8)) {
+                    return 0;
+                }
+                id = -1;
+            } else {
+                for (j = 0; j < c; j++) {
+                    id = a[j];
+                    if (func_battle_01F042D8(w, n, id) == 0) {
+                        goto ok;
+                    }
+                }
+                func_battle_01F582C8(0, D_battle_01F62FE8);
+                return 0;
+            }
+        }
+ok:
+        w->x2C[n].x0 = p.x0;
+        w->x2C[n].x2 = p.x2;
+        (&w->x38)[n] = id;
+    } else {
+        ((struct Wx *) w)->c[n].x0 = p.x0;
+        ((struct Wx *) w)->c[n].x2 = p.x2;
+    }
+    v.x = p.x0 * 0.1f;
+    v.z = p.x2 * 0.1f;
+    func_battle_01F36ED8(arg0, &v);
+    return 1;
+}
 
 int func_battle_01F042D8(BtWork *work, int b, int c)
 {
@@ -1066,7 +1261,7 @@ void func_battle_01F04548(BtResWork *rw, BtEnv *env)
         n = func_battle_01F04500(rw->x2C);
         switch (n) {
         default:
-            func_001051D0(D_battle_01F64FA8, 0x374, D_battle_01F64FC8);
+            func_001051D0("btopera2.c", 0x374, "0");
         case 1:
             ptr2 = "\026\001メニュー　\026\002終了";
             break;
@@ -1342,7 +1537,7 @@ block_5:
     if (n == 2) {
         goto block_3;
     }
-    func_001051D0("btoperat.c", 0x48, D_battle_01F64FC8);
+    func_001051D0("btoperat.c", 0x48, "0");
 block_8:
     func_00114F88(n2);
     return;
@@ -1429,7 +1624,7 @@ int func_battle_01F053B8(int a)
             return i;
         }
     }
-    func_001051D0("btoperat.c", 0x10C, D_battle_01F64FC8);
+    func_001051D0("btoperat.c", 0x10C, "0");
 }
 
 struct W5 { char pad[0x130]; int on[5]; int v[5]; char w[5][4]; short s[4]; };

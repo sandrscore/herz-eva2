@@ -18,7 +18,71 @@ void func_battle_01F07AE0(BtWork *work)
     func_battle_01F2B038(work);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btvirtua", func_battle_01F07BA0);
+void func_battle_01F07BA0(BtWork *work, BtVirtuaInfo *self)
+{
+    BtUnitData *d = (BtUnitData *) self->x0;
+    int s1, s2, n, i, k, r, e, q;
+    s1 = func_battle_01F07FB8(work, d);
+    if (s1 >= 0x8000) {
+        func_001051D0("btvirtua.c", 0x9F, "str1<0x8000");
+    }
+    s2 = func_battle_01F07F88(d);
+    if (s2 >= 0x8000) {
+        func_001051D0("btvirtua.c", 0xA0, "str2<0x8000");
+    }
+    n = s1 * s1 * (func_00152690(10, 10) + 50) / 100 - s2 * s2;
+    func_001433A8("味方戦力:%d , 敵戦力:%d , 判定:%d(%s)\n", s1, s2, n, n > 0 ? "勝利" : "敗北");
+    if (n > 0) {
+        n = sqrtf(n);
+    } else {
+        q = func_battle_01F080B8((BtVirtuaInfo2 *) work, d);
+        n = 0;
+        if (q == 0) {
+            if (!(((int *) d)[2] & 4)) {
+                *(int *) &work->xD4 = 3;
+                return;
+            }
+        } else {
+            func_battle_01F45370(work, q, 0);
+        }
+    }
+    *(int *) &work->xD4 = 1;
+    e = s1 - n;
+    *(int *) &self->x4 = func_00152BC8(work->x14[0]);
+    if (e >= 0) {
+        k = func_battle_01F081C8(work, d);
+        for (i = 0; i < work->x4; i++) {
+            r = func_battle_01F08280(work->x8[i], e, k);
+            func_battle_01F453E8(work, work->x8[i], r, func_battle_01F58DC0(work->x8[i], r));
+            func_battle_01F29EE0(work->x14[i], r);
+        }
+        if (((int *) d)[2] & 1) {
+            *(int *) &work->xC8 = func_battle_01F08280(0x11, e, k);
+        }
+        if (((int *) d)[2] & 2) {
+            r = func_battle_01F08280(0x1F, e, k);
+            *(int *) &work->xCC = r;
+            func_battle_01F084E0(work, r);
+        }
+        func_battle_01F45328(work, e);
+    }
+    if (((int *) d)[2] & 4) {
+        func_battle_01F136E0();
+    }
+    if (((int *) d)[0] == 0x1C) {
+        func_battle_01F29EA0(work);
+    }
+    if (((int *) d)[0] == 0x1D) {
+        if (*(int *) &self->x4 >= 0x46) {
+            func_battle_01F29670();
+            func_00164C18(0xA00, 1);
+        } else {
+            func_battle_01F296A8();
+            btFlagOn((char *) work + 2, 7);
+            func_battle_01F57260(0xF);
+        }
+    }
+}
 
 float func_battle_01F07EF0(BtWork *work)
 {

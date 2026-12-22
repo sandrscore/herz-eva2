@@ -151,11 +151,92 @@ int func_battle_01F49DF0(BtUobj *uobj)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F49E00);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4A0F0);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btstat", D_battle_01F74FE0);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btstat", D_battle_01F74FF0);
+struct Np { short x, y, ex, ey; };
+static inline int bitOn(unsigned char *f, int n)
+{
+    return f[n / 8] & (1 << (n % 8));
+}
+static inline int bitIs(unsigned char *f, int n)
+{
+    return (f[n / 8] >> (n % 8)) & 1;
+}
+struct Bf { char pad[6]; unsigned char a; };
+static inline int nameId(int id)
+{
+    if (id == 0xF) {
+        return 0x3A;
+    }
+    return func_battle_01F548B0(func_battle_01F44958());
+}
+static inline int nameId2(int id)
+{
+    return id == 0xF ? 0x3A : func_battle_01F548B0(func_battle_01F44958());
+}
+void func_battle_01F4A0F0(BtStat *arg0, BtUnit *arg1, BtUnitData *arg2)
+{
+    struct Np p;
+    int k;
+    HHObject *o;
+    o = (HHObject *) func_battle_01F573A0(0x3E, "b_a00.hpt", 0);
+    btObjPosSet(o, 0.0f, -2.0f);
+    arg0->x4 = o;
+    arg0->xC = (HHObject *) func_battle_01F573A0(0x3D, (int) *(char **) &arg2->x8, 0);
+    func_battle_01F59368(arg0->xC, arg0->x4);
+    btObjPosSet(arg0->xC, 0.0f, 0.0f);
+    if (bitOn((unsigned char *) arg2 + 6, 0)) {
+        arg0->x8 = (HHObject *) func_battle_01F573A0(0x3D, "b_f01.hpt", func_battle_01F44958() - 1);
+        func_battle_01F59368(arg0->x8, arg0->x4);
+        btObjPosSet(arg0->x8, 65.0f, (func_battle_01F57538(arg0->x4) - func_battle_01F57538(arg0->x8)) / 2);
+    } else {
+        arg0->x8 = NULL;
+    }
+    arg0->x14 = (HHObject *) func_battle_01F573A0(0x3C, "b_status", 0);
+    func_001214E0(arg0->x14, arg0->x4);
+    btObjPosSet(arg0->x14, 0.0f, 10.0f);
+    arg0->x18 = (HHObject *) func_battle_01F573A0(0x3E, "b_stat0", 0);
+    func_battle_01F59368(arg0->x18, arg0->x14);
+    btObjPosSet(arg0->x18, 132.0f, 8.0f);
+    k = nameId(*(int *) arg2);
+    arg0->x20 = (HHObject *) func_battle_01F573A0(0x3B, D_battle_01F64250, k);
+    func_battle_01F59368(arg0->x20, arg0->x14);
+    btObjPosSet(arg0->x20, 404.0f, (func_battle_01F57538(arg0->x14) - func_battle_01F57538(arg0->x20)) / 2);
+    if (*(int *) arg2 == 0xF) {
+        arg0->x1C = (HHObject *) func_battle_01F573A0(0x3B, D_battle_01F64250, 0);
+        func_0012B458(arg0->x1C);
+        func_0012B7A0(arg0->x1C);
+        p.y = 0;
+        p.x = 0;
+        func_battle_01F57558(arg0->x1C, func_battle_01F54888(0), &p.x, 0x80808080);
+        p.x = p.ex;
+        func_battle_01F57558(arg0->x1C, func_battle_01F54888(((signed char *) arg1)[0x2F] + 1), &p.x, 0x80808080);
+        func_0012B4A8(arg0->x1C);
+        func_001214E0(arg0->x1C, arg0->x20);
+        hhObjectGroupMasterSet(arg0->x1C, arg0->x14);
+        btObjPosSet(arg0->x1C, 50.0f, 20.0f);
+    } else {
+        arg0->x1C = (HHObject *) func_battle_01F573A0(0x3B, D_battle_01F64250, ((int (*)(int)) func_battle_01F548E0)(*(int *) arg2));
+        func_001214E0(arg0->x1C, arg0->x20);
+        hhObjectGroupMasterSet(arg0->x1C, arg0->x14);
+        btObjPosSet(arg0->x1C, 50.0f, 0.0f);
+    }
+    arg0->x24 = (HHObject *) func_battle_01F573A0(0x3B, D_battle_01F64250, 0x35);
+    func_battle_01F59368(arg0->x24, arg0->x14);
+    btObjPosSet(arg0->x24, 138.0f, 24.0f);
+    arg0->x30 = (HHObject *) func_battle_01F573A0(0x3B, D_battle_01F64250, 0x37);
+    func_battle_01F59368(arg0->x30, arg0->x14);
+    btObjPosSet(arg0->x30, 331.0f, 26.0f);
+    arg0->x34 = (HHObject *) func_battle_01F573A0(0x3B, D_battle_01F64250, 0x38);
+    func_battle_01F59368(arg0->x34, arg0->x14);
+    btObjPosSet(arg0->x34, 380.0f, 28.0f);
+    *(HHObject **) &arg0->x3C = (HHObject *) func_battle_01F4B140(0x163, 7);
+    func_battle_01F59368(*(HHObject **) &arg0->x3C, arg0->x14);
+    arg0->x48 = -1;
+    func_battle_01F4AB08(arg0, arg1);
+    *(HHObject **) &arg0->x4C = (HHObject *) func_battle_01F4AB48(0x9C, 8);
+    func_battle_01F59368(*(HHObject **) &arg0->x4C, arg0->x14);
+    func_battle_01F4ABA8(arg0, arg1);
+    arg0->x40 = (int) func_battle_01F4AE60;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4A5E0);
 
