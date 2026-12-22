@@ -79,13 +79,18 @@ void func_free_01F142B8(Im *im)
         func_free_01F02C38(im, 0, 5, 0, 0);
 }
 
-/* Ask the player to leave the bath; 0: stay. */
-static inline int askOut(Im *im)
+static inline int nobody(int taken)
+{
+    return taken == 0;
+}
+
+/* Ask the player to leave the bath; 1: leave, otherwise the answer is stay. */
+static inline int askOut(Im *im, int stay)
 {
     int out;
 
     if (func_00180300(im->act, 5) >= 20) {
-        out = 0;
+        out = stay;
         func_free_01F03938(im);
         func_free_01F02C38(im, im->act, 2, im->act, im->pas);
         func_free_01F03968(im);
@@ -98,20 +103,19 @@ static inline int askOut(Im *im)
     return out;
 }
 
-#ifdef NON_MATCHING /* one word: askOut's 0 is copied from n, known to be zero there; writing n gives the constant again */
 void func_free_01F14398(Im *im)
 {
     int go = 0;
     int n = func_free_01F3BF18(im->act, im->number);
 
-    if (n == 0) {
+    if (nobody(n)) {
         go = 1;
         func_free_01F3BFE8(im->act, im->number);
         if (func_00159538(func_00159D20()) == 7) {
             if (func_free_01F4AEA0()) {
                 func_free_01F02B70(im, 1);
                 func_free_01F02488(im);
-                go = askOut(im);
+                go = askOut(im, n);
                 if (go == 1)
                     func_free_01F141C8();
                 func_free_01F02B70(im, 0);
@@ -146,9 +150,6 @@ void func_free_01F14398(Im *im)
     if (n == 0)
         fcLocateFree(im->act);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/im0595", func_free_01F14398);
-#endif
 
 void func_free_01F145F8(Im *im)
 {
