@@ -180,7 +180,6 @@ void func_free_01F63340(int cid)
     }
 }
 
-#ifdef NON_MATCHING /* The node pointer and joint use swapped registers in one branch. */
 void func_free_01F63428(int cid)
 {
     CharaEnv *env = func_free_01F62A88(cid);
@@ -209,11 +208,12 @@ void func_free_01F63428(int cid)
         object->flags |= 0x440000;
         *(WorldPos *)object->pos = *(WorldPos *)&pos;
     } else {
+        unsigned int flags = 0x440000;
         if (!env->note_index)
             env->x7 = 1;
         func_free_01F635C0(cid, &env->root_pos);
         pos.x = -env->root_pos.x;
-        env->node->flags |= 0x440000;
+        env->node->flags |= flags;
         pos.y = -env->root_pos.y;
         pos.z = -env->root_pos.z;
         *(WorldPos *)env->node->pos = *(WorldPos *)&pos;
@@ -221,9 +221,6 @@ void func_free_01F63428(int cid)
         __builtin_memcpy(&env->previous_pos, &pos, sizeof(pos));
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrjob", func_free_01F63428);
-#endif
 
 int func_free_01F635C0(int cid, Vec4 *pos)
 {

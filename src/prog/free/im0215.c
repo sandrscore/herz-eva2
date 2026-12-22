@@ -110,34 +110,18 @@ void func_free_01F0C558(Im *im)
     GM_NO_SIBCALL(im);
 }
 
-static inline void zoneFilterSet(ZoneFilter *f, int a, int b, int c, int d, Zone *zone)
-{
-    f->on[0] = a; f->on[1] = b; f->on[2] = c; f->on[3] = d; f->zone = zone;
-}
-static inline void zoneFilterSet1(ZoneFilter *f, Zone *zone)
-{
-    f->on[0] = 1; f->on[1] = 1; f->on[2] = 1; f->on[3] = 1; f->zone = zone;
-}
-static inline ZoneFilter zoneFilter(Zone *zone)
-{
-    ZoneFilter f = {1, 1, 1, 1, zone};
-    return f;
-}
-static inline void posOf(int cid, float *p) { fmCharaPosGet(cid, p); }
-static inline void playerPos(float *p) { fmCharaPosGet(func_00159D20(), p); }
-static inline int route(int map, float *pos, ZoneFilter *f, float *to) { return func_free_01F41708(map, pos, f, to); }
-#ifdef NON_MATCHING /* stack slots and order of the zone filter */
 /* Wait until nobody stands in the zone; move the player out of it. */
 void func_free_01F0C620(Im *im, Zone *zone)
 {
     ZoneFilter f;
-    float pos[4], to[4];
+    Vec4 pos, to;
     int id[20];
     int i, n, hit, who, map;
+    unsigned char player = 1;
 
     if (im->kind)
         return;
-    do {
+    while (1) {
         do {
             hit = 0;
             hhTaskTrans();
@@ -146,8 +130,8 @@ void func_free_01F0C620(Im *im, Zone *zone)
                 who = id[i];
                 if (!func_free_01F590A0(zone->map, func_free_01F4D128(who)))
                     continue;
-                fmCharaPosGet(who, to);
-                if (func_free_01F49C98(&zone->area, to)) {
+                fmCharaPosGet(who, &to);
+                if (func_free_01F49C98(&zone->area, &to)) {
                     hit = 1;
                     break;
                 }
@@ -156,31 +140,28 @@ void func_free_01F0C620(Im *im, Zone *zone)
         who = func_00159D20();
         if (!func_free_01F590A0(zone->map, func_free_01F4D128(who)))
             return;
-        fmCharaPosGet(who, to);
-        if (!func_free_01F49C98(&zone->area, to))
+        fmCharaPosGet(who, &to);
+        if (!func_free_01F49C98(&zone->area, &to))
             return;
-    } while (!func_free_01F4AEA0());
-    {
-        f.on[0] = 1;
+        if (!func_free_01F4AEA0())
+            continue;
+        f.on[0] = player;
         f.on[1] = 1;
         f.on[2] = 1;
-        f.zone = zone;
         f.on[3] = 1;
-
+        f.zone = zone;
         func_free_01F02B70(im, 1);
         func_00169C48(0x1F, 48);
         map = func_free_01F4D128(func_00159D20());
-        posOf(func_00159D20(), pos);
-        if (func_free_01F41708(map, pos, &f, to))
-            func_free_01F415E8(func_free_01F4D128(func_00159D20()), to, &f);
-        fmCharaPosSet(func_00159D20(), to);
+        fmCharaPosGet(func_00159D20(), &pos);
+        if (func_free_01F41708(map, &pos, &f, &to))
+            func_free_01F415E8(func_free_01F4D128(func_00159D20()), &to, &f);
+        fmCharaPosSet(func_00159D20(), &to);
         func_00169BE0("im0215_wait_zone_clear", 0x1F, 48);
         func_free_01F02B70(im, 0);
+        return;
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/im0215", func_free_01F0C620);
-#endif
 
 Zone *func_free_01F0C840(Im *im)
 {
