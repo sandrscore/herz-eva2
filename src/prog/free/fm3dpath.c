@@ -823,28 +823,9 @@ int func_free_01F562C8(int cid, PathState *state, TraceDriver *driver)
     return result;
 }
 
-#ifdef NON_MATCHING /* The push length lacks a register copy and the sample count is not reloaded. */
 static inline float vec_length(Vec4 *v)
 {
     return sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
-}
-
-static inline float trace_step(int cid, PathState *state, TraceDriver *driver, Vec4 *pos, Vec4 *push, float length, Vec4 *next)
-{
-    float speed = driver->speed(cid);
-    func_001BD148(&state->xB20, 0, sizeof(state->xB20));
-    if (length > 0.0f) {
-        float scale = speed / length;
-        push->x *= scale;
-        push->y *= scale;
-        push->z *= scale;
-        push->w *= scale;
-        next->x = pos->x + push->x;
-        next->y = pos->y + push->y;
-        next->z = pos->z + push->z;
-        next->w = pos->w + push->w;
-    }
-    return speed;
 }
 
 int fm_auto_trace_phase_move(int cid, PathState *state, TraceDriver *driver)
@@ -853,7 +834,7 @@ int fm_auto_trace_phase_move(int cid, PathState *state, TraceDriver *driver)
     Vec4 pos, next, push;
     int result = 1;
     int tri, slot;
-    float speed;
+    float speed, length;
     fmCharaPosGet(cid, &pos);
     if (path_distance(&pos, &state->target) < 1.0f)
         func_free_01F568F0(cid, state, driver);
@@ -862,12 +843,26 @@ int fm_auto_trace_phase_move(int cid, PathState *state, TraceDriver *driver)
     move.from = pos;
     move.to = next;
     func_free_01F41E60(cid, &move, &state->potential, &push);
-    speed = trace_step(cid, state, driver, &pos, &push, vec_length(&push), &next);
+    length = vec_length(&push);
+    speed = driver->speed(cid);
+    func_001BD148(&state->xB20, 0, sizeof(state->xB20));
+    if (length > 0.0f) {
+        float scale = speed / length;
+        push.x *= scale;
+        push.y *= scale;
+        push.z *= scale;
+        push.w *= scale;
+        next.x = pos.x + push.x;
+        next.y = pos.y + push.y;
+        next.z = pos.z + push.z;
+        next.w = pos.w + push.w;
+    }
     slot = state->sample_count % 16;
     state->samples[slot] = *(WorldPos *)&pos;
     state->sample_speed[slot] = speed;
     state->sample_count++;
-    if (path_distance(&next, (Vec4 *)&state->positions[state->count]) < speed) {
+    length = path_distance(&next, (Vec4 *)&state->positions[state->count]);
+    if (length < speed) {
         *(PathPoint *)&next = state->positions[state->count];
         result = 0;
     }
@@ -887,9 +882,6 @@ int fm_auto_trace_phase_move(int cid, PathState *state, TraceDriver *driver)
     }
     return result;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", fm_auto_trace_phase_move);
-#endif
 
 static inline float curve_tangent(int t)
 {

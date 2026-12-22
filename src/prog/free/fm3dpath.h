@@ -43,7 +43,10 @@ struct PathState {
     int x9A0;
     Potential potential;            /* +0x9B0 */
     Vec4 xB20;
-    WorldPos samples[16];
+    union {                         /* stores here are ordered as through a union */
+        WorldPos samples[16];
+        float sample_values[16][4];
+    };
     float sample_speed[16];
     int sample_count;
     int exit_step;
