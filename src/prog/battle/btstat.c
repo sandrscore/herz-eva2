@@ -68,7 +68,17 @@ void func_battle_01F49D10(BtUobj *uobj, int b)
     func_00123280((HHObject *) uobj->x14, b);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F49D50);
+void func_battle_01F49D50(BtUobj *uobj)
+{
+    BtPos *pos;
+
+    pos = uobj->x4;
+    *(float *) ((char *) pos + 0x80) = (float) *(short *) ((char *) uobj + 0x98);
+    *(float *) ((char *) pos + 0x84) = (float) *(short *) ((char *) uobj + 0x9A);
+    *(int *) ((char *) pos + 0x104) = (int) (*(int *) ((char *) pos + 0x104) | 0x440000);
+    func_battle_01F593A0((HHObject *) uobj->x14, 0x80808080);
+    func_battle_01F49CD0(uobj, 1);
+}
 
 void func_battle_01F49DC0(BtUobj *uobj)
 {
@@ -147,7 +157,19 @@ block_3:
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4AF28);
+void func_battle_01F4AF28(BtStat *stat)
+{
+    char n;
+
+    func_battle_01F4AFA8(stat, stat->xA0);
+    func_battle_01F4ABA8(stat, stat->xA0);
+    func_battle_01F49E00(stat);
+    n = stat->x0;
+    if ((n & 1) && !(btBit(n, 2)) && !(n & 4)) {
+        stat->x0 &= ~0x1;
+        func_battle_01F4B338((BtStatInfo8 *) stat);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4AFA8);
 
@@ -160,13 +182,39 @@ void func_battle_01F4B0B8(BtUobj *uobj)
     func_battle_01F4AB08((BtStat *) uobj, *(int *) ((char *) uobj + 0xA0));
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4B0D0);
+int func_battle_01F4B0D0(int a, int b)
+{
+    HHObject *obj;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4B140);
+    obj = func_00132968((HHTextFont *) D_battle_01FDE618, 3, 1, 0x3B);
+    obj->pos[0] = (float) a;
+    obj->pos[1] = (float) b;
+    obj->flags |= 0x440000;
+    return (int) obj;
+}
+
+int func_battle_01F4B140(int a, int b)
+{
+    HHObject *obj;
+
+    obj = func_00132968((HHTextFont *) D_battle_01FDE618, 4, 1, 0x3B);
+    obj->pos[0] = (float) a;
+    obj->pos[1] = (float) b;
+    obj->flags |= 0x440000;
+    return (int) obj;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4B1B0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4B1D8);
+void func_battle_01F4B1D8(BtUobj *uobj, int b, int c)
+{
+    BtPos *pos;
+
+    pos = uobj->x4;
+    *(float *) ((char *) pos + 0x80) = (float) b;
+    *(float *) ((char *) pos + 0x84) = (float) c;
+    *(int *) ((char *) pos + 0x104) = (int) (*(int *) ((char *) pos + 0x104) | 0x440000);
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btstat", D_battle_01F75020);
 

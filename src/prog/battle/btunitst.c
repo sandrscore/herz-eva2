@@ -146,7 +146,30 @@ void func_battle_01F32888(BtNpc *npc, BtPos *pos)
     npc->xE0 = 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitst", func_battle_01F328F0);
+void *func_battle_01F328F0(BtNpc *npc)
+{
+    BtCmapInfo3 *info;
+    BtPos *pos;
+    BtPos *pos2;
+    BtPos *n2;
+    int n;
+
+    info = npc->xE4;
+    pos2 = (void *) ((char *) &info[npc->xE0 * 4] + 0x10);
+    n2 = pos2;
+    if (func_battle_01F40318(pos2, &npc->x0->x60) < 0.009999999f) {
+        n = npc->xE0 + 1;
+        npc->xE0 = n;
+        if (n >= info->x2) {
+            pos = &npc->xD0;
+            if (func_battle_01F40318(pos2, pos) >= 0.2f) {
+                func_battle_01F32888(npc, pos);
+            }
+        }
+        n2 = (void *) ((char *) &info[npc->xE0 * 4] + 0x10);
+    }
+    return n2;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitst", func_battle_01F329C8);
 

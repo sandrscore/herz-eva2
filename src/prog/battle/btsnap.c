@@ -102,9 +102,25 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btsnap", D_battle_01F68400);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btsnap", D_battle_01F68410);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsnap", func_battle_01F18408);
+void func_battle_01F18408(int a, int b, int c, int d, int e, int f, int g, int h)
+{
+    BtUnit *unit;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsnap", func_battle_01F18460);
+    unit = func_battle_01F18B08(D_battle_01F63440);
+    func_battle_01F3E188(unit);
+    func_battle_01F41F58("%sを暴走させました", func_battle_01F566B0(unit->x4));
+}
+
+void func_battle_01F18460(int a, int b, int c, int d, int e, int f, int g, int h)
+{
+    BtUnit *unit;
+
+    unit = func_battle_01F425D8(0x4000, 0x4000, D_battle_01F63440);
+    if (unit != NULL) {
+        func_battle_01F3CA38(unit);
+        func_battle_01F41F58("%sにダミープラグを使いました", func_battle_01F566B0(unit->x4));
+    }
+}
 
 void func_battle_01F184D8(void)
 {
@@ -181,26 +197,87 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btsnap", D_battle_01F68508);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btsnap", D_battle_01F68520);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsnap", func_battle_01F18838);
+void func_battle_01F18838(int a, int b, int c, int d, int e, int f, int g, int h)
+{
+    BtUnit *unit;
+    BtUnit *unit2;
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btsnap", D_battle_01F68540);
+    unit = D_battle_01F63440->xC0;
+    if (func_battle_01F44C78() == 0) {
+        func_battle_01F41F58("バルディエル戦でない", 2);
+        return;
+    }
+    unit2 = func_battle_01F0DE78(D_battle_01F63440, 2);
+    if (unit2 == NULL) {
+        func_battle_01F41F58("初号機がいません");
+    } else {
+        func_battle_01F30408((int) D_battle_01F63440, unit, unit2);
+    }
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsnap", func_battle_01F188C8);
+void func_battle_01F188C8(int a, int b, int c, int d, int e, int f, int g, int h)
+{
+    BtUnit *unit;
+
+    unit = func_battle_01F18C00(D_battle_01F63440);
+    if (unit == NULL) {
+        func_battle_01F41F58("NPCエヴァが居ません");
+        return;
+    }
+    func_battle_01F304F0(D_battle_01F63440, (BtAngelInfo *) D_battle_01F63440->xC0, unit);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btsnap", func_battle_01F18920);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsnap", func_battle_01F18968);
+void func_battle_01F18968(int a, int b, int c, int d, int e, int f, int g, int h)
+{
+    BtUnit *unit;
+
+    unit = func_battle_01F0DE78(D_battle_01F63440, 1);
+    if (unit == NULL) {
+        func_battle_01F41F58("レイ(零号機)が居ません");
+        return;
+    }
+    func_battle_01F304F0(D_battle_01F63440, (BtAngelInfo *) D_battle_01F63440->xC0, unit);
+}
 
 void func_battle_01F189C8(void)
 {
     func_battle_01F39050(D_battle_01F63440);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsnap", func_battle_01F189E8);
+void func_battle_01F189E8(int a, int b, int c, int d, int e, int f, int g, int h)
+{
+    BtUnit *unit;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsnap", func_battle_01F18A28);
+    unit = func_battle_01F0DE78(D_battle_01F63440, 2);
+    if (unit == NULL) {
+        func_battle_01F41F58("初号機がいません");
+        return;
+    }
+    func_battle_01F3E138(unit);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsnap", func_battle_01F18A68);
+void func_battle_01F18A28(int a, int b, int c, int d, int e, int f, int g, int h)
+{
+    BtUnit *unit;
+
+    unit = func_battle_01F0DE78(D_battle_01F63440, 2);
+    if (unit == NULL) {
+        func_battle_01F41F58("初号機がいません");
+        return;
+    }
+    func_battle_01F3E2C8(unit);
+}
+
+void func_battle_01F18A68(int a, int b, int c, int d, int e, int f, int g, int h)
+{
+    if (func_battle_01F0DE78(D_battle_01F63440, 1) == NULL) {
+        func_battle_01F41F58("零号機が無いので出来ません");
+        return;
+    }
+    func_battle_01F139C0(D_battle_01F63440);
+}
 
 void func_battle_01F18AC0(void)
 {

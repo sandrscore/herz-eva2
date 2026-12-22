@@ -72,7 +72,12 @@ void func_battle_01F0CCC0(BtEnv *env)
     func_battle_01F10040(env);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0CD40);
+void func_battle_01F0CD40(BtEnv *env, int b)
+{
+    if (env->x1 == 0) {
+        env->x1 = b;
+    }
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btenv", D_battle_01F65FF0);
 
@@ -92,9 +97,26 @@ void func_battle_01F0CF20(BtEnv *env)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0CF70);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0CFA8);
+void func_battle_01F0CFA8(BtEnv *env)
+{
+    int n;
+    char n2;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0CFE0);
+    n = 0;
+    n2 = env->flag[0];
+    if ((btBit(n2, 0x10)) && (n2 & 2)) {
+        n = (btBit(n2, 4)) != 0;
+    }
+    func_battle_01F36CF0(env->x98, n);
+}
+
+float func_battle_01F0CFE0(int a)
+{
+    if ((unsigned int) a >= 4U) {
+        func_001051D0(D_battle_01F65FE0, 0x235, "mode>=0 && mode<Arraysize(sightparam)");
+    }
+    return D_battle_01F5AD68[a * 4];
+}
 
 void func_battle_01F0D030(BtEnv *env, int b)
 {

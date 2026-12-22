@@ -15,9 +15,17 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdata", D_battle_01F73868);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdata", D_battle_01F73878);
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdata", D_battle_01F73888);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdata", func_battle_01F41768);
+BtDataInfo *func_battle_01F41768(int a)
+{
+    switch (a) {
+    default:
+        func_001051D0("btdata.c", 0xB8, "0");
+    case 0:
+        return (BtDataInfo *) D_battle_01F625E0;
+    case 1:
+        return (BtDataInfo *) D_battle_01F62610;
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdata", func_battle_01F417B8);
 

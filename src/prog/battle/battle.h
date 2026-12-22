@@ -27,6 +27,24 @@ static inline void btFlagOn(char *flag, int n) { flag[n >> 3] |= 1 << (n & 7); }
 static inline void btFlagOff(char *flag, int n) { flag[n >> 3] &= ~(1 << (n & 7)); }
 static inline int btBit(int v, int m) { return v & m; }
 
+/* Appends to a fixed list, ignoring what does not fit. */
+static inline void btUlistAdd(BtUlist *list, int id)
+{
+    if (list->x0 < 16) {
+        list->x4[list->x0++] = id;
+    }
+}
+/* Signed difference of two angles (0x10000 is a full turn). */
+static inline int btAngleDiff(int a, int b)
+{
+    int d = (a - b) & 0xFFFF;
+
+    if (d > 0x7FFF) {
+        d -= 0x10000;
+    }
+    return d;
+}
+
 #ifndef EVA2_NO_HEADER_STRINGS
 /* Debug trace of the script calls: name(arguments). */
 static inline void btTrace(int on, const char *name, const char *fmt, ...)

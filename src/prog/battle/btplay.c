@@ -65,7 +65,30 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btplay", func_battle_01F06948);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btplay", func_battle_01F069E0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btplay", func_battle_01F06B58);
+void func_battle_01F06B58(BtUnit *unit2, BtEnv *env, BtWork *work, int d)
+{
+    BtPos pos;
+    BtCityInfo3 *info;
+    BtUnit *unit3;
+    float val;
+    float val2;
+    short n;
+
+    n = *(short *) ((char *) ((BtWork *) ((char *) work + (d * 2))) + 0x38);
+    if (n >= 0) {
+        info = func_battle_01F439D0(work->xDC, (int) n);
+        val = (float) info->x2;
+        val2 = (float) info->x4;
+        *(int *) &pos.y = 0;
+        pos.x = val * 0.1f;
+        pos.z = val2 * 0.1f;
+        unit3 = func_battle_01F3A580(env->x118, &pos);
+        if (unit3 == NULL) {
+            func_001051D0(D_battle_01F65498, 0x179, "unit!=NULL");
+        }
+        func_battle_01F3BDC0(unit2, unit3);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btplay", func_battle_01F06C18);
 

@@ -1,7 +1,16 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt47", func_battle_01F1FE48);
+int func_battle_01F1FE48(BtWork *work)
+{
+    if (!(((D_001DC368 & 0x40000000) || (func_battle_01F44AF0() != 0)) && (func_00164CA0(0xA1D) == 0))) {
+    } else {
+        func_00164C18(0xA1D, 1);
+        work->x0 |= 0x10;
+        func_battle_01F58B18();
+        func_battle_01F20190(1);
+    }
+}
 
 void func_battle_01F1FEC0(BtWork *work)
 {

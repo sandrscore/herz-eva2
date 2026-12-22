@@ -1,7 +1,22 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btvirtua", func_battle_01F07AE0);
+void func_battle_01F07AE0(BtWork *work)
+{
+    BtUnitData *data;
+
+    if (D_001D3914 != 0) {
+        func_battle_01F41F58("非プレイ戦闘");
+    }
+    data = func_battle_01F3FD58(func_battle_01F449A0(), D_battle_01F5AB80, 0xB4, 0xC);
+    func_battle_01F085C8(work);
+    func_battle_01F29488(work);
+    if ((func_battle_01F59020(func_00159D20()) != 0) && (func_battle_01F570B8(func_00159D20(), work) == 0)) {
+        func_battle_01F0A748(work);
+    }
+    func_battle_01F07BA0(work, &data);
+    func_battle_01F2B038(work);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btvirtua", func_battle_01F07BA0);
 

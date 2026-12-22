@@ -127,7 +127,36 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btim660", func_battle_01F2CD18);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btim660", func_battle_01F2CD80);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim660", func_battle_01F2CDE8);
+void func_battle_01F2CDE8(BtIm660 *self)
+{
+    int n;
+
+    if ((func_00159D20() == 4) || (func_battle_01F08AE0(NULL) <= 0)) {
+        D_battle_01F61208->x4 = 0;
+    } else {
+        D_battle_01F61208->x4 = (int) D_battle_01F62C00;
+    }
+    n = func_battle_01F28F60();
+    switch (n) {
+    case 0:
+        func_battle_01F2D450(self, "im/im035901.zpt");
+        break;
+    case 1:
+        func_battle_01F2D450(self, "im/im035902.zpt");
+        break;
+    case 2:
+        func_battle_01F2D450(self, "im/im035903.zpt");
+        break;
+    }
+    if (!(func_001615B0(&D_battle_01F61208->x0) == 0)) {
+        return;
+    }
+    if (func_00159D20() == 4) {
+        self->x1E = 1;
+        return;
+    }
+    func_battle_01F2D308((BtIm660Info4 *) self, 0x297U);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btim660", func_battle_01F2CF18);
 
@@ -177,7 +206,30 @@ void func_battle_01F2D120(BtIm660 *self)
     func_battle_01F2D340(self, 1, self->x0, self->x4);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim660", func_battle_01F2D148);
+void func_battle_01F2D148(BtIm660 *self)
+{
+    short n;
+    int n2;
+
+    n2 = self->x4;
+    func_battle_01F2D410((int) self);
+    func_battle_01F2D340(self, 1, self->x0, self->x4);
+    n = self->xC;
+    switch (n) {
+    case 0x29a:
+        func_00153C10(n2, -7);
+        func_00167F00(8);
+        break;
+    case 0x29b:
+        func_00153C10(n2, -4);
+        break;
+    case 0x29c:
+        func_00153C10(n2, -2);
+        break;
+    }
+    func_00152ED8(n2);
+    self->x1E = 1;
+}
 
 void func_battle_01F2D218(BtIm660 *self)
 {

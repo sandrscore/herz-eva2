@@ -11,7 +11,11 @@ void func_battle_01F52570(HHObject *obj, int b)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdome", func_battle_01F525A8);
+void func_battle_01F525A8(HHObject *obj, int *p)
+{
+    GM_NO_SIBCALL(obj);
+    func_001349D0(obj, *p);
+}
 
 void func_battle_01F525C8(void)
 {

@@ -22,11 +22,21 @@ void func_battle_01F35560(BtNpc *npc)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpcmis", func_battle_01F355B8);
+void func_battle_01F355B8(int a)
+{
+    GM_NO_SIBCALL(a);
+    func_battle_01F35790(a);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpcmis", func_battle_01F355D8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpcmis", func_battle_01F35660);
+int func_battle_01F35660(BtUnitstInfo *self, BtNpcevaInfo *info)
+{
+    if (!(btFlagGet(&self->x0->x14, 4) && (func_00167FF0(4) != 0) && (func_battle_01F32388(self) != 0) && (func_battle_01F0FCC0(info) != 0))) {
+    } else {
+        func_battle_01F1A3D8((BtUnit *) self->x0);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpcmis", func_battle_01F356D8);
 

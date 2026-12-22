@@ -1,7 +1,24 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F36490);
+void func_battle_01F36490(void)
+{
+    HHObject *ret_15;
+    BtUnit *unit;
+    int n;
+
+    n = 0x1FF;
+    func_battle_01F40170(D_battle_01F91680);
+    D_battle_01F91694 = NULL;
+    unit = D_battle_01F7B680;
+    do {
+        n -= 1;
+        func_battle_01F37000(unit);
+        unit += 1;
+    } while (n >= 0);
+    ret_15 = hhObjectCreate();
+    D_battle_01F91698 = ret_15;
+}
 
 void func_battle_01F36500(void)
 {
@@ -72,7 +89,21 @@ void func_battle_01F368A8(BtUnit *unit, int b)
     unit->x80 = func_battle_01F470D8(unit->x4, 0);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F36908);
+void func_battle_01F36908(BtUnit *unit, int b)
+{
+    if (unit->x4 == 0xF) {
+        btFlagOn(unit->flag, 17);
+    }
+    btFlagOn(unit->flag, 1);
+    if (unit->x4 == 0xF) {
+        unit->x2F = (char) (unsigned char) unit->x8;
+        unit->x8 = 0;
+    }
+    unit->x7C = D_battle_01F91680;
+    func_battle_01F36F48(unit);
+    unit->x80 = func_battle_01F470D8(unit->x4, (int) unit->x2F);
+    unit->x98 = func_battle_01F49AA0(unit);
+}
 
 void func_battle_01F36998(BtUnit *unit, int b)
 {
@@ -85,7 +116,10 @@ void func_battle_01F36998(BtUnit *unit, int b)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F369F8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F36B48);
+BtUnit *func_battle_01F36B48(int a)
+{
+    return (void *) ((char *) func_0015CE38(a) + 8);
+}
 
 void func_battle_01F36B68(void)
 {
@@ -307,7 +341,15 @@ void func_battle_01F379E0(BtUnit *unit)
     unit->x20 = (short) (unsigned short) unit->x1E;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F379F0);
+void func_battle_01F379F0(BtUnit *unit, int b, float f)
+{
+    int n;
+
+    n = (int) ((float) (b << 0x10) * f);
+    unit->x30 = n;
+    unit->x34 = n / 300;
+    unit->x38 = n;
+}
 
 void func_battle_01F37A30(BtUnit *unit)
 {

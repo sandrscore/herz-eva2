@@ -21,7 +21,19 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F08C08);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F08C80);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F08D90);
+int func_battle_01F08D90(BtWork *work)
+{
+    int n2;
+
+    n2 = (func_00164CA0(0xA28) == 0) ? 7 : 0x1F;
+    if (func_00164CA0(0xA0C) != 0) {
+        n2 = ((n2 & 8) + 0xE0);
+        if ((btFlagGet(&work->x2, 5))) {
+            n2 = 0xE0;
+        }
+    }
+    return n2;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F08DF8);
 
@@ -118,7 +130,19 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F0A040);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F0A2D0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F0A3E8);
+void func_battle_01F0A3E8(BtAuto *self, BtWork *work)
+{
+    int n2;
+
+    func_001433A8("geofron_position()\n");
+    n2 = 0;
+    if (work->x4 > 0) {
+        do {
+            func_battle_01F09710(self, n2);
+            n2 += 1;
+        } while (n2 < work->x4);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F0A458);
 
@@ -126,7 +150,17 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F0A590);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F0A628);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F0A6E8);
+void func_battle_01F0A6E8(BtWork *work)
+{
+    if (D_001D3914 == 1) {
+        func_battle_01F41F58("自動作戦設定", 1);
+    }
+    func_battle_01F085C8(work);
+    func_battle_01F08C80(work);
+    func_battle_01F090A8(work);
+    func_battle_01F0A458(work);
+    func_battle_01F113C8(work);
+}
 
 void func_battle_01F0A748(BtWork *work)
 {

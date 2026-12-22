@@ -89,6 +89,7 @@ typedef struct BtDamageInfo BtDamageInfo;
 typedef struct BtDataInfo BtDataInfo;
 typedef struct BtDataInfo2 BtDataInfo2;
 typedef struct BtDebugInfo BtDebugInfo;
+typedef struct BtDebugInfo3 BtDebugInfo3;
 typedef struct BtDebugInfo4 BtDebugInfo4;
 typedef struct BtDebugInfo5 BtDebugInfo5;
 typedef struct BtDefobjInfo BtDefobjInfo;
@@ -206,6 +207,9 @@ typedef struct BtFlowInfo BtFlowInfo;
 typedef struct BtGaugeInfo BtGaugeInfo;
 typedef struct BtGaugeInfo2 BtGaugeInfo2;
 typedef struct BtGaugeInfo3 BtGaugeInfo3;
+typedef struct BtGaugeInfo4 BtGaugeInfo4;
+typedef struct BtGaugeInfo5 BtGaugeInfo5;
+typedef struct BtGaugeInfo6 BtGaugeInfo6;
 typedef struct BtGeofroInfo BtGeofroInfo;
 typedef struct BtGuideInfo BtGuideInfo;
 typedef struct BtGuideInfo2 BtGuideInfo2;
@@ -215,6 +219,7 @@ typedef struct BtIm660Info BtIm660Info;
 typedef struct BtIm660Info2 BtIm660Info2;
 typedef struct BtIm660Info3 BtIm660Info3;
 typedef struct BtIm660Info4 BtIm660Info4;
+typedef struct BtIm660Info5 BtIm660Info5;
 typedef struct BtImInfo BtImInfo;
 typedef struct BtImInfo10 BtImInfo10;
 typedef struct BtImInfo11 BtImInfo11;
@@ -278,6 +283,7 @@ typedef struct BtMemoryInfo BtMemoryInfo;
 typedef struct BtMemoryInfo2 BtMemoryInfo2;
 typedef struct BtMemoryInfo3 BtMemoryInfo3;
 typedef struct BtMemoryInfo4 BtMemoryInfo4;
+typedef struct BtMenu BtMenu;
 typedef struct BtMiscInfo BtMiscInfo;
 typedef struct BtMiscInfo2 BtMiscInfo2;
 typedef struct BtMiscInfo3 BtMiscInfo3;
@@ -322,7 +328,6 @@ typedef struct BtPcmisInfo5 BtPcmisInfo5;
 typedef struct BtPcmisInfo6 BtPcmisInfo6;
 typedef struct BtPcmisInfo7 BtPcmisInfo7;
 typedef struct BtPcmisInfo8 BtPcmisInfo8;
-typedef struct BtPcmisInfo9 BtPcmisInfo9;
 typedef struct BtPos BtPos;
 typedef struct BtPoslistInfo BtPoslistInfo;
 typedef struct BtPoslistInfo2 BtPoslistInfo2;
@@ -359,6 +364,7 @@ typedef struct BtRefInfo42 BtRefInfo42;
 typedef struct BtRefInfo43 BtRefInfo43;
 typedef struct BtRefInfo47 BtRefInfo47;
 typedef struct BtRefInfo5 BtRefInfo5;
+typedef struct BtRefInfo50 BtRefInfo50;
 typedef struct BtRefInfo52 BtRefInfo52;
 typedef struct BtRefInfo53 BtRefInfo53;
 typedef struct BtRefInfo54 BtRefInfo54;
@@ -447,13 +453,16 @@ typedef struct EvCamera EvCamera;
 typedef struct EvaSlots EvaSlots;
 typedef struct Event Event;
 typedef struct GmEventArg GmEventArg;
+typedef struct GmMenuItem GmMenuItem;
 typedef struct HHCamera HHCamera;
 typedef struct HHFontSet HHFontSet;
 typedef struct HHLight HHLight;
+typedef struct HHMaterial HHMaterial;
 typedef struct HHModel HHModel;
 typedef struct HHScene HHScene;
 typedef struct HHTask HHTask;
 typedef struct HHTex HHTex;
+typedef struct HHTextFont HHTextFont;
 typedef struct Im Im;
 typedef struct MemStat MemStat;
 typedef struct UnitData UnitData;
@@ -538,10 +547,10 @@ struct BtBuild {
 struct Bt104Info {
     float x0;
     char pad4[0x4];
-    BtGaugeInfo *x8;
+    BtGaugeInfo2 *x8;
     char padC[0x8];
     int x14;
-    BtGaugeInfo *x18;
+    BtGaugeInfo2 *x18;
 };
 
 struct BtCableInfo2 {
@@ -998,6 +1007,9 @@ struct BtStat {
 struct BtUlist {
     int x0;
     int x4[16];
+    int x44[16];
+    float x84[16];
+    int xC4[16];
 };
 
 struct BtUnit {    /* 0xB0 */
@@ -1119,7 +1131,7 @@ struct BtUnitWork {
 
 struct BtUobj {    /* 0x4C */
     int x0;
-    int x4;  /* +0x4 */
+    BtPos *x4;  /* +0x4 */
     HHObject *x8;  /* +0x8 */
     HHObject *xC;  /* +0xC */
     HHObject *x10;  /* +0x10 */
@@ -1183,6 +1195,7 @@ struct BtWork {
     BtCity x104;  /* +0x104 */
     int x128;  /* +0x128 */
     int x12C;  /* +0x12C */
+    char pad130[0x50];
 };
 
 struct BtlMap {
@@ -1201,21 +1214,44 @@ struct EvaSlots {
 
 struct Event {
     int x0;
-    int x4;  /* +0x4 */
-    char pad8[0x4];
-    int xC;  /* +0xC */
-    char pad10[0x8];
-    int x18;  /* +0x18 */
-    char pad1C[0x10];
-    int x2C;  /* +0x2C */
-    char pad30[0x1C];
-    int x4C;  /* +0x4C */
-    BtEvfunc *x50;  /* +0x50 */
-    char pad54[0x4];
-    int x58;  /* +0x58 */
+    int x4;
+    int x8;
+    int xC;
+    int x10;
+    int x14;
+    int x18;
+    int x1C;
+    int x20;
+    int x24;
+    int x28;
+    int x2C;
+    int x30;
+    int x34;
+    int x38;
+    int x3C;
+    int x40;
+    int x44;
+    int x48;
+    int x4C;
+    BtEvfunc *x50;
+    int x54;
+    int x58;
+    int x5C;
+    int x60;
+    int x64;
+    int x68;
+    int x6C;
+    int x70;
+    int x74;
+    int x78;
+    int x7C;
 };
 
 struct GmEventArg {
+
+};
+
+struct GmMenuItem {
 
 };
 
@@ -1233,6 +1269,10 @@ struct HHFontSet {
 struct HHLight {
     char pad0[0xE4];
     BtRefInfo54 *xE4;
+};
+
+struct HHMaterial {
+
 };
 
 struct HHModel {
@@ -1253,6 +1293,10 @@ struct HHTask {
 };
 
 struct HHTex {
+
+};
+
+struct HHTextFont {
 
 };
 
@@ -1848,6 +1892,10 @@ struct BtDebugInfo {
     float x34;  /* +0x34 */
     float x38;  /* +0x38 */
     float x3C;  /* +0x3C */
+};
+
+struct BtDebugInfo3 {
+    BtPos x0;
 };
 
 struct BtDebugInfo4 {
@@ -2595,17 +2643,36 @@ struct BtFlowInfo {
 };
 
 struct BtGaugeInfo {
-    char pad0[0x8];
+    int x0;
+    float x4;
     int x8;
+    BtRefInfo50 *xC;
+    int x10;
 };
 
 struct BtGaugeInfo2 {
     char pad0[0x8];
     int x8;
-    int xC;
 };
 
 struct BtGaugeInfo3 {
+    char pad0[0x8];
+    int x8;
+    int xC;
+};
+
+struct BtGaugeInfo4 {
+    char pad0[0x8];
+    HHObject *x8;
+    HHObject *xC;
+};
+
+struct BtGaugeInfo5 {
+    char pad0[0x8];
+    int x8;
+};
+
+struct BtGaugeInfo6 {
     char pad0[0x8];
     HHObject *x8;
     HHObject *xC;
@@ -2683,6 +2750,11 @@ struct BtIm660Info3 {
 
 struct BtIm660Info4 {
     unsigned short x0;
+};
+
+struct BtIm660Info5 {
+    char *x0;
+    int x4;
 };
 
 struct BtImInfo {
@@ -3406,26 +3478,19 @@ struct BtPcmisInfo5 {
 };
 
 struct BtPcmisInfo6 {
-    int x0;
-    int x4;
-    int x8;
-    int xC;
-};
-
-struct BtPcmisInfo7 {
     BtRefInfo9 *x0;
     char pad4[0x24];
     int x28;
 };
 
-struct BtPcmisInfo8 {
+struct BtPcmisInfo7 {
     char pad0[0x2C];
     short x2C;
     char pad2E[0x12];
     int x40;
 };
 
-struct BtPcmisInfo9 {
+struct BtPcmisInfo8 {
     char pad0[0x4];
     BtRefInfo10 *x4;
 };
@@ -3555,7 +3620,7 @@ struct BtRefInfo24 {
 
 struct BtRefInfo26 {
     char pad0[0x44];
-    BtGaugeInfo3 *x44;
+    BtGaugeInfo6 *x44;
 };
 
 struct BtRefInfo3 {
@@ -3652,6 +3717,13 @@ struct BtRefInfo5 {
     short x66;
     char pad68[0x74];
     BtRefInfo7 *xDC;
+};
+
+struct BtRefInfo50 {
+    char pad0[0xD0];
+    int xD0;
+    char padD4[0x14];
+    BtGaugeInfo *xE8;
 };
 
 struct BtRefInfo52 {
@@ -4245,6 +4317,11 @@ struct BtVunitInfo3 {
     HHObject *x14;
     BtVunitInfo2 *x18;
     int x1C;
+};
+
+struct BtMenu {
+    char *x0;
+    void (*x4)(void);
 };
 
 #endif

@@ -43,7 +43,23 @@ void func_battle_01F4E998(BtReportInfo *self)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btreport", func_battle_01F4E9E8);
+void func_battle_01F4E9E8(BtReport *report, int b)
+{
+    int n;
+    char n2;
+
+    if (b != 0) {
+        report->x0 |= 8;
+    } else {
+        report->x0 &= ~0x8;
+    }
+    func_0014C2F0(report->x14, 0x10, (b != 0) ? 0x42 : 0x134);
+    func_0014CEB8(report->x18, 0x6A, (b != 0) ? 0x43 : 0x135);
+    n = report->x1C;
+    if (n >= 0) {
+        func_0014B5A0(n, 0x10, (b != 0) ? 0x24 : 0x116);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btreport", func_battle_01F4EA98);
 
@@ -62,7 +78,17 @@ void func_battle_01F4EBC8(BtReport *report, int b)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btreport", func_battle_01F4EBD0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btreport", func_battle_01F4EC28);
+void func_battle_01F4EC28(BtReport *report, int b)
+{
+    char n;
+
+    if (b != 0) {
+        report->x0 |= 4;
+    } else {
+        report->x0 &= ~0x4;
+    }
+    func_battle_01F4F270(report);
+}
 
 void func_battle_01F4EC58(int a)
 {
@@ -71,7 +97,15 @@ void func_battle_01F4EC58(int a)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btreport", func_battle_01F4EC70);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btreport", func_battle_01F4ECC0);
+void func_battle_01F4ECC0(BtReport *report, int b, int c, int d)
+{
+    switch (report->x4) {
+    case 0:
+    case 1:
+        func_battle_01F4F390(report, b, (char *) c, d);
+        break;
+    }
+}
 
 void func_battle_01F4ECF0(BtReport *report)
 {
@@ -182,9 +216,38 @@ void func_battle_01F4F160(BtReport *report)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btreport", func_battle_01F4F1A0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btreport", func_battle_01F4F270);
+void func_battle_01F4F270(BtReport *report)
+{
+    char n;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btreport", func_battle_01F4F2F0);
+    n = report->x0;
+    if ((n & 1) && (btBit(n, 2)) && (n & 4)) {
+        func_0014C868(report->x14);
+        func_0014D128(report->x18);
+        func_0014B410(report->x1C);
+        return;
+    }
+    func_0014C8C0(report->x14);
+    func_0014D170(report->x18);
+    func_0014B458(report->x1C);
+}
+
+void func_battle_01F4F2F0(BtReport *report, int b)
+{
+    int n;
+
+    if (report->xC == b) {
+        return;
+    }
+    n = report->x1C;
+    report->xC = b;
+    if (n >= 0) {
+        func_0014B988(n);
+        report->x1C = -1;
+    }
+    report->x1C = func_0014B898(func_00161788(b), 0x10, btFlagGet(&report->x0, 3) ? 0x24 : 0x116, 8);
+    func_battle_01F4F270(report);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btreport", func_battle_01F4F390);
 

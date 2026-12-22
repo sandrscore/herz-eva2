@@ -147,4 +147,7 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btmmdl", func_battle_01F3F6B0);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmmdl", func_battle_01F3F7A0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmmdl", func_battle_01F3F8E0);
+void func_battle_01F3F8E0(int a)
+{
+    char buf[16];
+}

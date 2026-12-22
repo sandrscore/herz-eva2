@@ -160,7 +160,16 @@ void func_battle_01F4CBB8(BtMapInfo9 *self)
     self->x120 = NULL;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4CBE8);
+HHObject *func_battle_01F4CBE8(int a)
+{
+    HHObject *n;
+
+    n = hhPrimCreate(a);
+    func_001229B8(n, 2, 2);
+    func_00122A40(n, 0);
+    func_00133E08(*(void **) n->work, 2);
+    return n;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4CC40);
 
@@ -172,9 +181,15 @@ void func_battle_01F4CED8(BtMapInfo *self)
     func_0014A530(self);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4CF08);
+void func_battle_01F4CF08(HHObject *obj, int b)
+{
+    func_001213D8(*(HHObject **) obj, b);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4CF20);
+void func_battle_01F4CF20(HHObject *obj, int b)
+{
+    func_00123280(*(HHObject **) obj, b);
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmap", D_battle_01F753B8);
 

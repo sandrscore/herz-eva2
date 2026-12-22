@@ -44,4 +44,20 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/bt76", func_battle_01F37E90);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bt76", func_battle_01F37FD0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt76", func_battle_01F38118);
+void func_battle_01F38118(BtUnit *unit, int b, int c, float g0)
+{
+    float val;
+    int n;
+    char n2;
+
+    val = unit->x48;
+    n2 = unit->x2E;
+    n = unit->x70;
+    unit->x48 = 0.064999994f;
+    unit->x70 = c;
+    unit->x2E = 0;
+    func_battle_01F37C20(unit, (BtEnv *) b, c, g0);
+    func_battle_01F36F28(unit, n);
+    unit->x2E = n2;
+    unit->x48 = val;
+}

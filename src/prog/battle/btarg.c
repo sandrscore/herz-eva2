@@ -42,7 +42,13 @@ int func_battle_01F449A0(void)
     return D_battle_01FBED3C->x44;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btarg", func_battle_01F449B0);
+int func_battle_01F449B0(int a)
+{
+    if ((unsigned int) a >= 2U) {
+        func_001051D0(D_battle_01F74188, 0x7C, "index>=0 && index<2");
+    }
+    return *(int *) ((char *) ((BtMainInfo *) ((char *) D_battle_01FBED3C + (a * 4))) + 0x50);
+}
 
 void func_battle_01F44A08(int a)
 {

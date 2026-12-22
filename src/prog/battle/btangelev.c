@@ -30,7 +30,17 @@ int func_battle_01F2C1C8(int a)
     return (n2 >= 0xF) ? 0xE : n2;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangelev", func_battle_01F2C228);
+void func_battle_01F2C228(void)
+{
+    Event ev;
+
+    if (func_00167FA0(4) != 0) {
+        func_battle_01F15F58();
+        ev.x4 = 0x10;
+        func_battle_01F2C400(&ev, 0x100);
+        func_battle_01F15FC0();
+    }
+}
 
 void func_battle_01F2C270(BtAngelevInfo *self, int b)
 {

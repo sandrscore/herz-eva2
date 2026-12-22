@@ -16,7 +16,28 @@ void func_battle_01F13700(void)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btgendou", func_battle_01F13728);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btgendou", func_battle_01F13810);
+int func_battle_01F13810(BtEnv *env)
+{
+    BtUnit **unit;
+    BtUnit *unit2;
+    int n3;
+    int n2;
+
+    n3 = 0;
+    n2 = 0;
+    if ((int) env->xAC > 0) {
+        unit = &env->xB0;
+        do {
+            unit2 = *unit;
+            unit += 1;
+            n2 += 1;
+            if ((func_battle_01F13888(unit2) != 0)) {
+                n3 += 1;
+            }
+        } while (n2 < (int) env->xAC);
+    }
+    return n3;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btgendou", func_battle_01F13888);
 

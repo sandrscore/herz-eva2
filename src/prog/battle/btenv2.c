@@ -50,7 +50,34 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv2", func_battle_01F0D810);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv2", func_battle_01F0D8F8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv2", func_battle_01F0DA20);
+int func_battle_01F0DA20(BtEnv *env)
+{
+    BtUnit **unit;
+    BtUnit *unit2;
+    BtUnit *unit3;
+    BtUnit *unit4;
+    int n;
+    char n2;
+
+    unit3 = env->xAC;
+    n = 0;
+    if ((int) unit3 > 0) {
+        unit = &env->xB0;
+        unit4 = unit3;
+        do {
+            unit2 = *unit;
+            n2 = unit2->flag[1];
+            unit += 1;
+            if (!(btBit(n2, 2)) && ((n2 & 1) == 0)) {
+                if (!btFlagGet(unit2->flag, 33)) {
+                    n += 1;
+                }
+            }
+            unit4 = (BtUnit *) ((char *) unit4 - 1);
+        } while (unit4 != NULL);
+    }
+    return n == 1;
+}
 
 void func_battle_01F0DA80(BtEnv *env)
 {
@@ -110,7 +137,11 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv2", func_battle_01F0DEB8);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv2", func_battle_01F0DEF8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv2", func_battle_01F0DF38);
+void func_battle_01F0DF38(BtEnv2Info *self, void *p)
+{
+    *(int *) p = (int) self->x84;
+    self->x84 = (int) p;
+}
 
 void func_battle_01F0DF48(BtEnv *env, int b)
 {

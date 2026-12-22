@@ -21,7 +21,45 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F435F0);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F43698);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F438C8);
+int func_battle_01F438C8(BtCity *city, BtAuto1Info6 *self, int c)
+{
+    int n;
+    int n2;
+    int n3;
+    int n4;
+    int n5;
+    int n6;
+    int n7;
+    int n8;
+    int n10;
+    void *ptr;
+
+    n6 = 0;
+    n10 = -1;
+    n8 = 0x7FFFFFFF;
+    if (city->x14 > 0) {
+        n7 = 0;
+        do {
+            if (n6 != c) {
+                ptr = (BtRefInfo36 *) ((char *) city->x18 + n7);
+                if (*(char *) ((char *) ptr + 0x0) == 0x15) {
+                    n = *(short *) ((char *) ptr + 0x2) - self->x0;
+                    n4 = *(short *) ((char *) ptr + 0x4) - self->x2;
+                    n2 = n + func_0010CC00(4);
+                    n5 = n4 + func_0010CC00(4);
+                    n3 = (n2 * n2) + (n5 * n5);
+                    if (n3 < n8) {
+                        n8 = n3;
+                        n10 = n6;
+                    }
+                }
+            }
+            n6 += 1;
+            n7 += 6;
+        } while (n6 < city->x14);
+    }
+    return n10;
+}
 
 BtCityInfo3 *func_battle_01F439D0(BtCity *city, int b)
 {

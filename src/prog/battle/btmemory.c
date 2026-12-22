@@ -310,7 +310,15 @@ void func_battle_01F2AA98(void)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F2AB28);
+void func_battle_01F2AB28(void)
+{
+    BtWork work[1];
+    func_battle_01F44EF8(work);
+    func_battle_01F44F58(work, 1);
+    func_battle_01F44F58(work, 2);
+    func_battle_01F44F58(work, 3);
+    func_battle_01F29EA0(work);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F2AB70);
 

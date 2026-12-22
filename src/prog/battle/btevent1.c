@@ -9,7 +9,16 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btevent1", D_battle_01F6BFE8);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1D4A8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1D520);
+void func_battle_01F1D520(BtUnit *unit)
+{
+    Event ev;
+    int n;
+
+    n = unit->x4;
+    ev.x18 = n;
+    ev.x20 = n;
+    func_battle_01F1DCD8(&ev, 0x1E);
+}
 
 void func_battle_01F1D550(void)
 {
@@ -19,14 +28,27 @@ void func_battle_01F1D550(void)
     func_battle_01F1D588(n, func_battle_01F449A0());
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1D588);
+void func_battle_01F1D588(int a, int b)
+{
+    Event ev;
+
+    ev.x2C = a;
+    ev.x18 = b;
+    func_battle_01F1DCD8(&ev, 0x1F);
+}
 
 void func_battle_01F1D5B0(BtEnv *env)
 {
     func_battle_01F1D5C8(env->x220);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1D5C8);
+void func_battle_01F1D5C8(int a)
+{
+    Event ev;
+
+    ev.x30 = a;
+    func_battle_01F1DCD8(&ev, 0x20);
+}
 
 void func_battle_01F1D5F0(int a)
 {
@@ -34,9 +56,26 @@ void func_battle_01F1D5F0(int a)
     func_battle_01F1DCD8(buf, 0x27);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1D610);
+void func_battle_01F1D610(BtEvent1Info *self)
+{
+    Event ev;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1D638);
+    ev.x18 = self->x4;
+    func_battle_01F1DCD8(&ev, 0x29);
+}
+
+void func_battle_01F1D638(BtUnit *unit, int b)
+{
+    Event ev;
+
+    ev.x18 = unit->x4;
+    if (unit->x8 != 0) {
+        ev.x18 = 0x22;
+    }
+    ev.x64 = b;
+    func_battle_01F1DCD8(&ev, 0x2A);
+    func_001382D8();
+}
 
 void func_battle_01F1D688(void)
 {
@@ -176,7 +215,12 @@ void func_battle_01F1D948(void)
     func_battle_01F1DCD8(buf, 0x50);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1D968);
+void func_battle_01F1D968(BtEvent1Info2 *self)
+{
+    Event ev;
+    func_battle_01F1DDC0(&ev, self->xC0 + 4);
+    func_battle_01F1DCD8((Event *) &ev, 0x51);
+}
 
 void func_battle_01F1D998(void)
 {
@@ -208,9 +252,27 @@ void func_battle_01F1DA18(void)
     func_battle_01F1DCD8(buf, 0x56);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1DA38);
+void func_battle_01F1DA38(BtUnit *unit)
+{
+    Event ev;
+    int n;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1DA98);
+    n = unit->x4;
+    ev.x18 = n;
+    if ((n == 2) && (func_00164CA0(0xA25) != 0)) {
+        ev.x18 = 0x24;
+    }
+    ev.x14 = unit->xC;
+    func_battle_01F1DCD8(&ev, 0x57);
+}
+
+void func_battle_01F1DA98(int a)
+{
+    Event ev;
+
+    ev.x18 = a;
+    func_battle_01F1DCD8(&ev, 0x58);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1DAC0);
 
@@ -220,7 +282,14 @@ int func_battle_01F1DAF0(void)
     return func_battle_01F1DCD8(buf, 0x5B) == 8;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1DB18);
+int func_battle_01F1DB18(BtUnit *unit)
+{
+    Event ev;
+
+    ev.x18 = unit->x4;
+    ev.x14 = unit->xC;
+    return func_battle_01F1DCD8(&ev, 0x5C) == 0xA;
+}
 
 void func_battle_01F1DB58(void)
 {
@@ -248,9 +317,21 @@ void func_battle_01F1DBB8(void)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1DBD8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1DC40);
+void func_battle_01F1DC40(int a)
+{
+    Event ev;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1DC68);
+    ev.x14 = a;
+    func_battle_01F1DCD8(&ev, 1);
+}
+
+void func_battle_01F1DC68(int a)
+{
+    Event ev;
+
+    ev.x14 = a;
+    func_battle_01F1DCD8(&ev, 0x2B);
+}
 
 void func_battle_01F1DC90(void)
 {
@@ -258,7 +339,13 @@ void func_battle_01F1DC90(void)
     func_battle_01F1DCD8(buf, 0x2C);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1DCB0);
+void func_battle_01F1DCB0(int a)
+{
+    Event ev;
+
+    ev.x14 = a;
+    func_battle_01F1DCD8(&ev, 2);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1DCD8);
 
@@ -272,7 +359,30 @@ void func_battle_01F1DDB8(void)
 
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1DDC0);
+void func_battle_01F1DDC0(BtEvent1Info3 *self, BtEvent2Info *info)
+{
+    int n;
+    int n2;
+    int n3;
+
+    n = (int) (info->x0 / 3.2f);
+    self->x34 = n;
+    if (n >= 8) {
+        self->x34 = 7;
+    }
+    if (self->x34 < 0) {
+        self->x34 = 0;
+    }
+    n3 = 0xF - (int) (info->x8 / 2.7999998f);
+    self->x38 = n3;
+    if (n3 <= 0) {
+        self->x38 = 1;
+    }
+    n2 = self->x38 < 0x10;
+    if (n2 == 0) {
+        self->x38 = 0xF;
+    }
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btevent1", D_battle_01F6C050);
 

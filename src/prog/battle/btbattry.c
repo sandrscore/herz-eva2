@@ -1,7 +1,16 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbattry", func_battle_01F4F710);
+void func_battle_01F4F710(void)
+{
+    void *ret_3;
+    HHTex *ret_0;
+    ret_0 = func_00130BF8((char *) D_battle_01F642F0, 0);
+    D_battle_01FE20A8 = ret_0;
+    ret_3 = func_battle_01F407F0((int) D_battle_01F642F0);
+    D_battle_01FE20AC = ret_3;
+    D_battle_01FE2128 = 0;
+}
 
 void func_battle_01F4F760(void)
 {

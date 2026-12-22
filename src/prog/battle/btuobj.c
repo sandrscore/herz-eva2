@@ -71,7 +71,45 @@ void func_battle_01F47670(BtUobj *uobj, int b)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F476B0);
+void func_battle_01F476B0(BtUobj *uobj, int b)
+{
+    BtGaugeInfo3 *info;
+    HHObject *obj;
+    int n;
+    int n2;
+    unsigned short n3;
+
+    if (b != 0) {
+        *(short *) ((char *) uobj + 0x2) = *(unsigned short *) ((char *) uobj + 0x2) | 2;
+    } else {
+        *(short *) ((char *) uobj + 0x2) = *(unsigned short *) ((char *) uobj + 0x2) & 0xFFFD;
+    }
+    obj = uobj->x10;
+    if (obj != NULL) {
+        func_001213D8(obj, b);
+    }
+    if (uobj->x14 != NULL) {
+        func_battle_01F47928(uobj);
+    }
+    info = uobj->x18;
+    if (info != NULL) {
+        func_001213D8((HHObject *) info, b);
+    }
+    if (uobj->x1C != 0) {
+        func_battle_01F47900(uobj);
+    }
+    n = uobj->x20;
+    if (n != 0) {
+        func_battle_01F4C368((BtMapInfo9 *) n, b);
+    }
+    n2 = uobj->x24;
+    if (n2 != 0) {
+        func_battle_01F4C368((BtMapInfo9 *) n2, b);
+    }
+    if (*(unsigned short *) ((char *) uobj + 0x2) & 4) {
+        func_battle_01F49090((BtUobj *) &uobj->x30, b);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F477A0);
 
@@ -104,7 +142,45 @@ void func_battle_01F47928(BtUobj *uobj)
     func_001213D8((HHObject *) uobj->x14, (*(unsigned short *) ((char *) uobj + 0x2) & 3) == 3);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F47950);
+void func_battle_01F47950(BtUobj *uobj, int b)
+{
+    BtGaugeInfo3 *info;
+    HHObject *obj;
+    int n;
+    int n2;
+    unsigned short n3;
+
+    if (b != 0) {
+        *(short *) ((char *) uobj + 0x2) = *(unsigned short *) ((char *) uobj + 0x2) | 1;
+    } else {
+        *(short *) ((char *) uobj + 0x2) = *(unsigned short *) ((char *) uobj + 0x2) & 0xFFFE;
+    }
+    obj = uobj->x10;
+    if (obj != NULL) {
+        func_00123280(obj, b);
+    }
+    if (uobj->x14 != NULL) {
+        func_battle_01F47928(uobj);
+    }
+    info = uobj->x18;
+    if (info != NULL) {
+        func_00123280((HHObject *) info, b);
+    }
+    if (uobj->x1C != 0) {
+        func_battle_01F47900(uobj);
+    }
+    n = uobj->x20;
+    if (n != 0) {
+        func_battle_01F4C3F0((BtMapInfo11 *) n, b);
+    }
+    n2 = uobj->x24;
+    if (n2 != 0) {
+        func_battle_01F4C3F0((BtMapInfo11 *) n2, b);
+    }
+    if (*(unsigned short *) ((char *) uobj + 0x2) & 4) {
+        func_battle_01F491F8((BtUobj *) &uobj->x30, b);
+    }
+}
 
 void func_battle_01F47A40(BtUobj *uobj, BtUnitData *data)
 {
@@ -160,7 +236,23 @@ void func_battle_01F47DA0(BtUobj *uobj, BtUnitData *data)
     uobj->x14 = NULL;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F47EA0);
+HHObject *func_battle_01F47EA0(int a, char *buf, int c)
+{
+    HHObject *n;
+
+    n = hhPrimCreate(a);
+    func_001229B8(n, 2, 2);
+    func_001340A8(*(void **) n->work, buf, 0);
+    func_00133F68(*(void **) n->work, c);
+    func_battle_01F47F80(n, (HHObject *)0x80808080);
+    hhObjectRotVecSet(n, (float *) D_battle_01F638F0);
+    func_00122A40(n, 0);
+    n->scale[2] = 0.00625f;
+    n->flags = ((n->flags | 0x440000) & 0xFFDFFFFF) | 0x200000;
+    n->scale[1] = 0.00625f;
+    n->scale[0] = 0.00625f;
+    return n;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F47F80);
 
@@ -179,7 +271,21 @@ void func_battle_01F48060(BtUobj *uobj)
     func_00127648((HHObject *) uobj->x1C);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F480E0);
+HHObject *func_battle_01F480E0(char *buf, int b)
+{
+    HHObject *n;
+
+    n = hhPrimCreate(b);
+    func_001229B8(n, 2, 2);
+    func_001340A8(*(void **) n->work, buf, 0);
+    func_00122A40(n, 0);
+    n->scale[2] = 0.0125f;
+    n->flags = ((n->flags | 0x440000) & 0xFFDFFFFF) | 0x200000;
+    n->scale[1] = 0.0125f;
+    n->scale[0] = 0.0125f;
+    func_battle_01F47F80(n, (HHObject *)0x40808080);
+    return n;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F48198);
 
@@ -235,7 +341,27 @@ void func_battle_01F48290(BtUobj *uobj, int b)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F48398);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F48418);
+void func_battle_01F48418(BtUobj *uobj, int b)
+{
+    HHMaterial *mat;
+    HHObject *obj;
+    int n;
+    unsigned int n2;
+
+    if (b != 0) {
+        n = 2;
+        n2 = -1U;
+    } else {
+        n = 0;
+        n2 = 0x80808080;
+    }
+    obj = uobj->x10;
+    if (obj->objtype == 0x5053) {
+        mat = *(void **) obj->work;
+        func_00133E08(mat, n);
+        func_00134038(mat, n2);
+    }
+}
 
 void func_battle_01F48498(BtUobj *uobj, int b)
 {

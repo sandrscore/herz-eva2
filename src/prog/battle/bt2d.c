@@ -57,7 +57,23 @@ void func_battle_01F003E0(void)
     func_00166BE8(4, 2);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt2d", func_battle_01F00408);
+void func_battle_01F00408(int a)
+{
+    int i;
+    void (*f)(void);
+
+    i = 0;
+    D_battle_01F632C0->x0 |= 1;
+loop:
+    i = func_0015B4F8((GmMenuItem *) D_battle_01F5A920, (a != 0) ? 4 : 0xC, 0x4000, 0x4000, i);
+    if (i >= 0) {
+        f = D_battle_01F5A920[i].x4;
+        if (f != NULL) {
+            f();
+            goto loop;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bt2d", func_battle_01F004B0);
 

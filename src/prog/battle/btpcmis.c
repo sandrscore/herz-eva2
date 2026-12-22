@@ -101,13 +101,43 @@ void func_battle_01F14CE8(BtPcmisInfo4 *self, int b)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F14D18);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F14D68);
+void func_battle_01F14D68(BtUlist *list, BtPcmisInfo6 *self)
+{
+    BtRefInfo9 *info;
+    int n;
+    int n2;
+
+    n2 = self->x28;
+    info = self->x0;
+    if (n2 >= 0) {
+        if (n2 >= 2) {
+            if (n2 >= 6) {
+                goto block_3;
+            }
+            goto block_5;
+        }
+        goto block_4;
+    }
+block_3:
+    func_001051D0(D_battle_01F675C8, 0x202, D_battle_01F675D8);
+block_4:
+    if (D_001D3914 == 1) {
+block_5:
+        if (btFlagGet(&info->x14, 7)) {
+            n = list->x0;
+            if (n < 0x10) {
+                list->x4[n] = 0x6D;
+                list->x0 = n + 1;
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F14E18);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F14FB8);
 
-void func_battle_01F15200(BtUlist *list, int b, BtPcmisInfo8 *self)
+void func_battle_01F15200(BtUlist *list, int b, BtPcmisInfo7 *self)
 {
     int n;
 

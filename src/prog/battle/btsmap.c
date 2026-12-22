@@ -1,9 +1,25 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsmap", func_battle_01F549D0);
+int func_battle_01F549D0(int a)
+{
+    int n;
+    int n2;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsmap", func_battle_01F54A00);
+    n2 = a - 1;
+    n = (n2 < 0) ? 0 : n2;
+    n = (n >= 0xF) ? 0xE : n;
+    return (int) (&D_battle_01F64358)[n];
+}
+
+int func_battle_01F54A00(int a)
+{
+    int n;
+
+    n = (a < 0) ? 0 : a;
+    n = (n >= 0xA) ? 9 : n;
+    return (int) (&D_battle_01F64368)[n];
+}
 
 BtSmap *func_battle_01F54A28(BtCity *city)
 {
@@ -29,9 +45,29 @@ HHObject *func_battle_01F54BA0(int a, int b, HHObject *obj)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btsmap", func_battle_01F54BF0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsmap", func_battle_01F54CA8);
+void func_battle_01F54CA8(BtSmap *smap, int b)
+{
+    char n;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsmap", func_battle_01F54CD8);
+    if (b != 0) {
+        smap->x0 |= 2;
+    } else {
+        smap->x0 &= ~0x2;
+    }
+    func_battle_01F552A0(smap);
+}
+
+void func_battle_01F54CD8(BtSmap *smap, int b)
+{
+    char n;
+
+    if (b != 0) {
+        smap->x0 |= 1;
+    } else {
+        smap->x0 &= ~0x1;
+    }
+    func_battle_01F552A0(smap);
+}
 
 void func_battle_01F54D08(BtSmapInfo2 *self, int b, int c)
 {

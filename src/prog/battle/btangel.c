@@ -107,11 +107,25 @@ void func_battle_01F30408(int a, BtUnit *unit, BtUnit *unit2)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F30460);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F304F0);
+void func_battle_01F304F0(BtEnv *env, BtAngelInfo *self, BtUnit *unit)
+{
+    func_battle_01F1CCD8(unit);
+    func_battle_01F45370(env->x208, unit->xC, 1);
+    func_battle_01F0CD40(self->xAC, btFlagGet(unit->flag, 4) ? 4 : 2);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F30558);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F30610);
+int func_battle_01F30610(BtUnit *unit)
+{
+    BtEnv *env;
+
+    env = unit->xAC;
+    if (!((func_00159D20() == 5) && !btFlagGet(env->flag, 27) && (func_battle_01F13728(env) != 0))) {
+    } else {
+        func_battle_01F39488(env);
+    }
+}
 
 void func_battle_01F30668(BtAngelInfo2 *self)
 {

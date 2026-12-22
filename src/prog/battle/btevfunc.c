@@ -40,7 +40,18 @@ void func_battle_01F20598(BtEnv *env, int b)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevfunc", func_battle_01F20600);
+void func_battle_01F20600(void)
+{
+    BtEnv *env;
+
+    env = D_battle_01F79100->x8;
+    while (1) {
+        func_battle_01F0CF70(env, 1);
+        hhTaskSleep(8U);
+        func_battle_01F0CF70(env, 0);
+        hhTaskSleep(8U);
+    }
+}
 
 void func_battle_01F20650(BtEvfuncInfo *self)
 {
@@ -240,7 +251,56 @@ void func_battle_01F20E68(BtEnv *env)
     func_battle_01F20718(env, env->xC0);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevfunc", func_battle_01F20E80);
+void func_battle_01F20E80(BtEnv *env)
+{
+    unsigned int n;
+
+    n = *(int *) &env->x0 & 0xF;
+    switch (n) {
+    case 0:
+        func_battle_01F209F8(*(int *) &env->flag[6]);
+        return;
+    case 1:
+        func_battle_01F20AF0((int) env);
+        return;
+    case 2:
+        func_battle_01F20B08((int) env);
+        return;
+    case 3:
+        func_battle_01F20B20((BtEvfuncInfo3 *) *(int *) &env->flag[6]);
+        return;
+    case 4:
+        func_battle_01F20B50((int) env);
+        return;
+    case 5:
+        func_battle_01F20B68((int) env);
+        return;
+    case 6:
+        func_battle_01F20B80((BtEvfuncInfo4 *) *(int *) &env->flag[6]);
+        return;
+    case 7:
+        func_battle_01F20BE0((BtEvfuncInfo5 *) env);
+        return;
+    case 8:
+        func_battle_01F20D90((BtEvfuncInfo *) env);
+        return;
+    case 9:
+        func_battle_01F20DC8((BtEvfuncInfo2 *) env);
+        return;
+    case 10:
+        func_battle_01F20E30(*(int *) &env->flag[6]);
+        return;
+    case 11:
+        func_battle_01F20E68(*(int *) &env->flag[6]);
+        return;
+    case 12:
+        func_battle_01F20A40(*(int *) &env->flag[6], (int) env);
+        return;
+    default:
+        func_battle_01F20298(env);
+        return;
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btevfunc", func_battle_01F20F90);
 
@@ -403,7 +463,20 @@ void func_battle_01F21560(BtEnv *env)
     func_battle_01F384E8(env->xC0, 0x78);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevfunc", func_battle_01F215B8);
+void func_battle_01F215B8(BtEnv *env)
+{
+    int n;
+
+    n = *(int *) &env->x0 & 0xF;
+    if (n != 0) {
+        if (n != 1) {
+            func_battle_01F20298(env);
+            return;
+        }
+        return;
+    }
+    func_battle_01F21560(*(int *) &env->flag[6]);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btevfunc", func_battle_01F21600);
 

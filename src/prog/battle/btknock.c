@@ -84,7 +84,19 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F38C78);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F38D08);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F38EB0);
+void func_battle_01F38EB0(BtEnv *env, int b, int c)
+{
+    BtPos pos;
+    BtEff *eff;
+
+    *(int *) &pos.y = 0;
+    pos.x = (float) (b + 1) * 0.1f;
+    pos.z = (float) (c + 1) * 0.1f;
+    eff = func_battle_01F51DA0(0U, &pos);
+    if (eff != NULL) {
+        func_battle_01F0EE28(env, eff);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F38F28);
 
@@ -118,9 +130,30 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F39198);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F39218);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F39330);
+void func_battle_01F39330(BtUnit *unit)
+{
+    BtEnv *env;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F39410);
+    env = unit->xAC;
+    if (!(btFlagGet(unit->flag, 1) && !(func_battle_01F37B48(unit) >= 0.5f) && (func_00167FA0(6) != 0) && (func_00167FA0(5) != 0) && (func_battle_01F449A0() != 0xF) && (func_battle_01F44BA8() == 0) && !btFlagGet(env->flag, 26) && ((env->flag[3] = (unsigned char) env->flag[3] | 4, (func_0010CC00(4) <= 0)) || (D_001DC368 < 0)))) {
+        return;
+    }
+    func_battle_01F1B8E0((int) env);
+    func_battle_01F1D150();
+    GM_NO_SIBCALL(unit);
+    func_battle_01F1B8B8();
+}
+
+int func_battle_01F39410(BtUnit *unit)
+{
+    BtEnv *env;
+
+    env = unit->xAC;
+    if (!((func_00159D20() == 5) && !btFlagGet(env->flag, 27) && btFlagGet(unit->flag, 3) && (func_battle_01F13888(unit) != 0))) {
+    } else {
+        func_battle_01F39488(env);
+    }
+}
 
 void func_battle_01F39488(BtEnv *env)
 {

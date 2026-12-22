@@ -1,7 +1,18 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt104", func_battle_01F48978);
+void func_battle_01F48978(void)
+{
+    HHTex *ret_6;
+    int n;
+
+    n = func_00130BF8((char *) D_battle_01F64270, 0);
+    D_battle_01FDE328 = n;
+    D_battle_01FDE32C = func_00130DE8((HHTex *) n, 0);
+    D_battle_01FDE330 = func_00130E10((HHTex *) D_battle_01FDE328, 0);
+    ret_6 = func_00130BF8((char *) D_battle_01F642B0, 0);
+    D_battle_01FDE324 = ret_6;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bt104", func_battle_01F489F0);
 
@@ -61,15 +72,56 @@ void func_battle_01F48D78(BtUobj *uobj, int b)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bt104", func_battle_01F48DA8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt104", func_battle_01F48FD8);
+void func_battle_01F48FD8(BtUobj *uobj, float g0)
+{
+    BtGaugeInfo3 *info;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt104", func_battle_01F49008);
+    info = uobj->x14;
+    if (info != NULL) {
+        func_battle_01F499A8((BtGaugeInfo *) info, g0);
+    }
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt104", func_battle_01F49020);
+void func_battle_01F49008(BtUobj *uobj, float g0)
+{
+    func_battle_01F499A8((BtGaugeInfo *) uobj->x18, g0);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt104", func_battle_01F49058);
+void func_battle_01F49020(BtUobj *uobj, int b)
+{
+    int n;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt104", func_battle_01F49090);
+    if (b != 0) {
+        uobj->x0 = uobj->x0 | 2;
+    } else {
+        uobj->x0 = uobj->x0 & ~2;
+    }
+    func_battle_01F490C8(uobj);
+}
+
+void func_battle_01F49058(BtUobj *uobj, int b)
+{
+    int n;
+
+    if (b != 0) {
+        uobj->x0 = uobj->x0 | 4;
+    } else {
+        uobj->x0 = uobj->x0 & ~4;
+    }
+    func_battle_01F490C8(uobj);
+}
+
+void func_battle_01F49090(BtUobj *uobj, int b)
+{
+    int n;
+
+    if (b != 0) {
+        uobj->x0 = uobj->x0 | 1;
+    } else {
+        uobj->x0 = uobj->x0 & ~1;
+    }
+    func_battle_01F490C8(uobj);
+}
 
 void func_battle_01F490C8(BtUobj *uobj)
 {
@@ -101,7 +153,30 @@ void func_battle_01F490C8(BtUobj *uobj)
     func_battle_01F49978((BtGaugeInfo *) info2, n3);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt104", func_battle_01F49168);
+void func_battle_01F49168(BtUobj *uobj, HHObject *obj)
+{
+    BtGaugeInfo3 *info;
+    BtGaugeInfo3 *info2;
+    HHObject *obj2;
+    HHObject *obj3;
+
+    obj2 = uobj->xC;
+    if (obj2 != NULL) {
+        func_00134038(*(void **) obj2->work, (unsigned int) obj);
+    }
+    obj3 = uobj->x10;
+    if (obj3 != NULL) {
+        func_00134038(*(void **) obj3->work, (unsigned int) obj);
+    }
+    info = uobj->x14;
+    if (info != NULL) {
+        func_battle_01F499B0((BtGaugeInfo6 *) info, obj);
+    }
+    info2 = uobj->x18;
+    if (info2 != NULL) {
+        func_battle_01F499B0((BtGaugeInfo6 *) info2, obj);
+    }
+}
 
 void func_battle_01F491F8(BtUobj *uobj, int b)
 {

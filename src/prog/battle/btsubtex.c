@@ -199,13 +199,43 @@ int func_battle_01F546D8(int a)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btsubtex", func_battle_01F54748);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsubtex", func_battle_01F547B8);
+BtSubtexInfo *func_battle_01F547B8(int a)
+{
+    int *ptr;
+
+    switch (a) {
+    default:
+        func_001051D0("btsubtex.c", 0x110, "0");
+    case 1:
+        return (BtSubtexInfo *) D_battle_01F64300;
+    case 4:
+        return (BtSubtexInfo *) D_battle_01F64318;
+    case 3:
+        return (BtSubtexInfo *) D_battle_01F64310;
+    case 2:
+        return (BtSubtexInfo *) D_battle_01F64308;
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btsubtex", func_battle_01F54840);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsubtex", func_battle_01F54888);
+int func_battle_01F54888(int a)
+{
+    a = (a < 0) ? 0 : a;
+    a = (a < 10) ? a : 9;
+    return (int) (&D_battle_01F64338)[a];
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsubtex", func_battle_01F548B0);
+int func_battle_01F548B0(int a)
+{
+    int n;
+    int n2;
+
+    n2 = a - 1;
+    n = (n2 < 0) ? 0 : n2;
+    n = (n >= 0xF) ? 0xE : n;
+    return (int) (&D_battle_01F64348)[n];
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btsubtex", func_battle_01F548E0);
 

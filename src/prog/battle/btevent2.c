@@ -63,77 +63,309 @@ void func_battle_01F1EB20(void)
     func_battle_01F1F440(buf, 1);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1EB40);
+void func_battle_01F1EB40(BtEvent2Info4 *self)
+{
+    Event ev;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1EB78);
+    ev.x18 = self->x4;
+    ev.x14 = self->xC;
+    func_battle_01F1F420(&ev, 2);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1EBB0);
+void func_battle_01F1EB78(BtUnit *unit)
+{
+    Event ev;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1EBE8);
+    ev.x18 = unit->x4;
+    ev.x14 = unit->xC;
+    func_battle_01F1F420(&ev, 3);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1EC20);
+void func_battle_01F1EBB0(BtEvent2Info5 *self)
+{
+    Event ev;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1EC58);
+    ev.x18 = self->x4;
+    ev.x14 = self->xC;
+    func_battle_01F1F420(&ev, 4);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1EC90);
+void func_battle_01F1EBE8(BtEvent2Info6 *self)
+{
+    Event ev;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1ECD0);
+    ev.x18 = self->x4;
+    ev.x14 = self->xC;
+    func_battle_01F1F420(&ev, 5);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1ED10);
+void func_battle_01F1EC20(BtEvent2Info7 *self)
+{
+    Event ev;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1ED58);
+    ev.x18 = self->x4;
+    ev.x14 = self->xC;
+    func_battle_01F1F420(&ev, 6);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1EDA0);
+void func_battle_01F1EC58(BtEvent2Info8 *self)
+{
+    Event ev;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1EDD0);
+    ev.x18 = self->x4;
+    ev.x14 = self->xC;
+    func_battle_01F1F420(&ev, 7);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1EE18);
+void func_battle_01F1EC90(BtEvent2Info9 *self, int b)
+{
+    Event ev;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1EE58);
+    ev.x18 = self->x4;
+    ev.x14 = self->xC;
+    func_battle_01F1DDC0(&ev, (BtEvent2Info *) b);
+    func_battle_01F1F420((Event *) &ev, 8);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1EE98);
+void func_battle_01F1ECD0(BtEvent2Info10 *self, int b)
+{
+    Event ev;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1EED8);
+    ev.x18 = self->x4;
+    ev.x14 = self->xC;
+    func_battle_01F1DDC0(&ev, (BtEvent2Info *) b);
+    func_battle_01F1F420((Event *) &ev, 0x30);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1EF10);
+void func_battle_01F1ED10(BtEvent2Info11 *self, int b)
+{
+    Event ev;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1EF48);
+    ev.x44 = b;
+    ev.x18 = self->x4;
+    ev.x14 = self->xC;
+    func_battle_01F1EDA0(&ev, self, 0x26);
+    func_battle_01F1F420((Event *) &ev, 9);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1EF80);
+void func_battle_01F1ED58(BtEvent2Info11 *self, int b)
+{
+    Event ev;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1EFB8);
+    ev.x44 = b;
+    ev.x18 = self->x4;
+    ev.x14 = self->xC;
+    func_battle_01F1EDA0(&ev, self, 0x27);
+    func_battle_01F1F420((Event *) &ev, 0xA);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1EFF0);
+void func_battle_01F1EDA0(BtEvent2Info12 *self, BtUnit *unit, int c)
+{
+    self->x10 = btFlagGet(unit->flag, c) ? 0x10 : 0;
+}
+
+void func_battle_01F1EDD0(BtEvent2Info13 *self, int b)
+{
+    Event ev;
+
+    ev.x44 = b;
+    ev.x18 = self->x4;
+    ev.x14 = self->xC;
+    func_battle_01F1DDC0(&ev, (BtEvent2Info *) (self + 6));
+    func_battle_01F1F420((Event *) &ev, 0xB);
+}
+
+void func_battle_01F1EE18(BtEvent2Info14 *self, int b)
+{
+    Event ev;
+
+    ev.x44 = b;
+    ev.x18 = self->x4;
+    func_battle_01F1DDC0(&ev, (BtEvent2Info *) (self + 12));
+    func_battle_01F1F420((Event *) &ev, 0xC);
+}
+
+void func_battle_01F1EE58(BtEvent2Info15 *self, int b)
+{
+    Event ev;
+
+    ev.x44 = b;
+    ev.x18 = self->x4;
+    func_battle_01F1DDC0(&ev, (BtEvent2Info *) (self + 12));
+    func_battle_01F1F420((Event *) &ev, 0xD);
+}
+
+void func_battle_01F1EE98(BtEvent2Info16 *self, int b)
+{
+    Event ev;
+
+    ev.x44 = b;
+    ev.x18 = self->x4;
+    func_battle_01F1DDC0(&ev, (BtEvent2Info *) (self + 12));
+    func_battle_01F1F420((Event *) &ev, 0xE);
+}
+
+void func_battle_01F1EED8(BtEvent2Info *self)
+{
+    Event ev;
+
+    ev.x18 = self->x4;
+    func_battle_01F1DDC0(&ev, self + 4);
+    func_battle_01F1F420((Event *) &ev, 0xF);
+}
+
+void func_battle_01F1EF10(BtEvent2Info *self)
+{
+    Event ev;
+
+    ev.x18 = self->x4;
+    func_battle_01F1DDC0(&ev, self + 4);
+    func_battle_01F1F420((Event *) &ev, 0x10);
+}
+
+void func_battle_01F1EF48(BtEvent2Info17 *self)
+{
+    Event ev;
+
+    ev.x18 = self->x4;
+    ev.x14 = self->xC;
+    func_battle_01F1F420(&ev, 0x11);
+}
+
+void func_battle_01F1EF80(BtEvent2Info18 *self)
+{
+    Event ev;
+
+    ev.x18 = self->x4;
+    ev.x14 = self->xC;
+    func_battle_01F1F420(&ev, 0x12);
+}
+
+void func_battle_01F1EFB8(BtUnit *unit)
+{
+    Event ev;
+
+    ev.x18 = unit->x4;
+    ev.x14 = unit->xC;
+    func_battle_01F1F420(&ev, 0x13);
+}
+
+void func_battle_01F1EFF0(BtUnit *unit)
+{
+    Event ev;
+
+    ev.x18 = unit->x4;
+    func_battle_01F1F420(&ev, 0x14);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F018);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F068);
+void func_battle_01F1F068(BtEvent2Info19 *self)
+{
+    Event ev;
+
+    ev.x18 = self->x4;
+    ev.x14 = self->xC;
+    func_battle_01F1F420(&ev, 0x16);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F0A0);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F0D8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F110);
+void func_battle_01F1F110(BtEvent2Info21 *self, int b)
+{
+    Event ev;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F150);
+    ev.x44 = b;
+    ev.x18 = self->x4;
+    func_battle_01F1DDC0(&ev, (BtEvent2Info *) (self + 12));
+    func_battle_01F1F420((Event *) &ev, 0x20);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F190);
+void func_battle_01F1F150(BtEvent2Info22 *self, int b)
+{
+    Event ev;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F1C8);
+    ev.x44 = b;
+    ev.x18 = self->x4;
+    func_battle_01F1DDC0(&ev, (BtEvent2Info *) (self + 12));
+    func_battle_01F1F420((Event *) &ev, 0x21);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F208);
+void func_battle_01F1F190(BtEvent2Info *self)
+{
+    Event ev;
+
+    ev.x18 = self->x4;
+    func_battle_01F1DDC0(&ev, self + 4);
+    func_battle_01F1F420((Event *) &ev, 0x22);
+}
+
+void func_battle_01F1F1C8(BtEvent2Info23 *self, int b)
+{
+    Event ev;
+
+    ev.x44 = b;
+    ev.x18 = self->x4;
+    func_battle_01F1DDC0(&ev, (BtEvent2Info *) (self + 12));
+    func_battle_01F1F420((Event *) &ev, 0x23);
+}
+
+void func_battle_01F1F208(BtEvent2Info24 *self, int b)
+{
+    Event ev;
+
+    ev.x18 = self->x4;
+    ev.x44 = b;
+    func_battle_01F1F420(&ev, 0x24);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F238);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F270);
+void func_battle_01F1F270(BtEvent2Info26 *self, int b)
+{
+    Event ev;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F2A0);
+    ev.x18 = self->x4;
+    ev.x44 = b;
+    func_battle_01F1F420(&ev, 0x26);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F2C8);
+void func_battle_01F1F2A0(BtEvent2Info27 *self)
+{
+    Event ev;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F300);
+    ev.x18 = self->x4;
+    func_battle_01F1F420(&ev, 0x29);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F338);
+void func_battle_01F1F2C8(BtEvent2Info28 *self)
+{
+    Event ev;
+
+    ev.x18 = self->x4;
+    ev.x14 = self->xC;
+    func_battle_01F1F420(&ev, 0x2B);
+}
+
+void func_battle_01F1F300(BtUnit *unit)
+{
+    Event ev;
+
+    ev.x18 = unit->x4;
+    ev.x14 = unit->xC;
+    func_battle_01F1F420(&ev, 0x2C);
+}
+
+void func_battle_01F1F338(BtUnit *unit)
+{
+    Event ev;
+
+    ev.x18 = unit->x4;
+    ev.x14 = unit->xC;
+    func_battle_01F1F420(&ev, 0x2D);
+}
 
 void func_battle_01F1F370(BtUnit *unit)
 {
@@ -151,7 +383,14 @@ void func_battle_01F1F370(BtUnit *unit)
     func_battle_01F1F3E8(unit);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F3E8);
+void func_battle_01F1F3E8(BtUnit *unit)
+{
+    Event ev;
+
+    ev.x18 = unit->x4;
+    ev.x14 = unit->xC;
+    func_battle_01F1F420(&ev, 0x2F);
+}
 
 void func_battle_01F1F420(int a, int b)
 {
@@ -177,7 +416,10 @@ void func_battle_01F1F440(Event *ev, int b)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F4C0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F5A0);
+void func_battle_01F1F5A0(int a)
+{
+    D_battle_01F790B0[0] = (a != 0) ? (int) func_battle_01F1F4C0 : 0;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F5C8);
 
@@ -259,7 +501,13 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btevent2", D_battle_01F6CCD0);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F680);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F910);
+void func_battle_01F1F910(void)
+{
+    while (1) {
+        hhTaskTrans();
+        func_battle_01F4ECF0(D_battle_01F790A0->x20C);
+    }
+}
 
 int func_battle_01F1F940(BtEvent2Info30 *self)
 {

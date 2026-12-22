@@ -101,13 +101,23 @@ void *func_battle_01F561B8(int a)
     }
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btname", D_battle_01F77198);
+void *func_battle_01F56250(int a)
+{
+    int *ptr;
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btname", D_battle_01F771A8);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btname", D_battle_01F771B0);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btname", func_battle_01F56250);
+    switch (a) {
+    default:
+        func_001051D0("btname.c", 0x46, "0");
+    case 0:
+        return "負傷なし";
+    case 1:
+        return "軽傷";
+    case 2:
+        return "重傷";
+    case 3:
+        return "重体";
+    }
+}
 
 void *func_battle_01F562D8(int a)
 {
@@ -133,11 +143,11 @@ void *func_battle_01F56378(int a)
     default:
         func_001051D0("btname.c", 0x6A, "0");
     case 0:
-        return D_battle_01F77198;
+        return "負傷なし";
     case 1:
-        return D_battle_01F771A8;
+        return "軽傷";
     case 2:
-        return D_battle_01F771B0;
+        return "重傷";
     case 3:
         return "意識不明の重体";
     case 4:
@@ -242,6 +252,8 @@ char *func_battle_01F56540(int color)
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btname", D_battle_01F77650);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btname", func_battle_01F565B8);
+
+__asm__(".align 3");
 
 void *func_battle_01F56610(int a)
 {
@@ -496,4 +508,16 @@ void *func_battle_01F56DE8(int a)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btname", func_battle_01F56E20);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btname", func_battle_01F56EC0);
+char *func_battle_01F56EC0(int a)
+{
+    switch (a) {
+    case 0:
+        return "「○○日後」";
+    case 1:
+        return "「翌日」";
+    case 2:
+        return "「数日後」";
+    default:
+        return D_battle_01F77650;
+    }
+}

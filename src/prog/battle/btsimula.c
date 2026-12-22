@@ -33,7 +33,18 @@ void func_battle_01F10460(BtEnv *env)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsimula", func_battle_01F104B8);
+void func_battle_01F104B8(BtEnv *env, BtSimulaInfo *self)
+{
+    if ((env->x210 != self) && (self != NULL)) {
+        func_battle_01F105B8(env, self);
+        func_battle_01F4FA58((BtBattery *) self, (int) env);
+        func_battle_01F4FB60((BtBattery *) self);
+        do {
+            func_battle_01F4FA58((BtBattery *) self, (int) env);
+            hhTaskTrans();
+        } while (func_battle_01F4FB70((BtBattery *) self) == 0);
+    }
+}
 
 void func_battle_01F10540(BtEnv *env)
 {

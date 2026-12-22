@@ -158,7 +158,25 @@ void func_battle_01F3ACC0(BtBuild *build, BtUnit *unit)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3ADB0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3AE58);
+void func_battle_01F3AE58(BtBuildInfo7 *self, BtAngel *angel)
+{
+    BtPos *pos;
+    int n;
+    int n2;
+    int n3;
+    int n4;
+
+    pos = angel->x0;
+    self->x18 = angel;
+    n = (int) ((*(float *) ((char *) pos + 0x60) + 0.4f) / 0.8f);
+    n2 = (int) ((*(float *) ((char *) pos + 0x68) + 0.34999998f) / 0.69999993f);
+    n3 = n2 - 1;
+    n4 = n - 1;
+    func_battle_01F3AF48(self, n4, n3);
+    func_battle_01F3AF48(self, n, n3);
+    func_battle_01F3AF48(self, n4, n2);
+    func_battle_01F3AF48(self, n, n2);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3AF48);
 

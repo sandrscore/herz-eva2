@@ -74,13 +74,54 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F426C8);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F427C8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F428C8);
+void func_battle_01F428C8(void)
+{
+    HHObject *obj;
+    float val;
+    float val2;
+    float val3;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42A20);
+    obj = func_00139138()->x0;
+    hhObjectEulerSet(obj, D_battle_01F626D0, 0x8000, 0);
+    func_00112CB8((HHCamera *) obj, D_battle_01F626D4);
+    val = (((((int) (D_battle_01F626D4 + ((unsigned int) D_battle_01F626D4 >> 0x1F)) >> 1) + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f;
+    val2 = func_001B51E8(val);
+    val3 = val2 / cosf(val);
+    D_battle_01F626C0->x0.y = D_battle_01F626DC / val3;
+    obj->flags |= 0x440000;
+    *(BtPos *) ((char *) obj + 0x80) = D_battle_01F626C0->x0;
+    hhLightColorRGBSet(func_00139138()->x10, 1.0f, 1.0f, 1.0f);
+    func_00139138()->x4 = 0;
+    func_00139138()->x8 = 0;
+    func_00139138()->xC = 0;
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42A60);
+int func_battle_01F42A20(void)
+{
+    if (D_001DC368 & 0x1000) {
+        func_battle_01F41F58("SKIP ANGEL APPEAR DEMO.");
+        return 1;
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42AA0);
+int func_battle_01F42A60(int a)
+{
+    if (D_001DC368 & 1) {
+        func_battle_01F41F58("SKIP BRIEFING...");
+        return 1;
+    }
+    return 0;
+}
+
+int func_battle_01F42AA0(int a)
+{
+    if (D_001DC368 & 0x4000) {
+        func_battle_01F41F58("SKIP SALLY DEMO...");
+        return 1;
+    }
+    return 0;
+}
 
 void func_battle_01F42AE0(void)
 {
@@ -157,7 +198,14 @@ void func_battle_01F42E18(void)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42E58);
+int func_battle_01F42E58(int a)
+{
+    if ((unsigned int) (a - 1) >= 0x11U) {
+        func_battle_01F41F58("使徒番号(%d)が異常です", a);
+        return 1;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42E98);
 

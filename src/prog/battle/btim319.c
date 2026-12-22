@@ -1614,7 +1614,17 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btim319", D_battle_01F6BAA8);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btim319", D_battle_01F6BAB0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F19A78);
+void func_battle_01F19A78(int a, char *buf)
+{
+    void *ptr;
+
+    if ((unsigned int) (a - 1) >= 0x3BBU) {
+        func_001051D0(D_battle_01F68928, 0x28C, "imid>0 && imid<Arraysize(imstrlist)");
+    }
+    ptr = &D_battle_01F5B278[a * 2];
+    GM_NO_SIBCALL(a);
+    func_001BE248(buf, "%s\n%s", *(int *) ((char *) ptr + 0x0), *(int *) ((char *) ptr + 0x4));
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F19AF0);
 

@@ -19,23 +19,63 @@ void func_battle_01F0AC78(BtUnitWork *uw, int b)
     func_battle_01F0AB98(uw, (BtEnv *) b);
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btviewer", D_battle_01F65BD8);
+void func_battle_01F0AC90(BtResWork *rw)
+{
+    char *ptr;
+    BtEnv *env;
+    char *ptr2;
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btviewer", D_battle_01F65BF0);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btviewer", D_battle_01F65BF8);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btviewer", D_battle_01F65C10);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btviewer", func_battle_01F0AC90);
+    env = rw->xE0;
+    if (func_battle_01F0AD28(rw->x2C) != 0) {
+        ptr2 = "\026\001詳細情報 \026\002終了";
+    } else {
+        ptr2 = "\026\002終了";
+    }
+    if (env->xE4 != 0) {
+        ptr = "\026\003エヴァへ \026\004国連軍へ";
+    } else {
+        ptr = "\026\003エヴァへ";
+    }
+    func_0014C760(rw->x4);
+    func_0014C6B0(rw->x4, "%s %s", ptr2, ptr);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btviewer", func_battle_01F0AD28);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btviewer", func_battle_01F0AD60);
+void func_battle_01F0AD60(BtResWork *rw)
+{
+    BtUnit *unit;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btviewer", func_battle_01F0ADD0);
+    unit = rw->x2C;
+    if ((unit == NULL) || !btFlagGet(unit->flag, 17)) {
+        func_battle_01F0AE78(rw, 0);
+        return;
+    }
+    func_battle_01F0AE78(rw, 1);
+    func_battle_01F51B18(&*(int *) ((char *) rw + 0x8), (BtVunitInfo2 *) unit);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btviewer", func_battle_01F0AE00);
+void func_battle_01F0ADD0(BtResWork *rw, int b)
+{
+    if (b != 0) {
+        rw->x0 |= 2;
+    } else {
+        rw->x0 &= ~2;
+    }
+    func_battle_01F0AE30(rw);
+}
+
+void func_battle_01F0AE00(BtResWork *rw, int b)
+{
+    char n;
+
+    if (b != 0) {
+        rw->x0 |= 1;
+    } else {
+        rw->x0 &= ~0x1;
+    }
+    func_battle_01F0AE30(rw);
+}
 
 void func_battle_01F0AE30(BtResWork *rw)
 {
@@ -48,7 +88,26 @@ void func_battle_01F0AE30(BtResWork *rw)
     func_battle_01F55F28(rw->x4, n);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btviewer", func_battle_01F0AE78);
+void func_battle_01F0AE78(BtResWork *rw, int b)
+{
+    int n;
+    char n2;
+    char n3;
+
+    if (b != 0) {
+        rw->x0 |= 4;
+    } else {
+        rw->x0 &= ~0x4;
+    }
+    n = 0;
+    if (b != 0) {
+        n2 = rw->x0;
+        if (n2 & 2) {
+            n = (btBit(n2, 1)) != 0;
+        }
+    }
+    func_battle_01F51A98((BtEnv *) &*(int *) ((char *) rw + 0x8), n);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btviewer", func_battle_01F0AED0);
 

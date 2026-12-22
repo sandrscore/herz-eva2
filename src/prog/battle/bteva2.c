@@ -10,19 +10,187 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva2", func_battle_01F3D1A0);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva2", func_battle_01F3D1D8);
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/bteva2", D_battle_01F71958);
+void func_battle_01F3D330(BtUnit *unit, BtUlist *list, int c2)
+{
+    BtUnitWork *w;
+    int d;
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/bteva2", D_battle_01F71968);
+    if (btFlagGet(unit->flag, 9)) {
+        func_battle_01F3D678(unit, list, c2);
+        return;
+    }
+    if (btFlagGet(unit->flag, 8)) {
+        func_battle_01F3D848((BtEva2Info3 *) unit, list, c2);
+        return;
+    }
+    if (btFlagGet(unit->flag, 27)) {
+        func_battle_01F3D778((BtEva2Info2 *) unit, list, c2);
+        return;
+    }
+    if (btFlagGet(unit->flag, 12)) {
+        func_battle_01F3D968((BtEva2Info4 *) unit, list, c2);
+        return;
+    }
+    w = unit->xA8;
+    d = btAngleDiff(unit->x70, *(int *) &w->x40.y);
+    if (c2 & 1) {
+        switch (func_battle_01F3FDC8(d, w->x40.x)) {
+        default:
+            func_001051D0("bteva2.c", 0x73, "0");
+            break;
+        case 0:
+            btUlistAdd(list, 7);
+            func_battle_01F3DB28(list, (BtEva2Info5 *) unit);
+            break;
+        case 1:
+            btUlistAdd(list, 7);
+            func_battle_01F3DAA8((int) unit, list, 2);
+            func_battle_01F3DB68(list, (BtEva2Info6 *) unit);
+            func_battle_01F3DBA8(list, (BtEva2Info7 *) unit);
+            func_battle_01F3DB28(list, (BtEva2Info5 *) unit);
+            func_battle_01F3DAD0(list);
+            break;
+        case 2:
+            btUlistAdd(list, 4);
+            break;
+        case 3:
+            func_battle_01F3DAA8((int) unit, list, 5);
+            func_battle_01F3DB68(list, (BtEva2Info6 *) unit);
+            func_battle_01F3DBA8(list, (BtEva2Info7 *) unit);
+            func_battle_01F3DAD0(list);
+            break;
+        case 4:
+            btUlistAdd(list, 1);
+            break;
+        case 5:
+            btUlistAdd(list, 1);
+            func_battle_01F3DAD0(list);
+            break;
+        case -1:
+            break;
+        }
+    }
+    if (c2 & 2) {
+        if (unit->x74 != NULL && func_battle_01F3FE98(unit->x74, d, w->x40.x) != 0) {
+            btUlistAdd(list, func_battle_01F41628(unit->x40));
+            func_battle_01F3DBE8(list, (BtEva2Info8 *) unit);
+        }
+    }
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva2", func_battle_01F3D330);
+void func_battle_01F3D678(BtUnit *unit, BtUlist *list, int c)
+{
+    BtUnitWork *w;
+    int d;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva2", func_battle_01F3D678);
+    w = unit->xA8;
+    d = btAngleDiff(unit->x70, *(int *) &w->x40.y);
+    if (c & 1) {
+        switch (func_battle_01F3FDC8(d, w->x40.x)) {
+        case 0:
+        case 1:
+            btUlistAdd(list, 7);
+            break;
+        case 2:
+            btUlistAdd(list, 4);
+            break;
+        case -1:
+        case 3:
+            break;
+        case 4:
+        case 5:
+            btUlistAdd(list, 1);
+            break;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva2", func_battle_01F3D778);
+int func_battle_01F3D778(BtEva2Info2 *self, BtUlist *list, int c2)
+{
+    BtRefInfo37 *w;
+    int d;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva2", func_battle_01F3D848);
+    w = self->xA8;
+    d = btAngleDiff(self->x70, w->x44);
+    if (c2 & 1) {
+        switch (func_battle_01F3FDC8(d, w->x40)) {
+        default:
+            func_001051D0("bteva2.c", 0xE4, "0");
+            break;
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+            btUlistAdd(list, 0xB);
+            break;
+        case -1:
+        case 4:
+        case 5:
+            break;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva2", func_battle_01F3D968);
+int func_battle_01F3D848(BtEva2Info3 *self, BtUlist *list, int c2)
+{
+    BtRefInfo38 *w;
+    int d;
+
+    w = self->xA8;
+    d = btAngleDiff(self->x70, w->x44);
+    if (c2 & 1) {
+        switch (func_battle_01F3FDC8(d, w->x40)) {
+        default:
+            func_001051D0("bteva2.c", 0x10A, "0");
+            break;
+        case 0:
+        case 1:
+            btUlistAdd(list, 7);
+            break;
+        case 2:
+            btUlistAdd(list, 4);
+            break;
+        case 4:
+        case 5:
+            btUlistAdd(list, 1);
+            break;
+        case -1:
+        case 3:
+            break;
+        }
+    }
+}
+
+int func_battle_01F3D968(BtEva2Info4 *self, BtUlist *list, int c2)
+{
+    BtRefInfo39 *w;
+    int d;
+
+    w = self->xA8;
+    d = btAngleDiff(self->x70, w->x44);
+    if (c2 & 1) {
+        switch (func_battle_01F3FDC8(d, w->x40)) {
+        default:
+            func_001051D0("bteva2.c", 0x13B, "0");
+            break;
+        case 0:
+        case 1:
+            btUlistAdd(list, 0x30);
+            btUlistAdd(list, 0x2E);
+            break;
+        case 2:
+        case 3:
+            btUlistAdd(list, 0x2F);
+            break;
+        case 4:
+        case 5:
+            btUlistAdd(list, 0x31);
+            break;
+        case -1:
+            break;
+        }
+    }
+}
 
 void func_battle_01F3DAA8(int a, BtUlist *list, int c)
 {
@@ -35,7 +203,18 @@ void func_battle_01F3DAA8(int a, BtUlist *list, int c)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva2", func_battle_01F3DAD0);
+void func_battle_01F3DAD0(BtUlist *list)
+{
+    int n;
+
+    if (func_00164CA0(0xA1F) != 0) {
+        n = list->x0;
+        if (n < 0x10) {
+            list->x4[n] = 0xA;
+            list->x0 = n + 1;
+        }
+    }
+}
 
 void func_battle_01F3DB28(BtUlist *list, BtEva2Info5 *self)
 {
@@ -50,21 +229,107 @@ void func_battle_01F3DB28(BtUlist *list, BtEva2Info5 *self)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva2", func_battle_01F3DB68);
+void func_battle_01F3DB68(BtUlist *list, BtEva2Info6 *self)
+{
+    if (self->x40 == 3) {
+        if (list->x0 < 0x10) {
+            list->x4[list->x0++] = 9;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva2", func_battle_01F3DBA8);
+void func_battle_01F3DBA8(BtUlist *list, BtEva2Info7 *self)
+{
+    int n;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva2", func_battle_01F3DBE8);
+    if (self->x40 == 0xC) {
+        n = list->x0;
+        if (n < 0x10) {
+            list->x4[n] = 0x2B;
+            list->x0 = n + 1;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva2", func_battle_01F3DC38);
+void func_battle_01F3DBE8(BtUlist *list, BtEva2Info8 *self)
+{
+    int n;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva2", func_battle_01F3DDC0);
+    if ((self->x40 == 0xC) && !btFlagGet(&self->x19, 0)) {
+        n = list->x0;
+        if (n < 0x10) {
+            list->x4[n] = 0x2C;
+            list->x0 = n + 1;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva2", func_battle_01F3DE38);
+void func_battle_01F3DC38(BtUnit *unit, BtUlist *list)
+{
+    int n;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva2", func_battle_01F3DE68);
+    if (btFlagGet(unit->flag, 9)) {
+        func_battle_01F3DDC0((int) unit, list);
+        return;
+    }
+    if (btFlagGet(unit->flag, 8)) {
+        func_battle_01F3DE68((int) unit, list);
+        return;
+    }
+    if (btFlagGet(unit->flag, 27)) {
+        func_battle_01F3DE38((int) unit, list);
+        return;
+    }
+    if (btFlagGet(unit->flag, 12)) {
+        func_battle_01F3DEE0((int) unit, list);
+        return;
+    }
+    btUlistAdd(list, 4);
+    btUlistAdd(list, 7);
+    btUlistAdd(list, 1);
+    func_battle_01F3DAA8((int) unit, list, 2);
+    func_battle_01F3DAA8((int) unit, list, 5);
+    func_battle_01F3DAD0(list);
+    func_battle_01F3DBA8(list, (BtEva2Info7 *) unit);
+    n = func_battle_01F41628(unit->x40);
+    if (n != 0) {
+        btUlistAdd(list, n);
+        func_battle_01F3DBE8(list, (BtEva2Info8 *) unit);
+    }
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva2", func_battle_01F3DEE0);
+void func_battle_01F3DDC0(int a, BtUlist *list)
+{
+    btUlistAdd(list, 4);
+    btUlistAdd(list, 7);
+    btUlistAdd(list, 1);
+}
+
+void func_battle_01F3DE38(int a, BtUlist *list)
+{
+    int n;
+
+    n = list->x0;
+    if (n < 0x10) {
+        list->x4[n] = 0xB;
+        list->x0 = n + 1;
+    }
+}
+
+void func_battle_01F3DE68(int a, BtUlist *list)
+{
+    btUlistAdd(list, 4);
+    btUlistAdd(list, 7);
+    btUlistAdd(list, 1);
+}
+
+void func_battle_01F3DEE0(int a, BtUlist *list)
+{
+    btUlistAdd(list, 0x31);
+    btUlistAdd(list, 0x2E);
+    btUlistAdd(list, 0x2F);
+    btUlistAdd(list, 0x30);
+}
 
 void func_battle_01F3DF80(BtUnit *unit, BtUnit *unit2)
 {

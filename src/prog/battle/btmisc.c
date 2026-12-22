@@ -1,7 +1,12 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F3FCD0);
+void func_battle_01F3FCD0(void)
+{
+    HHObject *o;
+    o = hhObjectCreate();
+    D_battle_01FA0C38 = o;
+}
 
 void func_battle_01F3FCF8(void)
 {
@@ -38,7 +43,14 @@ int func_battle_01F3FE98(BtUnitInfo3 *self, int b, float f)
     return n4;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F3FF48);
+void func_battle_01F3FF48(HHObject *obj, int b, float f)
+{
+    struct { float x0; int x4; } sp0;
+
+    sp0.x4 = b;
+    sp0.x0 = f;
+    func_00122D88(obj, 0x4F4DU, (void (*)(HHObject *, void *)) func_battle_01F3FF78, &sp0);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F3FF78);
 
@@ -70,7 +82,14 @@ void func_battle_01F40170(BtUnit *unit)
     func_0015D020((EvaSlots *) unit);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F40188);
+void func_battle_01F40188(int *p, char b)
+{
+    int n;
+
+    n = (*p + 1) & 0xF;
+    *p = n;
+    *(char *) ((char *) ((int *) ((char *) p + n)) + 0x4) = b;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F401A8);
 

@@ -115,7 +115,13 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F347D0);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F348B8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F34A10);
+int func_battle_01F34A10(BtUnitstInfo2 *self, BtNpcevaInfo *info)
+{
+    if (!((func_battle_01F34B30(self->x0) == 0) && (func_battle_01F323E0(self) != 0) && (func_battle_01F0FCC0(info) != 0))) {
+    } else {
+        func_battle_01F1A458((BtImInfo4 *) self->x0);
+    }
+}
 
 int func_battle_01F34A78(BtNpc *npc)
 {

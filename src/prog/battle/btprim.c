@@ -12,18 +12,49 @@ int func_battle_01F573A0(int a, int b, int c)
     return func_battle_01F573C0(a, (char *) b, c, 0x80808080);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btprim", func_battle_01F573C0);
+HHObject *func_battle_01F573C0(int a, char *buf, int c, int d)
+{
+    HHObject *n;
+
+    n = hhPrimCreate(a);
+    func_001229B8(n, 2, 2);
+    func_001340A8(*(void **) n->work, buf, 0);
+    func_0012B7A0(n);
+    func_battle_01F57558(n, c, D_battle_01F64428, (unsigned int) d);
+    func_0012B4A8(n);
+    return n;
+}
 
 int func_battle_01F57458(int a, int b, int c)
 {
     return func_battle_01F57478(a, (char *) b, c, 0x80808080);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btprim", func_battle_01F57478);
+HHObject *func_battle_01F57478(int a, char *buf, int c, int d)
+{
+    short buf2[8];
+    HHObject *n;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btprim", func_battle_01F57518);
+    n = hhPrimCreate(a);
+    func_001229B8(n, 2, 2);
+    func_001340A8(*(void **) n->work, buf, 0);
+    buf2[0] = 0;
+    buf2[1] = 0;
+    func_0012B7A0(n);
+    func_battle_01F575F8(n, c, buf2, (unsigned int) d);
+    func_0012B4A8(n);
+    return n;
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btprim", func_battle_01F57538);
+int func_battle_01F57518(HHObject *obj)
+{
+    return func_001340F0(*(void **) obj->work);
+}
+
+int func_battle_01F57538(HHObject *obj)
+{
+    return func_001340F8(*(void **) obj->work);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btprim", func_battle_01F57558);
 
