@@ -3,7 +3,46 @@
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemosk", func_battle_01F28BF8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemosk", func_battle_01F28E00);
+int func_battle_01F28E00(BtDemotInfo *self)
+{
+    char *t;
+    int i;
+    int r;
+    switch (self->x0) {
+    case 0x7E:
+        t = (char *) &D_battle_01F60518;
+        break;
+    case 0x7F:
+        t = (char *) &D_battle_01F6051B;
+        break;
+    case 0x80:
+        t = (char *) &D_battle_01F6051E;
+        break;
+    case 0x81:
+        t = (char *) &D_battle_01F60521;
+        break;
+    default:
+        return 0;
+    }
+    r = 0;
+    for (i = 0; i < 3; i++) {
+        self->x0 = t[i];
+        func_battle_01F26C30(self);
+        while (func_battle_01F28358() != 0) {
+            hhTaskTrans();
+            if (func_battle_01F3E868() != 0) {
+                r = 1;
+                func_battle_01F28A40();
+                break;
+            }
+        }
+        func_battle_01F259B8();
+        if (r != 0) {
+            break;
+        }
+    }
+    return 1;
+}
 
 int func_battle_01F28F28(int a)
 {

@@ -59,7 +59,27 @@ void func_battle_01F495F8(BtGaugeInfo *self, int b, int c)
     func_battle_01F49978(self, 0);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btgauge", func_battle_01F496B8);
+HHObject *func_battle_01F496B8(int a, char *buf, int c)
+{
+    unsigned short r[4];
+    HHObject *o = hhPrimCreate(a);
+    func_001229B8(o, 2, 2);
+    func_001340A8(*(void **) o->work, buf, 0);
+    func_0012B7A0(o);
+    r[0] = 0;
+    r[1] = 0;
+    r[2] = D_battle_01FDE340->x4;
+    r[3] = D_battle_01FDE340->x6;
+    hhPrimAddTRect(o, 0, (void *) r, 0x80808080U);
+    r[0] = r[2];
+    r[2] = c - D_battle_01FDE354;
+    hhPrimAddTRect(o, 1, (void *) r, 0x80808080U);
+    r[0] = r[2];
+    r[2] = c;
+    hhPrimAddTRect(o, 2, (void *) r, 0x80808080U);
+    func_0012B4A8(o);
+    return o;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btgauge", func_battle_01F497B8);
 

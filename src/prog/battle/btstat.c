@@ -66,9 +66,38 @@ void func_battle_01F49B38(BtUobj *uobj)
     }
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btstat", D_battle_01F74F90);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F49B60);
+static inline int btStatKind(signed char *t, int k)
+{
+    return t[4] == k;
+}
+void func_battle_01F49B60(BtStat *arg0, BtUnit *arg1)
+{
+    typedef union { long l[2]; float f[4]; } Qw;
+    Qw q;
+    signed char *t;
+    int x, y;
+    func_001BD148(arg0, 0, 0xBC);
+    arg0->xA0 = arg1;
+    arg0->xA4 = 0;
+    arg0->x94 = 0;
+    t = (signed char *) func_battle_01F3FD58(arg1->x4, D_battle_01F63BD8, 0xC0, 0xC);
+    switch (t[4]) {
+    default:
+        func_001051D0("btstat.c", 0x108, "0");
+    case 0:
+        func_battle_01F4A5E0(arg0, arg1, t);
+        break;
+    case 1:
+        func_battle_01F4A0F0(arg0, arg1, t);
+        break;
+    }
+    q = *(Qw *) ((char *) arg0->x4 + 0x80);
+    arg0->x98 = (int) q.f[0];
+    arg0->x9A = (int) q.f[1];
+    arg0->x9C = arg0->x98 + (btStatKind(t, 0) ? 0x40 : -0x40);
+    arg0->x9E = arg0->x9A + (btStatKind(t, 0) ? 0x40 : -0x40);
+    func_0010CF78(&arg0->x54, D_battle_01F63DE0, 0x40);
+}
 
 void func_battle_01F49CA0(BtUobj *uobj)
 {

@@ -204,7 +204,31 @@ BtPos *func_battle_01F40640(BtMiscInfo *self)
     return D_battle_01F619D0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F40688);
+void func_battle_01F40688(int a2, void (*arg1)(int *, void *), void *p2, int e)
+{
+    int *a = (int *) func_0014A420((a2 * 2 + 1) * 4);
+    int *p = a + a2;
+    int i, j, t;
+    for (j = 0; j < a2; j++) {
+        a[j] = j;
+    }
+    for (j = 1; j <= a2; j++) {
+        p[j] = j;
+    }
+    i = 1;
+    while (i < a2) {
+        j = (i & 1) ? p[i] : 0;
+        t = a[i];
+        a[i] = a[j];
+        a[j] = t;
+        arg1(a, p2);
+        for (i = 1; p[i] == 0; i++) {
+            p[i] = i;
+        }
+        p[i]--;
+    }
+    func_0014A530(a);
+}
 
 void *func_battle_01F407F0(int a)
 {

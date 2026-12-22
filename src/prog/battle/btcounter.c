@@ -389,7 +389,38 @@ void func_battle_01F1CD60(BtEnv *env)
     func_battle_01F10C38(env);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcounter", func_battle_01F1CDA8);
+void func_battle_01F1CDA8(BtUnit *unit, BtEnv *env)
+{
+    int i, j, id;
+    BtUnit *u;
+    for (i = 0; i < 3; i++) {
+        for (j = 0; j < 4; j++) {
+            id = D_battle_01F5D170[j];
+            u = func_battle_01F0DE78(env, id);
+            if (u == NULL) {
+                continue;
+            }
+            switch (i) {
+            case 0:
+                if (btFlagGet(u->flag, 33)) {
+                    continue;
+                }
+            case 1:
+                if (btFlagGet(u->flag, 9) || btFlagGet(u->flag, 8)) {
+                    continue;
+                }
+            }
+            goto found;
+        }
+    }
+    return;
+found:
+    func_battle_01F1B8E0((int) env);
+    func_battle_01F1C0E0(env, unit);
+    func_battle_01F1DA98(id);
+    func_battle_01F384E8(unit, 0xB4);
+    func_battle_01F1B8B8();
+}
 
 void func_battle_01F1CEF8(BtEnv *env)
 {

@@ -324,4 +324,28 @@ int func_battle_01F4F548(unsigned char **p2)
     return c;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btreport", func_battle_01F4F5B0);
+void func_battle_01F4F5B0(BtReportInfo3 *self)
+{
+    struct Rp { char flag[8]; int n, now, cur, win, str, spr, mnow, mnum; char *s[4]; int cid[8]; void *x58, *x5C; } *s = (struct Rp *) self;
+    int i;
+    func_001433A8("---------btReportDump(rep:%p)\n", s);
+    if (btFlagGet(s->flag, 1)) {
+        func_001433A8("enable\n");
+    }
+    if (btFlagGet(s->flag, 0)) {
+        func_001433A8("open\n");
+    }
+    func_001433A8("count : %d\n", s->n);
+    func_001433A8("cid_now:%d\n", s->now);
+    func_001433A8("cid_cur:%d\n", s->cur);
+    func_001433A8("win    :%d\n", s->win);
+    func_001433A8("str    :%d\n", s->str);
+    func_001433A8("spr    :%d\n", s->spr);
+    func_001433A8("mes_now:%d\n", s->mnow);
+    func_001433A8("mes_num:%d\n", s->mnum);
+    for (i = 0; i < s->mnum; i++) {
+        func_001433A8("mes[%d]:cid:%d,%s\n", i, s->cid[i], s->s[i]);
+    }
+    func_001433A8("buf   :%p\n", s->x58);
+    func_001433A8("buf_ptr:%p\n", s->x5C);
+}

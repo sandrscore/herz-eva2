@@ -64,13 +64,50 @@ void func_battle_01F29488(BtWork *work)
     }
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmemory", D_battle_01F6EB28);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmemory", D_battle_01F6EB38);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmemory", D_battle_01F6EB60);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F29570);
+static inline BtMemDat *btMemGet(int mno)
+{
+    if (!(mno > 0 && mno < 0x4B)) {
+        func_001051D0("btmemory.c", 0x7B, "mno>0 && mno<Arraysize(memdata)+1");
+    }
+    return &(*(BtMemDat (*)[0x4A]) D_battle_01F60528)[mno - 1];
+}
+void func_battle_01F29570(BtWork *arg0)
+{
+    int a = 6;
+    int b = 0xD;
+    int i;
+    switch (func_battle_01F449A0()) {
+    case 0xB:
+        break;
+    case 0x1B:
+        b = 0x18;
+        a = 3;
+        break;
+    default:
+        switch (func_battle_01F45338(arg0)) {
+        default:
+            func_001051D0("btmemory.c", 0xFB, "0");
+        case 0:
+            b = 1;
+            a = 4;
+            break;
+        case 1:
+            b = 5;
+            a = 4;
+            break;
+        case 2:
+            b = 9;
+            a = 4;
+            break;
+        }
+        break;
+    }
+    for (i = 1; i < 0x11; i++) {
+        if (func_00167FA0(i) != 0) {
+            func_battle_01F2A920(b, a, i, 0, 0);
+        }
+    }
+}
 
 void func_battle_01F29670(void)
 {
@@ -91,7 +128,7 @@ void func_battle_01F296D0(void)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F29708);
 
-int func_battle_01F29858(BtUnit *unit, BtUnit *unit2)
+void func_battle_01F29858(BtUnit *unit, BtUnit *unit2)
 {
     int a, k, id;
     if (btFlagGet(unit->flag, 3)) {
@@ -116,6 +153,7 @@ int func_battle_01F29858(BtUnit *unit, BtUnit *unit2)
             func_battle_01F2A7F0(0x1E, unit2->x10, k, 0);
         }
     }
+    GM_NO_SIBCALL(unit);
 }
 
 void func_battle_01F29958(void)
@@ -325,7 +363,22 @@ int func_battle_01F2A130(BtMemoryInfo3 *self, int b, int c)
     return self->x8;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F2A1A0);
+int func_battle_01F2A1A0(int arg0, int arg1)
+{
+    int f;
+    f = btMemGet(arg0)->x0;
+    switch (f) {
+    case 0x20000:
+        return func_001680F8(arg1) != 0 && func_battle_01F570B8(arg1, D_battle_01F632C0) != 0;
+    case 0x40000:
+        return func_001680F8(arg1) != 0 && func_battle_01F570B8(arg1, D_battle_01F632C0) == 0;
+    case 0x60000:
+        return func_00168090(arg1);
+    case 0x80000:
+        return ((f >> arg1) & 1) && func_001680F8(arg1) != 0;
+    }
+    return f & (1 << arg1);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F2A2E8);
 
@@ -335,7 +388,7 @@ int func_battle_01F2A718(int a)
 {
     switch (a) {
     default:
-        func_001051D0(D_battle_01F6EB28, 0x3D5, D_battle_01F6EB60);
+        func_001051D0("btmemory.c", 0x3D5, "0");
     case 6:
         return 0x1B;
     case 7:
@@ -375,7 +428,24 @@ int func_battle_01F2A718(int a)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F2A7F0);
+void func_battle_01F2A7F0(int arg0, int arg1, int arg2, int arg3)
+{
+    BtMemDat *s;
+    int a, b, c, k;
+    s = btMemGet(arg0);
+    a = func_battle_01F2A0C0((void *) s, arg1, arg2);
+    b = func_battle_01F2A130((void *) s, arg1, arg2);
+    k = s->xC;
+    if (k < 0x459) if (k >= 0x455) {
+        if (b == 0x2A) {
+            b = func_battle_01F29408();
+        } else {
+            b = func_battle_01F29448(b);
+        }
+    }
+    c = func_battle_01F2A2E8((void *) s, arg1, a, b, arg3);
+    func_battle_01F2A508(arg1, a, b, s->xC, s->xE, c);
+}
 
 void func_battle_01F2A920(int a, int b, int c, int d2, int e)
 {

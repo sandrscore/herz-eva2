@@ -10,7 +10,43 @@ void func_battle_01F399C0(int a)
     func_battle_01F39B20((BtBuildInfo *) a);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F399D8);
+void func_battle_01F399D8(BtBuild *build, BtCity *city, BtEnv *env)
+{
+    struct Bi { signed char id, n; short x, y; } *b;
+    int i;
+    BtUnit *u;
+    int d = (int) func_battle_01F40A50(0x28);
+    build->x28 = 0;
+    b = (struct Bi *) city->x18;
+    for (i = 0; i < city->x14; i++, b++) {
+        switch (b->id) {
+        default:
+            func_001051D0(D_battle_01F715D8, 0x9D, "0");
+            break;
+        case 0:
+        case 0x12:
+            break;
+        case 0x15:
+            build->x28++;
+        case 0x13:
+        case 0x14:
+        case 0x16:
+            u = func_battle_01F36558(b->id, 0);
+            u->xAC = env;
+            func_battle_01F36E70(u, b->x, b->y);
+            if (b->id == 0x16) {
+                u->x40 = b->n;
+            } else {
+                u->x40 = 0;
+            }
+            if (b->id == 0x13) {
+                u->x74 = (BtUnitInfo2 *) (d + 8);
+            }
+            func_battle_01F39B90(build, u);
+            break;
+        }
+    }
+}
 
 void func_battle_01F39B20(BtBuildInfo *self)
 {
@@ -53,7 +89,25 @@ block_6:
     *unit2 = unit;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F39C98);
+void func_battle_01F39C98(BtBuild *build2, BtUnit *unit)
+{
+    int x = unit->x60.x / 0.8f;
+    int z = unit->x60.z / 0.69999993f;
+    BtUnit **p;
+    if (!(x >= 0 && x < build2->x4)) {
+        func_001051D0(D_battle_01F715D8, 0xEB, "x>=0 && x<build->wid");
+    }
+    if (!(z >= 0 && z < build2->x6)) {
+        func_001051D0(D_battle_01F715D8, 0xEC, "z>=0 && z<build->hei");
+    }
+    for (p = &build2->x30[build2->x4 * z + x]; *p != NULL; p = (BtUnit **) &(*p)->x0) {
+        if (*p == unit) {
+            *p = unit->x0;
+            return;
+        }
+    }
+    func_001433A8("btBuildDel():削除するビルユニットが見つからない\n");
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F39DE8);
 
@@ -188,7 +242,25 @@ int func_battle_01F3A4A0(BtBuildInfo5 *self, int b2, int c)
     return sum;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3A580);
+BtUnit *func_battle_01F3A580(BtBuild *build, BtPos *pos)
+{
+    BtUnit *u;
+    int x = (int) (pos->x / 0.8f);
+    int z;
+    if (x < 0 || x >= build->x4) {
+        return NULL;
+    }
+    z = (int) (pos->z / 0.69999993f);
+    if (z < 0 || z >= build->x6) {
+        return NULL;
+    }
+    for (u = ((BtUnit **) build->x30)[build->x4 * z + x]; u != NULL; u = u->x0) {
+        if (func_battle_01F3A870(u->x60.x, pos->x) < 0.009999999f && func_battle_01F3A870(u->x60.z, pos->z) < 0.009999999f) {
+            return u;
+        }
+    }
+    return NULL;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3A688);
 

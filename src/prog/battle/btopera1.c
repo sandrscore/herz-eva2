@@ -344,7 +344,45 @@ void func_battle_01F025D0(int *p, int b)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F025E8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F027A8);
+int func_battle_01F027A8(BtOpera *opera)
+{
+    int r;
+    func_battle_01F3E948();
+    while (1) {
+        func_battle_01F028D8(opera);
+        hhTaskTrans();
+        if (func_battle_01F3E770(0x2C) != 0) {
+            func_0010FBB0(0x3D);
+            r = opera->xCC;
+            break;
+        }
+        if (func_battle_01F3E770(0x43) != 0) {
+            func_0010FBB0(0x3E);
+        }
+        switch (func_battle_01F3E938(0x5000)) {
+        case 0x1000:
+            opera->xCC--;
+            if (opera->xCC < 0) {
+                opera->xCC = 5;
+            } else if (opera->xCC >= opera->x0) {
+                opera->xCC = opera->x0 - 1;
+            }
+            func_0010FBB0(0x3F);
+            break;
+        case 0x4000:
+            opera->xCC++;
+            if (opera->xCC >= 6) {
+                opera->xCC = 0;
+            } else if (opera->xCC >= opera->x0) {
+                opera->xCC = 5;
+            }
+            func_0010FBB0(0x3F);
+            break;
+        }
+    }
+    func_battle_01F3E960();
+    return r;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F028D8);
 
@@ -713,9 +751,65 @@ void func_battle_01F04548(BtResWork *rw, BtEnv *env)
     func_0014C6B0(rw->x4, "%s %s", ptr2, ptr);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F04650);
+int func_battle_01F04650(void)
+{
+    BtOpera1Info10 s;
+    int r, k;
+    func_battle_01F04768(&s);
+    s.xC = 0;
+    s.x10 = -1;
+    func_battle_01F3E948();
+    while (1) {
+        func_battle_01F048F0(&s);
+        hhTaskTrans();
+        if (func_battle_01F3E918() != 0) {
+            func_0010FBB0(0x3D);
+            r = s.xC;
+            break;
+        }
+        if (func_battle_01F3E848() != 0) {
+            r = -1;
+            func_0010FBB0(0x4F);
+            break;
+        }
+        k = func_battle_01F3E938(0x5000);
+        switch (k) {
+        case 0x1000:
+            s.xC--;
+            if (s.xC < 0) {
+                s.xC = 2;
+            }
+            func_0010FBB0(0x3F);
+            break;
+        case 0x4000:
+            s.xC++;
+            if (s.xC >= 3) {
+                s.xC = 0;
+            }
+            func_0010FBB0(0x3F);
+            break;
+        }
+    }
+    func_battle_01F3E960();
+    func_battle_01F048A8((HHObject *) &s);
+    return r;
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F04768);
+void func_battle_01F04768(BtOpera1Info9 *self)
+{
+    HHObject **p = (HHObject **) self;
+    int i;
+    for (i = 0; i < 3; i++) {
+        p[i] = func_battle_01F04958(NULL, 0, i);
+        btObjPosSet(p[i], 160.0f, 224.0f);
+        func_001213D8(p[i], 1);
+    }
+    for (i = 0; i < 9; i++) {
+        hhTaskTrans();
+        btObjPosSet(p[1], 160.0f, func_0014FAA0(0xE0, 0x100, i, 8));
+        btObjPosSet(p[2], 160.0f, func_0014FAA0(0xE0, 0x120, i, 8));
+    }
+}
 
 void func_battle_01F048A8(HHObject **obj)
 {
@@ -918,9 +1012,62 @@ void func_battle_01F050B0(void)
     func_00159D30(n, "btOperationTest");
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F05130);
+void func_battle_01F05130(void)
+{
+    int c = 0, i;
+    char *a;
+    void *w = func_0014DAB0(0x4000, 0x4000, 0xA, 5, -1);
+retry:
+    func_0014E3C0(w);
+        for (i = 0; i < 5; i++) {
+            a = func_battle_01F560E0(((int *) D_battle_01F5AAE8)[i]);
+            func_0014DD50(w, "%s:%s", a, func_battle_01F56D10(((int *) D_battle_01F5AB00)[i]));
+        }
+        c = func_0014DDF8(w, c);
+        if (c >= 0) {
+        ((int *) D_battle_01F5AB00)[c]++;
+        if (((int *) D_battle_01F5AB00)[c] >= 9) {
+            ((int *) D_battle_01F5AB00)[c] = 0;
+        }
+        goto retry;
+    }
+    for (i = 0; i < 5; i++) {
+        func_battle_01F42E98(((int *) D_battle_01F5AAE8)[i], ((int *) D_battle_01F5AB00)[i]);
+    }
+    func_0014DC50(w);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F05298);
+struct Nb { unsigned char a, b; };
+static inline void btNibLo(unsigned char *p)
+{
+    *p &= 0xF;
+}
+static inline void btNibHi(unsigned char *p)
+{
+    *p &= 0xF0;
+}
+void func_battle_01F05298(int arg0)
+{
+    struct Nb *p = (struct Nb *) &D_battle_01F632C0->x0;
+    int w;
+    if (D_001DC368 < 0) {
+        if (func_00164CA0(0xA1D) != 0) {
+            ((void (*)(char *)) func_battle_01F41F58)("作戦設定");
+        } else {
+        w = func_0014C5D0(0x4000, 0x4000, 0xA, 3, 1);
+        func_0014C6B0(w, "作戦設定\nチュートリアルする？");
+        if (func_0014C9F8(w, 1, 1) == 0) {
+            D_001DC368 |= 0x40000000;
+            func_00164C18(0xA1D, 0);
+            btNibLo(&p->a);
+            btNibHi(&p->b);
+        } else {
+            func_00164C18(0xA1D, 1);
+        }
+        func_0014C610(w);
+        }
+    }
+}
 
 int func_battle_01F053B8(int a)
 {

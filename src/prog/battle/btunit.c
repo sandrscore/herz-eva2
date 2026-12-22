@@ -126,7 +126,49 @@ void func_battle_01F36B68(void)
 
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F36B70);
+void func_battle_01F36B70(BtUnit *unit)
+{
+    int n, k;
+    BtWork *w;
+    if (btFlagGet(unit->flag, 3) && func_battle_01F44BA8() == 0 && func_battle_01F35C28(unit) == 0) {
+        func_001433A8("stamina:%d now:%d\n", unit->x1E, unit->x20);
+        func_battle_01F3E390(unit);
+        n = unit->x1E - unit->x20;
+        if (n < 0) {
+            n = 0;
+        }
+        k = func_battle_01F58DC0(unit->x4, n);
+        if (unit->xAC != NULL) {
+            w = unit->xAC->x208;
+            func_battle_01F453E8(w, unit->x4, n, k);
+            func_battle_01F45328(w, n);
+        }
+    }
+    if (unit->xA8 != NULL) {
+        func_battle_01F31910((BtSimulaInfo *) unit->xA8);
+        unit->xA8 = NULL;
+    }
+    if (unit->xA0 != NULL) {
+        func_battle_01F4F820((int) unit->xA0);
+        unit->xA0 = NULL;
+    }
+    if (unit->x98 != NULL) {
+        func_battle_01F49B38(unit->x98);
+        unit->x98 = NULL;
+    }
+    if (unit->x80 != NULL) {
+        func_battle_01F47188((BtCable *) unit->x80);
+        unit->x80 = NULL;
+    }
+    if (unit->x9C != NULL) {
+        func_battle_01F50978(unit->x9C);
+        unit->x9C = NULL;
+    }
+    if (unit->xA4 != NULL) {
+        func_battle_01F52E20(unit->xA4);
+        unit->xA4 = NULL;
+    }
+}
 
 void func_battle_01F36CC8(BtUnit *unit)
 {
@@ -353,7 +395,44 @@ int func_battle_01F373A0(BtUnit *unit)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F373E0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F37458);
+void func_battle_01F37458(BtUnit *unit, BtEnv *env)
+{
+    int dir;
+    float len;
+    int n, a, b;
+    BtUnit *u;
+    if (!(((unsigned short *) unit->x80)[1] & 4)) {
+        return;
+    }
+    a = 0;
+    btFlagOff(unit->flag, 14);
+    n = 0;
+    for (u = env->x80; u != NULL; u = u->x0) {
+        if (u == unit) {
+            continue;
+        }
+        if (!(((unsigned short *) u->x80)[1] & 4)) {
+            continue;
+        }
+        func_battle_01F40518(&unit->x60, &u->x60, &dir, &len);
+        if (len < 0.8f) {
+            if (len < 0.0049999997f) {
+                n = 1;
+            }
+            a += dir;
+            btFlagOn(unit->flag, 14);
+        }
+    }
+    if (btFlagGet(unit->flag, 14)) {
+        b = a + 0x8000;
+        if (n != 0) {
+            b += unit->x2F * 0xAAA;
+        }
+        func_battle_01F48D78((BtUobj *) &unit->x80->x30, b);
+    } else {
+        func_battle_01F48D78((BtUobj *) &unit->x80->x30, unit->x70 + 0x8000);
+    }
+}
 
 void func_battle_01F375B8(BtUnit *unit, int b)
 {

@@ -72,7 +72,35 @@ float func_battle_01F08C08(BtWork *work, int b)
     return func_battle_01F07EF0(work);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F08C80);
+void func_battle_01F08C80(BtWork *work)
+{
+    int f[4];
+    int i, k;
+    for (i = 0; i < 3; i++) {
+        work->x20[i] = 0;
+    }
+    switch (func_battle_01F449A0()) {
+    case 29:
+        break;
+    case 9:
+        k = func_battle_01F08F00(work->x8[0]);
+        work->x20[0] = k;
+        work->x20[1] = k;
+        break;
+    case 8:
+        func_battle_01F08F80(work);
+        break;
+    default:
+        if (func_battle_01F42530(work) != 0) {
+            break;
+        }
+        f[0] = func_battle_01F08D90(work);
+        for (i = 0; i < work->x4; i++) {
+            func_battle_01F08DF8(work, i, f);
+        }
+        break;
+    }
+}
 
 int func_battle_01F08D90(BtWork *work)
 {
@@ -122,9 +150,41 @@ int func_battle_01F08F48(void)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F08F80);
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btauto1", D_battle_01F65910);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F090A8);
+void func_battle_01F090A8(BtWork *work)
+{
+    BtAuto a;
+    int c;
+    func_battle_01F091F0(&a, work);
+    if (work->xDC == &work->x104) {
+        func_battle_01F0A3E8(&a, work);
+        return;
+    }
+    c = 0x80;
+    if (func_battle_01F44BA8() != 0 || func_battle_01F44AB0() != 0) {
+        c = 0x20;
+    }
+    func_battle_01F09258((BtAuto1Info3 *) &a, c);
+    if (func_battle_01F44BA8() != 0) {
+        if (func_battle_01F098F0(&a, 0, a.x1C - 0x78, a.x1C - 0x3C) == 0) {
+            func_001051D0("btauto3.c", 0x6B, "ret!=0");
+        }
+        return;
+    }
+    switch (work->x4) {
+    default:
+        work->x4 = 1;
+        work->x8[0] = 2;
+    case 1:
+        func_battle_01F094E8(&a);
+        break;
+    case 2:
+        func_battle_01F09478(&a);
+        break;
+    case 3:
+        func_battle_01F093F0(&a);
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F091F0);
 
@@ -193,11 +253,51 @@ int func_battle_01F09800(BtAuto *arg0, int arg1, int arg2)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F098F0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F09A48);
+static inline int btCellOk(BtWork *w, BtMiscInfo *p)
+{
+    return func_battle_01F439E8(w->xDC, p->x0, p->x2) == 0 && func_battle_01F0A868(w, p) != 0;
+}
+int func_battle_01F09A48(BtWork *arg0, int arg1, BtMiscInfo *arg2)
+{
+    int i;
+    void *m = arg0->xDC;
+    func_battle_01F400F0((BtMapInfo *) &D_battle_01F5ACA0, 4);
+    for (i = 0; i < 4; i++) {
+        func_battle_01F43A58(m, arg1, ((int *) &D_battle_01F5ACA0)[i], arg2);
+        if (func_battle_01F439E8(m, arg2->x0, arg2->x2) == 0 && func_battle_01F0A868(arg0, arg2) != 0) {
+            return 1;
+        }
+    }
+    func_battle_01F400F0((BtMapInfo *) &D_battle_01F5ACB0, 4);
+    for (i = 0; i < 4; i++) {
+        func_battle_01F43A58(m, arg1, ((int *) &D_battle_01F5ACB0)[i], arg2);
+        if (func_battle_01F439E8(m, arg2->x0, arg2->x2) == 0 && func_battle_01F0A868(arg0, arg2) != 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F09B88);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F09BE0);
+void func_battle_01F09BE0(BtAuto1Info4 *self)
+{
+    struct Au { int x0; short n; short pad; int id[1]; } *a = (void *) self;
+    int i, j, m, k, t;
+    for (i = 0; i < a->n - 1; i++) {
+        m = func_battle_01F07F70(a->id[i]);
+        for (j = i + 1; j < a->n; j++) {
+            k = func_battle_01F07F70(a->id[j]);
+            if (m < k) {
+                m = k;
+                t = a->id[i];
+                a->id[i] = a->id[j];
+                a->id[j] = t;
+            }
+        }
+    }
+    func_battle_01F0A7F8((void *) self);
+}
 
 int func_battle_01F09CE8(BtWork *work, int b, int c)
 {
@@ -233,7 +333,29 @@ loop1:
     return;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F09E00);
+struct Xy { short x, y; };
+struct Au3 { int x0; short n; short pad; int id[3]; int r[3]; struct Xy pos[3]; struct Xy at[3]; short w[3]; };
+void func_battle_01F09E00(BtAuto *arg0, int arg1, int arg2)
+{
+    struct Au3 *a = (struct Au3 *) arg0->x28;
+    BtCity *c = arg0->x28->xDC;
+    struct Xy *p;
+    func_001433A8("freepos_near_to_other(num:%d,oth:%d)\n", arg1, arg2);
+    a->w[arg1] = -1;
+    p = &a->at[arg1];
+again:
+    p->x = a->at[arg2].x + func_0010CC00(0x14) - 10;
+    p->y = a->at[arg2].y + func_0010CC00(0x14) - 10;
+    if (func_battle_01F09F10(c, (BtAuto1Info5 *) p) != 0) {
+        goto again;
+    }
+    if (func_battle_01F09FD0(c, (BtAuto1Info6 *) p) == 0) {
+        goto again;
+    }
+    if (func_battle_01F09B88((void *) a, arg1) != 0) {
+        goto again;
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F09F10);
 
@@ -251,7 +373,23 @@ int func_battle_01F09FD0(BtCity *city, BtAuto1Info6 *self)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F0A040);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F0A2D0);
+void func_battle_01F0A2D0(BtAuto1Info7 *self)
+{
+    struct A { int x0; short n; int id[9]; short p[3][2]; short e[4]; } *s = (struct A *) self;
+    int i;
+    char *a;
+    BtMiscInfo *m;
+    func_001433A8("使徒%s\n", func_battle_01F42468(&self->x64));
+    for (i = 0; i < s->n; i++) {
+        a = func_battle_01F566B0(s->id[i]);
+        func_001433A8("%s%s", a, func_battle_01F42468(s->p[i]));
+        if (s->e[i] >= 0) {
+            m = func_battle_01F439D0(self->xDC, s->e[i]);
+            func_001433A8("電源(%d,%d)", ((short *) m)[1], ((short *) m)[2]);
+        }
+        func_001433A8("\n");
+    }
+}
 
 void func_battle_01F0A3E8(BtAuto *self, BtWork *work)
 {
@@ -267,7 +405,33 @@ void func_battle_01F0A3E8(BtAuto *self, BtWork *work)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F0A458);
+void func_battle_01F0A458(BtWork *work)
+{
+    struct Pr { short a, b; } sp0;
+    struct Aw { char pad[0x88]; int n; struct Pr p[8]; } *s = (struct Aw *) work;
+    BtMapInfo *m = (BtMapInfo *) work->xDC;
+    int i, j;
+    for (i = 0; i < s->n; i++) {
+retry:
+        sp0.a = func_0010CC00(((short *) m)[6] - 8) + 4;
+        sp0.b = func_0010CC00(((short *) m)[7] - 8) + 4;
+        if (func_battle_01F0A868(work, &sp0) == 0) {
+            goto retry;
+        }
+        if (func_battle_01F0A590(work, &sp0) != 0) {
+            goto retry;
+        }
+        if (func_battle_01F0A628(work, &sp0) != 0) {
+            goto retry;
+        }
+        for (j = 0; j < i; j++) {
+            if (func_battle_01F403D0(&s->p[j], &sp0) < 0.99999997f) {
+                goto retry;
+            }
+        }
+        s->p[i] = sp0;
+    }
+}
 
 int func_battle_01F0A590(BtWork *work, int b)
 {

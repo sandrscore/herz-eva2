@@ -3,11 +3,52 @@
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btplay", func_battle_01F06378);
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btplay", D_battle_01F65498);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btplay", D_battle_01F654A8);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btplay", func_battle_01F064A8);
+void func_battle_01F064A8(BtEnv *env, BtWork *work)
+{
+    func_battle_01F0C5A8(env, 1);
+    func_battle_01F0C600(env, work);
+    func_battle_01F066F0(env, work);
+    func_battle_01F0E118(env);
+    func_battle_01F588A8();
+    func_battle_01F1BC98(env);
+retry:
+    while (1) {
+        hhTaskTrans();
+        func_battle_01F17E40(env);
+        if (env->x1 != 0) {
+            break;
+        }
+        func_battle_01F0B1B0(env);
+        func_battle_01F0CCC0(env);
+    }
+    func_battle_01F0E560(env);
+    if (env->x1 == 1) {
+        env->x1 = 0;
+        func_battle_01F06F40(env, work);
+        goto retry;
+    }
+    func_battle_01F0E2C8(env);
+    func_battle_01F0C800(env);
+    func_00110848();
+    hhTaskSleep(8);
+    switch (env->x1) {
+    default:
+        func_001051D0("btplay.c", 0x79, "0");
+    case 1:
+    case 3:
+    case 4:
+    case 5:
+    case 9:
+        work->xD4 = 3;
+        break;
+    case 2:
+    case 6:
+    case 7:
+    case 8:
+        work->xD4 = 1;
+        break;
+    }
+}
 
 void func_battle_01F065F0(void)
 {
@@ -95,13 +136,38 @@ void func_battle_01F06B58(BtUnit *unit2, BtEnv *env, BtWork *work, int d)
         pos.z = val2 * 0.1f;
         unit3 = func_battle_01F3A580(env->x118, &pos);
         if (unit3 == NULL) {
-            func_001051D0(D_battle_01F65498, 0x179, "unit!=NULL");
+            func_001051D0("btplay.c", 0x179, "unit!=NULL");
         }
         func_battle_01F3BDC0(unit2, unit3);
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btplay", func_battle_01F06C18);
+BtUnit *func_battle_01F06C18(BtEnv *env, BtWork *work, int c)
+{
+    struct Pw { char pad[0x40]; int id[9]; short p[8][2]; } *s = (struct Pw *) work;
+    int id = s->id[c];
+    BtUnit *u;
+    if (id == 0xF) {
+        u = func_battle_01F36558(0xF, c);
+    } else {
+        u = func_battle_01F36558(id, 0);
+    }
+    func_battle_01F375C0(u, func_battle_01F40E88(id));
+    func_battle_01F375E0(u, func_battle_01F40ED0(id));
+    func_battle_01F36ED8(u, func_battle_01F40640((BtMiscInfo *) s->p[c]));
+    func_battle_01F36F28(u, 0x4000);
+    func_battle_01F375B8(u, (int) func_battle_01F2F710);
+    func_battle_01F0D788(env, u);
+    env->x90 = u->x98;
+    if (id == 0xF) {
+        btFlagOn(u->flag, 26);
+    }
+    if (id == 9) {
+        btFlagOn(u->flag, 30);
+    }
+    u->xA8 = func_battle_01F317C8(u);
+    return u;
+}
 
 void func_battle_01F06D50(void)
 {

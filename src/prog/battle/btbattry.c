@@ -74,7 +74,43 @@ int func_battle_01F4FB90(BtBattery *battery)
     return battery->x18 == 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbattry", func_battle_01F4FBA0);
+static inline void btObjPosX(HHObject *o, float x)
+{
+    o->pos[0] = x;
+    o->flags |= 0x440000;
+}
+void func_battle_01F4FBA0(BtBattery *arg0, int arg1, int arg2, int arg3)
+{
+    switch (arg0->x18) {
+    default:
+        func_001051D0("btbattry.c", 0x104, "0");
+        return;
+    case 0:
+        break;
+    case 1:
+        func_battle_01F4FA28(arg0, 1);
+        arg0->x18 = 2;
+        arg0->x1A = 0;
+    case 2:
+        btObjPosX(arg0->x0, func_0014FAF8(0x20A, 0x160, arg0->x1A, 0x1E));
+        arg0->x1A++;
+        if (arg0->x1A > 0x1E) {
+            arg0->x18 = 0;
+        }
+        break;
+    case 3:
+        arg0->x18 = 4;
+        arg0->x1A = 0;
+    case 4:
+        btObjPosX(arg0->x0, func_0014FB68(0x160, 0x20A, arg0->x1A, 0x1E));
+        arg0->x1A++;
+        if (arg0->x1A > 0x1E) {
+            arg0->x18 = 0;
+            func_battle_01F4FA28(arg0, 0);
+        }
+        break;
+    }
+}
 
 void func_battle_01F4FCE8(BtBattery *battery, int b)
 {

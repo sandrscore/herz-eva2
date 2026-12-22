@@ -147,9 +147,43 @@ int func_battle_01F326A8(BtNpc *npc)
     return n3;
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btunitst", D_battle_01F70644);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitst", func_battle_01F326F0);
+int func_battle_01F326F0(BtUnitWork *uw, BtEnv *env, int c)
+{
+    BtUnit *me = uw->x0, *u;
+    BtPos *p;
+    float d, m;
+    int i;
+    if (env->xBC == 1) {
+        uw->x38 = env->xC0;
+        if (c != 0) {
+            uw->x3C = &uw->x38->x60;
+        } else {
+            uw->x3C = func_battle_01F31C78(uw->x38->xA8);
+        }
+        func_battle_01F40518(&me->x60, uw->x3C, (int *) &uw->x40.y, &uw->x40.x);
+    } else {
+    uw->x38 = NULL;
+    if (env->xBC != 0) {
+    m = D_battle_01F70644;
+    for (i = 0; i < env->xBC; i++) {
+        u = (&env->xC0)[i];
+        if (c != 0) {
+            p = &u->x60;
+        } else {
+            p = func_battle_01F31C78(u->xA8);
+        }
+        d = func_battle_01F40318(&me->x60, p);
+        if (d < m) {
+            m = d;
+            uw->x38 = u;
+            uw->x3C = p;
+        }
+    }
+    uw->x40.x = m;
+    *(int *) &uw->x40.y = func_battle_01F40440(&me->x60, uw->x3C);
+    }
+    }
+}
 
 void func_battle_01F32840(BtNpc *npc)
 {
@@ -198,6 +232,8 @@ void *func_battle_01F328F0(BtNpc *npc)
     }
     return n2;
 }
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btunitst", D_battle_01F70644);
 
 void func_battle_01F329C8(BtUnitWork *uw)
 {

@@ -92,16 +92,47 @@ void func_battle_01F0CD40(BtEnv *env, int b)
     }
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btenv", D_battle_01F65FF0);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0CD58);
+void func_battle_01F0CD58(BtEnv *env, int b)
+{
+    float *t;
+    if (!(b >= 0 && b <= 3)) {
+        func_001051D0(D_battle_01F65FE0, 0x1CA, "sight_mode >=btENV_SIGHT_M && sight_mode<=btENV_SIGHT_C");
+    }
+    t = (float *) &D_battle_01F5AD68[b * 4];
+    switch (b) {
+    default:
+        func_001051D0(D_battle_01F65FE0, 0x1D1, D_battle_01F65FE8);
+    case 1:
+    case 2:
+    case 3:
+        func_battle_01F0CF20(env);
+        env->xF0 = *t;
+        if (!btFlagGet(env->flag, 0)) {
+            func_battle_01F4BBA8((BtEnv *) &env->xF4, 0x78, env->xF0);
+            btFlagOn(env->flag, 5);
+            func_battle_01F4BF08((BtEnv *) &env->xF4, btFlagGet(env->flag, 1));
+            func_battle_01F4BEC8((BtEnv *) &env->xF4, btFlagGet(env->flag, 2));
+            if (env->x9C != NULL) {
+                func_battle_01F4BEB0((BtEnv *) &env->xF4, env->x9C->x80->xC);
+            }
+        }
+        ((void (*)(BtEnv *, float)) func_battle_01F0F430)(env, env->xF0);
+        break;
+    case 0:
+        func_battle_01F0D080(env, 0);
+        break;
+    }
+    func_battle_01F0CEA8(env, b);
+    env->xEC = b;
+    func_battle_01F0CA28(env, 1);
+}
 
 void func_battle_01F0CEA8(BtEnv *env, int b)
 {
     void *ptr;
 
     if ((unsigned int) b >= 4U) {
-        func_001051D0(D_battle_01F65FE0, 0x1F9, D_battle_01F65FF0);
+        func_001051D0(D_battle_01F65FE0, 0x1F9, "sight_mode >=btENV_SIGHT_M && sight_mode<=btENV_SIGHT_C");
     }
     ptr = &D_battle_01F5AD68[b * 4];
     func_battle_01F4D4B8(&env->x10, *(int *) ((char *) ptr + 0xC));

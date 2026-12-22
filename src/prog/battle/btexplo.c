@@ -49,7 +49,30 @@ int func_battle_01F52A70(HHObject *obj)
     return func_00122A38(obj)->flags & 1;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btexplo", func_battle_01F52A98);
+static inline void btPosCopy(BtPos *d, BtPos *s)
+{
+    *d = *s;
+}
+void func_battle_01F52A98(BtUnit *arg0)
+{
+    HHObject *o[5];
+    BtPos p;
+    int i;
+    for (i = 0; i < 5; i++) {
+        hhTaskSleep((func_0010CC00(0x1E) + 0x14) & 0xFFFF);
+        btPosCopy(&p, &arg0->x60);
+        p.x += (func_0010CC00(0xA) - 5) * 0.019999998f;
+        p.z += (func_0010CC00(0xA) - 5) * 0.019999998f;
+        o[i] = func_battle_01F52950(&p);
+        func_001213D8(o[i], 1);
+        func_00127648(o[i]);
+        func_0010FBB0(0x104B);
+    }
+    hhTaskSleep(0x3C);
+    for (i = 0; i < 5; i++) {
+        hhObjectDestroy(o[i]);
+    }
+}
 
 void func_battle_01F52BD8(void)
 {

@@ -82,9 +82,37 @@ int func_battle_01F2DC10(BtUnit *unit)
     return n3;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2DD10);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btinfo", D_battle_01F6FAE8);
+int func_battle_01F2DD10(BtUnit *unit)
+{
+    int o = func_battle_01F2DEA0(0, 0x34);
+    int k;
+    func_battle_01F2DE18(D_battle_01F613C0, o);
+    switch (unit->x4) {
+    default:
+        func_001051D0("btinfo.c", 0x140, "0");
+    case 1:
+        k = 0;
+        break;
+    case 2:
+        k = 1;
+        break;
+    case 3:
+        k = 2;
+        break;
+    case 4:
+        k = 3;
+        break;
+    case 5:
+        k = 4;
+        break;
+    }
+    if (unit->x8 != 0) {
+        k = 5;
+    }
+    func_battle_01F2DE18((void *) ((char *) D_battle_01F613D0 + k * 0xC), o);
+    func_battle_01F53818((HHObject *) o, "%s", func_battle_01F561B8(((int (*)(BtUnit *)) func_battle_01F3C358)(unit)));
+    return o;
+}
 
 HHObject *func_battle_01F2DE18(BtInfoInfo2 *self, int b)
 {
@@ -107,8 +135,6 @@ int func_battle_01F2DEA0(int a, int b)
     func_battle_01F538B8(obj, -0x10, 0x1E);
     return (int) obj;
 }
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btinfo", jtbl_battle_01F6FAF0);
 
 int func_battle_01F2DF00(BtUnit *unit)
 {
@@ -135,7 +161,21 @@ int func_battle_01F2DF00(BtUnit *unit)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2DFD0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2E000);
+void func_battle_01F2E000(BtInfoInfo4 *self, BtCharaInfo *info)
+{
+    int i, x;
+    for (i = 0; i < 0x1F; i++) {
+        hhTaskTrans();
+        x = func_0014FAF8(D_battle_01F61418->x0, D_battle_01F61418->x2, i, 30);
+        btObjPosSet((HHObject *) self->x0, x, 78.0f);
+        func_001213D8((HHObject *) self->x0, 1);
+        func_0014E900((int) info, x + 4, 0x64);
+        func_battle_01F57040(info, 1);
+        x = func_0014FAF8(D_battle_01F61418->x4, D_battle_01F61418->x6, i, 30);
+        btObjPosSet((HHObject *) self->x4, x, 78.0f);
+        func_001213D8((HHObject *) self->x4, 1);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2E128);
 
@@ -169,11 +209,22 @@ int func_battle_01F2E260(int a, int b)
     return n2;
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btinfo", D_battle_01F6FB28);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btinfo", D_battle_01F6FB30);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2E328);
+void func_battle_01F2E328(HHObject *obj, int b2, int c)
+{
+    char b[128];
+    int n = 1;
+    if (b2 != 0x2C) {
+        n = c;
+    }
+    func_battle_01F53818(obj, "%l%s", func_battle_01F2E6C8(b2, b));
+    func_battle_01F53818(obj, "\n%s", func_battle_01F2E8C0(b2, b));
+    func_battle_01F53818(obj, "\n%s", func_battle_01F2E7A8(b2, b));
+    func_battle_01F53818(obj, "\n%s", func_battle_01F2E9D8(b2, b));
+    func_battle_01F53818(obj, "\n%s", func_battle_01F2EA30(b2, b, n));
+    func_battle_01F53818(obj, "\n%s", func_battle_01F2EAA8(b2, b));
+    func_battle_01F53818(obj, "\n\n");
+    func_battle_01F53818(obj, "\n%s", func_battle_01F2E458(b2, b, 0x80));
+}
 
 void *func_battle_01F2E458(int a, int b, int c)
 {
@@ -234,7 +285,7 @@ char *func_battle_01F2E8C0(int a, int b)
     {
         switch (func_battle_01F2E9B0((void *) m)) {
         default:
-            func_001051D0("btinfo2.c", 0x19D, D_battle_01F6FAE8);
+            func_001051D0("btinfo2.c", 0x19D, "0");
             return "正面";
         case 4:
             return "斜め前";
@@ -379,15 +430,15 @@ void func_battle_01F2EEA0(int a, int b)
     int n2;
 
     n2 = func_battle_01F41628(b);
-    func_battle_01F53818((HHObject *) a, D_battle_01F6FB28, func_battle_01F2E6C8(n2, buf));
-    func_battle_01F53818((HHObject *) a, D_battle_01F6FB30, func_battle_01F2E7A8(n2, buf));
-    func_battle_01F53818((HHObject *) a, D_battle_01F6FB30, func_battle_01F2E8C0(n2, (int) buf));
-    func_battle_01F53818((HHObject *) a, D_battle_01F6FB30, func_battle_01F2E9D8(n2, buf));
-    func_battle_01F53818((HHObject *) a, D_battle_01F6FB30, func_battle_01F2EA30(n2, buf, -1));
-    func_battle_01F53818((HHObject *) a, D_battle_01F6FB30, func_battle_01F2EAA8(n2, buf));
-    func_battle_01F53818((HHObject *) a, D_battle_01F6FB30, func_battle_01F2EFF0(b, buf));
+    func_battle_01F53818((HHObject *) a, "%l%s", func_battle_01F2E6C8(n2, buf));
+    func_battle_01F53818((HHObject *) a, "\n%s", func_battle_01F2E7A8(n2, buf));
+    func_battle_01F53818((HHObject *) a, "\n%s", func_battle_01F2E8C0(n2, (int) buf));
+    func_battle_01F53818((HHObject *) a, "\n%s", func_battle_01F2E9D8(n2, buf));
+    func_battle_01F53818((HHObject *) a, "\n%s", func_battle_01F2EA30(n2, buf, -1));
+    func_battle_01F53818((HHObject *) a, "\n%s", func_battle_01F2EAA8(n2, buf));
+    func_battle_01F53818((HHObject *) a, "\n%s", func_battle_01F2EFF0(b, buf));
     func_battle_01F53818((HHObject *) a, "\n");
-    func_battle_01F53818((HHObject *) a, D_battle_01F6FB30, func_battle_01F2F088(b, (int) buf, 0x80));
+    func_battle_01F53818((HHObject *) a, "\n%s", func_battle_01F2F088(b, (int) buf, 0x80));
 }
 
 void *func_battle_01F2EFF0(int a, char *buf)

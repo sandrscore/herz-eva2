@@ -757,7 +757,28 @@ void func_battle_01F21C60(BtEnv *env)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevfunc", func_battle_01F21CB0);
+int fptodp(float);
+void func_battle_01F21CB0(BtEvfuncInfo16 *self)
+{
+    BtPos p;
+    BtEnv *e = self->x8;
+    BtWork *w = e->x208;
+    int x, z;
+    func_battle_01F065F0();
+    func_battle_01F0C5A8(e, 5);
+    func_battle_01F0C600(e, w);
+    func_battle_01F0E118(e);
+    x = func_battle_01F2C168(w);
+    z = func_battle_01F2C1C8(w);
+    p.x = x * 3.2f + 1.6f;
+    p.z = z * 2.7999998f + 1.3999999f;
+    func_001433A8("work->enecxz(%d,%d)\n", ((short *) w)[0x32], ((short *) w)[0x33]);
+    func_001433A8("pos(%g,%g)\n", (double) p.x, (double) p.z);
+    func_battle_01F0D030(e, &p);
+    func_battle_01F0CD58(e, 3);
+    func_battle_01F0C8B0(e, 1);
+    func_battle_01F4E4B0(e->x278, 1);
+}
 
 void func_battle_01F21DE8(BtEvfuncInfo17 *self)
 {

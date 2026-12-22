@@ -12,9 +12,32 @@ void func_battle_01F50818(void)
 
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btcable", D_battle_01F75D90);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcable", func_battle_01F50820);
+BtCable *func_battle_01F50820(BtUnit *unit)
+{
+    struct Cb { char flag[4]; BtUnit *x4; int x8; char pad[0x438]; HHObject *x444; void *x448; char pad2[0xD74]; } *c;
+    HHObject *o;
+    if (D_battle_01FE5690 >= 3) {
+        func_001051D0("btcable.c", 0x93, "bt_cable_num<btCABLE_SIZE");
+    }
+    c = &((struct Cb *) D_battle_01FE2150)[D_battle_01FE5690++];
+    c->x4 = unit;
+    c->x8 = 0;
+    o = hhPrimCreate(0x78);
+    func_001229B8(o, 2, 2);
+    func_00122A40(o, 0);
+    hhObjectEulerSet(o, 0x4000, 0, 0);
+    btObjScaleSet(o, 0.0050781246f, 0.0050781246f, 0.0050781246f);
+    c->x448 = o->draw_func;
+    func_00122820(o, (void (*)(HHObject *, void *)) func_battle_01F50E00);
+    o->userparam = c;
+    c->x444 = o;
+    *(int *) c->flag = 0;
+    btFlagOn(c->flag, 0);
+    btFlagOff(c->flag, 1);
+    btFlagOff(c->flag, 2);
+    func_battle_01F50968(c);
+    return (BtCable *) c;
+}
 
 void func_battle_01F50968(BtCable *cable)
 {
@@ -65,7 +88,36 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btcable", func_battle_01F50A20);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btcable", func_battle_01F50AD0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcable", func_battle_01F50E00);
+void func_battle_01F50E00(HHObject *obj, int b)
+{
+    BtCable *c = (BtCable *) obj->userparam;
+    struct Cc { char pad[0x444]; HHObject *o; void (*f)(HHObject *, int); int st; int x450; int n; } *s = (struct Cc *) c;
+    int col = 0, on;
+    switch (s->st) {
+    case 1:
+        on = 1;
+        col = (D_001D3A38 & 0xF) >= 8 ? 0x800080FF : 0x80808080;
+        break;
+    case 2:
+        on = 1;
+        col = (D_001D3A38 & 7) >= 4 ? 0x800040FF : 0x80FF4000;
+        break;
+    case 3:
+        on = 1;
+        col = (D_001D3A38 & 3) >= 2 ? 0x802040FF : 0x80FF4020;
+        break;
+    default:
+        on = 0;
+        break;
+    }
+    if (on && s->n != 0) {
+        func_0012B458(s->o);
+        func_0012B7A0(s->o);
+        func_0012C7E8(s->o, (char *) s + 0xAF8, col, s->n * 2);
+        func_0012B4A8(s->o);
+    }
+    s->f(obj, b);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btcable", func_battle_01F50F58);
 
@@ -91,7 +143,26 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btcable", func_battle_01F511A8);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btcable", func_battle_01F51370);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcable", func_battle_01F514D0);
+static inline float btSlope(float x1, float x0, float y1, float y0)
+{
+    return atan2f(y1 - y0, x1 - x0);
+}
+void func_battle_01F514D0(BtCableInfo4 *arg0)
+{
+    struct C3 { short x, y; float a; } *p = (struct C3 *) ((char *) arg0 + 0x458);
+    struct Cq { short a, b, c, d; } *q = (struct Cq *) ((char *) arg0 + 0xAF8);
+    int i;
+    float a;
+    if (D_0021580A & 0x10) {
+        func_001433A8("----------cable(%p)\n", arg0);
+        for (i = 0; i < arg0->x454; i++) {
+            a = btSlope(p[1].x, p[0].x, p[1].y, p[0].y);
+            func_001433A8("%d:(%d,%d) %g(%g),(%d,%d),(%d,%d)\n", i, p->x, p->y, (double) p->a, (double) a, q->a, q->b, q->c, q->d);
+            p++;
+            q++;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btcable", func_battle_01F51618);
 

@@ -5,7 +5,39 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btangel", D_battle_01F6FE88);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F2F710);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F2F8E8);
+void func_battle_01F2F8E8(BtUnitWork *uw, BtEnv *env)
+{
+    BtUnit *u = uw->x0;
+    int a;
+    if (u->x4 == 0xF) {
+        uw->xA0 = ((int (*)(BtUnit *, BtEnv *)) func_battle_01F10B90)(u, env);
+        return;
+    }
+    if (env->xA4 != NULL) {
+        uw->xA0 = func_battle_01F40440(&u->x60, &env->xA4->x60);
+        return;
+    }
+    if (func_battle_01F44AB0() != 0 || func_battle_01F44AF0() != 0) {
+        if (env->xAC != NULL) {
+            a = func_battle_01F40440(&u->x60, &env->xB0->x60);
+            if (a >= 0x1000 && a < 0x7000) {
+                uw->xA0 = a;
+                return;
+            }
+        }
+    }
+loop:
+        a = uw->xA0 = func_battle_01F32228(uw);
+        if (u->x60.x < 3.2f) {
+            if (a > 0x4000) {
+                goto loop;
+            }
+        } else if (u->x60.x > uw->x70 - 3.2f) {
+            if (a < 0x4000) {
+                goto loop;
+            }
+        }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F2FA18);
 
@@ -81,7 +113,37 @@ int func_battle_01F2FF60(BtUnitWork *uw, int b)
     return (unsigned int) (((func_battle_01F40440(&uw->x0->x60, uw->xAC + 6) - uw->xA0) & 0xFFFF) + 0x800) < 0x1000U;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F2FFA8);
+void func_battle_01F2FFA8(BtUnit *unit, BtEnv *env, int c)
+{
+    struct Ds { int x0, x4, x8; int xC; int x10, x14, x18, x1C, x20, x24, x28, x2C, x30; char pad[0xC]; } d;
+    BtUnitWork *w = unit->xA8;
+    BtUnit *t = (BtUnit *) w->xAC;
+    if (t == NULL) {
+        func_001051D0(D_battle_01F6FE88, 0x20B, "target!=NULL");
+    }
+    if (func_battle_01F28AA0(c, unit, t) != 0) {
+        return;
+    }
+    d.x0 = c;
+    if (w->xB0 >= 0x4000 && w->xB0 < 0xC000) {
+        d.x4 = 1;
+    } else {
+        d.x4 = 0;
+    }
+    d.x8 = -1;
+    d.xC = t->x4;
+    d.x14 = unit->x4;
+    d.x10 = 0;
+    d.x1C = func_battle_01F408E0(unit->x60.x);
+    d.x20 = func_battle_01F40918(unit->x60.z);
+    d.x18 = func_battle_01F29128(unit);
+    d.x24 = func_battle_01F3BF18(t) != 0;
+    d.x28 = btFlagGet(t->flag, 8);
+    d.x30 = !btFlagGet(t->flag, 7);
+    if (func_battle_01F29358(&d, env) == 0 && func_battle_01F291F0(&d, t) == 0 && func_battle_01F292A0(&d, t) == 0) {
+        func_battle_01F28BF8(&d, env);
+    }
+}
 
 void func_battle_01F30108(BtUnit *unit, BtEnv *env, int c)
 {

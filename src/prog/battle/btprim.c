@@ -80,13 +80,73 @@ void func_battle_01F575F8(HHObject *obj, int b, BtPrimInfo2 *self, unsigned int 
     func_0012D878(obj, b, (short *) self, d);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btprim", func_battle_01F576D0);
+void func_battle_01F576D0(HHObject *obj, int b, int c2, int d)
+{
+    struct Pt { short x, y; } v[72];
+    struct Pt *p;
+    int a;
+    float f;
+    if (c2 > 0xFFFF) {
+        func_001051D0("btprim.c", 0xB6, "ang<HHANGLE_360");
+    }
+    c2 >>= 1;
+    if (c2 == 0) {
+        c2 = 1;
+    }
+    p = &v[1];
+    a = -c2;
+    v[0].x = v[0].y = 0;
+    while (1) {
+        f = (((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f;
+        p->x = (int) (b * cosf(f));
+        p->y = (int) (b * func_001B51E8(f));
+        p++;
+        if (a == c2) {
+            break;
+        }
+        a += 0x38E;
+        if (a > c2) {
+            a = c2;
+        }
+    }
+    func_0012C318(obj, v, d, p - v);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btprim", func_battle_01F57818);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btprim", func_battle_01F57990);
+void func_battle_01F57990(HHObject *obj, int b, int c)
+{
+    short v[36][2];
+    short (*p)[2] = v;
+    int a;
+    (*p)[1] = 0;
+    (*p)[0] = 0;
+    p++;
+    for (a = 0; a <= 0x10000; a += 0x800) {
+        float r = (((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f;
+        (*p)[0] = (short) (int) (b * cosf(r));
+        (*p)[1] = (short) (int) (b * func_001B51E8(r));
+        p++;
+    }
+    func_0012C318(obj, (void *) v, c, p - v);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btprim", func_battle_01F57AA0);
+void func_battle_01F57AA0(HHObject *obj, int b, int c, int d)
+{
+    short v[66][2];
+    short (*p)[2] = v;
+    int a;
+    (*p)[1] = 0;
+    (*p)[0] = 0;
+    p++;
+    for (a = 0; a <= 0x10000; a += 0x400) {
+        float r = (((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f;
+        (*p)[0] = (short) (int) (b * cosf(r));
+        (*p)[1] = (short) (int) (c * func_001B51E8(r));
+        p++;
+    }
+    func_0012C318(obj, (void *) v, d, p - v);
+}
 
 void func_battle_01F57BC0(void)
 {

@@ -1,11 +1,36 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btangel3", D_battle_01F70128);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btangel3", D_battle_01F70138);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel3", func_battle_01F30FD0);
+void *func_battle_01F30FD0(int a)
+{
+    switch (func_battle_01F449A0()) {
+    default:
+        func_001051D0("btangel3.c", 0x2A, "0");
+    case 6:
+        return func_battle_01F310E8;
+    case 7:
+        return func_battle_01F311E0;
+    case 8:
+        return func_battle_01F31270;
+    case 9:
+        return func_battle_01F312A0;
+    case 10:
+        return func_battle_01F31370;
+    case 11:
+        return func_battle_01F313A0;
+    case 12:
+        return func_battle_01F31468;
+    case 13:
+        return func_battle_01F31518;
+    case 29:
+        return func_battle_01F315C8;
+    case 15:
+        if (a == 8) {
+            return func_battle_01F31680;
+        }
+        return func_battle_01F31668;
+    }
+}
 
 void func_battle_01F310E8(int a, int b, BtUlist *list)
 {
@@ -27,7 +52,7 @@ void func_battle_01F310E8(int a, int b, BtUlist *list)
         func_battle_01F31748(list, 0x14);
         break;
     default:
-        func_001051D0(D_battle_01F70128, 0x61, D_battle_01F70138);
+        func_001051D0("btangel3.c", 0x61, "0");
         break;
     case -1:
         break;
@@ -50,7 +75,7 @@ void func_battle_01F311E0(int a, int b, BtUlist *list)
         func_battle_01F31748(list, 0x15);
         break;
     default:
-        func_001051D0(D_battle_01F70128, 0x89, D_battle_01F70138);
+        func_001051D0("btangel3.c", 0x89, "0");
         break;
     case -1:
         break;
@@ -81,7 +106,7 @@ void func_battle_01F312A0(int a, int b, BtUlist *list)
         func_battle_01F31748(list, 0x1A);
         break;
     default:
-        func_001051D0(D_battle_01F70128, 0xBE, D_battle_01F70138);
+        func_001051D0("btangel3.c", 0xBE, "0");
         break;
     case -1:
         break;
@@ -112,7 +137,7 @@ void func_battle_01F313A0(int a, int b, BtUlist *list)
         func_battle_01F31748(list, 0x1D);
         break;
     default:
-        func_001051D0(D_battle_01F70128, 0xF7, D_battle_01F70138);
+        func_001051D0("btangel3.c", 0xF7, "0");
         break;
     case -1:
         break;
@@ -135,7 +160,7 @@ void func_battle_01F31468(int a, int b, BtUlist *list)
     case 5:
         break;
     default:
-        func_001051D0(D_battle_01F70128, 0x115, D_battle_01F70138);
+        func_001051D0("btangel3.c", 0x115, "0");
         break;
     case -1:
         break;
@@ -157,24 +182,24 @@ void func_battle_01F31518(int a, int b, BtUlist *list)
         func_battle_01F31748(list, 0x21);
         break;
     default:
-        func_001051D0(D_battle_01F70128, 0x134, D_battle_01F70138);
+        func_001051D0("btangel3.c", 0x134, "0");
         break;
     case -1:
         break;
     }
 }
 
-void func_battle_01F315C8(int a, int b, int c)
+void func_battle_01F315C8(int a, int b, int c2)
 {
     switch (a) {
     case 0:
     case 1:
-        func_battle_01F31748((int *) c, 0x23);
-        func_battle_01F31748((int *) c, 0x24);
-        func_battle_01F31748((int *) c, 0x25);
+        func_battle_01F31748((int *) c2, 0x23);
+        func_battle_01F31748((int *) c2, 0x24);
+        func_battle_01F31748((int *) c2, 0x25);
         return;
     default:
-        func_001051D0(D_battle_01F70128, 0x156, D_battle_01F70138);
+        func_001051D0("btangel3.c", 0x156, "0");
         return;
     case -1:
     case 2:
@@ -212,7 +237,7 @@ void func_battle_01F31698(int a, int b, BtUlist *list)
         func_battle_01F31748(list, 0x26);
         break;
     default:
-        func_001051D0(D_battle_01F70128, 0x18E, D_battle_01F70138);
+        func_001051D0("btangel3.c", 0x18E, "0");
         break;
     case -1:
         break;

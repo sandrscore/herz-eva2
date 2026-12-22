@@ -21,7 +21,23 @@ void func_battle_01F521F0(void)
 
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcross", func_battle_01F521F8);
+HHObject *func_battle_01F521F8(BtPos *pos)
+{
+    HHObject *g = hhObjectCreate();
+    HHObject *o = hhObjectGetByID(0xB00600);
+    hhObjectGroupMasterSet(o, g);
+    func_001214E0(o, g);
+    func_00127490(o, 0);
+    func_0011E130((HHModel *) o, 0, NULL);
+    func_0011E130((HHModel *) o, 1, NULL);
+    func_0011E130((HHModel *) o, 2, NULL);
+    func_0011E130((HHModel *) o, 3, NULL);
+    btObjPosVec(g, pos);
+    *(BtPos *) g->scale = *(BtPos *) D_battle_01F640A0;
+    g->flags |= 0x440000;
+    g->flags = (g->flags & 0xFFDFFFFF) | ((g->scale[0] != 1.0f || g->scale[1] != 1.0f || g->scale[2] != 1.0f) << 21);
+    return g;
+}
 
 void func_battle_01F52358(HHObject *obj)
 {

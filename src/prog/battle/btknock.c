@@ -78,7 +78,32 @@ void func_battle_01F38AA8(BtUnit *unit)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F38B30);
+void func_battle_01F38B30(BtUnit *unit, BtUnit *unit2)
+{
+    BtEnv *e = unit->xAC;
+    if (func_battle_01F44AB0() != 0) {
+    if (!btFlagGet(e->flag, 19) && btFlagGet(unit->flag, 4)) {
+        if (!btFlagGet(unit->flag, 9) && !btFlagGet(unit->flag, 8)) {
+        btFlagOn(e->flag, 19);
+        func_battle_01F1B8E0((int) e);
+        func_battle_01F1D728();
+        func_battle_01F20290((BtEnv *) &e->x22C, unit);
+        func_battle_01F20288((BtEnv *) &e->x22C, 0x130);
+        func_battle_01F1DB58();
+        func_battle_01F1B8B8();
+        return;
+        }
+    } else if (!btFlagGet(e->flag, 20) && btFlagGet(unit2->flag, 4)) {
+        if (!btFlagGet(unit2->flag, 9) && !btFlagGet(unit2->flag, 8)) {
+        btFlagOn(e->flag, 20);
+        func_battle_01F1B8E0((int) e);
+        func_battle_01F1D748();
+        func_battle_01F1B8B8();
+        return;
+        }
+    }
+    }
+}
 
 void func_battle_01F38C78(BtUnit *unit, int b)
 {
@@ -163,7 +188,30 @@ void func_battle_01F39198(BtUnit *unit, int b)
     btFlagOff(unit->flag, 39);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F39218);
+void func_battle_01F39218(BtUnit *unit, BtUnit *unit2)
+{
+    BtEnv *e = unit2->xAC;
+    if (func_battle_01F44AF0() == 0) {
+        return;
+    }
+    if (btFlagGet(unit->flag, 1) && btFlagGet(unit2->flag, 3)) {
+        if (btFlagGet(unit2->flag, 9)) {
+            return;
+        }
+        if (btFlagGet(unit2->flag, 19)) {
+            goto on;
+        }
+    }
+    if (btFlagGet(unit2->flag, 1) && btFlagGet(unit->flag, 3) && !btFlagGet(unit->flag, 9) && func_battle_01F37B48(unit2) < 0.7f) {
+on:
+        if (!btFlagGet(e->flag, 34)) {
+            btFlagOn(e->flag, 34);
+            func_battle_01F1B8E0((int) e);
+            func_battle_01F1D9F8();
+            func_battle_01F1B8B8();
+        }
+    }
+}
 
 void func_battle_01F39330(BtUnit *unit)
 {

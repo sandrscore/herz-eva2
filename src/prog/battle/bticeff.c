@@ -17,7 +17,29 @@ void func_battle_01F532D0(void)
     func_00130728((HHTex *) D_battle_01FE5AAC);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bticeff", func_battle_01F532F0);
+static inline void btHptSet(HHObject *o, char *name)
+{
+    func_001340A8(*(void **) o->work, name, 0);
+}
+HHObject *func_battle_01F532F0(BtPos *arg0, int arg1)
+{
+    short p[8];
+    HHObject *o;
+    HHObject *t = hhObjectCreate();
+    hhObjectEulerSet(t, 0x4000, 0, 0);
+    btObjPosVec(t, arg0);
+    o = hhPrimCreate(0x6A);
+    func_001229B8(o, 2, 2);
+    btHptSet(o, "ic.hpt");
+    func_0012B7A0(o);
+    p[0] = 0;
+    p[1] = 0;
+    func_battle_01F575F8(o, arg1, (void *) p, 0x80808080U);
+    func_0012B4A8(o);
+    func_00127560(o, "ic.hmn");
+    func_battle_01F59368(o, t);
+    return t;
+}
 
 int func_battle_01F533F8(HHObject *obj)
 {

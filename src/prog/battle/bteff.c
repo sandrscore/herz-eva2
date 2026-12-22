@@ -18,18 +18,58 @@ void func_battle_01F51D98(void)
 
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/bteff", D_battle_01F76028);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/bteff", D_battle_01F76030);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteff", func_battle_01F51DA0);
+static inline BtEff *btEffAlloc(void)
+{
+    BtEff *e = D_battle_01FE59E0;
+    if (e != NULL) {
+        D_battle_01FE59E0 = e->x0;
+        e->x8 = 0;
+        e->x5 = 0;
+    }
+    return e;
+}
+BtEff *func_battle_01F51DA0(int arg0, BtPos *arg1)
+{
+    BtEff *e = btEffAlloc();
+    int k;
+    if (e != NULL) {
+        e->x4 = arg0;
+        switch (arg0) {
+        default:
+            func_001051D0("bteff.c", 0x56, "0");
+        case 0:
+            e->x8 = func_battle_01F52950(arg1);
+            func_00127648((HHObject *) e->x8);
+            break;
+        case 1:
+            e->x8 = func_battle_01F521F8(arg1);
+            func_battle_01F52358((HHObject *) e->x8);
+            break;
+        case 2:
+            k = 0;
+            goto mk;
+        case 3:
+            k = 1;
+            goto mk;
+        case 4:
+            k = 2;
+mk:
+            e->x8 = func_battle_01F532F0(arg1, k);
+            func_00127648((HHObject *) e->x8);
+            break;
+        }
+        btFlagOn((char *) &e->x5, 0);
+        func_battle_01F51FA8(e, 1);
+    }
+    return e;
+}
 
 void func_battle_01F51EB8(BtEff *eff)
 {
     if (eff != NULL) {
         switch (eff->x4) {
         default:
-            func_001051D0(D_battle_01F76028, 0x74, D_battle_01F76030);
+            func_001051D0("bteff.c", 0x74, "0");
         case 1:
             hhObjectDestroy((HHObject *) eff->x8);
             break;
@@ -84,7 +124,7 @@ int func_battle_01F52108(BtEff *eff)
 {
     switch (eff->x4) {
     default:
-        func_001051D0(D_battle_01F76028, 0xD1, D_battle_01F76030);
+        func_001051D0("bteff.c", 0xD1, "0");
     case 1:
         return func_battle_01F52388((HHObject *) eff->x8);
     case 0:

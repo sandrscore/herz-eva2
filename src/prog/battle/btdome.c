@@ -37,7 +37,19 @@ void func_battle_01F52618(void)
 
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdome", func_battle_01F52620);
+HHObject *func_battle_01F52620(BtPos *pos)
+{
+    HHObject *t = hhObjectCreate();
+    HHObject *o = hhObjectGetByID(0xB00700);
+    hhObjectGroupMasterSet(o, t);
+    func_001214E0(o, t);
+    func_00127490(o, 0);
+    btObjPosVec(t, pos);
+    *(BtPos *) t->scale = *(BtPos *) D_battle_01F640B0;
+    t->flags |= 0x440000;
+    t->flags = (t->flags & ~0x200000) | ((t->scale[0] != 1.0f || t->scale[1] != 1.0f || t->scale[2] != 1.0f) << 21);
+    return t;
+}
 
 void func_battle_01F52740(HHObject *obj)
 {

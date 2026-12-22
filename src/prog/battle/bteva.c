@@ -228,14 +228,43 @@ void func_battle_01F3BFE0(BtUnit *unit)
     }
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/bteva", D_battle_01F71818);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva", func_battle_01F3C008);
+void func_battle_01F3C008(BtUnit *unit, int b)
+{
+    int k;
+    float f;
+    BtDataInfo *d;
+    if (!btFlagGet(unit->flag, 3)) {
+        func_001051D0("bteva.c", 0x230, "btUnitIsEva(eva)");
+    }
+    if (btFlagGet(unit->flag, 12)) {
+        b = 0;
+    }
+    unit->x40 = b;
+    if (b != 0) {
+        d = (void *) func_battle_01F415A0(b);
+        unit->x2C = ((int *) d)[3];
+        func_battle_01F3C130(unit, ((int *) d)[6]);
+        func_battle_01F375C0(unit, (BtUnitInfo2 *) &((int *) d)[1]);
+        k = ((int *) d)[7];
+    } else {
+        unit->x2C = -1;
+        func_battle_01F3C130(unit, 0);
+        func_battle_01F375C0(unit, NULL);
+        k = 1;
+    }
+    f = func_battle_01F0CFE0(k);
+    *(float *) &unit->xA8->x2C = f;
+    *(float *) &unit->xA8->x30 = f * 0.9f;
+    func_battle_01F3D030(unit);
+    if (btFlagGet(unit->flag, 4)) {
+        func_battle_01F0EBA8(unit->xAC, k, 0x5A);
+    }
+}
 
 void func_battle_01F3C130(BtUnit *unit, int b)
 {
     if (!btFlagGet(unit->flag, 3)) {
-        func_001051D0("bteva.c", 0x25C, D_battle_01F71818);
+        func_001051D0("bteva.c", 0x25C, "btUnitIsEva(eva)");
     }
     unit->x2A = b;
     func_battle_01F4B0B8(unit->x98);
@@ -277,7 +306,33 @@ int func_battle_01F3C398(BtUnit *unit, BtEvaInfo *self, int *p)
     return func_battle_01F38468(unit, self, info->x4, 0);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva", func_battle_01F3C428);
+int func_battle_01F3C428(BtUnit *unit, BtEvaInfo *self, int *p)
+{
+    int t = 0;
+    int n = 3, r;
+    r = func_battle_01F3C578(unit, self, 4, &t);
+    r += func_battle_01F3C578(unit, self, 1, &t);
+    r += func_battle_01F3C578(unit, self, 7, &t);
+    if (func_00164CA0(0xA1F) != 0) {
+        r += func_battle_01F3C578(unit, self, 0xA, &t);
+        n++;
+    }
+    r += func_battle_01F3C578(unit, self, 2, &t);
+    r += func_battle_01F3C578(unit, self, 5, &t);
+    n += 2;
+    switch (unit->x40) {
+    case 3:
+        r += func_battle_01F3C578(unit, self, 9, &t);
+        n++;
+        break;
+    case 0xC:
+        r += func_battle_01F3C578(unit, self, 0x2B, &t);
+        n++;
+        break;
+    }
+    *p = t / n;
+    return r / n;
+}
 
 int func_battle_01F3C578(BtUnit *unit, BtEvaInfo *self, int c, int *p)
 {
@@ -353,7 +408,34 @@ void func_battle_01F3C770(BtUnit *unit)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva", func_battle_01F3C7C0);
+void func_battle_01F3C7C0(BtUnit *unit)
+{
+    unit->x1C = func_00152BC8(unit->xC);
+    if (unit->x10 != PID_NONE) {
+        unit->x1C += func_00152BC8(unit->x10);
+        unit->x1C /= 2;
+    }
+    if (unit->x4 == 2 && func_battle_01F44BA8() != 0 && unit->x1C < 0x1E) {
+        unit->x1C = 0x1E;
+    }
+    unit->x28 = unit->x1C;
+    unit->x22 = func_battle_01F40A10(unit->x1C);
+    if (btFlagGet(unit->flag, 10)) {
+        unit->x22 = 0x64;
+        unit->x28 = 0x190;
+    } else if (btFlagGet(unit->flag, 9)) {
+        unit->x22 = 0x64;
+        unit->x28 = 0x64;
+    } else if (btFlagGet(unit->flag, 8)) {
+        unit->x22 = 0x64;
+        unit->x28 = 0x64;
+    } else if (btFlagGet(unit->flag, 33)) {
+        unit->x22 = 0;
+        if (!btFlagGet(unit->flag, 7)) {
+            unit->x28 = 0;
+        }
+    }
+}
 
 void func_battle_01F3C8E0(BtUnit *unit)
 {
@@ -496,4 +578,31 @@ int func_battle_01F3CFD0(BtEvaInfo3 *self)
     return n;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva", func_battle_01F3D030);
+static inline int btDeg(int a)
+{
+    return a * 65536 / 360;
+}
+void func_battle_01F3D030(BtUnit *arg0)
+{
+    struct Us { char pad[0x44]; float x44, x48; int x4C, x50; } *s = (struct Us *) arg0;
+    BtRefInfo36 *t;
+    s->x48 = s->x44;
+    s->x50 = s->x4C;
+    if (func_battle_01F3BF18(arg0) == 0) {
+        if (btFlagGet(arg0->flag, 11)) {
+            s->x48 += 0.0006666666f;
+            s->x50 += btDeg(5) / 60;
+        } else {
+            s->x48 *= 1.5f;
+            s->x50 *= 1.5f;
+        }
+    }
+    if (arg0->x40 != 0) {
+        t = func_battle_01F415A0(arg0->x40);
+        s->x48 *= ((float *) t)[4];
+        s->x50 *= ((float *) t)[5];
+    }
+    func_001433A8("btEvaSpeedReset(%s)\n", func_battle_01F566B0(arg0->x4));
+    func_001433A8("speed:%g,n_speed:%g\n", (double) s->x44, (double) s->x48);
+    func_001433A8("rotate:$%x,n_rotate:$%x\n", s->x4C, s->x50);
+}

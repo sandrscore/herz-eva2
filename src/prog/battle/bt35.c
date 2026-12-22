@@ -36,7 +36,26 @@ void func_battle_01F14178(BtUnit *unit, BtUlist *list, int c)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt35", func_battle_01F141B0);
+int func_battle_01F141B0(BtUnit *unit, int *p)
+{
+    char b[128];
+    char n[128];
+    int i, r, k;
+    func_001526F0((int) unit->x2C, n);
+    func_00161070();
+    func_battle_01F59510(func_battle_01F41378(0), 0, (char *) D_battle_01F62778);
+    for (i = 0; i < p[0]; i++) {
+        r = p[i + 1];
+        k = func_battle_01F41378(r);
+        func_001BE248(b, func_battle_01F40B80(r), n);
+        if (func_battle_01F59510(k, r, b) < 0) {
+            break;
+        }
+    }
+    r = func_00161348();
+    func_001614C8();
+    return r;
+}
 
 void func_battle_01F142A0(BtUnit *unit, BtEnv *env)
 {

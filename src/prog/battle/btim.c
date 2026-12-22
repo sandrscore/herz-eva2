@@ -426,7 +426,30 @@ void func_battle_01F1B128(BtImInfo10 *self)
     } while (n2 >= 0);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim", func_battle_01F1B1A8);
+int func_battle_01F1B1A8(BtUnit *unit, int b)
+{
+    int id[4];
+    BtEnv *e = unit->xAC;
+    int w = ((int (*)(void)) func_battle_01F590D0)();
+    func_battle_01F19F78(0x11, unit->xAC);
+    func_battle_01F0D490(e, 0);
+    func_battle_01F104B8(e, unit->xA0);
+    id[0] = unit->x4;
+    func_battle_01F35AB8(id, e->x208);
+    if (b != 0) {
+        func_battle_01F582F0(0, func_battle_01F1A060(1, 0, id[0]));
+    }
+    func_battle_01F582F0(0, func_battle_01F1A060(3, 0, 0));
+    if (func_battle_01F1A080((char *) D_battle_01F5D130) == 0) {
+        func_0010FBB0(0x105E);
+        func_battle_01F3BE18(unit);
+        hhTaskTrans();
+        func_battle_01F58380(w, (BtImInfo *) func_battle_01F1A028(2, w, id[0]));
+    } else {
+        func_battle_01F10540(e);
+    }
+    func_battle_01F1A008();
+}
 
 int func_battle_01F1B2C8(BtUnit *unit, int b)
 {
@@ -448,7 +471,35 @@ int func_battle_01F1B2C8(BtUnit *unit, int b)
     func_battle_01F1A008();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim", func_battle_01F1B3B8);
+void func_battle_01F1B3B8(BtUnit *unit, BtUnit *unit2)
+{
+    char a[128], b[128];
+    int w, v;
+    char *f, *n, *g;
+    func_battle_01F19F78(0x13, unit->xAC);
+    if (func_battle_01F3DFA8(unit2) != 0) {
+        func_battle_01F582C8(0, func_battle_01F1A060(4, 0, 0));
+    } else {
+        w = unit->x40;
+        v = unit2->x40;
+        f = func_battle_01F1A060(1, 0, 0);
+        n = func_battle_01F1B528(unit, a);
+        func_battle_01F582F0(0, f, n, func_battle_01F1B548(unit2, b));
+        if (func_battle_01F1A080((char *) D_battle_01F5D140) == 0) {
+            func_0010FBB0(0x1049);
+            func_battle_01F3BF28(unit, unit2);
+            if (w != 0) {
+                f = func_battle_01F1A060(2, 0, 0);
+                n = func_battle_01F41710(w);
+                func_battle_01F582F0(0, f, n, func_battle_01F41710(v));
+            } else {
+                g = func_battle_01F1A060(3, 0, 0);
+                func_battle_01F582F0(0, g, func_battle_01F41710(v));
+            }
+        }
+    }
+    func_battle_01F1A008();
+}
 
 int func_battle_01F1B528(BtUnit *unit, int b)
 {

@@ -295,7 +295,30 @@ void func_battle_01F237C8(int a, int b)
     func_battle_01F426C8((int *) a, (int *) b, 0x4000, 0x120);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemot", func_battle_01F237E8);
+int func_battle_01F237E8(int *p, int *p2)
+{
+    int c = 0, i;
+    void *w = func_0014C5D0(0x4000, 0x120, 0x10, 1, -1);
+    void *m;
+    func_0014C670(w, "表示するエヴァを選んでください。");
+    m = func_0014DAB0(0x4000, 0x10, 0xA, 6, -1);
+    func_0014DD50(m, D_battle_01F6D868, "ランダム");
+    for (i = 0; p[i] != 0; i++) {
+        if (p[i] == *p2) {
+            c = i;
+        }
+        func_0014DD50(m, D_battle_01F6D868, func_battle_01F566B0(p[i]));
+    }
+    c = func_0014DDF8(m, c);
+    func_0014DC50(m);
+    if (c > 0) {
+        *p2 = p[c - 1];
+    } else {
+        *p2 = -1;
+    }
+    func_0014C610(w);
+    return c == 0;
+}
 
 int func_battle_01F23940(int *p)
 {

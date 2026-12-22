@@ -127,11 +127,36 @@ void func_battle_01F14A20(BtPcmisInfo2 *self, BtEnv *env)
     }
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btpcmis", D_battle_01F675C8);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btpcmis", D_battle_01F675D8);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F14A88);
+void func_battle_01F14A88(BtPcmisInfo3 *self, BtEnv *env)
+{
+    int l[65];
+    BtUnitWork *w;
+    BtUnit *u = self->x4;
+    int r;
+    w = u->xA8;
+    func_battle_01F326F0(w, env, 1);
+    func_battle_01F14C40((int) self, (void *) l, w);
+    func_battle_01F0FC00(env, 0);
+    r = func_battle_01F413D0((void *) l);
+    func_battle_01F0FC00(env, 1);
+    switch (r) {
+    case 0:
+        break;
+    default:
+        func_001051D0("btpcmis.c", 0x19A, "0");
+        break;
+    case 0x6C:
+        func_battle_01F14E18(self, env);
+        break;
+    case 0x6D:
+        func_battle_01F14BA8(u, env);
+        break;
+    case 0x6E:
+        func_battle_01F0FBD0(env);
+        func_battle_01F2D898(u);
+        break;
+    }
+}
 
 void func_battle_01F14BA8(BtUnit *unit, BtEnv *env)
 {
@@ -212,7 +237,7 @@ void func_battle_01F14D68(BtUlist *list, BtPcmisInfo6 *self)
         goto block_4;
     }
 block_3:
-    func_001051D0(D_battle_01F675C8, 0x202, D_battle_01F675D8);
+    func_001051D0("btpcmis.c", 0x202, "0");
 block_4:
     if (D_001D3914 == 1) {
 block_5:
@@ -315,7 +340,26 @@ void func_battle_01F15830(BtPcmisInfo3 *self, BtUnit *unit)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F15870);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F158E0);
+void func_battle_01F158E0(BtPcmisInfo8 *self)
+{
+    BtUnit *u = self->x4;
+    struct Pw { char pad0[0x28]; int x28; char pad2[0x20]; int x4C; float x50; int x54; float x58; char pad5[8]; int x64, x68; char pad6[0x5C]; int xC8, xCC; char padD[0x10]; int xE0; struct { short x0, x2; } *xE4; } *w;
+    char *a;
+    if (u == NULL) {
+        return;
+    }
+    if (!btFlagGet(u->flag, 3)) {
+        return;
+    }
+    w = (struct Pw *) u->xA8;
+    func_001137C8(2, 2, "EWKST:%s", func_battle_01F568D0(w->x28));
+    a = func_battle_01F56960(w->x4C & 0xF);
+    func_001137C8(2, 3, "m_cmd:%s a_cmd:%s", a, func_battle_01F56960(w->x68));
+    func_001137C8(2, 4, "m_pos(%g,%g)", (double) w->x50, (double) w->x58);
+    func_001137C8(2, 5, "a_act:%s", func_battle_01F56A00(w->x64));
+    func_001137C8(2, 6, "mseq :%s(%d/%d)", func_battle_01F56A80(w->xC8), w->xE0, w->xE4->x2);
+    func_001137C8(2, 7, "mcnt :%d", w->xCC);
+}
 
 void func_battle_01F15A30(unsigned char *p, int b)
 {

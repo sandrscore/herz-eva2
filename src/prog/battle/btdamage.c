@@ -60,6 +60,27 @@ void func_battle_01F538B8(HHObject *obj, int b, int c)
     obj2->pos[1] = (float) c;
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdamage", D_battle_01F76600);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdamage", func_battle_01F53918);
+void func_battle_01F53918(int a, int b, int c, int d, int e, int f, int g, int h)
+{
+    int x = 0, y = 0, k;
+    static const short r[4] = { 0, 0, 0x200, 0x1C0 };
+    HHObject *o = hhPrimCreate(0x80);
+    func_0012B7A0(o);
+    hhPrimAddFRect(o, r, 0x80008000);
+    func_0012B4A8(o);
+    func_001213D8(o, 1);
+    o = func_battle_01F534B8(D_battle_01F640C0, 5);
+    func_battle_01F53818(o, "中破");
+    func_001213D8(o, 1);
+    while (1) {
+        hhTaskTrans();
+        k = func_battle_01F3E7A0(0xF000);
+        if (k != 0) {
+            if (k & 0x1000) y--;
+            if (k & 0x2000) x++;
+            if (k & 0x4000) y++;
+            if (k & 0x8000) x--;
+            btObjPosSet(o, x, y);
+        }
+    }
+}

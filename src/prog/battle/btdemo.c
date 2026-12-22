@@ -14,9 +14,41 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F24F38);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemo", D_battle_01F6E228);
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemo", D_battle_01F6E240);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F24FE8);
+void func_battle_01F24FE8(BtDemotInfo *self)
+{
+    char b[256];
+    int i;
+    if (self->x30 != 0) {
+        D_battle_01F79CC8 = 1;
+        D_battle_01F603DC = -1;
+        return;
+    }
+    if ((int) self->x14 == 0x21 || (int) self->x14 == 9) {
+        return;
+    }
+    D_battle_01F79CC4 = self;
+    D_battle_01F79CD0 = -1;
+    for (i = 0; i < 6; i++) {
+        if (((int *) D_battle_01F603E0)[i] == D_battle_01F79CC4->xC) {
+            D_battle_01F79CD0 = ((int *) &D_battle_01F603F8)[i];
+            break;
+        }
+    }
+    if (D_battle_01F79CD0 == -1) {
+        return;
+    }
+    if (D_battle_01F79CD0 != D_battle_01F79CD4) {
+        if (D_battle_01F79CCC != -1) {
+            func_00114F88(D_battle_01F79CCC);
+        }
+        func_001BE248(b, "btface/p%02d.har", D_battle_01F79CD0);
+        D_battle_01F79CCC = hhFileArchiveLoad(b);
+        D_battle_01F79CD4 = D_battle_01F79CD0;
+    }
+    D_battle_01F79CC8 = 0;
+    i = hhTaskMake(func_battle_01F24F38, 0xA);
+    D_battle_01F603DC = i;
+}
 
 void func_battle_01F25150(void)
 {
@@ -201,7 +233,34 @@ void func_battle_01F287F0(int a, int b)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F28910);
+void func_battle_01F28910(void)
+{
+    int i;
+    for (i = 0; ((int *) D_battle_01F603C8)[i] != 0; i++) {
+        if (((int *) D_battle_01F79700)[i] != -1) {
+            func_00114F88(((int *) D_battle_01F79700)[i]);
+        }
+    }
+    if (D_battle_01F79718 != 0) {
+        func_00114F88(D_battle_01F79718);
+    }
+    if (D_battle_01F7971C != 0) {
+        func_00114F88(D_battle_01F7971C);
+    }
+    if (D_battle_01F603D0 != 0) {
+        func_00114F88(D_battle_01F603D0);
+        D_battle_01F603D0 = 0;
+    }
+    for (i = 0; i < 3; i++) {
+        if (((int *) D_battle_01F79720)[i] != 0) {
+            func_00114F88(((int *) D_battle_01F79720)[i]);
+        }
+    }
+    if (D_battle_01F79CCC != -1) {
+        func_00114F88(D_battle_01F79CCC);
+    }
+    D_001D8144 = 1;
+}
 
 void func_battle_01F28A40(void)
 {

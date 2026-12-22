@@ -30,7 +30,23 @@ loop2:
     func_0014DC50(n2);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstatus", func_battle_01F18D30);
+void func_battle_01F18D30(int a)
+{
+    struct Ud { int x0; float x4; float x8; int xC, x10, x14, x18; short x1C, x1E; } *s = (struct Ud *) func_0015CDC8(a);
+    void *w = func_0014C5D0(0x4000, 0x4000, 0xC, 0xA, -1);
+    func_0014C6B0(w, "%s", func_battle_01F566B0(a));
+    func_0014C6B0(w, "\n耐久力　　　:%3d", s->x0);
+    func_0014C6B0(w, "\nヘイフリック:%3d％", func_battle_01F18E70(s->x4));
+    func_0014C6B0(w, "\nシンクロ率　:%3d％", func_battle_01F18E70(s->x8));
+    func_0014C6B0(w, "\nＡＴＦ　　　:%3d", s->xC);
+    func_0014C6B0(w, "\n中和レンジ　:%3d", s->x10);
+    func_0014C6B0(w, "\n移動速度　　:%3d", s->x14);
+    func_0014C6B0(w, "\n旋回速度　　:%3d", s->x18);
+    func_0014C6B0(w, "\n戦力　　　　:%3d", s->x1C);
+    func_0014C6B0(w, "\nダメージ配分:%3d", s->x1E);
+    func_0014C7A0(w);
+    func_0014C610(w);
+}
 
 int func_battle_01F18E70(float f)
 {

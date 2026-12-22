@@ -1,7 +1,27 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btvunit", func_battle_01F51910);
+void func_battle_01F51910(BtEnv *env, int b, int c)
+{
+    struct Vu { short x, y; int h1, h2; HHTextFont *f; HHObject *o; HHObject *t; int x18; int x1C; } *s = (struct Vu *) env;
+    HHObject *o;
+    s->x = b;
+    s->y = c;
+    s->h1 = func_00130BF8("vunit1.hpt", 0);
+    s->h2 = func_00130BF8("vunit2.hpt", 0);
+    s->f = (HHTextFont *) func_battle_01F407F0((int) D_battle_01F64250);
+    s->o = hhPrimCreate(0x3E);
+    btObjPosSet(s->o, b, c);
+    s->t = func_00132968(s->f, 8, 1, 0x3D);
+    o = s->t;
+    o->pos[0] = 92.0f;
+    o->pos[1] = 19.0f;
+    o->flags |= 0x440000;
+    btObjScaleSet(s->t, 0.95f, 0.95f, 0.95f);
+    func_001214E0(s->t, s->o);
+    s->x18 = 0;
+    s->x1C = -1;
+}
 
 void func_battle_01F51A48(BtEnv *env)
 {

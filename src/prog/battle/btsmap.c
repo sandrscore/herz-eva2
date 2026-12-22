@@ -230,7 +230,39 @@ int func_battle_01F55498(BtSmap *smap)
     return smap->x64 == 5;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsmap", func_battle_01F554A8);
+int func_battle_01F554A8(BtSmap *smap)
+{
+    switch (smap->x64) {
+    default:
+        func_001051D0(D_battle_01F76CF8, 0x20C, "0");
+    case 0:
+        func_battle_01F54CA8(smap, 1);
+        smap->x64 = 1;
+        smap->x68 = 0;
+    case 1:
+        func_battle_01F54D38(smap, func_0014FAF8(-0x8D, 8, smap->x68, 0x1E));
+        smap->x68++;
+        if (smap->x68 > 0x1E) {
+            smap->x64 = 2;
+        }
+        break;
+    case 2:
+        break;
+    case 3:
+        smap->x64 = 4;
+        smap->x68 = 0x1E;
+    case 4:
+        func_battle_01F54D38(smap, func_0014FAF8(-0x8D, 8, smap->x68, 0x1E));
+        smap->x68--;
+        if (smap->x68 < 0) {
+            smap->x64 = 5;
+            func_battle_01F54CA8(smap, 0);
+        }
+        break;
+    case 5:
+        break;
+    }
+}
 
 void func_battle_01F555B8(BtSmap *smap)
 {

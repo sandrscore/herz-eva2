@@ -556,9 +556,57 @@ void func_battle_01F59C88(BtKiraInfo2 *self)
     func_battle_01F5A1F8(self);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F59D10);
+void func_battle_01F59D10(BtKiraInfo4 *self, BtWork *work)
+{
+    struct Ks { int x0; int x4; int x8[5]; int x1C[5]; int x30, x34, x38; char *x3C; int x40; } *s = (struct Ks *) self;
+    struct Kt { int x0, x4, x8, xC; } *t;
+    int i;
+    int *d = (int *) D_battle_01FE5D9C;
+    func_00159D30(s->x3C, "btlset_apply");
+    t = &((struct Kt *) D_battle_01F644E8)[s->x0];
+    d[0] = t->x4;
+    d[1] = t->x8;
+    if (t->xC > 0) {
+        d[2] = t->xC;
+    } else {
+        d[2] = s->x4;
+    }
+    func_battle_01F44868(D_battle_01FE5D58);
+    for (i = 0; i < 5; i++) {
+        func_battle_01F59F68(((int *) D_battle_01F64648)[i], s->x8[i], s->x1C[i]);
+    }
+    func_0017F9E8(0, s->x30);
+    func_0017F9E8(1, s->x34);
+    func_00167F00(s->x38);
+    func_battle_01F290A0(s->x40);
+    func_001382D8();
+    func_battle_01F44D08(work);
+    func_battle_01F59E68(self, work);
+    func_battle_01F4CF38(work->xDC->x8->x0);
+    func_battle_01F00828(work);
+    func_battle_01F44EC8(work);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F59E68);
+struct KrOn { int x0, x4; int on[5]; };
+void func_battle_01F59E68(BtKiraInfo4 *arg0, BtWork *arg1)
+{
+    int i;
+    func_battle_01F44EF8(arg1);
+    for (i = 0; i < 5; i++) {
+        if (((int *) D_battle_01F64648)[i] == func_00159D20()) {
+            if (((struct KrOn *) arg0)->on[i] != 0) {
+                func_battle_01F44F58(arg1, ((int *) D_battle_01F64648)[i]);
+            }
+            break;
+        }
+    }
+    for (i = 0; i < 5; i++) {
+        if (((struct KrOn *) arg0)->on[i] != 0) {
+            func_battle_01F44F58(arg1, ((int *) D_battle_01F64648)[i]);
+        }
+    }
+    arg1->x0 |= 4;
+}
 
 void func_battle_01F59F68(int a, int b, int c)
 {

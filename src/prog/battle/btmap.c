@@ -532,7 +532,33 @@ void func_battle_01F4DA78(BtMapView *view)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4DB70);
+static inline float btCos(int a)
+{
+    return cosf((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
+}
+static inline float btSin(int a)
+{
+    return func_001B51E8((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
+}
+void func_battle_01F4DB70(BtMapView *arg0)
+{
+    BtPos p;
+    int dir;
+    float len;
+    p = arg0->x20;
+    while (1) {
+        hhTaskTrans();
+        if (func_battle_01F3E650() != 0) {
+            break;
+        }
+        if (func_battle_01F3E670(&dir, &len) != 0) {
+            len *= 0.025f;
+            p.x += btCos(dir) * len;
+            p.z += btSin(dir) * len;
+            func_battle_01F4D468(arg0, &p);
+        }
+    }
+}
 
 void func_battle_01F4DCB0(BtMapView *view)
 {

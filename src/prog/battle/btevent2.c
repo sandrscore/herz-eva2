@@ -7,11 +7,39 @@ void func_battle_01F1E318(BtEnv *env)
     func_00182E78((GmEventArg *) D_battle_01F790B0, (int) func_battle_01F1F4C0);
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btevent2", D_battle_01F6C808);
+__asm__(".align 3");
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btevent2", D_battle_01F6C818);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1E348);
+void func_battle_01F1E348(BtUnit *unit, int b, BtPos *pos)
+{
+    switch (b) {
+    default:
+        func_001051D0("btevent2.c", 0x88, "0");
+    case 1:
+        func_battle_01F1EB78(unit);
+        return;
+    case 3:
+        func_battle_01F1EBB0((BtEvent2Info5 *) unit);
+        return;
+    case 4:
+        func_battle_01F1EBE8((BtEvent2Info6 *) unit);
+        return;
+    case 2:
+        func_battle_01F1EC20((BtEvent2Info7 *) unit);
+        return;
+    case 5:
+        func_battle_01F1EC58((BtEvent2Info8 *) unit);
+        return;
+    case 6:
+        if (!btFlagGet(unit->xAC->flag, 0)) {
+            func_battle_01F1EC90((BtEvent2Info9 *) unit, (int) pos);
+            return;
+        }
+        if (func_00159D20() == 4) {
+            func_battle_01F1ECD0((BtEvent2Info10 *) unit, (int) pos);
+        }
+        break;
+    }
+}
 
 void func_battle_01F1E480(BtUnit *unit, int b, BtPos *pos)
 {
@@ -52,10 +80,39 @@ void func_battle_01F1E7B0(BtUnit *unit, BtEvent2Info *self)
         func_battle_01F1EF10(self);
         return;
     }
-    func_001051D0(D_battle_01F6C808, 0x128, D_battle_01F6C818);
+    func_001051D0("btevent2.c", 0x128, "0");
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1E858);
+void func_battle_01F1E858(BtUnit *unit, BtEvent2Info2 *self, int c)
+{
+    int f = btFlagGet(unit->flag, 23);
+    btFlagOn(unit->flag, 23);
+    if (!btFlagGet(unit->xAC->flag, 0) && btFlagGet(unit->flag, 4)) {
+        func_battle_01F0FBD0(unit->xAC);
+        func_battle_01F10460(unit->xAC);
+        func_battle_01F1F5A0(0);
+        func_battle_01F1EAC0(unit, self, f);
+        if (self->x24 == 0) {
+            if (!btFlagGet(unit->xAC->flag, 29)) {
+                btFlagOn(unit->xAC->flag, 29);
+                if (func_battle_01F44AB0() == 0 && func_battle_01F44BA8() == 0) {
+                    func_battle_01F0E560(unit->xAC);
+                    func_battle_01F3B7D8(unit, (int) unit->xAC, 0x3A);
+                }
+            }
+            func_battle_01F1EB20();
+        }
+        func_battle_01F1F5A0(1);
+        hhTaskSleep(2);
+        func_battle_01F1C838(unit, unit->xAC);
+        return;
+    }
+    func_battle_01F1EAC0(unit, self, f);
+    if (self->x24 != 0) {
+        return;
+    }
+    func_battle_01F1EB20();
+}
 
 void func_battle_01F1E9B8(int a)
 {

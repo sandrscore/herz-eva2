@@ -11,14 +11,75 @@ void func_battle_01F317C0(void)
 
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitwk", func_battle_01F317C8);
+static inline int btIsId(BtUnit *u, int id)
+{
+    return u->x4 == id;
+}
+BtUnitWork *func_battle_01F317C8(BtUnit *arg0)
+{
+    struct Uw { char pad[0x110]; void *f; char pad2[0xC]; } *w;
+    int n;
+    if (D_battle_01F7B650 >= 0x14) {
+        func_001051D0("btunitwk.c", 0x2F, "bt_unitwork_num<btUNITWORK_SIZE");
+    }
+    n = D_battle_01F7B650;
+    D_battle_01F7B650 = n + 1;
+    w = &((struct Uw *) D_battle_01F79FD0)[n];
+    if (btFlagGet(arg0->flag, 3)) {
+        w->f = func_battle_01F32358;
+        func_battle_01F322B0((BtUnitWork *) w, arg0);
+    } else if (btFlagGet(arg0->flag, 1)) {
+        w->f = func_battle_01F31A90;
+        func_battle_01F31930((BtUnitWork *) w, arg0);
+    } else if (btIsId(arg0, 0x11)) {
+        w->f = func_battle_01F32E60;
+        func_battle_01F32E08((BtUnitstInfo3 *) w, arg0);
+    } else if (btIsId(arg0, 0x10)) {
+        w->f = func_battle_01F113B0;
+        func_battle_01F11370((BtTabrisInfo *) w, arg0);
+    } else {
+        func_001051D0("btunitwk.c", 0x40, "0");
+    }
+    return (BtUnitWork *) w;
+}
 
 void func_battle_01F31910(BtSimulaInfo *self)
 {
     ((void (*)()) self->x110)();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitwk", func_battle_01F31930);
+void func_battle_01F31930(BtUnitWork *uw, BtUnit *unit)
+{
+    float r;
+    int *m;
+    uw->x0 = unit;
+    func_battle_01F35DD0((BtLaughInfo *) &uw->x4, unit);
+    func_battle_01F31BA8(uw);
+    uw->x30 = 0;
+    uw->x40.x = func_battle_01F4E3D0(unit->x60.x);
+    uw->x40.y = 0.0f;
+    uw->x40.z = func_battle_01F4E410(unit->x60.z);
+    uw->x50 = (unsigned short) unit->x70;
+    uw->x28 = 0;
+    uw->x2C = 0;
+    m = (int *) &unit->xAC->x60;
+    uw->x70 = m[0] * 0.1f - 0.1f;
+    uw->x78 = uw->x74 = m[1] * 0.1f - 0.1f;
+    r = ((int *) func_0015CDC8(unit->x4))[4] * 0.1f / 12.5f;
+    uw->x8C = r;
+    uw->x90 = r * 1.25f;
+    func_battle_01F320E0(uw, unit->x4);
+    uw->xA4 = 0x3C;
+    uw->xA8 = 0;
+    uw->xAC = NULL;
+    uw->xB8 = 0.256f;
+    if (unit->x74 != NULL && unit->x74->x4 > 0.256f) {
+        uw->xB8 = unit->x74->x4;
+    }
+    func_battle_01F32068(uw);
+    uw->xD0 = func_battle_01F30790();
+    uw->xD4 = func_battle_01F30FD0(unit->x2F);
+}
 
 void func_battle_01F31A90(BtUnitWork *uw)
 {

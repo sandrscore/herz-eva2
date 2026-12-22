@@ -8,7 +8,37 @@ void func_battle_01F05510(int a, BtWork *work)
     func_battle_01F06670();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmissi4", func_battle_01F05558);
+void func_battle_01F05558(BtEnv *env, BtWork *work, int c)
+{
+    void *r;
+    func_battle_01F0C5A8(env, 3);
+    func_battle_01F0C600(env, work);
+    r = &env->x11C;
+    func_battle_01F066F0(env, work);
+    func_battle_01F0E118(env);
+    func_battle_01F0E338(env);
+    func_battle_01F0C8B0(env, 1);
+    func_battle_01F58A90(0x3C);
+    while (1) {
+        hhTaskTrans();
+        if (func_battle_01F3E848() != 0) {
+            func_battle_01F0ADD0(r, 0);
+            if (func_battle_01F05678(c) != 0) {
+                break;
+            }
+            func_battle_01F0ADD0(r, 1);
+        }
+        func_battle_01F0CC70(env);
+        func_battle_01F0FA20(env);
+        func_battle_01F0FE48(env);
+        func_battle_01F0DA80(env);
+        func_battle_01F0AA60(r, env);
+    }
+    func_battle_01F58AD0(0x3C);
+    func_battle_01F0E468(env);
+    func_battle_01F0C800(env);
+    hhTaskSleep(8U);
+}
 
 int func_battle_01F05678(int a)
 {

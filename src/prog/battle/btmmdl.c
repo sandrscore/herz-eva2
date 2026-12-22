@@ -119,15 +119,36 @@ void func_battle_01F3E998(int a)
     }
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmmdl", D_battle_01F71F98);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmmdl", func_battle_01F3E9E0);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmmdl", D_battle_01F71FC0);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmmdl", D_battle_01F71FD0);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmmdl", D_battle_01F71FE8);
+BtMmdlInfo *func_battle_01F3E9E0(BtMapView *view)
+{
+    struct Mm { int wid, hei; char pad[0x48]; int x50, x54; void *pv; unsigned short idx[2]; } ;
+    int wid = view->x3C->x28, hei = view->x3C->x2A, n, i;
+    struct Mm *mm;
+    n = wid * hei;
+    if (n * 2 + 0x5E > 0xD504) {
+        func_001051D0("btmmdl.c", 0x59, "size<=(int)btMMDL_SIZE");
+    }
+    mm = (struct Mm *) D_battle_01F93710;
+    mm->wid = wid;
+    mm->hei = hei;
+    for (i = 0; i < n; i++) {
+        mm->idx[i] = 0;
+    }
+    mm->x50 = 0x7700;
+    mm->pv = func_0014A420(0xB2800);
+    if (mm->pv == NULL) {
+        func_001051D0("btmmdl.c", 0x6C, "mm->pvbuf!=NULL");
+    }
+    mm->x54 = 1;
+    func_battle_01F3EB60(mm, view, 0);
+    func_battle_01F3EB60(mm, view, 1);
+    func_001433A8("mm->pvbuf_num:%d($%x)\n", mm->x54, mm->x54);
+    func_001433A8("sizeof(PVERT)(%d)*PVBUF_INIT_SIZE(%d)=%d\n", 0x18, 0x7700, 0xB2800);
+    if (D_001D3914 == 1) {
+        func_battle_01F3F8E0(mm);
+    }
+    return (BtMmdlInfo *) mm;
+}
 
 void func_battle_01F3EB48(BtMmdlInfo *self)
 {
@@ -174,17 +195,68 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btmmdl", func_battle_01F3F290);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmmdl", func_battle_01F3F470);
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmmdl", D_battle_01F720E8);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmmdl", D_battle_01F72100);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmmdl", func_battle_01F3F570);
+void func_battle_01F3F570(BtMmdlInfo *self, int b2, int c2)
+{
+    struct Me { short *a; short *b; short v[7]; unsigned short next; } *e;
+    struct Mm { int wid, hei; char pad[0x50]; struct Me *pv; unsigned short idx[2]; } *s = (struct Mm *) self;
+    int bx = b2 >> 1, bz = c2 >> 1, n, i, k;
+    if (!(bx >= 0 && bx < s->wid)) {
+        func_001051D0("btmmdl.c", 0x1E6, "bx>=0 && bx<mm->wid");
+    }
+    if (!(bz >= 0 && bz < s->hei)) {
+        func_001051D0("btmmdl.c", 0x1E7, "bz>=0 && bz<mm->hei");
+    }
+    n = s->idx[bz * s->wid + bx];
+    while (n != 0) {
+        e = &s->pv[n];
+        e->a[1] = 0;
+        e->b[0] = 0x9084;
+        for (i = 0; i < 4 && e->v[i] != 0; i++) {
+            k = e->v[i];
+            e->a[k * 4 + 1] = 0;
+            e->b[k] = 0x9084;
+        }
+        n = e->next;
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmmdl", func_battle_01F3F6B0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmmdl", func_battle_01F3F7A0);
+void func_battle_01F3F7A0(BtMmdlInfo *self, int b2, int c2)
+{
+    struct Me { short *a; short *b; short v[7]; unsigned short next; } *e;
+    struct Mm { int wid, hei; char pad[0x50]; struct Me *pv; unsigned short idx[2]; } *s = (struct Mm *) self;
+    int bx = b2 >> 1, bz = c2 >> 1, n, i, k;
+    if (!(bx >= 0 && bx < s->wid)) {
+        func_001051D0("btmmdl.c", 0x22E, "bx>=0 && bx<mm->wid");
+    }
+    if (!(bz >= 0 && bz < s->hei)) {
+        func_001051D0("btmmdl.c", 0x22F, "bz>=0 && bz<mm->hei");
+    }
+    n = s->idx[bz * s->wid + bx];
+    while (n != 0) {
+        e = &s->pv[n];
+        e->a[1] = 0;
+        e->b[0] = 0;
+        for (i = 0; i < 4 && e->v[i] != 0; i++) {
+            k = e->v[i];
+            e->a[k * 4 + 1] = 0;
+            e->b[k] = 0;
+        }
+        n = e->next;
+    }
+}
 
 void func_battle_01F3F8E0(int a)
 {
     char buf[16];
+    int fd;
+    if (0) {
+        fd = sceOpen("btl/map2.txt", 0x602);
+        if (fd < 0) {
+            func_001051D0("btmmdl.c", 0x24D, "fd>=0");
+        }
+        func_001433A8("output cell map to %s\n", "btl/map2.txt");
+        func_001433A8("finish!\n");
+    }
 }

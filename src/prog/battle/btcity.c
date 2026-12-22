@@ -1,9 +1,42 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btcity", D_battle_01F73E00);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F43228);
+void func_battle_01F43228(BtCity *city2, int b)
+{
+    int g;
+    BtlMap *m;
+    func_001BD148(city2, 0, 0x24);
+    city2->x8 = func_battle_01F41768(b);
+    if (func_battle_01F44BA8() != 0) {
+        btFlagOn((char *) city2, 0);
+        b |= 2;
+    }
+    g = b & 1;
+    m = func_0017F800(b);
+    city2->x14 = 0;
+    city2->x18 = NULL;
+    city2->x4 = m;
+    city2->xC = ((unsigned short *) m)[0] * 2;
+    city2->xE = ((unsigned short *) m)[1] * 2;
+    if (!g) {
+        city2->x10 = (int) D_battle_01FA0C90;
+    } else {
+        city2->x10 = (int) D_battle_01FBB5E0;
+    }
+    func_battle_01F433A8(city2, m);
+    if (!g) {
+        if (city2->x14 > 0x1F4) {
+            func_001051D0("btcity.c", 0x59, "city->binfo_num<=NEWTOKYO_BINFO_SIZE");
+        }
+        city2->x18 = (BtRefInfo36 *) D_battle_01FBDFE0;
+    } else {
+        if (city2->x14 > 0x46) {
+            func_001051D0("btcity.c", 0x5C, "city->binfo_num<=GEOFRONT_BINFO_SIZE");
+        }
+        city2->x18 = (BtRefInfo36 *) D_battle_01FBEB98;
+    }
+    func_battle_01F433A8(city2, m);
+}
 
 void func_battle_01F43360(BtCity *city)
 {
@@ -76,16 +109,16 @@ int func_battle_01F439E8(BtCity *city, int b, int c)
     return (p[0] | p[-1] | p[-city->xC - 1] | p[-city->xC]) & 3;
 }
 
-void func_battle_01F43A58(BtCity *city, int b, int c, BtMiscInfo *self)
+void func_battle_01F43A58(BtCity *city, int b, int c2, BtMiscInfo *self)
 {
     BtCityInfo3 *info;
 
-    if ((unsigned int) c >= 8U) {
-        func_001051D0(D_battle_01F73E00, 0x173, "dir>=0 && dir<Arraysize(add)");
+    if ((unsigned int) c2 >= 8U) {
+        func_001051D0("btcity.c", 0x173, "dir>=0 && dir<Arraysize(add)");
     }
     info = func_battle_01F439D0(city, b);
-    self->x0 = info->x2 + D_battle_01F62758[c];
-    self->x2 = (unsigned short) info->x4 + *(unsigned short *) ((char *) &D_battle_01F62758[c] + 0x2);
+    self->x0 = info->x2 + D_battle_01F62758[c2];
+    self->x2 = (unsigned short) info->x4 + *(unsigned short *) ((char *) &D_battle_01F62758[c2] + 0x2);
 }
 
 int func_battle_01F43B00(BtCity *city, BtOpera1Info8 *self, int *p, int d)

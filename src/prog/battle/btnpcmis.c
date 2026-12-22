@@ -6,7 +6,38 @@ void func_battle_01F353D8(BtUnitWork *uw)
     uw->x28 = func_battle_01F356D8(uw);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpcmis", func_battle_01F35400);
+void func_battle_01F35400(BtUnitWork *uw, BtNpcevaInfo *self)
+{
+    if (func_00159D20() == 4) {
+        return;
+    }
+    if (btFlagGet(uw->x0->flag, 33) || btFlagGet(uw->x0->flag, 9) || btFlagGet(uw->x0->flag, 8)) {
+        return;
+    }
+    switch (uw->x28) {
+    default:
+        func_001051D0("btnpcmis.c", 0x46, "0");
+        break;
+    case 0:
+        break;
+    case 1:
+        func_battle_01F35660((BtUnitstInfo *) uw, self);
+        break;
+    case 2:
+        func_battle_01F355D8((BtNpc *) uw);
+        break;
+    case 3:
+        func_battle_01F355B8((int) uw);
+        break;
+    case 4:
+        func_battle_01F35560((BtNpc *) uw);
+        break;
+    case 5:
+        func_battle_01F35508((BtNpc *) uw);
+        break;
+    }
+    GM_NO_SIBCALL(uw);
+}
 
 void func_battle_01F35508(BtNpc *npc)
 {

@@ -145,7 +145,24 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btgeofro", D_battle_01F655B0);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F07418);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F075F8);
+struct Xy { short x, y; };
+void func_battle_01F075F8(BtCmap *arg0, BtPos *arg1)
+{
+    int l[4];
+    int i;
+    float x, z;
+    func_00152A90(l, 4);
+    for (i = 0; i < 4; i++) {
+        x = arg1->x + 2.0f * (((struct Xy *) D_battle_01F5AB70)[l[i]].x * 0.1f);
+        z = arg1->z + 2.0f * (((struct Xy *) D_battle_01F5AB70)[l[i]].y * 0.1f);
+        if (func_battle_01F3F9F8(arg0, 1, x, z) != 0) {
+            arg1->x = x;
+            arg1->z = z;
+            return;
+        }
+    }
+    func_001051D0(D_battle_01F655B0, 0x156, "0");
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F07718);
 

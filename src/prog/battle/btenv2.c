@@ -78,7 +78,39 @@ void func_battle_01F0D810(BtEnv *env)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv2", func_battle_01F0D8F8);
+int func_battle_01F0D8F8(BtEnv *env)
+{
+    BtUnit *a = NULL;
+    BtUnit *u;
+    int i;
+    if (env->xAC == 0) {
+        return 1;
+    }
+    if (env->xBC != 0) {
+        a = env->xC0;
+    }
+    for (i = 0; i < (int) env->xAC; i++) {
+        u = ((BtUnit **) &env->xB0)[i];
+        if (!btFlagGet(u->flag, 33)) {
+            goto clear;
+        }
+        if (btFlagGet(u->flag, 46)) {
+            btFlagOff(u->flag, 46);
+            goto clear;
+        }
+        if (a != NULL && func_battle_01F40318(&u->x60, &a->x60) < 1.6f) {
+            goto clear;
+        }
+        if (env->xA4 == NULL && u->x1C >= 0x1E) {
+            goto clear;
+        }
+    }
+    env->x284++;
+    return env->x284 >= 0x12C;
+clear:
+    env->x284 = 0;
+    return 0;
+}
 
 int func_battle_01F0DA20(BtEnv *env)
 {
@@ -127,7 +159,36 @@ void func_battle_01F0DA80(BtEnv *env)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv2", func_battle_01F0DAD0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv2", func_battle_01F0DCA0);
+static inline int btIsId(BtUnit *u, int id)
+{
+    return u->x4 == id;
+}
+void func_battle_01F0DCA0(BtEnv *arg0)
+{
+    struct En { char pad[0x80]; BtUnit *top; char pad84[0x24]; BtUnit *xA8; int evacnt; BtUnit *eva[3]; int aglcnt; BtUnit *agl[9]; int xE4; } *s = (struct En *) arg0;
+    BtUnit *u;
+    s->evacnt = 0;
+    s->aglcnt = 0;
+    s->xE4 = 0;
+    s->xA8 = NULL;
+    for (u = s->top; u != NULL; u = u->x0) {
+        if (btFlagGet(u->flag, 3)) {
+            if (s->evacnt >= 3) {
+                func_001051D0("btenv2.c", 0x129, "env->evacnt<btENV_EVA_SIZE");
+            }
+            s->eva[s->evacnt++] = u;
+        } else if (btFlagGet(u->flag, 1)) {
+            if (s->aglcnt >= 9) {
+                func_001051D0("btenv2.c", 0x12C, "env->aglcnt<btENV_AGL_SIZE");
+            }
+            s->agl[s->aglcnt++] = u;
+        } else if (btIsId(u, 0x10)) {
+            s->xA8 = u;
+        } else if (btIsId(u, 0x11)) {
+            s->xE4++;
+        }
+    }
+}
 
 void func_battle_01F0DDE8(BtEnv *env, int b)
 {
