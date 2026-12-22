@@ -61,7 +61,37 @@ void func_battle_01F4E9E8(BtReport *report, int b)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btreport", func_battle_01F4EA98);
+int func_battle_01F4EA98(BtReport *report, int b, int c)
+{
+    if (btFlagGet(&report->x0, 0) && c >= report->x80) {
+        return 0;
+    }
+    switch (report->x4) {
+    case 2:
+        return 0;
+    case 3:
+        report->x7C = func_00141DA0(0);
+    case 4:
+        report->x4 = 0;
+        break;
+    case 5:
+        report->x4 = 1;
+        break;
+    case 0:
+    case 1:
+        break;
+    }
+    report->x80 = c;
+    report->x20 = 0;
+    report->x24 = 0;
+    report->x10 = b;
+    func_battle_01F4F2F0(report, b);
+    func_0014D1B8(report->x18);
+    btFlagOn(&report->x0, 0);
+    btFlagOn(&report->x0, 2);
+    func_battle_01F4F270(report);
+    return 1;
+}
 
 void func_battle_01F4EB80(BtReport *report)
 {

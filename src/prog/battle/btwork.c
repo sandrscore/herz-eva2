@@ -74,4 +74,16 @@ void func_battle_01F45370(BtWork *work, int b, int c)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btwork", func_battle_01F453E8);
+struct Dw { char pad[0xB0]; int dmg[3]; int day[3]; };
+void func_battle_01F453E8(BtWork *arg0, int arg1, int arg2, int arg3)
+{
+    int idx;
+    func_001433A8("btWorkEvaDamageSet(work:%p,uid:%s,dmg:%d,day:%d)\n", arg0, func_battle_01F566B0(arg1), arg2, arg3);
+    idx = func_battle_01F45298(arg0, arg1);
+    if (idx < 0) {
+        func_001051D0("btwork.c", 0x12E, "idx>=0");
+    }
+    ((struct Dw *) arg0)->dmg[idx] = arg2;
+    ((struct Dw *) arg0)->day[idx] = arg3;
+    func_0015C8C0((int) (arg2 * 0.25f));
+}

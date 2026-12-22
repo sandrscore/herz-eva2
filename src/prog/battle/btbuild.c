@@ -164,15 +164,59 @@ int func_battle_01F3A398(BtBuildInfo5 *self, BtBuildInfo4 *info)
     return n3 + func_battle_01F3A4A0(self, n2, n);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3A4A0);
+int func_battle_01F3A4A0(BtBuildInfo5 *self, int b2, int c)
+{
+    BtBuild *b = (BtBuild *) self;
+    BtUnit *u;
+    int dir;
+    float len;
+    int sum;
+    if (b2 < 0 || b2 >= b->x4 || c < 0 || c >= b->x6) {
+        return 0;
+    }
+    sum = 0;
+    for (u = (BtUnit *) b->x30[b->x4 * c + b2]; u != NULL; u = u->x0) {
+        if (u == b->x8) {
+            continue;
+        }
+        func_battle_01F40518(&b->x8->x60, &u->x60, &dir, &len);
+        if (len < 0.8f) {
+            sum += dir;
+            btFlagOn(b->x8->flag, 14);
+        }
+    }
+    return sum;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3A580);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3A688);
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btbuild", D_battle_01F71708);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3A798);
+void *func_battle_01F3A798(BtBuild *build, int b, int c)
+{
+    BtUnit *u;
+    if (b >= 0) {
+        if (b >= build->x4 || c < 0 || c >= build->x6) {
+            return NULL;
+        }
+        u = (BtUnit *) build->x30[build->x4 * c + b];
+        goto loop;
+    } else {
+        return NULL;
+    }
+next:
+    u = u->x0;
+loop:
+    if (u != NULL) {
+        if (build->xC != -1 && u->x4 != build->xC) {
+            goto next;
+        }
+        if (!(func_battle_01F40318(&build->x8->x60, &u->x60) < 0.29999998211860657)) {
+            goto next;
+        }
+    }
+    return u;
+}
 
 float func_battle_01F3A870(float f, float f2)
 {
@@ -431,7 +475,31 @@ int func_battle_01F3B358(BtBuild *build, BtUnit *unit)
     return (int) ptr;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3B458);
+void *func_battle_01F3B458(BtBuild *build, int b, int c)
+{
+    BtUnit *u;
+    if (b >= 0) {
+        if (b >= build->x4 || c < 0 || c >= build->x6) {
+            return NULL;
+        }
+        u = (BtUnit *) build->x30[build->x4 * c + b];
+        goto loop;
+    } else {
+        return NULL;
+    }
+next:
+    u = u->x0;
+loop:
+    if (u != NULL) {
+        if (u->x4 != 0x14) {
+            goto next;
+        }
+        if (!(func_battle_01F40318(&build->x8->x60, &u->x60) < 0.2f)) {
+            goto next;
+        }
+    }
+    return u;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3B520);
 

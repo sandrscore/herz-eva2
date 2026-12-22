@@ -202,7 +202,37 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F394B8);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F39660);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F396A8);
+void func_battle_01F396A8(BtUnit *unit, int b2)
+{
+    BtEnv *e = unit->xAC;
+    BtUobj *a = (BtUobj *) e->x90;
+    BtUobj *b = (BtUobj *) e->x94;
+    int i;
+    for (i = 0; i < 20; i++) {
+        hhTaskTrans();
+        func_battle_01F397A0(e);
+    }
+    if (a != NULL) {
+        func_battle_01F4B310((void *) a);
+        do {
+            hhTaskTrans();
+            ((void (*)(BtUobj *, BtEnv *)) a->x40)(a, e);
+            func_battle_01F397A0(e);
+        } while (func_battle_01F4B328((void *) a) == 0);
+    }
+    if (b != NULL) {
+        func_battle_01F4B310((void *) b);
+        do {
+            hhTaskTrans();
+            ((void (*)(BtUobj *, BtEnv *)) b->x40)(b, e);
+            func_battle_01F397A0(e);
+        } while (func_battle_01F4B328((void *) b) == 0);
+    }
+    for (i = 0; i < 40; i++) {
+        hhTaskTrans();
+        func_battle_01F397A0(e);
+    }
+}
 
 void func_battle_01F397A0(BtEnv *env)
 {

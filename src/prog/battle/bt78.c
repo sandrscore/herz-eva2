@@ -1,7 +1,14 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt78", func_battle_01F381F0);
+typedef struct { long l[22]; } Uc;
+int func_battle_01F381F0(BtUnit *arg0, BtUnit *arg1, int arg2)
+{
+    Uc a = *(Uc *) arg0;
+    Uc b = *(Uc *) arg1;
+    func_battle_01F382B8((void *) &a, (void *) &b, arg2);
+    return ((BtUnit *) &b)->x20 == 0;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bt78", func_battle_01F382B8);
 

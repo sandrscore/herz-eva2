@@ -1,7 +1,30 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsimula", func_battle_01F10328);
+void func_battle_01F10328(BtEnv *env, BtUnit *unit)
+{
+    if (btFlagGet(unit->flag, 1)) {
+        if (env->x90 != unit->x98) {
+            if (env->x90 != NULL) {
+                func_battle_01F49CD0(env->x90, 0);
+            }
+            env->x90 = unit->x98;
+            if (env->x90 != NULL) {
+                func_battle_01F49D50(env->x90);
+            }
+        }
+    } else if (btFlagGet(unit->flag, 3)) {
+        if (env->x94 != unit->x98) {
+            if (env->x94 != NULL) {
+                func_battle_01F49CD0(env->x94, 0);
+            }
+            env->x94 = unit->x98;
+            if (env->x94 != NULL) {
+                func_battle_01F49D50(env->x94);
+            }
+        }
+    }
+}
 
 void func_battle_01F103F8(BtEnv *env, int b)
 {

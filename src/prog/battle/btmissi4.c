@@ -58,7 +58,19 @@ void func_battle_01F058E0(BtMissi4Info2 *self)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmissi4", func_battle_01F05990);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmissi4", func_battle_01F05A90);
+void func_battle_01F05A90(BtMissi4Info2 *self, int b)
+{
+    int *l = (int *) self->x1C;
+    int i, j, n, c;
+    for (i = 0; i <= b; i++) {
+        hhTaskTrans();
+        n = func_0014FAA0(0x80, 0, i, b);
+        c = n | (n << 8) | (n << 16) | (n << 24);
+        for (j = 0; j < ((short *) l)[2]; j++) {
+            func_battle_01F05F50(((int *) &self->xC)[j], c);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmissi4", func_battle_01F05B68);
 

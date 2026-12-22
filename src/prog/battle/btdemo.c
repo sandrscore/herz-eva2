@@ -126,7 +126,27 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemo", D_battle_01F6E338);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F265D0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F26958);
+static inline void btNoteSet(HHObject *o, void (*f)(HHObject *, void *, int, int))
+{
+    if (o->note_func != NULL) {
+        func_001433A8("[警告] イベント処理コールバックを上書きします。\n");
+    }
+    o->note_func = f;
+    o->notemask |= 8;
+}
+void func_battle_01F26958(HHObject *arg0)
+{
+    HHObject *o;
+    HHObject *p;
+    for (o = func_00122A38(arg0); o != arg0; o = func_00122A38(o)) {
+        if (o->objtype == 0x4C4D) {
+            p = *(HHObject **) o->work;
+        } else {
+            p = o;
+        }
+        btNoteSet(p, (void (*)(HHObject *, void *, int, int)) func_battle_01F25B90);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F26A10);
 

@@ -43,7 +43,25 @@ HHObject *func_battle_01F54BA0(int a, int b, HHObject *obj)
     return n;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsmap", func_battle_01F54BF0);
+void func_battle_01F54BF0(int *p)
+{
+    int i;
+    int *t = p + 1;
+    hhObjectDestroy((HHObject *) p[7]);
+    for (i = 0; i < 3; i++) {
+        hhObjectDestroy((HHObject *) (p + 9)[i]);
+    }
+    for (i = 0; i < 8; i++) {
+        hhObjectDestroy((HHObject *) (t + 12)[i]);
+    }
+    hhObjectDestroy((HHObject *) p[5]);
+    hhObjectDestroy((HHObject *) p[1]);
+    hhObjectDestroy((HHObject *) p[4]);
+    if (p[22] != 0) {
+        hhObjectDestroy((HHObject *) p[22]);
+        p[22] = 0;
+    }
+}
 
 void func_battle_01F54CA8(BtSmap *smap, int b)
 {
@@ -101,7 +119,12 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btsmap", D_battle_01F76CF8);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btsmap", func_battle_01F54DB8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsmap", func_battle_01F54FF0);
+void func_battle_01F54FF0(BtSmap *smap, HHObject *obj, int c)
+{
+    BtPos p = *(BtPos *) (c + 0x60);
+    btObjPosSet(obj, (int) (p.x * 109.0f / smap->x5C + 6.0f), (int) (p.z * 177.0f / smap->x60 + 10.0f));
+    func_00123280(obj, 1);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btsmap", func_battle_01F550C8);
 

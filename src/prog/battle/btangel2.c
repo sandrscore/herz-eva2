@@ -143,6 +143,27 @@ void func_battle_01F30CB0(BtAngel *angel, int b)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel2", func_battle_01F30CE0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel2", func_battle_01F30EE8);
+static inline int btIsKaworu(BtUnit *u) { return u->x4 == 0x11; }
+void func_battle_01F30EE8(BtAngel2Info *arg0, int arg1, BtUnit *arg2)
+{
+    if (arg0->xA8 >= 2) {
+        return;
+    }
+    if ((arg1 & 1) && btFlagGet(arg2->flag, 3) && (arg0->xA8 <= 0 || !btFlagGet(((BtUnit **) arg0)[43]->flag, 3))) {
+        goto find;
+    }
+    if (arg0->xA8 == 1) {
+        return;
+    }
+    if ((arg1 & 2) && btIsKaworu(arg2)) {
+        goto find;
+    }
+    if ((arg1 & 4) && arg2->x4 == 0x13) {
+find:
+        ((BtUnit **) arg0)[43] = arg2;
+        arg0->xA8 = 1;
+        func_001433A8("target_scan5 find:%s(%d)\n", func_battle_01F566B0(arg2->x4), arg0->xA8);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel2", func_battle_01F30FB0);

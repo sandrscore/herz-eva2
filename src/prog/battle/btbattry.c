@@ -113,6 +113,40 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btbattry", D_battle_01F759D8);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btbattry", D_battle_01F759E0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbattry", func_battle_01F4FD68);
+void func_battle_01F4FD68(void)
+{
+    int b[12];
+    int e[44];
+    int i = 0;
+    e[2] = 0;
+    while (1) {
+        i = func_0015B628((char **) D_battle_01F63F58, 0x4000, 0x4000, i);
+        switch (i) {
+        case 0:
+            e[1] = 1;
+            break;
+        case 1:
+            e[1] = 2;
+            break;
+        case 2:
+            e[1] = 3;
+            break;
+        case 3:
+            e[1] = 4;
+            break;
+        case 4:
+            e[1] = 5;
+            break;
+        case 5:
+            e[1] = 0x22;
+            break;
+        default:
+            return;
+        }
+        func_battle_01F065F0();
+        func_battle_01F4FE20((BtBattery *) b, (int) e);
+        func_battle_01F06670();
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btbattry", func_battle_01F4FE20);

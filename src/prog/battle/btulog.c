@@ -1,7 +1,24 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btulog", func_battle_01F2B038);
+void func_battle_01F2B038(BtWork *work)
+{
+    int *t;
+    int n;
+    D_battle_01F79FA0 = work;
+    t = (int *) func_battle_01F3FD58(func_battle_01F449A0(), (BtMiscInfo2 *) &D_battle_01F60D30, 0xC0, 0xC);
+    if (work->xD4 == 1) {
+        n = btFlagGet((char *) &work->x2, 1) ? 7 : 6;
+    } else {
+        n = 8;
+    }
+    if (t[0] == 0x1D && work->xD4 == 1) {
+        n = btFlagGet((char *) &work->x2, 7) ? 10 : 9;
+    }
+    func_00110848();
+    func_001382D8();
+    func_battle_01F2B100(t[1], n);
+}
 
 void func_battle_01F2B100(int a, int b)
 {

@@ -60,7 +60,27 @@ block_11:
     func_battle_01F0AC78(uw, (int) env);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv3", func_battle_01F0E468);
+void func_battle_01F0E468(BtEnv *env)
+{
+    BtResWork *v = (BtResWork *) &env->x11C;
+    btFlagOff(env->flag, 3);
+    if (env->x0 == 1) {
+        func_battle_01F0B0D8(v, env, env->x9C, 0x24);
+        func_battle_01F0CC58(env, env->x9C);
+    }
+    func_battle_01F0CF70(env, 0);
+    func_battle_01F0AA30((void *) v);
+    if (btFlagGet(env->flag, 2)) {
+        func_battle_01F0E910(env, 3, 0x1E);
+        func_battle_01F0CD58(env, ((int *) v)[10]);
+    } else {
+        func_battle_01F0CD58(env, ((int *) v)[10]);
+    }
+    func_battle_01F0CA28(env, 1);
+    if (btFlagGet(env->flag, 2)) {
+        func_battle_01F0E768(env, 1);
+    }
+}
 
 void func_battle_01F0E560(BtEnv *env)
 {

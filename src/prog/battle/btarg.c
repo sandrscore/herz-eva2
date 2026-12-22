@@ -28,9 +28,48 @@ loop:
     }
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btarg", D_battle_01F74188);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btarg", func_battle_01F44868);
+void func_battle_01F44868(BtMainInfo *self)
+{
+    int n;
+    D_battle_01FBED3C = self;
+    func_battle_01F44A30((BtArgInfo *) &self->x44);
+    switch (func_battle_01F449A0()) {
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 0xA:
+    case 0xB:
+    case 0xC:
+    case 0xD:
+    case 0xF:
+    case 0x17:
+    case 0x18:
+    case 0x19:
+    case 0x1B:
+    case 0x1C:
+    case 0x1D:
+    case 0x1E:
+        break;
+    default:
+        func_001051D0("btarg.c", 0x27, "0");
+        break;
+    }
+    D_battle_01FBED3C->xD = 0;
+    n = D_battle_01FBED3C->x4C;
+    if (func_battle_01F42E58(n) != 0) {
+        if (n < 1) {
+            n = 1;
+        }
+        if (n > 17) {
+            n = 17;
+        }
+        D_battle_01FBED3C->x4C = n;
+    }
+    if (func_0015C948() - 1 >= 9) {
+        func_00164C18(0xA24, 1);
+    }
+}
 
 int func_battle_01F44958(void)
 {
@@ -54,7 +93,7 @@ int func_battle_01F449A0(void)
 int func_battle_01F449B0(int a)
 {
     if ((unsigned int) a >= 2U) {
-        func_001051D0(D_battle_01F74188, 0x7C, "index>=0 && index<2");
+        func_001051D0("btarg.c", 0x7C, "index>=0 && index<2");
     }
     return *(int *) ((char *) ((BtMainInfo *) ((char *) D_battle_01FBED3C + (a * 4))) + 0x50);
 }

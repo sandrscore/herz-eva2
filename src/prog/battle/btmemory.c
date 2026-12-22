@@ -91,7 +91,32 @@ void func_battle_01F296D0(void)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F29708);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F29858);
+int func_battle_01F29858(BtUnit *unit, BtUnit *unit2)
+{
+    int a, k, id;
+    if (btFlagGet(unit->flag, 3)) {
+        a = unit->xC;
+        id = 0x1D;
+        if (unit2->x4 == 0xB) {
+            id = 0x33;
+        }
+        k = func_battle_01F2A718(unit2->x4);
+        func_battle_01F2A7F0(id, a, k, 0);
+        if (unit->x8 != 0) {
+            func_battle_01F2A7F0(id, unit->x10, k, 0);
+        }
+    } else if (btFlagGet(unit2->flag, 3)) {
+        a = unit2->xC;
+        if (!btFlagGet(unit2->flag, 7)) {
+            return;
+        }
+        k = func_battle_01F2A718(unit->x4);
+        func_battle_01F2A7F0(0x1E, a, k, 0);
+        if (unit2->x8 != 0) {
+            func_battle_01F2A7F0(0x1E, unit2->x10, k, 0);
+        }
+    }
+}
 
 void func_battle_01F29958(void)
 {

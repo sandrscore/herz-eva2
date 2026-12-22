@@ -171,7 +171,19 @@ int func_battle_01F441F0(BtCity *city, int b, int c, int d)
     return func_battle_01F44210(city, (BtCityInfo5 *) b, c, d);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F44210);
+int func_battle_01F44210(BtCity *city, BtCityInfo5 *self, int c, int d)
+{
+    int n = func_battle_01F442F0(city, self, NULL);
+    int *t = (int *) func_0014A420(n * 4);
+    int i;
+    func_battle_01F442F0(city, self, (void *) t);
+    func_battle_01F400F0((void *) t, n);
+    for (i = 0; i < d && i < n; i++) {
+        ((int *) c)[i] = t[i];
+    }
+    func_0014A530(t);
+    return i;
+}
 
 struct Ref { char a; short x, z; };
 int func_battle_01F442F0(BtCity *arg0, short *arg1, int *arg2)

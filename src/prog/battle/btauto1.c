@@ -42,7 +42,22 @@ int func_battle_01F08AE0(BtWork *work)
     return func_battle_01F08B08(D_battle_01F5AC40, (int *) ((work != NULL) ? work : buf));
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F08B08);
+int func_battle_01F08B08(int *p, int *p2)
+{
+    int i;
+    int n = 0;
+    for (i = 0; p[i] != 0; i++) {
+        if (func_battle_01F59020(p[i]) != 0) {
+            p2[n++] = p[i];
+        }
+    }
+    func_00158AF8(1, p2, n, 4);
+    func_001433A8("btAutoPilotList():%d\n", n);
+    for (i = 0; i < n; i++) {
+        func_001433A8("%s(AT:%d)\n", func_battle_01F560E0(p2[i]), func_00152BC8(p2[i]));
+    }
+    return n;
+}
 
 float func_battle_01F08C08(BtWork *work, int b)
 {
@@ -160,7 +175,21 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F09578);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F09710);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F09800);
+struct Az { int z[10]; };
+int func_battle_01F09800(BtAuto *arg0, int arg1, int arg2)
+{
+    int r;
+    func_001433A8("position_random_in_zone(num:%d,zone:%d)\n", arg1, arg2);
+    if ((r = func_battle_01F098F0(arg0, arg1, ((struct Az *) arg0)->z[arg2], ((struct Az *) arg0)->z[arg2 + 1])) != 0) {
+        return r;
+    }
+    if (arg2 < 2) {
+        if ((r = func_battle_01F098F0(arg0, arg1, ((struct Az *) arg0)->z[arg2], (((struct Az *) arg0)->z[arg2 + 1] + ((struct Az *) arg0)->z[arg2 + 2]) / 2)) != 0) {
+            return r;
+        }
+    }
+    return ((int (*)(BtAuto *, int)) func_battle_01F09710)(arg0, arg1);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F098F0);
 
@@ -313,7 +342,14 @@ int func_battle_01F0A868(BtWork *work, int b)
     return func_battle_01F4E678(work, (BtEnemyInfo4 *) b);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F0A8A0);
+void func_battle_01F0A8A0(BtWork *work)
+{
+    int i;
+    func_001433A8("--------------entry[%d]\n", work->x4);
+    for (i = 0; i < work->x4; i++) {
+        func_001433A8("%d:%s(%s)\n", i, func_0015BD80(work->x8[i]), func_0015B9A8(work->x14[i]));
+    }
+}
 
 void func_battle_01F0A960(void)
 {

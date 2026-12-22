@@ -62,6 +62,18 @@ void func_battle_01F53C48(BtUobj *uobj, int b)
     func_00123280((HHObject *) uobj->x10, b);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btguide", func_battle_01F53C60);
+HHObject *func_battle_01F53C60(void)
+{
+    short r[4];
+    HHObject *o = (HHObject *) func_0012FB68(0x6A);
+    func_001229B8(o, 2, 2);
+    func_0012FBE8(o, (int) "guide.hpt", 0);
+    func_00134048(*(void **) o->work, r);
+    func_0012FA80(o, r[2] / 2, r[3] / 2);
+    hhObjectRotVecSet(o, (float *) D_battle_01F640E0);
+    func_00122A40(o, 0);
+    btObjScaleSet(o, 0.00625f, 0.00625f, 0.00625f);
+    return o;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btguide", func_battle_01F53D50);

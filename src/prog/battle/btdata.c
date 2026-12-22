@@ -27,7 +27,26 @@ BtDataInfo *func_battle_01F41768(int a)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdata", func_battle_01F417B8);
+int func_battle_01F417B8(int a, int b, int c2)
+{
+    int v[4];
+    int lv, ret;
+    v[0] = a;
+    func_battle_01F42E58(b);
+    lv = func_battle_01F41B40(v, c2);
+    ret = func_0015CDC8(v[0])->x0;
+    if (ret <= 0) {
+        return 0;
+    }
+    if (lv != 0) {
+        return ret;
+    }
+    ret = (int) ((float) ret + (float) (b - 1) * D_battle_01F625A0->x0 + D_battle_01F625A0->x4);
+    if (ret <= 0) {
+        func_001051D0("btdata.c", 0xDB, "ret>0");
+    }
+    return ret;
+}
 
 char *func_battle_01F41880(char *buf)
 {
@@ -149,7 +168,27 @@ int func_battle_01F41CC8(void)
     return (int) ((float) ((int) (((float) func_battle_01F41C98() * 300.0f) / 1500.0f) / 60) + 0.5f);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdata", func_battle_01F41D48);
+int func_battle_01F41D48(int a, int b)
+{
+    int r = (int) (b * D_battle_01F625A0->x18 + D_battle_01F625A0->x1C);
+    switch (a) {
+    case 0x17:
+        r = (int) (D_battle_01F625A0->x18 + D_battle_01F625A0->x1C);
+        r = r / 3;
+        break;
+    case 0x18:
+    case 0x1D:
+        r = r / 3;
+        break;
+    case 9:
+        r = r * 2 / 3;
+        break;
+    case 0xF:
+        r = (int) (D_battle_01F625A0->x18 * 13.0f + D_battle_01F625A0->x1C);
+        break;
+    }
+    return r;
+}
 
 char *func_battle_01F41E38(char *buf)
 {

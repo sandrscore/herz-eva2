@@ -49,7 +49,21 @@ HHObject *func_battle_01F501A0(int a, int b)
     return o;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemosc", func_battle_01F50230);
+void func_battle_01F50230(HHObject *obj, int b2, int c2)
+{
+    char b[16];
+    short r[4];
+    int i;
+    func_0012B7A0(obj);
+    r[0] = 4;
+    r[1] = 3;
+    func_001BE248(b, "%c-%02d", b2 + 'A', c2);
+    for (i = 0; b[i] != 0; i++) {
+        func_battle_01F57558(obj, func_battle_01F54840(b[i]), (void *) r, 0x80808080);
+        r[0] = r[2] + 2;
+    }
+    func_0012B4A8(obj);
+}
 
 HHObject *func_battle_01F502F8(HHObject *obj, int b)
 {

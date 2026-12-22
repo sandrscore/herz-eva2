@@ -1,7 +1,25 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemoc", func_battle_01F28AA0);
+struct Dem { int id; char c[4]; };
+int func_battle_01F28AA0(int arg0, BtUnit *arg1, BtPos *arg2)
+{
+    int i;
+    struct Dem *d = (struct Dem *) D_battle_01F60410;
+    for (i = 0; i < 0x21; i++, d++) {
+        if (d->id == arg0) {
+            goto found;
+        }
+    }
+    return 0;
+found:
+    for (i = 0; i < 4; i++) {
+        if (func_battle_01F28B58(d->c[i], (int) arg1, (void *) arg2) != 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 int func_battle_01F28B58(int a, int b, BtUnit *unit)
 {

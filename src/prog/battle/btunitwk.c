@@ -25,7 +25,28 @@ void func_battle_01F31A90(BtUnitWork *uw)
     func_battle_01F35E20((int) &uw->x4);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitwk", func_battle_01F31AA8);
+void func_battle_01F31AA8(BtUnitWork *uw, BtUnit *unit)
+{
+    int c;
+    if (uw->x2C == 0) {
+        uw->x2C = func_battle_01F31E18(uw);
+    }
+    uw->x28++;
+    func_battle_01F31BF0(uw);
+    c = uw->x7D;
+    if (uw->x2C != 0 || btFlagGet(unit->flag, 26) || uw->x8 != 0) {
+        c = 0x80;
+        uw->x2C = 0;
+    }
+    uw->x40 = unit->x60;
+    uw->x30 = uw->x28;
+    uw->x50 = (unsigned short) unit->x70;
+    if (D_001DC368 & 0x80) {
+        c = c < 0x40 ? 0x40 : c;
+    }
+    func_battle_01F36D90(unit, c | (c << 8) | (c << 16) | (c << 24));
+    func_battle_01F36CF0(unit, c != 0);
+}
 
 void func_battle_01F31BA8(BtUnitWork *uw)
 {

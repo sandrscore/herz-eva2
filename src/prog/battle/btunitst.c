@@ -199,7 +199,16 @@ void *func_battle_01F328F0(BtNpc *npc)
     return n2;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitst", func_battle_01F329C8);
+void func_battle_01F329C8(BtUnitWork *uw)
+{
+    char *name = func_0015BD80(uw->x0->x4);
+    hhDbgPrintBegin(name);
+    func_001137C8(2, 1, name);
+    func_001137C8(2, 2, "stat:%s", func_battle_01F568D0(uw->x28));
+    func_001137C8(2, 3, "m_cmd:%s m_pos(%g,%g)", func_battle_01F56960(*(int *) &uw->x40.w), *(float *) &uw->x50, *(float *) &uw->x58);
+    func_001137C8(2, 4, "a_act:%s", func_battle_01F56A00(*(int *) &uw->x60.y));
+    func_00113620();
+}
 
 void func_battle_01F32AB0(BtUnitWork *uw)
 {

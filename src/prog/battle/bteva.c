@@ -1,7 +1,35 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva", func_battle_01F3B598);
+void func_battle_01F3B598(BtUnit *unit, BtUnit *unit2, int c, int d2)
+{
+    int d[16];
+    int n;
+    if (func_battle_01F3B6B8((void *) d, unit, unit2, d2) == 0) {
+        return;
+    }
+    switch (d[0]) {
+    case 0x1A:
+        n = 0x7E;
+        break;
+    case 0x1B:
+        n = 0x7F;
+        break;
+    case 0x1C:
+        n = 0x80;
+        break;
+    case 0x1D:
+        n = 0x81;
+        break;
+    default:
+        goto end;
+    }
+    if (func_battle_01F381F0(unit, unit2, c) != 0) {
+        d[0] = n;
+    }
+end:
+    func_battle_01F28BF8((BtDemotInfo *) d, unit->xAC);
+}
 
 void func_battle_01F3B668(BtUnit *unit, BtEnv *env, int c, BtUnit *unit2)
 {
@@ -173,7 +201,25 @@ int func_battle_01F3BF18(BtUnit *unit)
     return unit->x9C->x8 != NULL;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva", func_battle_01F3BF28);
+int func_battle_01F3BF28(BtUnit *unit, BtUnit *unit2)
+{
+    int r;
+    if (btFlagGet(unit->flag, 12)) {
+        return 0;
+    }
+    if (unit2->x4 == 0xF) {
+        r = 3;
+        btFlagOn(unit2->flag, 35);
+    } else if (unit2->x4 == 0x16) {
+        r = unit2->x40;
+        func_battle_01F3DFA0(unit2);
+    } else {
+        func_00105160("%s:%d\n", "bteva.c", 0x20E);
+        return 0;
+    }
+    func_battle_01F3C008(unit, r);
+    return 1;
+}
 
 void func_battle_01F3BFE0(BtUnit *unit)
 {
@@ -404,7 +450,25 @@ void func_battle_01F3CE30(BtUnit *unit)
     func_battle_01F1F338(unit);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva", func_battle_01F3CE78);
+static inline void btDirLen(BtPos *a, BtPos *b, int *dir, float *len)
+{
+    func_battle_01F40518(a, b, dir, len);
+}
+void func_battle_01F3CE78(BtUnit *arg0)
+{
+    BtEnv *e = arg0->xAC;
+    int i;
+    BtUnit *u;
+    int dir;
+    float len;
+    for (i = 0; i < e->xBC; i++) {
+        u = ((BtUnit **) &e->xC0)[i];
+        btDirLen(&arg0->x60, &u->x60, &dir, &len);
+        if (len < 0.064f) {
+            func_battle_01F35E60((BtUnitWork *) &u->xA8->x4, dir);
+        }
+    }
+}
 
 void func_battle_01F3CF40(BtUnit *unit)
 {

@@ -133,7 +133,29 @@ void func_battle_01F1BF30(BtCounterInfo4 *self, BtUnit *unit, BtEnv *env)
     func_battle_01F1B8B8();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcounter", func_battle_01F1C010);
+void func_battle_01F1C010(BtUnit *unit, BtEnv *env)
+{
+    func_battle_01F0E588(env);
+    func_battle_01F1B8E0((int) env);
+    func_battle_01F1C0E0(env, unit);
+    func_battle_01F52A98(unit);
+    hhTaskSleep(0x14);
+    if (!btFlagGet(unit->flag, 34)) {
+        btFlagOn(unit->flag, 34);
+        func_battle_01F37940(unit, 1);
+        func_battle_01F1D5B0(env);
+    } else {
+        btFlagOn(unit->flag, 36);
+        func_battle_01F523D8(unit);
+        func_battle_01F36CF0(unit, 0);
+        func_battle_01F1D5B0(env);
+        func_battle_01F524F8(unit);
+    }
+    if (env->xA0 != NULL) {
+        func_battle_01F1C0E0(env, env->xA0);
+    }
+    func_battle_01F1B8B8();
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btcounter", func_battle_01F1C0E0);
 
@@ -207,7 +229,26 @@ void func_battle_01F1C7E8(int a, BtCounterInfo6 *self)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcounter", func_battle_01F1C838);
+void func_battle_01F1C838(int a, BtEnv *env)
+{
+    int *p = (int *) &env->x224;
+    if (btFlagGet(env->flag, 17)) {
+        return;
+    }
+    btFlagOn(env->flag, 17);
+    if (*p != 0) {
+        func_battle_01F1B8E0((int) env);
+        func_battle_01F10878((int) p);
+        func_battle_01F1B8B8();
+        return;
+    }
+    if (func_battle_01F449A0() != 0xC) {
+        return;
+    }
+    func_battle_01F1B8E0((int) env);
+    func_battle_01F1DB78();
+    func_battle_01F1B8B8();
+}
 
 void func_battle_01F1C8F0(BtUnit *unit, char *buf)
 {
@@ -245,7 +286,31 @@ void func_battle_01F1CA40(BtUnit *unit, BtEnv *env)
     func_battle_01F1B8B8();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcounter", func_battle_01F1CAB0);
+void func_battle_01F1CAB0(BtEnv *env)
+{
+    if (btFlagGet(env->flag, 21)) {
+        return;
+    }
+    btFlagOn(env->flag, 21);
+    if (func_00159D20() != 1) {
+        return;
+    }
+    switch (func_battle_01F449A0()) {
+    case 6:
+    case 0xB:
+    case 0xD:
+    case 0xF:
+        break;
+    default:
+        if (func_00164CA0(0xA29) == 0) {
+            func_00164C18(0xA29, 1);
+            func_battle_01F1B8E0((int) env);
+            func_battle_01F1D948();
+            func_battle_01F1B8B8();
+        }
+        break;
+    }
+}
 
 void func_battle_01F1CB70(BtCounterInfo7 *self)
 {

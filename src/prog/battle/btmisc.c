@@ -183,7 +183,13 @@ int func_battle_01F404A0(BtMiscInfo5 *self, BtMiscInfo4 *info)
     return (int) (atan2f(dz, dx) * 32768.0f / PI) & 0xFFFF;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F40518);
+void func_battle_01F40518(BtPos *pos, BtPos *pos2, int *p, float *p2)
+{
+    float dx = pos2->x - pos->x;
+    float dz = pos2->z - pos->z;
+    *p2 = sqrtf(dx * dx + dz * dz);
+    *p = (int) (atan2f(dz, dx) * 32768.0f / PI) & 0xFFFF;
+}
 
 void func_battle_01F405D8(BtPos *pos)
 {
@@ -231,4 +237,10 @@ int func_battle_01F408E0(float f)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F40918);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F40958);
+int func_battle_01F40958(BtPos *pos)
+{
+    float p[4];
+    btObjPosVec((HHObject *) D_battle_01FA0C38, pos);
+    func_00123AB8((HHObject *) D_battle_01FA0C38, p);
+    return p[0] >= 96.0f && p[0] < 416.0f && p[1] >= 48.0f && p[1] < 400.0f;
+}

@@ -36,7 +36,27 @@ void func_battle_01F146E0(BtPcmis *mis)
     mis->x4 = NULL;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F14748);
+void func_battle_01F14748(BtPcmis *mis, BtEnv *env)
+{
+    BtUnit *u = func_battle_01F0F788(env, 7);
+    mis->x4 = u;
+    if (mis->x8 == u) {
+        return;
+    }
+    mis->x8 = u;
+    if (u == NULL) {
+        return;
+    }
+    if (!btFlagGet(u->flag, 3)) {
+        return;
+    }
+    func_battle_01F10328(env, u);
+    if (!btFlagGet(u->flag, 11) && func_battle_01F3BF18(u) == 0) {
+        func_battle_01F105B8(env, u->xA0);
+        return;
+    }
+    func_battle_01F105B8(env, NULL);
+}
 
 void func_battle_01F14818(BtPcmis *mis, int b)
 {
@@ -225,7 +245,24 @@ void func_battle_01F15200(BtUlist *list, int b, BtPcmisInfo7 *self)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F15278);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F15380);
+int func_battle_01F15380(BtUnitWork *uw, int b, BtPos *pos)
+{
+    BtUnit *u = uw->x0;
+    func_001433A8("instruct_exec(ewk:%p,cmd:%s\n", uw, func_battle_01F56960(b));
+    if (func_battle_01F15460(u) != 0) {
+        func_001433A8("コマンドは拒否された\n");
+        func_battle_01F1E480(u, b, pos);
+        func_battle_01F1E4D8(u);
+        if (func_00164CA0(0xA48) == 0) {
+            func_00164C18(0xA48, 1);
+            func_battle_01F1DBB8();
+        }
+        func_battle_01F29D80(u->xC);
+        return 0;
+    }
+    func_battle_01F325F0((BtNpc *) uw, b, pos);
+    return 1;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F15460);
 

@@ -250,7 +250,29 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btkaworu", D_battle_01F6F588);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btkaworu", D_battle_01F6F598);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkaworu", func_battle_01F2BC88);
+void func_battle_01F2BC88(void)
+{
+    int *m = (int *) func_battle_01F2B508();
+    void *t = hhTaskMake(func_battle_01F2BD68, 0xA);
+    while (1) {
+        if (m[4] == 3) {
+            func_battle_01F2B5D0((void *) m);
+        }
+        switch (func_battle_01F2B690((void *) m)) {
+        case 0:
+            break;
+        case 1:
+            func_battle_01F41F58("首チョンパ");
+            goto end;
+        case 2:
+            func_battle_01F41F58("和解しました");
+            goto end;
+        }
+    }
+end:
+    hhTaskKill(t);
+    func_battle_01F2B538((int) m);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btkaworu", func_battle_01F2BD68);
 

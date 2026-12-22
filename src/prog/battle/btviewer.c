@@ -11,7 +11,35 @@ void func_battle_01F0AA30(BtUnitWork *uw)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btviewer", func_battle_01F0AA60);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btviewer", func_battle_01F0AB98);
+void func_battle_01F0AB98(BtResWork *rw, BtEnv *env)
+{
+    BtUnit *u;
+    switch (rw->xE4) {
+    case 1:
+        u = func_battle_01F0F788(env, 1);
+        break;
+    case 2:
+        u = func_battle_01F0F788(env, 2);
+        break;
+    default:
+        goto def;
+    }
+    if (u == NULL) {
+def:
+        u = func_battle_01F0F788(env, 0x1F);
+    }
+    rw->x2C = u;
+    if (rw->x30 == (int) u) {
+        return;
+    }
+    rw->x30 = (int) u;
+    func_battle_01F0AD60(rw);
+    if (env->x0 != 4) {
+        func_battle_01F0AC90(rw);
+        return;
+    }
+    func_battle_01F04548((void *) rw, env);
+}
 
 void func_battle_01F0AC78(BtUnitWork *uw, int b)
 {
@@ -158,7 +186,26 @@ void func_battle_01F0AFC8(BtUnit *unit)
     func_battle_01F0FC00(env, 1);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btviewer", func_battle_01F0B010);
+void func_battle_01F0B010(BtResWork *rw, BtEnv *env, int c)
+{
+    int *l = (int *) ((char *) rw + 0x34);
+    BtUnit *u;
+    BtUnit *t;
+    rw->xE4 = c;
+    func_battle_01F0AC78(rw, (int) env);
+    func_battle_01F0E078(env, rw->x2C);
+    u = env->xA0;
+    func_battle_01F45A28((void *) l, env, c);
+    if (l[0] != 0) {
+        t = func_battle_01F45E30((void *) l, rw->x2C, u);
+        if (t != NULL) {
+            func_battle_01F55F28(rw->x4, 0);
+            func_battle_01F0B0D8(rw, env, t, -1);
+            func_battle_01F55F28(rw->x4, 1);
+        }
+        rw->xE4 = 0;
+    }
+}
 
 void func_battle_01F0B0D8(BtUnitWork *uw, BtEnv *env, BtUnit *unit, int d)
 {

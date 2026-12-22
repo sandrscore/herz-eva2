@@ -23,7 +23,24 @@ end:
     return r;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt31", func_battle_01F10C38);
+int func_battle_01F10C38(BtEnv *env)
+{
+    BtUnit *u;
+    BtUnit *next;
+    int d = func_0015CDC8(0x2A);
+    for (u = env->x84; u != NULL; u = next) {
+        next = u->x0;
+        if (u->x4 == 0xF) {
+            btFlagOn(u->flag, 2);
+            func_battle_01F37100(u, d);
+            func_battle_01F36F48(u);
+            func_battle_01F4B0B8(u->x98);
+            func_battle_01F0DF90(env, u);
+            func_battle_01F0D788(env, u);
+        }
+    }
+    func_battle_01F0DCA0(env);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bt31", func_battle_01F10CF8);
 

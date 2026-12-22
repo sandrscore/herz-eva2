@@ -10,7 +10,27 @@ void func_battle_01F4BDA8(BtEnv *env)
     hhObjectDestroy(*(int *) &env->flag[6]);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsight", func_battle_01F4BDE0);
+struct GsC { long mask; int x8; int fb; long f[7]; long test; };
+static inline void gsMask(struct GsC *g, long a) { g->mask |= a; }
+static inline void gsTest(struct GsC *g, long a, long b) { g->mask |= 0x100; g->test |= a; g->test |= b; }
+void func_battle_01F4BDE0(BtSightInfo *arg0, int arg1)
+{
+    struct { int o; HHObject *a; HHObject *b; void (*f)(int, int); void (*g)(HHObject *, void *); void (*h)(HHObject *, void *); } *s = (void *) arg0->xE8;
+    struct GsC *g = (struct GsC *) &D_00333870;
+    g->fb = -1;
+    g->mask |= 1;
+    func_0013F500();
+    s->f(s->o, arg1);
+    g->test |= 0x10000;
+    g->mask |= 0x100;
+    g->test |= 0x60000;
+    g->fb = 0;
+    g->mask |= 1;
+    func_0013F500();
+    s->g(s->a, s->a->work);
+    func_0013F578();
+    s->h(s->b, s->b->work);
+}
 
 void func_battle_01F4BEB0(BtEnv *env, HHObject *obj)
 {

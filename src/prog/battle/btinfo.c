@@ -110,9 +110,28 @@ int func_battle_01F2DEA0(int a, int b)
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btinfo", jtbl_battle_01F6FAF0);
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btinfo", D_battle_01F6FB08);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2DF00);
+int func_battle_01F2DF00(BtUnit *unit)
+{
+    struct { int a, b; int pad[2]; int l[68]; int c; int *d; int e; } s;
+    int m, r;
+    s.l[0] = 0;
+    func_battle_01F3DC38(unit, (BtUlist *) s.l);
+    if (s.l[0] <= 0) {
+        func_001051D0("btinfo2.c", 0x3B, "al->num>0");
+    }
+    s.a = func_battle_01F2E1F8((void *) s.l);
+    s.b = func_battle_01F2E260((void *) s.l[1], (int) unit->x2C);
+    s.c = s.b;
+    s.d = s.l;
+    s.e = (int) unit->x2C;
+    m = func_battle_01F2E128((BtInfoInfo5 *) &s.c);
+    func_battle_01F2E000((void *) &s, m);
+    r = func_0014DDF8(m, 0) < 0;
+    func_battle_01F53528((HHObject *) s.a);
+    func_battle_01F53528((HHObject *) s.b);
+    func_battle_01F56FE8(m);
+    return r;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2DFD0);
 
@@ -202,7 +221,36 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2E6C8);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2E7A8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2E8C0);
+char *func_battle_01F2E8C0(int a, int b)
+{
+    BtMiscInfo *m;
+    if (a == 0) {
+        return D_battle_01F6FB60;
+    }
+    m = (void *) func_battle_01F40A50(a);
+    if (!(((unsigned short *) m)[16] & 0x3F)) {
+        return "正面";
+    }
+    {
+        switch (func_battle_01F2E9B0((void *) m)) {
+        default:
+            func_001051D0("btinfo2.c", 0x19D, D_battle_01F6FAE8);
+            return "正面";
+        case 4:
+            return "斜め前";
+        case 16:
+            return "真横";
+        case 5:
+            return "正面〜斜め前";
+        case 21:
+            return "正面〜真横";
+        case 20:
+            return "斜め前〜真横";
+        case 1:
+            return "正面";
+        }
+    }
+}
 
 int func_battle_01F2E9B0(BtInfoInfo6 *self)
 {
@@ -284,7 +332,18 @@ int func_battle_01F2EBE8(int a)
     return 1;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2EC80);
+void func_battle_01F2EC80(BtInfoInfo7 *self)
+{
+    HHObject **o = (HHObject **) self;
+    int i;
+    for (i = 0; i <= 30; i++) {
+        hhTaskTrans();
+        btObjPosSet(o[0], func_0014FAF8(D_battle_01F61490->x0, D_battle_01F61490->x2, i, 30), 78);
+        func_001213D8(o[0], 1);
+        btObjPosSet(o[1], func_0014FAF8(D_battle_01F61490->x4, D_battle_01F61490->x6, i, 30), 78);
+        func_001213D8(o[1], 1);
+    }
+}
 
 int func_battle_01F2ED70(int a)
 {
@@ -398,7 +457,20 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2F260);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2F380);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2F3A8);
+int func_battle_01F2F3A8(BtInfoInfo10 *self)
+{
+    BtUlist *l = (BtUlist *) self->x4;
+    int i;
+    int m = func_battle_01F56FA0(9, l->x0);
+    func_0014E2B0(m, (void (*)(int, void *)) func_battle_01F2F380, self);
+    func_0014E8B8(m);
+    for (i = 0; i < l->x0; i++) {
+        func_0014DD50(m, func_battle_01F41710(((int *) l)[i + 1]));
+    }
+    func_battle_01F57000((BtCharaInfo *) m, -0x190, 0, 0x32);
+    func_0014EA18(m);
+    return m;
+}
 
 int func_battle_01F2F478(BtInfoInfo8 *self)
 {

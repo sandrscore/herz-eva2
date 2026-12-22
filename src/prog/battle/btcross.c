@@ -40,7 +40,24 @@ void func_battle_01F523B0(BtUnit *unit)
     func_battle_01F524F8(unit);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcross", func_battle_01F523D8);
+void func_battle_01F523D8(BtUnit *unit)
+{
+    HHObject *o;
+    void *t = hhTaskMake(func_battle_01F524C8, 0xA);
+    int i, n;
+    hhTaskSleep(10);
+    o = (HHObject *) func_battle_01F521F8(&unit->x60);
+    func_battle_01F52358(o);
+    func_001213D8(o, 1);
+    func_0010FBB0(btFlagGet(unit->flag, 3) ? 0x105C : 0x105B);
+    for (i = 0; i <= 180; i++) {
+        hhTaskTrans();
+        n = func_0014FAA0(0x80, 0, i, 180);
+        func_battle_01F36D90(unit, n | (n << 8) | (n << 16) | (n << 24));
+    }
+    hhObjectDestroy(o);
+    hhTaskKill(t);
+}
 
 void func_battle_01F524C8(void)
 {

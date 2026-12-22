@@ -16,7 +16,25 @@ void func_battle_01F06DA8(BtWork *work)
     func_0017AC88();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F06E30);
+struct Gf { int x0; int id[3]; int x10; };
+void func_battle_01F06E30(BtWork *arg0, BtGeofroInfo *arg1)
+{
+    struct Gf *g = (struct Gf *) arg1;
+    int i;
+    g->x0 = func_battle_01F449A0();
+    for (i = 0; i < 3; i++) {
+        if (i < arg0->x4) {
+            g->id[i] = arg0->x8[i];
+            func_battle_01F29190(&g->id[i]);
+        } else {
+            g->id[i] = 0;
+        }
+    }
+    if (func_battle_01F449A0() == 0x1D) {
+        g->id[1] = 3;
+    }
+    g->x10 = func_battle_01F28F60();
+}
 
 void func_battle_01F06F10(void)
 {
@@ -102,7 +120,24 @@ void func_battle_01F070F0(BtEnv *env)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F071D0);
+void func_battle_01F071D0(BtEnv *env, BtWork *work)
+{
+    void *p = &work->x104;
+    work->xDC = p;
+    func_battle_01F4D1D0(&env->x10);
+    func_battle_01F0FF88(env);
+    func_battle_01F3F958(&env->x60);
+    func_battle_01F399C0((int) env->x118);
+    func_battle_01F4CF38(1);
+    func_battle_01F287F0(2, work->x12C);
+    func_battle_01F4D040(&env->x10, ((int *) p)[2]);
+    func_battle_01F3F8F0(&env->x60, p);
+    func_battle_01F0FF30(env);
+    env->x58 = env;
+    env->x60.x14 = env;
+    env->x118 = func_battle_01F39878(work->xDC, env);
+    btFlagOn(env->flag, 0);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F072A0);
 

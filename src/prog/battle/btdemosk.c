@@ -123,6 +123,57 @@ void func_battle_01F291D8(BtDemotInfo *self)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemosk", func_battle_01F291F0);
+__asm__(".align 3");
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemosk", func_battle_01F292A0);
+int func_battle_01F291F0(BtDemoskInfo2 *self, BtUnit *unit)
+{
+    if (btFlagGet(unit->flag, 9)) {
+        switch (self->x0) {
+        case 2:
+            self->x0 = 0x1B;
+            break;
+        case 3:
+            self->x0 = 0x1C;
+            break;
+        case 4:
+            self->x0 = 0x1A;
+            break;
+        case 5:
+            self->x0 = 0x1D;
+            break;
+        default:
+            func_001433A8("暴走中につき、デモ(%s)スキップ\n", func_battle_01F56410(self->x0));
+            return 1;
+        case 48:
+            break;
+        }
+    }
+    return 0;
+}
+
+int func_battle_01F292A0(BtDemoskInfo2 *self, BtUnit *unit)
+{
+    if (btFlagGet(unit->flag, 8)) {
+        self->x28 = 1;
+        switch (self->x0) {
+        case 2:
+            self->x0 = 0x1B;
+            break;
+        case 3:
+            self->x0 = 0x1C;
+            break;
+        case 4:
+            self->x0 = 0x1D;
+            break;
+        case 5:
+            self->x0 = 0x1A;
+            break;
+        default:
+            func_001433A8("ダミープラグ中につき、デモ(%s)スキップ\n", func_battle_01F56410(self->x0));
+            return 1;
+        case 48:
+            break;
+        }
+    }
+    return 0;
+}

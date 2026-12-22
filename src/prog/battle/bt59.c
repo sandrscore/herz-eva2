@@ -20,7 +20,39 @@ void func_battle_01F2F4E0(BtWork *work)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt59", func_battle_01F2F580);
+void func_battle_01F2F580(int a2, int b2, int c)
+{
+    struct { int a[16]; int b[8]; } s;
+    s.a[0] = 0x14;
+    s.a[6] = b2;
+    s.a[3] = a2;
+    s.a[4] = 0;
+    s.a[5] = 0;
+    s.a[9] = 0;
+    s.a[10] = 0;
+    s.a[1] = 0;
+    s.a[2] = 0;
+    s.a[11] = c;
+    s.b[1] = a2;
+    s.b[4] = c;
+    s.b[2] = 0;
+    s.b[0] = 0;
+    func_battle_01F285F8((BtDemoInfo3 *) s.b);
+    func_battle_01F58858();
+    func_battle_01F50768();
+    func_battle_01F26C30(s.a);
+    while (func_battle_01F28358() != 0) {
+        hhTaskTrans();
+        if (func_battle_01F3E848() != 0) {
+            func_battle_01F28A40();
+            break;
+        }
+    }
+    func_battle_01F259B8();
+    func_battle_01F507A8();
+    hhTaskSleep(4);
+    func_battle_01F28910();
+}
 
 void func_battle_01F2F648(void)
 {

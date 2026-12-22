@@ -51,7 +51,19 @@ int func_battle_01F1A080(char *buf)
     return func_001615B0((char **) buf);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim", func_battle_01F1A098);
+void func_battle_01F1A098(int a, BtImInfo *self, ...)
+{
+    hh_va_list ap;
+    int w = D_battle_01F79038->x8;
+    __builtin_stdarg_start(ap, self);
+    if (D_battle_01F79038->xC != 0) {
+        D_battle_01F79038->xC = 0;
+        func_battle_01F4EA98(w, func_battle_01F58438(a), 0x28);
+    } else {
+        func_battle_01F4EBC8(w, func_battle_01F58438(a));
+    }
+    func_battle_01F4ECC0(w, self->x0, (int) (self + 2), ap);
+}
 
 void func_battle_01F1A158(BtEnv *env)
 {
@@ -149,7 +161,34 @@ void func_battle_01F1A3D8(BtUnit *unit)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim", func_battle_01F1A458);
+struct Im5 { int x0; BtEnv *e; int x8; int xC; int x10; void *x14; int pad[2]; };
+void func_battle_01F1A458(BtImInfo4 *arg0)
+{
+    struct Im5 s;
+    BtEnv *e = (BtEnv *) arg0->xAC;
+    if (btFlagGet((char *) e + 4, 7)) {
+        return;
+    }
+    if (func_001682D0(arg0->xC, func_00159D20()) == 0) {
+        return;
+    }
+    s.x8 = arg0->xC;
+    s.xC = func_00159D20();
+    s.e = e;
+    if (s.xC == 4) {
+        func_battle_01F1A548((void *) &s, (int) D_battle_01F5D088, 2);
+    } else {
+        s.x14 = (void *) func_battle_01F0DEF8(e, s.xC);
+        if (s.x14 == NULL) {
+            return;
+        }
+        func_battle_01F1A548((void *) &s, (int) D_battle_01F5D090, 4);
+    }
+    if (s.x0 == 4 && func_battle_01F1A5C0((void *) &s) == 0) {
+        return;
+    }
+    func_battle_01F1A660((BtImInfo5 *) &s);
+}
 
 void func_battle_01F1A548(BtImInfo2 *self, char *buf, int c)
 {
@@ -389,7 +428,25 @@ void func_battle_01F1B128(BtImInfo10 *self)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btim", func_battle_01F1B1A8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim", func_battle_01F1B2C8);
+int func_battle_01F1B2C8(BtUnit *unit, int b)
+{
+    int id[4];
+    BtEnv *e = unit->xAC;
+    int w = ((int (*)(void)) func_battle_01F590F0)();
+    func_battle_01F19F78(0x12, unit->xAC);
+    func_0010FBB0(0x105D);
+    id[0] = unit->x4;
+    func_battle_01F35AB8(id, e->x208);
+    if (func_battle_01F3BF18(unit) == 0) {
+        func_battle_01F3BD68(unit, b);
+        func_battle_01F58380(w, (BtImInfo *) func_battle_01F1A028(1, w, id[0]));
+    } else {
+        func_battle_01F3BE98(unit);
+        func_battle_01F3BD68(unit, b);
+        func_battle_01F58380(w, (BtImInfo *) func_battle_01F1A028(2, w, id[0]));
+    }
+    func_battle_01F1A008();
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btim", func_battle_01F1B3B8);
 

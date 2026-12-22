@@ -27,4 +27,13 @@ void func_battle_01F46028(BtPoslistInfo *self, int b, BtPos *pos)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btposlist", func_battle_01F46090);
+struct Pl { short x0; short x2; int pad[3]; BtPos pos[1]; };
+void func_battle_01F46090(BtPoslistInfo2 *arg0)
+{
+    struct Pl *p = (struct Pl *) arg0;
+    int i;
+    func_001433A8("---------btPoslistDump(pl:%p)size:%d\n", arg0, arg0->x0);
+    for (i = 0; i < arg0->x2; i++) {
+        func_001433A8("%d:(%g,%g,%g)\n", i, p->pos[i].x, p->pos[i].y, p->pos[i].z);
+    }
+}

@@ -33,7 +33,31 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btsnap", D_battle_01F682C8);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btsnap", D_battle_01F682D8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsnap", func_battle_01F180B8);
+void func_battle_01F180B8(void *p)
+{
+    BtEnv *e = (BtEnv *) p;
+    switch (func_0015B610((char **) D_battle_01F5B0C8, 0x4000, 0x4000)) {
+    case 0:
+        func_battle_01F0CD40(e, 6);
+        return;
+    case 1:
+        func_battle_01F1BBF8(((int *) p)[48], e);
+        func_battle_01F0CD40(e, 1);
+        return;
+    case 2:
+        func_battle_01F1C370(((int *) p)[44], ((int *) p)[48], e);
+        return;
+    case 3:
+        if (((int *) p)[39] != 0) {
+            func_battle_01F1C1C8(((int *) p)[39], e);
+        }
+        return;
+    case 4:
+        func_battle_01F18C48();
+    default:
+        break;
+    }
+}
 
 void func_battle_01F181A0(void)
 {
@@ -49,7 +73,25 @@ void func_battle_01F181A0(void)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsnap", func_battle_01F18200);
+int func_battle_01F18200(int a)
+{
+    int i;
+    int def = 0;
+    int m = func_0014DAB0(0x4000, 0x4000, 0xA, 8, -1);
+    func_0014E3C0(m);
+    for (i = 0; i < 10; i++) {
+        if (((int *) D_battle_01F5B0E0)[i] == a) {
+            def = i;
+        }
+        func_0014DD50(m, func_battle_01F41710(((int *) D_battle_01F5B0E0)[i]));
+    }
+    def = func_0014DDF8(m, def);
+    func_0014DC50(m);
+    if (def < 0) {
+        return -1;
+    }
+    return ((int *) D_battle_01F5B0E0)[def];
+}
 
 void func_battle_01F182E8(BtEnv *env)
 {
@@ -199,7 +241,26 @@ void func_battle_01F186A8(void)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsnap", func_battle_01F18708);
+void func_battle_01F18708(void)
+{
+    short *t = (short *) func_battle_01F425D8(0x4000, 0x4000, D_battle_01F63440);
+    int m;
+    if (t == NULL) {
+        return;
+    }
+    m = func_0014DAB0(0x4000, 0x4000, 0xA, 1, 1);
+start:
+    func_0014E3C0(m);
+    func_0014DD50(m, "残弾:%d", t[22]);
+    if (func_0014DDF8(m, 0) >= 0) {
+        t[22]++;
+        if (t[22] >= 10) {
+            t[22] = 0;
+        }
+        goto start;
+    }
+    func_0014DC50(m);
+}
 
 void func_battle_01F187D8(void)
 {

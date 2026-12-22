@@ -52,7 +52,31 @@ void func_battle_01F0D7A0(BtEnv *env, BtUnit *unit)
     func_001051D0("btenv2.c", 0x32, "0");
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv2", func_battle_01F0D810);
+void func_battle_01F0D810(BtEnv *env)
+{
+    BtUnit *u;
+    if (btFlagGet(env->flag, 33)) {
+        return;
+    }
+    for (u = env->x80; u != NULL; u = u->x0) {
+        if (env->x1 != 0) {
+            return;
+        }
+        func_battle_01F37458(u, env);
+        u->x84(u, env);
+    }
+    if (env->x1 == 0 && func_battle_01F0D8F8(env) != 0) {
+        if (func_battle_01F44C28() != 0) {
+            func_battle_01F0CD40(env, 3);
+        } else {
+            func_battle_01F1CBA0(env);
+        }
+    }
+    if (func_00167EE0() != 8 && func_battle_01F0DA20(env) != 0) {
+        func_00167F00(8);
+        GM_NO_SIBCALL(env);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv2", func_battle_01F0D8F8);
 

@@ -67,7 +67,18 @@ void func_battle_01F57558(HHObject *obj, int b, short *p, unsigned int d)
     hhPrimAddTRect(obj, b, p, d);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btprim", func_battle_01F575F8);
+void func_battle_01F575F8(HHObject *obj, int b, BtPrimInfo2 *self, unsigned int d)
+{
+    short r[4];
+    void *f = *(void **) obj->work;
+    func_00133F68(f, b);
+    func_00134048(f, r);
+    self->x0 -= r[2] / 2;
+    self->x2 -= r[3] / 2;
+    self->x4 = self->x0 + r[2];
+    self->x6 = self->x2 + r[3];
+    func_0012D878(obj, b, (short *) self, d);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btprim", func_battle_01F576D0);
 

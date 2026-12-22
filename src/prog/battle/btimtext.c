@@ -46,4 +46,18 @@ void func_battle_01F58650(BtImtextInfo2 *self)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btimtext", func_battle_01F586A8);
+struct ImTx { int x0; int x4; char x8[24]; };
+BtImtextInfo3 *func_battle_01F586A8(BtImtextInfo2 *arg0, int arg1)
+{
+    struct ImTx *t = (struct ImTx *) func_00147398(arg0->x8, arg1);
+    char *a;
+    if (t == NULL) {
+        t = (struct ImTx *) D_battle_01F64450;
+        if (t->x8[0] == 0) {
+            __builtin_strcpy(t->x8, "テキストがありません");
+        }
+        a = func_0015B9A8((arg1 >> 8) & 0xFF);
+        func_001433A8("btImTextGet(no:%d,active:%s,passive:%s)\n", arg1 & 0xFF, a, func_0015B9A8((arg1 >> 16) & 0xFF));
+    }
+    return (BtImtextInfo3 *) t;
+}

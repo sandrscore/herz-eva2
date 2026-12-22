@@ -199,4 +199,22 @@ void func_battle_01F30668(BtAngelInfo2 *self)
     func_0012E5E0("angel");
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F306C8);
+static inline void btDirLen(BtPos *a, BtPos *b, int *dir, float *len)
+{
+    func_battle_01F40518(a, b, dir, len);
+}
+void func_battle_01F306C8(BtUnit *arg0)
+{
+    BtEnv *e = arg0->xAC;
+    int i;
+    BtUnit *u;
+    int dir;
+    float len;
+    for (i = 0; i < (int) e->xAC; i++) {
+        u = ((BtUnit **) &e->xB0)[i];
+        btDirLen(&arg0->x60, &u->x60, &dir, &len);
+        if (len < 0.064f) {
+            func_battle_01F35E60((BtUnitWork *) &u->xA8->x4, dir);
+        }
+    }
+}

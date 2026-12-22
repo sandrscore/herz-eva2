@@ -38,7 +38,31 @@ void func_battle_01F457F8(BtBtlmapInfo2 *self)
     func_battle_01F458E0(self);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbtlmap", func_battle_01F45820);
+struct Bm { short w, h; char *p; };
+void func_battle_01F45820(BtBtlmapInfo2 *arg0)
+{
+    struct Bm *m = (struct Bm *) arg0->x38;
+    int x, z;
+    int hit = 0;
+    char *p;
+    arg0->x34 = 0;
+    for (z = m->h - 1; z >= 0; z--) {
+        for (x = 0; x < m->w; x++) {
+            p = &m->p[m->w * z + x];
+            if ((*p & 0x70) == 0x20) {
+                hit = 1;
+                if (*p & 4) {
+                    *p &= ~4;
+                    arg0->x34++;
+                }
+            }
+        }
+        if (hit) {
+            break;
+        }
+    }
+    arg0->x30 -= arg0->x34;
+}
 
 void func_battle_01F458E0(BtBtlmapInfo2 *self)
 {

@@ -305,7 +305,19 @@ void func_battle_01F2D308(BtIm660Info4 *self, int b)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim660", func_battle_01F2D340);
+void func_battle_01F2D340(BtIm660 *self, int b, int c, int d)
+{
+    BtImtextInfo3 *t = func_battle_01F586A8((BtImtextInfo2 *) &self->x24, (b & 0xFF) + (((d & 0xFF) << 16) + ((c & 0xFF) << 8)));
+    if (self->x4 == func_00159D20()) {
+        if (self->x34 == -1) {
+            func_00163930(3);
+            self->x34 = func_00163278(self->x30, t->x4);
+        } else {
+            self->x34 = func_00163798(self->x34, self->x30, t->x4);
+        }
+    }
+    func_00162480(c, 0, 0, 0, (char *) &t->x8, self->x30 == c ? self->x34 : -1, t->x0);
+}
 
 void func_battle_01F2D410(int a)
 {

@@ -145,11 +145,48 @@ int func_battle_01F4AB48(int a, int b)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4ABA8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4AC38);
+void func_battle_01F4AC38(BtStatInfo *self, BtStatInfo2 *info)
+{
+    if (self->xB4 > info->xC) {
+        self->xB4--;
+    } else if (self->xB0 > info->x8) {
+        self->xB0--;
+    } else if (self->xAC > info->x4) {
+        self->xAC--;
+    } else if (self->xA8 > info->x0) {
+        self->xA8--;
+    } else {
+        btFlagOff((char *) &self->x0, 1);
+        return;
+    }
+    if (self->xB8 == -1) {
+        self->xB8 = func_0010FBB0(0x9070);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4AD08);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4AD88);
+void func_battle_01F4AD88(BtStat *stat, BtStatInfo3 *self)
+{
+    short r[4];
+    func_0012B458((HHObject *) stat->x4C);
+    func_0012B7A0((HHObject *) stat->x4C);
+    r[3] = 14;
+    r[2] = self->x0;
+    r[1] = 0;
+    r[0] = 0;
+    hhPrimAddGRect((HHObject *) stat->x4C, (void *) r, (void *) &stat->x54);
+    r[0] = r[2];
+    r[2] += self->x4;
+    hhPrimAddGRect((HHObject *) stat->x4C, (void *) r, (void *) &stat->x64);
+    r[0] = r[2];
+    r[2] += self->x8;
+    hhPrimAddGRect((HHObject *) stat->x4C, (void *) r, (void *) &stat->x74);
+    r[0] = r[2];
+    r[2] += self->xC;
+    hhPrimAddGRect((HHObject *) stat->x4C, (void *) r, (void *) &stat->x84);
+    func_0012B4A8((HHObject *) stat->x4C);
+}
 
 void func_battle_01F4AE60(BtStat *stat, int b, int c)
 {

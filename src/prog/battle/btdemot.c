@@ -352,7 +352,15 @@ void func_battle_01F23AA0(int a)
 
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemot", func_battle_01F23AA8);
+void func_battle_01F23AA8(BtDemotInfo4 *self)
+{
+    func_001433A8("scene:%d(%s)\n", self->x0, func_battle_01F56410(self->x0));
+    func_001433A8("rl   :%d(%s)\n", self->x4, self->x4 ? "R" : "L");
+    func_001433A8("angle:%d    \n", self->x8);
+    func_001433A8("eva0 :%d(%s)\n", self->xC, func_0015BD80(self->xC));
+    func_001433A8("eva1 :%d(%s)\n", self->x10, func_0015BD80(self->x10));
+    func_001433A8("angel:%d(%s)\n", self->x14, func_0015BD80(self->x14));
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemot", func_battle_01F23B80);
 

@@ -80,4 +80,34 @@ int func_battle_01F53110(BtDefobjInfo3 *self, int b)
     return self->x10[0] == 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F53188);
+void func_battle_01F53188(int a, BtDefobjInfo4 *self)
+{
+    short p[4];
+    HHObject *o;
+    int t;
+    self->xC++;
+    switch (self->xC) {
+    case 0:
+        t = (int) D_battle_01FE5A98->x0;
+        break;
+    case 30:
+        t = D_battle_01FE5A9C;
+        break;
+    case 38:
+        t = D_battle_01FE5AA0;
+        break;
+    case 45:
+        self->xC = 29;
+        return;
+    default:
+        return;
+    }
+    o = (HHObject *) self->x8;
+    func_00133F08(*(void **) o->work, (HHTex *) t);
+    func_0012B458(o);
+    func_0012B7A0(o);
+    p[0] = 0;
+    p[1] = 0;
+    func_battle_01F575F8(o, 0, (void *) p, 0x80808080);
+    func_0012B4A8(o);
+}

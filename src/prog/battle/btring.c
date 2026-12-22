@@ -33,7 +33,16 @@ void func_battle_01F582F0(int a, char *fmt, ...)
     func_001623E0(a, 0, 0, 0, (char *) D_battle_01FE5C50);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btring", func_battle_01F58380);
+void func_battle_01F58380(int a, BtImInfo *self, ...)
+{
+    hh_va_list ap;
+    __builtin_stdarg_start(ap, self);
+    func_001C0FC8((char *) D_battle_01FE5C50, (char *) (self + 2), ap);
+    func_00161830(a);
+    func_00161C08(self->x0);
+    func_00162210(a, 0, 0, 0, (char *) D_battle_01FE5C50, self->x0);
+    func_00161928();
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btring", func_battle_01F58438);
 

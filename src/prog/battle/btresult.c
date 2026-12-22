@@ -98,7 +98,25 @@ void func_battle_01F0B3D0(BtWork *work)
     func_battle_01F0BAE8((BtResultInfo3 *) &info);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btresult", func_battle_01F0B480);
+struct Rs { int a[6]; int n; int id[5]; };
+void func_battle_01F0B480(BtWork *arg0)
+{
+    struct Rs s;
+    int i, id;
+    s.n = 0;
+    for (i = 0; i < arg0->x4; i++) {
+        id = arg0->x14[i];
+        if (func_battle_01F57298(id) != 0 || (func_001681F8(id) == 0 && func_00166DF0(id) != 0)) {
+            int *p = &s.n;
+            int n = *p;
+            *p = n + 1;
+            s.id[n] = id;
+        }
+    }
+    if (s.n != 0) {
+        func_battle_01F0BD28((void *) &s);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btresult", func_battle_01F0B560);
 

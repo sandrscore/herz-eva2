@@ -40,7 +40,27 @@ void func_battle_01F4C0D0(int a)
     func_battle_01F4C4F0((void *) a);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4C0F8);
+void func_battle_01F4C0F8(BtMapInfo2 *self, int b, int c, int d)
+{
+    int *a = (int *) self;
+    a[1] = 0;
+    a[72] = 0;
+    a[5] = (int) hhPrimCreate(b);
+    func_001229B8((HHObject *) a[5], 2, 2);
+    func_00122A40((HHObject *) a[5], 0);
+    func_00133E08(*(void **) ((HHObject *) a[5])->work, 2);
+    a[6] = (int) func_battle_01F4CBE8(b);
+    func_battle_01F59368((HHObject *) a[6], (HHObject *) a[5]);
+    func_00122880((HHObject *) a[6], (void (*)(HHObject *, void *)) func_battle_01F4C508);
+    ((int *) a[6])[58] = (int) self;
+    func_battle_01F4C6E0((void *) self);
+    btFlagOn((char *) &a[1], 0);
+    btFlagOn((char *) &a[1], 2);
+    btFlagOff((char *) &a[1], 1);
+    a[3] = c;
+    a[4] = d;
+    func_battle_01F4C290((void *) self);
+}
 
 void func_battle_01F4C1D8(BtMapInfo3 *self)
 {
@@ -163,7 +183,18 @@ void func_battle_01F4C4F0(BtMapInfo15 *self)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4C508);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4C6E0);
+struct Se { int a[8]; BtCell c[32]; HHObject *o[32]; };
+void func_battle_01F4C6E0(struct Se *arg0)
+{
+    int i, n;
+    for (i = 0; i < 0x20; i++) {
+        n = (0x1F - i) * 0x80 / 30;
+        arg0->o[i] = func_battle_01F57E80((HHObject *) 0x80FC1203, (HHObject *) (n | (n << 8) | (n << 16) | (n << 24)));
+        arg0->c[i].x0 = 0;
+        arg0->c[i].x2 = 0;
+    }
+    ((int *) arg0)[40] = 0;
+}
 
 void func_battle_01F4C798(BtMapInfo17 *self, int b, int c)
 {
@@ -385,7 +416,22 @@ void func_battle_01F4D4B8(BtMapView *view, int b)
     func_battle_01F4D720(view);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4D4E8);
+static inline float btTan(int a)
+{
+    float r = (((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f;
+    return sinf(r) / cosf(r);
+}
+static inline void btObjPosVec2(HHObject *o, BtPos *p)
+{
+    *(BtPos *) o->pos = *p;
+    o->flags |= 0x440000;
+}
+void func_battle_01F4D4E8(BtMapView *arg0)
+{
+    arg0->x10.x = arg0->x20.x;
+    arg0->x10.z = arg0->x20.z + arg0->x10.y / btTan(arg0->x34);
+    btObjPosVec((HHObject *) arg0->x8, &arg0->x10);
+}
 
 void func_battle_01F4D5C8(BtMapView *view)
 {
@@ -411,7 +457,15 @@ void func_battle_01F4D720(BtMapView *view)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4D750);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4D8D0);
+__asm__(".align 3");
+
+float func_battle_01F4D8D0(BtMapView *arg0, int arg1)
+{
+    if (!(arg1 >= 0 && arg1 < 4)) {
+        func_001051D0("btmap.c", 0x1A0, D_battle_01F75430);
+    }
+    return D_battle_01F63E80[arg1 * 2] / btTan(arg0->x30 / 2);
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmap", D_battle_01F75458);
 
@@ -449,7 +503,34 @@ loop_1:
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4DA78);
+void func_battle_01F4DA78(BtMapView *view)
+{
+    float f = func_battle_01F4D3B0(view);
+    int k;
+    while (1) {
+        func_001137C8(2, 2, "light:%g", f);
+        hhTaskTrans();
+        if (func_battle_01F3E770(0x60) != 0) {
+            break;
+        }
+        k = func_battle_01F3E7A0(0x5000);
+        if (k != 0) {
+            if (k & 0x1000) {
+                f -= 0.01f;
+                if (f < 0.0f) {
+                    f = 0.0f;
+                }
+            }
+            if (k & 0x4000) {
+                f += 0.01f;
+                if (f > 1.0f) {
+                    f = 1.0f;
+                }
+            }
+            func_battle_01F4D378(view, f);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4DB70);
 
@@ -463,14 +544,38 @@ void func_battle_01F4DCB0(BtMapView *view)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4DD08);
+static inline int btDegree(int a)
+{
+    return a * 360 / 65536;
+}
+void func_battle_01F4DD08(BtMapView *arg0)
+{
+    int n = btDegree(arg0->x30);
+    int f = func_0014F398(0x4000, 0x4000);
+    func_0014F638(f, n);
+    func_0014F5E8(f, 1);
+    func_0014F610(f, 0xB4);
+    func_0014F730(f, (void (*)(int, void *)) func_battle_01F4DDC0, arg0);
+    func_0014F758(f);
+    func_0014F500(f);
+}
 
 void func_battle_01F4DDC0(int a, BtMapView *view)
 {
     func_battle_01F4D3E8(view, (int) (a << 0x10) / 360);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4DDF8);
+void func_battle_01F4DDF8(BtMapView *arg0)
+{
+    int n = btDegree(arg0->x34);
+    int f = func_0014F398(0x4000, 0x4000);
+    func_0014F638(f, n);
+    func_0014F5E8(f, 0x2D);
+    func_0014F610(f, 0x5A);
+    func_0014F730(f, (void (*)(int, void *)) func_battle_01F4DEB0, arg0);
+    func_0014F758(f);
+    func_0014F500(f);
+}
 
 void func_battle_01F4DEB0(int a, BtMapView *view)
 {

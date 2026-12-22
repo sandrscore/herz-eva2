@@ -14,7 +14,24 @@ void func_battle_01F53528(HHObject *obj)
     hhObjectDestroy(obj);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdamage", func_battle_01F53540);
+HHObject *func_battle_01F53540(BtDamageInfo *self, int b)
+{
+    unsigned char *f = *(unsigned char **) ((char *) func_00131BD8() + 0x20);
+    int h = f[7];
+    int nx, ny, y;
+    HHObject *o;
+    nx = (short) self->x0 / f[6] + 1;
+    if (self->x6 > self->x8) {
+        ny = self->x8 / h + 1;
+        y = self->x6 - self->x8;
+    } else {
+        ny = self->x6 / h + 1;
+        y = self->x8 - self->x6;
+    }
+    o = (HHObject *) func_00132938(nx, ny, b);
+    btObjPosSet(o, 0, y);
+    return o;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdamage", func_battle_01F53608);
 

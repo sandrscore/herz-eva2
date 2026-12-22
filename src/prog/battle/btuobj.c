@@ -34,7 +34,31 @@ void func_battle_01F47188(BtCable *cable)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F471E0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F47418);
+void func_battle_01F47418(int *p)
+{
+    if (((unsigned short *) p)[1] & 4) {
+        func_battle_01F48C78((Bt104Info *) &p[12]);
+    }
+    if (p[8] != 0) {
+        func_battle_01F4C0D0(p[8]);
+    }
+    if (p[9] != 0) {
+        func_battle_01F4C0D0(p[9]);
+    }
+    if (p[6] != 0) {
+        hhObjectDestroy((HHObject *) p[6]);
+    }
+    if (p[7] != 0) {
+        hhObjectDestroy((HHObject *) p[7]);
+    }
+    if (p[4] != 0) {
+        hhObjectDestroy((HHObject *) p[4]);
+    }
+    if (p[5] != 0) {
+        hhObjectDestroy((HHObject *) p[5]);
+    }
+    hhObjectDestroy((HHObject *) p[3]);
+}
 
 void func_battle_01F474D0(BtUobj *uobj, BtUnitInfo2 *self)
 {
@@ -130,7 +154,32 @@ void func_battle_01F476B0(BtUobj *uobj, int b)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F477A0);
+void func_battle_01F477A0(BtUobj *uobj, HHObject *obj)
+{
+    uobj->x8 = obj;
+    if (uobj->x10 != NULL) {
+        if (uobj->x10->objtype == 0x5250) {
+            func_battle_01F47F80(uobj->x10, obj);
+        } else if (uobj->x10->objtype == 0x5053) {
+            func_00134038(*(void **) uobj->x10->work, (unsigned int) obj);
+        }
+    }
+    if (uobj->x14 != NULL) {
+        func_battle_01F47F80((HHObject *) uobj->x14, obj);
+    }
+    if (uobj->x18 != NULL) {
+        func_battle_01F478A0(uobj);
+    }
+    if (uobj->x20 != 0) {
+        func_battle_01F4C478((BtMapInfo14 *) uobj->x20, obj);
+    }
+    if (uobj->x24 != 0) {
+        func_battle_01F4C478((BtMapInfo14 *) uobj->x24, obj);
+    }
+    if (((unsigned short *) uobj)[1] & 4) {
+        func_battle_01F49168((BtUobj *) &uobj->x30, obj);
+    }
+}
 
 HHObject *func_battle_01F47890(BtUobj *uobj)
 {
@@ -273,7 +322,22 @@ HHObject *func_battle_01F47EA0(int a, char *buf, int c)
     return n;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F47F80);
+void func_battle_01F47F80(HHObject *obj, HHObject *obj2)
+{
+    short v[4];
+    short r[4];
+    void *w = *(void **) obj->work;
+    int s = ((int *) w)[79];
+    func_00134048(w, r);
+    v[0] = -(r[2] / 2);
+    v[1] = -(r[3] / 2);
+    v[2] = (r[2] + 1) / 2;
+    v[3] = (r[3] + 1) / 2;
+    func_0012B458(obj);
+    func_0012B7A0(obj);
+    func_0012D878(obj, s, v, (unsigned int) obj2);
+    func_0012B4A8(obj);
+}
 
 void func_battle_01F48060(BtUobj *uobj)
 {
@@ -306,7 +370,23 @@ HHObject *func_battle_01F480E0(char *buf, int b)
     return n;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F48198);
+void func_battle_01F48198(HHObject *obj, BtUnitData *data)
+{
+    int *a = (int *) obj;
+    HHObject *o;
+    a[1] = 0x67;
+    o = (HHObject *) func_0012FB68(0x74);
+    func_001229B8(o, 2, 2);
+    func_00122A40(o, 0);
+    func_0012FBE8(o, (int) data->x4, 0);
+    func_0012FBB8(o, (short) data->x8);
+    func_0012FA80(o, 0, 0);
+    btObjScaleSet(o, 0.0125f, 0.0125f, 0.0125f);
+    func_001214E0(o, ((HHObject **) obj)[3]);
+    func_00127560(o, "cursor.hmn");
+    func_00127648(o);
+    a[4] = (int) o;
+}
 
 void func_battle_01F48290(BtUobj *uobj, int b)
 {

@@ -12,13 +12,68 @@ int func_battle_01F18F50(BtWork *work)
     return n2;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F18FA0);
+int func_battle_01F18FA0(BtWork *work, int b2)
+{
+    int b[16];
+    int r = 0;
+    b[0] = b2;
+    if (func_battle_01F190A0((void *) b, work) != 0) {
+        return 0;
+    }
+    if (func_00159D20() == 4) {
+        func_battle_01F20178();
+    }
+    func_battle_01F19510((BtBtim *) b);
+    if (b[10] == 0x141) {
+        func_battle_01F19680((BtBtim *) b);
+        func_battle_01F19788((BtBtim *) b);
+    } else {
+        func_battle_01F19600((BtBtim *) b);
+        func_battle_01F196D8((BtBtim *) b);
+        if (b[10] == 0x145) {
+            func_battle_01F198C8((BtBtim *) b);
+            func_battle_01F19788((BtBtim *) b);
+        } else {
+            func_battle_01F197E0((BtBtim *) b);
+            if (b[10] == 0x241) {
+                func_battle_01F199A0((BtBtim *) b);
+            } else {
+                r = 1;
+                func_battle_01F19948((BtBtim *) b);
+            }
+        }
+    }
+    func_battle_01F58AD0(0x1E);
+    func_battle_01F194C0((int) b);
+    return r;
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btim319", D_battle_01F68928);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F190A0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F19358);
+struct Im3 { int a[4]; int id[3]; };
+static inline void im3Fade(struct Im3 *p, int i, int n)
+{
+    int j, id;
+    for (j = 0; j < 3; j++) {
+        id = p->id[j];
+        if (id != -1) {
+            func_battle_01F56090(id, 1);
+            func_00163508(id, i, n);
+        }
+    }
+}
+void func_battle_01F19358(BtIm319Info *arg0, int arg1)
+{
+    int i;
+    func_battle_01F19428(arg0, 0);
+    for (i = 0; i <= arg1; i++) {
+        hhTaskTrans();
+        im3Fade((struct Im3 *) ((char *) arg0 + 0xC), i, arg1);
+    }
+    func_battle_01F19428(arg0, 1);
+}
 
 void func_battle_01F19428(BtIm319Info *self, int b)
 {
@@ -1628,7 +1683,21 @@ void func_battle_01F19A78(int a, char *buf)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F19AF0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F19D80);
+void func_battle_01F19D80(BtBtim *self, int b, int c)
+{
+    int w = func_battle_01F58510(b);
+    BtImtextInfo3 *t = func_battle_01F586A8((BtImtextInfo2 *) (self + 1), c);
+    int f = func_battle_01F19E60(self, b);
+    if (f != -1) {
+        func_00161830(w);
+        func_00161C08(t->x0);
+        ((void (*)(int, void *, void *)) func_00162548)(f, func_00162F38, func_00162F68);
+        func_00162210(w, 0, 0, 0, (char *) &t->x8, t->x0);
+        func_00161928();
+    } else {
+        func_battle_01F58380(w, (BtImInfo *) t);
+    }
+}
 
 int func_battle_01F19E60(BtBtim *self, int b)
 {

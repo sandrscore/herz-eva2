@@ -7,7 +7,32 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btangel3", D_battle_01F70138);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel3", func_battle_01F30FD0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel3", func_battle_01F310E8);
+void func_battle_01F310E8(int a, int b, BtUlist *list)
+{
+    if (b != 0) {
+        func_battle_01F31748(list, 0x13);
+    }
+    switch (a) {
+    case 0:
+    case 1:
+        func_battle_01F31748(list, 0x14);
+        func_battle_01F31748(list, 0x12);
+        break;
+    case 2:
+    case 3:
+        func_battle_01F31748(list, 0x14);
+        break;
+    case 4:
+    case 5:
+        func_battle_01F31748(list, 0x14);
+        break;
+    default:
+        func_001051D0(D_battle_01F70128, 0x61, D_battle_01F70138);
+        break;
+    case -1:
+        break;
+    }
+}
 
 void func_battle_01F311E0(int a, int b, BtUlist *list)
 {
@@ -39,7 +64,29 @@ void func_battle_01F31270(int a, int b, int c)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel3", func_battle_01F312A0);
+void func_battle_01F312A0(int a, int b, BtUlist *list)
+{
+    if (b != 0) {
+        func_battle_01F31748(list, 0x19);
+    }
+    switch (a) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+        func_battle_01F31748(list, 0x1A);
+        break;
+    case 4:
+    case 5:
+        func_battle_01F31748(list, 0x1A);
+        break;
+    default:
+        func_001051D0(D_battle_01F70128, 0xBE, D_battle_01F70138);
+        break;
+    case -1:
+        break;
+    }
+}
 
 void func_battle_01F31370(int a, int b, int c)
 {
@@ -48,7 +95,29 @@ void func_battle_01F31370(int a, int b, int c)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel3", func_battle_01F313A0);
+void func_battle_01F313A0(int a, int b, BtUlist *list)
+{
+    switch (a) {
+    case 0:
+    case 1:
+        func_battle_01F31748(list, 0x1C);
+        func_battle_01F31748(list, 0x1E);
+        break;
+    case 2:
+    case 3:
+        func_battle_01F31748(list, 0x1D);
+        break;
+    case 4:
+    case 5:
+        func_battle_01F31748(list, 0x1D);
+        break;
+    default:
+        func_001051D0(D_battle_01F70128, 0xF7, D_battle_01F70138);
+        break;
+    case -1:
+        break;
+    }
+}
 
 void func_battle_01F31468(int a, int b, BtUlist *list)
 {

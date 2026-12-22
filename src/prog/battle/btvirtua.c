@@ -117,9 +117,32 @@ int func_battle_01F082C8(int a)
     return func_battle_01F402C0(a);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btvirtua", func_battle_01F082E0);
+void func_battle_01F082E0(short *p)
+{
+    int i;
+    int w = func_0014C5D0(0x4000, 0x4000, 6, 4, -1);
+    func_0014C6B0(w, "出撃メンバー");
+    for (i = 0; i < p[2]; i++) {
+        func_0014C6B0(w, "\n%s", func_battle_01F566B0(((int *) p + 2)[i]));
+    }
+    func_0014C7A0(w);
+    func_0014C610(w);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btvirtua", func_battle_01F083A0);
+struct Vd { short pad[2]; short n; short pad2; int id[42]; int dmg[6]; int un; int city; };
+void func_battle_01F083A0(BtVirtuaInfo4 *arg0)
+{
+    int w = func_0014C5D0(0x4000, 0x4000, 0xF, 6, -1);
+    int i;
+    func_0014C6B0(w, "ダメージ");
+    for (i = 0; i < ((struct Vd *) arg0)->n; i++) {
+        func_0014C6B0(w, "\n%s :%d", func_battle_01F566B0(((struct Vd *) arg0)->id[i]), ((struct Vd *) arg0)->dmg[i]);
+    }
+    func_0014C6B0(w, "\n国連軍:%d", arg0->xC8);
+    func_0014C6B0(w, "\n第３新東京市:%d", arg0->xCC);
+    func_0014C7A0(w);
+    func_0014C610(w);
+}
 
 int func_battle_01F084A0(void)
 {

@@ -426,7 +426,28 @@ void func_battle_01F3E188(BtUnit *unit)
     func_battle_01F379E0(unit);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva2", func_battle_01F3E1E8);
+int func_battle_01F3E1E8(BtUnit *unit)
+{
+    int n;
+    if (btFlagGet(unit->xAC->flag, 10)) {
+        return 0;
+    }
+    if (func_00167EE0() != 8) {
+        return 0;
+    }
+    if (func_battle_01F37B48(unit) < 0.5f || func_battle_01F3D1A0(unit) != 0) {
+        n = 100 - func_battle_01F44958() * 4;
+        if (n < 25) {
+            n = 25;
+        }
+        if (unit->x1C >= n && func_00152BC8(func_00159D20()) >= 30) {
+            func_battle_01F3E2C8(unit);
+            func_battle_01F57250(9);
+            return 1;
+        }
+    }
+    return 0;
+}
 
 void func_battle_01F3E2C8(BtUnit *unit)
 {

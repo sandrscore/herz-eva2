@@ -66,4 +66,21 @@ int func_battle_01F35C28(BtUnit *unit)
     return 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btisrafe", func_battle_01F35CF8);
+void func_battle_01F35CF8(BtUnit *unit)
+{
+    BtEnv *env = unit->xAC;
+    BtUnit *u;
+    if (unit->x4 == 9 && unit->x20 * 100 / unit->x1E < 25 && !btFlagGet(env->flag, 24)) {
+        btFlagOn(env->flag, 24);
+        func_battle_01F1CB70((BtCounterInfo7 *) env);
+        if ((int) env->xAC <= 0) {
+            func_001051D0("btisrafe.c", 0x9A, "env->evacnt>=1");
+        }
+        u = env->xB0;
+        btFlagOn(u->flag, 27);
+        btFlagOn(u->flag, 29);
+        func_battle_01F3BFE0(u);
+        func_battle_01F375E0(u, D_battle_01F61698);
+        GM_NO_SIBCALL(unit);
+    }
+}

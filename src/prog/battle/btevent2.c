@@ -62,7 +62,30 @@ void func_battle_01F1E9B8(int a)
     func_battle_01F1EB40((BtEvent2Info4 *) a);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1E9D0);
+void func_battle_01F1E9D0(BtUnit *unit)
+{
+    BtEnv *e = unit->xAC;
+    if (btFlagGet(unit->flag, 32)) {
+        return;
+    }
+    btFlagOn(unit->flag, 32);
+    if (btFlagGet(e->flag, 0)) {
+        return;
+    }
+    if (e->x0 == 2) {
+        if (btFlagGet(e->flag, 32)) {
+            return;
+        }
+        btFlagOn(e->flag, 32);
+        func_battle_01F1F5A0(0);
+        func_battle_01F1B8E0((int) e);
+        func_battle_01F1F018((void *) unit);
+        func_battle_01F1B8B8();
+        func_battle_01F1F5A0(1);
+    } else {
+        func_battle_01F1F018((void *) unit);
+    }
+}
 
 void func_battle_01F1EA90(int a)
 {
@@ -461,7 +484,34 @@ void func_battle_01F1F440(Event *ev, int b)
     func_battle_01F58F68(ev, buf);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F4C0);
+void func_battle_01F1F4C0(BtEvent2Info29 *self, int b, int c, int d, int e)
+{
+    BtEnv *env;
+    BtReport *report;
+    int n;
+    int n2;
+    int n3;
+    int n4;
+
+    env = D_battle_01F790A0;
+    report = env->x20C;
+    n = self->x0;
+    n2 = self->x4;
+    n3 = self->x8;
+    if (report != NULL) {
+        if (D_battle_01F790A4 != 0) {
+            D_battle_01F790A4 = 0;
+            n4 = func_battle_01F4EA98(report, n, D_battle_01F790FC);
+            D_battle_01F790A8 = n4;
+            if (n4 != 0) {
+                func_battle_01F4EC70(env->x20C, n3, (char *) n2);
+            }
+        } else if (D_battle_01F790A8 != 0) {
+            func_battle_01F4EBC8(report, n);
+            func_battle_01F4EC70(env->x20C, n3, (char *) n2);
+        }
+    }
+}
 
 void func_battle_01F1F5A0(int a)
 {

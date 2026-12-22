@@ -221,7 +221,27 @@ int func_battle_01F58F28(int a, int b)
     return func_00166EA8(b);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F58F68);
+void func_battle_01F58F68(Event *ev, void *p)
+{
+    switch (func_battle_01F28F60()) {
+    case 0:
+        ev->x58 = 0;
+        break;
+    case 2:
+        ev->x58 = 1;
+        break;
+    case 1:
+        if (ev->x0 == 1 && ev->x4 == 0x5E) {
+            ev->x58 = 2;
+        } else {
+            ev->x58 = 0;
+        }
+        break;
+    }
+    ev->x2C = func_battle_01F44958() + 2;
+    func_0016FDE8(ev, p);
+    func_00180038((EvEnd *) ev, (EvResult *) p);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F59020);
 
@@ -553,9 +573,47 @@ void func_battle_01F59F68(int a, int b, int c)
     func_battle_01F42B78(a, b);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F59FD8);
+struct Kr { int x0, x4; int n[5]; int m[5]; };
+char *func_battle_01F59FD8(int arg0, char *arg1)
+{
+    struct Kr *k = (struct Kr *) arg0;
+    char *p = arg1;
+    int i;
+    int n = 0;
+    int id;
+    arg1[0] = 0;
+    for (i = 0; i < 5; i++) {
+        if (k->n[i] == 0) {
+            continue;
+        }
+        id = ((int *) D_battle_01F64648)[i];
+        n++;
+        p += func_001BE248(p, "%s(%d)", func_battle_01F560E0(id), k->m[i]);
+        if (n >= 3) {
+            break;
+        }
+    }
+    return arg1;
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F5A0A8);
+__asm__(".align 3");
+
+void *func_battle_01F5A0A8(BtKiraInfo3 *self, char *buf)
+{
+    int n;
+    int n2;
+    int n3;
+    int n4;
+    int n5;
+
+    n2 = (&D_battle_01F644EC)[self->x0 * 4];
+    n3 = func_battle_01F59BE0(self);
+    n5 = func_battle_01F59C20(self);
+    n4 = func_battle_01F417B8(n2, n3, n5);
+    n = (int) ((func_battle_01F418F8(n2, n3, n5) + 0.005f) * 100.0f);
+    func_001BE248(buf, "耐久%d,ｼﾝｸﾛ%d,速度%dM/秒", n4, n, func_battle_01F41A38(n2, n3, n5));
+    return buf;
+}
 
 void func_battle_01F5A190(BtKiraInfo5 *self)
 {

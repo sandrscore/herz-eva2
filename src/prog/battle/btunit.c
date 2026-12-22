@@ -242,9 +242,45 @@ void func_battle_01F37000(BtUnit *unit)
     D_battle_01F91694 = unit;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F37018);
+void func_battle_01F37018(BtUnit *unit, BtUnitData *data, int c)
+{
+    char b[32];
+    int id;
+    char *p = b;
+    id = data->x0;
+    switch (data->x4) {
+    case 0:
+        if (func_battle_01F44B80() != 0) {
+            p = (char *) D_battle_01F7B660;
+            func_battle_01F35B08((void *) p, data->x0, c);
+            goto end;
+        }
+        break;
+    case 8:
+        id = 0x20;
+        break;
+    }
+    func_battle_01F41B40(&id, func_battle_01F44990());
+    func_0010CF78(p, func_0015CDC8(id), 0x20);
+    func_battle_01F371F0((void *) p, data);
+end:
+    func_battle_01F37100(unit, (void *) p);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F37100);
+static inline int btDeg(int a)
+{
+    return a * 65536 / 360;
+}
+void func_battle_01F37100(BtUnit *arg0, UnitData *arg1)
+{
+    arg0->x1E = arg1->x0;
+    func_battle_01F379F0(arg0, arg1->x0, arg1->x4);
+    arg0->x28 = (int) (arg1->x8 * 100.0f);
+    arg0->x22 = arg1->xC;
+    arg0->x3C = *(int *) &arg1->x10 * 0.1f / 12.5f;
+    arg0->x44 = *(int *) &arg1->x14 * 0.1f / 12.5f / 60.0f;
+    arg0->x4C = btDeg(arg1->x18) / 60;
+}
 
 void func_battle_01F371F0(UnitData *p, BtUnitData *data)
 {

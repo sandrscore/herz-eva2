@@ -368,7 +368,23 @@ void func_battle_01F02AD0(BtOpera1Info3 *self, int b)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F02B68);
+void func_battle_01F02B68(BtOpera1Info3 *self, int b, int c)
+{
+    int i;
+    int y = 0x23;
+    BtOpera1Info *w;
+    for (i = 0; i < self->x0; i++, y += 0x46) {
+        w = &((BtOpera1Info *) &self->x24)[i];
+        func_battle_01F019B8(w, b, y);
+        func_battle_01F01878(w, 1);
+    }
+    w = (BtOpera1Info *) &self->x74;
+    func_battle_01F019B8(w, b, 0x181);
+    func_battle_01F01878(w, 1);
+    w = (BtOpera1Info *) &self->x84;
+    func_battle_01F01C90((void *) w, c, 0x53);
+    func_battle_01F01C78((void *) w, 1);
+}
 
 void func_battle_01F02C40(BtOpera *opera)
 {
@@ -762,7 +778,31 @@ void func_battle_01F04A40(BtEnv *env)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F04A78);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F04AF8);
+struct Rl { int x0; short n; int a[6]; int b[6]; };
+int func_battle_01F04AF8(int arg0, BtInfoInfo *arg1)
+{
+    struct Rl *r = (struct Rl *) arg1->x0;
+    void *l = (void *) arg1->x8;
+    int sel = (int) arg1->x4;
+    int i;
+    if (func_battle_01F41680(arg0) != 0) {
+        for (i = 0; i < r->n; i++) {
+            if (i == sel) {
+                continue;
+            }
+            if (r->b[i] != arg0) {
+                continue;
+            }
+            if (func_battle_01F04C40(arg0, r->a[i], r->a[sel]) != 0) {
+                func_battle_01F04BD0(l, i, 0);
+                break;
+            }
+            return 1;
+        }
+    }
+    func_battle_01F04BD0(l, sel, arg0);
+    return 0;
+}
 
 void func_battle_01F04BD0(BtEnv *env, int b, int c2)
 {

@@ -134,7 +134,21 @@ void func_battle_01F3EB48(BtMmdlInfo *self)
     func_0014A530((void *) self->x58);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmmdl", func_battle_01F3EB60);
+typedef union { long l[2]; float f[4]; } Qw;
+void func_battle_01F3EB60(BtMmdlInfo2 *arg0, BtMapView *arg1, int arg2)
+{
+    Qw p;
+    HHObject *o;
+    p = *(Qw *) ((HHObject *) arg1->x4)->pos;
+    o = func_00122A38((HHObject *) arg1->x4);
+    func_001433A8("map:%p,mo:%p\n", arg1->x4, o);
+    do {
+        if (o->objtype == 0x4F4D) {
+            func_battle_01F3EC18((int) arg0, (int) o, arg2);
+        }
+        o = func_00122A38(o);
+    } while (o != (HHObject *) arg1->x4);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmmdl", func_battle_01F3EC18);
 

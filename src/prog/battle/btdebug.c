@@ -14,7 +14,24 @@ void func_battle_01F41EB0(char *buf, int b, int c, char *buf2, ...)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F41F58);
+void func_battle_01F41F58(char *buf, ...)
+{
+    char b[256];
+    hh_va_list ap;
+    int w;
+    __builtin_stdarg_start(ap, buf);
+    if (func_001C0FC8(b, buf, ap) >= 255) {
+        func_001051D0("btdebug.c", 0x2F, "ret<Arraysize(message)-1");
+    }
+    w = func_0014C5D0(0x4000, 0x4000, ((int) func_001BE7EC(b) + 1) / 2 + 2, 1, 1);
+    func_0014C760(w);
+    func_0014C6B0(w, b);
+    hhTaskTrans();
+    if (func_battle_01F42DD8() == 0) {
+        func_0014C7A0(w);
+    }
+    func_0014C610(w);
+}
 
 void func_battle_01F42058(int a)
 {
@@ -114,13 +131,63 @@ int func_battle_01F424A8(BtWork *work)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42530);
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdebug", D_battle_01F73C40);
+BtUnit *func_battle_01F425D8(int a, int b, BtEnv *env)
+{
+    BtUnit **l = (BtUnit **) &env->xB0;
+    int i;
+    int def = 0;
+    int m = func_0014DAB0(a, b, 3, (int) env->xAC, -1);
+    for (i = 0; i < (int) env->xAC; i++) {
+        func_0014DD50(m, "%s", func_battle_01F566B0(((BtUnit **) &env->xB0)[i]->x4));
+        if (btFlagGet(((BtUnit **) &env->xB0)[i]->flag, 4)) {
+            def = i;
+        }
+    }
+    def = func_0014DDF8(m, def);
+    func_0014DC50(m);
+    if (def >= 0) {
+        return ((BtUnit **) &env->xB0)[def];
+    }
+    return NULL;
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F425D8);
+int func_battle_01F426C8(int *p, int *p2, int c, int d)
+{
+    int def = 0;
+    int i;
+    int m = func_0014DAB0(c, d, 0xA, 5, -1);
+    for (i = 0; p[i] != 0; i++) {
+        if (p[i] == *p2) {
+            def = i;
+        }
+        func_0014DD50(m, "%s", func_battle_01F566B0(p[i]));
+    }
+    def = func_0014DDF8(m, def);
+    func_0014DC50(m);
+    if (def >= 0) {
+        *p2 = p[def];
+    }
+    return def >= 0;
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F426C8);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F427C8);
+int func_battle_01F427C8(int *p, int *p2, int c, int d)
+{
+    int def = 0;
+    int i;
+    int m = func_0014DAB0(c, d, 5, 5, -1);
+    for (i = 0; p[i] != 0; i++) {
+        if (p[i] == *p2) {
+            def = i;
+        }
+        func_0014DD50(m, "%s", func_battle_01F560E0(p[i]));
+    }
+    def = func_0014DDF8(m, def);
+    func_0014DC50(m);
+    if (def >= 0) {
+        *p2 = p[def];
+    }
+    return def >= 0;
+}
 
 void func_battle_01F428C8(void)
 {
@@ -189,7 +256,35 @@ void func_battle_01F42AE0(void)
     func_0014DC50(n);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42B78);
+void func_battle_01F42B78(int a, int b)
+{
+    int *d;
+    if (b != 0) {
+        func_00166BA0(a, 1);
+    } else {
+        func_00166BA0(a, 0);
+    }
+    switch (a) {
+    case 13:
+        func_00164C18(0xA09, b);
+    case 1:
+    case 2:
+    case 3:
+        break;
+    case 15:
+        func_00164C18(0xA0A, b);
+        break;
+    default:
+        return;
+    }
+    a = func_0015CD38(a);
+    d = (int *) func_0015CE38(a);
+    if (b != 0) {
+        func_0015D218(a);
+    } else {
+        *d = 0;
+    }
+}
 
 void func_battle_01F42C58(int a, int b)
 {
