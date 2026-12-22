@@ -171,6 +171,8 @@ also fixes the date. The game takes its random numbers from it, so two such runs
 give the same pictures. Use this to check changes to `gs.c` and `vu.c`. `--draw-from N` draws nothing before
 period N, and `--draw-last N` draws only the N periods before each saved picture, so
 a run reaches a late scene quickly. Use a copy of a save folder: the game writes to it.
+Without a start press (`700:start`) the opening movie plays until about period 6000, and later
+keys go to the wrong screens. Look at the pictures before comparing two runs.
 
 The whole TITLE overlay runs: logos, title, menu, options, loading from the
 card and scenario selection. Pictures of each screen were checked by eye. The
@@ -280,11 +282,44 @@ endings 1, 2 and 4 (`ending:151` is variant 15 of ending 1), and playing as some
 - **Open fidelity point.** The EE rounds floats toward zero and has no infinities.
   Game code on the PC rounds to nearest. Constants are truncated as ee-gcc did.
 
+### The game on Windows (2026-12-22)
+
+```sh
+python3 tools/desktop_game.py --windows     # MINGW_CC and SDL3_DIR as for desktop_windows.py
+build/windows/eva2/eva2.exe GAME_FILES
+```
+
+Copy `eva2.exe` and `SDL3.dll` together. The program is loaded at 0x400000, below the
+device registers at 0x10000000. Under Wine it drew the same 208 pictures as Linux, bit
+for bit, in a room, a battle up to period 24000, an ending and the minigame, wrote the same
+save and took about as long per picture. It has not run on real Windows.
+
+What differed between the compilers and systems:
+
+- **Alignment.** clang expects any table of 16 bytes or more from another file on a
+  16-byte boundary. The PS2 layout has them on 4 or 8, so `cap_alignment` in
+  `tools/gamecc.py` lowers that in the compiler's intermediate code.
+- **Mathematics.** Sine, arctangent and the others came from the system's library, whose
+  last digit differs between Linux and Windows and from the PS2. `math.c` has the PS2's
+  own algorithms (newlib 1.10). ee-gcc cuts decimal constants off instead of rounding them,
+  so newlib's constants had to be cut off too. A small interpreter ran the functions
+  in SLPS_252.99 on 42000 inputs with round to nearest, and every result had the same bits.
+- **Variables the game never sets.** `func_free_01F5C890` looks for the light nearest a
+  character but never reads the lights' positions, so the PS2 always takes the first lit
+  one. The desktop sets the position to zero for the same result. gcc's
+  `-Wmaybe-uninitialized` over all game files shows no other case that is used. Smoothing
+  a rotation (`func_001245C8`) also reads past a one-key track's second key, but those tracks only
+  use the first key.
+- **Values never returned.** The event script's 156 commands (`D_0020E158`) are void, but the
+  interpreter `func_001713D8` stops the game when one leaves 0 in the return register. The
+  PS2 and gcc left something else there, clang did not. On the desktop they always
+  succeed. No other caller uses the value of a function that returns none.
+- **Used before declared.** clang rejects five functions gcc allows, so they have declarations
+  under `EVA2_DESKTOP`.
+
 ### Next steps
 
-1. Build this program for Windows. Its image must move, as Windows programs
-   start at the address of the device registers the game reads (0x10000000).
-2. Exercise the build on real Windows and with physical controllers.
+1. Exercise the build on real Windows and with physical controllers.
 
 The save browser (`make desktop`) stays as a test fixture.
 

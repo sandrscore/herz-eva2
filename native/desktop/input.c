@@ -29,7 +29,9 @@ float D_001D39B0[32] = {
 extern CROSS void func_00105868(void); /* advance both ports and publish buttons */
 extern CROSS void func_00105C28(PadState *pad);
 
+#ifndef EVA2_GAME       /* the game has math.c */
 CROSS float func_001B5378(float y, float x) { return atan2f(y, x); }
+#endif
 
 /* Bits in PadState. PaddataRead inverts the two wire bytes. */
 static const struct {

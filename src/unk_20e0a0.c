@@ -221,7 +221,13 @@ int func_001713D8(int op)
     if (D_001DE41C->debug != 0 && !(D_001DE41C->debug & mask)) {
         f = func_001713B8;
     }
+#ifdef EVA2_DESKTOP
+    /* The commands return nothing. On the PS2 a value other than 0 was left in the register. */
+    f();
+    return 1;
+#else
     return f();
+#endif
 }
 
 INCLUDE_RODATA("asm/nonmatchings/unk_20e0a0", D_0020E158);
@@ -2826,6 +2832,9 @@ int func_00176998(void)
     return 1;
 }
 
+#ifdef EVA2_DESKTOP     /* clang wants it declared */
+void func_00176A38(int who);
+#endif
 /* Starts a day: every available character gets its state and full stats. */
 void func_001769C0(int day)
 {

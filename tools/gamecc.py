@@ -103,6 +103,16 @@ def keep_only(ir, names):
     return "".join(lines)
 
 
+def cap_alignment(ir):
+    """clang expects tables of other files on 16-byte boundaries. The PS2 layout has
+    them on 4 or 8. Only variables this file makes itself keep their alignment."""
+    def cap(m):
+        return m[0] if m[1] else "align 1"
+    return "".join(line if " = alloca " in line or line.startswith("@") and " external " not in line else
+                   re.sub(r"(byval\([^)]*\) )?\balign (?:16|32|64)\b", cap, line)
+                   for line in ir.splitlines(keepends=True))
+
+
 SECTION = re.compile(r'\s*\.section\s+"?([^",\s]+)')
 KINDS = (".rodata", '.rdata,"dr"'), (".text", '.text,"xr"'), (".bss", '.bss,"bw"')
 
@@ -125,8 +135,8 @@ def to_coff(asm):
             if name.startswith(".note"):
                 continue
             if SECTION.match(line):
-                kind = name + ',"dr"' if name.startswith(".debug") else next(
-                    (k for prefix, k in KINDS if name.startswith(prefix)), '.data,"dw"')
+                kind = name + ',"dr"' if name.startswith(".debug") else name + ',"bw"' if name.endswith("_b$m") else next(
+                    (k for prefix, k in KINDS if name.startswith(prefix)), (name if name.endswith("_d$m") else ".data") + ',"dw"')
                 line = "\t.section\t" + kind
         elif cur.startswith(".note") or re.match(r"\s*\.(type|size|ident|addrsig|addrsig_sym|hidden|local|cfi_sections)\b", line):
             continue
@@ -142,9 +152,11 @@ def to_coff(asm):
     return re.sub(r"(\.file\s.*?) md5 0x[\da-f]+", r"\1", "\n".join(out)) + "\n"
 
 
-def overlay_sections(asm, name):
+def overlay_sections(asm, name, windows=False):
     """Collect an overlay's variables, so each load can give them their first values."""
     def section(m):
+        if windows:         # "$m" goes between the "$a" and "$z" of image.s
+            return f'\t.section\t{name}_{"b$m" if "bss" in m[0] else "d$m"}'
         return f'\t.section\t{name}_{"bss" if "bss" in m[0] else "data"},"aw",@{"nobits" if "bss" in m[0] else "progbits"}'
     if re.search(r"^\s*\.(comm|lcomm)\b", asm, re.M):
         raise SystemExit(f"{name}: common variable in an overlay")
@@ -180,16 +192,17 @@ def compile_unit(cc, src, obj, flags=(), windows=False, exports=None, overlay=No
         source = re.sub(r"\bviewer_(\w+)", rf"{overlay}_viewer_\1", source)     # each overlay has its own copy
     drop = [f for f in FLAGS + flags if f.startswith(("-D", "-I"))]
     rest = [f for f in FLAGS + flags if f not in drop]
-    if exports is None:
-        # The Linux link drops unused functions by section.
-        split = [] if windows else ["-ffunction-sections", "-fdata-sections"]
-        asm = run(cc, *mode, *rest, *split, *checks, "-x", "cpp-output", "-S", "-", "-o", "-", text=source)
+    if not windows:     # the link drops unused functions by section
+        asm = run(cc, *mode, *rest, "-ffunction-sections", "-fdata-sections", *checks, "-x", "cpp-output", "-S", "-", "-o", "-", text=source)
     else:
-        ir = run(cc, *mode, *rest, "-x", "cpp-output", "-S", "-emit-llvm", "-", "-o", "-", text=source)
-        asm = run(cc, *mode, "-O2", "-mno-red-zone", "-fno-pic", "-x", "ir", "-S", "-", "-o", "-", text=keep_only(ir, exports))
+        ir = run(cc, *mode, *rest, *(["-Xclang", "-disable-llvm-passes"] if exports is None else []),
+                 "-x", "cpp-output", "-S", "-emit-llvm", "-", "-o", "-", text=source)
+        ir = cap_alignment(ir) if exports is None else keep_only(ir, exports)
+        # Sections keep static variables out of common storage, which would merge those of the same name.
+        asm = run(cc, *mode, "-O2", "-mno-red-zone", "-fno-pic", "-fdata-sections", "-x", "ir", "-S", "-", "-o", "-", text=ir)
     asm = rename_library(asm)
     if overlay:
-        asm = overlay_sections(asm, overlay)
+        asm = overlay_sections(asm, overlay, windows)
     listing = obj.with_suffix(".s")
     listing.write_text(to_coff(asm) if windows else asm, encoding="utf-8", errors="surrogateescape")
     target = ["--target=x86_64-w64-mingw32"] if windows else ["--target=x86_64-linux-gnu"] if clang else []

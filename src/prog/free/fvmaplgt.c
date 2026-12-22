@@ -331,7 +331,12 @@ void func_free_01F5C7D8(HHLight *light, int map, int index)
 
 HHObject *func_free_01F5C890(int map, int index, Vec4 *pos)
 {
+#ifdef EVA2_DESKTOP
+    /* The game never sets this. Any fixed value picks the first lit light, as on the PS2. */
+    Vec4 origin = {0}, d;
+#else
     Vec4 origin, d;
+#endif
     HHObject *nearest = NULL;
     float best = 6.8056469327705772e+38f;
     int i;

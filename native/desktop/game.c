@@ -217,21 +217,6 @@ CROSS int desktop_vblank_wait(void)
     return passed;
 }
 
-/* Math the game takes from the PS2's C library. */
-CROSS float func_001B4D80(float x) { return atanf(x); }
-CROSS float func_001B5010(float x) { return cosf(x); }
-CROSS float func_001B5110(float x) { return floorf(x); }
-CROSS float func_001B51E8(float x) { return sinf(x); }
-CROSS float func_001B52D0(float x) { return tanf(x); }
-CROSS float func_001B5360(float x) { return asinf(x); }
-CROSS float game_cosf(float x) { return cosf(x); }
-CROSS float game_floorf(float x) { return floorf(x); }
-CROSS float game_fabsf(float x) { return fabsf(x); }
-CROSS float game_sinf(float x) { return sinf(x); }
-CROSS float game_atan2f(float y, float x) { return atan2f(y, x); }
-CROSS double game_fabs(double x) { return fabs(x); }
-CROSS double game_pow(double x, double y) { return pow(x, y); }
-
 static void usage(void)
 {
     fputs("Usage: eva2 [options] GAME_FILES\n"
@@ -254,6 +239,7 @@ static void usage(void)
 int main(int argc, char **argv)
 {
     const char *files = NULL, *exe = NULL, *saves = NULL, *wav = NULL;
+    platform_map_hardware();                    /* before anything else can take the place */
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i];
         int left = argc - i - 1;
@@ -271,8 +257,12 @@ int main(int argc, char **argv)
         else if (*a != '-' && !files) files = a;
         else usage();
     }
-    if (!files)
+    if (!files) {
+#ifdef _WIN32       /* started without a console */
+        quit("Drop the game's disc image, or a folder with its files, on eva2.exe.");
+#endif
         usage();
+    }
     if (!SDL_Init(hidden ? SDL_INIT_EVENTS : SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_AUDIO))
         quit(SDL_GetError());
     if (!hidden && (!SDL_CreateWindowAndRenderer("Evangelion 2", 1280, 960, SDL_WINDOW_RESIZABLE, &window, &renderer) ||
@@ -286,7 +276,6 @@ int main(int argc, char **argv)
     if (!folder || !card_open(folder))
         quit("The save folder could not be opened.");
     SDL_free(folder);
-    platform_map_hardware();
     render_init();
     desktop_input_init(true);
     next_period = SDL_GetTicksNS();

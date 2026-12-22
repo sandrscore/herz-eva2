@@ -174,6 +174,9 @@ void func_00189190(Viewer *c, unsigned char r, unsigned char g, unsigned char b)
 void func_00189200(Viewer *c, unsigned int color);
 void func_00189268(Viewer *c);
 
+#ifdef EVA2_DESKTOP     /* clang wants it declared */
+void func_00186BF8(Viewer *c);
+#endif
 /* The character viewer's debug mode: sixteen character slots. With the select button (0x40)
  * held, left/right pick a slot and circle jumps to the next loaded one. A character sent over
  * the host link replaces the current slot. */

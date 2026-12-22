@@ -1963,6 +1963,9 @@ void func_free_01F3AAF0(unsigned int number, int cid, char *buf)
     }
 }
 
+#ifdef EVA2_DESKTOP     /* clang wants it declared */
+void func_free_01F3AB88(unsigned int number, int cid, char *buf);
+#endif
 void func_free_01F3AB68(int number, char *buf)
 {
     func_free_01F3AB88(number, 0, buf);

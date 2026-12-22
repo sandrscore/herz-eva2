@@ -764,6 +764,9 @@ static __inline__ int cp_age_weight(int set, int age)
         }                                                                       \
     } while (0)
 
+#ifdef EVA2_DESKTOP     /* clang wants it declared */
+void func_00155680(int cid, Rel *r);
+#endif
 /* Relations from memories: each memory moves the relation to everyone it names,
  * up to the per-character limit, then each total is averaged and scaled. */
 void func_00154850(RelWork *w)
@@ -2023,6 +2026,9 @@ int func_00158178(int cid)
     return func_00158108(cid) * sizeof(Mem);
 }
 
+#ifdef EVA2_DESKTOP     /* clang wants it declared */
+void func_001581C0(int cid, int emo, int n);
+#endif
 void func_001581A0(int cid)
 {
     do {

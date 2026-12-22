@@ -8,6 +8,7 @@
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <shellapi.h>
 #else
 #include <sys/mman.h>
 #ifndef MAP_FIXED_NOREPLACE
@@ -156,8 +157,30 @@ static CROSS void run_program(void)
     platform_swap(&program, outer);
 }
 
+#ifdef _WIN32
+/* The arguments as UTF-8. main gets them in the system's code page, which lacks most letters. */
+static char **utf8_arguments(int *count)
+{
+    wchar_t **wide = CommandLineToArgvW(GetCommandLineW(), count);
+    char **list = wide ? calloc(*count + 1, sizeof(*list)) : NULL;
+    for (int i = 0; list && i < *count; i++) {
+        int size = WideCharToMultiByte(CP_UTF8, 0, wide[i], -1, NULL, 0, NULL, NULL);
+        if (!(list[i] = malloc(size)))
+            return NULL;
+        WideCharToMultiByte(CP_UTF8, 0, wide[i], -1, list[i], size, NULL, NULL);
+    }
+    return list;
+}
+#endif
+
 int main(int argc, char **argv)
 {
+#ifdef _WIN32
+    int count;
+    char **list = utf8_arguments(&count);
+    if (list)
+        argc = count, argv = list;
+#endif
     arg_count = argc;
     args = argv;
     platform_swap(&outer, first_frame(make_stack(MAIN_STACK), MAIN_STACK, run_program));

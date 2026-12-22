@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Build the desktop game: the engine and overlays from src/, with PC parts from native/desktop.
 
-Run in the build container for Linux. The game's data tables are not in the
+Run in the build container for Linux, or with --windows and the settings of
+tools/desktop_windows.py for Windows. The game's data tables are not in the
 program. They come from the player's SLPS_252.99 at start-up, into a block with
 the PS2's memory layout. This script points the source's D_ symbols into it."""
 import argparse
@@ -9,8 +10,10 @@ from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 
+import desktop_windows
 import gamecc
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,9 +24,12 @@ FLAGS = ["-w", "-std=gnu89", "-fpermissive", "-DEVA2_GAME"]
 EXTRA = {"src/debug.c": ["-Dfunc_001051D0=game_error_screen"],
          "src/hahig/hhdrawlk.c": ["-Dfunc_00134B58=game_assert_screen"]}
 SKIP = {"src/crt0.c", "src/hahig/hhtask.c"}         # tasks.c includes hhtask.c
+# What clang rejects and gcc -fpermissive accepts
+CLANG = ["-w", "-std=gnu89", "-DEVA2_GAME", *(f"-Wno-{w}" for w in """int-conversion incompatible-pointer-types return-type implicit-int
+         incompatible-function-pointer-types implicit-function-declaration return-mismatch""".split())]
 OVERLAYS = ["title", "free", "battle", "ending", "mini"]
 GAME = ["gamelib", "libc", "kernel", "vector", "hig", "tasks"]
-PC = ["platform", "game", "input", "disc", "card", "render", "vu", "gs", "sound", "movie"]
+PC = ["platform", "game", "input", "disc", "card", "render", "vu", "gs", "sound", "movie", "math"]
 
 
 def symbols(nm, objects):
@@ -34,7 +40,7 @@ def symbols(nm, objects):
     return defined, wanted
 
 
-def image_source(missing, functions):
+def image_source(missing, functions, windows):
     """Assembly for the memory block, its symbols, the pointer list, and stubs
     that stop with their name for whatever the game still lacks."""
     alias = {}
@@ -45,7 +51,7 @@ def image_source(missing, functions):
         alias.update((f"{o}_{n}", a) for n, a in re.findall(r"^(viewer_\w+)\s*=\s*0x(\w+);", names, re.M))
     at = {int(a, 16): n for n, a in alias.items() if n in functions}
     at.update({int(n[5:], 16): n for n in functions if re.fullmatch("func_[0-9A-F]{8}", n)})
-    data = [".bss", ".balign 0x100000", ".globl desktop_ram", "desktop_ram: .zero 0x2000000"]
+    data = [".bss", ".balign 0x1000", ".globl desktop_ram", "desktop_ram: .zero 0x2000000"]
     stubs, table = [".text"], [".data", ".balign 4"]
     named, labels = set(), {"desktop_ram"}
     for name in ["image", *OVERLAYS]:                   # where the data tables hold pointers
@@ -65,7 +71,12 @@ def image_source(missing, functions):
             data.append(f".globl {name}\n.set {name}, desktop_ram + {address:#x}")
         else:
             stubs.append(f'.globl {name}\n{name}: leaq 9f(%rip), %rdi\nsubq $8, %rsp\ncall desktop_missing\n9: .asciz "{name}"')
-    for name in OVERLAYS:                               # some have no variables in C
+    for name in OVERLAYS if windows else []:            # Linux linkers make these symbols
+        for part, kind in ("data", "dw"), ("bss", "bw"):
+            for symbol, order in ("start", "a"), ("stop", "z"):
+                table += [f'.section {name}_{part[0]}${order},"{kind}"', ".balign 16", f".globl __{symbol}_{name}_{part}",
+                          f"__{symbol}_{name}_{part}:", ".zero 16"]
+    for name in [] if windows else OVERLAYS:            # some have no variables in C
         table += [f'.section {name}_data,"aw",@progbits', ".balign 8", ".long 0", f'.section {name}_bss,"aw",@nobits', ".balign 8", ".zero 8"]
     return "\n".join(data + stubs + table) + "\n", sum("9f" in s for s in stubs)
 
@@ -75,11 +86,20 @@ def main():
     parser.add_argument("--cc", default=os.getenv("CC", "gcc"))
     parser.add_argument("--list", action="store_true", help="list what the game calls that is still missing")
     parser.add_argument("--check", action="store_true", help="build build/native/eva2-check/eva2, which reports reads and writes past local arrays")
+    parser.add_argument("--windows", action="store_true", help="build build/windows/eva2/eva2.exe")
     parser.add_argument("flags", nargs="*", help="extra compiler flags, after --")
     args = parser.parse_args()
     os.chdir(ROOT)
     global OUT, PC
-    checks = []
+    checks, windows = [], args.windows
+    if windows:
+        cc = shutil.which(os.getenv("MINGW_CC", "x86_64-w64-mingw32-clang"))
+        if not cc or not os.getenv("SDL3_DIR"):
+            parser.error("set MINGW_CC and SDL3_DIR")
+        if args.check:
+            parser.error("--check is for Linux")
+        sdl = Path(os.environ["SDL3_DIR"]).resolve()
+        args.cc, clang, OUT = cc, Path(cc).with_name("clang"), ROOT / "build/windows/eva2"
     if args.check:
         OUT, PC = ROOT / "build/native/eva2-check", [*PC, "check"]
         checks = ["-fsanitize=kernel-address", "-fasan-shadow-offset=0x20000000", "--param=asan-stack=1", "--param=asan-globals=0",
@@ -99,19 +119,24 @@ def main():
     def game(src):
         overlay = src.split("/")[2] if src.startswith("src/prog/") else None
         name = src[:-2].replace("src/", "").replace("native/desktop/", "pc/").replace("/", "_")
-        flags = FLAGS + EXTRA.get(src, []) if src.startswith("src/") else ["-Wall", "-Wno-unused", "-DEVA2_GAME"]
+        old = CLANG if windows else FLAGS
+        flags = old + EXTRA.get(src, []) if src.startswith("src/") else ["-Wall", "-Wno-unused", "-DEVA2_GAME"]
         if src.endswith("tasks.c"):
-            flags = FLAGS
+            flags = old
         obj = OUT / "game" / (name + ".o")
-        return obj if current(obj, src) else gamecc.compile_unit(args.cc, src, obj, flags + args.flags, overlay=overlay, checks=checks)
+        return obj if current(obj, src) else gamecc.compile_unit(
+            clang if windows else args.cc, src, obj, flags + args.flags, windows, overlay=overlay, checks=checks)
 
     def pc(name):
         obj = OUT / (name + ".o")
         if current(obj, f"native/desktop/{name}.c"):
             return obj
-        subprocess.run([args.cc, "-std=gnu11", "-O2", "-g", "-fno-pie", "-Wall", "-Wextra", "-Wno-unused-parameter", "-Werror",
-                        "-Iinclude", "-Inative/desktop", "-DEVA2_DESKTOP", "-DEVA2_GAME", *args.flags,
-                        "-c", f"native/desktop/{name}.c", "-o", obj], check=True)
+        command = [args.cc, "-std=gnu11", "-O2", "-g", "-Wall", "-Wextra", "-Wno-unused-parameter", "-Werror",
+                   "-Iinclude", "-Inative/desktop", "-DEVA2_DESKTOP", "-DEVA2_GAME", *args.flags,
+                   *(["-I", sdl / "include"] if windows else ["-fno-pie"]), f"native/desktop/{name}.c", "-o"]
+        if windows:
+            subprocess.run([*command, obj.with_suffix(".ll"), "-S", "-emit-llvm"], check=True)
+        subprocess.run([*command, obj, "-c"], check=True)
         return obj
     sources = [str(p) for d in ["src", "src/hahig", *(f"src/prog/{o}" for o in OVERLAYS)] for p in sorted(Path(d).glob("*.c"))]
     sources = [s for s in sources if s not in SKIP] + [f"native/desktop/{n}.c" for n in GAME]
@@ -119,15 +144,24 @@ def main():
     objects = list(pool.map(game, sources))
     pcs = [p.result() for p in pcs]
     options.write_text(repr((args.cc, args.flags)))
-    nm = "nm"
+    nm = Path(cc).with_name("llvm-nm") if windows else "nm"
     defined, wanted = symbols(nm, objects)
     host, _ = symbols(nm, pcs)
-    text, stubs = image_source(wanted - defined - host, defined | host)
+    if windows:
+        for name in PC:
+            desktop_windows.check_crossings((OUT / f"{name}.ll").read_text(encoding="utf-8"), name, defined, wanted)
+    text, stubs = image_source(wanted - defined - host, defined | host, windows)
     listing = OUT / "image.s"
     listing.write_text(text)
     if args.list:
         print(" ".join(re.findall(r"^(\w+): leaq", text, re.M)))
     subprocess.run([args.cc, "-c", listing, "-o", listing.with_suffix(".o")], check=True)
+    if windows:     # below the PS2 device registers at 0x10000000, like the Linux program
+        subprocess.run([cc, *args.flags, *pcs, *objects, listing.with_suffix(".o"), "-L", sdl / "lib", "-lSDL3", "-lshell32", "-mwindows",
+                        "-Wl,--image-base=0x400000,--disable-dynamicbase", "-o", OUT / "eva2.exe"], check=True)
+        shutil.copy2(sdl / "bin/SDL3.dll", OUT)
+        print(f"{OUT / 'eva2.exe'} ({len(objects)} game files, {stubs} functions missing)")
+        return
     libs = subprocess.run(["pkg-config", "--libs", "sdl3"], capture_output=True, text=True, check=True).stdout.split()
     subprocess.run([args.cc, "-no-pie", *args.flags, *pcs, *objects, listing.with_suffix(".o"), *libs, "-lm",
                     "-o", OUT / "eva2"], check=True)
