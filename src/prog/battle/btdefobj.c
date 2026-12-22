@@ -1,11 +1,17 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdefobj", D_battle_01F763F0);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdefobj", D_battle_01F76400);
-
 struct Dn { struct Dn *next; int pad[7]; };
+static inline struct Dn *dnNew(void)
+{
+    struct Dn *p;
+    if (*(struct Dn **) &D_battle_01FE5A90 == NULL) {
+        func_001051D0("btdefobj.c", 0x36, "free!=NULL");
+    }
+    p = *(struct Dn **) &D_battle_01FE5A90;
+    *(struct Dn **) &D_battle_01FE5A90 = p->next;
+    return p;
+}
 static inline float texScale(HHTex *t)
 {
     return 0.3f / func_00130DE8(t, 0);
@@ -37,7 +43,12 @@ void func_battle_01F52D70(void)
     func_00130728((HHTex *) D_battle_01FE5A98->x8);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F52DA8);
+BtCable *func_battle_01F52DA8(BtDefobjInfo *arg0, int arg1)
+{
+    struct Dn *p = dnNew();
+    func_battle_01F52E58((BtCable *) p, arg0);
+    return (BtCable *) p;
+}
 
 void func_battle_01F52E20(BtCable *cable)
 {

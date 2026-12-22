@@ -364,7 +364,10 @@ void func_battle_01F29E38(int a)
     } while (n < 0x11);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F29EA0);
+void func_battle_01F29EA0(BtWork *work)
+{
+    func_battle_01F2A7F0(0x49, ((int *) &work->x14)[func_0010CC00(work->x4)], 0x27, 0);
+}
 
 void func_battle_01F29EE0(int a, int b)
 {

@@ -1489,6 +1489,7 @@ extern void func_battle_01F29D80(int a);                                 /* btme
 extern void func_battle_01F29DC8(int a);                                 /* btmemory.c */
 extern void func_battle_01F29E10(int a);                                 /* btmemory.c */
 extern void func_battle_01F29E38(int a);                                 /* btmemory.c */
+extern void func_battle_01F29EA0(BtWork *work);                          /* btmemory.c */
 extern void func_battle_01F29EE0(int a, int b);                          /* btmemory.c */
 extern void func_battle_01F2A058(int a, int b, int c, int d);            /* btmemory.c */
 extern int func_battle_01F2A0C0(BtMemoryInfo2 *self, int b, int c);      /* btmemory.c */
@@ -2252,6 +2253,7 @@ extern int func_battle_01F46F60(struct Buf *arg0, int b2);               /* bt10
 extern int func_battle_01F46FF0(int *p, int b);                          /* btuobj.c */
 extern void func_battle_01F47038(void);                                  /* btuobj.c */
 extern void func_battle_01F470B8(void);                                  /* btuobj.c */
+extern BtUobj *func_battle_01F470D8(int arg0, int arg1);                 /* btuobj.c */
 extern void func_battle_01F47188(BtCable *cable);                        /* btuobj.c */
 extern void func_battle_01F471E0(BtUobj *uobj, int b, int c);            /* btuobj.c */
 extern void func_battle_01F47418(int *p);                                /* btuobj.c */
@@ -2592,6 +2594,7 @@ extern void func_battle_01F52BD8(void);                                  /* btex
 extern void func_battle_01F52C10(BtEnv *env);                            /* btexplo.c */
 extern void func_battle_01F52C68(void);                                  /* btdefobj.c */
 extern void func_battle_01F52D70(void);                                  /* btdefobj.c */
+extern BtCable *func_battle_01F52DA8(BtDefobjInfo *arg0, int arg1);      /* btdefobj.c */
 extern void func_battle_01F52E20(BtCable *cable);                        /* btdefobj.c */
 extern void func_battle_01F52E58(BtCable *cable, BtDefobjInfo *self);    /* btdefobj.c */
 extern HHObject *func_battle_01F52F48(void);                             /* btdefobj.c */

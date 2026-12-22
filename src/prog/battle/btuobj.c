@@ -12,15 +12,21 @@ int func_battle_01F46FF0(int *p, int b)
     return -1;
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btuobj", D_battle_01F74A60);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btuobj", D_battle_01F74A70);
-
 struct Unt { short next; short x2; int x[18]; };
 static inline void untFree(struct Unt *p)
 {
     p->next = D_battle_01FDE320;
     D_battle_01FDE320 = p - (struct Unt *) D_battle_01FD9720;
+}
+static inline struct Unt *untNew(void)
+{
+    struct Unt *p;
+    if (D_battle_01FDE320 == -1) {
+        func_001051D0("btuobj.c", 0xA0, "free!=FREE_TERM");
+    }
+    p = &((struct Unt *) D_battle_01FD9720)[D_battle_01FDE320];
+    D_battle_01FDE320 = p->next;
+    return p;
 }
 void func_battle_01F47038(void)
 {
@@ -38,7 +44,12 @@ void func_battle_01F470B8(void)
     func_00130728((HHTex *) D_battle_01FD9718);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F470D8);
+BtUobj *func_battle_01F470D8(int arg0, int arg1)
+{
+    struct Unt *p = untNew();
+    func_battle_01F471E0((BtUobj *) p, arg0, arg1);
+    return (BtUobj *) p;
+}
 
 void func_battle_01F47188(BtCable *cable)
 {
