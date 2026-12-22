@@ -221,8 +221,11 @@ battles with several Evas. ENDING and MINIGAME are linked but nothing has reache
   Transfers finish at once and threads are cooperative. `disc.c`, `card.c`,
   `sound.c`, `render.c` (PC side) do the devices.
 - **Drawing.** `render.c` reads the DMA, VIF and GIF packets the game makes, `vu.c`
-  interprets its vector unit programs and `gs.c` draws in software on up to 8
-  threads while the game goes on. The original copies each finished frame to the screen one field at a
+  runs its vector unit programs and `gs.c` draws in software. The game thread only
+  copies its transfers. The "vertices" thread turns them into GIF packets, the
+  "drawing" thread reads those and prepares primitives, and up to 7 "draw" threads
+  fill in the pixels, 4 at a time (`span4`; `span` does the rare states). VU0 runs on
+  the game thread, which reads its results at once. The original copies each finished frame to the screen one field at a
   time, with a brightness or blur step. `desktop_present` runs that copy for both
   fields and joins the lines, so the picture is 512x448 and not interlaced. The
   black lines at the top and bottom come from the original copy.
@@ -231,9 +234,22 @@ battles with several Evas. ENDING and MINIGAME are linked but nothing has reache
   other's textures, as the game reuses video memory within a frame.
   The white grid over some story pictures (the Angel seen by cameras) is in the
   original artwork.
-- **Speed.** Shinji's room took 21 ms for each display period and now takes about 15 ms of
-  the 16.7 available on this PC, most of it in `vu_run`. Battles draw more; not measured yet. Decoded textures are kept
-  and found again by a checksum of their memory.
+- **Speed.** Milliseconds for each display period, of the 16.7 available, on this PC
+  (6 cores, 12 threads):
+
+  | | before | now | now, on 2 cores |
+  |---|---|---|---|
+  | Shinji's room | 15.4 | 7.6 | 12.2 |
+  | battle map | 11.1 | 5.6 | 9.1 |
+  | 3D attack scene | 12.8 | 6.2 | 10.0 |
+
+  `vu.c` works out the timing of each stretch of a program once and then repeats a list
+  of steps. It was run next to the old interpreter for 1.3 million programs in
+  three scenes: registers, memory and packets were the same to the bit. 236 pictures
+  from the room, the story and the first battle are the same as before all of this.
+  Packets from vertex programs are read with rounding toward zero (`run_pieces`);
+  without it a few pixels change by 1 or 2. Decoded textures are kept and found
+  again by a checksum of their memory.
 - **Sound.** `sound.c` stands in for the IOP modules. The game still unpacks its
   banks and sends them to IOP and SPU memory, here two arrays. Volume, pan,
   pitch, vibrato and velocity rules were read from MODHSYN.IRX and the master and
@@ -254,12 +270,11 @@ battles with several Evas. ENDING and MINIGAME are linked but nothing has reache
 
 ### Next steps
 
-1. More speed, as slower PCs would not keep up: `vu.c` first, then `span` in `gs.c`.
-2. Reach and test ENDING and MINIGAME.
-3. The opening movie (`src/unk_211668.c` returns early on desktop).
-4. Build this program for Windows. Its image must move, as Windows programs
+1. Reach and test ENDING and MINIGAME.
+2. The opening movie (`src/unk_211668.c` returns early on desktop).
+3. Build this program for Windows. Its image must move, as Windows programs
    start at the address of the device registers the game reads (0x10000000).
-5. Exercise the build on real Windows and with physical controllers.
+4. Exercise the build on real Windows and with physical controllers.
 
 The save browser (`make desktop`) stays as a test fixture.
 

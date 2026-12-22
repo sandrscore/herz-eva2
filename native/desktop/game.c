@@ -1,7 +1,6 @@
 /* The desktop game: loads the player's files, then runs the original main(). */
 #include "card.h"
 #include "disc.h"
-#include "gs.h"
 #include "input.h"
 #include "platform.h"
 #include "render.h"
@@ -29,6 +28,7 @@ static SDL_Renderer *renderer;
 static SDL_Texture *screen;
 static bool show_log;
 static int frames_left = -1, shot_every, shot_count, period, draw_from, draw_last;
+static bool not_drawing;
 static const char *shot_path, *keys;
 static u64 next_period;
 
@@ -122,7 +122,7 @@ CROSS int desktop_overlay_reset(const char *name)
 static void show(void)
 {
     int width, height;
-    if (gs_skip)
+    if (not_drawing)
         return;
     const u32 *pixels = render_picture(&width, &height);
     if (!pixels)
@@ -185,7 +185,8 @@ CROSS int desktop_vblank_wait(void)
             desktop_input_event(&e);
     }
     period++;
-    gs_skip = period < draw_from || (draw_last && period % shot_every && period % shot_every <= shot_every - draw_last);
+    not_drawing = period < draw_from || (draw_last && period % shot_every && period % shot_every <= shot_every - draw_last);
+    render_skip(not_drawing);
     scripted_keys();
     *(volatile u64 *)0x12001000 ^= 1 << 13;     /* GS CSR: the field shown */
     if (frames_left >= 0) {
@@ -249,7 +250,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--saves") && left) saves = argv[++i];
         else if (!strcmp(a, "--frames") && left) frames_left = atoi(argv[++i]), disc_fixed_clock = true;
         else if (!strcmp(a, "--wav") && left) wav = argv[++i];
-        else if (!strcmp(a, "--draw-from") && left) draw_from = atoi(argv[++i]), gs_skip = true;
+        else if (!strcmp(a, "--draw-from") && left) draw_from = atoi(argv[++i]), not_drawing = true, render_skip(true);
         else if (!strcmp(a, "--keys") && left) keys = argv[++i];
         else if (!strcmp(a, "--draw-last") && left) draw_last = atoi(argv[++i]);
         else if (!strcmp(a, "--shots") && left > 1) shot_every = atoi(argv[++i]), shot_path = argv[++i];

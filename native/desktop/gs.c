@@ -215,26 +215,27 @@ static void clut_load(GsWord tex)
     }
 }
 
+static GsWord palette_sum(int entries, u32 cpsm, u32 csa)
+{
+    GsWord a[4] = {cpsm, 2, 3, 4}, w[4];
+    for (int half = 0; half < (cpsm == CT32 || cpsm == CT24 ? 2 : 1); half++)
+        for (int i = 0; i < entries; i += 16) {
+            int k = half || cpsm == CT32 || cpsm == CT24 ? ((csa * 16 + i) & 255) + half * 256 : (csa * 16 + i) & 511;
+            memcpy(w, clut + k, 32);
+            for (int n = 0; n < 4; n++)
+                a[n] = (a[n] ^ w[n]) * 0x9E3779B97F4A7C15ull, a[n] ^= a[n] >> 32;
+        }
+    return (((a[0] * 31 + a[1]) * 31 + a[2]) * 31 + a[3]) * 0x9E3779B97F4A7C15ull;
+}
+
 static const Texture *texture_find(GsWord tex0, GsWord texa)
 {
     u32 psm = bits(tex0, 20, 6), bp = bits(tex0, 0, 14), bw = bits(tex0, 14, 6), cpsm = bits(tex0, 51, 4), csa = bits(tex0, 56, 5);
     int tw = bits(tex0, 26, 4), th = bits(tex0, 30, 4), w = 1 << (tw > 10 ? 10 : tw), h = 1 << (th > 10 ? 10 : th);
     const Layout *l = layout(psm);
     int entries = psm == T8 || psm == T8H ? 256 : psm == T4 || psm == T4HL || psm == T4HH ? 16 : 0;
-    u32 palette[256];
-    GsWord hash = 0;
+    GsWord hash = entries ? palette_sum(entries, cpsm, csa) : 0;
 
-    for (int i = 0; i < entries; i++) {
-        if (cpsm == CT32 || cpsm == CT24) {
-            int k = (csa * 16 + i) & 255;
-            palette[i] = clut[k] | (u32)clut[k + 256] << 16;
-            if (cpsm == CT24)
-                palette[i] = (palette[i] & 0xFFFFFF) | bits(texa, 0, 8) << 24;
-        } else {
-            palette[i] = from16(clut[(csa * 16 + i) & 511], texa);
-        }
-        hash = (hash ^ palette[i]) * 0x9E3779B97F4A7C15ull, hash ^= hash >> 29;
-    }
     tex0 &= (1ull << 34) - 1;
     newest = 0;
     each_page(l, bp, bw, 0, 0, w - 1, h - 1, newest_page);
@@ -256,6 +257,17 @@ static const Texture *texture_find(GsWord tex0, GsWord texa)
     *t = (Texture){.next = *slot, .tex0 = tex0, .texa = texa, .palette = hash, .content = content, .stamp = clock_now, .used = clock_now, .w = w, .h = h};
     texture_bytes += (size_t)w * h * 4;
     *slot = t;
+    u32 palette[256];
+    for (int i = 0; i < entries; i++) {
+        if (cpsm == CT32 || cpsm == CT24) {
+            int k = (csa * 16 + i) & 255;
+            palette[i] = clut[k] | (u32)clut[k + 256] << 16;
+            if (cpsm == CT24)
+                palette[i] = (palette[i] & 0xFFFFFF) | bits(texa, 0, 8) << 24;
+        } else {
+            palette[i] = from16(clut[(csa * 16 + i) & 511], texa);
+        }
+    }
     u32 *out = t->pixels, alpha = bits(texa, 0, 8) << 24;
     bool clear = bits(texa, 15, 1);     /* black is transparent */
     for (int y = 0; y < h; y++)
@@ -277,12 +289,20 @@ static const Texture *texture_find(GsWord tex0, GsWord texa)
             else if (entries)
                 for (int i = 0; i < r.count; i++)
                     out[i] = palette[m32[(r.base + at[i]) & MASK / 4] >> l->shift & (entries - 1)];
-            else if (psm == CT24 || psm == Z24)
-                for (int i = 0; i < r.count; i++) {
+            else if (psm == CT24 || psm == Z24) {
+                int i = 0;              /* pixels next to each other in pairs, as memory has them */
+                for (; !(x & 1) && i + 4 <= r.count; i += 4) {
+                    __m128i v = _mm_unpacklo_epi64(_mm_loadl_epi64((const __m128i *)(m32 + ((r.base + at[i]) & MASK / 4))),
+                                                   _mm_loadl_epi64((const __m128i *)(m32 + ((r.base + at[i + 2]) & MASK / 4))));
+                    v = _mm_and_si128(v, _mm_set1_epi32(0xFFFFFF));
+                    __m128i none = clear ? _mm_cmpeq_epi32(v, _mm_setzero_si128()) : _mm_setzero_si128();
+                    _mm_storeu_si128((__m128i *)(out + i), _mm_or_si128(v, _mm_andnot_si128(none, _mm_set1_epi32(alpha))));
+                }
+                for (; i < r.count; i++) {
                     u32 v = m32[(r.base + at[i]) & MASK / 4] & 0xFFFFFF;
                     out[i] = v | (v == 0 && clear ? 0 : alpha);
                 }
-            else
+            } else
                 for (int i = 0; i < r.count; i++)
                     out[i] = m32[(r.base + at[i]) & MASK / 4];
             out += r.count, x += r.count;
@@ -298,7 +318,7 @@ struct State {
     const Texture *texture;
     __m128i fog_color, a_or;
     u8 width64, frame_psm, z_test, alpha_test, alpha_ref, alpha_fail, a, b, c, d, fix, tfx, wrap_u, wrap_v;
-    bool z_write, blend, fog, pabe, clamp, flat, uv, linear, date, datm, tcc;
+    bool z_write, blend, fog, pabe, clamp, flat, uv, linear, date, datm, tcc, simple;
     int min_u, max_u, min_v, max_v;
     int left, top, right, bottom;       /* scissor, inclusive */
 };
@@ -468,6 +488,211 @@ static void span(const Prim *p, int y, int x0, int x1)
     }
 }
 
+/* 4 pixels at a time, for the states nearly every pixel has: 32-bit color and depth
+ * buffers and no fog or destination alpha test. The arithmetic is that of span(). */
+
+static inline __m128i choose(__m128i mask, __m128i yes, __m128i no) { return _mm_or_si128(_mm_and_si128(mask, yes), _mm_andnot_si128(mask, no)); }
+
+static inline __m128i wrap4(__m128i at, int mode, int size)
+{
+    if (mode == 0)
+        return _mm_and_si128(at, _mm_set1_epi32(size - 1));
+    __m128i last = _mm_set1_epi32(size - 1);
+    at = _mm_andnot_si128(_mm_srai_epi32(at, 31), at);
+    return choose(_mm_cmpgt_epi32(at, last), last, at);
+}
+
+/* Pixels next to each other in pairs, as memory has them. */
+static inline __m128i load4(const u32 *m, const u16 *at)
+{
+    return _mm_unpacklo_epi64(_mm_loadl_epi64((const __m128i *)(m + at[0])), _mm_loadl_epi64((const __m128i *)(m + at[2])));
+}
+static inline void store4(u32 *m, const u16 *at, __m128i v)
+{
+    _mm_storel_epi64((__m128i *)(m + at[0]), v);
+    _mm_storel_epi64((__m128i *)(m + at[2]), _mm_unpackhi_epi64(v, v));
+}
+
+/* The smoothed texels of 2 pixels, from 4 rows of 2 neighbors */
+static inline __m128i smooth(__m128i a0, __m128i a1, __m128i d0, __m128i d1, __m128i fu, __m128i fv)
+{
+    const __m128i zero = _mm_setzero_si128();
+    a0 = _mm_unpacklo_epi8(a0, zero), a1 = _mm_unpacklo_epi8(a1, zero), d0 = _mm_unpacklo_epi8(d0, zero), d1 = _mm_unpacklo_epi8(d1, zero);
+    __m128i a = _mm_unpacklo_epi64(a0, a1), b = _mm_unpackhi_epi64(a0, a1), d = _mm_unpacklo_epi64(d0, d1), e = _mm_unpackhi_epi64(d0, d1);
+    a = _mm_add_epi16(a, _mm_srai_epi16(_mm_mullo_epi16(_mm_sub_epi16(b, a), fu), 4));
+    d = _mm_add_epi16(d, _mm_srai_epi16(_mm_mullo_epi16(_mm_sub_epi16(e, d), fu), 4));
+    return _mm_add_epi16(a, _mm_srai_epi16(_mm_mullo_epi16(_mm_sub_epi16(d, a), fv), 4));
+}
+
+static inline __m128i two_texels(const u32 *p, int a, int b)
+{
+    return _mm_unpacklo_epi32(_mm_cvtsi32_si128(p[a]), _mm_cvtsi32_si128(p[b]));
+}
+
+static inline __m128i blend2(const State *s, __m128i color, __m128i dest, __m128i alpha)
+{
+    __m128i from[4] = {color, dest, _mm_setzero_si128(), _mm_setzero_si128()};
+    __m128i r = _mm_mulhi_epi16(_mm_slli_epi16(_mm_sub_epi16(from[s->a], from[s->b]), 4), _mm_slli_epi16(alpha, 5));
+    return _mm_add_epi16(r, from[s->d]);
+}
+
+static bool simple(const State *s)
+{
+    return s->frame_at->bits == 32 && s->frame_at->shift == 0 && s->z_at->bits == 32 && s->z_at->shift == 0 && !s->fog && !s->date && !s->pabe && s->clamp &&
+           (!s->texture || (s->tfx <= 1 && s->wrap_u <= 1 && s->wrap_v <= 1));
+}
+
+static void span4(const Prim *p, int y, int x0, int x1)
+{
+    const State *s = p->state;
+    const __m128i zero = _mm_setzero_si128(), ones = _mm_set1_epi32(-1), only_alpha = _mm_setr_epi16(0, 0, 0, -1, 0, 0, 0, -1), full = _mm_set1_epi16(255);
+    const __m128i sign = _mm_set1_epi32(0x80000000), z_bits = _mm_set1_epi32(s->z_at == &layouts[Z24] ? 0xFFFFFF : 0xFFFFFFFF);
+    const __m128i count = _mm_setr_epi32(0, 1, 2, 3), ref = _mm_set1_epi32(s->alpha_ref);
+    const Layout *fl = s->frame_at, *zl = s->z_at;
+    u32 frow = s->frame + (y >> fl->ys) * s->width64 * 8192, zrow = s->z + (y >> zl->ys) * s->width64 * 8192;
+    const u16 *fat = fl->at + ((y & ((1 << fl->ys) - 1)) << 6), *zat = zl->at + ((y & ((1 << zl->ys) - 1)) << 6);
+    __m128 dx = _mm_set1_ps(x0 - p->px), dy = _mm_set1_ps(y - p->py);
+    __m128 c = _mm_add_ps(p->c0, _mm_add_ps(_mm_mul_ps(p->cx, dx), _mm_mul_ps(p->cy, dy)));
+    __m128 t = _mm_add_ps(p->t0, _mm_add_ps(_mm_mul_ps(p->tx, dx), _mm_mul_ps(p->ty, dy)));
+    double z = p->z0 + p->zx * (x0 - p->px) + p->zy * (y - p->py);
+    bool uses_z = s->z_test != 1 || s->z_write, even = s->flat || p->kind == SPRITE, level = p->zx == 0;
+    const Texture *tex = s->texture;
+    __m128i row_shift = _mm_cvtsi32_si128(tex ? __builtin_ctz(tex->w) : 0), color_lo, color_hi, zv = zero;
+
+    color_lo = _mm_packs_epi32(_mm_cvttps_epi32(c), _mm_cvttps_epi32(c)), color_hi = color_lo;
+    for (int x = x0 & ~3, first = x0 & 3; x <= x1; x += 4, first = 0) {
+        __m128 ts[4] = {t, t, t, t};
+        /* the lanes inside the span */
+        __m128i cover = _mm_cmpgt_epi32(_mm_set1_epi32(x1 - x + 1), count);
+        if (first)
+            cover = _mm_andnot_si128(_mm_cmpgt_epi32(_mm_set1_epi32(first), count), cover);
+        if (!even) {
+            __m128i cs[4] = {zero, zero, zero, zero};
+            for (int k = first; k < 4; k++)
+                cs[k] = _mm_cvttps_epi32(c), c = _mm_add_ps(c, p->cx);
+            color_lo = _mm_packs_epi32(cs[0], cs[1]), color_hi = _mm_packs_epi32(cs[2], cs[3]);
+        }
+        if (tex)
+            for (int k = first; k < 4; k++)
+                ts[k] = t, t = _mm_add_ps(t, p->tx);
+
+        __m128i z_mask = cover, z_old = zero, killed;
+        u32 *zm = NULL;
+        const u16 *za = zat + (x & 63);
+        if (uses_z) {
+            if (!level || x <= x0) {
+                u32 zs[4] = {0};
+                for (int k = first; k < 4; k++) {
+                    zs[k] = (u32)(long long)(z <= 0 ? 0 : z >= 4294967295.0 ? 4294967295.0 : z);
+                    if (!level)
+                        z += p->zx;
+                }
+                zv = level ? _mm_set1_epi32(zs[3]) : _mm_loadu_si128((const __m128i *)zs);
+            }
+            zm = (u32 *)memory + ((zrow + (x >> 6) * 8192) & MASK) / 4;
+            z_old = load4(zm, za);
+            if (s->z_test != 1) {
+                __m128i old = _mm_xor_si128(_mm_and_si128(z_old, z_bits), sign), v = _mm_xor_si128(zv, sign);
+                __m128i pass = s->z_test == 0 ? zero : s->z_test == 2 ? _mm_andnot_si128(_mm_cmpgt_epi32(old, v), ones) : _mm_cmpgt_epi32(v, old);
+                cover = _mm_and_si128(cover, pass);
+                if (!_mm_movemask_epi8(cover))
+                    continue;
+                z_mask = cover;
+            }
+        }
+        __m128i lo = color_lo, hi = color_hi;
+        if (tex) {
+            _MM_TRANSPOSE4_PS(ts[0], ts[1], ts[2], ts[3]);
+            if (!s->uv)
+                ts[0] = _mm_div_ps(ts[0], ts[2]), ts[1] = _mm_div_ps(ts[1], ts[2]);
+            const __m128 nudge = _mm_set1_ps(0.02f);
+            __m128i u = _mm_cvtps_epi32(_mm_add_ps(ts[0], nudge)), v = _mm_cvtps_epi32(_mm_add_ps(ts[1], nudge));    /* rounds down */
+            const u32 *texels = tex->pixels;
+            __m128i tlo, thi;
+            _Alignas(16) int at[4], below[4], right[4];
+            if (s->linear) {
+                const __m128i eight = _mm_set1_epi32(8), fifteen = _mm_set1_epi32(15), one = _mm_set1_epi32(1);
+                u = _mm_sub_epi32(u, eight), v = _mm_sub_epi32(v, eight);
+                __m128i fu = _mm_and_si128(u, fifteen), fv = _mm_and_si128(v, fifteen);
+                fu = _mm_or_si128(fu, _mm_slli_epi32(fu, 16)), fv = _mm_or_si128(fv, _mm_slli_epi32(fv, 16));
+                u = _mm_srai_epi32(u, 4), v = _mm_srai_epi32(v, 4);
+                __m128i u0 = wrap4(u, s->wrap_u, tex->w), u1 = wrap4(_mm_add_epi32(u, one), s->wrap_u, tex->w);
+                __m128i v0 = _mm_sll_epi32(wrap4(v, s->wrap_v, tex->h), row_shift), v1 = _mm_sll_epi32(wrap4(_mm_add_epi32(v, one), s->wrap_v, tex->h), row_shift);
+                __m128i a0, a1, a2, a3, d0, d1, d2, d3;
+                _mm_store_si128((__m128i *)at, _mm_add_epi32(u0, v0)), _mm_store_si128((__m128i *)below, _mm_add_epi32(u0, v1));
+                __m128i step = _mm_sub_epi32(u1, u0);
+                if (_mm_movemask_epi8(_mm_cmpeq_epi32(step, one)) == 0xFFFF) {
+#define PAIR(i) _mm_loadl_epi64((const __m128i *)(texels + (i)))
+                    a0 = PAIR(at[0]), a1 = PAIR(at[1]), a2 = PAIR(at[2]), a3 = PAIR(at[3]);
+                    d0 = PAIR(below[0]), d1 = PAIR(below[1]), d2 = PAIR(below[2]), d3 = PAIR(below[3]);
+#undef PAIR
+                } else {
+                    _mm_store_si128((__m128i *)right, step);
+#define PAIR(i, k) two_texels(texels, (i)[k], (i)[k] + right[k])
+                    a0 = PAIR(at, 0), a1 = PAIR(at, 1), a2 = PAIR(at, 2), a3 = PAIR(at, 3);
+                    d0 = PAIR(below, 0), d1 = PAIR(below, 1), d2 = PAIR(below, 2), d3 = PAIR(below, 3);
+#undef PAIR
+                }
+                tlo = smooth(a0, a1, d0, d1, _mm_unpacklo_epi32(fu, fu), _mm_unpacklo_epi32(fv, fv));
+                thi = smooth(a2, a3, d2, d3, _mm_unpackhi_epi32(fu, fu), _mm_unpackhi_epi32(fv, fv));
+            } else {
+                u = wrap4(_mm_srai_epi32(u, 4), s->wrap_u, tex->w), v = _mm_sll_epi32(wrap4(_mm_srai_epi32(v, 4), s->wrap_v, tex->h), row_shift);
+                _mm_store_si128((__m128i *)at, _mm_add_epi32(u, v));
+                tlo = _mm_unpacklo_epi8(two_texels(texels, at[0], at[1]), zero), thi = _mm_unpacklo_epi8(two_texels(texels, at[2], at[3]), zero);
+            }
+            if (s->tfx == 0) {
+                tlo = _mm_mulhi_epi16(_mm_slli_epi16(tlo, 4), _mm_slli_epi16(lo, 5));
+                thi = _mm_mulhi_epi16(_mm_slli_epi16(thi, 4), _mm_slli_epi16(hi, 5));
+            }
+            if (!s->tcc)
+                tlo = choose(only_alpha, lo, tlo), thi = choose(only_alpha, hi, thi);
+            /* into 0 to 255 */
+            lo = _mm_max_epi16(_mm_min_epi16(tlo, full), zero), hi = _mm_max_epi16(_mm_min_epi16(thi, full), zero);
+        }
+        __m128i mask = _mm_set1_epi32(s->frame_mask);
+        killed = _mm_xor_si128(cover, ones);
+        if (s->alpha_test != 1) {
+            __m128i alpha = _mm_castps_si128(_mm_shuffle_ps(_mm_castsi128_ps(_mm_srai_epi32(lo, 16)), _mm_castsi128_ps(_mm_srai_epi32(hi, 16)), _MM_SHUFFLE(3, 1, 3, 1)));
+            __m128i fail;
+            switch (s->alpha_test) {
+            case 0: fail = ones; break;
+            case 2: fail = _mm_xor_si128(_mm_cmplt_epi32(alpha, ref), ones); break;
+            case 3: fail = _mm_cmpgt_epi32(alpha, ref); break;
+            case 4: fail = _mm_xor_si128(_mm_cmpeq_epi32(alpha, ref), ones); break;
+            case 5: fail = _mm_cmplt_epi32(alpha, ref); break;
+            case 6: fail = _mm_xor_si128(_mm_cmpgt_epi32(alpha, ref), ones); break;
+            default: fail = _mm_cmpeq_epi32(alpha, ref); break;
+            }
+            if (s->alpha_fail != 2)
+                z_mask = _mm_andnot_si128(fail, z_mask);
+            if (s->alpha_fail == 0 || s->alpha_fail == 2)
+                killed = _mm_or_si128(killed, fail);
+            else if (s->alpha_fail == 3)
+                mask = _mm_or_si128(mask, _mm_slli_epi32(fail, 24));
+        }
+        if (s->z_write)
+            store4(zm, za, choose(_mm_and_si128(z_mask, z_bits), zv, z_old));
+        mask = _mm_or_si128(mask, killed);
+        if (_mm_movemask_epi8(_mm_cmpeq_epi32(mask, ones)) == 0xFFFF)
+            continue;
+        u32 *fm = (u32 *)memory + ((frow + (x >> 6) * 8192) & MASK) / 4;
+        const u16 *fa = fat + (x & 63);
+        __m128i dest = load4(fm, fa);
+        if (s->blend) {
+            __m128i dlo = _mm_unpacklo_epi8(dest, zero), dhi = _mm_unpackhi_epi8(dest, zero), klo, khi;
+            if (s->c == 0 || (s->c == 1 && s->frame_psm != CT24)) {
+                klo = s->c ? dlo : lo, khi = s->c ? dhi : hi;
+                klo = _mm_shufflehi_epi16(_mm_shufflelo_epi16(klo, 0xFF), 0xFF), khi = _mm_shufflehi_epi16(_mm_shufflelo_epi16(khi, 0xFF), 0xFF);
+            } else {
+                klo = khi = _mm_set1_epi16(s->c == 1 ? 128 : s->fix);
+            }
+            lo = choose(only_alpha, lo, blend2(s, lo, dlo, klo)), hi = choose(only_alpha, hi, blend2(s, hi, dhi, khi));
+        }
+        __m128i out = _mm_or_si128(_mm_packus_epi16(lo, hi), _mm_shuffle_epi32(s->a_or, 0));
+        store4(fm, fa, choose(mask, dest, out));
+    }
+}
+
 static double edge(const Prim *p, int a, int b, int y)
 {
     return p->vx[a] + (double)(y * 16 - p->vy[a]) * (p->vx[b] - p->vx[a]) / (p->vy[b] - p->vy[a]);
@@ -502,7 +727,7 @@ static void draw(const Prim *p, int top, int bottom)
             x0 = l > x0 ? l : x0, x1 = r < x1 ? r : x1;
         }
         if (x0 <= x1)
-            span(p, y, x0, x1);
+            (p->state->simple ? span4 : span)(p, y, x0, x1);
     }
 }
 
@@ -628,6 +853,7 @@ static void make_state(void)
     s->left = bits(scissor, 0, 11), s->right = bits(scissor, 16, 11), s->top = bits(scissor, 32, 11), s->bottom = bits(scissor, 48, 11);
     if (s->right >= s->width64 * 64)
         s->right = s->width64 * 64 - 1;
+    s->simple = simple(s);
     state = s;
     changed = false;
 }

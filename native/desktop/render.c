@@ -2,6 +2,7 @@
 #include "render.h"
 #include "gs.h"
 #include "vu.h"
+#include <SDL3/SDL.h>
 #include <emmintrin.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -40,10 +41,8 @@ static void gif_packed(Gif *g, int reg, const unsigned *d)
 
 /* Read a stream of GIF tags to the end of the data, or with `stop` to the end of
  * a packet. Returns the place reached. */
-static unsigned gif_stream(Gif *g, const unsigned char *data, unsigned qwc, bool stop, unsigned wrap, unsigned at)
+static unsigned gif_stream(Gif *g, const unsigned char *data, unsigned qwc, bool stop, unsigned at)
 {
-    const unsigned char *base = data;
-#define NEXT() (wrap ? base + (at++ % wrap) * 16 : base + at++ * 16)
     unsigned end = at + qwc;
     bool last = false;
     while (at < end) {
@@ -51,7 +50,7 @@ static unsigned gif_stream(Gif *g, const unsigned char *data, unsigned qwc, bool
             GsWord t[2];
             if (last && stop)
                 return at;
-            memcpy(t, NEXT(), 16);
+            memcpy(t, data + at++ * 16, 16);
             g->left = gif_bits(t[0], 0, 15), g->format = gif_bits(t[0], 58, 2), g->count = gif_bits(t[0], 60, 4);
             g->count = g->count ? g->count : 16, g->regs = t[1], g->regs_at = 0, g->q = 1.0f;
             last = gif_bits(t[0], 15, 1);
@@ -61,13 +60,13 @@ static unsigned gif_stream(Gif *g, const unsigned char *data, unsigned qwc, bool
         }
         if (g->format == 0) {
             unsigned d[4];
-            memcpy(d, NEXT(), 16);
+            memcpy(d, data + at++ * 16, 16);
             gif_packed(g, g->regs >> g->regs_at * 4 & 15, d);
             if (++g->regs_at == g->count)
                 g->regs_at = 0, g->left--;
         } else if (g->format == 1) {
             GsWord d[2];
-            memcpy(d, NEXT(), 16);
+            memcpy(d, data + at++ * 16, 16);
             for (int i = 0; i < 2 && g->left; i++) {
                 int reg = g->regs >> g->regs_at * 4 & 15;
                 if (reg < 14)
@@ -77,9 +76,7 @@ static unsigned gif_stream(Gif *g, const unsigned char *data, unsigned qwc, bool
             }
         } else {
             unsigned n = end - at < g->left ? end - at : g->left;
-            if (wrap)
-                n = 1;
-            gs_image(wrap ? base + (at % wrap) * 16 : base + at * 16, n * 16);
+            gs_image(data + at * 16, n * 16);
             at += n, g->left -= n;
         }
     }
@@ -96,13 +93,111 @@ static struct { unsigned char *data; unsigned at, end, room; bool masked; } wait
 static void waiting_release(bool all)
 {
     if (waiting.at < waiting.end)
-        waiting.at = gif_stream(&paths[2], waiting.data, waiting.end - waiting.at, !all, 0, waiting.at);
+        waiting.at = gif_stream(&paths[2], waiting.data, waiting.end - waiting.at, !all, waiting.at);
 }
 
+/* The game's transfers are copied into commands. The vertex thread takes them in
+ * order and runs the vertex programs, which turns vertex data into GIF packets. The
+ * drawing thread takes what comes out of that. */
+
+typedef struct { enum { GIF_SEND, GIF_CHAIN, VIF_CHAIN, PACKETS, PRESENT } kind; bool skip; unsigned char *data; size_t size, room; } Command;
+enum { COMMANDS = 16 };
+typedef struct { Command commands[COMMANDS]; unsigned added, taken; SDL_Semaphore *used, *free; } Queue;
+static Queue from_game, from_vertices;
+
+static Command *command_begin(Queue *q, int kind, bool skip)
+{
+    SDL_WaitSemaphore(q->free);
+    Command *c = &q->commands[q->added % COMMANDS];
+    c->kind = kind, c->size = 0, c->skip = skip;
+    return c;
+}
+
+static void command_end(Queue *q)
+{
+    q->added++;
+    SDL_SignalSemaphore(q->used);
+}
+
+static Command *command_take(Queue *q)
+{
+    SDL_WaitSemaphore(q->used);
+    return &q->commands[q->taken % COMMANDS];
+}
+
+static void command_done(Queue *q)
+{
+    q->taken++;
+    SDL_SignalSemaphore(q->free);
+}
+
+static void join(Command *c, const void *data, size_t size)
+{
+    if (c->size + size + 16 > c->room) {        /* 16: see unpack_plain */
+        c->room = (c->size + size) * 2 + 0x10000;
+        c->data = realloc(c->data, c->room);
+        if (!c->data)
+            platform_fail(__FILE__, __LINE__, "out of memory");
+    }
+    memcpy(c->data + c->size, data, size);
+    c->size += size;
+}
+
+/* What a VIF chain leads to, in order. Each piece has a header of 16 bytes. */
+enum { PATH1, PATH2, MASK_PATH3, UNMASK_PATH3, CHAIN_END };
+typedef struct { unsigned kind, qwc, unused[2]; } Piece;
+static Command *pieces;
+
+static void piece_begin(int kind, unsigned qwc)
+{
+    if (pieces->size > 0x8000) {        /* the drawing thread can start on these */
+        bool skip = pieces->skip;
+        command_end(&from_vertices);
+        pieces = command_begin(&from_vertices, PACKETS, skip);
+    }
+    join(pieces, &(Piece){.kind = kind, .qwc = qwc}, sizeof(Piece));
+}
+
+/* A vertex program sends a packet from its memory, which may wrap around. */
 static void kick(Vu *vu, unsigned address)
 {
-    memset(&paths[0], 0, sizeof(paths[0]));
-    gif_stream(&paths[0], (const unsigned char *)vu->data, vu->words, true, vu->words, address);
+    unsigned size = 0, words = vu->words;
+    for (bool last = false; !last && size < words;) {
+        GsWord t;
+        memcpy(&t, vu->data[(address + size) % words], 8);
+        unsigned n = gif_bits(t, 0, 15), format = gif_bits(t, 58, 2), count = gif_bits(t, 60, 4);
+        count = count ? count : 16, last = gif_bits(t, 15, 1);
+        size += 1 + (format == 0 ? n * count : format == 1 ? (n * count + 1) / 2 : n);
+    }
+    size = size < words ? size : words;
+    unsigned first = size < words - address ? size : words - address;
+    piece_begin(PATH1, size);
+    join(pieces, vu->data[address], first * 16);
+    join(pieces, vu->data[0], (size - first) * 16);
+}
+
+static void run_pieces(const Command *c)
+{
+    for (size_t at = 0; at < c->size;) {
+        Piece p;
+        memcpy(&p, c->data + at, sizeof(p));
+        at += sizeof(p);
+        switch (p.kind) {
+        case PATH1:
+            memset(&paths[0], 0, sizeof(paths[0]));
+            _mm_setcsr(0x7F80 | 0x8040);        /* rounds like the vertex programs */
+            gif_stream(&paths[0], c->data + at, p.qwc, true, 0);
+            _mm_setcsr(0x1F80);
+            break;
+        case PATH2: gif_stream(&paths[1], c->data + at, p.qwc, false, 0); break;
+        case MASK_PATH3: waiting.masked = true; break;
+        case UNMASK_PATH3: waiting.masked = false, waiting_release(false); break;
+        case CHAIN_END:
+            if (!waiting.masked)
+                waiting_release(true);
+        }
+        at += p.qwc * 16;
+    }
 }
 
 /* VIF packets */
@@ -220,7 +315,7 @@ static void vif_run(Vif *v, int at)
     v->vu.top = v->tops, v->vu.itop = v->itops;
     v->second = !v->second;
     v->tops = v->base + (v->second ? v->offset : 0);
-    if (!gs_skip || v == &vifs[0])
+    if (v == &vifs[0] || !pieces->skip)
         vu_run(&v->vu, at < 0 ? v->vu.pc : (unsigned)at);
 }
 
@@ -234,9 +329,7 @@ static void vif_stream(Vif *v, const unsigned char *p, const unsigned char *end)
         switch (code >> 24 & 0x7F) {
         case 0x00: case 0x07: case 0x10: case 0x11: case 0x13: break;       /* NOP, MARK, FLUSH */
         case 0x06:                      /* mask path 3 */
-            waiting.masked = code >> 15 & 1;
-            if (!waiting.masked)
-                waiting_release(false);
+            piece_begin(code >> 15 & 1 ? MASK_PATH3 : UNMASK_PATH3, 0);
             break;
         case 0x01: v->cl = code & 255, v->wl = code >> 8 & 255; break;
         case 0x02: v->offset = code & 0x3FF, v->second = false, v->tops = v->base; break;
@@ -258,7 +351,8 @@ static void vif_stream(Vif *v, const unsigned char *p, const unsigned char *end)
             p = start + ((p - start + 15) & ~15);
             if (n > (end - p) / 16)
                 n = (end - p) / 16;
-            gif_stream(&paths[1], p, n, false, 0, 0);
+            piece_begin(PATH2, n);
+            join(pieces, p, n * 16);
             p += n * 16;
             break;
         default:
@@ -267,33 +361,18 @@ static void vif_stream(Vif *v, const unsigned char *p, const unsigned char *end)
             n = unpack_size(v, code);
             if (n > (size_t)(end - p))
                 platform_fail(__FILE__, __LINE__, "VIF data");
-            if (!gs_skip || v == &vifs[0])
+            if (v == &vifs[0] || !pieces->skip)
                 vif_unpack(v, code, p);
             p += n;
         }
     }
 }
 
-/* DMA chains, joined into one block so packets can cross tags. */
-
-static unsigned char *joined;
-static size_t joined_size, joined_room;
-
-static void join(const void *data, size_t size)
-{
-    if (joined_size + size + 16 > joined_room) {        /* 16: see unpack_plain */
-        joined_room = (joined_size + size) * 2 + 0x10000;
-        joined = realloc(joined, joined_room);
-    }
-    memcpy(joined + joined_size, data, size);
-    joined_size += size;
-}
-
-static void join_chain(const void *tag, bool with_tags)
+/* A DMA chain becomes one block, so packets can cross tags. */
+static void join_chain(Command *c, const void *tag, bool with_tags)
 {
     const unsigned char *p = tag, *back[2];
     int depth = 0;
-    joined_size = 0;
     for (int tags = 0;; tags++) {
         unsigned t[4];
         if (tags > 1000000)
@@ -305,9 +384,9 @@ static void join_chain(const void *tag, bool with_tags)
             data = address;
         if (with_tags) {
             unsigned pad[4] = {0, 0, t[2], t[3]};       /* two NOPs keep the 16-byte alignment */
-            join(pad, 16);
+            join(c, pad, 16);
         }
-        join(data, qwc * 16);
+        join(c, data, qwc * 16);
         switch (id) {
         case 0: case 7: return;
         case 1: p = after + qwc * 16; break;
@@ -326,26 +405,89 @@ static void join_chain(const void *tag, bool with_tags)
     }
 }
 
-CROSS void desktop_gif_send(const void *packet, int qwc) { gif_stream(&paths[2], packet, qwc, false, 0, 0); }
+static int SDLCALL vertex_thread(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        Command *c = command_take(&from_game);
+        if (c->kind == VIF_CHAIN) {
+            pieces = command_begin(&from_vertices, PACKETS, c->skip);
+            vif_stream(&vifs[1], c->data, c->data + c->size);
+            piece_begin(CHAIN_END, 0);
+        } else {                        /* goes through as it is */
+            Command *to = command_begin(&from_vertices, c->kind, c->skip), was = *to;
+            *to = *c;
+            c->data = was.data, c->room = was.room;
+        }
+        command_end(&from_vertices);
+        command_done(&from_game);
+    }
+    return 0;
+}
+
+static void present(const unsigned char *fields, unsigned qwc);
+
+static unsigned shown;                  /* pictures asked for */
+static SDL_AtomicInt pictures;          /* pictures made */
+static SDL_Semaphore *picture_done;
+
+static int SDLCALL drawing_thread(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        Command *c = command_take(&from_vertices);
+        gs_skip = c->skip;
+        switch (c->kind) {
+        case GIF_SEND: gif_stream(&paths[2], c->data, c->size / 16, false, 0); break;
+        case GIF_CHAIN: {
+            waiting_release(true);
+            unsigned char *data = waiting.data;         /* swap, instead of copying */
+            size_t room = waiting.room;
+            waiting.data = c->data, waiting.room = c->room, c->data = data, c->room = room;
+            waiting.at = 0, waiting.end = c->size / 16;
+            if (!waiting.masked)
+                waiting_release(true);
+            break;
+        }
+        case PACKETS: run_pieces(c); break;
+        case PRESENT:
+            present(c->data, c->size / 32);
+            SDL_AddAtomicInt(&pictures, 1);
+            SDL_SignalSemaphore(picture_done);
+            break;
+        case VIF_CHAIN: break;
+        }
+        command_done(&from_vertices);
+    }
+    return 0;
+}
+
+static bool skip_drawing;
+void render_skip(bool skip) { skip_drawing = skip; }
+
+CROSS void desktop_gif_send(const void *packet, int qwc)
+{
+    join(command_begin(&from_game, GIF_SEND, skip_drawing), packet, qwc * 16);
+    command_end(&from_game);
+}
 
 CROSS void desktop_gif_chain(const void *tag)
 {
-    join_chain(tag, false);
-    waiting_release(true);
-    if (waiting.room < joined_size)
-        waiting.data = realloc(waiting.data, waiting.room = joined_size);
-    memcpy(waiting.data, joined, joined_size);
-    waiting.at = 0, waiting.end = joined_size / 16;
-    if (!waiting.masked)
-        waiting_release(true);
+    join_chain(command_begin(&from_game, GIF_CHAIN, skip_drawing), tag, false);
+    command_end(&from_game);
 }
 
 CROSS void desktop_vif_chain(int unit, const void *tag)
 {
-    join_chain(tag, true);
-    vif_stream(&vifs[unit], joined, joined + joined_size);
-    if (!waiting.masked)
-        waiting_release(true);
+    static Command vu0;
+    if (unit == 0) {                    /* the game reads its results at once */
+        vu0.size = 0;
+        join_chain(&vu0, tag, true);
+        vif_stream(&vifs[0], vu0.data, vu0.data + vu0.size);
+        return;
+    }
+    join_chain(command_begin(&from_game, VIF_CHAIN, skip_drawing), tag, true);
+    command_end(&from_game);
 }
 
 CROSS void desktop_vu0(int address, float *out, float (*in)[4], int count)
@@ -359,23 +501,32 @@ CROSS void desktop_vu0(int address, float *out, float (*in)[4], int count)
 /* The picture. The PS2 copies the finished frame to the screen's 224 lines, one
  * field at a time. Here both fields are copied and their lines put together. */
 static unsigned picture[WIDTH * HEIGHT];
-static bool have_picture;
 
-CROSS void desktop_present(const void *even, const void *odd, int qwc)
+static void present(const unsigned char *fields, unsigned qwc)
 {
-    const void *fields[2] = {even, odd};
+    if (gs_skip)
+        return;
     for (int i = 0; i < 2; i++) {
-        desktop_gif_send(fields[i], qwc);
+        gif_stream(&paths[2], fields + i * qwc * 16, qwc, false, 0);
         gs_finish();
         gs_read32(0, WIDTH / 64, WIDTH, HEIGHT / 2, picture + i * WIDTH, WIDTH * 2);
     }
-    have_picture = true;
+}
+
+CROSS void desktop_present(const void *even, const void *odd, int qwc)
+{
+    Command *c = command_begin(&from_game, PRESENT, skip_drawing);
+    join(c, even, qwc * 16), join(c, odd, qwc * 16);
+    command_end(&from_game);
+    shown++;
 }
 
 const unsigned *render_picture(int *width, int *height)
 {
     *width = WIDTH, *height = HEIGHT;
-    return have_picture ? picture : NULL;
+    while ((unsigned)SDL_GetAtomicInt(&pictures) != shown)
+        SDL_WaitSemaphore(picture_done);
+    return shown ? picture : NULL;
 }
 
 static void no_kick(Vu *vu, unsigned address) { (void)vu; (void)address; }
@@ -385,4 +536,13 @@ void render_init(void)
     gs_init();
     vu_init(&vifs[0].vu, 256, 512, no_kick);
     vu_init(&vifs[1].vu, 1024, 2048, kick);
+    from_game.used = SDL_CreateSemaphore(0), from_game.free = SDL_CreateSemaphore(COMMANDS);
+    from_vertices.used = SDL_CreateSemaphore(0), from_vertices.free = SDL_CreateSemaphore(COMMANDS);
+    picture_done = SDL_CreateSemaphore(0);
+    if (!from_game.used || !from_game.free || !from_vertices.used || !from_vertices.free || !picture_done)
+        platform_fail(__FILE__, __LINE__, SDL_GetError());
+    SDL_Thread *vertices = SDL_CreateThread(vertex_thread, "vertices", NULL), *drawing = SDL_CreateThread(drawing_thread, "drawing", NULL);
+    if (!vertices || !drawing)
+        platform_fail(__FILE__, __LINE__, SDL_GetError());
+    SDL_DetachThread(vertices), SDL_DetachThread(drawing);
 }
