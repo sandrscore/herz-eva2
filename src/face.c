@@ -88,7 +88,7 @@ extern void func_0014B458(int spr);                             /* hide */
 extern void func_0014B988(int spr);                             /* delete */
 extern void func_0014B5A0(int spr, int x, int y);
 extern void func_0014B5D8(int spr, float x, float y);
-extern void func_0014B668(int spr);
+extern void func_0014B668(int spr, int prio);
 extern void func_0014B6C8(int spr, int v);
 extern int func_0014B898(const char *name, int x, int y, int prio);
 extern void func_0014BA90(int spr, float scale);
@@ -513,10 +513,10 @@ void func_00163548(int slot, int t, int n)
     func_001634C8(slot, func_0014FAA0(128, 0, t, n));
 }
 
-void func_00163588(int slot)
+void func_00163588(int slot, int prio)
 {
     if (slot != -1)
-        func_0014B668(my.slot[slot]->pic);
+        func_0014B668(my.slot[slot]->pic, prio);
 }
 
 int func_001635C8(int chara, int expr)

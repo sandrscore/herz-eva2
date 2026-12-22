@@ -36,7 +36,7 @@ extern HHObject *hhPrimCreate(int prio);
 extern int hhObjectDrawPrioSet(HHObject *self, int prio);
 extern void func_00133F08(void *mat, void *tex);                /* material texture set */
 extern void func_00133F68(void *mat, int n);
-extern void func_00134108(void *mat);
+extern void func_00134108(void *mat, int maxu, int maxv, int minu, int minv);
 extern int func_00134130(void *mat);
 extern void *func_00130BF8(int a, int b);                       /* texture by name */
 extern void *func_00130A98(int a, int b);                       /* texture by ID */
@@ -422,9 +422,9 @@ void func_0012FF20(HHObject *self, int v)
     func_0012F490(self);
 }
 
-void func_0012FF40(HHObject *self)
+void func_0012FF40(HHObject *self, int maxu, int maxv, int minu, int minv)
 {
-    func_00134108(((HHSpriteWork *)self->work)->mat);
+    func_00134108(((HHSpriteWork *)self->work)->mat, maxu, maxv, minu, minv);
     func_0012F490(self);
 }
 

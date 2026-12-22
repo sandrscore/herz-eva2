@@ -2,8 +2,9 @@
  *
  * Its 4 MB memory is kept in the real layout, because the game reads textures
  * in other formats than it wrote them. Primitives are queued, then worker
- * threads draw them, each taking bands of lines. Textures are drawn from
- * decoded copies, so only writes to memory force the queue to be drawn. */
+ * threads draw them, each taking bands of lines, while the next ones are queued.
+ * Textures are drawn from decoded copies, so only using memory that is still to
+ * be drawn on has to wait. */
 #include "platform.h"
 #include "gs.h"
 #include <SDL3/SDL.h>
@@ -77,6 +78,15 @@ static inline u32 place(const Layout *l, u32 bp, u32 bw, int x, int y)     /* in
     return (bp * 256 + page * 8192) / 4 * 32 / l->bits + l->at[(y & ((1 << l->ys) - 1)) << l->xs | (x & ((1 << l->xs) - 1))];
 }
 
+/* A run of pixels on one row that stays inside one page: pixel x is at base + at[x]. */
+typedef struct { const u16 *at; u32 base; int from, count; } Run;
+static inline Run run_at(const Layout *l, u32 bp, u32 bw, int x, int y, int left)
+{
+    int in = x & ((1 << l->xs) - 1), n = (1 << l->xs) - in;
+    u32 row = bw * 64 >> l->xs, page = (y >> l->ys) * (row ? row : 1) + (x >> l->xs);
+    return (Run){&l->at[(y & ((1 << l->ys) - 1)) << l->xs], (bp * 256 + page * 8192) / 4 * 32 / l->bits, in, n < left ? n : left};
+}
+
 static const Layout *layout(unsigned psm)
 {
     if (!layouts[psm & 63].at)
@@ -91,8 +101,19 @@ static bool changed = true;             /* a register used by drawing */
 
 static unsigned bits(GsWord w, int at, int n) { return w >> at & ((1ull << n) - 1); }
 
-/* Which pages the queue draws to, and when each was last written. */
-static u8 pending[PAGES];
+typedef struct State State;
+typedef struct Prim Prim;
+typedef struct {
+    Prim *prims;
+    State *states;
+    int prim_count, state_count;
+    size_t area;
+    u8 pending[PAGES];                  /* the pages it draws to */
+} Batch;
+static Batch batches[2], *filling = &batches[0], *drawing;
+static void drawing_wait(void);
+
+/* When each page was last written. */
 static u32 clock_now = 1, written_at[PAGES];
 
 typedef void PageUse(u32 page);
@@ -108,35 +129,55 @@ static void each_page(const Layout *l, u32 bp, u32 bw, int x0, int y0, int x1, i
         }
 }
 
-static bool found_pending;
+static bool in_filling, in_drawing;
 static u32 newest;
-static void check_page(u32 p) { found_pending |= pending[p]; }
+static void check_page(u32 p) { in_filling |= filling->pending[p], in_drawing |= drawing && drawing->pending[p]; }
 static void newest_page(u32 p) { if (written_at[p] > newest) newest = written_at[p]; }
 static void write_page(u32 p) { written_at[p] = clock_now; }
-static void draw_page(u32 p) { written_at[p] = clock_now, pending[p] = 1; }
+static void draw_page(u32 p) { written_at[p] = clock_now, filling->pending[p] = 1; }
 
 static void settle(const Layout *l, u32 bp, u32 bw, int x0, int y0, int x1, int y1)
 {
-    found_pending = false;
+    in_filling = in_drawing = false;
     each_page(l, bp, bw, x0, y0, x1, y1, check_page);
-    if (found_pending)
-        gs_flush();
+    if (in_filling)
+        gs_finish();
+    else if (in_drawing)
+        drawing_wait();
 }
 
 /* Textures: decoded copies */
 
 typedef struct Texture {
     struct Texture *next;
-    GsWord tex0, texa, palette;         /* what it was decoded from */
-    u32 stamp;                          /* and when */
+    GsWord tex0, texa, palette, content;    /* what it was decoded from */
+    u32 stamp, used;                    /* when it was last known to match memory, and last asked for */
     int w, h;
     u32 pixels[];
 } Texture;
 
-static Texture *textures[256], *old_textures;
+static Texture *textures[256];
 static size_t texture_bytes;
 static u16 clut[512];
 static u32 clut_from[2];                /* CBP0, CBP1 */
+
+/* The game sends its textures again every frame, as they don't all fit. A checksum
+ * of each page tells when a texture is back as it was. */
+static GsWord page_sum[PAGES], content;
+static u32 summed_at[PAGES];
+static void sum_page(u32 p)
+{
+    if (!summed_at[p] || summed_at[p] < written_at[p]) {
+        GsWord a[4] = {1, 2, 3, 4};
+        const GsWord *w = (const GsWord *)(memory + p * 8192);
+        for (int i = 0; i < 1024; i += 4)
+            for (int k = 0; k < 4; k++)
+                a[k] = (a[k] ^ w[i + k]) * 0x9E3779B97F4A7C15ull, a[k] ^= a[k] >> 32;
+        page_sum[p] = (((a[0] * 31 + a[1]) * 31 + a[2]) * 31 + a[3]) * 0x9E3779B97F4A7C15ull;
+        summed_at[p] = clock_now;
+    }
+    content = (content ^ page_sum[p]) * 0x9E3779B97F4A7C15ull, content ^= content >> 29;
+}
 
 static u32 from16(u16 p, GsWord texa)
 {
@@ -198,45 +239,60 @@ static const Texture *texture_find(GsWord tex0, GsWord texa)
     newest = 0;
     each_page(l, bp, bw, 0, 0, w - 1, h - 1, newest_page);
     Texture **slot = &textures[(tex0 ^ tex0 >> 14 ^ hash ^ hash >> 20) & 255];
-    for (Texture *t; (t = *slot); slot = &t->next) {
-        if (t->tex0 != tex0 || t->texa != texa || t->palette != hash)
-            continue;
-        if (t->stamp >= newest)
+    for (Texture *t = *slot; t; t = t->next)
+        if (t->tex0 == tex0 && t->texa == texa && t->palette == hash && t->stamp >= newest) {
+            t->used = clock_now;
             return t;
-        *slot = t->next;                /* memory has changed; the queue may still use it */
-        t->next = old_textures, old_textures = t;
-        break;
-    }
+        }
     settle(l, bp, bw, 0, 0, w - 1, h - 1);
+    content = 0;
+    each_page(l, bp, bw, 0, 0, w - 1, h - 1, sum_page);
+    for (Texture *t = *slot; t; t = t->next)
+        if (t->tex0 == tex0 && t->texa == texa && t->palette == hash && t->content == content) {
+            t->stamp = t->used = clock_now;
+            return t;
+        }
     Texture *t = malloc(sizeof(*t) + (size_t)w * h * 4);
-    *t = (Texture){.tex0 = tex0, .texa = texa, .palette = hash, .stamp = clock_now, .w = w, .h = h};
+    *t = (Texture){.next = *slot, .tex0 = tex0, .texa = texa, .palette = hash, .content = content, .stamp = clock_now, .used = clock_now, .w = w, .h = h};
     texture_bytes += (size_t)w * h * 4;
-    slot = &textures[(tex0 ^ tex0 >> 14 ^ hash ^ hash >> 20) & 255];
-    t->next = *slot, *slot = t;
-    u32 *out = t->pixels;
+    *slot = t;
+    u32 *out = t->pixels, alpha = bits(texa, 0, 8) << 24;
+    bool clear = bits(texa, 15, 1);     /* black is transparent */
     for (int y = 0; y < h; y++)
-        for (int x = 0; x < w; x++) {
-            u32 at = place(l, bp, bw, x, y), v;
-            switch (l->bits) {
-            case 32:
-                v = ((u32 *)memory)[at & MASK / 4];
-                if (entries)
-                    v = palette[psm == T8H ? v >> 24 : psm == T4HL ? v >> 24 & 15 : v >> 28];
-                else if (psm == CT24 || psm == Z24)
-                    v = (v & 0xFFFFFF) | ((v & 0xFFFFFF) == 0 && bits(texa, 15, 1) ? 0 : bits(texa, 0, 8) << 24);
-                break;
-            case 16: v = from16(((u16 *)memory)[at & MASK / 2], texa); break;
-            case 8: v = palette[memory[at & MASK]]; break;
-            default: v = palette[memory[at / 2 & MASK] >> (at & 1) * 4 & 15]; break;
-            }
-            *out++ = v;
+        for (int x = 0; x < w;) {
+            Run r = run_at(l, bp, bw, x, y, w - x);
+            const u16 *at = r.at + r.from;
+            const u32 *m32 = (u32 *)memory;
+            if (psm == T8)
+                for (int i = 0; i < r.count; i++)
+                    out[i] = palette[memory[(r.base + at[i]) & MASK]];
+            else if (psm == T4)
+                for (int i = 0; i < r.count; i++) {
+                    u32 k = r.base + at[i];
+                    out[i] = palette[memory[k / 2 & MASK] >> (k & 1) * 4 & 15];
+                }
+            else if (l->bits == 16)
+                for (int i = 0; i < r.count; i++)
+                    out[i] = from16(((u16 *)memory)[(r.base + at[i]) & MASK / 2], texa);
+            else if (entries)
+                for (int i = 0; i < r.count; i++)
+                    out[i] = palette[m32[(r.base + at[i]) & MASK / 4] >> l->shift & (entries - 1)];
+            else if (psm == CT24 || psm == Z24)
+                for (int i = 0; i < r.count; i++) {
+                    u32 v = m32[(r.base + at[i]) & MASK / 4] & 0xFFFFFF;
+                    out[i] = v | (v == 0 && clear ? 0 : alpha);
+                }
+            else
+                for (int i = 0; i < r.count; i++)
+                    out[i] = m32[(r.base + at[i]) & MASK / 4];
+            out += r.count, x += r.count;
         }
     return t;
 }
 
 /* The queue */
 
-typedef struct {
+struct State {
     const Layout *frame_at, *z_at;
     u32 frame, z, frame_mask;           /* byte addresses */
     const Texture *texture;
@@ -245,27 +301,23 @@ typedef struct {
     bool z_write, blend, fog, pabe, clamp, flat, uv, linear, date, datm, tcc;
     int min_u, max_u, min_v, max_v;
     int left, top, right, bottom;       /* scissor, inclusive */
-} State;
+};
 
 typedef struct { int x, y; float s, t, q, u, v, f, c[4]; u32 z; } Vertex;   /* x, y in 1/16 pixels */
 
 /* Colors, texture position and depth change evenly over a primitive. */
-typedef struct {
+struct Prim {
     __m128 c0, cx, cy, t0, tx, ty;      /* t: s, t, q, fog */
     double z0, zx, zy;
     const State *state;
     float px, py;
     int kind, x0, y0, x1, y1;           /* pixels, inclusive */
     int vx[3], vy[3];                   /* triangle corners from top to bottom, or line ends */
-} Prim;
+};
 enum { SPRITE, TRIANGLE, LINE };
 enum { MAX_PRIMS = 16384, MAX_STATES = 2048 };
 
-static Prim *prims;
-static State *states;
-static int prim_count, state_count;
-static size_t queued_area;
-static const State *state;
+static const State *state;               /* the last one of the batch being filled */
 
 static inline int wrap(int at, int mode, int min, int max, int size)
 {
@@ -458,16 +510,16 @@ static void draw(const Prim *p, int top, int bottom)
 
 static SDL_Semaphore *work, *finished;
 static SDL_AtomicInt next_band;
-static int workers;
+static int workers, helping;            /* helping: those not yet known to have finished */
 
 static void draw_bands(void)
 {
     unsigned old = _mm_getcsr();
     _mm_setcsr(0x1F80 | 0x2000 | 0x8040);       /* round down, no denormals */
     for (int band; (band = SDL_AddAtomicInt(&next_band, 1)) < 2048 / BAND;)
-        for (int i = 0; i < prim_count; i++)
-            if (prims[i].y1 >= band * BAND && prims[i].y0 < (band + 1) * BAND)
-                draw(&prims[i], band * BAND, (band + 1) * BAND - 1);
+        for (const Prim *p = drawing->prims, *end = p + drawing->prim_count; p < end; p++)
+            if (p->y1 >= band * BAND && p->y0 < (band + 1) * BAND)
+                draw(p, band * BAND, (band + 1) * BAND - 1);
     _mm_setcsr(old);
 }
 
@@ -481,31 +533,53 @@ static _Noreturn int SDLCALL worker(void *arg)
     }
 }
 
-void gs_flush(void)
+static bool drawing_done(void)
 {
-    if (prim_count) {
-        int help = queued_area > 20000 ? workers : 0;
+    while (helping && SDL_TryWaitSemaphore(finished))
+        helping--;
+    return !drawing || (!helping && SDL_GetAtomicInt(&next_band) >= 2048 / BAND);
+}
+
+static void drawing_wait(void)
+{
+    if (!drawing)
+        return;
+    draw_bands();
+    for (; helping; helping--)
+        SDL_WaitSemaphore(finished);
+    memset(drawing->pending, 0, sizeof(drawing->pending));
+    drawing->prim_count = drawing->state_count = 0, drawing->area = 0;
+    drawing = NULL;
+}
+
+/* Hands the queue to the workers. */
+static void queue_send(void)
+{
+    if (filling->prim_count) {
+        drawing_wait();
+        drawing = filling, filling = &batches[drawing == batches];
         SDL_SetAtomicInt(&next_band, 0);
-        for (int i = 0; i < help; i++)
+        helping = drawing->area > 20000 ? workers : workers > 0;
+        for (int i = 0; i < helping; i++)
             SDL_SignalSemaphore(work);
-        draw_bands();
-        for (int i = 0; i < help; i++)
-            SDL_WaitSemaphore(finished);
-        memset(pending, 0, sizeof(pending));
     }
-    prim_count = state_count = 0, queued_area = 0, state = NULL;
+    filling->state_count = 0, state = NULL;
     changed = true;
-    if (texture_bytes > 256 << 20)
+}
+
+void gs_finish(void)
+{
+    queue_send();
+    drawing_wait();
+    for (u32 age = 100000; texture_bytes > 256 << 20; age = age > 1 ? age / 4 : 0)
         for (int i = 0; i < 256; i++)
-            while (textures[i]) {
-                Texture *t = textures[i];
-                textures[i] = t->next, t->next = old_textures, old_textures = t;
-            }
-    while (old_textures) {
-        Texture *t = old_textures;
-        old_textures = t->next, texture_bytes -= (size_t)t->w * t->h * 4;
-        free(t);
-    }
+            for (Texture **slot = &textures[i], *t; (t = *slot);)
+                if (clock_now - t->used >= age) {
+                    *slot = t->next, texture_bytes -= (size_t)t->w * t->h * 4;
+                    free(t);
+                } else {
+                    slot = &t->next;
+                }
 }
 
 /* Primitives */
@@ -522,12 +596,12 @@ static void make_state(void)
     static GsWord last_frame, last_z;
     const Texture *texture = NULL;
 
-    if (frame != last_frame || (z ^ last_z) & 0xFFFFFFFF || state_count == MAX_STATES)
-        gs_flush();
+    if (frame != last_frame || (z ^ last_z) & 0xFFFFFFFF || filling->state_count == MAX_STATES)
+        queue_send();
     last_frame = frame, last_z = z;
     if (bits(prim, 4, 1))
         texture = texture_find(tex0, reg[0x3B]);
-    State *s = &states[state_count++];
+    State *s = &filling->states[filling->state_count++];
     memset(s, 0, sizeof(*s));
     s->texture = texture;
     s->frame_psm = bits(frame, 24, 6);
@@ -571,12 +645,12 @@ static int up16(int v) { return (v + 15) >> 4; }            /* first pixel at or
 
 static void queue(int kind, const Vertex *a, const Vertex *b, const Vertex *c)
 {
-    if (prim_count == MAX_PRIMS)
-        gs_flush();
+    if (filling->prim_count == MAX_PRIMS || (filling->area > 100000 && workers && drawing_done()))
+        queue_send();
     if (changed)
         make_state();
     const State *s = state;
-    Prim *p = &prims[prim_count];
+    Prim *p = &filling->prims[filling->prim_count];
     const Vertex *v[3] = {a, b, c}, *last = kind == TRIANGLE ? c : b;
     int left = a->x, right = a->x, top = a->y, bottom = a->y;
     for (int i = 1; i < (kind == TRIANGLE ? 3 : 2); i++) {
@@ -639,8 +713,8 @@ static void queue(int kind, const Vertex *a, const Vertex *b, const Vertex *c)
     each_page(s->frame_at, s->frame / 256, s->width64, p->x0, p->y0, p->x1, p->y1, draw_page);
     if (s->z_write)
         each_page(s->z_at, s->z / 256, s->width64, p->x0, p->y0, p->x1, p->y1, draw_page);
-    queued_area += (size_t)(p->x1 - p->x0 + 1) * (p->y1 - p->y0 + 1);
-    prim_count++;
+    filling->area += (size_t)(p->x1 - p->x0 + 1) * (p->y1 - p->y0 + 1);
+    filling->prim_count++;
 }
 
 void gs_vertex(float x16, float y16, unsigned z, int fog, int draw_it)
@@ -734,6 +808,38 @@ static void transfer_start(void)
         }
 }
 
+/* Whole pixels of one row; returns how many were taken. */
+static int put_row(const Layout *l, u32 psm, u32 bp, u32 bw, int x, int y, int n, const u8 *in)
+{
+    if (x + n > 2048)
+        return 0;
+    for (int left = n; left;) {
+        Run r = run_at(l, bp, bw, x, y, left);
+        const u16 *at = r.at + r.from;
+        u32 *m32 = (u32 *)memory;
+        if (psm == T8)
+            for (int i = 0; i < r.count; i++)
+                memory[(r.base + at[i]) & MASK] = in[i];
+        else if (psm == T4)
+            for (int i = 0; i < r.count; i++) {
+                u32 k = r.base + at[i], v = in[i / 2] >> (i & 1) * 4 & 15;
+                u8 *p = &memory[k / 2 & MASK];
+                *p = k & 1 ? (*p & 15) | v << 4 : (*p & 0xF0) | v;
+            }
+        else if (l->bits == 16)
+            for (int i = 0; i < r.count; i++)
+                memcpy(&((u16 *)memory)[(r.base + at[i]) & MASK / 2], in + i * 2, 2);
+        else if (psm == T8H)
+            for (int i = 0; i < r.count; i++)
+                ((u8 *)&m32[(r.base + at[i]) & MASK / 4])[3] = in[i];
+        else
+            for (int i = 0; i < r.count; i++)
+                memcpy(&m32[(r.base + at[i]) & MASK / 4], in + i * 4, 4);
+        in += r.count * l->bits / 8 >> (psm == T8H ? 2 : 0), x += r.count, left -= r.count;
+    }
+    return n;
+}
+
 void gs_image(const void *data, unsigned size)
 {
     GsWord b = reg[0x50], pos = reg[0x51];
@@ -747,9 +853,20 @@ void gs_image(const void *data, unsigned size)
     bool nibbles = l->bits == 4 || psm == T4HL || psm == T4HH;
     if (nibbles)
         step = 1;
+    bool rows = psm == CT32 || psm == Z32 || l->bits == 16 || psm == T8 || psm == T8H || (psm == T4 && !(dx & 1) && !(w & 1));
     changed = true;
     while (copy_y < h) {
         u32 v = 0;
+        if (rows && !parts) {
+            int n = w - copy_x, have = (end - in) * (psm == T4 ? 2 : 1) / step;
+            n = n < have ? n : have;
+            if (n && put_row(l, psm, bp, bw, dx + copy_x, (dy + copy_y) & 2047, n, in)) {
+                in += psm == T4 ? n / 2 : n * (int)step;
+                if ((copy_x += n) == w)
+                    copy_x = 0, copy_y++;
+                continue;
+            }
+        }
         while (parts < step && in < end)
             part[parts++] = *in++;
         if (parts < step)
@@ -824,8 +941,10 @@ void gs_init(void)
 {
     memory = SDL_aligned_alloc(64, MEMORY);
     memset(memory, 0, MEMORY);
-    prims = SDL_aligned_alloc(16, MAX_PRIMS * sizeof(*prims));
-    states = SDL_aligned_alloc(16, MAX_STATES * sizeof(*states));
+    for (int i = 0; i < 2; i++) {
+        batches[i].prims = SDL_aligned_alloc(16, MAX_PRIMS * sizeof(Prim));
+        batches[i].states = SDL_aligned_alloc(16, MAX_STATES * sizeof(State));
+    }
     make_layouts();
     reg[0x1A] = 1, reg[0x46] = 1;
     now.q = 1;

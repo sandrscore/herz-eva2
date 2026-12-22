@@ -222,11 +222,13 @@ CROSS int sceCdStRead(unsigned sectors, void *buffer, unsigned mode, unsigned *e
 }
 
 typedef struct { unsigned char stat, second, minute, hour, pad, day, month, year; } CdClock;
+bool disc_fixed_clock;                  /* the game takes its random numbers from the date */
 CROSS int sceCdReadClock(CdClock *c)
 {
     SDL_Time now;
     SDL_DateTime t;
-    if (!SDL_GetCurrentTime(&now) || !SDL_TimeToDateTime(now, &t, true))
+    if (disc_fixed_clock ? !SDL_TimeToDateTime(1067000000ll * SDL_NS_PER_SECOND, &t, false) :
+        !SDL_GetCurrentTime(&now) || !SDL_TimeToDateTime(now, &t, true))
         return 0;
 #define BCD(x) ((x) / 10 << 4 | (x) % 10)
     *c = (CdClock){0, BCD(t.second), BCD(t.minute), BCD(t.hour), 0, BCD(t.day), BCD(t.month), BCD(t.year % 100)};

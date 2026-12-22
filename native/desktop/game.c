@@ -16,8 +16,9 @@ typedef unsigned long long u64;
 /* From tools/desktop_game.py: the PS2's memory, the pointers in the data
  * tables, and the functions some of them name. */
 extern unsigned char desktop_ram[];
-extern const u32 desktop_pointers[];
-extern const struct { u32 at, function; } desktop_functions[];
+typedef struct { u32 at, function; } Function;
+extern const u32 image_pointers[], title_pointers[], free_pointers[];   /* made by tools/desktop_game.py */
+extern const Function image_functions[], title_functions[], free_functions[];
 extern CROSS int func_00100310(int argc, char **argv);
 
 enum { IMAGE = 0x100000, DATA = 0x1D2780, DATA_END = 0x215784, FILE_OFFSET = 0x1000, RAM_END = 0x2000000 };
@@ -60,7 +61,21 @@ CROSS void desktop_format_double(char *out, char kind, int precision, double val
 
 CROSS void desktop_missing(const char *name) { platform_fail(name, 0, "not part of the desktop build yet"); }
 
-/* Load the data tables. Words that hold PS2 addresses become PC addresses. */
+/* Words of the data tables that hold PS2 addresses become PC addresses. */
+static void fix_pointers(const u32 *pointers, const Function *functions)
+{
+    u32 base = (u32)(uintptr_t)desktop_ram;
+    for (; *pointers; pointers++) {
+        u32 *word = (u32 *)(desktop_ram + *pointers);
+        if (*word < DATA || *word >= RAM_END)
+            quit("These are not the expected game files.");
+        *word += base;
+    }
+    for (; functions->at; functions++)
+        *(u32 *)(desktop_ram + functions->at) = functions->function;
+}
+
+/* Load the data tables. */
 static void load_image(const char *path)
 {
     size_t size;
@@ -71,27 +86,24 @@ static void load_image(const char *path)
         quit("SLPS_252.99 is not the expected game executable.");
     memcpy(desktop_ram + IMAGE, file + FILE_OFFSET, DATA_END - IMAGE);
     SDL_free(file);
-    u32 base = (u32)(uintptr_t)desktop_ram;
-    for (const u32 *p = desktop_pointers; *p; p++) {
-        u32 *word = (u32 *)(desktop_ram + *p);
-        if (*word < DATA || *word >= RAM_END)
-            quit("SLPS_252.99 is not the expected game executable.");
-        *word += base;
-    }
+    fix_pointers(image_pointers, image_functions);
     if (show_log)
         *(u32 *)(desktop_ram + 0x1D3910) |= 0x4000;    /* the debug switch for messages */
-    for (int i = 0; desktop_functions[i].at; i++)
-        *(u32 *)(desktop_ram + desktop_functions[i].at) = desktop_functions[i].function;
 }
 
-/* The variables of the compiled overlays start over at each load. */
+/* The variables of the compiled overlays start over at each load. Tables that are
+ * in no C file come from the overlay's file, which the game has just loaded. */
 #if !defined(_WIN32)
 extern char __start_title_data[], __stop_title_data[], __start_title_bss[], __stop_title_bss[];
 #define TITLE_DATA __start_title_data, __stop_title_data
 #define TITLE_BSS __start_title_bss, __stop_title_bss
+extern char __start_free_data[], __stop_free_data[], __start_free_bss[], __stop_free_bss[];
+#define FREE_DATA __start_free_data, __stop_free_data
+#define FREE_BSS __start_free_bss, __stop_free_bss
 #endif
-static struct { const char *file; char *data, *data_end, *bss, *bss_end, *first; } overlays[] = {
-    {"title", TITLE_DATA, TITLE_BSS, NULL},
+static struct { const char *file; char *data, *data_end, *bss, *bss_end, *first; const u32 *pointers; const Function *functions; } overlays[] = {
+    {"title", TITLE_DATA, TITLE_BSS, NULL, title_pointers, title_functions},
+    {"free", FREE_DATA, FREE_BSS, NULL, free_pointers, free_functions},
 };
 
 CROSS int desktop_overlay_reset(const char *name)
@@ -104,6 +116,7 @@ CROSS int desktop_overlay_reset(const char *name)
             overlays[i].first = memcpy(malloc(size), overlays[i].data, size);
         memcpy(overlays[i].data, overlays[i].first, size);
         memset(overlays[i].bss, 0, overlays[i].bss_end - overlays[i].bss);
+        fix_pointers(overlays[i].pointers, overlays[i].functions);
         return i + 1;
     }
     return 0;
@@ -134,21 +147,22 @@ static void show(void)
     SDL_RenderPresent(renderer);
 }
 
-/* --keys: "120:start 200:down" taps a button in that display period. */
+/* --keys: "120:start 200:walkup-60" taps a button in that display period, or holds it. */
 static void scripted_keys(void)
 {
     static const struct { const char *name; SDL_Scancode key; } names[] = {
         {"start", SDL_SCANCODE_SPACE}, {"circle", SDL_SCANCODE_RETURN}, {"cross", SDL_SCANCODE_BACKSPACE},
         {"up", SDL_SCANCODE_UP}, {"down", SDL_SCANCODE_DOWN}, {"left", SDL_SCANCODE_LEFT}, {"right", SDL_SCANCODE_RIGHT},
         {"triangle", SDL_SCANCODE_I}, {"square", SDL_SCANCODE_J},
+        {"walkup", SDL_SCANCODE_W}, {"walkdown", SDL_SCANCODE_S}, {"walkleft", SDL_SCANCODE_A}, {"walkright", SDL_SCANCODE_D},
     };
     for (const char *p = keys; p && *p; p = strchr(p, ' ') ? strchr(p, ' ') + 1 : "") {
         char name[16];
-        int at;
-        if (sscanf(p, "%d:%15[a-z]", &at, name) != 2)
+        int at, hold = 3;
+        if (sscanf(p, "%d:%15[a-z]-%d", &at, name, &hold) < 2)
             quit("--keys was not understood");
         for (unsigned i = 0; i < SDL_arraysize(names); i++)
-            if ((at == period || at + 3 == period) && !strcmp(names[i].name, name)) {
+            if ((at == period || at + hold == period) && !strcmp(names[i].name, name)) {
                 SDL_Event e = {.key = {.type = at == period ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP, .scancode = names[i].key}};
                 desktop_input_event(&e);
             }
@@ -197,6 +211,9 @@ CROSS float func_001B51E8(float x) { return sinf(x); }
 CROSS float func_001B52D0(float x) { return tanf(x); }
 CROSS float func_001B5360(float x) { return asinf(x); }
 CROSS float game_cosf(float x) { return cosf(x); }
+CROSS float game_floorf(float x) { return floorf(x); }
+CROSS float game_fabsf(float x) { return fabsf(x); }
+CROSS double game_fabs(double x) { return fabs(x); }
 CROSS double game_pow(double x, double y) { return pow(x, y); }
 
 static void usage(void)
@@ -207,9 +224,9 @@ static void usage(void)
           "  --saves DIR    memory card folder\n"
           "  --log          print the game's messages\n"
           "Testing:\n"
-          "  --frames N     stop after N display periods, without waiting\n"
+          "  --frames N     stop after N display periods, without waiting, on a fixed date\n"
           "  --shots N PRE  save every Nth picture as PRE0000.bmp and so on\n"
-          "  --keys LIST    press buttons: \"120:start 200:down\"\n"
+          "  --keys LIST    press or hold buttons: \"120:start 200:walkup-60\"\n"
           "  --wav FILE     record the sound\n"
           "  --hidden       no window\n", stderr);
     exit(2);
@@ -226,7 +243,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--hidden")) hidden = true;
         else if (!strcmp(a, "--exe") && left) exe = argv[++i];
         else if (!strcmp(a, "--saves") && left) saves = argv[++i];
-        else if (!strcmp(a, "--frames") && left) frames_left = atoi(argv[++i]);
+        else if (!strcmp(a, "--frames") && left) frames_left = atoi(argv[++i]), disc_fixed_clock = true;
         else if (!strcmp(a, "--wav") && left) wav = argv[++i];
         else if (!strcmp(a, "--keys") && left) keys = argv[++i];
         else if (!strcmp(a, "--shots") && left > 1) shot_every = atoi(argv[++i]), shot_path = argv[++i];

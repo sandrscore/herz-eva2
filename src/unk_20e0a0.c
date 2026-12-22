@@ -1917,9 +1917,9 @@ int func_00174AA0(int a, int b)
     return 1;
 }
 
-int func_00174AF8(int unused0, int unused1)
+int func_00174AF8(int cid, int pct)
 {
-    func_00157F58();
+    func_00157F58(cid, pct);
     D_001DE41C->pc++;
     return 1;
 }
@@ -1938,9 +1938,9 @@ int func_00174B78(int a)
     return 1;
 }
 
-int func_00174BC0(int unused)
+int func_00174BC0(int i)
 {
-    func_00165670();
+    func_00165670(i);
     D_001DE41C->pc++;
     return 1;
 }
@@ -2743,7 +2743,7 @@ int func_001766B8(int ms)
 
 int func_00176710(int a)
 {
-    func_0017A418();
+    func_0017A418(a);
     D_001DE41C->pc++;
     return 1;
 }
@@ -2763,7 +2763,7 @@ int func_00176748(int a)
 int func_001767B8(int a)
 {
     if (a > 0) {
-        func_0017A4D8();
+        func_0017A4D8(a);
     } else {
         func_0017A4B0();
     }

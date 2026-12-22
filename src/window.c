@@ -100,21 +100,21 @@ extern void hhTaskTrans(void);
 extern void func_0010FBB0(int se);
 extern char *func_0016DA78(void);                               /* message buffer */
 extern void func_0016DA90(char *buf);
-extern void func_0014D618(int text);
-extern void func_0014D700(int text);
+extern void func_0014D618(int text, int k);
+extern void func_0014D700(int text, int id);
 extern void func_00148FD0(int se);
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
 extern int func_0014DAB0(int x, int y, int w, int h, int prio); /* choose */
 extern void func_0014E8B8(int ch);
 extern void func_0014E9D8(int ch, int a);
 extern void func_0014DC50(int ch);
-extern void func_0014DCB0(int ch);
-extern void func_0014E2B0(int ch);
-extern int func_0014DDF8(int ch);
+extern void func_0014DCB0(int ch, const char *s);
+extern void func_0014E2B0(int ch, void (*func)(int, void *), void *arg);
+extern int func_0014DDF8(int ch, int start);
 extern void func_0014E3C0(int ch);
 extern void func_0014E438(int ch);
 extern void func_0014E4A0(int ch);
-extern void func_0014E2D8(int ch);
+extern void func_0014E2D8(int ch, void (*func)(int, void *), void *arg);
 extern void func_0014E508(int ch);
 extern int func_0014E5F8(int ch);
 extern void func_0014E900(int ch, int x, int y);
@@ -443,16 +443,16 @@ void func_0016C0A8(int sno, const char *s)
     func_0016DA90(buf);
 }
 
-void func_0016C1D0(int sno)
+void func_0016C1D0(int sno, int k)
 {
     if (sno != -1)
-        func_0014D618(D_0031D110.used[sno]->text);
+        func_0014D618(D_0031D110.used[sno]->text, k);
 }
 
-void func_0016C210(int sno)
+void func_0016C210(int sno, int id)
 {
     if (sno != -1)
-        func_0014D700(D_0031D110.used[sno]->text);
+        func_0014D700(D_0031D110.used[sno]->text, id);
 }
 
 void func_0016C250(int sno)
@@ -518,22 +518,22 @@ void func_0016C440(int n)
     }
 }
 
-void func_0016C490(int n)
+void func_0016C490(int n, const char *s)
 {
     if (n != -1)
-        func_0014DCB0(D_0031D6D0.used[n]->choose);
+        func_0014DCB0(D_0031D6D0.used[n]->choose, s);
 }
 
-void func_0016C4D0(int n)
+void func_0016C4D0(int n, void (*func)(int, void *), void *arg)
 {
     if (n != -1)
-        func_0014E2B0(D_0031D6D0.used[n]->choose);
+        func_0014E2B0(D_0031D6D0.used[n]->choose, func, arg);
 }
 
-int func_0016C510(int n)
+int func_0016C510(int n, int start)
 {
     if (n != -1)
-        return func_0014DDF8(D_0031D6D0.used[n]->choose);
+        return func_0014DDF8(D_0031D6D0.used[n]->choose, start);
     return -1;
 }
 
@@ -565,10 +565,10 @@ void func_0016C5E8(int n)
     }
 }
 
-void func_0016C640(int n)
+void func_0016C640(int n, void (*func)(int, void *), void *arg)
 {
     if (n != -1)
-        func_0014E2D8(D_0031D6D0.used[n]->choose);
+        func_0014E2D8(D_0031D6D0.used[n]->choose, func, arg);
 }
 
 void func_0016C680(int n)

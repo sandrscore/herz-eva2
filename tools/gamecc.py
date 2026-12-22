@@ -61,7 +61,7 @@ def drop_mips(text):
         body = text[m.end():end - 1]
         if re.search(r'move %0, ?\$31', body):
             new = re.search(r'\((\w+)\)', body)[1] + " = 0"
-        elif re.search(r"\.section|sync\.l|\.include|\.set noat", body):
+        elif re.search(r"\.section|\.align|sync\.l|\.include|\.set noat", body):
             new = ""
         else:
             continue
@@ -174,6 +174,9 @@ def compile_unit(cc, src, obj, flags=(), windows=False, exports=None, overlay=No
         return r.stdout
     source = widen_long(run(cc, *mode, *FLAGS, *flags, "-E", src))
     source = DECIMAL.sub(truncate_float, re.sub(STRING, shift_jis, drop_mips(source)))
+    if overlay:     # its headers declare some of the file's static functions extern, which ee-gcc allowed
+        own = set(re.findall(r"\bfunc_\w+", " ".join(re.findall(r"^static [^;{=]*", source, re.M))))
+        source = re.sub(r"^extern [^;(]*?\b(func_\w+)\([^;]*;", lambda m: "" if m[1] in own else m[0], source, flags=re.M)
     drop = [f for f in FLAGS + flags if f.startswith(("-D", "-I"))]
     rest = [f for f in FLAGS + flags if f not in drop]
     if exports is None:

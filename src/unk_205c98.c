@@ -50,7 +50,7 @@ extern void func_00150C50(int frame);                           /* frame delete 
 extern void func_00150CB0(int frame);
 extern void func_00150E90(int frame, int w, int h);
 extern void func_00151068(int frame, int flags);
-extern void func_00151140(int frame);
+extern void func_00151140(int frame, int prio);
 extern void func_001511F0(int frame);                           /* frame draw */
 extern int func_0014CFB0(int x, int y, int cols, int rows, int color);  /* text window */
 extern void func_0014D0A0(int text);
@@ -62,11 +62,11 @@ extern void func_0014D1F8(int text, const char *s);           /* print */
 extern void func_0014D2A8(int text, const char *fmt, hh_va_list ap);  /* vprintf */
 extern void func_0014CC58(int win, int fade);
 extern void func_0014CEB8(int text, int x, int y);
-extern void func_0014D358(int text);
-extern void func_0014D498(int text);
-extern void func_0014D618(int text);
+extern void func_0014D358(int text, int fade);
+extern void func_0014D498(int text, int mode);
+extern void func_0014D618(int text, int k);
 extern void func_00151198(int frame, int fade);
-extern void func_00151360(int frame);
+extern void func_00151360(int frame, int right);
 extern int func_00151368(int frame);                            /* frame colour */
 extern int func_0014EF40(int x, int y, int w, int h, int color); /* cursor */
 extern void func_0014F000(int cur);
@@ -293,7 +293,7 @@ void func_0014C8C0(int win)
 void func_0014C918(int win, int a)
 {
     if (win != -1) {
-        func_00151140(my.slot[win]->frame);
+        func_00151140(my.slot[win]->frame, a);
         func_0014D0E8(my.slot[win]->text, a);
     }
 }
@@ -367,25 +367,25 @@ int func_0014C9F8(int win, int sel, int cancel)
     return cancel;
 }
 
-void func_0014CC18(int win)
+void func_0014CC18(int win, int mode)
 {
     if (win != -1)
-        func_0014D498(my.slot[win]->text);
+        func_0014D498(my.slot[win]->text, mode);
 }
 
 /* Fade (0..0x80) of the text and the frame. */
 void func_0014CC58(int win, int fade)
 {
     if (win != -1) {
-        func_0014D358(my.slot[win]->text);
+        func_0014D358(my.slot[win]->text, fade);
         func_00151198(my.slot[win]->frame, fade);
     }
 }
 
-void func_0014CCD0(int win)
+void func_0014CCD0(int win, int right)
 {
     if (win != -1)
-        func_00151360(my.slot[win]->frame);
+        func_00151360(my.slot[win]->frame, right);
 }
 
 /* Start the fade-in. */
@@ -411,10 +411,10 @@ void func_0014CD38(int win)
     }
 }
 
-void func_0014CDB0(int win)
+void func_0014CDB0(int win, int k)
 {
     if (win != -1)
-        func_0014D618(my.slot[win]->text);
+        func_0014D618(my.slot[win]->text, k);
 }
 
 /* Sound effect `k` (0: open, 1: key). */

@@ -6,7 +6,6 @@ extern char D_free_01FB0570[], D_free_01FB0580[];
 extern int (*D_free_01F8A758[])(int, PathState *, TraceDriver *);
 extern char D_free_01FB0318[];
 extern float D_free_01FB03E8;
-extern MapPath D_free_01F8A580[];
 
 struct TraceDriver {
     int (*init)(int, Vec4 *, PathState *);
@@ -25,6 +24,7 @@ struct RouteNode {
     int distance, visited, next, cost;
 };
 
+extern MapPath D_free_01F8A580[];
 extern struct TraceDriver D_free_01F8A6F8[];
 extern void *D_free_01FD8848, *D_free_01FD884C;
 extern int (*D_free_01F8A770[])(int, Vec4 *, PathState *, const char *);

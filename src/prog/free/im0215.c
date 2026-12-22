@@ -67,7 +67,7 @@ void func_free_01F0C368(int cid, float *pos)
     struct { unsigned short n, count[1]; } *list;
     MapPoint *p, *prev;
 
-    if (!func_free_01F3C630())
+    if (!func_free_01F3C630(cid))
         return;
     map = func_free_01F4D128(cid);
     min = 0x7FFFFFFF;

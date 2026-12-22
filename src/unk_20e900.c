@@ -18,7 +18,7 @@ extern void func_00110600(void);
 extern void func_00110708(void);
 extern void func_00110780(void);
 extern void func_00110848(void);
-extern void func_00110A88(void);
+extern void func_00110A88(int frames);
 extern void func_001109B0(int vol);
 extern int func_00114A30(const char *name);
 int func_00178588(unsigned int id);
@@ -963,9 +963,9 @@ void func_0017A4B0(void)
     func_001109B0(0x7F);
 }
 
-void func_0017A4D8(void)
+void func_0017A4D8(int frames)
 {
-    func_00110A88();
+    func_00110A88(frames);
     func_00110708();
     func_001109B0(0x7F);
 }

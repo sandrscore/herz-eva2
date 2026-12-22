@@ -7,5 +7,6 @@
 bool disc_open(const char *path);
 void disc_read(unsigned lsn, unsigned sectors, void *buffer);
 void *disc_executable(size_t *size);
+extern bool disc_fixed_clock;           /* always the same date, for repeatable tests */
 
 #endif

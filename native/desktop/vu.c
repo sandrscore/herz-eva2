@@ -226,7 +226,7 @@ void vu_run(Vu *vu, unsigned at)
     const __m128 most = _mm_set1_ps(FLT_MAX), least = _mm_set1_ps(-FLT_MAX);
     const __m128 signs = _mm_castsi128_ps(_mm_set1_epi32(0x80000000));
     __m128i ready[34];
-    unsigned int_ready[32] = {0}, cycle = 8, q_ready = 0, pc = at, target = 0, words = vu->words - 1;
+    unsigned int_ready[32] = {0}, latest[34] = {0}, cycle = 8, q_ready = 0, pc = at, target = 0, words = vu->words - 1;
     float q_next = vu->q;
     MacFlag mac[8];
     struct { unsigned cycle, value; } clip[8];
@@ -249,6 +249,8 @@ void vu_run(Vu *vu, unsigned at)
 
         cycle++;
         for (int i = 0; i < o->sources; i++) {
+            if (latest[o->src[i].reg] <= cycle)
+                continue;
             __m128i r = _mm_and_si128(ready[o->src[i].reg], _mm_castps_si128(field_mask[o->src[i].mask]));
             if (_mm_movemask_epi8(_mm_cmpgt_epi32(r, _mm_set1_epi32(cycle)))) {
                 unsigned v[4];
@@ -319,6 +321,7 @@ void vu_run(Vu *vu, unsigned at)
             __m128 v_ = (value); \
             if (n) { \
                 STORE(vu->vf[n], v_, o->lmask); \
+                latest[n] = cycle + 4; \
                 ready[n] = _mm_or_si128(_mm_and_si128(_mm_castps_si128(field_mask[o->lmask]), _mm_set1_epi32(cycle + 4)), \
                                         _mm_andnot_si128(_mm_castps_si128(field_mask[o->lmask]), ready[n])); \
             } } while (0)
@@ -400,6 +403,7 @@ void vu_run(Vu *vu, unsigned at)
         }
         if (o->up && o->up != U_CLIP) {
             STORE(vu->vf[o->ud], result, o->umask);
+            latest[o->ud] = cycle + 4;
             __m128i m = _mm_castps_si128(field_mask[o->umask]);
             ready[o->ud] = _mm_or_si128(_mm_and_si128(m, _mm_set1_epi32(cycle + 4)), _mm_andnot_si128(m, ready[o->ud]));
         }

@@ -155,7 +155,8 @@ it, when memory runs out. A larger heap would avoid it on desktop.
 ### The desktop game (2026-12-22)
 
 `tools/desktop_game.py` builds `build/native/eva2/eva2`: the original `main()`
-(`func_00100310`), every file in `src/` and `src/hahig/`, and the TITLE overlay.
+(`func_00100310`), every file in `src/` and `src/hahig/`, and the TITLE and FREE
+overlays. Files that have not changed are not compiled again.
 
 ```sh
 distrobox enter ps2dev -- python3 tools/desktop_game.py
@@ -165,19 +166,37 @@ distrobox enter ps2dev -- build/native/eva2/eva2 --saves SAVE_FOLDER GAME_FILES
 GAME_FILES is a disc image or a folder with the disc's files, with SLPS_252.99
 in it or given with `--exe`. Keys are in "Desktop input". `--log` prints the
 game's own messages. For tests: `--hidden`, `--frames N` (does not wait for real
-time), `--shots N PREFIX` `--keys "900:start 1100:circle"` (display period and button) and
-`--wav FILE` (records the sound). Use a copy of a save folder: the game writes to it.
+time), `--shots N PREFIX`, `--keys "900:start 1100:circle 1300:walkup-60"` (display period,
+button and how long to hold it) and `--wav FILE` (records the sound). `--frames`
+also fixes the date. The game takes its random numbers from it, so two such runs
+give the same pictures. Use this to check changes to `gs.c` and `vu.c`. Use a copy of a save folder: the game writes to it.
 
 The whole TITLE overlay runs: logos, title, menu, options, loading from the
-card and scenario selection. Starting or loading a game stops at the missing
-FREE overlay. Pictures of each screen were checked by eye. The opening movie is
-skipped.
+card and scenario selection. Pictures of each screen were checked by eye. The
+opening movie is skipped.
+
+The FREE overlay runs. A new game plays its opening story up to the Eva's launch.
+A loaded save shows its episode card and room. Walking, collision, the action menu,
+items, opinions of other characters, sitting down, studying and opening the door
+were tried. Not tried: talking to someone in a room, other places, saving, voices
+during play, and long play. The BATTLE overlay is missing, so a battle cannot start.
 
 - **Data.** The program contains no game data. `desktop_ram` has the PS2's 32 MB
   layout. `game.c` loads the executable's data there, then changes the pointers
   listed in `image_map.txt` (made by `tools/image_map.py`; run it again only if
   the matching data changes). The source's `D_` symbols point into the block.
-  An overlay's own C variables start over at each load.
+  An overlay's own C variables start over at each load. FREE's file also holds
+  data that no C file defines, with its own list, `free_map.txt`
+  (`tools/image_map.py free`).
+- **Missing arguments.** Some old C files called a function with fewer arguments than
+  it has. That matched because the register still held the value, but on the PC the
+  argument is garbage. The calls that mattered now pass it. In `func_00126F88` the
+  original really leaves it out, so only the desktop build passes it. To look for
+  more, compare each call with its definition when a function gets a wild value.
+- **Junk times zero.** The PS2 has no NaN or infinity, so junk * 0 is 0 there. A PC can
+  give NaN. `func_001264E8` relied on this when it misplaced a one-shot animation
+  key, which left arm bones without a scale. Look for this first when a model has
+  spikes.
 - **Missing functions.** The script makes a stub that stops with the function's
   name for anything not written yet. `--list` prints them.
 - `kernel.c`, `libc.c`, `vector.c`, `hig.c` (game side) replace Sony's libraries.
@@ -185,10 +204,18 @@ skipped.
   `sound.c`, `render.c` (PC side) do the devices.
 - **Drawing.** `render.c` reads the DMA, VIF and GIF packets the game makes, `vu.c`
   interprets its vector unit programs and `gs.c` draws in software on up to 8
-  threads. The original copies each finished frame to the screen one field at a
+  threads while the game goes on. The original copies each finished frame to the screen one field at a
   time, with a brightness or blur step. `desktop_present` runs that copy for both
   fields and joins the lines, so the picture is 512x448 and not interlaced. The
   black lines at the top and bottom come from the original copy.
+  Textures arrive on DMA path 3 while the VIF masks it. Each unmask lets one
+  texture through (`waiting` in `render.c`). Without that order, models get each
+  other's textures, as the game reuses video memory within a frame.
+  The white grid over some story pictures (the Angel seen by cameras) is in the
+  original artwork.
+- **Speed.** Shinji's room took 21 ms for each display period and now takes about 15 ms of
+  the 16.7 available on this PC, most of it in `vu_run`. Decoded textures are kept
+  and found again by a checksum of their memory.
 - **Sound.** `sound.c` stands in for the IOP modules. The game still unpacks its
   banks and sends them to IOP and SPU memory, here two arrays. Volume, pan,
   pitch, vibrato and velocity rules were read from MODHSYN.IRX and the master and
@@ -209,12 +236,14 @@ skipped.
 
 ### Next steps
 
-1. The FREE overlay, then BATTLE, ENDING and MINIGAME. Each needs its files in
-   `tools/desktop_game.py`, its entry in `kernel.c` and its data reset in `game.c`.
-2. The opening movie (`src/unk_211668.c` returns early on desktop).
-3. Build this program for Windows. Its image must move, as Windows programs
+1. The BATTLE overlay, then ENDING and MINIGAME. Each needs its files in
+   `tools/desktop_game.py`, its entry in `kernel.c`, its data reset in `game.c` and
+   its pointer list from `tools/image_map.py`.
+2. More speed, as slower PCs would not keep up: `vu.c` first, then `span` in `gs.c`.
+3. The opening movie (`src/unk_211668.c` returns early on desktop).
+4. Build this program for Windows. Its image must move, as Windows programs
    start at the address of the device registers the game reads (0x10000000).
-4. Exercise the build on real Windows and with physical controllers.
+5. Exercise the build on real Windows and with physical controllers.
 
 The save browser (`make desktop`) stays as a test fixture.
 

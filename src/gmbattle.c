@@ -43,7 +43,7 @@ typedef struct GmBattleEvent {
 extern int func_001433A8(const char *fmt, ...);                 /* debug print */
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
 extern const char *func_001697A8(int cid);
-extern int func_00167FA0(void);
+extern int func_00167FA0(int cid);
 extern int func_001680F8(int cid);
 extern int func_00164CA0(int id);
 extern void func_00164C18(int id, int on);
@@ -378,7 +378,7 @@ int func_0015D390(int cid)
 {
     int r;
 
-    if ((r = func_00167FA0()) && (r = func_001680F8(cid)) && (r = func_0015CFF0(func_0015CD38(cid)))) {
+    if ((r = func_00167FA0(cid)) && (r = func_001680F8(cid)) && (r = func_0015CFF0(func_0015CD38(cid)))) {
         if (cid == 1 && func_00164CA0(0xA07))
             return 0;
         return 1;

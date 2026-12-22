@@ -325,3 +325,16 @@ void *func_001BC2B0(int align, int size)                    /* memalign */
     top = p + size;
     return p;
 }
+
+int func_001BC208(const char *s)                                    /* atoi */
+{
+    int n = 0, minus;
+    while (*s == ' ' || (*s >= '\t' && *s <= '\r'))
+        s++;
+    minus = *s == '-';
+    if (*s == '-' || *s == '+')
+        s++;
+    while (*s >= '0' && *s <= '9')
+        n = n * 10 + *s++ - '0';
+    return minus ? -n : n;
+}

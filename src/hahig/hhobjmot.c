@@ -803,8 +803,14 @@ int func_001264E8(HHObject *self, int fh)
             kb[n / 2 + 1] = 0;
             memcpy(&kb[n / 2 + 2], data + o->motion->clip->track_offset[j] + 2, n);
             kb[n / 2 * 2 + 2] = clip->end;
+#ifdef EVA2_DESKTOP
+            /* The original misses the second key and reads what was there, times zero.
+             * That is zero on the PS2 but not a number on the PC. */
+            memcpy(&kb[n / 2 * 2 + 3], data + o->motion->clip->track_offset[j] + 2, n);
+#else
             /* 16 shorts past the second key's data (n / 2 * 2 + 3), as in the original */
             memcpy(&kb[n / 2 * 2 + 19], data + o->motion->clip->track_offset[j] + 2, n);
+#endif
             keyp = &kb[n / 2 + 1];
             if (type < 0x20) {
                 if (type == 4)
@@ -900,6 +906,11 @@ int func_00126E28(HHObject *self, int fh, int frames)
 }
 
 int func_00127708(); /* the blend path calls it with self still in a0 and no argument */
+#ifdef EVA2_DESKTOP
+#define BLEND_PLAYING(self) func_00127708(self)
+#else
+#define BLEND_PLAYING(self) func_00127708()
+#endif
 void func_00127710(HHObject *self);
 int func_00128748(HHObject *self, int index);
 int hhObjectMotionMarkerCurrentIndexGet(HHObject *self);
@@ -973,7 +984,7 @@ void func_00126F88(HHObject *self)
         return;
     }
 
-    if (!(func_00127708() & 1)) {
+    if (!(BLEND_PLAYING(self) & 1)) {
         motion = self->motion;
         b = motion->blend;
     } else {

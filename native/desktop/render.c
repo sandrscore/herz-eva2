@@ -37,8 +37,9 @@ static void gif_packed(Gif *g, int reg, const unsigned *d)
     }
 }
 
-/* Read a stream of GIF tags. Returns after `eop` or at the end of the data. */
-static void gif_stream(Gif *g, const unsigned char *data, unsigned qwc, bool stop, unsigned wrap, unsigned at)
+/* Read a stream of GIF tags to the end of the data, or with `stop` to the end of
+ * a packet. Returns the place reached. */
+static unsigned gif_stream(Gif *g, const unsigned char *data, unsigned qwc, bool stop, unsigned wrap, unsigned at)
 {
     const unsigned char *base = data;
 #define NEXT() (wrap ? base + (at++ % wrap) * 16 : base + at++ * 16)
@@ -48,7 +49,7 @@ static void gif_stream(Gif *g, const unsigned char *data, unsigned qwc, bool sto
         if (!g->left) {
             GsWord t[2];
             if (last && stop)
-                return;
+                return at;
             memcpy(t, NEXT(), 16);
             g->left = gif_bits(t[0], 0, 15), g->format = gif_bits(t[0], 58, 2), g->count = gif_bits(t[0], 60, 4);
             g->count = g->count ? g->count : 16, g->regs = t[1], g->regs_at = 0, g->q = 1.0f;
@@ -81,9 +82,21 @@ static void gif_stream(Gif *g, const unsigned char *data, unsigned qwc, bool sto
             at += n, g->left -= n;
         }
     }
+    return at;
 }
 
 static Gif paths[3];
+
+/* Textures sent on their own DMA channel (path 3). While drawing commands mask the
+ * path they wait. Each time the mask is lifted for a moment one packet, a texture,
+ * goes through. The game reuses the same video memory, so the order matters. */
+static struct { unsigned char *data; unsigned at, end, room; bool masked; } waiting;
+
+static void waiting_release(bool all)
+{
+    if (waiting.at < waiting.end)
+        waiting.at = gif_stream(&paths[2], waiting.data, waiting.end - waiting.at, !all, 0, waiting.at);
+}
 
 static void kick(Vu *vu, unsigned address)
 {
@@ -175,7 +188,12 @@ static void vif_stream(Vif *v, const unsigned char *p, const unsigned char *end)
         memcpy(&code, p, 4);
         p += 4;
         switch (code >> 24 & 0x7F) {
-        case 0x00: case 0x06: case 0x07: case 0x10: case 0x11: case 0x13: break;    /* NOP, MSKPATH3, MARK, FLUSH */
+        case 0x00: case 0x07: case 0x10: case 0x11: case 0x13: break;       /* NOP, MARK, FLUSH */
+        case 0x06:                      /* mask path 3 */
+            waiting.masked = code >> 15 & 1;
+            if (!waiting.masked)
+                waiting_release(false);
+            break;
         case 0x01: v->cl = code & 255, v->wl = code >> 8 & 255; break;
         case 0x02: v->offset = code & 0x3FF, v->second = false, v->tops = v->base; break;
         case 0x03: v->base = code & 0x3FF; break;
@@ -268,13 +286,21 @@ CROSS void desktop_gif_send(const void *packet, int qwc) { gif_stream(&paths[2],
 CROSS void desktop_gif_chain(const void *tag)
 {
     join_chain(tag, false);
-    gif_stream(&paths[2], joined, joined_size / 16, false, 0, 0);
+    waiting_release(true);
+    if (waiting.room < joined_size)
+        waiting.data = realloc(waiting.data, waiting.room = joined_size);
+    memcpy(waiting.data, joined, joined_size);
+    waiting.at = 0, waiting.end = joined_size / 16;
+    if (!waiting.masked)
+        waiting_release(true);
 }
 
 CROSS void desktop_vif_chain(int unit, const void *tag)
 {
     join_chain(tag, true);
     vif_stream(&vifs[unit], joined, joined + joined_size);
+    if (!waiting.masked)
+        waiting_release(true);
 }
 
 CROSS void desktop_vu0(int address, float *out, float (*in)[4], int count)
@@ -295,7 +321,7 @@ CROSS void desktop_present(const void *even, const void *odd, int qwc)
     const void *fields[2] = {even, odd};
     for (int i = 0; i < 2; i++) {
         desktop_gif_send(fields[i], qwc);
-        gs_flush();
+        gs_finish();
         gs_read32(0, WIDTH / 64, WIDTH, HEIGHT / 2, picture + i * WIDTH, WIDTH * 2);
     }
     have_picture = true;

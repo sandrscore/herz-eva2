@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the desktop game: the engine and TITLE from src/, with PC parts from native/desktop.
+"""Build the desktop game: the engine and overlays from src/, with PC parts from native/desktop.
 
 Run in the build container for Linux. The game's data tables are not in the
 program. They come from the player's SLPS_252.99 at start-up, into a block with
@@ -21,7 +21,7 @@ FLAGS = ["-w", "-std=gnu89", "-fpermissive", "-DEVA2_GAME"]
 EXTRA = {"src/debug.c": ["-Dfunc_001051D0=game_error_screen"],
          "src/hahig/hhdrawlk.c": ["-Dfunc_00134B58=game_assert_screen"]}
 SKIP = {"src/crt0.c", "src/hahig/hhtask.c"}         # tasks.c includes hhtask.c
-OVERLAYS = ["title"]
+OVERLAYS = ["title", "free"]
 GAME = ["gamelib", "libc", "kernel", "vector", "hig", "tasks"]
 PC = ["platform", "game", "input", "disc", "card", "render", "vu", "gs", "sound"]
 
@@ -43,15 +43,17 @@ def image_source(missing, functions):
     at = {int(a, 16): n for n, a in alias.items() if n in functions}
     at.update({int(n[5:], 16): n for n in functions if re.fullmatch("func_[0-9A-F]{8}", n)})
     data = [".bss", ".balign 0x100000", ".globl desktop_ram", "desktop_ram: .zero 0x2000000"]
-    stubs, table = [".text"], [".data", ".balign 4", ".globl desktop_functions, desktop_pointers", "desktop_functions:"]
-    rows = [r.split() for r in (ROOT / "native/desktop/image_map.txt").read_text().splitlines()]
-    named = {r[1] for r in rows if len(r) > 1}
-    for row in rows:
-        if len(row) > 1:
-            table.append(f".long 0x{row[0]}, {row[1]}")
-    table += [".long 0, 0", "desktop_pointers:"]
-    table += [".long " + ", ".join("0x" + r[0] for r in rows if len(r) == 1), ".long 0"]
-    for name in sorted((missing | (named - functions)) - {"desktop_ram", "desktop_functions", "desktop_pointers"}):
+    stubs, table = [".text"], [".data", ".balign 4"]
+    named, labels = set(), {"desktop_ram"}
+    for name in ["image", *OVERLAYS]:                   # where the data tables hold pointers
+        listing = ROOT / f"native/desktop/{name}_map.txt"
+        rows = [r.split() for r in listing.read_text().splitlines()] if listing.exists() else []
+        named |= {r[1] for r in rows if len(r) > 1}
+        labels |= {f"{name}_functions", f"{name}_pointers"}
+        table += [f".globl {name}_functions, {name}_pointers", f"{name}_functions:"]
+        table += [f".long 0x{r[0]}, {r[1]}" for r in rows if len(r) > 1] + [".long 0, 0", f"{name}_pointers:"]
+        table += [f".long 0x{r[0]}" for r in rows if len(r) == 1] + [".long 0"]
+    for name in sorted((missing | (named - functions)) - labels):
         m = re.fullmatch(r"(?:D_(?:[a-z]+_)?|FUN_)([0-9A-Fa-f]{6,8})", name)
         address = int(m[1] if m else alias.get(name, "0"), 16)
         if address in at:                               # another name for a function
@@ -72,6 +74,15 @@ def main():
     os.chdir(ROOT)
     (OUT / "game").mkdir(parents=True, exist_ok=True)
     pool = ThreadPoolExecutor(os.cpu_count())
+    shared = [p for d in ["include", "src", "native/desktop"] for p in Path(d).rglob("*") if p.suffix in (".h", ".inc") or ".inc." in p.name]
+    shared = max(p.stat().st_mtime for p in [*shared, Path("src/hahig/hhtask.c"), Path("tools/gamecc.py"), Path("tools/desktop_game.py")])
+    options = OUT / "options.txt"                       # objects from other options are not reused
+    if not options.exists() or options.read_text() != repr((args.cc, args.flags)):
+        shared = float("inf")
+        options.unlink(missing_ok=True)
+
+    def current(obj, src):
+        return obj.exists() and obj.stat().st_mtime > max(shared, Path(src).stat().st_mtime)
 
     def game(src):
         overlay = src.split("/")[2] if src.startswith("src/prog/") else None
@@ -79,10 +90,13 @@ def main():
         flags = FLAGS + EXTRA.get(src, []) if src.startswith("src/") else ["-Wall", "-Wno-unused", "-DEVA2_GAME"]
         if src.endswith("tasks.c"):
             flags = FLAGS
-        return gamecc.compile_unit(args.cc, src, OUT / "game" / (name + ".o"), flags + args.flags, overlay=overlay)
+        obj = OUT / "game" / (name + ".o")
+        return obj if current(obj, src) else gamecc.compile_unit(args.cc, src, obj, flags + args.flags, overlay=overlay)
 
     def pc(name):
         obj = OUT / (name + ".o")
+        if current(obj, f"native/desktop/{name}.c"):
+            return obj
         subprocess.run([args.cc, "-std=gnu11", "-O2", "-g", "-fno-pie", "-Wall", "-Wextra", "-Wno-unused-parameter", "-Werror",
                         "-Iinclude", "-Inative/desktop", "-DEVA2_DESKTOP", "-DEVA2_GAME", *args.flags,
                         "-c", f"native/desktop/{name}.c", "-o", obj], check=True)
@@ -92,6 +106,7 @@ def main():
     pcs = [pool.submit(pc, n) for n in PC]
     objects = list(pool.map(game, sources))
     pcs = [p.result() for p in pcs]
+    options.write_text(repr((args.cc, args.flags)))
     nm = "nm"
     defined, wanted = symbols(nm, objects)
     host, _ = symbols(nm, pcs)

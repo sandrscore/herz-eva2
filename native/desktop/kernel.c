@@ -228,12 +228,15 @@ int func_001A1098(void) { return 0x100000; }
 /* Overlays. Their data starts from its first values each time, as if loaded. */
 extern char desktop_ram[];
 void func_title_01F00000(int arg);
+void func_free_01F00000(int arg);
+int func_00146FA8(const char *name, void *to);
 static const char *overlay;
 
 void desktop_overlay_load(const char *name)
 {
     overlay = name;
     __builtin_memset(desktop_ram + 0x1F00000, 0, 0x100000);
+    func_00146FA8(name, desktop_ram + 0x1F00000);
 }
 
 CROSS int desktop_overlay_reset(const char *name);
@@ -241,6 +244,7 @@ void desktop_overlay_run(int arg)
 {
     switch (desktop_overlay_reset(overlay)) {
     case 1: func_title_01F00000(arg); break;
+    case 2: func_free_01F00000(arg); break;
     default: fail(overlay);
     }
 }
