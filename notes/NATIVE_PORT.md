@@ -163,7 +163,10 @@ distrobox enter ps2dev -- build/native/eva2/eva2 --saves SAVE_FOLDER GAME_FILES
 ```
 
 GAME_FILES is a disc image or a folder with the disc's files, with SLPS_252.99
-in it or given with `--exe`. Keys are in "Desktop input". `--log` prints the
+in it or given with `--exe`. Without GAME_FILES the program opens the ones chosen
+last time, or shows a file dialog (`choose_game` in `game.c`). Choosing SLPS_252.99
+opens its folder. The choice is in `settings/game.txt` beside the save folder, and
+`--choose` asks again. Keys are in "Desktop input". `--log` prints the
 game's own messages. For tests: `--hidden`, `--frames N` (does not wait for real
 time), `--shots N PREFIX`, `--keys "900:start 1100:circle 1300:walkup-60"` (display period,
 button and how long to hold it) and `--wav FILE` (records the sound). `--frames`

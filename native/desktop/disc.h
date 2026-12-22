@@ -3,8 +3,9 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-/* A folder with the disc's files, or a disc image. */
+/* A folder with the disc's files, SLPS_252.99 in such a folder, or a disc image. */
 bool disc_open(const char *path);
+void disc_close(void);
 void disc_read(unsigned lsn, unsigned sectors, void *buffer);
 void *disc_executable(size_t *size);
 extern bool disc_fixed_clock;           /* always the same date, for repeatable tests */

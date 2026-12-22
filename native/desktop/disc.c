@@ -114,13 +114,36 @@ static bool open_folder(const char *path)
 
 bool disc_open(const char *path)
 {
+    static const char program[] = "SLPS_252.99";
     SDL_PathInfo info;
     if (!SDL_GetPathInfo(path, &info))
         return false;
     if (info.type == SDL_PATHTYPE_DIRECTORY)
         return open_folder(path);
+    size_t length = strlen(path), start = length;
+    while (start && !strchr("/\\", path[start - 1]))
+        start--;
+    if (!SDL_strcasecmp(path + start, program)) {       /* its folder */
+        char *parent = start ? SDL_strndup(path, start) : SDL_strdup(".");
+        bool opened = open_folder(parent);
+        SDL_free(parent);
+        return opened;
+    }
     image = SDL_IOFromFile(path, "rb");
     return image != NULL;
+}
+
+void disc_close(void)
+{
+    SDL_CloseIO(image);
+    SDL_CloseIO(open_file);
+    for (int i = 0; i < file_count; i++)
+        SDL_free(files[i].path);
+    free(files);
+    free(tables);
+    SDL_free(folder);
+    image = open_file = NULL, files = NULL, tables = NULL, folder = NULL;
+    file_count = file_room = 0, open_index = -1;
 }
 
 static bool read_at(SDL_IOStream *f, Sint64 at, void *out, size_t size)
@@ -177,6 +200,8 @@ static bool find(const char *path, unsigned *lsn, unsigned *size)
 {
     unsigned char sector[SECTOR];
     disc_read(16, 1, sector);
+    if (memcmp(sector + 1, "CD001", 5) && !folder)
+        return false;                           /* not a disc image */
     *lsn = rd32(sector + 156 + 2), *size = rd32(sector + 156 + 10);     /* the root */
     while (*path == '\\')
         path++;
@@ -186,7 +211,7 @@ static bool find(const char *path, unsigned *lsn, unsigned *size)
         bool found = false;
         while (from < to && !found) {
             disc_read(from++, 1, sector);
-            for (unsigned at = 0; at < SECTOR && sector[at] && !found; at += sector[at]) {
+            for (unsigned at = 0; at + 34 <= SECTOR && at + sector[at] <= SECTOR && sector[at] >= 34 && !found; at += sector[at]) {
                 const unsigned char *name = sector + at + 33;
                 unsigned n = sector[at + 32];
                 if (n >= length && !memcmp(name, path, length) && (n == length || name[length] == ';'))

@@ -77,20 +77,97 @@ static void fix_pointers(const u32 *pointers, const Function *functions)
         *(u32 *)(desktop_ram + functions->at) = functions->function;
 }
 
-/* Load the data tables. */
-static void load_image(const char *path)
+/* Load the data tables. Returns what is wrong, if anything. */
+static const char *load_image(const char *path)
 {
     size_t size;
     unsigned char *file = path ? SDL_LoadFile(path, &size) : disc_executable(&size);
     if (!file)
-        quit("SLPS_252.99 was not found with the game files.");
-    if (size < DATA_END - IMAGE + FILE_OFFSET || memcmp(file, "\177ELF", 4))
-        quit("SLPS_252.99 is not the expected game executable.");
+        return "This is not Shin Seiki Evangelion 2: SLPS_252.99 is missing.";
+    if (size < DATA_END - IMAGE + FILE_OFFSET || memcmp(file, "\177ELF", 4)) {
+        SDL_free(file);
+        return "SLPS_252.99 is not the expected game executable.";
+    }
     memcpy(desktop_ram + IMAGE, file + FILE_OFFSET, DATA_END - IMAGE);
     SDL_free(file);
     fix_pointers(image_pointers, image_functions);
     if (show_log)
         *(u32 *)(desktop_ram + 0x1D3910) |= 0x4000;    /* the debug switch for messages */
+    return NULL;
+}
+
+static const char *open_game(const char *files, const char *exe)
+{
+    const char *problem = disc_open(files) ? load_image(exe) : "The game files could not be opened.";
+    if (problem)
+        disc_close();
+    return problem;
+}
+
+/* The player's choice of game files, kept for the next start. */
+static char *choice_file(void)
+{
+    char *file = NULL, *dir = SDL_GetPrefPath("eva2-desktop", "settings");
+    if (dir)
+        SDL_asprintf(&file, "%sgame.txt", dir);
+    SDL_free(dir);
+    return file;
+}
+
+static char *picked;                        /* NULL if cancelled, which some dialogs report as an empty name */
+static SDL_AtomicInt pick_state;            /* 0 open, 1 done, 2 no dialog available */
+
+static void SDLCALL on_pick(void *data, const char *const *list, int filter)
+{
+    (void)data, (void)filter;
+    picked = list && *list && **list ? SDL_strdup(*list) : NULL;
+    SDL_SetAtomicInt(&pick_state, list ? 1 : 2);        /* it may run on another thread */
+}
+
+static char *pick_game(const char *last)
+{
+    static const SDL_DialogFileFilter filters[] = {{"Disc image, or SLPS_252.99 in a folder", "iso;99"}, {"All files", "*"}};
+    SDL_SetAtomicInt(&pick_state, 0);
+    SDL_ShowOpenFileDialog(on_pick, NULL, window, filters, 2, last, false);
+    while (!SDL_GetAtomicInt(&pick_state)) {
+        SDL_Event event;
+        while (SDL_PollEvent(&event))
+            if (event.type == SDL_EVENT_QUIT)
+                quit(NULL);
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+        SDL_RenderClear(renderer);
+        SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+        SDL_RenderDebugText(renderer, 128, 236, "Choose the disc image of Shin Seiki Evangelion 2");
+        SDL_RenderPresent(renderer);
+        SDL_Delay(16);
+    }
+    if (SDL_GetAtomicInt(&pick_state) == 2)
+        quit("No file dialog is available. Start the program with the disc image: eva2 GAME.iso");
+    if (!picked)
+        quit(NULL);
+    return picked;
+}
+
+/* Open the game files chosen last time, or let the player choose. */
+static void choose_game(const char *exe, bool again)
+{
+    char *file = choice_file(), *path = file ? SDL_LoadFile(file, NULL) : NULL;
+    if (path && !again && !open_game(path, exe)) {
+        SDL_free(path), SDL_free(file);
+        return;
+    }
+    for (;;) {
+        char *next = pick_game(path);
+        SDL_free(path);
+        path = next;
+        const char *problem = open_game(path, exe);
+        if (!problem)
+            break;
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Evangelion 2", problem, window);
+    }
+    if (!file || !SDL_SaveFile(file, path, strlen(path)))
+        fprintf(stderr, "The choice could not be saved: %s\n", SDL_GetError());
+    SDL_free(path), SDL_free(file);
 }
 
 /* The variables of the compiled overlays start over at each load. Tables that are
@@ -219,8 +296,10 @@ CROSS int desktop_vblank_wait(void)
 
 static void usage(void)
 {
-    fputs("Usage: eva2 [options] GAME_FILES\n"
-          "GAME_FILES is a disc image, or a folder with the disc's files.\n"
+    fputs("Usage: eva2 [options] [GAME_FILES]\n"
+          "GAME_FILES is a disc image, or a folder with the disc's files. Without it the\n"
+          "program uses the ones chosen last time, or asks.\n"
+          "  --choose       ask for the game files again\n"
           "  --exe FILE     SLPS_252.99, if it is not with the game files\n"
           "  --saves DIR    memory card folder\n"
           "  --log          print the game's messages\n"
@@ -238,13 +317,15 @@ static void usage(void)
 
 int main(int argc, char **argv)
 {
-    const char *files = NULL, *exe = NULL, *saves = NULL, *wav = NULL;
+    const char *files = NULL, *exe = NULL, *saves = NULL, *wav = NULL, *problem;
+    bool again = false;
     platform_map_hardware();                    /* before anything else can take the place */
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i];
         int left = argc - i - 1;
         if (!strcmp(a, "--log")) show_log = true;
         else if (!strcmp(a, "--hidden")) hidden = true;
+        else if (!strcmp(a, "--choose")) again = true;
         else if (!strcmp(a, "--exe") && left) exe = argv[++i];
         else if (!strcmp(a, "--saves") && left) saves = argv[++i];
         else if (!strcmp(a, "--frames") && left) frames_left = atoi(argv[++i]), disc_fixed_clock = true;
@@ -257,21 +338,18 @@ int main(int argc, char **argv)
         else if (*a != '-' && !files) files = a;
         else usage();
     }
-    if (!files) {
-#ifdef _WIN32       /* started without a console */
-        quit("Drop the game's disc image, or a folder with its files, on eva2.exe.");
-#endif
+    if (!files && hidden)
         usage();
-    }
     if (!SDL_Init(hidden ? SDL_INIT_EVENTS : SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_AUDIO))
         quit(SDL_GetError());
     if (!hidden && (!SDL_CreateWindowAndRenderer("Evangelion 2", 1280, 960, SDL_WINDOW_RESIZABLE, &window, &renderer) ||
                     !SDL_SetRenderLogicalPresentation(renderer, 640, 480, SDL_LOGICAL_PRESENTATION_LETTERBOX)))
         quit(SDL_GetError());
     sound_init(!hidden && frames_left < 0, wav);
-    if (!disc_open(files))
-        quit("The game files could not be opened.");
-    load_image(exe);
+    if (!files)
+        choose_game(exe, again);
+    else if ((problem = open_game(files, exe)))
+        quit(problem);
     char *folder = saves ? SDL_strdup(saves) : SDL_GetPrefPath("eva2-desktop", "saves");
     if (!folder || !card_open(folder))
         quit("The save folder could not be opened.");
