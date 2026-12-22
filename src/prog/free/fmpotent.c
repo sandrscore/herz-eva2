@@ -162,20 +162,33 @@ static inline void vecCopy(void *d, void *a)
     __builtin_memcpy(d, a, 16);
 }
 
-#ifdef NON_MATCHING /* the loads of from and to are scheduled after the stores to the stack vectors, which needs an unknown alias base */
+static inline float pushAway(float dist)
+{
+    if (dist > 1.0f)
+        return 0.0f;
+    return (1.0f - dist) / dist;
+}
+
+static inline float pushAside(float dist)
+{
+    if (dist > 1.0f)
+        return 0.0f;
+    return (1.0f - dist) * 20.0f;
+}
+
 int func_free_01F42178(int cid, PotentialMove *move, Potential *pot, Vec4 *out)
 {
-    Vec4 *from = &move->from, *to = &move->to;
     Vec4 d, e, head, pos, f, side;
     int list[CP_MAX];
     float near;
     PathEnv *env;
+    Vec4 *p;
     int i, n, other;
     float len, dist, w;
 
     out->x = 0.0f;
     out->z = 0.0f;
-    vecSub(&d, to, from);
+    vecSub(&d, &move->to, &move->from);
     len = vecLen(&d);
     if (len <= 0.0f)
         return 0;
@@ -187,22 +200,21 @@ int func_free_01F42178(int cid, PotentialMove *move, Potential *pot, Vec4 *out)
             continue;
         if ((env->flags & 8) && env->goal == other)
             continue;
-        fmCharaPosGet(other, &pos);
+        p = &pos;
+        fmCharaPosGet(other, p);
         func_free_01F53A50(other, &head, "HEAD");
-        vecSub(&e, from, &head);
+        vecSub(&e, &move->from, &head);
         dist = vecLen(&e);
         if (dist < 0.1f)
             dist = 0.1f;
-        vecSub(&e, to, &head);
+        vecSub(&e, &move->to, &head);
         near = -(e.x * d.x + e.z * d.z) / len;
-        w = 0.0f;
-        if (!(dist > 1.0f))
-            w = (1.0f - dist) / dist;
+        w = pushAway(dist);
         vecScale(&f, &d, w * near / len);
         vecAdd(out, out, &f);
         side = d;
         func_free_01F58870(&side, 0x4000);
-        if (func_free_01F427A8(from, to, &head, &near))
+        if (func_free_01F427A8(&move->from, &move->to, &head, &near))
             continue;
         if (near < 0.1f)
             near = 0.1f;
@@ -210,13 +222,11 @@ int func_free_01F42178(int cid, PotentialMove *move, Potential *pot, Vec4 *out)
             if (vecDist(&pot->pos[cid], &pos) > 0.01f)
                 pot->dir[cid] = 0;
         }
-        vecCopy(&pot->pos[cid], &pos);
+        vecCopy((char *)pot + (cid << 4), p);
         pot->known[cid] = 1;
         if (pot->dir[cid] == 0)
             pot->dir[cid] = e.x * side.x + e.z * side.z > 0.0f ? 1 : -1;
-        w = 0.0f;
-        if (!(dist > 1.0f))
-            w = (1.0f - dist) * 20.0f;
+        w = pushAside(dist);
         vecScale(&side, &side, pot->dir[cid] * w / near);
         if (func_free_01F42988(cid, &side)) {
             vecNeg(&side, &side);
@@ -228,9 +238,6 @@ int func_free_01F42178(int cid, PotentialMove *move, Potential *pot, Vec4 *out)
         vecScale(out, out, 1.0f / len);
     return 0;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmpotent", func_free_01F42178);
-#endif
 
 /* How far the point is from the way. */
 int func_free_01F427A8(Vec4 *from, Vec4 *to, Vec4 *pt, float *dist)
