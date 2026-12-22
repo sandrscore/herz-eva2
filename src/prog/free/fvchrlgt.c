@@ -231,11 +231,13 @@ void func_free_01F64A48(int cid)
         func_free_01F64CD8(cid, env->near_light[i], D_free_01F8BAA0[i], env->near_map[i], env->near_weight[i] * scale);
 }
 
-#ifdef NON_MATCHING /* the flag constant and its OR are each scheduled one instruction early, as if the original had one more copy */
-static inline void move_point_light(HHObject *node, GimmickPos *pos)
+/* A vector at any address. */
+typedef struct { Vec4 v; } __attribute__((packed)) UnalignedVec4;
+
+static inline void move_point_light(HHObject *node, Vec4 *pos)
 {
     node->flags |= 0x440000;
-    __builtin_memcpy(node->pos, pos, 16);
+    *(UnalignedVec4 *)node->pos = *(UnalignedVec4 *)pos;
 }
 
 void func_free_01F64CD8(int cid, HHObject *object, int index, int map, float weight)
@@ -246,7 +248,6 @@ void func_free_01F64CD8(int cid, HHObject *object, int index, int map, float wei
     int i;
     if (object) {
         struct PointLightTable { LightColor colors[48][5]; } *lights = object->userparam;
-        HHObject *node;
         for (i = 0; i < 5; i++) {
             float rate = func_free_01F5CF98(map, i) / 1000.0f;
             r += lights->colors[map][i].r * rate;
@@ -256,20 +257,14 @@ void func_free_01F64CD8(int cid, HHObject *object, int index, int map, float wei
         }
         hhLightColorRGBSet(env->point_lights[index], r, g, b);
         func_00117DB0(env->point_lights[index], power);
-        do {
         position = *(Vec4 *)object->pos;
-        node = (HHObject *)env->point_lights[index];
-        move_point_light(node, (GimmickPos *)&position);
-        } while (0);
+        move_point_light(env->point_lights[index], &position);
     }
     for (i = 0; i < env->model_count; i++) {
         func_0011E7C0(env->models[i], index, weight);
         func_0011E710(env->models[i], index, env->point_lights[index], (int)env->body);
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrlgt", func_free_01F64CD8);
-#endif
 
 static inline void add_direction(Vec4 *direction, Vec4 *dir)
 {
