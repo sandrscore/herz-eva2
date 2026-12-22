@@ -2221,6 +2221,7 @@ extern int func_battle_01F44210(BtCity *city, BtCityInfo5 *self, int c, int d); 
 extern int func_battle_01F442F0(BtCity *arg0, short *arg1, int *arg2);   /* btcity.c */
 extern void func_battle_01F44390(BtCity *city2, float f);                /* btcity.c */
 extern void func_battle_01F443F8(BtCity *city2, float f);                /* btcity.c */
+extern void func_battle_01F44460(BtCity *arg0, float arg2, int arg1);    /* btcity.c */
 extern void func_battle_01F446C8(void);                                  /* btwindow.c */
 extern void func_battle_01F447A0(void);                                  /* btarg.c */
 extern void func_battle_01F447F0(void);                                  /* btarg.c */
@@ -2429,6 +2430,7 @@ extern void func_battle_01F4C508(int arg0, BtMapInfo16 *arg1);           /* btma
 extern void func_battle_01F4C6E0(struct Se *arg0);                       /* btmap.c */
 extern void func_battle_01F4C798(BtMapInfo17 *self, int b, int c);       /* btmap.c */
 extern void func_battle_01F4C810(BtMapInfo17 *self, int b);              /* btmap.c */
+extern void func_battle_01F4C868(BtMapInfo17 *arg0, int arg1, int arg2); /* btmap.c */
 extern void func_battle_01F4CBB8(BtMapInfo9 *self);                      /* btmap.c */
 extern HHObject *func_battle_01F4CBE8(int a);                            /* btmap.c */
 extern BtMapInfo *func_battle_01F4CC40(BtMapInfo17 *arg0, int arg1);     /* btmap.c */

@@ -300,15 +300,20 @@ void func_battle_01F49270(void)
     func_battle_01F49520();
 }
 
+static inline void objTurn(BtUobj *u, HHObject *o, int x, int y, int ang)
+{
+    btObjPosSet(o, x, y);
+    func_battle_01F48D78(u, ang);
+}
 void func_battle_01F492A8(void)
 {
+    struct Uo { int x[8]; } s;
+    HHObject *o;
+    int i;
+    int ang;
+    int b;
     float x, y;
     int k;
-    int b;
-    int ang;
-    struct Uo { int x[8]; } s;
-    int i;
-    HHObject *o;
     x = 256.0f;
     y = 224.0f;
     o = hhObjectCreate();
@@ -323,8 +328,7 @@ void func_battle_01F492A8(void)
             if (func_battle_01F3E670(&ang, &b) != 0) {
                 x += btCos(ang);
                 y += btSin(ang);
-                btObjPosSet(o, (int) x, (int) y);
-                func_battle_01F48D78((BtUobj *) &s, ang);
+                objTurn((BtUobj *) &s, o, (int) x, (int) y, ang);
             }
             k = func_battle_01F3E770(0x60);
         } while (k == 0);

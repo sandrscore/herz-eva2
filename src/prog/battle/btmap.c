@@ -259,7 +259,58 @@ void func_battle_01F4C810(BtMapInfo17 *self, int b)
     self->x120 = func_battle_01F4CC40(self, b);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4C868);
+struct Pq { short x, y; };
+struct Fan { HHObject *o; int x4; struct Pq a[16]; struct Pq b[16]; int c[16]; };
+static inline float btRad(int a)
+{
+    return (((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f;
+}
+static inline void ptSet(struct Pq *p, int a)
+{
+    float r = btRad(a);
+    p->x = cosf(r) * 100.0f;
+    p->y = sinf(r) * 100.0f;
+}
+void func_battle_01F4C868(BtMapInfo17 *arg0, int arg1, int arg2)
+{
+    struct Pq p[18];
+    int h = arg2 * 5 / 6;
+    struct Fan *f = (struct Fan *) arg0->x120;
+    int a, b, i, j;
+    struct Pq *pa = f->a;
+    struct Pq *pb;
+    a = func_0014FAA0(-arg0->xC / 2, f->x4, arg1, h);
+    for (i = 14; i > 0; i--) {
+        pa[i + 1] = pa[i];
+    }
+    pb = f->b;
+    {
+        float r = btRad(a);
+        f->a[1].x = cosf(r) * 100.0f;
+        f->a[1].y = sinf(r) * 100.0f;
+    }
+    for (j = 14; j > 0; j--) {
+        pb[j + 1] = pb[j];
+    }
+    b = func_0014FAA0(arg0->xC / 2, f->x4, arg1, h);
+    {
+        float r = btRad(b);
+        f->b[1].x = cosf(r) * 100.0f;
+        f->b[1].y = sinf(r) * 100.0f;
+    }
+    func_0012B458(f->o);
+    func_0012B7A0(f->o);
+    hhPrimAddGTrifan(f->o, (void *) pa, (void *) f->c, 16);
+    hhPrimAddGTrifan(f->o, (void *) pb, (void *) f->c, 16);
+    p[0].x = 0;
+    p[0].y = 0;
+    for (arg1 = 0; arg1 < 17; arg1++) {
+        ptSet(&p[arg1 + 1], a + arg1 * (b - a) / 16);
+    }
+    func_0012C318(f->o, (void *) p, arg0->x10, 18);
+    func_0012B4A8(f->o);
+    func_001213D8(f->o, 1);
+}
 
 void func_battle_01F4CBB8(BtMapInfo9 *self)
 {
@@ -612,6 +663,8 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmap", D_battle_01F75470);
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmap", D_battle_01F75480);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmap", D_battle_01F75490);
+
+__asm__(".align 3");
 
 void func_battle_01F4D9B0(BtMapView *view)
 {

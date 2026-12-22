@@ -461,13 +461,70 @@ int func_battle_01F442F0(BtCity *arg0, short *arg1, int *arg2)
 void func_battle_01F44390(BtCity *city2, float f)
 {
     func_001433A8("btCityBreakWhole(city:%p,rate:%g\n", city2, f);
-    func_battle_01F44460(city2, 2, 1.0f - f);
+    func_battle_01F44460(city2, 1.0f - f, 2);
 }
 
 void func_battle_01F443F8(BtCity *city2, float f)
 {
     func_001433A8("btCityDestroyWhole(city:%p,rate:%g\n", city2, f);
-    func_battle_01F44460(city2, 1, 1.0f - f);
+    func_battle_01F44460(city2, 1.0f - f, 1);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F44460);
+struct Bm { char pad[0x28]; short w, h; };
+void func_battle_01F44460(BtCity *arg0, float arg2, int arg1)
+{
+    struct Bm *m = (struct Bm *) arg0->x8;
+    int n = m->w * m->h;
+    int *t = func_0014A420(n * 4);
+    float a;
+    int i, k, on, x, z;
+    unsigned char *p;
+
+    if (t != NULL) {
+        func_00152A90(t, n);
+    }
+    a = 0.0f;
+    for (i = 0; i < n; i++) {
+        k = t != NULL ? t[i] : i;
+        z = k / m->w;
+        x = k % m->w;
+        z *= 2;
+        x *= 2;
+        p = *(unsigned char **) &arg0->x10 + (arg0->xC * z + x);
+        if (*p & 4) {
+            continue;
+        }
+        switch (*p & 0x70) {
+        default:
+            func_001051D0("btcity.c", 0x2E3, "0");
+            continue;
+        case 0x10:
+            on = arg1 & 1;
+            break;
+        case 0x20:
+        case 0x30:
+        case 0x40:
+        case 0x50:
+            on = arg1 & 2;
+            break;
+        case 0x00:
+        case 0x60:
+            continue;
+        }
+        if (!on) {
+            continue;
+        }
+        a += arg2;
+        if (a >= 1.0f) {
+            a -= 1.0f;
+        } else {
+            p[0] |= 4;
+            p[1] |= 4;
+            p[arg0->xC] |= 4;
+            p[arg0->xC + 1] |= 4;
+        }
+    }
+    if (t != NULL) {
+        func_0014A530(t);
+    }
+}
