@@ -534,6 +534,17 @@ With the fix, the apartment snapshot (12 cases) gives 3455 equal functions inste
 `func_00127BB0`, `func_00132DC8` and `func_0012FD48`, all given NaN or infinity as
 input. They are not traced. The other two snapshots were not rerun.
 
+Rerun on 2026-12-22 after the decompilation was completed and the `.align 3`
+workarounds were removed (apartment snapshot, 12 cases): 3543 functions tested,
+3485 equal, 24 differing, no faults counted, errors or wild accesses. Against
+the run above, 17 functions improved and three got worse:
+
+- `func_0016FDE8` and `func_0016FE28` now get past the archive load. The second
+  stores the address of its local `Event` in a global, and the native frame has
+  another size (0x50 bytes). Both already differed on 2026-12-19.
+- `func_0012B4A8` differs in one of 12 cases, in `func_0012A5F0`. Not traced; it
+  is on the older list above.
+
 Two other faults showed up only in the live game, because the function comparison stops at
 system calls. A library function declared without parameters got only eight
 arguments, and `func_00191D20` (texture registers) takes nine: every 2D image vanished
