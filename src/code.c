@@ -256,7 +256,6 @@ void func_00148668(int sno, const char *var, int v)
     }
 }
 
-__asm__(".align 3");             /* old-as bug: keeps a lui below from becoming lw */
 int func_00148700(int sno, const char *var)
 {
     if (sno != -1 && var[0] == '$') {

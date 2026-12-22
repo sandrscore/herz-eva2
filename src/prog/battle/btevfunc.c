@@ -591,8 +591,6 @@ void func_battle_01F21458(BtEvfuncInfo10 *self)
     func_battle_01F0D0B8(env, 0x70);
 }
 
-__asm__(".align 3");
-
 void func_battle_01F214A0(BtEvfuncInfo9 *self)
 {
     unsigned int n;

@@ -146,7 +146,6 @@ void func_0014B3E8(void)
     func_001BD148(tbl, 0, sizeof(tbl));
 }
 
-__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
 void func_0014B410(int no)
 {
     if (no != -1)
@@ -321,7 +320,6 @@ void func_0014BA90(int no, float s)
     }
 }
 
-__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
 void func_0014BB08(int no, float sx, float sy)
 {
     HHObject *obj;
@@ -443,7 +441,6 @@ int func_0014BF68(int no)
     return -1;
 }
 
-__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
 void func_0014BF98(int no, int blend)
 {
     if (no != -1)

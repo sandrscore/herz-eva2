@@ -360,8 +360,6 @@ void func_battle_01F1AB68(BtImInfo5 *self)
     func_001433A8("env    :%p\n", self->x4);
 }
 
-__asm__(".align 3");
-
 void *func_battle_01F1AC18(int a)
 {
     switch (a) {

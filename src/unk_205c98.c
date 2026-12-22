@@ -239,7 +239,6 @@ void func_0014C670(int win, const char *s)
         func_0014D1F8(my.slot[win]->text, s);
 }
 
-__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
 void func_0014C6B0(int win, const char *fmt, ...)
 {
     hh_va_list ap;
@@ -249,7 +248,6 @@ void func_0014C6B0(int win, const char *fmt, ...)
         func_0014D2A8(my.slot[win]->text, fmt, ap);
 }
 
-__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
 void func_0014C720(int win, const char *fmt, hh_va_list ap)
 {
     if (win != -1)
@@ -306,7 +304,6 @@ void func_0014C990(int win, int v)
         my.slot[win]->user = v;
 }
 
-__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
 void func_0014C9B8(int win, WinRect *r)
 {
     if (win != -1)

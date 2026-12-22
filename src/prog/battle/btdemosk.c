@@ -233,8 +233,6 @@ void func_battle_01F291D8(BtDemotInfo *self)
     }
 }
 
-__asm__(".align 3");
-
 int func_battle_01F291F0(BtDemoskInfo2 *self, BtUnit *unit)
 {
     if (btFlagGet(unit->flag, 9)) {

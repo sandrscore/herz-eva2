@@ -410,8 +410,6 @@ int func_0017CA78(int n)
     return kb >= need;
 }
 
-__asm__(".align 3");  /* the old assembler otherwise turns a lui below into a lw */
-
 /* Shows the message for a memory card result. */
 void func_0017CAF8(int code)
 {

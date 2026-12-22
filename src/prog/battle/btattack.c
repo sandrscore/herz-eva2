@@ -471,8 +471,6 @@ int func_battle_01F41358(int a)
     return func_battle_01F40A50(a)->x1C;
 }
 
-__asm__(".align 3");
-
 int func_battle_01F41378(int a)
 {
     switch (a) {

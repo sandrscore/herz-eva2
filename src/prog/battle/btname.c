@@ -321,8 +321,6 @@ void *func_battle_01F565B8(int a)
     return s;
 }
 
-__asm__(".align 3");
-
 void *func_battle_01F56610(int a)
 {
     switch (a) {
@@ -364,8 +362,6 @@ char *func_battle_01F566B0(int a)
         return func_0015D7F8(a);
     }
 }
-
-__asm__(".align 3");
 
 void *func_battle_01F567B8(int a)
 {
@@ -449,8 +445,6 @@ void *func_battle_01F56960(int a)
         return "???";
     }
 }
-
-__asm__(".align 3");
 
 void *func_battle_01F56A00(int a)
 {

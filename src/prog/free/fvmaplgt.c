@@ -136,9 +136,6 @@ void func_free_01F5C058(void)
     }
 }
 
-/* Old EE as corrupts the HI16 at 0x01F5CFF4 after the unaligned colour copies below. */
-__asm__(".align 3");
-
 struct PointLights {
     LightColor colors[32][5];       /* by map */
 };
@@ -259,7 +256,6 @@ static inline void apply_map_ambient(HHObject *model, int map)
     func_0011E130((HHModel *)model, 3, D_free_01FD95D4[map]);
 }
 
-__asm__(".align 3");  /* old-as lui bug, see notes/BUILD.md */
 void func_free_01F5C5B8(HHObject *model, int map)
 {
     apply_map_ambient(model, map);
@@ -285,9 +281,6 @@ void func_free_01F5C658(int map, float *r, float *g, float *b)
     *g = color.g;
     *b = color.b;
 }
-
-/* Old EE as corrupts the HI16 at 0x01F5C6CC after the colour copy above. */
-__asm__(".align 3");
 
 void func_free_01F5C6B0(HHLight *light, int map)
 {

@@ -762,8 +762,6 @@ char *func_battle_01F59FD8(int arg0, char *arg1)
     return arg1;
 }
 
-__asm__(".align 3");
-
 void *func_battle_01F5A0A8(BtKiraInfo3 *self, char *buf)
 {
     int n;

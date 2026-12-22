@@ -56,8 +56,6 @@ void func_battle_01F3D1D8(BtUnit *arg0, int arg1, int arg2)
     }
 }
 
-__asm__(".align 3");
-
 void func_battle_01F3D330(BtUnit *unit, BtUlist *list, int c2)
 {
     BtUnitWork *w;

@@ -925,8 +925,6 @@ void func_00154DA8(RelWork *w)
 #undef REL_COLLECT
 #undef REL_SETTLE
 
-__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
-
 /* Reset a relation record, then let the current scene adjust it. */
 void func_00155680(int cid, Rel *r)
 {
@@ -1943,8 +1941,6 @@ void func_00157E88(int cid)
     func_00157C48(cid, 0, (void *)func_00157E30);
 }
 
-/* Old as needs both directives to preserve the lui at 0x157EB4. */
-__asm__(".align 3\n.align 3");
 void func_00157EA8(Mem *m)
 {
     if (D_001DA5C8[m->kind] > 0)
@@ -2390,7 +2386,6 @@ void func_00158D60(int cid, int *id, int n, CpCmp cmp)
     }
 }
 
-__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
 void func_00158E40(int cid, int *id, int n, int k)
 {
     func_00158D60(cid, id, n, D_001DBDC0[k]);
@@ -2622,7 +2617,6 @@ int func_00159650(int kind)
     return D_001DA488[kind];
 }
 
-__asm__(".align 3");             /* old-as bug: keeps a lui below from becoming lb */
 int func_00159668(int kind)
 {
     return D_001DA4C8[kind];
@@ -2643,7 +2637,6 @@ int func_001596B0(int kind)
     return D_001DA588[kind];
 }
 
-__asm__(".align 3");             /* old-as bug: keeps a lui below from becoming lb */
 int func_001596C8(int kind)
 {
     return D_001DA5C8[kind];

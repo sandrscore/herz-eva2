@@ -279,7 +279,6 @@ void func_00162B88(int slot, int px, int py)
     func_0014B5D8(t->spr[2], fx, fy);
 }
 
-__asm__(".align 3");
 void func_00162CD8(int slot, float scale)
 {
     Face *f = my.slot[slot];

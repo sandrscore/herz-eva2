@@ -644,8 +644,6 @@ void func_battle_01F4D750(BtMapView *arg0, int arg1, int arg2)
     }
 }
 
-__asm__(".align 3");
-
 float func_battle_01F4D8D0(BtMapView *arg0, int arg1)
 {
     if (!(arg1 >= 0 && arg1 < 4)) {
@@ -663,8 +661,6 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmap", D_battle_01F75470);
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmap", D_battle_01F75480);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmap", D_battle_01F75490);
-
-__asm__(".align 3");
 
 void func_battle_01F4D9B0(BtMapView *view)
 {

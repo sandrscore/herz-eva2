@@ -393,7 +393,6 @@ void func_00145578(int i)
         D_002CA1C8.used[i]->paused = 0;
 }
 
-__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
 void func_001455A0(int i)
 {
     if (i != -1)

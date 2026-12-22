@@ -578,7 +578,6 @@ int func_free_01F6D1B0(int mapno, void *pos)
     return -1;
 }
 
-__asm__(".align 3");
 int func_free_01F6D228(int mapno, void *pos)
 {
     void *data = NULL;

@@ -481,7 +481,6 @@ void func_0017C3F8(void)
     }
 }
 
-__asm__(".align 3");   /* old-as bug: the table lui assembled as lw without this */
 void func_0017C438(int type)
 {
     void (*f)(int v);

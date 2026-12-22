@@ -390,7 +390,6 @@ int func_00147E90(void)
     return -1;
 }
 
-__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
 void func_00147ED8(int i)
 {
     struct MsgState *st = &msgs.slot[i]->st;

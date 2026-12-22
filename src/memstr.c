@@ -421,7 +421,6 @@ void func_0015E698(MemStr *ms)
     ms->suffix = func_0015E7A8(ms->words, cat, ms->cond);
 }
 
-__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lb */
 void func_0015E700(MemStr *ms)
 {
     Mem *m = ms->mem;

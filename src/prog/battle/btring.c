@@ -150,8 +150,6 @@ void func_battle_01F58380(int a, BtImInfo *self, ...)
     func_00161928();
 }
 
-__asm__(".align 3");
-
 struct Bk { int x0; short n; int p[3]; int t[8]; };
 int func_battle_01F58438(int arg0)
 {

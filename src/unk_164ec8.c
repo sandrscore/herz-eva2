@@ -154,8 +154,6 @@ int func_001652D0(int i)
     return D_001DCD00[i].info.id;
 }
 
-/* Keeps the old assembler from turning the next lui into a lw (notes/BUILD.md). */
-__asm__(".align 3");
 int func_001652F0(int i)
 {
     return D_001DCD00[i].a;

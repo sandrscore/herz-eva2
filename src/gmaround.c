@@ -196,7 +196,6 @@ int func_00182FD8(void)
     return -1;
 }
 
-__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lb */
 void func_00183020(GmBob *p)
 {
     int t = p->count++ % 40;

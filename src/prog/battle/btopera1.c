@@ -693,8 +693,6 @@ void func_battle_01F02E50(BtOpera1Info4 *self, int b)
     func_battle_01F025D0(&*(int *) ((char *) self + 0x84), b);
 }
 
-__asm__(".align 3");
-
 struct Ids { int n; int id[5]; };
 void func_battle_01F02ED8(struct Ids *arg0)
 {

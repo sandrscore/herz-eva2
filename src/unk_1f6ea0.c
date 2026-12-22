@@ -664,8 +664,6 @@ void func_00102468(int cid)
     func_0014C610(w0);
 }
 
-__asm__(".align 3"); /* old-as bug: the jump table lui below was assembled as lw */
-
 /* Event test: pick an event, a player, the time of day and character values, then run it. */
 void func_001026C8(void)
 {

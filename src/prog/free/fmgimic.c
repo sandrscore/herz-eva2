@@ -116,8 +116,6 @@ void func_free_01F4A238(int id, int state)
     }
 }
 
-/* Keep EE as from encoding the local state load in its lui slot. */
-__asm__(".align 3");
 void func_free_01F4A2A8(int id, int state, int cid)
 {
     if (state == 5)

@@ -99,9 +99,6 @@ void func_free_01F673A0(int cid, int joint, int frames)
     func_free_01F677D8(cid, joint, 0, frames);
 }
 
-/* Keep the old assembler from corrupting the following HI16 relocation. */
-__asm__(".align 3");
-
 void func_free_01F673C0(int cid, int joint)
 {
     CharaEnv *env = func_free_01F62A88(cid);

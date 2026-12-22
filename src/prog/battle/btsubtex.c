@@ -120,8 +120,6 @@ int func_battle_01F54480(int a)
     }
 }
 
-__asm__(".align 3");
-
 int func_battle_01F544F8(int a)
 {
     switch (a) {
@@ -160,8 +158,6 @@ int func_battle_01F54578(int a)
     }
 }
 
-__asm__(".align 3");
-
 int func_battle_01F545F0(int a)
 {
     switch (a) {
@@ -179,8 +175,6 @@ int func_battle_01F545F0(int a)
         return 4;
     }
 }
-
-__asm__(".align 3");
 
 int func_battle_01F54660(int a)
 {

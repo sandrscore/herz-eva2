@@ -112,7 +112,6 @@ void func_0014D0A0(int t)
     }
 }
 
-__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
 void func_0014D0E8(int t, int prio)
 {
     if (t != -1)
@@ -131,7 +130,6 @@ void func_0014D170(int t)
         func_001213D8(my.slot[t]->obj, 0);
 }
 
-__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
 void func_0014D1B8(int t)
 {
     if (t != -1)
@@ -245,7 +243,6 @@ int func_0014D5A0(int t)
     return 0;
 }
 
-__asm__(".align 3");             /* old-as bug: keeps the lui below from becoming lw */
 void func_0014D618(int t, int k)
 {
     unsigned char *c;

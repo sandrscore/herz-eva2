@@ -519,10 +519,6 @@ void hhTextPutc(HHObject *self, unsigned short c)
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", D_00202288);
 
 
-/* Old-as workaround: without this frag break, the ctype lookup in func_00132288 below has a
- * lui assembled as lbu once hhTextPutc is C. */
-__asm__(".align 3");
-
 /* Print a string. Control codes: 0x0A new line, 0x10 clear, 0x14 n colour from palette entry n,
  * 0x16 n linked texture n; other codes below 0x20 are skipped. Shift-JIS lead bytes take the
  * next byte. */
@@ -581,9 +577,6 @@ void hhTextPrintf(HHObject *self, const char *fmt, ...)
     __builtin_va_end(ap);
 }
 
-
-/* Old-as workaround: without a frag break the first ctype lookup's lui is assembled as lbu. */
-__asm__(".align 3");
 
 /* Parse a decimal integer with an optional '-'; returns the end of the digits. */
 #define HH_ISDIGIT(c) ((D_00215280 + 1)[(int)(c)] & 4)

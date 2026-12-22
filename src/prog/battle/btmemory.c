@@ -34,8 +34,6 @@ int func_battle_01F293D0(BtWork *work, int b)
     return n2;
 }
 
-__asm__(".align 3");
-
 int func_battle_01F29408(void)
 {
     unsigned int n;

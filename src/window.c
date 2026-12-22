@@ -237,7 +237,6 @@ void func_0016B770(int sno, const char *s)
         func_0014D1B8(D_0031D110.used[sno]->text, s);
 }
 
-__asm__(".align 3");
 void func_0016B7B0(int sno, const char *s)
 {
     if (sno != -1)

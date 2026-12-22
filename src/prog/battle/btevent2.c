@@ -7,8 +7,6 @@ void func_battle_01F1E318(BtEnv *env)
     func_00182E78((GmEventArg *) D_battle_01F790B0, (int) func_battle_01F1F4C0);
 }
 
-__asm__(".align 3");
-
 void func_battle_01F1E348(BtUnit *unit, int b, BtPos *pos)
 {
     switch (b) {

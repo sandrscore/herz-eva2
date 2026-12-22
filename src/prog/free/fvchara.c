@@ -843,9 +843,6 @@ int func_free_01F62D18(int cid, int map)
     return variant;
 }
 
-/* Old EE as otherwise encodes the lui at 0x01F62DC8 as lw. */
-__asm__(".align 3");
-
 int func_free_01F62D98(int cid)
 {
     int variant = func_free_01F62A88(cid)->variant;

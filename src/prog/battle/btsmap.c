@@ -290,8 +290,6 @@ int func_battle_01F55440(BtSmap *smap)
     return smap->x64 == 2;
 }
 
-__asm__(".align 3");
-
 void func_battle_01F55450(BtSmap *smap)
 {
     int n;

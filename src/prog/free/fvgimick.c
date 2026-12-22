@@ -537,9 +537,6 @@ void func_free_01F69618(int slotid)
     return;
 }
 
-/* Old EE as corrupts the HI16 at 0x01F696EC after the bounds copy. */
-__asm__(".align 3");
-
 ViewGimmick *func_free_01F696E8(int id)
 {
     return D_free_01FE8290[id];

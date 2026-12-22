@@ -424,7 +424,6 @@ const char *func_00169A08(int n)
     return D_001DE1F8[n];
 }
 
-__asm__(".align 3");             /* old-as bug: keeps a lui below from becoming lb */
 int func_00169A20(int n)
 {
     return D_001DE260[n];

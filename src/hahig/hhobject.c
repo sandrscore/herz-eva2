@@ -1439,8 +1439,6 @@ void func_00122E30(HHObject *self, void (*fn)(HHObject *, void *), void *arg)
         fn(c, arg);
 }
 
-/* Old EE as otherwise corrupts the lui at 0x122F2C. */
-__asm__(".align 3");
 void hhObjectUserParamFuncSet(void *func, int a, int b)
 {
     int i;

@@ -2182,6 +2182,7 @@ void func_free_01F21D10(void)
     func_free_01F20D40(fmCharaSidespeedGet, fmCharaSidespeedSet, "横速度", 10000.0f);
 }
 
+/* The original has 8 bytes of padding here. */
 __asm__(".align 3");
 
 void func_free_01F21D48(void)
@@ -2536,7 +2537,6 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FB68);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9FB78);
 
-__asm__(".align 3");
 void func_free_01F227E8(unsigned int number, int *win)
 {
     char title[33];
@@ -6412,7 +6412,6 @@ char *func_free_01F2B538(char *buf, int id)
     return buf;
 }
 
-__asm__(".align 3");
 const char *func_free_01F2B5B0(DebugMemory *entry)
 {
     switch (entry->source) {

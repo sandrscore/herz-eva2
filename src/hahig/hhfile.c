@@ -677,7 +677,6 @@ int func_00115058(int arc, const char *name)
     return func_00113E98(arc, name) != NULL;
 }
 
-__asm__(".align 3"); /* old-as bug: keeps this function's %hi from assembling as lw */
 HHArcEntry *func_00115078(int arc, int id)
 {
     HHArchive *har = D_0032F958[arc];

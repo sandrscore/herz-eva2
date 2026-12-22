@@ -2405,9 +2405,6 @@ void func_0012A4B8(int port, int mask, int on)
         D_002C0230.mask[port] &= ~mask;
 }
 
-/* Old-as bug (see hhobject.c): without this the lui of the next %hi/%lo pair assembles as lw. */
-__asm__(".align 3");
-
 int func_0012A508(int port, int mask)
 {
     return (D_002C0230.mask[port] & mask) != 0;

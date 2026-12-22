@@ -4678,11 +4678,10 @@ bug. The assembler is fine on the systems it was made for:
   forwards, when it runs the assembler. The source and the build command are in
   `tools/shim/fwdcpy.c`.
 
-New code no longer needs `__asm__(".align 3");` for this. In a copy of the
-project with all 61 such lines removed, the main game, BATTLE, ENDING, MINI and
-TITLE still built identically. In FREE only the first one in dbgmenu.c, before
-`func_free_01F21D48`, is needed (it reproduces 8 bytes of padding). The other
-60 are harmless and are still in the sources.
+The `__asm__(".align 3");` lines that worked around this were removed on
+2026-12-22 and new code does not need them. The one before
+`func_free_01F21D48` in dbgmenu.c stays, because it reproduces 8 bytes of
+padding.
 
 `tools/battle` is a snapshot of the scripts that drafted and tested these
 functions. They have a scratch directory path written in and need its generated

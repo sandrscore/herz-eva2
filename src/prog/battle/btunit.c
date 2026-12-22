@@ -40,8 +40,6 @@ void func_battle_01F36520(BtUnit *unit)
     }
 }
 
-__asm__(".align 3");
-
 BtUnit *func_battle_01F36558(int a, int b)
 {
     struct Ut { int x0; int x4; void *x8; int xC; unsigned char x10; } *d;
