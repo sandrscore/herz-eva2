@@ -90,13 +90,12 @@ void func_free_01F66358(int cid, int motion, int blend, int unused)
     }
 }
 
-#ifdef NON_MATCHING /* Clip selection and blend use different registers. */
 int fv_chara_motion_play(HHObject *body, int motion, int blend)
 {
     int clip = motion & 0xFFFFFF;
-    int flags = motion & 0xFF000000;
     int result;
     int resolved = clip == 0x620 ? 0x340 : clip;
+    int flags = motion & 0xFF000000;
     resolved |= flags;
     if (blend > 0)
         result = _fvMotionPlayIP(__FUNCTION__, body, resolved, blend);
@@ -104,9 +103,6 @@ int fv_chara_motion_play(HHObject *body, int motion, int blend)
         result = _fvMotionPlay(__FUNCTION__, body, resolved);
     return result;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrmot", fv_chara_motion_play);
-#endif
 
 void func_free_01F666C8(int cid)
 {

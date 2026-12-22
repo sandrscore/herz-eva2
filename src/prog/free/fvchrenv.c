@@ -130,17 +130,6 @@ void func_free_01F66130(int cid)
     func_free_01F62A88(cid)->look_state = 5;
 }
 
-static inline void show_held_objects(CharaEnv *env)
-{
-    int i;
-    for (i = 0; i < 3; i++) {
-        HHObject *object = env->slot[i].object;
-        if (object)
-            func_001213D8(object, env->visible);
-    }
-}
-
-#ifdef NON_MATCHING /* The body and visibility flag use different saved registers. */
 void func_free_01F66158(int cid, int visible)
 {
     HHObject *body;
@@ -148,16 +137,18 @@ void func_free_01F66158(int cid, int visible)
     CHECK_CID(0x161);
     body = func_free_01F62948(cid);
     if (body) {
+        int i = 0;
+        MotionSlot *slot;
         env = func_free_01F62A88(cid);
-        visible = visible != 0;
-        env->visible = visible;
-        func_001213D8(body, visible);
-        show_held_objects(env);
+        slot = env->slot;
+        env->visible = visible != 0;
+        func_001213D8(body, env->visible);
+        for (; i < 3; i++, slot++) {
+            if (slot->object)
+                func_001213D8(slot->object, env->visible);
+        }
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrenv", func_free_01F66158);
-#endif
 
 void func_free_01F66218(int visible)
 {

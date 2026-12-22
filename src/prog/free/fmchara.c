@@ -68,7 +68,6 @@ void fmCharaOnMapSwitch(int map)
     return;
 }
 
-#ifdef NON_MATCHING /* The loop back edge branches directly after comparing maps. */
 int fmCharaManualMove(int cid)
 {
     int from, to, ignore;
@@ -78,7 +77,7 @@ int fmCharaManualMove(int cid)
     ignore = 2;
     from = func_free_01F4D128(cid);
     func_free_01F51CA0();
-    for (;;) {
+    for (to = 1; to != 0; ignore = 0) {
         CharaOps *ops = func_free_01F4C308(cid);
         fcAIStateTrapIgnore(cid, ignore);
         ignore = 0;
@@ -88,14 +87,9 @@ int fmCharaManualMove(int cid)
             fm_chara_player_map_switch(cid, to, from, 1);
             from = func_free_01F4D128(cid);
         }
-        if (!to)
-            break;
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmchara", fmCharaManualMove);
-#endif
 
 int func_free_01F4B320(int map)
 {

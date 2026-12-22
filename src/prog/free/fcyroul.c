@@ -56,7 +56,6 @@ void func_free_01F30438(void)
 {
 }
 
-#ifdef NON_MATCHING /* the constant 4 shared by the test and the call, block order */
 void func_free_01F30440(int how, EvEnd *end, EvResult *res)
 {
     if (!D_free_01FD2168.on) {
@@ -66,16 +65,17 @@ void func_free_01F30440(int how, EvEnd *end, EvResult *res)
     func_free_01F58178(0);
     D_free_01FD2168.on = 0;
     func_00164C18(0xA17, 0);
-    if (D_free_01F81378[how] == 4)
+    switch (D_free_01F81378[how]) {
+    case 4:
         func_00180038(end, res);
-    else if (D_free_01F81378[how] == 2)
-        func_free_01F410F8(4);
+        break;
+    case 2:
+        func_free_01F410F8();
+        break;
+    }
     func_free_01F1E580(D_free_01F81378[how]);
     do { hhTaskTrans(); } while (0);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fcyroul", func_free_01F30440);
-#endif
 
 void func_free_01F30540(void)
 {

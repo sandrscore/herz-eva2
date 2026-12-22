@@ -2553,7 +2553,7 @@ extern int func_free_01F41018(void);                                     /* fcbg
 extern int func_free_01F41030(void);                                     /* fcbgm.c */
 extern void func_free_01F41048(void);                                    /* fcbgm.c */
 extern int func_free_01F410A8(void);                                     /* fcbgm.c */
-extern void func_free_01F410F8(int unused);                              /* fcnext.c */
+extern void func_free_01F410F8(void);                                    /* fcnext.c */
 extern void func_free_01F41150(void);                                    /* fmmap.c */
 extern void func_free_01F411B0(void);                                    /* fmmap.c */
 extern void func_free_01F41248(int map, int x, int z);                   /* fmmap.c */

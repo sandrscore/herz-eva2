@@ -2,7 +2,7 @@
 #include "im.h"
 
 /* Tells the main game which angel comes next. */
-void func_free_01F410F8(int unused)
+void func_free_01F410F8(void)
 {
     FreeWork *work = (FreeWork *)func_0015C5C0();
 
