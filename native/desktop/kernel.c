@@ -242,11 +242,26 @@ void desktop_overlay_load(const char *name)
     func_00146FA8(name, desktop_ram + 0x1F00000);
 }
 
+/* --then: go somewhere else than the title screen chose. */
+CROSS int desktop_test_mode(int *ending);
+extern int D_0038DAB8[4];               /* the chosen ending: kind, on, song, variant (src/ending.c) */
+static int after_title(int mode)
+{
+    int ending = 0, test = mode == 1 ? 0 : desktop_test_mode(&ending);
+    if (test == 4) {
+        D_0038DAB8[0] = ending % 10;
+        D_0038DAB8[1] = 1;
+        D_0038DAB8[2] = ending % 10 == 2 || ending % 10 == 4 ? 15 : 0;
+        D_0038DAB8[3] = ending / 10;
+    }
+    return test ? test : mode;
+}
+
 CROSS int desktop_overlay_reset(const char *name);
 int desktop_overlay_run(int arg)     /* the next mode */
 {
     switch (desktop_overlay_reset(overlay)) {
-    case 1: return func_title_01F00000();
+    case 1: return after_title(func_title_01F00000());
     case 2: return func_free_01F00000((void *)arg);
     case 3: return func_battle_01F00000((void *)arg);
     case 4: return func_ending_01F00000();

@@ -29,7 +29,7 @@ static SDL_Texture *screen;
 static bool show_log;
 static int frames_left = -1, shot_every, shot_count, period, draw_from, draw_last;
 static bool not_drawing;
-static const char *shot_path, *keys;
+static const char *shot_path, *keys, *then;
 static u64 next_period;
 
 static _Noreturn void quit(const char *problem)
@@ -117,6 +117,16 @@ CROSS int desktop_overlay_reset(const char *name)
         return i + 1;
     }
     return 0;
+}
+
+/* The mode --then asks for, once. An ending is its kind + 10 * its variant. */
+CROSS int desktop_test_mode(int *ending)
+{
+    int mode = !then ? 0 : !strncmp(then, "ending", 6) ? 4 : 5;
+    if (mode == 4 && then[6] == ':')
+        *ending = atoi(then + 7);
+    then = NULL;
+    return mode;
 }
 
 static void show(void)
@@ -232,6 +242,7 @@ static void usage(void)
           "  --draw-from N  do not draw before display period N, to get there sooner\n"
           "  --draw-last N  draw only N periods before each saved picture\n"
           "  --keys LIST    press or hold buttons: \"120:start 200:walkup-60\"\n"
+          "  --then MODE    after the title screen, go to minigame or ending:N\n"
           "  --wav FILE     record the sound\n"
           "  --hidden       no window\n", stderr);
     exit(2);
@@ -252,6 +263,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--wav") && left) wav = argv[++i];
         else if (!strcmp(a, "--draw-from") && left) draw_from = atoi(argv[++i]), not_drawing = true, render_skip(true);
         else if (!strcmp(a, "--keys") && left) keys = argv[++i];
+        else if (!strcmp(a, "--then") && left && (!strcmp(argv[i + 1], "minigame") || !strncmp(argv[i + 1], "ending", 6))) then = argv[++i];
         else if (!strcmp(a, "--draw-last") && left) draw_last = atoi(argv[++i]);
         else if (!strcmp(a, "--shots") && left > 1) shot_every = atoi(argv[++i]), shot_path = argv[++i];
         else if (*a != '-' && !files) files = a;

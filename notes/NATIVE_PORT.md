@@ -186,7 +186,14 @@ The BATTLE overlay runs. The first battle was played from the briefing to the en
 tutorial, map, walking with the cable, cutting it, A.T. Field, the 3D attack scenes,
 going berserk, the Angel's defeat, the damage report, the save screen and the start of
 episode 2. Not tried: other Angels and Evas, weapons, other commands, losing, and
-battles with several Evas. ENDING and MINIGAME are linked but nothing has reached them yet.
+battles with several Evas.
+
+ENDING and MINIGAME run. `--then ending:N` and `--then minigame` go there right after
+a save is loaded. Endings 1 to 4 play into the staff roll, which runs to its last line
+with its song. Saving a cleared game and loading the list again were tried. The chase
+after Jet Alone was lost by playing, and its winning scene was reached by placing the
+Eva with a debugger. Not tried: reaching either from the story, the other variants of
+endings 1, 2 and 4 (`ending:151` is variant 15 of ending 1), and playing as someone else.
 
 - **Data.** The program contains no game data. `desktop_ram` has the PS2's 32 MB
   layout. `game.c` loads the executable's data there, then changes the pointers
@@ -270,11 +277,10 @@ battles with several Evas. ENDING and MINIGAME are linked but nothing has reache
 
 ### Next steps
 
-1. Reach and test ENDING and MINIGAME.
-2. The opening movie (`src/unk_211668.c` returns early on desktop).
-3. Build this program for Windows. Its image must move, as Windows programs
+1. The opening movie (`src/unk_211668.c` returns early on desktop).
+2. Build this program for Windows. Its image must move, as Windows programs
    start at the address of the device registers the game reads (0x10000000).
-4. Exercise the build on real Windows and with physical controllers.
+3. Exercise the build on real Windows and with physical controllers.
 
 The save browser (`make desktop`) stays as a test fixture.
 
