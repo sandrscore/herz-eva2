@@ -995,7 +995,6 @@ int func_free_01F534F8(int cid, int map, Vec4 *goal, struct MoveHit *out)
     return 0;
 }
 
-#ifdef NON_MATCHING /* goal->w is loaded after goal->y (diff 4); reading w first swaps three float registers, see BUILD.md */
 /* Slide a step along the nearest edge it crosses: 0 when the goal was moved onto one. */
 int func_free_01F53648(Vec4 *start, Vec4 *goal, struct PolygonList *area, MapPoint *points, struct MoveHit *hit)
 {
@@ -1012,12 +1011,22 @@ int func_free_01F53648(Vec4 *start, Vec4 *goal, struct PolygonList *area, MapPoi
         prev = points + area->sizes[i] - 1;
         for (j = 0; j < area->sizes[i]; j++) {
             float dot, length, t, distance;
+#ifdef __R5900__
+            /* Keep goal->w in $f0 during the subtraction. See notes/MATCH_AUDIT.md. */
+            register float goalY __asm__("$f1");
+#else
+            float goalY;
+#endif
             from.x = points->x / 100.0f;
             from.z = points->z / 100.0f;
             to.x = prev->x / 100.0f;
             to.z = prev->z / 100.0f;
             prev = points++;
-            vec_sub(&along, goal, &from);
+            along.x = goal->x - from.x;
+            goalY = goal->y;
+            along.y = goalY - from.y;
+            along.z = goal->z - from.z;
+            along.w = goal->w - from.w;
             vec_sub(&edge, &to, &from);
             dot = along.x * edge.x + along.z * edge.z;
             length = edge.x * edge.x + edge.z * edge.z;
@@ -1046,9 +1055,6 @@ int func_free_01F53648(Vec4 *start, Vec4 *goal, struct PolygonList *area, MapPoi
     *goal = nearest;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", func_free_01F53648);
-#endif
 
 static inline void get_node_position(int cid, Vec4 *pos, const unsigned char *name)
 {

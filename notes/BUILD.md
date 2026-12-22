@@ -4570,3 +4570,16 @@ What blocks fm3dctrl `func_free_01F53648` (4 instructions):
   other. In ours `points++` always fills the free slot between them. Moving
   the pointer statements, a separate current-point local, conversion helpers
   and `do { } while (0)` groups (about 20000 variants) did not change that.
+
+## FREE at 3218 functions (2026-12-21)
+
+FREE is complete at 3218/3218 functions and 495572/495572 code bytes.
+All 745373 bytes of the rebuilt overlay agree with the original.
+
+In fm3dctrl `func_free_01F53648`, keep the x, y, z, w subtraction order.
+The two goal loads have equal live ranges before local allocation. Binding
+`goalY` to `$f1` leaves `$f0` for w. The second scheduler issues the w load
+first and keeps the original destination registers for both subtractions.
+The owner approved this one EE-only pin. Other builds use a regular float.
+The original only sets x and z of the map endpoints and scaled edge, so
+their y and w components remain unsuitable for native use.

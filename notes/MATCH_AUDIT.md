@@ -33,13 +33,13 @@ on 2026-12-17, before the owner approved this one.
 ### FREE overlay
 
 On 2026-12-21 the owner allowed exceptions for twelve named FREE functions
-where they are the best choice. Eleven use one. `func_free_01F53648` does not
-match yet and stays guarded. The owner allowed `func_free_01F2B0E0` separately,
-later the same day.
+where they are the best choice. The owner separately approved
+`func_free_01F2B0E0` and one EE-only register pin in `func_free_01F53648`.
 
 | Source | Function | What it contains |
 | --- | --- | --- |
 | dbgmenu.c | `func_free_01F25E48`, `func_free_01F265D0`, `func_free_01F2A4B8`, `func_free_01F2A808` | a 16-byte local that is never used (it only enlarges the frame) |
+| fm3dctrl.c | `func_free_01F53648` | the vector operations read unset y and w components. On EE, `goalY` is bound to `$f1` to match the two goal loads and subtractions |
 | fm3doff.c | `func_free_01F50640` | vector helpers read components that are never set |
 | fvmaplgt.c | `func_free_01F5BD68` | `color.a` is passed to the light setter before it is set, and `dir.w` is never set |
 | fvmaplgt.c | `func_free_01F5C890` | `origin` is never set, so the light it calls nearest depends on old stack contents (a bug in the game) |
@@ -49,12 +49,10 @@ later the same day.
 | fvchrmot.c | `func_free_01F66848` | inline asm copies the return address to an unused local |
 | dbgmenu.c | `func_free_01F2B0E0` | `buf` is assigned `format` four times and never read; it only changes the registers |
 
-The sources are in src/prog/free. Except for
-`func_free_01F2B0E0`, the original instructions show each of these: the larger
-frame, the reads of unwritten stack slots and the unused `move`. The `buf` in
-`func_free_01F2B0E0` is a guess that gives the original registers. Behavior is
-unchanged in all of them. A native build must not depend on the
-unset values.
+The sources are in src/prog/free. The original instructions show the larger
+frames, reads of unwritten stack slots and unused `move`. The register pin
+and the assignments to `buf` in `func_free_01F2B0E0` reproduce the original
+register choices. A native build must not depend on the unset values.
 
 ## Original inventory
 
