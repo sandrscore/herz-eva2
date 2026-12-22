@@ -214,7 +214,38 @@ int func_battle_01F08F48(void)
     return D_battle_01F5AC70[func_0010CC00(3)];
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F08F80);
+void func_battle_01F08F80(BtWork *work)
+{
+    int i, n = 0;
+    int k;
+    int v;
+    for (i = 0; i < work->x4; i++) {
+        if (work->x8[i] == 2 && func_00164CA0(0xA25) != 0) {
+            k = 0;
+        } else {
+            switch (n++) {
+            case 0:
+                k = 9;
+                break;
+            case 1:
+                if (func_00164CA0(0xA0C) != 0) {
+                    k = 0xB;
+                } else {
+                    k = 0xA;
+                }
+                break;
+            case 2:
+            default:
+                v = func_battle_01F08D90(work);
+                v &= ~0x98;
+                func_battle_01F08DF8(work, i, &v);
+                k = work->x20[i];
+                break;
+            }
+        }
+        work->x20[i] = k;
+    }
+}
 
 void func_battle_01F090A8(BtWork *work)
 {

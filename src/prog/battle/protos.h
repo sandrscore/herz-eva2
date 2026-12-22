@@ -633,6 +633,7 @@ extern int func_battle_01F08D90(BtWork *work);                           /* btau
 extern void func_battle_01F08DF8(BtWork *work, int b, int *p);           /* btauto1.c */
 extern int func_battle_01F08F00(int a);                                  /* btauto1.c */
 extern int func_battle_01F08F48(void);                                   /* btauto1.c */
+extern void func_battle_01F08F80(BtWork *work);                          /* btauto1.c */
 extern void func_battle_01F090A8(BtWork *work);                          /* btauto1.c */
 extern void func_battle_01F091F0(BtAuto1Info2 *arg0, BtWork *arg1);      /* btauto1.c */
 extern void func_battle_01F09258(BtAuto1Info3 *arg0, int arg1);          /* btauto1.c */
@@ -1124,6 +1125,7 @@ extern void func_battle_01F1C7E8(int a, BtCounterInfo6 *self);           /* btco
 extern void func_battle_01F1C838(int a, BtEnv *env);                     /* btcounter.c */
 extern void func_battle_01F1C8F0(BtUnit *unit, char *buf);               /* btcounter.c */
 extern void func_battle_01F1C960(BtUnit *unit, int b);                   /* btcounter.c */
+extern void func_battle_01F1C990(BtUnit *unit, BtEnv *env);              /* btcounter.c */
 extern void func_battle_01F1CA40(BtUnit *unit, BtEnv *env);              /* btcounter.c */
 extern void func_battle_01F1CAB0(BtEnv *env);                            /* btcounter.c */
 extern void func_battle_01F1CB70(BtCounterInfo7 *self);                  /* btcounter.c */
