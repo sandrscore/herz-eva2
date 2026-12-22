@@ -394,7 +394,21 @@ int func_battle_01F43F10(BtCity *city)
     return good * 100 / n;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F440E8);
+void func_battle_01F440E8(BtCity *city, int *p, int *p2)
+{
+    int x, z;
+    for (z = 0; z < city->xE; z += 2) {
+        for (x = 0; x < city->xC; x += 2) {
+            char c = (*(char **) &city->x10)[city->xC * z + x];
+            if ((c & 0x70) == 0x10) {
+                ++*p;
+                if (c & 4) {
+                    ++*p2;
+                }
+            }
+        }
+    }
+}
 
 BtCityInfo4 *func_battle_01F441A0(BtCity *city)
 {

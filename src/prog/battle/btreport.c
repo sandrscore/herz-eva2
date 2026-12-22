@@ -362,7 +362,50 @@ void func_battle_01F4F2F0(BtReport *report, int b)
     func_battle_01F4F270(report);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btreport", func_battle_01F4F390);
+struct Rf00 { int x0[2]; int x8, xC; void * cur; int x14[4]; int n; char *mes[4]; void * c[4]; int kind[4]; char *top, *p; };
+void func_battle_01F4F390(BtReport *arg0, int arg1, char *arg2, int arg3)
+{
+    char *p;
+    int c, n;
+    if (((struct Rf00 *) arg0)->p - ((struct Rf00 *) arg0)->top >= 0x400) {
+        ((struct Rf00 *) arg0)->p = ((struct Rf00 *) arg0)->top;
+    }
+    p = ((struct Rf00 *) arg0)->p;
+    ((struct Rf00 *) arg0)->p += func_001C0FC8(p, arg2, (void *) arg3) + 1;
+    if (((struct Rf00 *) arg0)->n >= 4) {
+        func_001433A8("%s\n", p);
+    }
+    if (((struct Rf00 *) arg0)->n >= 4) {
+        func_001051D0("btreport.c", 0x26A, "rep->mes_num<btREPORT_MES_SIZE");
+    }
+    n = ((struct Rf00 *) arg0)->n;
+    ((struct Rf00 *) arg0)->mes[n] = p;
+    ((struct Rf00 *) arg0)->c[n] = ((struct Rf00 *) arg0)->cur;
+    ((struct Rf00 *) arg0)->kind[n] = (int) arg1;
+    if (arg1 != 0) {
+        arg1++;
+    }
+    ((struct Rf00 *) arg0)->n++;
+    while ((c = func_battle_01F4F548((void *) &p)) != 0) {
+        if (c == 0x246E) {
+            p[-2] = 0;
+            if (((struct Rf00 *) arg0)->n >= 4) {
+                func_001051D0("btreport.c", 0x275, "rep->mes_num<btREPORT_MES_SIZE");
+            }
+            if (*p == '\n') {
+                p++;
+            }
+            n = ((struct Rf00 *) arg0)->n;
+            ((struct Rf00 *) arg0)->mes[n] = p;
+            ((struct Rf00 *) arg0)->c[n] = ((struct Rf00 *) arg0)->cur;
+            ((struct Rf00 *) arg0)->kind[n] = (int) arg1;
+            if (arg1 != 0) {
+                arg1++;
+            }
+            ((struct Rf00 *) arg0)->n++;
+        }
+    }
+}
 
 int func_battle_01F4F548(unsigned char **p2)
 {

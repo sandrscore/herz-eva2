@@ -92,7 +92,100 @@ void func_battle_01F13B20(BtUnit *unit, BtEnv *env)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt35", func_battle_01F13D98);
+struct Ul0 { int n; int id[16]; BtUnit * u[16]; float x[16]; int k[16]; };
+static inline void listAdd(BtUlist *l, int v)
+{
+    if (l->x0 < 16) {
+        l->x4[l->x0++] = v;
+    }
+}
+void func_battle_01F13D98(BtUnit *arg0, BtEnv *arg1, int arg2)
+{
+    BtUlist l;
+    BtUnitWork *w = arg0->xA8;
+    BtUnit *a = NULL, *b = NULL;
+    int c = 0;
+    int i, j, r;
+    func_battle_01F326F0(w, arg1, 1);
+    l.x0 = 0;
+    if (arg2 == 0) {
+        listAdd(&l, 0x66);
+    } else {
+        c = func_battle_01F3BCA8(arg0);
+        if (c != 0) {
+            listAdd(&l, 0x64);
+        }
+        b = func_battle_01F3BD08(arg0, 0);
+        if (b != NULL && !btFlagGet(arg0->flag, 29)) {
+            func_battle_01F14178(arg0, &l, 0x65);
+        }
+        a = func_battle_01F10CF8(arg0);
+        if ((*(int *) ((char *) w + 0x38)) != 0) {
+            if (func_battle_01F44C28()) {
+                func_battle_01F3D1D8(arg0, (int) &l, 3);
+            } else {
+                func_battle_01F3D330(arg0, &l, 3);
+                for (i = 0; i < l.x0; i++) {
+                    ((struct Ul0 *) &l)->u[i] = (BtUnit *) w->x38;
+                    ((struct Ul0 *) &l)->x[i] = w->x40.x;
+                    ((struct Ul0 *) &l)->k[i] = *(int *) &w->x40.y;
+                }
+            }
+        }
+        listAdd(&l, 0x66);
+        if (a == NULL && b == NULL && *(int *) &arg0->x40 != 0 && !btFlagGet(arg0->flag, 29)) {
+            listAdd(&l, 0x68);
+        }
+        if (a != NULL && !btFlagGet(arg0->flag, 29)) {
+            func_battle_01F14178(arg0, &l, 0x69);
+        }
+        if (c == 0 && func_battle_01F3BF18(arg0) && !btFlagGet(arg1->flag, 37)) {
+            listAdd(&l, 0x6B);
+        }
+        if (((int (*)(BtUnit *)) func_battle_01F1A1C0)(arg0)) {
+            listAdd(&l, 0x67);
+        }
+    }
+    func_battle_01F4EBD0(arg1->x20C, 0);
+    r = func_battle_01F141B0(arg0, (int *) &l);
+    func_battle_01F4EBD0(arg1->x20C, 1);
+    if (r == 0) {
+        return;
+    }
+    func_battle_01F0FBD0(arg1);
+    switch (r) {
+    case 0x64:
+        func_battle_01F1B2C8(arg0, c);
+        break;
+    case 0x6B:
+        func_battle_01F1B1A8(arg0, 0);
+        break;
+    case 0x65:
+        func_battle_01F1B3B8(arg0, b);
+        break;
+    case 0x66:
+        func_battle_01F0E338(arg1);
+        break;
+    case 0x67:
+        func_battle_01F1A158(arg1);
+        break;
+    case 0x68:
+        func_battle_01F1B780(arg0);
+        break;
+    case 0x69:
+        func_battle_01F1B660(arg0, a);
+        break;
+    default:
+        j = func_battle_01F46FF0((int *) &l, r);
+        if (j >= 0) {
+            w->x38 = (BtUnit *) ((struct Ul0 *) &l)->u[j];
+            w->x40.x = ((struct Ul0 *) &l)->x[j];
+            *(int *) &w->x40.y = ((struct Ul0 *) &l)->k[j];
+            func_battle_01F3B8D0(arg0, arg1, r);
+        }
+        break;
+    }
+}
 
 void func_battle_01F14178(BtUnit *unit, BtUlist *list, int c)
 {

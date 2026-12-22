@@ -303,12 +303,12 @@ void func_battle_01F49270(void)
 void func_battle_01F492A8(void)
 {
     struct Uo { int x[8]; } s;
+    HHObject *o;
+    int i;
     int ang;
     int b;
-    HHObject *o;
     float x, y;
     int k;
-    int i;
     x = 256.0f;
     y = 224.0f;
     o = hhObjectCreate();

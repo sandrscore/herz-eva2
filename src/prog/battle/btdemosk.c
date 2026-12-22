@@ -1,7 +1,78 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemosk", func_battle_01F28BF8);
+static inline int onF(int v, int z)
+{
+    return v != z;
+}
+void func_battle_01F28BF8(BtDemotInfo *arg0, BtEnv *arg1)
+{
+    int on, kind, r, m;
+    *(int *) &arg0->x2C = *(int *) &arg1->x208->x12C;
+    func_battle_01F29190((int *) &arg0->xC);
+    func_battle_01F29190((int *) &arg0->x10);
+    func_battle_01F291D8(arg0);
+    on = btFlagGet(arg1->flag, 1);
+    if (on) {
+        func_battle_01F0E5F8(arg1, 0xF);
+        func_battle_01F0CAC0(arg1, 0);
+    }
+    hhTaskSleep(4);
+    kind = 0;
+    if (*(int *) &arg0->x18 == 2) {
+        kind = 1;
+    }
+    if (func_battle_01F44C50()) {
+        kind = 2;
+    }
+    r = func_battle_01F28F28(*(int *) &arg0->x0);
+    if (r) {
+        func_battle_01F50768();
+    } else {
+        func_battle_01F4FF60(kind, *(int *) &arg0->x1C, *(int *) &arg0->x20);
+        func_battle_01F4FF90(0);
+    }
+    hhTaskTrans();
+    {
+        int f = *(int *) ((char *) arg1 + 0x230);
+        *(int *) &arg0->x30 |= f;
+    }
+    func_battle_01F24FE8(arg0);
+    if (!r) {
+        func_battle_01F4FF90(1);
+    }
+    if (!func_battle_01F28E00(arg0)) {
+        func_battle_01F26C30(arg0);
+        while (func_battle_01F28358()) {
+            hhTaskTrans();
+            if (func_battle_01F3E868()) {
+                func_battle_01F28A40();
+                break;
+            }
+        }
+        func_battle_01F259B8();
+    }
+    if (*(int *) &arg0->x30 != 0) {
+        func_0017A0E0();
+    }
+    if (r) {
+        func_battle_01F507A8();
+    } else {
+        func_battle_01F4FFB0();
+    }
+    hhTaskSleep(4);
+    if (on) {
+        func_battle_01F0CAC0(arg1, 1);
+        m = 0xF;
+        if (*(int *) &arg1->x218 != 0) {
+            m &= ~4;
+        }
+        if (onF(btFlagGet(arg1->flag, 36), 0)) {
+            m &= ~6;
+        }
+        func_battle_01F0E768(arg1, m);
+    }
+}
 
 int func_battle_01F28E00(BtDemotInfo *self)
 {
