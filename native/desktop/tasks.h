@@ -1,24 +1,25 @@
 #ifndef EVA2_DESKTOP_TASKS_H
 #define EVA2_DESKTOP_TASKS_H
+#include "platform.h"
 
 /* One scheduler on the game thread. Task handles are valid until killed. */
 typedef struct HHTask HHTask;
 
-void desktop_tasks_init(void);
-void desktop_tasks_shutdown(void);
-void func_00137250(void); /* run one frame */
-int func_00137078(void); /* active count */
-HHTask *hhTaskMake(void (*entry)(void), int priority);
-HHTask *func_00137290(void (*entry)(void), int priority); /* large game stack */
-void hhTaskTrans(void);
-void hhTaskSleep(unsigned short frames);
-void func_001371E8(HHTask *task); /* suspend */
-void func_00137248(HHTask *task); /* wake */
-void hhTaskKill(HHTask *task);
-void func_00137630(void); /* exit current task */
-void func_00137218(HHTask *task, int value);
-int func_00137600(HHTask *task);
-char *func_00137608(HHTask *task, int size);
-char *func_00137680(HHTask *task);
+CROSS void desktop_tasks_init(void);
+CROSS void desktop_tasks_shutdown(void);
+CROSS void func_00137250(void); /* run one frame */
+CROSS int func_00137078(void); /* active count */
+CROSS HHTask *hhTaskMake(GameFunc entry, int priority);
+CROSS HHTask *func_00137290(GameFunc entry, int priority); /* large game stack */
+CROSS void hhTaskTrans(void);
+CROSS void hhTaskSleep(unsigned short frames);
+CROSS void func_001371E8(HHTask *task); /* suspend */
+CROSS void func_00137248(HHTask *task); /* wake */
+CROSS void hhTaskKill(HHTask *task);
+CROSS void func_00137630(void); /* exit current task */
+CROSS void func_00137218(HHTask *task, int value);
+CROSS int func_00137600(HHTask *task);
+CROSS char *func_00137608(HHTask *task, int size);
+CROSS char *func_00137680(HHTask *task);
 
 #endif

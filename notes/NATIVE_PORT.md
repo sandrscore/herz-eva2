@@ -76,8 +76,8 @@ build/windows/eva2-desktop.exe CARD_DIRECTORY GAME/SAVE.HAR
 
 Keep SDL3.dll beside the executable. The script limits public functions in
 mixed game and SDK units in temporary LLVM IR so the compiler can remove
-unused EE code before COFF linking. Add newly required functions to EXPORTS.
-Linux uses linker section garbage collection. Neither desktop build links
+unused EE code before COFF linking. Add newly required files and functions to
+GAME in the script. Linux uses linker section garbage collection. Neither desktop build links
 PS2Recomp or requires the original ELF.
 
 For a headless check set SDL_VIDEODRIVER=dummy and put `--smoke` before the
@@ -116,28 +116,35 @@ All 12 callable helpers in the focused apartment snapshot check matched.
 
 ### Pointer size (2026-12-22)
 
-The game assumes 4-byte pointers. A trial compiled `hhmem.c` unchanged and
-linked the whole main data file (`asm/data/cod/data.data.s`) six ways.
+The game assumes 4-byte pointers. The desktop build is a normal 64-bit program
+in which only game code has 4-byte pointers. `tools/gamecc.py` compiles game
+files in the compiler's x32 mode (GCC on Linux, clang for Windows) and assembles
+the result as ordinary 64-bit code. It also widens `long` to 8 bytes, as on EE.
 
-| Build | Linux and Windows result |
-| --- | --- |
-| 8-byte pointers | the heap's own size asserts fail (lines 1306 and 1307) and it runs out of memory. The table at 0x1D2780 reads 2 of 9 entries correctly |
-| 32-bit program | passes |
-| 64-bit program, game code with 4-byte pointers | passes |
+| Side | Files | Pointers |
+| --- | --- | --- |
+| Game | `src/`, and `gamelib.c`, `tasks.c`, `menu.c`, `clock.c` in `native/desktop` | 4 bytes |
+| PC | the rest of `native/desktop`, SDL, zlib or miniz | 8 bytes |
 
-The four passing builds gave the same heap layout hashes and followed all
-2776 stored pointers in the data file correctly. The table's 9 entries were
-right. Windows ran under Wine only.
+Rules for code that crosses between them (`native/desktop/platform.h`):
 
-- With 8-byte pointers, about 1800 casts and int conversions in 155 of 602
-  units need work, as do the pointers stored in data (about 3300 in main
-  .data by value) and every struct or file format that contains one.
-- The third build uses clang's `x86_64-linux-gnux32` target. Its assembly is
-  reassembled as normal 64-bit code. Clang cannot emit it for Windows directly,
-  so the directives need rewriting first. Game memory and stacks must be low,
-  and calls to host code need `sysv_abi`.
-- `long` is 8 bytes on EE and 4 in both passing modes, so it needs widening.
-- The data file links at any address. It comes from the player's game copy.
+- Mark every crossing function and callback `CROSS` on the PC side. Use at most
+  6 arguments. The Windows script stops if a mark is missing on a direct call.
+  Linux does not need the mark, so build for Windows after adding a crossing.
+- Pointers given to the game must be below 4 GB: static data, the stack or
+  `platform_alloc`. Memory from malloc or SDL is not.
+- Shared structs must not contain pointers or `long`.
+- Game code cannot call the PC's C library. Library names become `game_*` and
+  live in `gamelib.c`. A missing one is a link error.
+- PC-side programs define `int main(int argc, char **argv)` and return from it.
+  `platform.c` runs it on a low stack.
+
+`test-pointers` runs the heap from `hhmem.c` and links the main data file
+(`asm/data/cod/data.data.s`, from the player's game copy). It checks the layout
+hash, 95044 compactions and all 2776 stored pointers. Separate 32-bit builds on
+both systems gave the same hash. Making the game work with 8-byte pointers
+instead would need about 1800 casts in 155 of 602 units changed, about 3300
+pointers in main .data, and every struct or file format that contains one.
 
 **Heap compaction bug in the original.** `func_00118D90` only works when the gap
 is exactly as long as the block it moves. For a smaller gap it reads the size
@@ -170,12 +177,10 @@ neither the original executable nor PS2Recomp. For the scheduler alone use
 `native/desktop/tasks.c` builds the scheduler section of `src/hahig/hhtask.c`
 with `EVA2_DESKTOP_TASKS`. The game maintains the priority list, free slots,
 sleep counts and scratch reservations. In place of EE register saves the
-Linux backend uses ucontext on a single game thread with a separate 256 KiB
-host stack per slot. Windows uses fibers and respects threads that are
-already fibers. Call desktop_tasks_shutdown() on the game thread when
-finished to release the contexts. Task handles are opaque. The structures use host
-pointers and must stay separate from guest RAM. The task debug page and EE
-cache flush are disabled here.
+desktop switches contexts with `platform_context_switch` in `platform.c`, on a
+single game thread with a separate 256 KiB stack per slot. Call
+desktop_tasks_shutdown() on the game thread when finished. Task handles are
+opaque. The task debug page and EE cache flush are disabled here.
 
 Call `desktop_tasks_init()` before creating tasks and `func_00137250()` once
 per simulation frame. Use `hhTaskKill` to cancel another task. Returning

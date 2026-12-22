@@ -7,35 +7,29 @@
 #include <stdlib.h>
 #include <string.h>
 
-extern void func_00106950(void);
-extern void func_00106BD0(void);
-extern void func_0015C348(void);
-extern int func_0017E950(int slot);
-extern int func_0017F688(void);
-extern void func_0015AA50(void);
-extern void func_0015AAD0(int stop);
-extern int func_0015AAF0(void);
-extern void func_0015ABA0(int interval);
-extern int func_0017C780(void);
-extern int func_0017C800(void);
-extern int func_0015C8A0(void);
-extern void func_00106330(int mode);
+extern CROSS void func_00106950(void);
+extern CROSS void func_00106BD0(void);
+extern CROSS void func_0015C348(void);
+extern CROSS int func_0017E950(int slot);
+extern CROSS int func_0017F688(void);
+extern CROSS void func_0015AA50(void);
+extern CROSS void func_0015AAD0(int stop);
+extern CROSS int func_0015AAF0(void);
+extern CROSS void func_0015ABA0(int interval);
+extern CROSS int func_0017C780(void);
+extern CROSS int func_0017C800(void);
+extern CROSS int func_0015C8A0(void);
+extern CROSS void func_00106330(int mode);
 
 /* Frame and mode globals owned by cdfile.c and gmmain.c in the EE image. */
 int D_001D3A38, D_001D3A4C;
-void (*D_00219000)(void);
-signed char D_00219004;
 int D_00317BE8;
-const char *D_001DC338[] = {NULL, "prog/title.bin", "prog/free.bin", "prog/battle.bin",
-                            "prog/ending.bin", "prog/minigame.bin"};
 GmGame D_00333A30;
 
 static DesktopSession session;
 static const char *directory;
 static int (*pump_frame)(const DesktopSession *);
 static void (*draw_frame)(const DesktopSession *);
-
-void *func_001BD148(void *dst, int c, int n) { return memset(dst, c, n); }
 
 static SDL_IOStream *open_slot(int slot)
 {

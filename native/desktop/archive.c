@@ -1,4 +1,5 @@
 #include "archive.h"
+#include "platform.h"
 #include <string.h>
 #ifdef EVA2_MINIZ
 #include <miniz_tinfl.h>
@@ -6,9 +7,8 @@
 #include <zlib.h>
 #endif
 
-extern int func_00113A60(char *archive, const char *name, int count);
-extern unsigned short func_001139F8(const char *name);
-int func_001BE7EC(const char *s) { return (int)strlen(s); }
+extern CROSS int func_00113A60(char *archive, const char *name, int count);
+extern CROSS unsigned short func_001139F8(const char *name);
 
 static Uint32 word(const Uint8 *p)
 {
@@ -38,6 +38,8 @@ static Uint8 *entry(Uint8 *data, size_t bytes, const char *name)
         if ((pos & 1) || pos + 4 >= first || !memchr(data + pos + 4, 0, first - pos - 4))
             return NULL;
     }
+    if (((uintptr_t)data | (uintptr_t)name) >> 32)
+        platform_fail(__FILE__, __LINE__, "archive or name above 4 GB");
     int index = func_00113A60((char *)data, name, n);
     if (index < 0 || index >= n)
         return NULL;
@@ -83,6 +85,26 @@ static SDL_Surface *decode(const Uint8 *data, size_t bytes)
         }
     }
     return surface;
+}
+
+void *desktop_load(const char *path, size_t *bytes)
+{
+    SDL_IOStream *f = SDL_IOFromFile(path, "rb");
+    if (!f)
+        return NULL;
+    Sint64 size = SDL_GetIOSize(f);
+    void *data = NULL;
+    if (size > 0 && size <= 256 * 1024 * 1024) {
+        data = platform_alloc((unsigned)size);
+        if (SDL_ReadIO(f, data, size) == (size_t)size) {
+            *bytes = size;
+        } else {
+            platform_free(data, (unsigned)size);
+            data = NULL;
+        }
+    }
+    SDL_CloseIO(f);
+    return data;
 }
 
 SDL_Surface *desktop_texture(void *archive, size_t bytes, const char *member)

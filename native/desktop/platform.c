@@ -1,0 +1,140 @@
+/* Low memory, low stacks and context switches for game code. */
+#include "platform.h"
+#undef main
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#else
+#include <sys/mman.h>
+#endif
+
+enum { PAGE = 0x10000, TASK_STACK = 256 * 1024, MAIN_STACK = 8 * 1024 * 1024 };
+
+void platform_fail(const char *file, int line, const char *what)
+{
+    fprintf(stderr, "%s:%d failed %s\n", file, line, what);
+    abort();
+}
+
+void *platform_alloc(unsigned size)
+{
+    void *p = NULL;
+#ifdef _WIN32
+    MEMORY_BASIC_INFORMATION m;
+    for (uintptr_t at = 0x20000000; at < 0x7fff0000 && !p; at = (uintptr_t)m.BaseAddress + m.RegionSize) {
+        if (!VirtualQuery((void *)at, &m, sizeof(m)))
+            break;
+        uintptr_t from = (at + 0xffff) & ~(uintptr_t)0xffff, end = (uintptr_t)m.BaseAddress + m.RegionSize;
+        if (end > 0x7fff0000)
+            end = 0x7fff0000;
+        if (m.State == MEM_FREE && from < end && end - from >= size)
+            p = VirtualAlloc((void *)from, size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+    }
+#else
+    p = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_32BIT, -1, 0);
+    if (p == MAP_FAILED)
+        p = NULL;
+#endif
+    if (!p)
+        platform_fail(__FILE__, __LINE__, "low memory");
+    return p;
+}
+
+void platform_free(void *p, unsigned size)
+{
+    if (!p)
+        return;
+#ifdef _WIN32
+    (void)size;
+    VirtualFree(p, 0, MEM_RELEASE);
+#else
+    munmap(p, size);
+#endif
+}
+
+/* Saves the registers a called function must keep, then resumes another stack.
+ * CROSS makes the compiler save the extra ones Windows expects. Windows also
+ * tracks the stack bounds of the running thread. */
+CROSS void platform_swap(void **save, void *load);
+__asm__(
+    ".text\n.p2align 4\n.globl platform_swap\nplatform_swap:\n"
+    "pushq %rbp\npushq %rbx\npushq %r12\npushq %r13\npushq %r14\npushq %r15\n"
+#ifdef _WIN32
+    "pushq %gs:0x8\npushq %gs:0x10\npushq %gs:0x1478\n"
+#endif
+    "subq $8, %rsp\nstmxcsr (%rsp)\nfnstcw 4(%rsp)\n"
+    "movq %rsp, (%rdi)\nmovq %rsi, %rsp\n"
+    "ldmxcsr (%rsp)\nfldcw 4(%rsp)\naddq $8, %rsp\n"
+#ifdef _WIN32
+    "popq %gs:0x1478\npopq %gs:0x10\npopq %gs:0x8\n"
+#endif
+    "popq %r15\npopq %r14\npopq %r13\npopq %r12\npopq %rbx\npopq %rbp\nret\n");
+
+static void *saved[PLATFORM_CONTEXTS];
+static char *stacks[PLATFORM_CONTEXTS];
+
+/* The lowest part of a stack is unreadable, so an overflow stops at once. */
+static char *make_stack(unsigned size)
+{
+    char *stack = platform_alloc(size);
+#ifdef _WIN32
+    DWORD old;
+    if (!VirtualProtect(stack, PAGE, PAGE_NOACCESS, &old))
+#else
+    if (mprotect(stack, PAGE, PROT_NONE))
+#endif
+        platform_fail(__FILE__, __LINE__, "stack guard");
+    return stack;
+}
+
+static void *first_frame(char *stack, unsigned size, GameFunc entry)
+{
+    uint64_t *sp = (uint64_t *)(stack + size);
+    *--sp = 0;                                      /* no caller */
+    *--sp = (uintptr_t)entry;
+    sp -= 6;                                        /* zeroed registers */
+    for (int i = 0; i < 6; i++)
+        sp[i] = 0;
+#ifdef _WIN32
+    *--sp = (uintptr_t)stack + size;
+    *--sp = (uintptr_t)stack + PAGE;
+    *--sp = (uintptr_t)stack;
+#endif
+    *--sp = 0x037f00001f80;                         /* default x87 and SSE modes */
+    return sp;
+}
+
+void platform_context_make(int context, GameFunc entry)
+{
+    if (context <= 0 || context >= PLATFORM_CONTEXTS)
+        platform_fail(__FILE__, __LINE__, "context number");
+    if (!stacks[context])
+        stacks[context] = make_stack(TASK_STACK);
+    saved[context] = first_frame(stacks[context], TASK_STACK, entry);
+}
+
+void platform_context_switch(int from, int to)
+{
+    platform_swap(&saved[from], saved[to]);
+}
+
+static void *outer, *program;
+static int arg_count, result;
+static char **args;
+
+static CROSS void run_program(void)
+{
+    result = desktop_main(arg_count, args);
+    platform_swap(&program, outer);
+}
+
+int main(int argc, char **argv)
+{
+    arg_count = argc;
+    args = argv;
+    platform_swap(&outer, first_frame(make_stack(MAIN_STACK), MAIN_STACK, run_program));
+    return result;
+}

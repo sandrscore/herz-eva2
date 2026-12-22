@@ -12,11 +12,11 @@
 #include <unistd.h>
 #endif
 
-extern int func_0015B198(void (*fn)(void), unsigned period, unsigned start, unsigned mask);
-extern int func_0015B208(void (*fn)(void), unsigned at, unsigned mask);
+extern CROSS int func_0015B198(GameFunc fn, unsigned period, unsigned start, unsigned mask);
+extern CROSS int func_0015B208(GameFunc fn, unsigned at, unsigned mask);
 static int stage, entered, ticking, ticks, periodic, once;
-static void every_minute(void) { periodic++; }
-static void midnight(void) { once++; }
+static CROSS void every_minute(void) { periodic++; }
+static CROSS void midnight(void) { once++; }
 static GmGame expected;
 
 static void tap(SDL_Scancode code)
@@ -74,7 +74,7 @@ static int pump(const DesktopSession *s)
         }
         assert(!memcmp(&expected, &D_00333A30, sizeof(expected)));
         assert(s->money == expected.money);
-        assert(s->time == (unsigned)expected.unk50C88 % 1440);
+        assert((unsigned)s->time == (unsigned)expected.unk50C88 % 1440);
         tap(SDL_SCANCODE_BACKSPACE);
         stage++;
     }
@@ -172,4 +172,5 @@ int main(int argc, char **argv)
     assert(SDL_RemovePath(path) && SDL_RemovePath(slot) && SDL_RemovePath(dir));
     SDL_Quit();
     puts("Short, invalid magic and wrong size rejected");
+    return 0;
 }

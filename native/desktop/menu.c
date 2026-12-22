@@ -1,8 +1,7 @@
+/* Game side: menus from choose.c. */
 #include "menu.h"
 #include "tasks.h"
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include <stddef.h>
 
 /* choose.c declares the pad mode as int, while pad.c uses short. */
 extern short func_001063E8(void);
@@ -23,14 +22,6 @@ static void func_0014D618(int text, int k) {}
 static void func_0014D3C8(int text, int v) {}
 static void func_0014D238(int text, const char *fmt, ...) {}
 static void func_00148FD0(int se) {}
-static void func_001051D0(const char *file, int line, const char *expr)
-{
-    fprintf(stderr, "%s:%d failed %s\n", file, line, expr);
-    abort();
-}
-static unsigned int func_001BE7EC(const char *s) { return strlen(s); }
-static char *func_001BE6D8(char *d, const char *s) { return strcpy(d, s); }
-
 #define func_001063E8 get_mode
 #define func_001063F8 set_mode
 #define __builtin_stdarg_start __builtin_va_start

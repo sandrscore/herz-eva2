@@ -1,5 +1,6 @@
 #ifndef EVA2_DESKTOP_SESSION_H
 #define EVA2_DESKTOP_SESSION_H
+#include "platform.h"
 #include "state.h"
 
 enum { CARD_SLOTS = 11 };
@@ -24,6 +25,6 @@ typedef struct {
  * each tick and returns zero to stop. Draw is optional for headless tests. */
 void desktop_run(const char *card, int (*pump)(const DesktopSession *),
                  void (*draw)(const DesktopSession *));
-int func_0015C590(void); /* current mode */
-int func_0015C5A0(void); /* previous mode */
+CROSS int func_0015C590(void); /* current mode */
+CROSS int func_0015C5A0(void); /* previous mode */
 #endif

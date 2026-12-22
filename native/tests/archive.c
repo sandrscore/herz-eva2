@@ -1,9 +1,10 @@
 #include "archive.h"
+#include "platform.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
 
-extern unsigned short func_001139F8(const char *name);
+extern CROSS unsigned short func_001139F8(const char *name);
 static void put(Uint8 *p, unsigned x) { p[0] = x; p[1] = x >> 8; }
 
 int main(int argc, char **argv)
@@ -38,15 +39,18 @@ int main(int argc, char **argv)
     assert(!desktop_texture(data, sizeof(data), "test.zpt"));
     if (argc == 3) {
         size_t bytes;
-        void *archive = SDL_LoadFile(argv[1], &bytes);
+        void *archive = desktop_load(argv[1], &bytes);
         assert(archive);
-        s = desktop_texture(archive, bytes, argv[2]);
+        char name[64];
+        SDL_strlcpy(name, argv[2], sizeof(name));   /* arguments lie in high memory */
+        s = desktop_texture(archive, bytes, name);
         assert(s);
         for (int y = 0; y < s->h; y++)
             assert(fwrite((Uint8 *)s->pixels + s->pitch * y, 4, s->w, stdout) == (size_t)s->w);
         SDL_DestroySurface(s);
-        SDL_free(archive);
+        platform_free(archive, (unsigned)bytes);
     } else {
         puts("HGAR and HGPT tests passed");
     }
+    return 0;
 }

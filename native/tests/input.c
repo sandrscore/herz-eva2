@@ -4,12 +4,12 @@
 #include <assert.h>
 #include <stdio.h>
 
-extern int func_0015C5D0(void);
-extern void func_00106330(int mode);
+extern CROSS int func_0015C5D0(void);
+extern CROSS void func_00106330(int mode);
 extern unsigned short D_00215804, D_00215808, D_00215814;
 
 static int connected;
-static void check(void) { connected = func_0015C5D0(); }
+static CROSS void check(void) { connected = func_0015C5D0(); }
 
 static void frame(void)
 {
@@ -29,7 +29,7 @@ static void key(SDL_Scancode code, bool down)
 }
 
 static int moves;
-static void navigate(void)
+static CROSS void navigate(void)
 {
     for (int i = 0; i < 24; i++) {
         if (D_00215814 & 0x4000)
@@ -171,7 +171,7 @@ static void controllers(void)
     desktop_input_close();
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
     SDL_SetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT, "0x1234/0x5678");
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
@@ -182,4 +182,5 @@ int main(void)
     desktop_tasks_shutdown();
     SDL_Quit();
     puts("Standalone desktop input tests passed");
+    return 0;
 }

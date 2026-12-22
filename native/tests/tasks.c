@@ -20,7 +20,7 @@ static void yield_nested(int *local)
     *local += 5;
 }
 
-static void early(void)
+static CROSS void early(void)
 {
     int local = 37;
     record('A');
@@ -33,14 +33,14 @@ static void early(void)
     assert(0);
 }
 
-static void peer(void)
+static CROSS void peer(void)
 {
     record('B');
     hhTaskSleep(1);
     record('b');
 }
 
-static void late(void)
+static CROSS void late(void)
 {
     record('C');
     func_001371E8(second);
@@ -49,26 +49,25 @@ static void late(void)
 }
 
 static int calls;
-static void once(void) { calls++; }
-static void cancelled(void)
+static CROSS void once(void) { calls++; }
+static CROSS void cancelled(void)
 {
     hhTaskTrans();
     assert(0);
 }
 
 /* Exercise the game's controller wait with a scripted device state. */
-extern int func_0015C5D0(void);
+extern CROSS int func_0015C5D0(void);
 static int pad_state, pad_result, polls;
-int func_00106408(void) { polls++; return pad_state; }
-int func_00106418(void) { return 1; }
-void func_001433A8(const char *fmt, ...) { (void)fmt; }
+CROSS int func_00106408(void) { polls++; return pad_state; }
+CROSS int func_00106418(void) { return 1; }
 
-static void check_pad(void)
+static CROSS void check_pad(void)
 {
     pad_result = func_0015C5D0();
 }
 
-static void spawn_check(void)
+static CROSS void spawn_check(void)
 {
     hhTaskMake(check_pad, 2);
     hhTaskTrans();
@@ -97,7 +96,7 @@ static void test_controller_wait(void)
     assert(pad_result == 0 && polls == 61 && func_00137078() == 0);
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
     desktop_tasks_init();
     func_00137250();
@@ -142,4 +141,5 @@ int main(void)
     test_controller_wait();
     desktop_tasks_shutdown();
     puts("Standalone HiG task tests passed");
+    return 0;
 }

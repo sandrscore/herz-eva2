@@ -2,6 +2,7 @@
 #include "archive.h"
 #include "input.h"
 #include "menu.h"
+#include "platform.h"
 #include "session.h"
 #include <stdio.h>
 #include <string.h>
@@ -40,7 +41,7 @@ static void text(int x, int y, int rgb, const char *format, ...)
 static void portraits(const char *path)
 {
     size_t bytes;
-    void *archive = SDL_LoadFile(path, &bytes);
+    void *archive = desktop_load(path, &bytes);
     if (!archive) {
         fprintf(stderr, "Portrait archive unavailable: %s\n", path);
         return;
@@ -54,7 +55,7 @@ static void portraits(const char *path)
         faces[i] = SDL_CreateTextureFromSurface(renderer, face);
         SDL_DestroySurface(face);
     }
-    SDL_free(archive);
+    platform_free(archive, (unsigned)bytes);
 }
 
 static const char *kind(int k)
@@ -151,7 +152,8 @@ static int pump(const DesktopSession *s)
         if (e.type == SDL_EVENT_QUIT ||
             (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_ESCAPE))
             return 0;
-        desktop_input_event(&e);
+        if (!smoke)     /* the smoke test sends its own keys, whatever has focus */
+            desktop_input_event(&e);
     }
     if (smoke) {
         if (s->frame > 120 || s->error)

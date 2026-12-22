@@ -1,4 +1,5 @@
 #include "input.h"
+#include "platform.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,19 +24,10 @@ float D_001D39B0[32] = {
     0.9921879768f, 1.0f, 1.0f, 1.0f,
 };
 
-extern void func_00105868(void); /* advance both ports and publish buttons */
-extern void func_00105C28(PadState *pad);
+extern CROSS void func_00105868(void); /* advance both ports and publish buttons */
+extern CROSS void func_00105C28(PadState *pad);
 
-const char *D_0021583C, *D_00215844, *D_00215848;
-int D_00215840;
-int func_00134B58(const char *fmt, ...)
-{
-    (void)fmt;
-    fprintf(stderr, "%s:%d %s failed %s\n", D_0021583C, D_00215840, D_00215844, D_00215848);
-    abort();
-}
-
-float func_001B5378(float y, float x) { return atan2f(y, x); }
+CROSS float func_001B5378(float y, float x) { return atan2f(y, x); }
 
 /* Bits in PadState. PaddataRead inverts the two wire bytes. */
 static const struct {
@@ -169,20 +161,20 @@ void desktop_input_step(void)
     func_00105868();
 }
 
-int scePadGetState(int port, int slot)
+CROSS int scePadGetState(int port, int slot)
 {
     if (slot != 0 || (unsigned)port >= PAD_MAX)
         return 0;
     return (port == 0 && keyboard_enabled) || pads[port] ? 6 : 0;
 }
 
-int func_00194B90(int port, int slot) { return scePadGetState(port, slot) == 6; }
-int scePadInfoMode(int port, int slot, int term, int offset)
+CROSS int func_00194B90(int port, int slot) { return scePadGetState(port, slot) == 6; }
+CROSS int scePadInfoMode(int port, int slot, int term, int offset)
 {
     return term == 1 && !offset && scePadGetState(port, slot) ? 7 : 0;
 }
 
-int scePadSetMainMode(int port, int slot, int offset, int lock)
+CROSS int scePadSetMainMode(int port, int slot, int offset, int lock)
 {
     (void)offset;
     (void)lock;
@@ -190,19 +182,19 @@ int scePadSetMainMode(int port, int slot, int offset, int lock)
 }
 
 /* No actuator support advertised yet. */
-int scePadInfoAct(int port, int slot, int act, int term)
+CROSS int scePadInfoAct(int port, int slot, int act, int term)
 {
     (void)port; (void)slot; (void)act; (void)term;
     return 0;
 }
 
-int scePadSetActAlign(int port, int slot, const unsigned char *data)
+CROSS int scePadSetActAlign(int port, int slot, const unsigned char *data)
 {
     (void)port; (void)slot; (void)data;
     return 0;
 }
 
-int scePadSetActDirect(int port, int slot, const unsigned char *data)
+CROSS int scePadSetActDirect(int port, int slot, const unsigned char *data)
 {
     (void)port; (void)slot; (void)data;
     return 0;
@@ -215,7 +207,7 @@ static unsigned char axis(SDL_Gamepad *pad, SDL_GamepadAxis which, bool negative
     return pad ? (SDL_GetGamepadAxis(pad, which) + 32768) >> 8 : 128;
 }
 
-int scePadRead(int port, int slot, unsigned char *data)
+CROSS int scePadRead(int port, int slot, unsigned char *data)
 {
     if (!scePadGetState(port, slot))
         return 0;
@@ -247,6 +239,3 @@ int scePadRead(int port, int slot, unsigned char *data)
     data[7] = axis(pad, SDL_GAMEPAD_AXIS_LEFTY, kb && keys[SDL_SCANCODE_W], kb && keys[SDL_SCANCODE_S]);
     return 1;
 }
-
-/* Controller connection diagnostics in gmmain.c. */
-void func_001433A8(const char *fmt, ...) { (void)fmt; }

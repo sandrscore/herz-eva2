@@ -4,11 +4,11 @@
 #include "menu.h"
 #include <stdio.h>
 
-extern int func_0015C5D0(void);
-extern void func_00106330(int mode);
+extern CROSS int func_0015C5D0(void);
+extern CROSS void func_00106330(int mode);
 
 static int ready;
-static void connect_pad(void) { ready = func_0015C5D0(); }
+static CROSS void connect_pad(void) { ready = func_0015C5D0(); }
 
 static const Uint32 ink = 0xe4eceb, muted = 0x98adbb, green = 0x7cf5bf, orange = 0xffb16c;
 

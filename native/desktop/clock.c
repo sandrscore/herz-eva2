@@ -1,4 +1,4 @@
-/* Clock and callbacks live on the host. Only the minute counter and
+/* Game side. Clock and callbacks are not part of the save. Only the minute counter and
  * tick interval are part of the on-disc game state. */
 #include "../../src/gmsave.c"
 
