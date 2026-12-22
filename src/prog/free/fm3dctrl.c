@@ -172,7 +172,260 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/fm3dctrl", D_free_01FB0040);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fm3dctrl", D_free_01FB0050);
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", fm_3dctrl_at_walk);
+static inline float point_distance(Vec4 *a, Vec4 *b)
+{
+    Vec4 d;
+    d.x = a->x - b->x;
+    d.y = a->y - b->y;
+    d.z = a->z - b->z;
+    return sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+}
+
+/* Which way the followed camera moves, by the camera's name. */
+typedef struct CameraMode {
+    const char *name;
+    int mode;
+} CameraMode;
+extern int D_free_01F8A2A0;
+extern CameraMode D_free_01F8A2A8[2];
+
+/* How the reference point follows the camera: 0 smoothly, 1 only when the
+ * stick turns far enough after a cut, 2 both. */
+static inline int camera_mode(void)
+{
+    int mode = D_free_01F8A2A0;
+    char *name = func_free_01F5BD30();
+    int i;
+    if (name) {
+        for (i = 0; i < 2; i++) {
+            if (!func_001BE594(name, D_free_01F8A2A8[i].name)) {
+                mode = D_free_01F8A2A8[i].mode;
+                break;
+            }
+        }
+    }
+    return mode;
+}
+
+static inline int stick_direction(MoveStick *stick, Vec4 *pos)
+{
+    return -(stick->angle + rad2ang(func_001B5378(pos->z - D_free_01FD8790.z, pos->x - D_free_01FD8790.x)));
+}
+
+static inline void approach(Vec4 *pos, Vec4 *goal, float frames)
+{
+    pos->x += (goal->x - pos->x) / frames;
+    pos->y += (goal->y - pos->y) / frames;
+    pos->z += (goal->z - pos->z) / frames;
+}
+
+static inline void vec4_along(Vec4 *out, Vec4 *from, Vec4 *to, float t)
+{
+    out->x = from->x + (to->x - from->x) * t;
+    out->y = from->y + (to->y - from->y) * t;
+    out->z = from->z + (to->z - from->z) * t;
+    out->w = from->w + (to->w - from->w) * t;
+}
+
+static inline int angle_between(int a, int b)
+{
+    int d = angle_delta(a, b);
+    if (d < 0)
+        d = -d;
+    return d;
+}
+
+/* Walk with the stick: turn on the spot first, then step every frame until
+ * the stick is released, a button is pressed or the map is left. */
+int fm_3dctrl_at_walk(int cid)
+{
+    MoveStick stick;
+    struct MoveResult result;
+    Vec4 pos, behind, eye;
+    int gate, normal, map, now;
+    GeomEnv *env;
+    int i, angle, delta, turn, speed, motion, frames, moved, last_angle, camera;
+
+    normal = !func_free_01F4D2A8(cid);
+    env = func_free_01F30240(cid, __FUNCTION__);
+    func_free_01F5A4C8(1);
+    map = func_free_01F4D128(cid);
+    fmCharaPosGet(cid, &pos);
+    gate = func_free_01F415B0(map, &pos);
+    stick.radius = 0;
+    {
+        int view = func_free_01F5A328();
+        if (D_free_01FD87A0 <= 0)
+            D_free_01FD87A0 = view < 0 ? 60 : 0;
+    }
+    func_free_01F51F30(&stick);
+    func_free_01F51CC8(&stick);
+    func_free_01F51D88(&stick, cid);
+    angle = stick_direction(&stick, &pos);
+    delta = angle_delta(angle, fmCharaRotGet(cid));
+    if (delta > -0x1554 && delta < 0x1554) {
+        fm_3dctrl_motion(cid, &stick);
+    } else {
+        for (i = 0; i < 2; i++) {
+            func_free_01F67208(cid, i, delta);
+            while (func_free_01F67118(cid, i)) {
+                func_free_01F67300(cid, i, D_free_01FD8804);
+                func_free_01F67388(cid, i);
+                hhTaskTrans();
+                func_free_01F51CC8(&stick);
+                if (stick.radius < 50)
+                    break;
+                func_free_01F51D88(&stick, cid);
+            }
+        }
+    }
+    speed = func_free_01F52448(cid);
+    func_free_01F4BA88(cid, angle);
+    func_free_01F65F40(cid, speed);
+    turn = delta = angle_delta(fmCharaRotGet(cid), angle);
+    if (func_free_01F4D2A8(cid))
+        motion = turn > 0 ? 0x500 : 0x4A0;
+    else
+        motion = turn > 0 ? 0x4F0 : 0x490;
+    if (delta > -D_free_01FD8800 && delta < D_free_01FD8800)
+        motion = 0x10;
+    frames = func_free_01F6D3C0(cid, 0x4F);
+    for (i = 0; i < 2; i++) {
+        func_free_01F67208(cid, i, 0);
+        func_free_01F671B0(cid, i, 0);
+    }
+    while (1) {
+        func_free_01F51CC8(&stick);
+        angle = stick_direction(&stick, &pos);
+        turn = delta = angle_delta(fmCharaRotGet(cid), angle);
+        for (i = 0; i < 2; i++) {
+            int step = speed;
+            if (delta) {
+                step = func_free_01F67228(cid, i) * speed / turn;
+                if (step < 0)
+                    step = -step;
+            }
+            func_free_01F67300(cid, i, step);
+        }
+        if (delta >= -0x1554 && delta <= 0x1554)
+            break;
+        if (func_free_01F4BB28(cid))
+            break;
+        if (stick.radius < 50)
+            break;
+        func_free_01F51D88(&stick, cid);
+        if (motion) {
+            func_free_01F4B748(cid, motion, frames, __FUNCTION__);
+            motion = 0;
+        }
+        hhTaskTrans();
+    }
+    moved = 0;
+    camera = func_free_01F5A328();
+    last_angle = stick.angle;
+    eye = D_free_01FD8790;
+    while (1) {
+        int event, mode, hit, next, dest, radius;
+        int buttons = func_0012A358(0);
+        if (buttons & 0xF0FC)
+            return 3;
+        if (buttons & 0x900)
+            return 4;
+        if (func_free_01F4AD58())
+            return 5;
+        event = func_free_01F3B348();
+        if (event) {
+            _fcAIStateIMArgGet(cid, __FUNCTION__)->go.next = event;
+            return 7;
+        }
+        mode = camera_mode();
+        switch (mode) {
+        case 0:
+            func_free_01F5A480(&eye);
+            if (point_distance(&D_free_01FD8790, &eye) > 0.01f)
+                approach(&D_free_01FD8790, &eye, 80.0f);
+            break;
+        case 1:
+            now = func_free_01F5A328();
+            if (camera != now)
+                moved = 1;
+            camera = now;
+            if (moved && angle_between(last_angle, stick.angle) >= 0x1FFF) {
+                moved = 0;
+                func_free_01F5A480(&D_free_01FD8790);
+                last_angle = stick.angle;
+            }
+            break;
+        case 2:
+            now = func_free_01F5A328();
+            if (camera != now)
+                moved = 1;
+            camera = now;
+            if (moved && angle_between(last_angle, stick.angle) >= 0x1555) {
+                moved = 0;
+                func_free_01F5A480(&eye);
+                last_angle = stick.angle;
+            }
+            if (point_distance(&D_free_01FD8790, &eye) > 0.01f)
+                approach(&D_free_01FD8790, &eye, 40.0f);
+            break;
+        }
+        func_free_01F51CC8(&stick);
+        if (stick.radius < 50)
+            break;
+        func_free_01F51D88(&stick, cid);
+        fm_3dctrl_motion(cid, &stick);
+        fmCharaPosGet(cid, &pos);
+        vec4_along(&behind, &D_free_01FD8790, &pos, -100.0f);
+        radius = stick.radius;
+        angle = stick_direction(&stick, &pos);
+        hit = func_free_01F525C8(cid, angle, radius, normal, &result);
+        next = func_free_01F415B0(map, &result.pos);
+        if (next >= 0) {
+            if (next != gate) {
+                dest = func_free_01F43C18(cid, map, next);
+                if (dest != map) {
+                    if (func_free_01F42B48(dest) != 1) {
+                        if (!fm_3dctrl_out3dmap(cid, dest)) {
+                            env->move_start = result.pos;
+                            return 2;
+                        }
+                    } else {
+                        fmCharaPosSet(cid, &result.pos);
+                        env->move_start = result.pos;
+                        return 2;
+                    }
+                    func_free_01F51CC8(&stick);
+                    hit = 0;
+                }
+            }
+        } else {
+            gate = -1;
+        }
+        if (hit) {
+            env->move_start = result.pos;
+            fmCharaPosSet(cid, &result.pos);
+            speed = func_free_01F52448(cid);
+            func_free_01F4BA88(cid, angle);
+            func_free_01F65F40(cid, speed);
+        }
+        if (func_free_01F51BD8())
+            return 8;
+    }
+    func_free_01F65D98(cid, func_free_01F65E18(cid));
+    for (i = 0; i < 2; i++) {
+        func_free_01F67300(cid, i, 0x16C);
+        func_free_01F67208(cid, i, 0);
+    }
+    frames = func_free_01F6D3C0(cid, 0x5E);
+    func_free_01F4B748(cid, 0x30, frames, __FUNCTION__);
+    while (frames-- > 0) {
+        if (func_free_01F51BD8())
+            return 8;
+    }
+    func_free_01F5A480(&D_free_01FD8790);
+    return 0;
+}
 
 void func_free_01F51B28(void)
 {
@@ -454,15 +707,6 @@ void func_free_01F525A8(int value)
 int func_free_01F525B8(void)
 {
     return D_free_01FD8804;
-}
-
-static inline float point_distance(Vec4 *a, Vec4 *b)
-{
-    Vec4 d;
-    d.x = a->x - b->x;
-    d.y = a->y - b->y;
-    d.z = a->z - b->z;
-    return sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
 }
 
 static inline float ang2rad(int a)
