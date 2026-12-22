@@ -112,7 +112,20 @@ void func_battle_01F33360(int a, BtUnit *unit)
     func_battle_01F102F0(env);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F333F8);
+int func_battle_01F333F8(BtNpcevaInfo2 *self)
+{
+    switch (self->x28) {
+    case 0:
+    case 1:
+    case 2:
+        break;
+    case 3:
+    case 4:
+    case 5:
+        return 1;
+    }
+    return 0;
+}
 
 void func_battle_01F33428(BtNpc *npc)
 {

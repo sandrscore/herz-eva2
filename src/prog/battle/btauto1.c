@@ -463,7 +463,20 @@ int func_battle_01F09A48(BtWork *arg0, int arg1, BtMiscInfo *arg2)
     return 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F09B88);
+struct Sq { short x0, x2; };
+int func_battle_01F09B88(BtWork *arg0, int arg1)
+{
+    int i;
+    struct Sq *q, *p;
+    q = (struct Sq *) &arg0->x2C[arg1];
+    p = (struct Sq *) arg0->x2C;
+    for (i = 0; i < arg1; i++, p++) {
+        if (p->x0 == q->x0 && p->x2 == q->x2) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 void func_battle_01F09BE0(BtAuto1Info4 *self)
 {

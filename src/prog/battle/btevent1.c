@@ -1,7 +1,23 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1D458);
+void func_battle_01F1D458(void)
+{
+    int a = func_battle_01F449A0();
+    int k;
+    switch (func_battle_01F44990()) {
+    case 1:
+        k = 4;
+        break;
+    default:
+        k = 0;
+        break;
+    case 2:
+        k = 5;
+        break;
+    }
+    func_battle_01F1D4A8(a, k);
+}
 
 void func_battle_01F1D4A8(int a, int b)
 {

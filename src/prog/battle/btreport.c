@@ -194,7 +194,37 @@ void func_battle_01F4EDE0(BtReport *report)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btreport", func_battle_01F4EE50);
+struct Rp { int x0, x4, x8, xC; int p10[2]; int x18, x1C; int x20, x24; char *x28[4]; int x38[4]; int x48[4]; int x58, x5C; int x60, x64; char *x68; int x6C, x70, x74, x78, x7C; };
+void func_battle_01F4EE50(BtReport *arg0)
+{
+    struct Rp *r = (struct Rp *) arg0;
+    int a, c, i;
+    char *b;
+    i = r->x20;
+    if (i < r->x24) {
+        c = r->x38[i];
+        a = r->x48[i];
+        r->x20++;
+        b = r->x28[i];
+        func_battle_01F4F2F0(arg0, c);
+        func_0014D1B8(r->x18);
+        if (func_00161748(a) != 0 && (r->x60 = func_00182FC0(a)) > 0) {
+            r->x68 = b;
+            r->x6C = (int) func_001BE7EC(b);
+            r->x78 = a;
+            r->x64 = 0;
+            r->x70 = 0;
+            r->x7C = func_00141BA0(a, 0);
+            r->x4 = 2;
+        } else {
+            func_0014D1F8(r->x18, b);
+            r->x8 = 0xB4;
+            r->x4 = 5;
+        }
+    } else {
+        func_battle_01F4EB80(arg0);
+    }
+}
 
 void func_battle_01F4EF58(BtReportInfo2 *self)
 {

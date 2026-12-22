@@ -8,7 +8,19 @@ void func_battle_01F44EC8(BtWork *work)
     func_battle_01F45548();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btwork", func_battle_01F44EF8);
+struct Sq { short x, z; };
+struct Wk { int x0; short x4; void *u[3]; int t[3]; int pad[3]; struct Sq sq[3]; };
+void func_battle_01F44EF8(BtWork *arg0)
+{
+    int i;
+    arg0->x4 = 0;
+    for (i = 0; i < 3; i++) {
+        ((struct Wk *) arg0)->t[i] = 0;
+        ((struct Wk *) arg0)->u[i] = NULL;
+        ((struct Wk *) arg0)->sq[i].x = -1;
+        ((struct Wk *) arg0)->sq[i].z = -1;
+    }
+}
 
 int func_battle_01F44F58(BtWork *work, int b)
 {

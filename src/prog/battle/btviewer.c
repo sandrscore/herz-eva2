@@ -1,7 +1,25 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btviewer", func_battle_01F0A978);
+void func_battle_01F0A978(BtResWork *rw, BtEnv *env)
+{
+    void *w;
+    *(int *) &rw->x0 = 0;
+    btFlagOn((char *) &rw->x0, 0);
+    rw->x28 = env->xEC;
+    rw->xE4 = 0;
+    rw->xE0 = env;
+    rw->x2C = NULL;
+    *(float *) &rw->x30 = 0.0f;
+    w = (void *) func_battle_01F55E88(0x17, 1);
+    ((void (*)(void *, int)) func_0014CC18)(w, 2);
+    func_battle_01F55EE8(w, 0, 0x18, 0x3E);
+    rw->x4 = w;
+    func_battle_01F0AC90(rw);
+    func_battle_01F51910((BtEnv *) ((char *) rw + 8), 0x120, 0xF0);
+    func_battle_01F0AD60(rw);
+    func_battle_01F0AB98(rw, env);
+}
 
 void func_battle_01F0AA30(BtUnitWork *uw)
 {
