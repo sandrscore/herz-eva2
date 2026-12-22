@@ -1,0 +1,114 @@
+#include "common.h"
+#include "battle.h"
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btvirtua", func_battle_01F07AE0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btvirtua", func_battle_01F07BA0);
+
+float func_battle_01F07EF0(BtWork *work)
+{
+    BtUnitData *data;
+    int n;
+
+    data = func_battle_01F3FD58(func_battle_01F449A0(), D_battle_01F5AB80, 0xB4, 0xC);
+    n = func_battle_01F07FB8(work, data);
+    return (float) func_battle_01F07F88(data) / (float) n;
+}
+
+int func_battle_01F07F70(int a)
+{
+    return func_battle_01F08070(a);
+}
+
+int func_battle_01F07F88(BtUnitData *data)
+{
+    int n;
+
+    n = data->x0;
+    return func_battle_01F41D48(n, func_battle_01F44958());
+}
+
+int func_battle_01F07FB8(BtWork *work, BtUnitData *data)
+{
+    int *ptr;
+    int n;
+    int n4;
+    int n3;
+
+    n3 = 0;
+    n4 = 0;
+    if (work->x4 > 0) {
+        ptr = &work->x8;
+        do {
+            n = *ptr;
+            ptr += 1;
+            n3 += 1;
+            n4 += func_battle_01F08070(n);
+        } while (n3 < work->x4);
+    }
+    if (data->x8 & 1) {
+        n4 += func_battle_01F40268(0x11);
+    }
+    if (data->x8 & 2) {
+        n4 += func_battle_01F40268(0x1F);
+    }
+    return n4;
+}
+
+int func_battle_01F08070(int a)
+{
+    int n;
+
+    n = func_00152BC8(func_0015CCC0(a));
+    return n + func_battle_01F40268(a);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btvirtua", func_battle_01F080B8);
+
+int func_battle_01F081C8(BtWork *work, BtUnitData *data)
+{
+    int *ptr;
+    int n;
+    int n4;
+    int n3;
+
+    n3 = 0;
+    n4 = 0;
+    if (work->x4 > 0) {
+        ptr = &work->x8;
+        do {
+            n = *ptr;
+            ptr += 1;
+            n3 += 1;
+            n4 += func_battle_01F082C8(n);
+        } while (n3 < work->x4);
+    }
+    if (data->x8 & 1) {
+        n4 += func_battle_01F082C8(0x11);
+    }
+    if (data->x8 & 2) {
+        n4 += func_battle_01F082C8(0x1F);
+    }
+    return n4;
+}
+
+int func_battle_01F08280(int a, int b, int c)
+{
+    return (int) (b * func_battle_01F082C8(a)) / c;
+}
+
+int func_battle_01F082C8(int a)
+{
+    return func_battle_01F402C0(a);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btvirtua", func_battle_01F082E0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btvirtua", func_battle_01F083A0);
+
+int func_battle_01F084A0(void)
+{
+    return func_battle_01F3FD58(func_battle_01F449A0(), (unsigned int) D_battle_01F5AB80, 0xB4, 0xC)->x8 & 2;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btvirtua", func_battle_01F084E0);

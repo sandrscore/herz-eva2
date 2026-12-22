@@ -1,0 +1,131 @@
+#include "common.h"
+#include "battle.h"
+
+void *func_battle_01F30790(void)
+{
+    int n;
+
+    n = func_battle_01F449A0();
+    switch (n) {
+    default:
+        func_001051D0("btangel2.c", 0x29, "0");
+    case 6:
+        return func_battle_01F30878;
+    case 7:
+        return func_battle_01F308F0;
+    case 9:
+        return func_battle_01F30990;
+    case 8:
+        return func_battle_01F30940;
+    case 10:
+        return func_battle_01F309E0;
+    case 11:
+        return func_battle_01F30A18;
+    case 12:
+        return func_battle_01F30A68;
+    case 13:
+        return func_battle_01F30AB0;
+    case 15:
+        return func_battle_01F30AF8;
+    }
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel2", func_battle_01F30878);
+
+int func_battle_01F308F0(BtAngel *angel, int b, int c)
+{
+    if (b != 0) {
+    } else {
+        func_battle_01F30B50(angel, b, c);
+        func_battle_01F30B88(angel, 1);
+        func_battle_01F30C50(angel, 6);
+        func_battle_01F30C80(angel, 8);
+    }
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel2", func_battle_01F30940);
+
+int func_battle_01F30990(BtAngel *angel, int b, int c)
+{
+    if (b != 0) {
+    } else {
+        func_battle_01F30B50(angel, b, c);
+        func_battle_01F30C50(angel, 1);
+        func_battle_01F30C80(angel, 6);
+        func_battle_01F30CB0(angel, 8);
+    }
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel2", func_battle_01F309E0);
+
+int func_battle_01F30A18(BtAngel *angel, int b, int c)
+{
+    if (b != 0) {
+    } else {
+        func_battle_01F30B50(angel, b, c);
+        func_battle_01F30C50(angel, 1);
+        func_battle_01F30C80(angel, 6);
+        func_battle_01F30CB0(angel, 8);
+    }
+}
+
+int func_battle_01F30A68(BtAngel *angel, int b, int c)
+{
+    if (b != 0) {
+    } else {
+        func_battle_01F30B50(angel, b, c);
+        func_battle_01F30C50(angel, 7);
+        func_battle_01F30CB0(angel, 8);
+    }
+}
+
+int func_battle_01F30AB0(BtAngel *angel, int b, int c)
+{
+    if (b != 0) {
+    } else {
+        func_battle_01F30B50(angel, b, c);
+        func_battle_01F30C50(angel, 1);
+        func_battle_01F30C80(angel, 0xE);
+    }
+}
+
+void func_battle_01F30AF8(BtAngel *angel, int b)
+{
+    if (b == 0) {
+        func_battle_01F30C80(angel, 0x21);
+        func_battle_01F30CB0(angel, 8);
+        return;
+    }
+    func_battle_01F30EE8(angel, 6, (BtAngel2Info *) b);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel2", func_battle_01F30B50);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel2", func_battle_01F30B88);
+
+void func_battle_01F30C50(BtAngel *angel, int b)
+{
+    if (angel->xA8 < 4) {
+        func_battle_01F30CE0(angel, b, 4);
+    }
+}
+
+void func_battle_01F30C80(BtAngel *angel, int b)
+{
+    if (angel->xA8 < 3) {
+        func_battle_01F30CE0(angel, b, 3);
+    }
+}
+
+void func_battle_01F30CB0(BtAngel *angel, int b)
+{
+    if (angel->xA8 < 2) {
+        func_battle_01F30CE0(angel, b, 2);
+    }
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel2", func_battle_01F30CE0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel2", func_battle_01F30EE8);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel2", func_battle_01F30FB0);

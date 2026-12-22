@@ -19,7 +19,7 @@ def escape(text):
             out += ch.encode()
             continue
         try:
-            b = ch.encode("shift_jis")
+            b = b"\x81\x7c" if ch in "\u2212\uff0d" else ch.encode("shift_jis")
         except UnicodeEncodeError:
             out += b"?"   # not representable; only expected in comments
             continue

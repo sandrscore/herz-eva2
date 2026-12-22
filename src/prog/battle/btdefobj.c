@@ -1,0 +1,49 @@
+#include "common.h"
+#include "battle.h"
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdefobj", D_battle_01F763F0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdefobj", D_battle_01F76400);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F52C68);
+
+void func_battle_01F52D70(void)
+{
+    func_00130728((HHTex *) D_battle_01FE5A98->x0);
+    func_00130728((HHTex *) D_battle_01FE5A98->x4);
+    func_00130728((HHTex *) D_battle_01FE5A98->x8);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F52DA8);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F52E20);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F52E58);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F52F48);
+
+void func_battle_01F52FF0(BtCable *cable)
+{
+    hhObjectDestroy((HHObject *) cable->x8);
+    hhObjectDestroy(cable->x4);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F53020);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F53058);
+
+void func_battle_01F53090(BtCable *cable)
+{
+    int n;
+    char n2;
+
+    n2 = (char) cable->x1C;
+    n = (n2 & 1) && (n2 & 2);
+    func_001213D8((HHObject *) cable->x8, n);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F530C0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F53110);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F53188);

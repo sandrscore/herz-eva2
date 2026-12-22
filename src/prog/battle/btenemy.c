@@ -1,0 +1,108 @@
+#include "common.h"
+#include "battle.h"
+
+void func_battle_01F4E110(BtWork *work)
+{
+    int n;
+
+    n = func_battle_01F449A0();
+    if (n == 0xF) {
+        func_battle_01F10A70(work);
+        return;
+    }
+    work->x6 = 1;
+    work->x40 = n;
+    func_battle_01F4E170((BtEnemyInfo *) &work->x64, work->xDC);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenemy", func_battle_01F4E170);
+
+BtEnemyInfo2 *func_battle_01F4E250(BtWork *work)
+{
+    func_battle_01F4E2A0(D_battle_01FE1810, work);
+    return D_battle_01FE1810;
+}
+
+void func_battle_01F4E288(int a)
+{
+    func_battle_01F4E480((BtEnemyInfo3 *) a);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenemy", func_battle_01F4E2A0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenemy", func_battle_01F4E370);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenemy", func_battle_01F4E3A0);
+
+float func_battle_01F4E3D0(float f)
+{
+    return ((float) (int) (f / 7.4666665f) * 7.4666665f) + 3.7333332f;
+}
+
+float func_battle_01F4E410(float f)
+{
+    return ((float) (int) (f / 6.5333326f) * 6.5333326f) + 3.2666662f;
+}
+
+float func_battle_01F4E450(int a)
+{
+    return func_battle_01F4E3A0((BtWork *) a) + 7.466666f;
+}
+
+void func_battle_01F4E480(BtEnemyInfo3 *self)
+{
+    hhObjectDestroy((HHObject *) self->x0);
+    hhObjectDestroy((HHObject *) self->x8);
+}
+
+void func_battle_01F4E4B0(BtEnemyInfo2 *self, int b)
+{
+    func_001213D8(self->x0, b);
+    func_001213D8(self->x8, b);
+}
+
+void func_battle_01F4E4F0(BtEnemyInfo2 *self, int b)
+{
+    func_00123280(self->x0, b);
+    func_00123280(self->x8, b);
+}
+
+HHObject *func_battle_01F4E530(int a, int b, int c, int d2)
+{
+    HHObject *n2;
+
+    n2 = hhPrimCreate(a);
+    func_001229B8(n2, 2, 2);
+    n2->scale[2] = 0.01f;
+    n2->scale[1] = 0.01f;
+    n2->scale[0] = 0.01f;
+    n2->flags = ((n2->flags | 0x440000) & 0xFFDFFFFF) | 0x200000;
+    func_0012B7A0(n2);
+    func_battle_01F57AA0(n2, 0x355, 0x2EA, 0x400365EB);
+    func_0012B4A8(n2);
+    func_001433A8("btENEMY_PRIM_RX:%d,RY:%d\n", 0x355, 0x2EA);
+    return n2;
+}
+
+int func_battle_01F4E5E8(int a, int b, int c, int d)
+{
+    return func_battle_01F4E530(a, b, c, d);
+}
+
+HHObject *func_battle_01F4E600(void)
+{
+    HHObject *n;
+
+    n = func_battle_01F573A0(0x78, (int) "yosou.hpt", 0);
+    func_001229B8(n, 2, 2);
+    n->pos[0] = 514.0f;
+    n->pos[1] = 384.0f;
+    n->flags |= 0x440000;
+    return n;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenemy", func_battle_01F4E678);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenemy", func_battle_01F4E750);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenemy", func_battle_01F4E7F8);

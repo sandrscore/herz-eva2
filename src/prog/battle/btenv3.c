@@ -1,0 +1,170 @@
+#include "common.h"
+#include "battle.h"
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btenv3", D_battle_01F66238);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btenv3", D_battle_01F66248);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv3", func_battle_01F0E118);
+
+void func_battle_01F0E2C8(BtEnv *env)
+{
+    func_battle_01F58AD0(0x78);
+    func_battle_01F101D8(env);
+}
+
+void func_battle_01F0E2F8(BtEnv *env)
+{
+    btFlagOn(env->flag, 11);
+    func_battle_01F0E118(env);
+    btFlagOff(env->flag, 11);
+}
+
+void func_battle_01F0E338(BtEnv *env)
+{
+    BtUnitWork *uw;
+    char n;
+
+    uw = &env->x11C;
+    if (btFlagGet(env->flag, 2)) {
+        func_battle_01F0E5F8(env, 1);
+    }
+    func_battle_01F0CA28(env, 0);
+    func_battle_01F0A978(uw, env);
+    if (btFlagGet(env->flag, 2)) {
+        func_battle_01F0E910(env, 2, 0x1E);
+        func_battle_01F0CD58(env, 0);
+    } else {
+        func_battle_01F0CD58(env, 0);
+    }
+    n = env->x0;
+    if (n > 0) {
+        if (n >= 3) {
+            if (n >= 6) {
+                goto block_10;
+            }
+        } else {
+            goto block_11;
+        }
+    } else {
+block_10:
+        func_001051D0(D_battle_01F66238, 0xA0, D_battle_01F66248);
+block_11:
+        func_battle_01F0CD58(env, 0);
+        func_battle_01F36ED8(env->x98, &env->x9C->x60);
+        func_battle_01F0ADD0(uw, 1);
+    }
+    func_battle_01F0CF70(env, 1);
+    func_battle_01F0CC58(env, env->x98);
+    btFlagOn(env->flag, 3);
+    func_battle_01F0AC78(uw, (int) env);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv3", func_battle_01F0E468);
+
+void func_battle_01F0E560(BtEnv *env)
+{
+    if (btFlagGet(env->flag, 3)) {
+        func_battle_01F0E468(env);
+    }
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv3", func_battle_01F0E588);
+
+void func_battle_01F0E5F8(BtEnv *env, int b)
+{
+    BtBattery *battery;
+    BtSmap *smap;
+    BtUobj *uobj;
+    BtUobj *uobj2;
+    int n;
+
+    if (b & 8) {
+        func_battle_01F0FC00(env, 0);
+    }
+    battery = NULL;
+    if (b & 2) {
+        battery = env->x210;
+    }
+    n = b & 1;
+    uobj = NULL;
+    if (n != 0) {
+        uobj = env->x90;
+    }
+    uobj2 = NULL;
+    if (n != 0) {
+        uobj2 = env->x94;
+    }
+    smap = NULL;
+    if (b & 4) {
+        smap = env->x214;
+    }
+    if (battery == NULL) {
+        if ((uobj != NULL) || (uobj2 != NULL) || (smap != NULL)) {
+            if (battery != NULL) {
+                goto block_15;
+            }
+            goto block_16;
+        }
+    } else {
+block_15:
+        func_battle_01F4FB80(battery);
+block_16:
+        if (uobj != NULL) {
+            func_battle_01F49DE0(uobj);
+        }
+        if (uobj2 != NULL) {
+            func_battle_01F49DE0(uobj2);
+        }
+        if (smap != NULL) {
+            func_battle_01F55450(smap);
+        }
+loop_22:
+        hhTaskTrans();
+        func_battle_01F10460(env);
+        func_battle_01F10688(env);
+        func_battle_01F0FE48(env);
+        if (battery != NULL) {
+            if (func_battle_01F4FB90(battery) == 0) {
+                goto loop_22;
+            }
+        }
+        if ((uobj != NULL) && (func_battle_01F49DF0(uobj) == 0)) {
+            goto loop_22;
+        }
+        if ((uobj2 != NULL) && (func_battle_01F49DF0(uobj2) == 0)) {
+            goto loop_22;
+        }
+        if ((smap != NULL) && (func_battle_01F55498(smap) == 0)) {
+            goto loop_22;
+        }
+    }
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv3", func_battle_01F0E768);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv3", func_battle_01F0E910);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv3", func_battle_01F0EA80);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv3", func_battle_01F0EBA8);
+
+void func_battle_01F0ECB8(BtEnv *env)
+{
+    btFlagOn(env->flag, 36);
+    func_battle_01F10460(env);
+    func_battle_01F0E560(env);
+    func_battle_01F0E5F8(env, 0xE);
+    if (env->x0 == 2) {
+        func_battle_01F0CF70(env, 0);
+    }
+}
+
+void func_battle_01F0ED28(BtEnv *env)
+{
+    func_battle_01F0E768(env, (env->x218 != 0) ? 0xA : 0xE);
+    if (env->x0 == 2) {
+        func_battle_01F0CF70(env, 1);
+    }
+    btFlagOff(env->flag, 36);
+}

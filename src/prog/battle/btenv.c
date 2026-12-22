@@ -1,0 +1,133 @@
+#include "common.h"
+#include "battle.h"
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0C5A8);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0C600);
+
+void func_battle_01F0C800(BtEnv *env)
+{
+    func_battle_01F0FE10(env);
+    func_battle_01F0F9E8(env);
+    func_battle_01F0F3F8(env);
+    func_battle_01F20280((int) &env->x22C);
+    func_battle_01F107C0((int) &env->x224);
+    func_battle_01F0FB30(env);
+    func_battle_01F36B70(env->x98);
+    func_battle_01F36520(env->x80);
+    func_battle_01F36520(env->x84);
+    func_battle_01F0EFA8(env);
+    func_battle_01F100B0(env);
+    func_battle_01F399C0((int) env->x118);
+    func_battle_01F0CF20(env);
+    hhObjectDestroy((HHObject *) env->xE8);
+    env->xE8 = 0;
+    func_battle_01F0FF88(env);
+    func_battle_01F4D1D0(&env->x10);
+    func_battle_01F3F958(&env->x60);
+    env->x0 = 0;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0C8B0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btenv", D_battle_01F65FE0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btenv", D_battle_01F65FE8);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0CA28);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0CAC0);
+
+void func_battle_01F0CC58(BtEnv *env, BtUnit *unit)
+{
+    env->xA0 = unit;
+    func_battle_01F0CC70(env);
+}
+
+void func_battle_01F0CC70(BtEnv *env)
+{
+    BtPos pos;
+    BtUnit *unit;
+
+    unit = env->xA0;
+    if (unit != NULL) {
+        pos = unit->x60;
+        func_battle_01F4D468(&env->x10, (int) &pos);
+    }
+}
+
+void func_battle_01F0CCC0(BtEnv *env)
+{
+    func_battle_01F0CC70(env);
+    func_battle_01F0EFD8(env);
+    func_battle_01F0D810(env);
+    func_battle_01F10460(env);
+    func_battle_01F10688(env);
+    func_battle_01F39DE8(env->x118, env);
+    env->x21C = func_battle_01F0D418(env);
+    func_battle_01F0FCE8(env);
+    func_battle_01F0FE48(env);
+    func_battle_01F0EEA8(env);
+    func_battle_01F10210(env);
+    func_battle_01F10040(env);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0CD40);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btenv", D_battle_01F65FF0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0CD58);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0CEA8);
+
+void func_battle_01F0CF20(BtEnv *env)
+{
+    if (btFlagGet(env->flag, 5)) {
+        btFlagOff(env->flag, 5);
+        func_battle_01F4BDA8((BtEnv *) &env->xF4);
+    }
+    env->xF0 = 0.0f;
+    env->xEC = 0;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0CF70);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0CFA8);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0CFE0);
+
+void func_battle_01F0D030(BtEnv *env, int b)
+{
+    BtUnit *unit;
+
+    unit = env->xA0;
+    if (unit == NULL) {
+        func_battle_01F4D468(&env->x10, b);
+        return;
+    }
+    func_battle_01F36ED8(unit, (BtPos *) b);
+    func_battle_01F0CC70(env);
+}
+
+void func_battle_01F0D080(BtEnv *env, int b)
+{
+    if (btFlagGet(env->flag, 5)) {
+        func_battle_01F4BEC8((BtEnv *) &env->xF4, b);
+    }
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0D0B8);
+
+int func_battle_01F0D0F0(BtEnv *env)
+{
+    if (btFlagGet(env->flag, 5)) {
+        return func_battle_01F4BFF0((BtEnv *) &env->xF4);
+    }
+    return 0;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0D128);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0D2A8);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0D320);

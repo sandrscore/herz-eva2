@@ -82,10 +82,12 @@ def main():
         for m in re.finditer(r"^((?!static|typedef|struct \w+ \{|else|extern)[A-Za-z_][^\n;{}()=]*?[\s*](\w+)\s*\(([^;{}]*)\))\s*\{", new, re.M):
             defs[m[2]] = (" ".join(m[1].split()), os.path.basename(path))
     # Declarations in the overlay's own headers win over the generated ones.
-    hand = set()
+    hand, typed = set(), set()
     for path in files:
         if path.endswith(".h") and not path.endswith("protos.h"):
-            hand |= set(re.findall(r"^extern [^;]*?\b(\w+)\(", open(path, encoding="utf-8").read(), re.M))
+            header = open(path, encoding="utf-8").read()
+            hand |= set(re.findall(r"^extern [^;]*?\b(\w+)\(", header, re.M))
+            typed |= set(re.findall(r"^typedef struct (\w+) \1;", header, re.M))
     calls = set()
     for _, (sym, t) in pasm.functions(name).items():
         calls |= set(re.findall(r"(?:jal|j)\s+(\w+)", t)) | set(re.findall(r"%lo\((\w+)\)", t))
@@ -99,7 +101,7 @@ def main():
         for w in re.findall(r"\b([A-Za-z_]\w*)\b(?=\s*\*|\s+\**\w+\s*[,)\[]|\s+\**\w+\s*\()", proto.replace("struct ", "struct_")):
             if w.startswith("struct_"):
                 continue
-            if w not in BUILTIN and w not in SKIP and w != fn:
+            if w not in BUILTIN and w not in SKIP and w not in typed and w != fn:
                 types.add(w)
         if shown:
             out.append(f"extern {proto};".ljust(72) + f" /* {note} */")

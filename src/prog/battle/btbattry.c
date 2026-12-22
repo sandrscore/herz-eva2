@@ -1,0 +1,101 @@
+#include "common.h"
+#include "battle.h"
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btbattry", func_battle_01F4F710);
+
+void func_battle_01F4F760(void)
+{
+    func_00116708((HHFontSet *) D_battle_01FE20AC);
+    func_00130728((HHTex *) D_battle_01FE20A8);
+}
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btbattry", D_battle_01F75948);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btbattry", func_battle_01F4F790);
+
+void func_battle_01F4F820(int a)
+{
+    func_battle_01F4FA10((BtBattery *) a);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btbattry", func_battle_01F4F838);
+
+void func_battle_01F4FA10(BtBattery *battery)
+{
+    hhObjectDestroy(battery->x0);
+}
+
+void func_battle_01F4FA28(BtBattery *battery, int b)
+{
+    func_001213D8(battery->x0, b);
+}
+
+void func_battle_01F4FA40(BtBattery *battery, int b)
+{
+    func_00123280(battery->x0, b);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btbattry", func_battle_01F4FA58);
+
+void func_battle_01F4FB60(BtBattery *battery)
+{
+    battery->x18 = 1;
+}
+
+int func_battle_01F4FB70(BtBattery *battery)
+{
+    return battery->x18 == 0;
+}
+
+void func_battle_01F4FB80(BtBattery *battery)
+{
+    battery->x18 = 3;
+}
+
+int func_battle_01F4FB90(BtBattery *battery)
+{
+    return battery->x18 == 0;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btbattry", func_battle_01F4FBA0);
+
+void func_battle_01F4FCE8(BtBattery *battery, int b)
+{
+    HHObject *obj;
+    int n;
+
+    n = 0x3C;
+    if (b != 0) {
+        n = battery->x24;
+    }
+    obj = battery->x0;
+    obj->pos[1] = (float) n;
+    obj->flags |= 0x440000;
+}
+
+void func_battle_01F4FD18(BtBattery *battery, int b)
+{
+    HHObject *obj;
+
+    obj = battery->x0;
+    obj->pos[0] = 352.0f;
+    obj->flags |= 0x440000;
+    func_battle_01F4FCE8(battery, b);
+    func_battle_01F4FA28(battery, 1);
+}
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btbattry", D_battle_01F759B8);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btbattry", D_battle_01F759C0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btbattry", D_battle_01F759C8);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btbattry", D_battle_01F759D0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btbattry", D_battle_01F759D8);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btbattry", D_battle_01F759E0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btbattry", func_battle_01F4FD68);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btbattry", func_battle_01F4FE20);

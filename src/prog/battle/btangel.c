@@ -1,0 +1,123 @@
+#include "common.h"
+#include "battle.h"
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btangel", D_battle_01F6FE88);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F2F710);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F2F8E8);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F2FA18);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F2FBB8);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F2FD48);
+
+void func_battle_01F2FDC8(BtUnitWork *uw, int b)
+{
+    BtUnit *unit;
+
+    unit = uw->x0;
+    func_battle_01F37C20(unit, (BtEnv *) b, uw->xA0, 1.0f);
+    func_battle_01F306C8(unit);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F2FE00);
+
+void func_battle_01F2FE90(BtUnitWork *uw, int b)
+{
+    BtUnit *unit;
+
+    unit = uw->x0;
+    func_battle_01F37288(unit, func_battle_01F40440(&unit->x60, uw->xAC + 6));
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F2FEC8);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F2FF18);
+
+int func_battle_01F2FF60(BtUnitWork *uw, int b)
+{
+    return (unsigned int) (((func_battle_01F40440(&uw->x0->x60, uw->xAC + 6) - uw->xA0) & 0xFFFF) + 0x800) < 0x1000U;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F2FFA8);
+
+void func_battle_01F30108(BtUnit *unit, BtEnv *env, int c)
+{
+    int buf[16];
+
+    buf[2] = -1;
+    buf[5] = unit->x4;
+    buf[1] = (unsigned int) ((unsigned short) unit->x70 - 0x4000) > 0x7FFFU;
+    buf[0] = c;
+    buf[3] = 0;
+    buf[4] = 0;
+    if (c == 0x47) {
+        buf[5] = 0x21;
+    }
+    buf[6] = 0;
+    buf[7] = func_battle_01F408E0(unit->x60.x);
+    buf[8] = func_battle_01F40918(unit->x60.z);
+    buf[6] = func_battle_01F29128(unit);
+    buf[9] = 0;
+    buf[10] = 0;
+    buf[12] = 0;
+    func_battle_01F28BF8(buf, env);
+}
+
+int func_battle_01F301B8(int a, int b, int c)
+{
+    return (int) ((func_battle_01F30218((void *) a) * 12.5f) / 0.1f) / 100;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F30218);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F30280);
+
+void func_battle_01F30330(BtUnit *unit, int b)
+{
+    BtEff *eff;
+
+    if (b != 0) {
+        func_battle_01F320A8(unit->xA8, b);
+        eff = func_battle_01F51DA0(4U, &unit->x60);
+        if (eff != NULL) {
+            func_battle_01F0EE28(unit->xAC, eff);
+        }
+    }
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F30388);
+
+void func_battle_01F30408(int a, BtUnit *unit, BtUnit *unit2)
+{
+    BtUnitWork *uw;
+
+    uw = unit->xA8;
+    if (uw->xAC == NULL) {
+        uw->xAC = (BtPos *) unit2;
+    }
+    func_battle_01F1CCA0(a);
+    func_battle_01F29C08();
+    func_battle_01F3CA38(unit2);
+    func_00164C18(0xA05, 1);
+    func_battle_01F13700();
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F30460);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F304F0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F30558);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F30610);
+
+void func_battle_01F30668(BtAngelInfo2 *self)
+{
+    func_0012E410("angel");
+    func_001137C8(2, 2, "b_stat:%s", func_battle_01F56E20(self->xA8));
+    func_0012E5E0("angel");
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F306C8);

@@ -146,6 +146,18 @@ def main_symbols():
     open("build/prog/main_syms.txt", "w").write("\n".join(lines) + "\n")
 
 
+def align_data(text):
+    """Alignment splat leaves out: 16 bytes for jump tables and tables of words, 8 for strings."""
+    def one(m):
+        addr, data = int(m[2][-8:], 16), text[m.end():].split("nonmatching")[0].count(".word")
+        if m[2].startswith("jtbl") or addr % 16 == 0 and data > 2:
+            need = ".align 4\n"
+        else:
+            need = ".align 3\n" if addr % 8 == 0 else m[1] or ""
+        return need + m[3]
+    return re.sub(r"^(\.align \d\n)?(?=nonmatching ((?:jtbl|D)_\w+))(nonmatching )", one, text, flags=re.M)
+
+
 def split(name):
     lay = Layout(name)
     syms = f"config/prog/{name}_syms.txt"
@@ -171,6 +183,8 @@ def split(name):
             glob.glob(f"build/prog/scan/{name}/**/*.s", recursive=True) + glob.glob(f"build/prog/{name}_undefined_*.txt"):
         s = open(path, encoding="utf-8").read()
         t = fix.sub(r"\1_\2", s)
+        if "/nonmatchings/" in path:
+            t = align_data(t)
         if t != s:
             open(path, "w", encoding="utf-8").write(t)
     header_blocks(lay)
@@ -180,6 +194,7 @@ def split(name):
 
 HHMODEL = ["hhObjectTypeGet( self ) == HHMO_OBJTYPE", "hhModelUseTexWaitSet", "../hahig/hhmodel.h",
            "モデルオブジェクト以外が渡されました"]
+TRACE = ["%s(", ")\\n"]             # BATTLE's own header adds the script trace inline (battle.h)
 
 
 def header_blocks(lay):
@@ -199,6 +214,8 @@ def header_blocks(lay):
                 continue
             block = open(f"{m[1]}/{m[2]}.s", encoding="utf-8").read()
             strings = [x for x in re.findall(r'\.asciz "(.*)"', block) if x]
+            if strings[-2:] == TRACE:
+                strings = strings[:-2]
             if not strings or not strings[0].startswith("[警告]") or strings[1:] != HHMODEL[:len(strings) - 1]:
                 print(f"  {path}: {m[2]} mixes the header block with other data; left as is")
                 continue

@@ -1,0 +1,99 @@
+#include "common.h"
+#include "battle.h"
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F06DA8);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F06E30);
+
+void func_battle_01F06F10(void)
+{
+    func_battle_01F525F0();
+    func_battle_01F52920();
+    func_battle_01F521C8();
+    func_battle_01F28910();
+}
+
+void func_battle_01F06F40(BtEnv *env, BtWork *work)
+{
+    BtCity *city;
+    BtUnit *unit;
+
+    city = &work->xE0;
+    func_battle_01F0C8B0(env, 0);
+    func_battle_01F0F4D8(env, NULL);
+    func_battle_01F0EFA8(env);
+    func_battle_01F100B0(env);
+    func_battle_01F102A8(env);
+    func_battle_01F0FE10(env);
+    func_001382D8();
+    func_battle_01F0CF70(env, 0);
+    func_battle_01F0CC58(env, env->x98);
+    func_battle_01F07068(env, work);
+    func_battle_01F0F088(env);
+    func_battle_01F0E2F8(env);
+    func_battle_01F07A88();
+    func_battle_01F1BC60(env);
+    unit = env->x9C;
+    if (unit != NULL) {
+        func_battle_01F0CC58(env, unit);
+    } else {
+        func_battle_01F0CF70(env, 1);
+    }
+    func_battle_01F58910();
+    func_battle_01F29D28();
+    func_0015C8C0(0xC8);
+    func_battle_01F443F8(city, 0.4f);
+    func_battle_01F44390(city, 0.4f);
+}
+
+void func_battle_01F07068(BtEnv *env, BtWork *work)
+{
+    func_battle_01F070F0(env);
+    func_battle_01F071D0(env, work);
+    func_battle_01F079B8(env, work);
+    func_battle_01F07418(env);
+    func_battle_01F072A0(env, work);
+    func_battle_01F0D030(env, (int) &env->xC0->x60);
+    func_battle_01F07718(env);
+    btFlagOn(env->flag, 23);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F070F0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F071D0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F072A0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btgeofro", D_battle_01F655B0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F07418);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F075F8);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F07718);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F07918);
+
+void func_battle_01F079B8(BtEnv *env2, BtWork *work)
+{
+    if (env2->xA4 != NULL) {
+        func_001051D0(D_battle_01F655B0, 0x1B4, "env->nerv==NULL");
+    }
+    func_battle_01F07A10(env2, &work->x104);
+}
+
+void func_battle_01F07A10(BtEnv *env, BtCity *city)
+{
+    BtCityInfo5 *info;
+    BtUnit *unit;
+
+    info = func_battle_01F441A0(city);
+    if (info != NULL) {
+        unit = func_battle_01F36558(0x12, 0);
+        func_battle_01F36E70(unit, (int) info->x2, (int) info->x4);
+        func_battle_01F0D788(env, unit);
+        env->xA4 = unit;
+    }
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F07A88);

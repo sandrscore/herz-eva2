@@ -1,0 +1,45 @@
+#ifndef BATTLE_H
+#define BATTLE_H
+/* Battle mode (PROG/BATTLE.BIN). Include after common.h. */
+#include "hahig/hhobject.h"
+typedef __builtin_va_list hh_va_list;
+typedef unsigned long u_long;
+#include "types.h"
+#include "protos.h"
+#include "globals.h"
+
+#ifndef NULL
+#define NULL 0
+#endif
+
+#define PI 3.1415926f
+
+extern float sqrtf(float x);
+extern float cosf(float x);
+
+/* The last call was not a tail call: some address of a local was taken. */
+#define GM_NO_SIBCALL(v) { void *no_sibcall_ = &(v); }
+
+/* Flag arrays: bit n of an array of bytes. */
+static inline int btFlagGet(char *flag, int n) { return flag[n >> 3] & (1 << (n & 7)); }
+static inline int btFlagMask(char *flag, int m) { return *flag & m; }
+static inline void btFlagOn(char *flag, int n) { flag[n >> 3] |= 1 << (n & 7); }
+static inline void btFlagOff(char *flag, int n) { flag[n >> 3] &= ~(1 << (n & 7)); }
+static inline int btBit(int v, int m) { return v & m; }
+
+#ifndef EVA2_NO_HEADER_STRINGS
+/* Debug trace of the script calls: name(arguments). */
+static inline void btTrace(int on, const char *name, const char *fmt, ...)
+{
+    hh_va_list ap;
+
+    if (on) {
+        func_001433A8("%s(", name);
+        __builtin_stdarg_start(ap, fmt);
+        func_001C0FA0(fmt, ap);
+        func_001433A8(")\n");
+    }
+}
+#endif
+
+#endif

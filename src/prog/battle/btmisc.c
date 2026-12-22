@@ -1,0 +1,181 @@
+#include "common.h"
+#include "battle.h"
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F3FCD0);
+
+void func_battle_01F3FCF8(void)
+{
+    hhObjectDestroy((HHObject *) D_battle_01FA0C38);
+}
+
+void *func_battle_01F3FD18(int a)
+{
+    func_001BE248((char *) D_battle_01FA0C18, "btl/%s", a);
+    return D_battle_01FA0C18;
+}
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmisc", D_battle_01F72358);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F3FD58);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmisc", D_battle_01F72370);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F3FDC8);
+
+int func_battle_01F3FE98(BtUnitInfo3 *self, int b, float f)
+{
+    int n;
+    int n2;
+    int n4;
+
+    if ((unsigned int) (b + 0x8000) > 0xFFFFU) {
+        func_001051D0(D_battle_01F72358, 0x6C, D_battle_01F72370);
+    }
+    n4 = 0;
+    if ((f < self->x4) && ((n = self->x0, n2 = -n, ((b < ((int) (n2 + ((unsigned int) n2 >> 0x1F)) >> 1)) != 0)) || (n4 = 1, ((b < ((int) (n + ((unsigned int) n >> 0x1F)) >> 1)) == 0)))) {
+        n4 = 0;
+    }
+    return n4;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F3FF48);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F3FF78);
+
+void func_battle_01F3FFF8(HHObject *obj, void *p)
+{
+    func_00122D88(obj, 0x4F4DU, (void (*)(HHObject *, void *)) func_battle_01F40020, p);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F40020);
+
+void func_battle_01F40098(HHObject *obj, float f, float f3)
+{
+    float buf[4];
+
+    buf[0] = f;
+    buf[1] = f3;
+    func_00122D88(obj, 0x4F4DU, (void (*)(HHObject *, void *)) func_battle_01F400C8, buf);
+}
+
+void func_battle_01F400C8(void *p, BtPos *pos)
+{
+    hhModelUVOffsetSet((HHModel *) p, -1, pos->x, pos->y);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F400F0);
+
+void func_battle_01F40170(BtUnit *unit)
+{
+    func_0015D020((EvaSlots *) unit);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F40188);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F401A8);
+
+int func_battle_01F40250(int a, int b)
+{
+    return (btBit(D_001DC368, 0x40)) == 0;
+}
+
+int func_battle_01F40268(int a)
+{
+    UnitData *ptr;
+
+    ptr = func_0015CDC8(a);
+    if (ptr->x1C <= 0) {
+        func_001051D0(D_battle_01F72358, 0x14A, "ud->str>0");
+    }
+    return (int) (short) (unsigned short) ptr->x1C;
+}
+
+int func_battle_01F402C0(int a)
+{
+    UnitData *ptr;
+
+    ptr = func_0015CDC8(a);
+    if (ptr->x1E <= 0) {
+        func_001051D0(D_battle_01F72358, 0x157, "ud->dmg>0");
+    }
+    return (int) (short) (unsigned short) ptr->x1E;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F40318);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F40370);
+
+float func_battle_01F403D0(int a, int b)
+{
+    return func_battle_01F40370((BtMiscInfo *) a, (BtMiscInfo *) b) * 0.1f;
+}
+
+float func_battle_01F40400(BtPos *pos, BtPos *pos2)
+{
+    float val;
+    float val2;
+
+    val2 = pos2->x - pos->x;
+    if (val2 < 0.0f) {
+        val2 = -val2;
+    }
+    val = pos2->z - pos->z;
+    if (val < 0.0f) {
+        val = -val;
+    }
+    return val2 + val;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F40440);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F404A0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F40518);
+
+void func_battle_01F405D8(BtPos *pos)
+{
+    pos->x = (float) ((int) (pos->x / 0.1f) | 1) * 0.1f;
+    pos->z = (float) ((int) (pos->z / 0.1f) | 1) * 0.1f;
+}
+
+BtPos *func_battle_01F40640(BtMiscInfo *self)
+{
+    D_battle_01F619D0->x = (float) self->x0 * 0.1f;
+    D_battle_01F619D0->z = (float) self->x2 * 0.1f;
+    return D_battle_01F619D0;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F40688);
+
+void *func_battle_01F407F0(int a)
+{
+    HHFont *n;
+
+    n = func_00116920();
+    func_00116FB8(n, a);
+    return n;
+}
+
+float func_battle_01F40830(int a, int b, float f, float f4)
+{
+    return (float) func_0014FAF8((int) (f * 128.0f), (int) (f4 * 128.0f), a, b) * 0.0078125f;
+}
+
+float func_battle_01F40888(int a, int b, float f, float f4)
+{
+    return (float) func_0014FAA0((int) (f * 128.0f), (int) (f4 * 128.0f), a, b) * 0.0078125f;
+}
+
+int func_battle_01F408E0(float f)
+{
+    int n;
+    int n2;
+
+    n = (int) (f / 3.2f);
+    n2 = (n < 0) ? 0 : n;
+    return (n2 >= 8) ? 7 : n2;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F40918);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F40958);

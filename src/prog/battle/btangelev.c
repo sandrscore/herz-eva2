@@ -1,0 +1,106 @@
+#include "common.h"
+#include "battle.h"
+
+void func_battle_01F2BF10(BtWork *work)
+{
+    func_battle_01F58B18();
+    func_battle_01F2BF40(work);
+    func_battle_01F58B38();
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangelev", func_battle_01F2BF40);
+
+int func_battle_01F2C168(int a)
+{
+    int n;
+    int n2;
+
+    n = (int) ((func_battle_01F4E370((BtWork *) a) / 3.2f) + 0.5f);
+    n2 = (n < 0) ? 0 : n;
+    return (n2 >= 8) ? 7 : n2;
+}
+
+int func_battle_01F2C1C8(int a)
+{
+    int n;
+    int n2;
+
+    n = (int) ((func_battle_01F4E3A0((BtWork *) a) / 2.7999998f) + 0.5f);
+    n2 = (n < 0) ? 0 : n;
+    return (n2 >= 0xF) ? 0xE : n2;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangelev", func_battle_01F2C228);
+
+void func_battle_01F2C270(BtAngelevInfo *self, int b)
+{
+    self->x4 = 0;
+}
+
+void func_battle_01F2C278(BtAngelevInfo2 *self, int b)
+{
+    self->x4 = 0xF;
+}
+
+void func_battle_01F2C288(BtAngelevInfo3 *self, int b)
+{
+    self->x4 = 1;
+}
+
+void func_battle_01F2C298(BtAngelevInfo4 *self, int b)
+{
+    self->x4 = 2;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangelev", func_battle_01F2C2A8);
+
+void func_battle_01F2C368(BtAngelevInfo6 *self, int b)
+{
+    self->x4 = 4;
+}
+
+void func_battle_01F2C378(BtAngelevInfo7 *self, int b)
+{
+    self->x4 = 5;
+}
+
+void func_battle_01F2C388(BtAngelevInfo8 *self, int b)
+{
+    self->x4 = 6;
+}
+
+void func_battle_01F2C398(BtAngelevInfo9 *self, int b)
+{
+    self->x4 = 7;
+}
+
+void func_battle_01F2C3A8(BtAngelevInfo10 *self, int b)
+{
+    self->x4 = 9;
+}
+
+void func_battle_01F2C3B8(BtAngelevInfo11 *self, int b)
+{
+    self->x4 = 0xA;
+}
+
+void func_battle_01F2C3C8(BtAngelevInfo12 *self, int b)
+{
+    self->x4 = 0xB;
+}
+
+void func_battle_01F2C3D8(BtAngelevInfo13 *self, int b)
+{
+    self->x4 = 0xC;
+}
+
+void func_battle_01F2C3E8(int a)
+{
+    func_battle_01F2C400((BtEvent1Info *) a, 0x70);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangelev", func_battle_01F2C400);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangelev", func_battle_01F2C4B0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangelev", func_battle_01F2C5B8);

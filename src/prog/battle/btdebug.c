@@ -1,0 +1,204 @@
+#include "common.h"
+#include "battle.h"
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F41EB0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F41F58);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42058);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42130);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F422B0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdebug", D_battle_01F73B10);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdebug", D_battle_01F73B20);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdebug", D_battle_01F73B30);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdebug", D_battle_01F73B40);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdebug", D_battle_01F73B50);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdebug", D_battle_01F73B60);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdebug", D_battle_01F73B70);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdebug", D_battle_01F73B80);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdebug", D_battle_01F73B90);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdebug", D_battle_01F73BA0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdebug", D_battle_01F73BB0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdebug", D_battle_01F73BC0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdebug", D_battle_01F73BD0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdebug", D_battle_01F73BE0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdebug", D_battle_01F73BF0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42338);
+
+void func_battle_01F42428(int a)
+{
+    func_battle_01F42448(D_001DC368 & a);
+}
+
+void *func_battle_01F42448(int a)
+{
+    if (a != 0) {
+        return "○";
+    }
+    return "×";
+}
+
+void *func_battle_01F42468(BtMiscInfo *self)
+{
+    func_001BE248((char *) D_battle_01FA0C40, "(%d,%d)", self->x0, self->x2);
+    return D_battle_01FA0C40;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F424A8);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42530);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdebug", D_battle_01F73C40);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F425D8);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F426C8);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F427C8);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F428C8);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42A20);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42A60);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42AA0);
+
+void func_battle_01F42AE0(void)
+{
+    int n;
+    int n2;
+    int n3;
+    int i;
+
+    n = func_0014DAB0(0x4000, 0x4000, 0xA, 8, -1);
+    for (i = 0; i < 0xB; i += 1) {
+        func_0014DD50(n, func_battle_01F567B8(i));
+    }
+    n2 = func_0014DDF8(n, func_00167EE0());
+    if (n2 >= 0) {
+        func_00167F00(n2);
+    }
+    func_0014DC50(n);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42B78);
+
+void func_battle_01F42C58(int a, int b)
+{
+    func_001433A8("btCharaAtSet(%s,%d)\n", func_battle_01F560E0(a), b);
+    func_battle_01F5A728(a, b);
+}
+
+void func_battle_01F42CA8(int a, int b)
+{
+    func_00166BA0(a, 1);
+    func_00166E10(a, b);
+}
+
+void func_battle_01F42CE8(void)
+{
+    func_001382D8();
+    hhTaskSleep(8U);
+    func_0014ABA0();
+    func_0014AF30((MemStat *) D_battle_01FA0C60);
+    hhTaskSleep(8U);
+}
+
+void func_battle_01F42D28(void)
+{
+    int n2;
+
+    func_001382D8();
+    hhTaskSleep(8U);
+    func_0014ABA0();
+    func_0014AF30((MemStat *) D_battle_01FA0C78);
+    hhTaskSleep(8U);
+    func_001382D8();
+    n2 = func_0014C5D0(0x4000, 0x4000, 0x14, 3, 1);
+    func_0014C6B0(n2, "Init: Count %4d Usedsize %8d\nExit: Count %4d Usedsize %8d\nSequencial Free Area      %8d\n", D_battle_01FA0C60->x14, D_battle_01FA0C60->x0, D_battle_01FA0C78->x14, D_battle_01FA0C78->x0, D_battle_01FA0C78->xC);
+    func_0014C7A0(n2);
+    func_0014C610(n2);
+}
+
+int func_battle_01F42DD8(void)
+{
+    if (D_001D3914 != 1) {
+        return 0;
+    }
+    return func_battle_01F3E7A0(0x40);
+}
+
+void func_battle_01F42E18(void)
+{
+    int n;
+    int i;
+
+    for (i = 0; i < 4; i += 1) {
+        func_00181C58(i);
+    }
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42E58);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42E98);
+
+void func_battle_01F430A0(int a)
+{
+    func_00166BA0(a, 1);
+}
+
+void func_battle_01F430B8(int a)
+{
+    func_00166BA0(a, 3);
+    func_00166BE8(func_00159D20(), 3);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F430E8);
+
+void func_battle_01F43150(int a)
+{
+    func_battle_01F430E8(a, D_battle_01F626E8);
+}
+
+void func_battle_01F43170(int a)
+{
+    func_battle_01F430E8(a, D_battle_01F62700);
+}
+
+void func_battle_01F43190(void)
+{
+    int n2;
+    int n3;
+    int n4;
+    char *ptr;
+    void *ptr2;
+
+    n4 = 1;
+    do {
+        ptr2 = func_battle_01F560E0(n4);
+        n2 = func_00166B80(n4);
+        ptr = func_00169850(n2, func_00166BC8(n4));
+        n3 = func_00166DF0(n4);
+        n4 += 1;
+        func_001433A8("%s:Stat(%s),Wound(%d)\n", ptr2, ptr, n3);
+    } while (n4 < 0x11);
+}

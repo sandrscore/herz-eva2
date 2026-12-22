@@ -1,0 +1,128 @@
+#include "common.h"
+#include "battle.h"
+
+void func_battle_01F0F9E8(BtEnv *env)
+{
+    BtEnemyInfo2 *info;
+
+    info = env->x278;
+    if (info != NULL) {
+        func_battle_01F4E288((int) info);
+        env->x278 = NULL;
+    }
+}
+
+void func_battle_01F0FA20(BtEnv *env)
+{
+    BtEnemyInfo2 *info;
+
+    info = env->x278;
+    if (info != NULL) {
+        func_battle_01F4E750(info, env->xA0);
+    }
+}
+
+void func_battle_01F0FA58(BtEnv *env, int b)
+{
+    BtEnemyInfo2 *info;
+
+    info = env->x278;
+    if (info != NULL) {
+        func_battle_01F4E4F0(info, b);
+    }
+}
+
+void func_battle_01F0FA88(BtEnv *env, int b)
+{
+    BtEnemyInfo2 *info;
+
+    info = env->x278;
+    if (info != NULL) {
+        func_battle_01F4E4B0(info, b);
+    }
+}
+
+void func_battle_01F0FAB8(BtEnv *env)
+{
+    char n;
+
+    n = env->x0;
+    if (n > 0) {
+        if (n >= 3) {
+            if (n < 6) {
+
+            } else {
+                goto block_7;
+            }
+            goto block_8;
+        }
+        env->x20C = func_battle_01F4E898();
+        return;
+    }
+block_7:
+    func_001051D0("btenv9.c", 0x19, "0");
+block_8:
+    env->x20C = NULL;
+}
+
+void func_battle_01F0FB30(BtEnv *env)
+{
+    BtReport *report;
+
+    report = env->x20C;
+    if (report != NULL) {
+        func_battle_01F4E8C8((int) report);
+        env->x20C = NULL;
+    }
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv9", func_battle_01F0FB68);
+
+void func_battle_01F0FBD0(BtEnv *env)
+{
+    BtReport *report;
+
+    report = env->x20C;
+    if (report != NULL) {
+        func_battle_01F4EB80(report);
+    }
+}
+
+void func_battle_01F0FC00(BtEnv *env, int b)
+{
+    BtReport *report;
+
+    report = env->x20C;
+    if (report != NULL) {
+        func_battle_01F4EBD0(report, b);
+    }
+}
+
+void func_battle_01F0FC30(BtEnv *env, int b)
+{
+    BtReport *report;
+
+    report = env->x20C;
+    if (report != NULL) {
+        func_battle_01F4EC28(report, b);
+    }
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv9", func_battle_01F0FC60);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv9", func_battle_01F0FCC0);
+
+void func_battle_01F0FCE8(BtEnv *env)
+{
+    BtReport *report;
+    BtReport *report2;
+
+    report2 = env->x20C;
+    if (report2 != NULL) {
+        func_battle_01F4ECF0(report2);
+        report = env->x20C;
+        if (btFlagGet(&report->x0, 0)) {
+            func_battle_01F4E9E8(report, env->x21C);
+        }
+    }
+}

@@ -1,0 +1,310 @@
+#include "common.h"
+#include "battle.h"
+
+int func_battle_01F40A10(int a)
+{
+    int n;
+
+    n = (func_00164CA0(0xA20) == 0) ? a : (a + 0x14);
+    return (n < 0x65) ? n : 0x64;
+}
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72488);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72498);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F724B0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F724E0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F724F8);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72518);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72548);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72560);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72580);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F725B8);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F725D0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F725F0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72620);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72638);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72658);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72690);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F726A0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F726C0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F726F0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72700);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72720);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72730);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72748);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72768);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72778);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72790);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F727A0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F727C0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F727E0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F727F8);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72828);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72858);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72888);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F728B0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F728C8);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F728E0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F728F8);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72918);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72938);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72950);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72970);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72998);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F729B8);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F729D0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F729F0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72A08);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72A20);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72A38);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72A50);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72A70);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72AA0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72AB0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72AD0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72AF8);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72B18);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72B50);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72B68);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72B80);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72B98);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72BA8);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72BC0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72BF0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72C08);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72C28);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72C60);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72C78);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72C98);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72CC8);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72CD8);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72CF8);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72D28);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72D40);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72D60);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72D78);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72DA8);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72DC0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72DD0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72DF0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72E08);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72E28);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72E48);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72E58);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72E70);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72E78);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72E98);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72EB0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72EC8);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72EE8);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72F00);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72F10);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72F28);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F40A50);
+
+int func_battle_01F40AB0(int a)
+{
+    return func_battle_01F40A50(a)->x4;
+}
+
+int func_battle_01F40AD0(int a)
+{
+    return func_battle_01F40A50(a)->x0;
+}
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72F60);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F40AF0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F40B80);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F40E88);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F40ED0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F40F18);
+
+void func_battle_01F41220(BtUnit *unit, BtUnit *unit2)
+{
+    BtUobj *uobj;
+    BtUobj *uobj2;
+
+    uobj2 = unit->x80;
+    if (uobj2 != NULL) {
+        func_battle_01F48498(uobj2, 1);
+        func_battle_01F484C8(unit->x80, 1);
+    }
+    uobj = unit2->x80;
+    if (uobj == NULL) {
+        return;
+    }
+    if (btFlagGet(unit2->flag, 47)) {
+        return;
+    }
+    func_battle_01F48498(uobj, 1);
+    func_battle_01F484C8(unit2->x80, 1);
+}
+
+void func_battle_01F412B0(int *p, int b)
+{
+    if ((*p == 0) && (func_battle_01F3E978() != 0)) {
+        *p = b;
+    }
+}
+
+void func_battle_01F412F8(BtUnit *unit, int b)
+{
+    BtEff *eff;
+    int n;
+    unsigned char n2;
+
+    if (b != 0) {
+        n2 = 2;
+        n = 0x106E;
+    } else {
+        n2 = 3;
+        n = 0x106F;
+    }
+    eff = func_battle_01F51DA0(n2, &unit->x60);
+    if (eff != NULL) {
+        func_battle_01F0EE28(unit->xAC, eff);
+    }
+    func_0010FBB0(n);
+}
+
+int func_battle_01F41358(int a)
+{
+    return func_battle_01F40A50(a)->x1C;
+}
+
+int func_battle_01F41378(int a)
+{
+    switch (a) {
+    case 0x0:
+        return 1;
+    case 0x67:
+    case 0x69:
+    case 0x6A:
+        return -1;
+    case 0x66:
+    case 0x6E:
+    case 0x72:
+    case 0x73:
+        return 3;
+    case 0x65:
+    case 0x68:
+    case 0x6D:
+    case 0x70:
+    case 0x71:
+    case 0x74:
+    case 0x76:
+        return 2;
+    case 0x64:
+    case 0x6B:
+    case 0x6C:
+    case 0x6F:
+    case 0x75:
+        return 0;
+    default:
+        return -1;
+    }
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F413D0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F41448);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F414D0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F41560);

@@ -1,0 +1,90 @@
+#include "common.h"
+#include "battle.h"
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F734A8);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F734E0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F734F0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F73528);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F73538);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F73570);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F73580);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F735A0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F735B0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F735E0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F735F0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F73618);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F73630);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F73668);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F73678);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F73688);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F73698);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F736C0);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F736D8);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F736E8);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F73700);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btequip", D_battle_01F73710);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btequip", func_battle_01F415A0);
+
+int func_battle_01F41600(int a)
+{
+    int n2;
+
+    n2 = 1;
+    if (a != 0) {
+        n2 = func_battle_01F415A0(a)->x1C;
+    }
+    return n2;
+}
+
+int func_battle_01F41628(int a)
+{
+    int n2;
+
+    n2 = 0;
+    if (a != 0) {
+        n2 = func_battle_01F415A0(a)->x20;
+    }
+    return n2;
+}
+
+void *func_battle_01F41650(int a)
+{
+    if (a == 0) {
+        return "";
+    }
+    return func_battle_01F415A0(a)->x24;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btequip", func_battle_01F41680);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btequip", func_battle_01F416B8);
+
+void *func_battle_01F41710(int a)
+{
+    if (a == 0) {
+        return "装備なし";
+    }
+    return func_battle_01F415A0(a)->x0;
+}

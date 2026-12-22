@@ -1,0 +1,80 @@
+#include "common.h"
+#include "battle.h"
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btangel3", D_battle_01F70128);
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btangel3", D_battle_01F70138);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel3", func_battle_01F30FD0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel3", func_battle_01F310E8);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel3", func_battle_01F311E0);
+
+void func_battle_01F31270(int a, int b, int c)
+{
+    if (b != 0) {
+        func_battle_01F31748((int *) c, 0x18);
+    }
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel3", func_battle_01F312A0);
+
+void func_battle_01F31370(int a, int b, int c)
+{
+    if (b != 0) {
+        func_battle_01F31748((int *) c, 0x1B);
+    }
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel3", func_battle_01F313A0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel3", func_battle_01F31468);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel3", func_battle_01F31518);
+
+void func_battle_01F315C8(int a, int b, int c)
+{
+    switch (a) {
+    case 0:
+    case 1:
+        func_battle_01F31748((int *) c, 0x23);
+        func_battle_01F31748((int *) c, 0x24);
+        func_battle_01F31748((int *) c, 0x25);
+        return;
+    default:
+        func_001051D0(D_battle_01F70128, 0x156, D_battle_01F70138);
+        return;
+    case -1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+        return;
+    }
+}
+
+void func_battle_01F31668(int a, int b, int c)
+{
+    func_battle_01F31698(a, 0, c);
+}
+
+void func_battle_01F31680(int a, int b, int c)
+{
+    func_battle_01F31698(a, 1, c);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel3", func_battle_01F31698);
+
+void func_battle_01F31748(BtUlist *list, int b)
+{
+    int n;
+
+    if (func_0010CC00((int) func_battle_01F40A50(b)->x12) <= 0) {
+        n = list->x0;
+        if (n < 0x10) {
+            list->x4[n] = b;
+            list->x0 = n + 1;
+        }
+    }
+}

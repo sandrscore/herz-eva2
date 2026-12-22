@@ -1,0 +1,193 @@
+#include "common.h"
+#include "battle.h"
+
+int func_battle_01F321F0(BtUnitWork *uw)
+{
+    int n;
+
+    n = uw->x9C;
+    if (n == 0) {
+        uw->x9C = uw->x94->x4;
+        return 1;
+    }
+    uw->x9C = n - 1;
+    return 0;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitst", func_battle_01F32228);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitst", func_battle_01F322B0);
+
+void func_battle_01F32358(BtUnitWork *uw)
+{
+    func_battle_01F46010((void *) uw->xE4);
+    uw->xE4 = 0;
+    func_battle_01F35E20((int) &uw->x4);
+}
+
+int func_battle_01F32388(BtUnitstInfo *self)
+{
+    int n;
+
+    n = self->x48 - 1;
+    self->x48 = n;
+    if (n == 0) {
+        self->x48 = func_0010CC00(0x12C) + 0x258;
+        return 1;
+    }
+    return 0;
+}
+
+int func_battle_01F323E0(BtUnitstInfo2 *self)
+{
+    int n;
+
+    n = self->x60 - 1;
+    self->x60 = n;
+    if (n == 0) {
+        self->x60 = func_0010CC00(0x3C) + 0x258;
+        return 1;
+    }
+    return 0;
+}
+
+void func_battle_01F32438(BtNpc *npc, int b, BtPos *pos)
+{
+    BtEnv *env;
+    BtUnit *unit;
+
+    unit = npc->x0;
+    env = unit->xAC;
+    if (!((func_battle_01F32518(npc, b, pos) != 0) && btFlagGet(unit->flag, 4) && (btFlagGet(unit->flag, 32)))) {
+        return;
+    }
+    func_battle_01F1E348(npc->x0, b, pos);
+    if (b == 6) {
+        func_battle_01F0F4D8(env, (BtPos *) &npc->x50);
+        return;
+    }
+    func_battle_01F0F4D8(env, NULL);
+}
+
+int func_battle_01F32518(BtNpc *npc, int b, BtPos *pos)
+{
+    int n4;
+    int n2;
+    int n3;
+
+    n3 = b;
+    if (b == 6) {
+        npc->x50 = pos->x;
+        npc->x58 = pos->z;
+        n3 = ((((int) (pos->x / 3.2f) & 0xF) * 0x10) + (((int) (pos->z / 2.7999998f) & 0xF) << 8)) | b;
+    }
+    n2 = npc->x4C;
+    npc->x4C = n3;
+    n4 = n2 != n3;
+    func_battle_01F32840(npc);
+    npc->x68 = b;
+    if (n4 == 0) {
+        npc->x6C = 0;
+    }
+    return n4;
+}
+
+void func_battle_01F325F0(BtNpc *npc, int b, BtPos *pos)
+{
+    func_battle_01F32518(npc, b, pos);
+    npc->x64 = 0;
+    func_battle_01F338C0(npc);
+    func_battle_01F1E480(npc->x0, b, pos);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitst", func_battle_01F32648);
+
+int func_battle_01F32660(BtNpc *npc)
+{
+    int n;
+    int n3;
+
+    n3 = npc->x74;
+    if (n3 == 0x80000000) {
+        n = func_battle_01F3C428(npc->x0, npc->x38, &npc->x78);
+        npc->x74 = n;
+        n3 = n;
+    }
+    return n3;
+}
+
+int func_battle_01F326A8(BtNpc *npc)
+{
+    int n;
+    int n3;
+
+    n3 = npc->x7C;
+    if (n3 == 0x80000000) {
+        n = func_battle_01F3C398(npc->x0, npc->x38, &npc->x80);
+        npc->x7C = n;
+        n3 = n;
+    }
+    return n3;
+}
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btunitst", D_battle_01F70644);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitst", func_battle_01F326F0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitst", func_battle_01F32840);
+
+void func_battle_01F32888(BtNpc *npc, BtPos *pos)
+{
+    BtUnit *unit;
+
+    unit = npc->x0;
+    npc->xD0 = *pos;
+    func_battle_01F3FBA8((BtCmapInfo2 *) &unit->xAC->x60, &unit->x60, pos, npc->xE4);
+    npc->xE0 = 0;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitst", func_battle_01F328F0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitst", func_battle_01F329C8);
+
+void func_battle_01F32AB0(BtUnitWork *uw)
+{
+    uw->xF0 = 0;
+    uw->xF8 = 0;
+}
+
+int func_battle_01F32AC0(BtNpc *npc, BtUnit *unit)
+{
+    if ((float) (int) func_battle_01F40318(&npc->xF0, &unit->x60) >= 0.1f) {
+        npc->xF0 = unit->x60;
+        npc->x100 = 0;
+        btFlagOff(unit->flag, 45);
+        return 0;
+    }
+    npc->x100 += 1;
+    if (btFlagGet(unit->flag, 45)) {
+        btFlagOff(unit->flag, 45);
+        npc->x100 += 0x4B;
+    }
+    return npc->x100 >= 0x96;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitst", func_battle_01F32BB0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitst", func_battle_01F32D58);
+
+void func_battle_01F32E08(BtUnitstInfo3 *self, BtUnit *unit)
+{
+    BtInfoInfo6 *info;
+
+    self->x0 = unit;
+    self->x8 = func_0010CC00(0x8000);
+    info = func_battle_01F40A50(0x29);
+    self->x4 = info;
+    self->xC = info->xC * 0.9f;
+}
+
+void func_battle_01F32E60(void)
+{
+
+}

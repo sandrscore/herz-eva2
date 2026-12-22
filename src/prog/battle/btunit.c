@@ -1,0 +1,345 @@
+#include "common.h"
+#include "battle.h"
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F36490);
+
+void func_battle_01F36500(void)
+{
+    hhObjectDestroy((HHObject *) D_battle_01F91698);
+}
+
+void func_battle_01F36520(BtUnit *unit)
+{
+    BtUnit *unit2;
+    BtUnit *unit3;
+
+    unit3 = unit;
+    if (unit3 != NULL) {
+        do {
+            unit2 = unit3->x0;
+            func_battle_01F36CC8(unit3);
+            unit3 = unit2;
+        } while (unit3 != NULL);
+    }
+}
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btunit", D_battle_01F71038);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F36558);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F36700);
+
+void func_battle_01F36758(BtUnit *unit, int b)
+{
+    unit->x44 = 0.064999994f;
+    unit->x4C = 0x10000;
+    func_battle_01F36F48(unit);
+    unit->x80 = func_battle_01F470D8(unit->x4, 0);
+}
+
+void func_battle_01F367A8(BtUnit *unit, int b)
+{
+    btFlagOn(unit->flag, 17);
+    btFlagOn(unit->flag, 6);
+    unit->x60.y = -0.2f;
+    func_battle_01F36F48(unit);
+}
+
+void func_battle_01F367F0(BtUnit *unit, int b)
+{
+    btFlagOn(unit->flag, 17);
+    unit->x60.y = -0.2f;
+    unit->xC = 0;
+    func_battle_01F36F48(unit);
+    unit->x80 = func_battle_01F470D8(unit->x4, 0);
+}
+
+void func_battle_01F36848(BtUnit *unit, int b)
+{
+    btFlagOn(unit->flag, 17);
+    btFlagOn(unit->flag, 15);
+    unit->x28 = 0x64;
+    func_battle_01F36F48(unit);
+    unit->x80 = func_battle_01F470D8(unit->x4, 0);
+}
+
+void func_battle_01F368A8(BtUnit *unit, int b)
+{
+    btFlagOn(unit->flag, 17);
+    btFlagOn(unit->flag, 15);
+    unit->x28 = 0x64;
+    func_battle_01F36F48(unit);
+    unit->x80 = func_battle_01F470D8(unit->x4, 0);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F36908);
+
+void func_battle_01F36998(BtUnit *unit, int b)
+{
+    btFlagOn(unit->flag, 1);
+    unit->x7C = D_battle_01F91680;
+    func_battle_01F36F48(unit);
+    unit->x80 = func_battle_01F470D8(unit->x4, (int) unit->x2F);
+    unit->x98 = func_battle_01F49AA0(unit);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F369F8);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F36B48);
+
+void func_battle_01F36B68(void)
+{
+
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F36B70);
+
+void func_battle_01F36CC8(BtUnit *unit)
+{
+    func_battle_01F36B70(unit);
+    func_battle_01F37000(unit);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F36CF0);
+
+void func_battle_01F36D90(BtUnit *unit, int b)
+{
+    BtUobj *uobj;
+
+    uobj = unit->x80;
+    if (uobj != NULL) {
+        func_battle_01F477A0(uobj, (HHObject *) b);
+    }
+}
+
+int func_battle_01F36DC0(BtUnit *unit)
+{
+    BtUobj *uobj;
+
+    uobj = unit->x80;
+    if (uobj != NULL) {
+        return func_battle_01F47890(uobj);
+    }
+    return 0x80808080;
+}
+
+void func_battle_01F36DF8(BtUnit *unit, int b)
+{
+    BtCable *cable;
+    BtCable *cable2;
+    BtUobj *uobj;
+
+    uobj = unit->x80;
+    if (uobj != NULL) {
+        func_battle_01F47950(uobj, b);
+    }
+    cable = unit->x9C;
+    if (cable != NULL) {
+        func_battle_01F509F0(cable, b);
+    }
+    cable2 = unit->xA4;
+    if (cable2 != NULL) {
+        func_battle_01F53058(cable2, b);
+    }
+}
+
+void func_battle_01F36E70(BtUnit *unit, int b, int c)
+{
+    BtUobj *uobj;
+
+    uobj = unit->x80;
+    unit->x60.x = (float) b * 0.1f;
+    unit->x60.z = (float) c * 0.1f;
+    if (uobj != NULL) {
+        func_battle_01F47638(uobj, (int) &unit->x60);
+    }
+}
+
+void func_battle_01F36ED8(BtUnit *unit, BtPos *pos)
+{
+    BtUobj *uobj;
+
+    uobj = unit->x80;
+    unit->x60.x = pos->x;
+    unit->x60.z = pos->z;
+    if (uobj != NULL) {
+        func_battle_01F47638(uobj, (int) &unit->x60);
+    }
+}
+
+void func_battle_01F36F28(BtUnit *unit, int b)
+{
+    int n;
+
+    n = b & 0xFFFF;
+    unit->x70 = n;
+    func_battle_01F47670(unit->x80, n);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F36F48);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F36F90);
+
+void func_battle_01F37000(BtUnit *unit)
+{
+    unit->x0 = D_battle_01F91694;
+    D_battle_01F91694 = unit;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F37018);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F37100);
+
+void func_battle_01F371F0(UnitData *p, BtUnitData *data)
+{
+    int n;
+    int n2;
+
+    if (data->x4 == 1) {
+        n = func_battle_01F44958();
+        n2 = func_battle_01F44990();
+        p->x0 = func_battle_01F417B8(data->x0, n, n2);
+        p->x8 = func_battle_01F418F8(data->x0, n, n2);
+        p->x14 = func_battle_01F41A38(data->x0, n, n2);
+    }
+}
+
+void func_battle_01F37288(BtUnit *unit, int b)
+{
+    int buf[4];
+
+    buf[0] = unit->x70;
+    func_00152638(buf, b, *(int *)&unit->x50);
+    func_battle_01F36F28(unit, buf[0]);
+}
+
+void func_battle_01F372C8(BtUnit *unit, short b)
+{
+    unit->x90 = b;
+    unit->x92 = 0;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F372D8);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F37318);
+
+void func_battle_01F37390(BtUnit *unit, short b)
+{
+    unit->x94 = b;
+    unit->x96 = 0;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F373A0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F373E0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F37458);
+
+void func_battle_01F375B8(BtUnit *unit, int b)
+{
+    unit->x84 = b;
+}
+
+void func_battle_01F375C0(BtUnit *unit, BtUnitInfo3 *self)
+{
+    unit->x74 = self;
+    func_battle_01F474D0(unit->x80, self);
+}
+
+void func_battle_01F375E0(BtUnit *unit, BtUnitInfo4 *self)
+{
+    unit->x78 = self;
+    func_battle_01F47578(unit->x80, self);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F37600);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F37658);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F37808);
+
+void func_battle_01F378B0(BtUnit *unit, int b)
+{
+    BtUobj *uobj;
+
+    uobj = unit->x80;
+    if (uobj != NULL) {
+        func_battle_01F48290(uobj, b);
+    }
+}
+
+int func_battle_01F378E0(BtEvaInfo *self)
+{
+    return self->x20 + self->x32 + self->x2A;
+}
+
+void func_battle_01F378F8(BtUnit *unit)
+{
+    if (btFlagGet(unit->flag, 1)) {
+        func_battle_01F36D90(unit, 0x80808080);
+    }
+    func_battle_01F36CF0(unit, 1);
+}
+
+void func_battle_01F37940(BtUnit *unit, int b)
+{
+    BtUobj *uobj;
+
+    if (b != 0) {
+        btFlagOn(unit->flag, 47);
+    } else {
+        btFlagOff(unit->flag, 47);
+    }
+    func_battle_01F484F8(unit->x80, b);
+    if (b != 0) {
+        uobj = unit->x98;
+        if (uobj != NULL) {
+            func_battle_01F49CD0(uobj, 0);
+        }
+        func_battle_01F48290(unit->x80, 0x78);
+        return;
+    }
+    func_battle_01F48290(unit->x80, -1);
+}
+
+void func_battle_01F379E0(BtUnit *unit)
+{
+    unit->x20 = (short) (unsigned short) unit->x1E;
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F379F0);
+
+void func_battle_01F37A30(BtUnit *unit)
+{
+    BtUobj *uobj;
+
+    func_battle_01F372C8(unit, 0);
+    uobj = unit->x80;
+    if (uobj != NULL) {
+        func_battle_01F48600(uobj);
+    }
+}
+
+void func_battle_01F37A78(BtUnit *unit)
+{
+    BtUobj *uobj;
+
+    btFlagOn(unit->flag, 7);
+    func_battle_01F37390(unit, 0);
+    uobj = unit->x80;
+    if (uobj != NULL) {
+        func_battle_01F49058((BtUobj *) &uobj->x30, 0);
+    }
+}
+
+int func_battle_01F37AD0(BtUnit *unit)
+{
+    UnitData *ptr;
+
+    if (btFlagGet(unit->flag, 3) && (func_battle_01F44B80() != 0)) {
+        ptr = D_battle_01F7B660;
+    } else {
+        ptr = func_0015CDC8(unit->x4);
+    }
+    return (int) ((ptr->x4 * 100.0f) + 0.5f);
+}

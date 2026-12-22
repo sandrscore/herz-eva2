@@ -1,0 +1,191 @@
+#include "common.h"
+#include "battle.h"
+
+void func_battle_01F00828(BtWork *work)
+{
+    int n;
+    int n2;
+
+    if ((func_battle_01F44AB0() != 0) || (func_battle_01F44AF0() != 0)) {
+        func_battle_01F010E8(work);
+        return;
+    }
+    if (func_battle_01F44BA8() != 0) {
+        func_battle_01F01188(work);
+        return;
+    }
+    if (func_battle_01F449A0() == 0x1E) {
+        func_battle_01F01298(work);
+        return;
+    }
+    if (func_battle_01F449A0() == 0xF) {
+        if (func_00159D20() == 4) {
+            func_battle_01F01528(work);
+            return;
+        }
+        func_battle_01F012C0(work);
+        return;
+    }
+    if ((func_battle_01F44C50() != 0) && (func_00159D20() == 1)) {
+        func_battle_01F01368(work);
+        return;
+    }
+    func_battle_01F4E110(work);
+    func_battle_01F2BF10(work);
+    if (work->xD4 != 0) {
+        func_battle_01F00CE8(work);
+        return;
+    }
+    func_battle_01F00A90(work);
+    if (work->xD4 != 0) {
+        func_battle_01F00CE8(work);
+        return;
+    }
+    func_battle_01F01428();
+    n = func_battle_01F449A0();
+    switch (n) {
+    default:
+        func_001051D0("btflow.c", 0x8D, "0");
+    case 23:
+    case 24:
+    case 25:
+    case 27:
+    case 28:
+    case 29:
+    case 30:
+        func_battle_01F00E70(work, 0);
+        break;
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+    case 12:
+    case 13:
+        n2 = func_00159D20();
+        switch (n2) {
+        case 4:
+            func_battle_01F00FC8(work, 0);
+            break;
+        case 5:
+            func_battle_01F01098(work, 0);
+            break;
+        default:
+            if (func_001680F8(func_00159D20()) != 0) {
+                func_battle_01F00EE8(work, 0);
+            } else {
+                func_battle_01F00E70(work, 0);
+            }
+            break;
+        }
+        break;
+    }
+    func_battle_01F014C0((BtFlowInfo *) work);
+    func_battle_01F00CE8(work);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btflow", func_battle_01F00A90);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btflow", func_battle_01F00CE8);
+
+void func_battle_01F00E70(BtWork *work, int b)
+{
+    switch (b) {
+    case 1:
+        break;
+    default:
+        func_001051D0("btflow.c", 0x177, "0");
+    case 0:
+    case 2:
+        func_battle_01F085C8(work);
+        break;
+    }
+    func_battle_01F07AE0(work);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btflow", func_battle_01F00EE8);
+
+void func_battle_01F00FC8(BtWork *work2, int b)
+{
+    func_001433A8("btFlow_Misato(work:%p,from:%d)\n", work2, b);
+    if (b != 0) {
+        func_001051D0("btflow.c", 0x1C1, "from==FROM_BEGIN");
+    }
+    if (func_00182C08(func_00159D20()) != 0) {
+        func_battle_01F00E70(work2, 2);
+        return;
+    }
+    if (btFlagGet(&work2->x3, 0)) {
+        func_battle_01F0A6E8(work2);
+    } else {
+        do {
+            func_battle_01F04E68(work2);
+        } while (func_battle_01F06120(work2) != 0);
+    }
+    func_battle_01F00EE8(work2, 2);
+}
+
+void func_battle_01F01098(BtWork *work, int b)
+{
+    if (b != 0) {
+        func_001051D0("btflow.c", 0x1E4, "from==FROM_BEGIN");
+    }
+    func_battle_01F0A6E8(work);
+    func_battle_01F00EE8(work, 3);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btflow", func_battle_01F010E8);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btflow", func_battle_01F01188);
+
+void func_battle_01F01260(BtWork *work)
+{
+    BtCity *city;
+
+    city = &work->xE0;
+    func_battle_01F43360(city);
+    func_battle_01F43228(city, 0);
+    func_battle_01F4CF38(0);
+}
+
+void func_battle_01F01298(BtWork *work)
+{
+    work->xD4 = 1;
+    func_battle_01F2B038(work);
+    func_battle_01F296D0();
+    func_battle_01F0C540();
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btflow", func_battle_01F012C0);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btflow", func_battle_01F01368);
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btflow", func_battle_01F01428);
+
+void func_battle_01F014C0(BtFlowInfo *self)
+{
+    if ((func_battle_01F44C78() != 0) && (self->xD4 == 1)) {
+        func_battle_01F57260(0xD);
+        func_0015CF78(4);
+        if (func_00159D20() == 0xD) {
+            self->xD4 = 3;
+        }
+    }
+}
+
+void func_battle_01F01528(BtWork *work)
+{
+    func_battle_01F4E110(work);
+    func_battle_01F00A90(work);
+    func_battle_01F0A6E8(work);
+    func_battle_01F2F4E0(work);
+    func_battle_01F06DA8(work);
+    func_battle_01F065F0();
+    func_battle_01F06378(D_battle_01F63440, work);
+    func_battle_01F06670();
+    func_battle_01F06F10();
+    func_battle_01F00CE8(work);
+}
+
+INCLUDE_ASM("asm/prog/battle/nonmatchings/btflow", func_battle_01F01598);
