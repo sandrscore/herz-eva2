@@ -1426,7 +1426,9 @@ extern int func_battle_01F23940(int *p);                                 /* btde
 extern int func_battle_01F239F0(int *p);                                 /* btdemot.c */
 extern void func_battle_01F23AA0(void);                                  /* btdemot.c */
 extern void func_battle_01F23AA8(BtDemotInfo4 *self);                    /* btdemot.c */
+extern void func_battle_01F23B80(int arg0, int arg1, int arg2, int arg3); /* btdemot.c */
 extern void func_battle_01F24610(void);                                  /* btdemot.c */
+extern void func_battle_01F24720(BtDemotInfo5 *arg0, int arg1);          /* btdemot.c */
 extern int func_battle_01F24DB0(BtDemotInfo5 *arg0, BtDemotInfo *arg1);  /* btdemot.c */
 extern void func_battle_01F24EF8(void);                                  /* btdemo.c */
 extern void func_battle_01F24FE8(BtDemotInfo *self);                     /* btdemo.c */
