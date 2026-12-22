@@ -55,7 +55,7 @@ extern const char *D_free_01F80A90[];       /* the desires' names */
 extern int D_free_01F80270[];
 extern const char *D_free_01F80288[];
 
-extern char D_free_01FB6230[], D_free_01FA2CB0[];
+extern char D_free_01FB6230[];
 extern int D_free_01F80E20[];
 extern const char *D_free_01F80298[];
 
@@ -6291,20 +6291,13 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2C70);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2C80);
 
-#ifdef NON_MATCHING /* the entry and format pointers use swapped registers: the original copies the buffer's address to f and
-                        passes f, and that address is still a separate register after the loop pass */
-static inline char *format_copy(char *buf, const char *text)
-{
-    func_001BE248(buf, text);
-    return buf;
-}
-
 void func_free_01F2B0E0(void)
 {
     char title[48], format[256];
     int cid = func_00159D20();
     Mem **list;
     int *age;
+    char *buf;    /* never read: keeps the address of format in a register of its own */
     for (;;) {
         Chara *chara;
         int count, win, i, top, choice;
@@ -6344,14 +6337,18 @@ void func_free_01F2B0E0(void)
                     else
                         func_001BE248(title, "IM-%d", mem->tag);
                     if (func_00159650(mem->kind) > 0) {
-                        f = (func_001BE248(format, "%%d:%%-16s(%%3d)[%%2p%%2d%%1p,%%5d]%%8d\n"), format);
+                        func_001BE248(format, "%%d:%%-16s(%%3d)[%%2p%%2d%%1p,%%5d]%%8d\n");
+                        f = buf = format;
                     } else if (func_00159650(mem->kind) < 0) {
-                        f = (func_001BE248(format, "%%d:%%-16s(%%3d)[%%4p%%2d%%1p,%%5d]%%8d\n"), format);
+                        func_001BE248(format, "%%d:%%-16s(%%3d)[%%4p%%2d%%1p,%%5d]%%8d\n");
+                        f = buf = format;
                     } else {
-                        f = (func_001BE248(format, "%%d:%%-16s(%%3d)[%%2d,%%5d]%%8d\n"), format);
+                        func_001BE248(format, "%%d:%%-16s(%%3d)[%%2d,%%5d]%%8d\n");
+                        f = buf = format;
                     }
                     func_0014C6B0(win, f, mem->type, title, mem->sub, mem->kind, mem->power,
                                   func_0015ABD0() - mem->time);
+                    buf = format;
                 } else {
                     func_0014C6B0(win, "\n");
                 }
@@ -6381,17 +6378,6 @@ void func_free_01F2B0E0(void)
         func_0014A530(age);
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F2B0E0);
-#endif
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2CB0);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2CB8);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2CE8);
-
-INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2D18);
 
 const char *func_free_01F2B460(unsigned int mask)
 {
@@ -6481,7 +6467,7 @@ void func_free_01F2B7F8(int win, DebugMemory *entry)
     if (func_001BE7EC(name))
         name[16] = 0;
     else
-        func_001BE248(name, D_free_01FA2CB0, entry->event);
+        func_001BE248(name, "IM-%d", entry->event);
     func_0014C6B0(win, fmt, entry->id, name, entry->rank, entry->kind, entry->value, func_0015ABD0() - entry->time);
 }
 

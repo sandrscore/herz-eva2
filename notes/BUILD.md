@@ -4390,10 +4390,10 @@ Verification used tools/ok.sh and a raw comparison of the first 745373
 bytes of FREE.BIN. The Linux desktop build and tests, native module build
 and 23-case native comparison exercise the main module separately.
 
-## FREE at 3213 functions (2026-12-21)
+## FREE at 3214 functions (2026-12-21)
 
-FREE has 3213/3218 functions (99.84%) and 491756/495572 bytes (99.23%) in C.
-Five remain, listed below. tools/progress.py used to miss 0x01F1F3E0: it is
+FREE has 3214/3218 functions (99.88%) and 492648/495572 bytes (99.41%) in C.
+Four remain, listed below. tools/progress.py used to miss 0x01F1F3E0: it is
 the `im_trace` helper from im_trace.h, which gcc emits as a static function in fn.
 
 ### Patterns
@@ -4437,22 +4437,22 @@ declaration:
         'extern const char *D_free_01F80000[];' --write
 
 Defining the tables in C, as the original probably did, did not help. None of
-the five remaining functions depends on the layout.
+the four remaining functions depends on the layout.
 
 ### Remaining functions
 
-* 0x01F2B0E0 (dbgmenu, 25 words): two registers swapped. The original copies the
-  buffer's address to `f` and passes `f`, and the address is still a separate
-  register after the loop pass. A function-wide `buf` gives a match only when it
-  is assigned again without being read, which the no-hacks rule excludes.
-  `(int)format | n` with n = 0 matches too and is excluded for the same reason.
 * 0x01F270E0 (dbgmenu, 2 words): two argument setups in the other order.
 * 0x01F64CD8 (fvchrlgt, 4 words): a constant and its OR are one slot early.
 * 0x01F53648 (fm3dctrl, 4 words): two loads in the other order.
 * 0x01F14398 (im0595, 1 word): a zero copied from a register known to be zero.
 
-About 65000 variants of the first, third and fifth were compiled without a clean
-match. New ideas are needed rather than more respelling.
+About 26000 variants of the second and fourth were compiled without a match. New
+ideas are needed rather than more respelling.
+
+0x01F2B0E0 (dbgmenu) matches with an exception the owner allowed. The original
+copies the buffer's address to `f` and passes `f`, and the address is still a
+separate register after the loop pass. A function-wide `buf` that is assigned
+again but never read gives that. About 40000 variants found no clean form.
 
 ### Results that came from the permuter
 

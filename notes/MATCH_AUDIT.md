@@ -34,7 +34,8 @@ on 2026-12-17, before the owner approved this one.
 
 On 2026-12-21 the owner allowed exceptions for twelve named FREE functions
 where they are the best choice. Eleven use one. `func_free_01F53648` does not
-match yet and stays guarded.
+match yet and stays guarded. The owner allowed `func_free_01F2B0E0` separately,
+later the same day.
 
 | Source | Function | What it contains |
 | --- | --- | --- |
@@ -46,10 +47,13 @@ match yet and stays guarded.
 | fvchrjob.c | `func_free_01F63A38` | vector helpers read components that are never set |
 | fvgmupd.c | `func_free_01F6BA30` | `base.w` is never set |
 | fvchrmot.c | `func_free_01F66848` | inline asm copies the return address to an unused local |
+| dbgmenu.c | `func_free_01F2B0E0` | `buf` is assigned `format` four times and never read; it only changes the registers |
 
-The sources are in src/prog/free. The original instructions show each of these:
-the larger frame, the reads of unwritten stack slots and the unused `move`. The
-C follows them, so behavior is unchanged. A native build must not depend on the
+The sources are in src/prog/free. Except for
+`func_free_01F2B0E0`, the original instructions show each of these: the larger
+frame, the reads of unwritten stack slots and the unused `move`. The `buf` in
+`func_free_01F2B0E0` is a guess that gives the original registers. Behavior is
+unchanged in all of them. A native build must not depend on the
 unset values.
 
 ## Original inventory
