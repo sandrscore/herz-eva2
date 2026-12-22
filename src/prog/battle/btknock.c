@@ -80,7 +80,15 @@ void func_battle_01F38AA8(BtUnit *unit)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F38B30);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F38C78);
+void func_battle_01F38C78(BtUnit *unit, int b)
+{
+    BtPos *p = &unit->x60;
+    BtEnv *e = unit->xAC;
+    int x = p->x / 0.1f;
+    int z = p->z / 0.1f;
+    func_battle_01F0D128(e, x, z);
+    func_battle_01F38D08(e, x, z);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F38D08);
 
@@ -112,7 +120,18 @@ void func_battle_01F39050(BtEnv *env)
     func_battle_01F0CD40(env, 2);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F390B8);
+int func_battle_01F390B8(void)
+{
+    int i;
+    for (i = 1; i < 0x11; i++) {
+        if (i != 3 && i != 0x10 && func_00167FA0(i) != 0) {
+            if (func_00152CB0(3, i) >= 700) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 
 void func_battle_01F39138(BtUnit *unit, BtUnit *unit2, int c)
 {
@@ -126,7 +145,23 @@ void func_battle_01F39138(BtUnit *unit, BtUnit *unit2, int c)
     func_battle_01F39198(unit2, (int) n2);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F39198);
+void func_battle_01F39198(BtUnit *unit, int b)
+{
+    if (!btFlagGet(unit->flag, 9) && !btFlagGet(unit->flag, 8) && !btFlagGet(unit->flag, 33)) {
+        if (unit->x1C > b) {
+            btFlagOn(unit->flag, 38);
+            btFlagOff(unit->flag, 39);
+            return;
+        }
+        if (unit->x1C < b) {
+            btFlagOff(unit->flag, 38);
+            btFlagOn(unit->flag, 39);
+            return;
+        }
+    }
+    btFlagOff(unit->flag, 38);
+    btFlagOff(unit->flag, 39);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F39218);
 

@@ -13,7 +13,24 @@ void func_battle_01F45548(void)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btbtlmap", func_battle_01F45598);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbtlmap", func_battle_01F45778);
+void func_battle_01F45778(BtBtlmapInfo2 *self)
+{
+    int n;
+    func_battle_01F45820(self);
+    n = func_0010CC00(3) + 1;
+    n -= self->x34;
+    while (n > 0) {
+        if (self->x30 <= 0) {
+            break;
+        }
+        if (func_battle_01F45978(self, 0x20) == 0) {
+            break;
+        }
+        self->x30--;
+        n--;
+    }
+    func_battle_01F458E0(self);
+}
 
 void func_battle_01F457F8(BtBtlmapInfo2 *self)
 {

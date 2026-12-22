@@ -11,7 +11,6 @@ typedef struct BtPresent { unsigned short x0; short x2; } BtPresent;
 typedef struct Bt104Info Bt104Info;
 typedef struct Bt128Info Bt128Info;
 typedef struct Bt37Info Bt37Info;
-typedef struct Bt37Info2 Bt37Info2;
 typedef struct Bt69Info Bt69Info;
 typedef struct Bt76Info Bt76Info;
 typedef struct Bt76Info2 Bt76Info2;
@@ -35,6 +34,7 @@ typedef struct BtAngelevInfo7 BtAngelevInfo7;
 typedef struct BtAngelevInfo8 BtAngelevInfo8;
 typedef struct BtAngelevInfo9 BtAngelevInfo9;
 typedef struct BtArgInfo BtArgInfo;
+typedef struct BtAttackInfo BtAttackInfo;
 typedef struct BtAuto BtAuto;
 typedef struct BtAuto1Info BtAuto1Info;
 typedef struct BtAuto1Info2 BtAuto1Info2;
@@ -66,6 +66,7 @@ typedef struct BtCableInfo3 BtCableInfo3;
 typedef struct BtCableInfo4 BtCableInfo4;
 typedef struct BtCableInfo5 BtCableInfo5;
 typedef struct BtCableInfo6 BtCableInfo6;
+typedef struct BtCell BtCell;
 typedef struct BtCharaInfo BtCharaInfo;
 typedef struct BtChrselInfo BtChrselInfo;
 typedef struct BtCity BtCity;
@@ -80,7 +81,6 @@ typedef struct BtCmapInfo2 BtCmapInfo2;
 typedef struct BtCmapInfo3 BtCmapInfo3;
 typedef struct BtCounterInfo BtCounterInfo;
 typedef struct BtCounterInfo10 BtCounterInfo10;
-typedef struct BtCounterInfo11 BtCounterInfo11;
 typedef struct BtCounterInfo12 BtCounterInfo12;
 typedef struct BtCounterInfo13 BtCounterInfo13;
 typedef struct BtCounterInfo2 BtCounterInfo2;
@@ -136,7 +136,6 @@ typedef struct BtEva2Info6 BtEva2Info6;
 typedef struct BtEva2Info7 BtEva2Info7;
 typedef struct BtEva2Info8 BtEva2Info8;
 typedef struct BtEvaInfo BtEvaInfo;
-typedef struct BtEvaInfo2 BtEvaInfo2;
 typedef struct BtEvaInfo3 BtEvaInfo3;
 typedef struct BtEvent1Info BtEvent1Info;
 typedef struct BtEvent1Info2 BtEvent1Info2;
@@ -260,7 +259,6 @@ typedef struct BtKiraInfo4 BtKiraInfo4;
 typedef struct BtKiraInfo5 BtKiraInfo5;
 typedef struct BtKiraInfo6 BtKiraInfo6;
 typedef struct BtKiraInfo7 BtKiraInfo7;
-typedef struct BtKnockInfo BtKnockInfo;
 typedef struct BtLaughInfo BtLaughInfo;
 typedef struct BtLaughInfo2 BtLaughInfo2;
 typedef struct BtMainInfo BtMainInfo;
@@ -344,8 +342,6 @@ typedef struct BtRefInfo11 BtRefInfo11;
 typedef struct BtRefInfo12 BtRefInfo12;
 typedef struct BtRefInfo13 BtRefInfo13;
 typedef struct BtRefInfo14 BtRefInfo14;
-typedef struct BtRefInfo15 BtRefInfo15;
-typedef struct BtRefInfo16 BtRefInfo16;
 typedef struct BtRefInfo17 BtRefInfo17;
 typedef struct BtRefInfo18 BtRefInfo18;
 typedef struct BtRefInfo19 BtRefInfo19;
@@ -458,6 +454,7 @@ typedef struct BtlMap BtlMap;
 typedef struct EvCamera EvCamera;
 typedef struct EvaSlots EvaSlots;
 typedef struct Event Event;
+typedef struct GmDate GmDate;
 typedef struct GmEventArg GmEventArg;
 typedef struct GmMenuItem GmMenuItem;
 typedef struct HHCamera HHCamera;
@@ -898,13 +895,11 @@ struct BtUlistInfo {
 
 struct BtPcmis {
     int x0;
-    BtUnit *x4;  /* +0x4 */
-    BtUnit *x8;  /* +0x8 */
-    BtUlistInfo xC;  /* +0xC */
-    int xB8;  /* +0xB8 */
-    BtUnit *xBC;  /* +0xBC */
-    char padC0[0x24];
-    BtEnv *xE4;  /* +0xE4 */
+    BtUnit *x4;
+    BtUnit *x8;
+    BtUlistInfo xC;
+    int xB8;
+    BtUnit *xBC[16];
 };
 
 struct BtReport {
@@ -1243,6 +1238,10 @@ struct Event {
     int x7C;
 };
 
+struct GmDate {
+
+};
+
 struct GmEventArg {
 
 };
@@ -1325,13 +1324,6 @@ struct Bt128Info {
 struct Bt37Info {
     char pad0[0x4];
     BtUnit *x4;
-};
-
-struct Bt37Info2 {    /* 0x110 */
-    int x0;
-    int x4;
-    int x8;
-    char padC[0x104];
 };
 
 struct Bt69Info {
@@ -1468,6 +1460,12 @@ struct BtArgInfo {
     int x8;
     int xC;
     int x10;
+};
+
+struct BtAttackInfo {
+    int x0;
+    short x4;
+    short x6;
 };
 
 struct BtAuto1Info {
@@ -1629,6 +1627,8 @@ struct BtBuildInfo7 {
     short x6;
     char pad8[0x10];
     BtAngel *x18;
+    char pad1C[0x14];
+    BtUnit *x30[64];
 };
 
 struct BtBuildInfo8 {
@@ -1640,6 +1640,8 @@ struct BtBuildInfo8 {
     char pad10[0x10];
     int x20;
     int x24;
+    char pad28[0x8];
+    BtUnit *x30[64];
 };
 
 struct BtC2workInfo {
@@ -1776,13 +1778,6 @@ struct BtCounterInfo {
 struct BtCounterInfo10 {
     char pad0[0x4];
     int x4;
-};
-
-struct BtCounterInfo11 {
-    char pad0[0xC];
-    int xC;
-    char pad10[0x9C];
-    BtRefInfo15 *xAC;
 };
 
 struct BtCounterInfo12 {
@@ -1932,9 +1927,7 @@ struct BtDefobjInfo2 {
 
 struct BtDefobjInfo3 {
     char pad0[0x10];
-    int x10;
-    char pad14[0x4];
-    int x18;
+    int x10[3];
 };
 
 struct BtDefobjInfo4 {
@@ -2172,17 +2165,6 @@ struct BtEvaInfo {
     short x32;
     char pad34[0x3C];
     int x70;
-};
-
-struct BtEvaInfo2 {
-    char pad0[0x14];
-    char x14;
-    char pad15[0x17];
-    short x2C;
-    char pad2E[0x12];
-    int x40;
-    char pad44[0x68];
-    BtEnv *xAC;
 };
 
 struct BtEvaInfo3 {
@@ -2941,10 +2923,8 @@ struct BtKiraInfo {
 struct BtKiraInfo2 {
     int x0;
     int x4;  /* +0x4 */
-    int x8;  /* +0x8 */
-    char padC[0x10];
-    int x1C;  /* +0x1C */
-    char pad20[0x10];
+    int x8[5];  /* +0x8 */
+    int x1C[5];  /* +0x1C */
     int x30;  /* +0x30 */
     int x34;  /* +0x34 */
     int x38;  /* +0x38 */
@@ -2983,13 +2963,6 @@ struct BtKiraInfo6 {
 struct BtKiraInfo7 {
     char pad0[0x40];
     int x40;
-};
-
-struct BtKnockInfo {
-    char pad0[0x68];
-    float x68;
-    char pad6C[0x40];
-    BtEnv *xAC;
 };
 
 struct BtLaughInfo {
@@ -3564,17 +3537,6 @@ struct BtRefInfo13 {
 struct BtRefInfo14 {
     char pad0[0x16];
     char x16;
-};
-
-struct BtRefInfo15 {
-    char pad0[0x9C];
-    BtRefInfo16 *x9C;
-};
-
-struct BtRefInfo16 {
-    char x0;
-    char pad1[0x17];
-    char x18;
 };
 
 struct BtRefInfo17 {

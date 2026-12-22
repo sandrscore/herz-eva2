@@ -30,7 +30,7 @@ void func_battle_01F146E0(BtPcmis *mis)
     int i;
 
     for (i = 0; i < mis->xB8; i++) {
-        unit = (&mis->xBC)[i];
+        unit = mis->xBC[i];
         func_battle_01F15A80(unit);
     }
     mis->x4 = NULL;
@@ -44,12 +44,23 @@ void func_battle_01F14818(BtPcmis *mis, int b)
     int i;
 
     for (i = 0; i < mis->xB8; i++) {
-        unit = (&mis->xBC)[i];
+        unit = mis->xBC[i];
         func_battle_01F36DF8(unit, b);
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F14890);
+void func_battle_01F14890(BtPcmis *mis, int b)
+{
+    int i;
+    for (i = 0; i < mis->xB8; i++) {
+        BtUnit *u = mis->xBC[i];
+        if (b != 0 && btFlagGet(u->flag, 44)) {
+            func_battle_01F36CF0(u, 1);
+        } else {
+            func_battle_01F36CF0(u, 0);
+        }
+    }
+}
 
 void func_battle_01F14928(BtPcmis *mis, BtEnv *env, int c)
 {
@@ -116,7 +127,19 @@ void func_battle_01F14BA8(BtUnit *unit, BtEnv *env)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F14C40);
+void func_battle_01F14C40(int a, BtPcmisInfo4 *self, BtUnitWork *uw)
+{
+    BtUnit *u = (BtUnit *) uw->x0;
+    if (btFlagGet(u->flag, 8)) {
+        ((void (*)(BtPcmisInfo4 *)) func_battle_01F14CB8)(self);
+    } else if (btFlagGet(u->flag, 9)) {
+        func_battle_01F14CD0((BtPcmisInfo5 *) self);
+    } else if (btFlagGet(u->flag, 33)) {
+        func_battle_01F14CE8((BtUlist *) self, (int) uw);
+    } else {
+        func_battle_01F14D18((char *) a, (BtUlist *) self, (BtPcmisInfo6 *) uw);
+    }
+}
 
 void func_battle_01F14CB8(BtPcmisInfo4 *self, int b, int c, int d)
 {

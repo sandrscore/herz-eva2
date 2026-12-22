@@ -56,7 +56,17 @@ void func_battle_01F55FE8(int a)
     func_001631F0(a);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btname", func_battle_01F56000);
+void func_battle_01F56000(int a, int b, int c, int d)
+{
+    if (d == -1) {
+        d = 0x48;
+    }
+    func_00163980(a, b, c);
+    ((void (*)(int, int)) func_00163588)(a, d);
+    func_00162E98(a);
+    func_00162E38(a);
+    func_00163448(a);
+}
 
 void func_battle_01F56060(int a, int b)
 {
@@ -91,7 +101,23 @@ void *func_battle_01F560E0(int a)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btname", func_battle_01F56138);
+void *func_battle_01F56138(int a)
+{
+    switch (a) {
+    default:
+        return "EVA??";
+    case 1:
+        return "EVA00";
+    case 2:
+        return "EVA01";
+    case 3:
+        return "EVA02";
+    case 4:
+        return "EVA03";
+    case 5:
+        return "EVA04";
+    }
+}
 
 void *func_battle_01F561B8(int a)
 {
@@ -239,11 +265,27 @@ void *func_battle_01F56448(int a)
     return func_battle_01F41710(a);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btname", func_battle_01F56480);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btname", D_battle_01F77588);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btname", jtbl_battle_01F775A0);
+void *func_battle_01F56480(int a)
+{
+    switch (a) {
+    default:
+        func_001051D0("btname.c", 0xB9, "0");
+    case 0xc:
+        return func_battle_01F41710(4);
+    case 0xf:
+        return func_battle_01F41710(7);
+    case 0x10:
+        return func_battle_01F41710(8);
+    case 0x11:
+        return func_battle_01F56448(9);
+    case 0x2a:
+        return func_battle_01F41710(0xC);
+    case 0x30:
+        return "インパクトボルト";
+    case 0x2c:
+        return "Νミサイル";
+    }
+}
 
 char *func_battle_01F56540(int color)
 {
@@ -340,7 +382,7 @@ void *func_battle_01F567B8(int a)
 void *func_battle_01F56898(int a, int b)
 {
     if (a == 0x2C) {
-        return D_battle_01F77588;
+        return "Νミサイル";
     }
     return func_battle_01F40A50(a)->x18;
 }
@@ -410,7 +452,20 @@ void *func_battle_01F56A00(int a)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btname", func_battle_01F56A80);
+char *func_battle_01F56A80(int a)
+{
+    switch (a) {
+    case 0:
+        return "Invalid";
+    case 1:
+        return "First";
+    case 2:
+        return "Rewind";
+    case 3:
+        return "Search";
+    }
+    return "???";
+}
 
 char *func_battle_01F56AE8(int time)
 {
@@ -545,7 +600,27 @@ void *func_battle_01F56DE8(int a)
     return (void *) (&D_battle_01F643F8)[a];
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btname", func_battle_01F56E20);
+void *func_battle_01F56E20(int a)
+{
+    switch (a) {
+    default:
+        return "?????";
+    case 0:
+        return "Course";
+    case 1:
+        return "Battle5";
+    case 2:
+        return "Battle4";
+    case 3:
+        return "Battle3";
+    case 4:
+        return "Battle2";
+    case 5:
+        return "Battle1";
+    case 6:
+        return "battle0";
+    }
+}
 
 char *func_battle_01F56EC0(int a)
 {

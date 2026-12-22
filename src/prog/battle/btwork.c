@@ -62,6 +62,16 @@ int func_battle_01F45338(BtWork *work)
     return 2;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btwork", func_battle_01F45370);
+void func_battle_01F45370(BtWork *work, int b, int c)
+{
+    btFlagOn(&work->x2, 1);
+    func_battle_01F57260(b);
+    func_0015CF78(func_0015CD38(b));
+    if (c == 0) {
+        func_battle_01F29E38(b);
+    } else {
+        func_battle_01F29C40(b);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btwork", func_battle_01F453E8);

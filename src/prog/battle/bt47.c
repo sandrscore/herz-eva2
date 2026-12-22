@@ -75,7 +75,20 @@ void func_battle_01F20050(void *p)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt47", func_battle_01F200A0);
+int func_battle_01F200A0(BtWork *work)
+{
+    if (btFlagGet(&work->x0, 4)) {
+        if (!btFlagGet(&work->x0, 8) || !btFlagGet(&work->x0, 9) || !btFlagGet(&work->x0, 10)) {
+            func_battle_01F20190(9);
+            return 1;
+        }
+        if (!btFlagGet(&work->x0, 11)) {
+            btFlagOn(&work->x0, 11);
+            func_battle_01F20190(10);
+        }
+    }
+    return 0;
+}
 
 void func_battle_01F20120(void)
 {
@@ -98,7 +111,24 @@ void func_battle_01F20190(int a)
     func_battle_01F201A8(a, 0);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt47", func_battle_01F201A8);
+void func_battle_01F201A8(int a, int b)
+{
+    Event ev;
+    int out[8];
+    int arg[20];
+    ev.x0 = 3;
+    ev.x4 = a;
+    func_00182E78((GmEventArg *) arg, 0);
+    *(int **) &ev.xC = arg;
+    if (func_battle_01F44B80() != 0 || b != 0) {
+        ev.x18 = 0x22;
+    } else {
+        ev.x18 = 0;
+    }
+    func_battle_01F20228();
+    func_battle_01F58F68(&ev, out);
+    func_battle_01F20248();
+}
 
 void func_battle_01F20228(void)
 {

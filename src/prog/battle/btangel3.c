@@ -9,7 +9,28 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel3", func_battle_01F30FD0);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel3", func_battle_01F310E8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel3", func_battle_01F311E0);
+void func_battle_01F311E0(int a, int b, BtUlist *list)
+{
+    switch (a) {
+    case 0:
+    case 1:
+        func_battle_01F31748(list, 0x16);
+        break;
+    case 2:
+    case 3:
+        func_battle_01F31748(list, 0x15);
+        break;
+    case 4:
+    case 5:
+        func_battle_01F31748(list, 0x15);
+        break;
+    default:
+        func_001051D0(D_battle_01F70128, 0x89, D_battle_01F70138);
+        break;
+    case -1:
+        break;
+    }
+}
 
 void func_battle_01F31270(int a, int b, int c)
 {

@@ -133,11 +133,30 @@ int func_battle_01F1A2B8(BtImInfo3 *self)
     return self->xC == 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim", func_battle_01F1A3D8);
+void func_battle_01F1A3D8(BtUnit *unit)
+{
+    BtImInfo5 im;
+    BtEnv *e = unit->xAC;
+    if (!btFlagGet(e->flag, 23)) {
+        *(BtPid *) &im.xC = unit->xC;
+        im.x4 = e;
+        im.x14 = (BtEvaInfo3 *) unit;
+        im.x8 = 4;
+        func_battle_01F1A548((BtImInfo2 *) &im, (char *) D_battle_01F5D080, 4);
+        if (im.x0 != 4 || func_battle_01F1A5C0((BtImInfo2 *) &im) != 0) {
+            func_battle_01F1A660(&im);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btim", func_battle_01F1A458);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim", func_battle_01F1A548);
+void func_battle_01F1A548(BtImInfo2 *self, char *buf, int c)
+{
+    do {
+        self->x0 = buf[func_0010CC00(c)];
+    } while (self->x0 == 0 && (btFlagGet(&self->x14->x16, 2) || self->x8 == func_00159D20()));
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btim", func_battle_01F1A5C0);
 
@@ -222,7 +241,23 @@ void func_battle_01F1AB68(BtImInfo5 *self)
     func_001433A8("env    :%p\n", self->x4);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim", func_battle_01F1AC18);
+void *func_battle_01F1AC18(int a)
+{
+    switch (a) {
+    default:
+        return "???";
+    case 0:
+        return "Wound";
+    case 1:
+        return "Damage";
+    case 2:
+        return "AT";
+    case 4:
+        return "Like";
+    case 3:
+        return "Hint";
+    }
+}
 
 void func_battle_01F1AC98(void)
 {

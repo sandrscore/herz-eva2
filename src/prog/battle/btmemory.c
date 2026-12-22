@@ -400,7 +400,15 @@ void func_battle_01F2AB28(void)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F2AB70);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F2AC10);
+void func_battle_01F2AC10(void)
+{
+    func_battle_01F29858(&D_battle_01F79CE0[0], D_battle_01F79EF0);
+    func_battle_01F29858(D_battle_01F79EF0, &D_battle_01F79CE0[0]);
+    func_battle_01F29858(&D_battle_01F79CE0[1], D_battle_01F79EF0);
+    func_battle_01F29858(D_battle_01F79EF0, &D_battle_01F79CE0[1]);
+    func_battle_01F29858(&D_battle_01F79CE0[2], D_battle_01F79EF0);
+    func_battle_01F29858(D_battle_01F79EF0, &D_battle_01F79CE0[2]);
+}
 
 void func_battle_01F2AC98(void)
 {
@@ -506,7 +514,17 @@ void func_battle_01F2AF98(void)
     func_battle_01F2AF18(D_battle_01F632C0);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F2AFB8);
+void func_battle_01F2AFB8(void)
+{
+    int i = 0;
+loop:
+    i = func_0015B4F8((GmMenuItem *) D_battle_01F60C68, 0x19, 0x4000, 0x4000, i);
+    if (i >= 0) {
+        func_battle_01F2A9E8();
+        D_battle_01F60C68[i].x4();
+        goto loop;
+    }
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmemory", D_battle_01F6ECF0);
 

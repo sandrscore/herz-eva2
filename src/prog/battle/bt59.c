@@ -1,7 +1,24 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt59", func_battle_01F2F4E0);
+void func_battle_01F2F4E0(BtWork *work)
+{
+    int buf[4];
+    int n;
+    int n2;
+
+    if (func_battle_01F42AA0((int) work) == 0) {
+        func_battle_01F58B18();
+        n2 = func_battle_01F452E0(work, func_00159D20());
+        if (n2 < 0) {
+            n2 = func_0010CC00((int) work->x4);
+        }
+        buf[0] = work->x8[n2];
+        func_battle_01F29190(buf);
+        n = func_battle_01F293D0(work, (int) work->x2C[n2].x2);
+        func_battle_01F2F580(buf[0], n, func_battle_01F28F60());
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bt59", func_battle_01F2F580);
 

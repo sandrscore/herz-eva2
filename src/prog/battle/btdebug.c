@@ -31,7 +31,10 @@ void func_battle_01F42058(int a)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42130);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F422B0);
+void func_battle_01F422B0(BtPos *pos)
+{
+    func_001433A8("(x:%g,y:%g,z:%g,w:%g)\n", pos->x, pos->y, pos->z, pos->w);
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdebug", D_battle_01F73B10);
 
@@ -84,7 +87,19 @@ void *func_battle_01F42468(BtMiscInfo *self)
     return D_battle_01FA0C40;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F424A8);
+int func_battle_01F424A8(BtWork *work)
+{
+    if (!(D_001DC368 & 0x10)) {
+        return 0;
+    }
+    func_battle_01F41F58("btDebugEntry( )");
+    func_battle_01F44EF8(work);
+    func_battle_01F44F58(work, func_00159D20());
+    func_battle_01F44F58(work, 1);
+    func_battle_01F44F58(work, 2);
+    func_battle_01F44F58(work, 3);
+    return 1;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42530);
 

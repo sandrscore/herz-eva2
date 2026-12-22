@@ -83,7 +83,22 @@ void func_battle_01F05F50(int a, int b)
     func_battle_01F593A0((HHObject *) a, b);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmissi4", func_battle_01F05F68);
+char *func_battle_01F05F68(int a)
+{
+    switch (a) {
+    default:
+    case 1:
+        return "face_01p.hpt";
+    case 2:
+        return "face_02p.hpt";
+    case 3:
+        return "face_03p.hpt";
+    case 13:
+        return "face_13p.hpt";
+    case 15:
+        return "face_15p.hpt";
+    }
+}
 
 int func_battle_01F05FE0(BtWork *work)
 {

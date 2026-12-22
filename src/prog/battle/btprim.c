@@ -68,7 +68,16 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btprim", func_battle_01F57990);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btprim", func_battle_01F57AA0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btprim", func_battle_01F57BC0);
+void func_battle_01F57BC0(void)
+{
+    int i = 0;
+loop:
+    i = func_0015B4F8((GmMenuItem *) D_battle_01F64430, 4, 0x4000, 0x4000, i);
+    if (i >= 0) {
+        D_battle_01F64430[i].x4();
+        goto loop;
+    }
+}
 
 void func_battle_01F57C38(void)
 {

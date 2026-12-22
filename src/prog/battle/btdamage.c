@@ -20,7 +20,13 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btdamage", func_battle_01F53608);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdamage", func_battle_01F536D8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdamage", func_battle_01F53818);
+void func_battle_01F53818(HHObject *obj, char *fmt, ...)
+{
+    hh_va_list ap;
+    HHObject *t = func_00122C88(obj, 0x5854);
+    __builtin_stdarg_start(ap, fmt);
+    func_00132330(t, fmt, ap);
+}
 
 void func_battle_01F53888(HHObject *obj, int b)
 {

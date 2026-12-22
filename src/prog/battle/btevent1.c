@@ -3,11 +3,30 @@
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1D458);
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btevent1", D_battle_01F6BFD8);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btevent1", D_battle_01F6BFE8);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1D4A8);
+void func_battle_01F1D4A8(int a, int b)
+{
+    Event ev;
+    switch (a) {
+    default:
+        func_001051D0("btevent1.c", 0x1F0, "0");
+    case 6:
+    case 7:
+    case 10:
+    case 12:
+        a = 0;
+        break;
+    case 8:
+    case 9:
+    case 11:
+    case 13:
+    case 15:
+    case 29:
+        break;
+    }
+    ev.x18 = a;
+    ev.x10 = b;
+    func_battle_01F1DCD8(&ev, 0x16);
+}
 
 void func_battle_01F1D520(BtUnit *unit)
 {
@@ -513,7 +532,23 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btevent1", D_battle_01F6C608);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1DE58);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1E130);
+int func_battle_01F1E130(int *p)
+{
+    switch (func_0015B610((char **) D_battle_01F5D478, 0x4000, 0x4000)) {
+    case 0:
+        *p = 1;
+        break;
+    case 1:
+        *p = 2;
+        break;
+    case 2:
+        *p = 3;
+        break;
+    default:
+        return 0;
+    }
+    return 1;
+}
 
 int func_battle_01F1E1C8(int *p)
 {

@@ -30,7 +30,19 @@ void *func_battle_01F30790(void)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel2", func_battle_01F30878);
+void func_battle_01F30878(BtAngel *angel, int b, int c)
+{
+    BtUnit *u = (BtUnit *) angel->x0;
+    if (btFlagGet(u->flag, 25)) {
+        angel->xAC = 0;
+    } else if (b == 0) {
+        ((void (*)(BtAngel *)) func_battle_01F30B50)(angel);
+        func_battle_01F30C50(angel, 1);
+        func_battle_01F30C80(angel, 6);
+        func_battle_01F30CB0(angel, 8);
+    }
+    GM_NO_SIBCALL(angel);
+}
 
 int func_battle_01F308F0(BtAngel *angel, int b, int c)
 {

@@ -18,9 +18,17 @@ void func_battle_01F4F760(void)
     func_00130728((HHTex *) D_battle_01FE20A8);
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btbattry", D_battle_01F75948);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbattry", func_battle_01F4F790);
+struct Bat { int x[10]; };
+BtSimulaInfo *func_battle_01F4F790(BtUnit *arg0)
+{
+    struct Bat *b;
+    if (D_battle_01FE2128 >= 3) {
+        func_001051D0("btbattry.c", 0x5A, "bt_battery_num<btBATTERY_SIZE");
+    }
+    b = &((struct Bat *) D_battle_01FE20B0)[D_battle_01FE2128++];
+    func_battle_01F4F838((BtBattery *) b, arg0);
+    return (BtSimulaInfo *) b;
+}
 
 void func_battle_01F4F820(int a)
 {

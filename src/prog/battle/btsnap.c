@@ -61,7 +61,16 @@ void func_battle_01F182E8(BtEnv *env)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsnap", func_battle_01F18340);
+void func_battle_01F18340(void)
+{
+    int i = 0;
+loop:
+    i = func_0015B4F8((GmMenuItem *) D_battle_01F5B120, 0xC, 0x4000, 0x4000, i);
+    if (i >= 0 && D_battle_01F5B120[i].x4 != NULL) {
+        D_battle_01F5B120[i].x4();
+        goto loop;
+    }
+}
 
 void func_battle_01F183C0(void)
 {
@@ -336,7 +345,16 @@ int func_battle_01F18B08(BtEnv *env)
     return (int) unit;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsnap", func_battle_01F18B40);
+void func_battle_01F18B40(void)
+{
+    int i = 0;
+loop:
+    i = func_0015B4F8((GmMenuItem *) D_battle_01F5B1D0, 4, 0x4000, 0x4000, i);
+    if (i >= 0 && D_battle_01F5B1D0[i].x4 != NULL) {
+        D_battle_01F5B1D0[i].x4();
+        goto loop;
+    }
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btsnap", D_battle_01F685C0);
 

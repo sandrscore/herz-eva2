@@ -101,7 +101,20 @@ void func_battle_01F34400(BtNpc *npc)
     func_battle_01F33C70(npc, (!(((n - npc->x38->x70) & 0xFFFF) > 0x7FFF)) ? (n + 0x4000) : (n - 0x4000));
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F34440);
+void func_battle_01F34440(BtNpcevaInfo6 *self, BtUnit *unit)
+{
+    int a;
+    if (self->x40 < 0.128f) {
+        func_battle_01F37288(self->x0, self->x44);
+        return;
+    }
+    if (((self->x44 - *(int *) ((char *) unit + 0x70)) & 0xFFFF) < 0x8000) {
+        a = *(int *) ((char *) unit + 0x70) + *(int *) ((char *) unit + 0x50);
+    } else {
+        a = *(int *) ((char *) unit + 0x70) - *(int *) ((char *) unit + 0x50);
+    }
+    func_battle_01F33C70((BtNpc *) self, a);
+}
 
 void func_battle_01F344B8(BtNpc *npc, BtNpcevaInfo7 *self)
 {

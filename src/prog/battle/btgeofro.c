@@ -1,7 +1,20 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F06DA8);
+void func_battle_01F06DA8(BtWork *work)
+{
+    BtGeofroInfo g;
+    func_0017ABA0();
+    func_battle_01F58770();
+    func_battle_01F06E30(work, &g);
+    work->x12C = g.x10;
+    func_battle_01F28368(&g.x0);
+    func_battle_01F287F0((work->xDC != &work->x104) ? 0 : 2, g.x10);
+    func_battle_01F521A0();
+    func_battle_01F528F8();
+    func_battle_01F525C8();
+    func_0017AC88();
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F06E30);
 

@@ -20,8 +20,27 @@ int func_battle_01F15B20(int a)
     return func_battle_01F37B80((BtUnit *) a);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt37", func_battle_01F15B38);
+void func_battle_01F15B38(BtPcmis *mis, BtEnv *env)
+{
+    BtUnit *u = mis->x4;
+    if (u == NULL) {
+        ((void (*)(BtPcmis *, BtEnv *)) func_battle_01F15CE8)(mis, env);
+    } else if (u->x4 == 0x16) {
+        func_battle_01F0FBD0(env);
+        func_battle_01F2EB68(u);
+    } else if (btFlagGet(u->flag, 3)) {
+        func_battle_01F15BB8((Bt37Info *) mis, env);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bt37", func_battle_01F15BB8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt37", func_battle_01F15C70);
+void func_battle_01F15C70(BtUlist *list, Bt37Info *self, int c)
+{
+    list->x0 = 0;
+    btUlistAdd(list, 0);
+    btUlistAdd(list, 0x6E);
+    if (func_battle_01F13888(self->x4) != 0) {
+        btUlistAdd(list, 0x76);
+    }
+}

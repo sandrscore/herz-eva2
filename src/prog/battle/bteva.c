@@ -391,7 +391,21 @@ void func_battle_01F3CE30(BtUnit *unit)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva", func_battle_01F3CE78);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva", func_battle_01F3CF40);
+void func_battle_01F3CF40(BtUnit *unit)
+{
+    BtEnv *e = unit->xAC;
+    if (unit->x2C == 0 && unit->x40 != 0xC) {
+        if (btFlagGet(unit->flag, 4)) {
+            func_battle_01F0FBD0(e);
+            func_battle_01F582F0(0, D_battle_01F62F40, func_battle_01F41710(unit->x40));
+            func_0010FBB0(0x1049);
+            func_battle_01F3BFE0(unit);
+        } else {
+            func_battle_01F3BFE0(unit);
+        }
+    }
+    GM_NO_SIBCALL(unit);
+}
 
 int func_battle_01F3CFD0(BtEvaInfo3 *self)
 {

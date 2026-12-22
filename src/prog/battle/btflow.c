@@ -190,7 +190,28 @@ void func_battle_01F01368(BtWork *work)
     func_battle_01F00CE8(work);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btflow", func_battle_01F01428);
+void func_battle_01F01428(void)
+{
+    if (func_00164CA0(0xA07) != 0) {
+        switch (func_battle_01F449A0()) {
+        case 11:
+        case 15:
+        case 27:
+        case 29:
+            break;
+        default:
+            if (func_battle_01F08AE0(NULL) != 0) {
+                return;
+            }
+            break;
+        }
+        if (func_battle_01F04F68(1) == 6) {
+            func_battle_01F58B18();
+            func_battle_01F20120();
+            func_battle_01F29CF0();
+        }
+    }
+}
 
 void func_battle_01F014C0(BtFlowInfo *self)
 {

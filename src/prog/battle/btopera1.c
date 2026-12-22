@@ -385,7 +385,16 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F02CD8);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F02D28);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F02DC0);
+void func_battle_01F02DC0(BtOpera1Info4 *self, int b)
+{
+    int i;
+    int a;
+    for (i = 0; i <= b; i++) {
+        hhTaskTrans();
+        a = func_0014FAA0(0x80, 0, i, b);
+        func_battle_01F02E50(self, a | (a << 8) | (a << 16) | (a << 24));
+    }
+}
 
 void func_battle_01F02E50(BtOpera1Info4 *self, int b)
 {
@@ -494,7 +503,17 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F03790);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F038A8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F039A8);
+void func_battle_01F039A8(BtResWork *rw, BtOpera1Info6 *self)
+{
+    func_battle_01F0ADD0(rw, 0);
+    if (func_battle_01F200A0((void *) self->x208) == 0) {
+        func_battle_01F04448((int) rw, self);
+        if (self->x1 != 0) {
+            return;
+        }
+    }
+    func_battle_01F0ADD0(rw, 1);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F03A20);
 

@@ -29,19 +29,87 @@ void func_battle_01F39B20(BtBuildInfo *self)
     }
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btbuild", D_battle_01F716A0);
+void func_battle_01F39B90(BtBuild *build2, BtUnit *unit)
+{
+    BtUnit **unit2;
+    int n;
+    int n2;
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btbuild", D_battle_01F716B8);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F39B90);
+    n = (int) (unit->x60.x / 0.8f);
+    if ((n < 0) || (n >= build2->x4)) {
+        func_001051D0(D_battle_01F715D8, 0xD3, "x>=0 && x<build->wid");
+    }
+    n2 = (int) (unit->x60.z / 0.69999993f);
+    if (n2 >= 0) {
+        if (n2 >= build2->x6) {
+            goto block_6;
+        }
+    } else {
+block_6:
+        func_001051D0(D_battle_01F715D8, 0xD5, "z>=0 && z<build->hei");
+    }
+    unit2 = &build2->x30[(build2->x4 * n2) + n];
+    unit->x0 = *unit2;
+    *unit2 = unit;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F39C98);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F39DE8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3A080);
+void func_battle_01F3A080(BtBuild *build, int b, int c)
+{
+    BtUnit *unit;
+    BtUobj *uobj;
+    short n;
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3A108);
+    if (b >= 0) {
+        n = build->x4;
+        if ((b < n) && (c >= 0) && (c < build->x6)) {
+            unit = build->x30[(n * c) + b];
+            if (unit != NULL) {
+                do {
+                    uobj = unit->x80;
+                    if (uobj != NULL) {
+                        func_battle_01F47188((BtCable *) uobj);
+                        unit->x80 = NULL;
+                    }
+                    unit = unit->x0;
+                } while (unit != NULL);
+            }
+        }
+    }
+}
+
+void func_battle_01F3A108(BtBuild *build, int b, int c)
+{
+    BtUnit *unit;
+    BtUobj *uobj;
+    int n;
+    int n2;
+    int n3;
+    char n4;
+
+    n4 = build->x0;
+    unit = build->x30[(build->x4 * c) + b];
+    n = n4 & 2;
+    n2 = n4 & 1;
+    if (unit != NULL) {
+        do {
+            if (unit->x80 == NULL) {
+                n3 = unit->x4;
+                if (n3 != 0x13) {
+                    uobj = func_battle_01F470D8(n3, 0);
+                    unit->x80 = uobj;
+                    func_battle_01F47638(uobj, (int) &unit->x60);
+                    func_battle_01F476B0(unit->x80, n);
+                    func_battle_01F47950(unit->x80, n2);
+                }
+            }
+            unit = unit->x0;
+        } while (unit != NULL);
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3A1C0);
 
@@ -143,7 +211,29 @@ BtUnit *func_battle_01F3A918(BtBuild *build, BtUnit *unit)
     return build->x14;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3AA20);
+void func_battle_01F3AA20(BtBuild *build, int b, int c)
+{
+    BtUnit *i;
+    float val;
+    short n;
+    int n2;
+
+    if (b >= 0) {
+        n = build->x4;
+        if ((b < n) && (c >= 0) && (c < build->x6)) {
+            for (i = build->x30[(n * c) + b]; i != NULL; i = i->x0) {
+                n2 = i->x4;
+                if ((n2 == 0x16) && (func_battle_01F3DFA8(i) == 0)) {
+                    val = func_battle_01F40318(&build->x8->x60, &i->x60);
+                    if (val < build->x10) {
+                        build->x10 = val;
+                        build->x14 = i;
+                    }
+                }
+            }
+        }
+    }
+}
 
 void func_battle_01F3AAF0(BtBuild *build, BtUnit *unit)
 {
@@ -163,7 +253,24 @@ void func_battle_01F3AAF0(BtBuild *build, BtUnit *unit)
     func_battle_01F3ABE0(build, n2, n);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3ABE0);
+void func_battle_01F3ABE0(BtBuild *build, int b, int c)
+{
+    BtUnit *i;
+    short n;
+    int n2;
+
+    if (b >= 0) {
+        n = build->x4;
+        if ((b < n) && (c >= 0) && (c < build->x6)) {
+            for (i = build->x30[(n * c) + b]; i != NULL; i = i->x0) {
+                n2 = i->x4;
+                if (n2 == 0x13) {
+                    func_battle_01F32E68(i, (int) build->x8);
+                }
+            }
+        }
+    }
+}
 
 void func_battle_01F3AC80(BtBuild *build, int b)
 {
@@ -195,7 +302,24 @@ void func_battle_01F3ACC0(BtBuild *build, BtUnit *unit)
     func_battle_01F3ADB0(build, n2, n);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3ADB0);
+void func_battle_01F3ADB0(BtBuild *build, int b, int c)
+{
+    BtUnit *i;
+    short n;
+    int n2;
+
+    if (b >= 0) {
+        n = build->x4;
+        if ((b < n) && (c >= 0) && (c < build->x6)) {
+            for (i = build->x30[(n * c) + b]; i != NULL; i = i->x0) {
+                n2 = i->x4;
+                if (n2 == 0x14) {
+                    ((void (*)(BtUnit *, BtUnit *)) build->x1C)(i, build->x8);
+                }
+            }
+        }
+    }
+}
 
 void func_battle_01F3AE58(BtBuildInfo7 *self, BtAngel *angel)
 {
@@ -217,7 +341,16 @@ void func_battle_01F3AE58(BtBuildInfo7 *self, BtAngel *angel)
     func_battle_01F3AF48(self, n, n2);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3AF48);
+void func_battle_01F3AF48(BtBuildInfo7 *self, int b, int c)
+{
+    BtUnit *u;
+    if (b < 0 || b >= self->x4 || c < 0 || c >= self->x6) {
+        return;
+    }
+    for (u = self->x30[self->x4 * c + b]; u != NULL; u = u->x0) {
+        func_battle_01F31FF0(self->x18, (BtUnitwkInfo *) u);
+    }
+}
 
 int func_battle_01F3AFD0(BtBuild *build, int b, int c, int d)
 {
@@ -248,7 +381,21 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3B058);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3B100);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3B2C8);
+void func_battle_01F3B2C8(BtBuildInfo8 *self, int b, int c)
+{
+    BtUnit *u;
+    if (b < 0 || b >= self->x4 || c < 0 || c >= self->x6) {
+        return;
+    }
+    for (u = self->x30[self->x4 * c + b]; u != NULL; u = u->x0) {
+        if (u->x4 == self->xC) {
+            if (self->x24 != 0) {
+                ((BtUnit **) self->x24)[self->x20] = u;
+            }
+            self->x20++;
+        }
+    }
+}
 
 int func_battle_01F3B358(BtBuild *build, BtUnit *unit)
 {

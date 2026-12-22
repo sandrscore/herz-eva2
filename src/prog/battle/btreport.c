@@ -102,7 +102,12 @@ void func_battle_01F4EC58(int a)
     func_battle_01F4F1A0((BtReport *) a);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btreport", func_battle_01F4EC70);
+void func_battle_01F4EC70(BtReport *report, int b, char *fmt, ...)
+{
+    hh_va_list ap;
+    __builtin_stdarg_start(ap, fmt);
+    func_battle_01F4ECC0(report, b, (int) fmt, (int) ap);
+}
 
 void func_battle_01F4ECC0(BtReport *report, int b, int c, int d)
 {

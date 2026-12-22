@@ -301,7 +301,18 @@ void func_battle_01F59200(int a)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F59258);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F592F0);
+void func_battle_01F592F0(HHObject *obj, int b)
+{
+    if (b < 0) {
+        b = 0;
+    }
+    if (b > 0xFF) {
+        b = 0xFF;
+    }
+    b = (b + 1) / 2;
+    func_battle_01F593A0(obj, b | (b << 8) | (b << 16) | (b << 24));
+    func_001213D8(obj, b != 0);
+}
 
 void func_battle_01F59368(HHObject *obj, HHObject *obj2)
 {
@@ -309,7 +320,17 @@ void func_battle_01F59368(HHObject *obj, HHObject *obj2)
     hhObjectGroupMasterSet(obj, obj2);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F593A0);
+void func_battle_01F593A0(HHObject *obj, int b)
+{
+    HHObject *o;
+    if ((obj->flags >> 11) & 1) {
+        o = obj;
+        while ((o = func_00122A38(o)) != obj) {
+            func_battle_01F59418(o, b);
+        }
+    }
+    func_battle_01F59418(obj, b);
+}
 
 int func_battle_01F59418(HHObject *obj, unsigned int b)
 {
@@ -415,15 +436,28 @@ void func_battle_01F598C0(int *p)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F59950);
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btkira", D_battle_01F78BE0);
+struct Btl { int x[4]; };
+int func_battle_01F59B00(int arg0)
+{
+    if (arg0 < 0) {
+        func_001051D0("btkira.c", 0x110, "btlid>=0");
+    }
+    if (arg0 >= 0x16) {
+        func_001051D0("btkira.c", 0x111, "btlid<Arraysize(btlpar)");
+    }
+    return ((struct Btl *) D_battle_01F644E8)[arg0].x[0];
+}
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btkira", D_battle_01F78BF0);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btkira", D_battle_01F78C00);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F59B00);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F59B70);
+int func_battle_01F59B70(int arg0)
+{
+    if (arg0 < 0) {
+        func_001051D0("btkira.c", 0x11C, "btlid>=0");
+    }
+    if (arg0 >= 0x16) {
+        func_001051D0("btkira.c", 0x11D, "btlid<Arraysize(btlpar)");
+    }
+    return ((struct Btl *) D_battle_01F644E8)[arg0].x[3];
+}
 
 int func_battle_01F59BE0(BtKiraInfo2 *self)
 {
@@ -463,7 +497,22 @@ void func_battle_01F59C68(int *p)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F59C88);
+void func_battle_01F59C88(BtKiraInfo2 *self)
+{
+    int i;
+    self->x0 = 0;
+    self->x4 = 1;
+    self->x30 = 0x64;
+    self->x34 = 0x64;
+    for (i = 0; i < 5; i++) {
+        self->x8[i] = i < 3;
+        self->x1C[i] = 0x32;
+    }
+    self->x38 = func_00167EE0();
+    self->x3C = func_00159D20();
+    self->x40 = func_battle_01F28F60();
+    func_battle_01F5A1F8(self);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F59D10);
 
@@ -526,6 +575,6 @@ void func_battle_01F5A1F8(BtKiraInfo2 *self)
 
     for (i = 0; i < 5; i += 1) {
         n = D_battle_01F64648[i];
-        (&self->x1C)[i] = func_00152BC8(n);
+        self->x1C[i] = func_00152BC8(n);
     }
 }

@@ -66,7 +66,14 @@ void func_battle_01F3FFF8(HHObject *obj, void *p)
     func_00122D88(obj, 0x4F4DU, (void (*)(HHObject *, void *)) func_battle_01F40020, p);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F40020);
+void func_battle_01F40020(void *p, int b)
+{
+    int i;
+    int n = hhModelTextureCountGet((HHModel *) p);
+    for (i = 0; i < n; i++) {
+        func_0010BC38(*(TexInfo **) hhModelTextureGet((HHModel *) p, i), b);
+    }
+}
 
 void func_battle_01F40098(HHObject *obj, float f, float f3)
 {
@@ -169,7 +176,12 @@ int func_battle_01F40440(BtPos *pos, BtPos *pos2)
     return (int) (atan2f(dz, dx) * 32768.0f / PI) & 0xFFFF;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F404A0);
+int func_battle_01F404A0(BtMiscInfo5 *self, BtMiscInfo4 *info)
+{
+    float dx = info->x0 - self->x0;
+    float dz = info->x2 - self->x2;
+    return (int) (atan2f(dz, dx) * 32768.0f / PI) & 0xFFFF;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F40518);
 

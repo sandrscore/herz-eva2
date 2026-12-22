@@ -7,7 +7,15 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F08900);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F089B8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F08A60);
+void func_battle_01F08A60(BtAuto1Info *self)
+{
+    int i;
+    for (i = 0; i < D_battle_01F78F1C; i++) {
+        if (func_0010CC00(2) == 0) {
+            func_battle_01F44FC8(self, ((int *) D_battle_01F78F08)[i]);
+        }
+    }
+}
 
 int func_battle_01F08AE0(BtWork *work)
 {
@@ -17,7 +25,18 @@ int func_battle_01F08AE0(BtWork *work)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F08B08);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F08C08);
+float func_battle_01F08C08(BtWork *work, int b)
+{
+    int old;
+    if (!btFlagGet(&work->x0, 2)) {
+        old = btFlagGet(&work->x0, 1);
+        btFlagOn(&work->x0, 1);
+        func_battle_01F085C8(work);
+        btFlagSet(&work->x0, 1, old);
+        btFlagOff(&work->x0, 2);
+    }
+    return func_battle_01F07EF0(work);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F08C80);
 
@@ -126,7 +145,28 @@ int func_battle_01F09CE8(BtWork *work, int b, int c)
     return 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F09D28);
+void func_battle_01F09D28(BtAuto *self, int b, int c, int d2)
+{
+    BtCell *info;
+    BtCity *city;
+    BtWork *work;
+
+    work = self->x28;
+    city = work->xDC;
+    func_001433A8("freepos_random_in_z(num:%d,z0:%d,z1:%d)\n");
+    *(short *) ((char *) ((BtWork *) ((char *) work + (b * 2))) + 0x38) = -1;
+    info = &work->x2C[b];
+loop1:
+    info->x0 = (unsigned short) self->x24 + func_0010CC00(self->x26 - self->x24);
+    info->x2 = c + func_0010CC00(d2 - c);
+    if (func_battle_01F09F10(city, (BtAuto1Info5 *) info) != 0) {
+        goto loop1;
+    }
+    if (func_battle_01F09FD0(city, (BtAuto1Info6 *) info) == 0) {
+        goto loop1;
+    }
+    return;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F09E00);
 
@@ -164,7 +204,16 @@ void func_battle_01F0A3E8(BtAuto *self, BtWork *work)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F0A458);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F0A590);
+int func_battle_01F0A590(BtWork *work, int b)
+{
+    int i;
+    for (i = 0; i < work->x4; i++) {
+        if (func_battle_01F403D0((int) &work->x2C[i], b) < 0.99999997f) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F0A628);
 

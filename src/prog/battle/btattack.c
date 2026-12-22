@@ -207,9 +207,23 @@ int func_battle_01F40AD0(int a)
     return func_battle_01F40A50(a)->x0;
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btattack", D_battle_01F72F60);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F40AF0);
+int func_battle_01F40AF0(int a2)
+{
+    int i;
+    BtAttackInfo *a = D_battle_01F62110;
+    for (i = 0; i < 0x2E; i++, a++) {
+        if (a->x0 == a2) {
+            if (a->x6 == -1) {
+                return a->x4;
+            }
+            if (func_0010CC00(2) == 0) {
+                return a->x6;
+            }
+            return a->x4;
+        }
+    }
+    func_001051D0("btattack.c", 0xE4, "0");
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F40B80);
 
@@ -326,9 +340,29 @@ int func_battle_01F41378(int a)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F413D0);
+int func_battle_01F413D0(BtUlist *list)
+{
+    int i;
+    int r;
+    func_00161070();
+    for (i = 0; i < list->x0; i++) {
+        if (func_battle_01F59578(list->x4[i]) < 0) {
+            break;
+        }
+    }
+    r = func_00161348();
+    func_001614C8();
+    return r;
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F41448);
+void func_battle_01F41448(int a2)
+{
+    BtInfoInfo6 *a = func_battle_01F40A50(a2);
+    func_001433A8("%d---------------\n", a2);
+    func_001433A8("pow:%d\n", a->x4);
+    func_001433A8("range(arg:%d,dist:%g)\n", a->x8, a->xC);
+    func_001433A8("charge:%d\n", a->x10);
+}
 
 void func_battle_01F414D0(int *p2)
 {

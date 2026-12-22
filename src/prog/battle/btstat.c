@@ -216,7 +216,14 @@ int func_battle_01F4B140(int a, int b)
     return (int) obj;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4B1B0);
+void func_battle_01F4B1B0(BtUobj *uobj, int *p, int *p2)
+{
+    BtPos *pos;
+
+    pos = uobj->x4;
+    *p = (int) *(float *) ((char *) pos + 0x80);
+    *p2 = (int) *(float *) ((char *) pos + 0x84);
+}
 
 void func_battle_01F4B1D8(BtUobj *uobj, int b, int c)
 {

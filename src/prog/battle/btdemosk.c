@@ -78,7 +78,25 @@ int func_battle_01F29060(BtDemoskInfo *self, int b, int c)
     return self->x10 > c;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemosk", func_battle_01F290A0);
+void func_battle_01F290A0(int a)
+{
+    int d[8];
+    func_0015AE90((GmDate *) d);
+    switch (a) {
+    default:
+        func_001051D0("btdemom.c", 0x130, "0");
+    case 0:
+        d[3] = 0xD;
+        break;
+    case 1:
+        d[3] = 0x11;
+        break;
+    case 2:
+        d[3] = 0x14;
+        break;
+    }
+    func_0015AEC0((GmDate *) d);
+}
 
 int func_battle_01F29128(BtUnit *unit)
 {

@@ -229,7 +229,20 @@ void *func_battle_01F2E9D8(int a, char *buf)
     return buf;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2EA30);
+char *func_battle_01F2EA30(int a, char *buf, int c)
+{
+    int n;
+    if (a == 0) {
+none:
+        return D_battle_01F6FB60;
+    }
+    n = func_battle_01F40A50(a)->x16;
+    if (n <= 0) {
+        goto none;
+    }
+    func_001BE248(buf, "%s", func_001527C8((c >= 0) ? c : n));
+    return buf;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2EAA8);
 

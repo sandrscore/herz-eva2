@@ -3,7 +3,19 @@
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btim660", func_battle_01F2C778);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim660", func_battle_01F2C7D8);
+void func_battle_01F2C7D8(BtIm660Info2 *self, int b, int c, int d)
+{
+    self->x8 = 0;
+    self->xA = b;
+    func_battle_01F58568(&self->x24);
+    self->x0 = c;
+    self->x4 = d;
+    self->x30 = (c == func_00159D20()) ? d : c;
+    self->x34 = -1;
+    self->x38 = -1;
+    self->x1E = 0;
+    self->x3C = -1;
+}
 
 void func_battle_01F2C850(BtIm660Info3 *self, BtWork *work)
 {

@@ -57,6 +57,20 @@ void func_battle_01F53090(BtCable *cable)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F530C0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F53110);
+int func_battle_01F53110(BtDefobjInfo3 *self, int b)
+{
+    int i;
+    int j;
+    for (i = 0; i < 3; i++) {
+        if (self->x10[i] == b) {
+            for (j = i; j < 2; j++) {
+                self->x10[j] = self->x10[j + 1];
+            }
+            self->x10[2] = 0;
+            break;
+        }
+    }
+    return self->x10[0] == 0;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F53188);

@@ -210,7 +210,17 @@ void func_battle_01F2BB20(BtKaworu *kaworu, int b)
     func_battle_01F58F68(&ev, out);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkaworu", func_battle_01F2BB90);
+struct Kw { int x[5]; };
+BtKaworuInfo *func_battle_01F2BB90(int arg0)
+{
+    if (arg0 <= 0) {
+        func_001051D0("btkaworu.c", 0x1BB, "idx>=1");
+    }
+    if (arg0 >= 0x2E) {
+        func_001051D0("btkaworu.c", 0x1BC, "idx<=Arraysize(imtbl)");
+    }
+    return (BtKaworuInfo *) &((struct Kw *) D_battle_01F60E00)[arg0 - 1];
+}
 
 int func_battle_01F2BC10(BtKaworu *kaworu)
 {

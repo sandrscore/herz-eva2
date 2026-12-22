@@ -47,15 +47,61 @@ void func_battle_01F11A40(BtUnit *unit)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bttabenv", func_battle_01F11A70);
+void func_battle_01F11A70(void)
+{
+    BtUnit *u = D_battle_01F5AE88;
+    if (func_battle_01F11B78() != 0) {
+        func_battle_01F11BC0();
+    }
+    if (++u->x92 >= u->x90) {
+        func_battle_01F37A30(u);
+    } else {
+        func_battle_01F37318(u);
+    }
+    func_battle_01F11A40(u);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bttabenv", func_battle_01F11AE8);
+void func_battle_01F11AE8(void)
+{
+    BtUnit *u = D_battle_01F5AE8C;
+    int n;
+    if (++u->x92 >= u->x90) {
+        func_battle_01F37A30(u);
+        switch (func_0010CC00(2)) {
+        case 1:
+            n = 0x23;
+            break;
+        case 0:
+        default:
+            n = 0x24;
+            break;
+        }
+        func_battle_01F12128(n);
+    } else {
+        func_battle_01F37318(u);
+    }
+    func_battle_01F11A40(u);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bttabenv", func_battle_01F11B78);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bttabenv", func_battle_01F11BC0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bttabenv", func_battle_01F11DE8);
+void func_battle_01F11DE8(void)
+{
+    D_battle_01F5AE70->x2C = func_battle_01F2B690(D_battle_01F5AE70->x28);
+    D_battle_01F5AE70->x30++;
+    switch (D_battle_01F5AE70->x2C) {
+    case 0:
+        break;
+    case 2:
+        D_battle_01F5AE70->x8 = 3;
+        break;
+    case 1:
+        D_battle_01F5AE70->x8 = 4;
+        break;
+    }
+}
 
 void func_battle_01F11E60(void)
 {
@@ -87,7 +133,24 @@ void func_battle_01F11ED0(void)
     func_battle_01F58A90(8);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bttabenv", func_battle_01F11F10);
+void func_battle_01F11F10(void)
+{
+    int arg[16];
+    func_battle_01F58AD0(8);
+    func_001382D8();
+    arg[0] = 0x36;
+    arg[1] = 0;
+    arg[2] = 2;
+    arg[3] = 2;
+    arg[4] = 3;
+    arg[5] = 0x1D;
+    arg[6] = 0;
+    arg[7] = 0;
+    arg[8] = 0;
+    arg[9] = 1;
+    arg[10] = 0;
+    func_battle_01F28A78((int) arg);
+}
 
 void func_battle_01F11F80(void)
 {

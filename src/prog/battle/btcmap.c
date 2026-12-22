@@ -21,7 +21,14 @@ void func_battle_01F3F958(BtCmap *cmap)
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btcmap", D_battle_01F72220);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcmap", func_battle_01F3F970);
+void func_battle_01F3F970(BtCmap *cmap2, int b, int c, int d2, int e, int f, int g)
+{
+    if (b < 0 || b >= cmap2->x0 || c < 0 || c >= cmap2->x4) {
+        func_001433A8("btCmapSet(cmap:%p,cx:%d,cz:%d,data:$%x)is out of map\n", cmap2, b, c, d2);
+        return;
+    }
+    ((char *) cmap2->x8)[cmap2->x0 * c + b] = d2;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btcmap", func_battle_01F3F9F8);
 
@@ -38,4 +45,11 @@ void func_battle_01F3FBA8(BtCmapInfo2 *self, BtPos *pos, BtPos *pos2, BtCmapInfo
     func_battle_01F46200((int) info2, (int) info);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcmap", func_battle_01F3FC50);
+int func_battle_01F3FC50(BtCmap *cmap, int b, int c, int d, int e, int f)
+{
+    if (b < 0 || b >= cmap->x0 || c < 0 || c >= cmap->x4) {
+        func_001433A8(D_battle_01F72220, cmap, b, c);
+        return 3;
+    }
+    return ((char *) cmap->x8)[c * cmap->x0 + b];
+}

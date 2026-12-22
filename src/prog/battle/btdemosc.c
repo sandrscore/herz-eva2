@@ -40,7 +40,14 @@ int func_battle_01F50140(void)
     return (int) obj;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemosc", func_battle_01F501A0);
+HHObject *func_battle_01F501A0(int a, int b)
+{
+    HHObject *o = func_battle_01F573C0(0x72, "demo_p00", 0, 0x80808080);
+    int x = 0x1F6 - func_battle_01F57518(o);
+    int y = 0x1AC - func_battle_01F57538(o);
+    btObjPosSet(o, x, y);
+    return o;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemosc", func_battle_01F50230);
 

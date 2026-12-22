@@ -147,7 +147,29 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv3", func_battle_01F0E910);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv3", func_battle_01F0EA80);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv3", func_battle_01F0EBA8);
+void func_battle_01F0EBA8(BtEnv *env2, int b, int c)
+{
+    BtEnv3Info local;
+    int n2;
+    int i;
+
+    func_001433A8("btEnvSightChange(env:%p,sight_mode:%d,int vspan:%d)\n", env2, b, c);
+    if (env2->xEC != b) {
+        c = (int) (c + ((unsigned int) c >> 0x1F)) >> 1;
+        *(char *) &local.xC = 0;
+        local.x0 = func_battle_01F4D8D0(&env2->x10, (&D_battle_01F5AD74)[b * 4]);
+        local.x4 = 0x3C6E;
+        local.x8 = 0.8f;
+        func_battle_01F0EA80(env2, &local, c);
+        func_battle_01F0CD58(env2, b);
+        for (i = 0; c >= i; i++) {
+            hhTaskTrans();
+            func_battle_01F0FCE8(env2);
+            n2 = i;
+            func_battle_01F0D0B8(env2, func_0014FAA0(0, 0x70, n2, c));
+        }
+    }
+}
 
 void func_battle_01F0ECB8(BtEnv *env)
 {

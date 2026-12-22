@@ -54,7 +54,12 @@ void func_battle_01F4C1D8(BtMapInfo3 *self)
     hhObjectDestroy((HHObject *) self->x14);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4C218);
+void func_battle_01F4C218(BtMapInfo4 *self, float f)
+{
+    float s = f / 100.0f;
+    self->x8 = f;
+    btObjScaleSet(self->x14, s, s, s);
+}
 
 void func_battle_01F4C290(BtMapInfo2 *self)
 {
@@ -202,7 +207,16 @@ HHObject *func_battle_01F4CBE8(int a)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4CC40);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4CE50);
+void func_battle_01F4CE50(BtMapInfo *self, HHObject *obj)
+{
+    int i;
+    int a;
+    self->x88 = 0;
+    for (i = 1; i < 0x10; i++) {
+        a = func_0014FAA0(0x80, 0, i, 0xF);
+        ((HHObject **) self)[i + 34] = func_battle_01F57E80(obj, (HHObject *) (a | (a << 8) | (a << 16) | (a << 24)));
+    }
+}
 
 void func_battle_01F4CED8(BtMapInfo *self)
 {

@@ -350,7 +350,17 @@ void func_battle_01F21110(BtEnv *env)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevfunc", func_battle_01F21150);
+void func_battle_01F21150(BtUobj *uobj, int b2)
+{
+    int a;
+    int b;
+    int i;
+    func_battle_01F4B1B0(uobj, &a, &b);
+    for (i = 0; i < 0x1F; i++) {
+        hhTaskTrans();
+        ((void (*)(BtUobj *, int, int)) func_battle_01F4B1D8)(uobj, a, func_0014FAA0(b, b2, i, 0x1E));
+    }
+}
 
 void func_battle_01F211D0(void)
 {
@@ -555,7 +565,18 @@ void func_battle_01F21900(BtEvfuncInfo12 *self)
     func_battle_01F20298((BtEnv *) self);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevfunc", func_battle_01F21930);
+void func_battle_01F21930(BtEvfuncInfo *self)
+{
+    int hit[4];
+    BtEnv *e = self->x8;
+    BtUnit *u = e->x9C;
+    func_battle_01F207F0(e);
+    func_battle_01F20968(e, 0x1E);
+    if (func_battle_01F3B018(e->x118, (int) &u->x60, (int) hit, 1) > 0) {
+        func_battle_01F206D8((int) e, hit[0]);
+    }
+    func_battle_01F20650(self);
+}
 
 void func_battle_01F219A8(int a)
 {

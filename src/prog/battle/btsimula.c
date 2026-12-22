@@ -109,7 +109,14 @@ void func_battle_01F10688(BtEnv *env)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsimula", func_battle_01F106E8);
+void func_battle_01F106E8(BtEnv *env, char *fmt, ...)
+{
+    hh_va_list ap;
+    __builtin_stdarg_start(ap, fmt);
+    if (btFlagGet(env->flag, 3)) {
+        func_battle_01F0B108((BtEnv *) &env->x11C, fmt, (int) ap);
+    }
+}
 
 void func_battle_01F10750(BtEnv *env, int b)
 {

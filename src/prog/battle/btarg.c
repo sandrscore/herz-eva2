@@ -17,7 +17,16 @@ void func_battle_01F447A0(void)
     } while (n2 >= 0);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btarg", func_battle_01F447F0);
+void func_battle_01F447F0(void)
+{
+    int i = 0;
+loop:
+    i = func_0015B4F8((GmMenuItem *) D_battle_01F632A8, 2, 0x4000, 0x4000, i);
+    if (i >= 0) {
+        D_battle_01F632A8[i].x4();
+        goto loop;
+    }
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btarg", D_battle_01F74188);
 

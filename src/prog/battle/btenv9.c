@@ -114,7 +114,16 @@ void func_battle_01F0FC30(BtEnv *env, int b)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv9", func_battle_01F0FC60);
+void func_battle_01F0FC60(BtEnv9Info2 *self, int b, char *fmt, ...)
+{
+    hh_va_list ap;
+    BtReport *r;
+    __builtin_stdarg_start(ap, fmt);
+    r = self->x20C;
+    if (r != NULL) {
+        func_battle_01F4ECC0(r, b, (int) fmt, (int) ap);
+    }
+}
 
 int func_battle_01F0FCC0(BtNpcevaInfo *self)
 {

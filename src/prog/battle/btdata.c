@@ -29,7 +29,11 @@ BtDataInfo *func_battle_01F41768(int a)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdata", func_battle_01F417B8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdata", func_battle_01F41880);
+char *func_battle_01F41880(char *buf)
+{
+    func_001BE248(buf, "元値＋使徒番号×%g＋%g", D_battle_01F625A0->x0, D_battle_01F625A0->x4);
+    return buf;
+}
 
 float func_battle_01F418F8(int a, int b, int c)
 {
@@ -42,11 +46,50 @@ float func_battle_01F418F8(int a, int b, int c)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdata", func_battle_01F41998);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdata", func_battle_01F41A38);
+int func_battle_01F41A38(int a, int b, int c)
+{
+    int uid = a;
+    int r;
+    int n;
+    func_battle_01F42E58(b);
+    r = func_battle_01F41B40(&uid, c);
+    n = func_0015CDC8(uid)->x14;
+    if (r == 0) {
+        n += (b - 1) * D_battle_01F625A0->x10 + D_battle_01F625A0->x14;
+    }
+    return n;
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdata", func_battle_01F41AC8);
+char *func_battle_01F41AC8(char *buf)
+{
+    func_001BE248(buf, "元値＋使徒番号×%g－%g", D_battle_01F625A0->x10, -D_battle_01F625A0->x14);
+    return buf;
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdata", func_battle_01F41B40);
+int func_battle_01F41B40(int *p, int b)
+{
+    if (*p == 6) {
+        if (b == 3) {
+            *p = 0x26;
+            return 1;
+        }
+        if (b == 5) {
+            *p = 0x27;
+            return 1;
+        }
+        if (b == 8) {
+            *p = 0x29;
+            return 1;
+        }
+    }
+    if (*p == 7) {
+        if (b == 6) {
+            *p = 0x28;
+            return 1;
+        }
+    }
+    return *p == 0xF;
+}
 
 int func_battle_01F41BB8(void)
 {
@@ -104,4 +147,8 @@ int func_battle_01F41CC8(void)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdata", func_battle_01F41D48);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdata", func_battle_01F41E38);
+char *func_battle_01F41E38(char *buf)
+{
+    func_001BE248(buf, "使徒番号×%g＋%g", D_battle_01F625A0->x18, D_battle_01F625A0->x1C);
+    return buf;
+}
