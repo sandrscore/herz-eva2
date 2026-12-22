@@ -3024,6 +3024,7 @@ extern void func_free_01F55208(int cid, PathState *state);               /* fm3d
 extern void func_free_01F55398(int cid, PathState *state);               /* fm3dpath.c */
 extern MapPath *func_free_01F554B8(int from, int to);                    /* fm3dpath.c */
 extern MapPath *func_free_01F554D8(int from, int to, PathPoint *pos, int first); /* fm3dpath.c */
+extern void func_free_01F55640(int cid, PathState *state);               /* fm3dpath.c */
 extern int func_free_01F55798(int cid, PathState *state);                /* fm3dpath.c */
 extern int func_free_01F557D8(int cid, PathState *state);                /* fm3dpath.c */
 extern int func_free_01F55998(int cid, PathState *state);                /* fm3dpath.c */
@@ -3874,6 +3875,5 @@ extern void func_free_01F37AB0();
 extern int func_free_01F37BA0();
 extern void func_free_01F3FA18();
 extern void func_free_01F405D0();
-extern void func_free_01F55640();
 
 #endif

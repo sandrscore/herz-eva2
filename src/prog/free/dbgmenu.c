@@ -2176,7 +2176,6 @@ void func_free_01F21CD8(void)
     func_free_01F20D40(fmCharaBackspeedGet, fmCharaBackspeedSet, "後ろ速度", 10000.0f);
 }
 
-extern const char *D_free_01F80000[];
 
 void func_free_01F21D10(void)
 {
@@ -2200,6 +2199,7 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F800);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F810);
 
+extern const char *D_free_01F80000[];
 static inline void edit_fullness(void)
 {
     int cid = 0, kind = 0;
@@ -2451,8 +2451,8 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F9C0);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01F9F9D0);
 
-/* gcc's use of the two tables' addresses depends on where it first sees their
- * names: this one here, the other (D_free_01F80000) further up. See tools/declpos.py. */
+/* func_free_01F226C0 only matches for some layouts of gcc's own memory, which every
+ * earlier declaration shifts. If it stops matching, move a declaration: tools/declpos.py. */
 extern const char *D_free_01F7FFE8[];
 
 void func_free_01F226C0(int win, int kind, void *data)

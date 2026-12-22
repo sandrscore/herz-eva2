@@ -510,7 +510,12 @@ MapPath *func_free_01F554D8(int from, int to, PathPoint *pos, int first)
     return result;
 }
 
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dpath", func_free_01F55640);
+/* A path stage whose body is gone; only its unused locals remain, 32 bytes of frame.
+   Their types are a guess. */
+void func_free_01F55640(int cid, PathState *state)
+{
+    Vec4 from, to;
+}
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/fm3dpath", D_free_01FB03E8);
 
