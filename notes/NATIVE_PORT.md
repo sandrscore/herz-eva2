@@ -114,6 +114,36 @@ physical controllers remain unverified. The matching build passed. The
 Linux module ELF and manifest matched the pre-loop copies byte for byte.
 All 12 callable helpers in the focused apartment snapshot check matched.
 
+### Pointer size (2026-12-22)
+
+The game assumes 4-byte pointers. A trial compiled `hhmem.c` unchanged and
+linked the whole main data file (`asm/data/cod/data.data.s`) six ways.
+
+| Build | Linux and Windows result |
+| --- | --- |
+| 8-byte pointers | the heap's own size asserts fail (lines 1306 and 1307) and it runs out of memory. The table at 0x1D2780 reads 2 of 9 entries correctly |
+| 32-bit program | passes |
+| 64-bit program, game code with 4-byte pointers | passes |
+
+The four passing builds gave the same heap layout hashes and followed all
+2776 stored pointers in the data file correctly. The table's 9 entries were
+right. Windows ran under Wine only.
+
+- With 8-byte pointers, about 1800 casts and int conversions in 155 of 602
+  units need work, as do the pointers stored in data (about 3300 in main
+  .data by value) and every struct or file format that contains one.
+- The third build uses clang's `x86_64-linux-gnux32` target. Its assembly is
+  reassembled as normal 64-bit code. Clang cannot emit it for Windows directly,
+  so the directives need rewriting first. Game memory and stacks must be low,
+  and calls to host code need `sysv_abi`.
+- `long` is 8 bytes on EE and 4 in both passing modes, so it needs widening.
+- The data file links at any address. It comes from the player's game copy.
+
+**Heap compaction bug in the original.** `func_00118D90` only works when the gap
+is exactly as long as the block it moves. For a smaller gap it reads the size
+from the header it has just overwritten (0x118ECC). Only `hh_mem_alloc` calls
+it, when memory runs out. A larger heap would avoid it on desktop.
+
 ### Next steps
 
 1. Follow the loaded-save route into FREE.BIN. Start at 0x1F00000,
