@@ -157,7 +157,6 @@ void func_free_01F05D48(char *buf, int a, int b)
                   per.love, D_free_01F7C8F8[1][grade.love], per.dear, D_free_01F7C8F8[2][grade.dear]);
 }
 
-#ifdef NON_MATCHING /* register assignment */
 /* Show what the conversation changed. */
 void func_free_01F05EC0(void)
 {
@@ -165,7 +164,7 @@ void func_free_01F05EC0(void)
     char padded[0x10];
     int cid[2];
     char *buf;
-    int win, i, n, d, v;
+    int win, d, i, n;
 
     buf = func_0016DA78();
     cid[0] = D_free_01FB6060.who[0].cid;
@@ -207,29 +206,35 @@ void func_free_01F05EC0(void)
     }
     win = func_0014C5D0(CENTER, CENTER, 18, 4, -1);
     func_001507C8(buf, "%sの、%sに対する人物評価\n", func_001697A8(cid[1]), func_001697A8(cid[0]));
+    func_0014C670(win, buf);
+    d = func_0014FBD0(D_free_01FB6060.who[1].friendly[1] / 10, -100, 100);
+    {
+        int now = D_free_01FB6060.who[1].friendly[1];
+        int grade = func_free_01F05BA8(now);
+        int arrow = func_free_01F05B50(now - D_free_01FB6060.who[1].friendly[0]);
+        func_001507C8(buf, "　友情%-4D％%s　%s\n", d, D_free_01F7C988[arrow], D_free_01F7C8F8[0][grade]);
+    }
     func_0014C6B0(win, buf);
-    v = D_free_01FB6060.who[1].friendly[1];
-    d = func_0014FBD0(v / 10, -100, 100);
-    func_001507C8(buf, "　友情%-4D％%s　%s\n", d, D_free_01F7C988[func_free_01F05B50(v - D_free_01FB6060.who[1].friendly[0])],
-                  D_free_01F7C8F8[0][func_free_01F05BA8(v)]);
+    d = func_0014FBD0(D_free_01FB6060.who[1].love[1] / 10, -100, 100);
+    {
+        int now = D_free_01FB6060.who[1].love[1];
+        int grade = func_free_01F05BA8(now);
+        int arrow = func_free_01F05B50(now - D_free_01FB6060.who[1].love[0]);
+        func_001507C8(buf, "　愛情%-4D％%s　%s\n", d, D_free_01F7C988[arrow], D_free_01F7C8F8[1][grade]);
+    }
     func_0014C6B0(win, buf);
-    v = D_free_01FB6060.who[1].love[1];
-    d = func_0014FBD0(v / 10, -100, 100);
-    func_001507C8(buf, "　愛情%-4D％%s　%s\n", d, D_free_01F7C988[func_free_01F05B50(v - D_free_01FB6060.who[1].love[0])],
-                  D_free_01F7C8F8[1][func_free_01F05BA8(v)]);
-    func_0014C6B0(win, buf);
-    v = D_free_01FB6060.who[1].dear[1];
-    d = func_0014FBD0(v / 10, -100, 100);
-    func_001507C8(buf, "　親愛%-4D％%s　%s\n", d, D_free_01F7C988[func_free_01F05B50(v - D_free_01FB6060.who[1].dear[0])],
-                  D_free_01F7C8F8[2][func_free_01F05BA8(v)]);
+    d = func_0014FBD0(D_free_01FB6060.who[1].dear[1] / 10, -100, 100);
+    {
+        int now = D_free_01FB6060.who[1].dear[1];
+        int grade = func_free_01F05BA8(now);
+        int arrow = func_free_01F05B50(now - D_free_01FB6060.who[1].dear[0]);
+        func_001507C8(buf, "　親愛%-4D％%s　%s\n", d, D_free_01F7C988[arrow], D_free_01F7C8F8[2][grade]);
+    }
     func_0014C6B0(win, buf);
     func_0014C7A0(win);
     func_0014C610(win);
     func_0016DA90(buf);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/im_call", func_free_01F05EC0);
-#endif
 
 /* Record the values before (0) or after (1). */
 void func_free_01F06318(int i)
@@ -269,7 +274,6 @@ void func_free_01F06440(Im *im)
     }
 }
 
-#ifdef NON_MATCHING /* one branch is bnel in the original while func_free_01F05EC0 is assembly */
 void func_free_01F06518(Im *im)
 {
     if (im->kind) {
@@ -280,9 +284,6 @@ void func_free_01F06518(Im *im)
         func_001BD148(&D_free_01FB6060, 0, sizeof(D_free_01FB6060));
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/im_call", func_free_01F06518);
-#endif
 
 /* No report this time. */
 void func_free_01F06598(Im *im)
