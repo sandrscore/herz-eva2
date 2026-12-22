@@ -350,7 +350,79 @@ void func_battle_01F0BD28(BtResultInfo4 *arg0)
     hhObjectDestroy(g);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btresult", func_battle_01F0C008);
+struct Rsz { int eva; int pilot; int cid; int xC; int x10; int x14; int n; int hosp[3]; };
+static inline void inc3(int *n, int x) { if (x != 0) { (*n)++; } }
+void func_battle_01F0C008(void)
+{
+    struct Rsz r;
+    char buf[128];
+    int a = 0, b = 0, c = 0, d = 0;
+    int sel = 0, h = 0;
+    int m, i, n;
+    int x;
+loop:
+    {
+        m = func_0014DAB0(0x4000, 0x4000, 0x10, 6, -1);
+        func_0014DD50(m, "○エヴァ%s、", func_battle_01F566B0(D_battle_01F5ACE8[a]));
+        func_0014DD50(m, "○%s", func_battle_01F561B8(D_battle_01F5AD28[b]));
+        func_0014DD50(m, "○%s", func_battle_01F56378(D_battle_01F5AD40[c]));
+        func_0014DD50(m, "○入院:%s", func_battle_01F0C3A0(((int (*)[3]) D_battle_01F5AD00)[h], buf));
+        func_0014DD50(m, "○%s", func_001697E0(D_battle_01F5AD58[d]));
+        func_0014DD50(m, "●画面を見る");
+        sel = func_0014DDF8(m, sel);
+        func_0014DC50(m);
+        switch (sel) {
+        case 0:
+            if (++a >= 5) {
+                a = 0;
+            }
+            goto loop;
+        case 1:
+            if (++b >= 5) {
+                b = 0;
+            }
+            goto loop;
+        case 2:
+            if (++c >= 5) {
+                c = 0;
+            }
+            goto loop;
+        case 3:
+            if (++h >= 3) {
+                h = 0;
+            }
+            goto loop;
+        case 4:
+            if (++d >= 4) {
+                d = 0;
+            }
+            goto loop;
+        case 5:
+            r.n = 0;
+            for (i = 0, n = 0; i < 3; i++) {
+r.hosp[i] = ((int (*)[3]) D_battle_01F5AD00)[h][i];
+inc3(&n, r.hosp[i]);
+}
+            r.eva = D_battle_01F5ACE8[a];
+            r.pilot = D_battle_01F5AD28[b];
+            r.n = n;
+            r.cid = func_0015CCC0(r.eva);
+            r.xC = D_battle_01F5AD40[c];
+            r.x10 = D_battle_01F5AD58[d];
+            r.x14 = 1;
+            ((void (*)(void)) func_battle_01F0B368)();
+            func_battle_01F0B6C0((void *) &r);
+            func_battle_01F0BD28((void *) &r);
+            func_battle_01F0BAE8((void *) &r);
+            func_battle_01F0B3A8();
+            func_battle_01F0B348();
+            func_001382D8();
+            goto loop;
+        default:
+            return;
+        }
+    }
+}
 
 void *func_battle_01F0C3A0(int *p, char *buf)
 {

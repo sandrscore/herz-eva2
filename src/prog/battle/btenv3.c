@@ -313,7 +313,70 @@ void func_battle_01F0E910(BtEnv *arg0, int arg1, int arg2)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv3", func_battle_01F0EA80);
+struct Cm { char pad[0x14]; float y; char pad2[0x1C]; int c; };
+static inline float mvY(BtMapView *m)
+{
+    return ((struct Cm *) m)->y;
+}
+static inline int mvC(BtMapView *m)
+{
+    return ((struct Cm *) m)->c;
+}
+static inline void csGet(struct Cs *f, BtEnv *e, BtMapView *m)
+{
+    f->a = func_battle_01F0D0F0(e);
+    f->c = mvC(m);
+    f->y = mvY(m);
+    f->z = func_battle_01F4D3B0(m);
+}
+static inline void csGet2(struct Cs *f, BtEnv *e)
+{
+    f->a = func_battle_01F0D0F0(e);
+    f->y = mvY((BtMapView *) &e->x10);
+    f->c = mvC((BtMapView *) &e->x10);
+    f->z = func_battle_01F4D3B0((BtMapView *) &e->x10);
+}
+static inline void csSet(struct Cs *c, BtEnv *e, BtMapView *m)
+{
+    func_battle_01F0D0B8(e, c->a);
+    func_battle_01F4D418(m, c->c);
+    func_battle_01F4D450(m, c->y);
+    func_battle_01F4D378(m, c->z);
+}
+static inline void csSet2(struct Cs *c, BtEnv *e)
+{
+    func_battle_01F0D0B8(e, c->a);
+    func_battle_01F4D418((BtMapView *) &e->x10, c->c);
+    func_battle_01F4D450((BtMapView *) &e->x10, c->y);
+    func_battle_01F4D378((BtMapView *) &e->x10, c->z);
+}
+static inline void csMix(struct Cs *c, struct Cs *f, struct Cs *t, int i, int n)
+{
+    c->a = func_0014FAA0(f->a, t->a, i, n);
+    c->c = func_0014FAA0(f->c, t->c, i, n);
+    c->y = func_battle_01F40888(f->y, t->y, i, n);
+    c->z = func_battle_01F40888(f->z, t->z, i, n);
+}
+void func_battle_01F0EA80(BtEnv *arg0, struct Cs *arg1, int arg2)
+{
+    struct Cs f, c;
+    int i;
+
+#define M ((BtMapView *) &arg0->x10)
+    f.a = func_battle_01F0D0F0(arg0);
+    f.c = mvC(M);
+    f.y = mvY(M);
+    f.z = func_battle_01F4D3B0(M);
+
+    for (i = 0; i <= arg2; i++) {
+        hhTaskTrans();
+        func_battle_01F0FCE8(arg0);
+        csMix(&c, &f, arg1, i, arg2);
+
+        csSet(&c, arg0, M);
+
+    }
+}
 
 void func_battle_01F0EBA8(BtEnv *env2, int b, int c)
 {

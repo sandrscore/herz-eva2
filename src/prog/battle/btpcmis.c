@@ -419,7 +419,32 @@ void func_battle_01F15200(BtUlist *list, int b, BtPcmisInfo7 *self)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F15278);
+int func_battle_01F15278(int *p, BtUnit *unit)
+{
+    char s[128];
+    int i, id;
+    void *r;
+    char *name;
+    {
+        int t = unit->x4;
+        name = (char *) func_battle_01F566B0(unit->x8 == 0 ? t : 0x22);
+    }
+    func_00161070();
+    for (i = 0; i < p[0]; i++) {
+        id = p[i + 1];
+        if (id == 0x72 && func_battle_01F416B8(unit->x40) == 0) {
+            continue;
+        }
+        r = func_battle_01F41378(id);
+        func_001BE248(s, func_battle_01F40B80(id), name);
+        if (func_battle_01F59510((int) r, id, s) < 0) {
+            break;
+        }
+    }
+    id = func_00161348();
+    func_001614C8();
+    return id;
+}
 
 int func_battle_01F15380(BtUnitWork *uw, int b, BtPos *pos)
 {

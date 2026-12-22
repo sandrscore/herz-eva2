@@ -205,7 +205,23 @@ void func_battle_01F50E00(HHObject *obj, int b)
     s->f(obj, b);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcable", func_battle_01F50F58);
+struct CbL { char pad[0x370]; float len[4]; };
+static inline float lenF(float x, float z)
+{
+    return sqrtf(x * x + z * z);
+}
+int func_battle_01F50F58(BtCable *arg0, float f1, float f2)
+{
+    BtPos v;
+    float d;
+    if (arg0->x8 == NULL) {
+        return 0;
+    }
+    v.x = f1 - arg0->x8->x60.x;
+    v.z = f2 - arg0->x8->x60.z;
+    d = lenF(v.x - arg0->x20[arg0->x10 - 1].x, v.z - arg0->x20[arg0->x10 - 1].z);
+    return ((struct CbL *) arg0)->len[arg0->x10 - 1] + d > 10.399999f;
+}
 
 float func_battle_01F51028(int a)
 {
