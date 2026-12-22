@@ -225,7 +225,100 @@ int func_battle_01F40AF0(int a2)
     func_001051D0("btattack.c", 0xE4, "0");
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F40B80);
+void *func_battle_01F40B80(int a)
+{
+    switch (a) {
+    default:
+        func_001433A8("Illegal atk:%d\n", a);
+        func_001051D0("btattack.c", 0xF6, "0");
+    case 0:
+        return D_battle_01F62778;
+    case 0x64:
+        return D_battle_01F62788;
+    case 0x65:
+        return D_battle_01F627A8;
+    case 0x66:
+        return D_battle_01F627B8;
+    case 0x67:
+        return D_battle_01F62968;
+    case 0x68:
+        return D_battle_01F629C0;
+    case 0x69:
+        return D_battle_01F629D0;
+    case 0x6a:
+        return D_battle_01F62A90;
+    case 0x6b:
+        return D_battle_01F62C38;
+    case 0x6c:
+        return D_battle_01F62AA8;
+    case 0x6d:
+        return D_battle_01F62AC0;
+    case 0x6e:
+        return D_battle_01F62AD0;
+    case 0x6f:
+        return D_battle_01F62AE0;
+    case 0x70:
+        if (func_battle_01F44B80() != 0) {
+            return D_battle_01F62C20;
+        }
+        return D_battle_01F62AF0;
+    case 0x71:
+        return D_battle_01F62B08;
+    case 0x72:
+        return D_battle_01F62B18;
+    case 0x73:
+        return D_battle_01F62B28;
+    case 0x74:
+        return D_battle_01F62B38;
+    case 0x76:
+        return D_battle_01F62B80;
+    case 0x75:
+        return D_battle_01F62B98;
+    case 1:
+        return D_battle_01F627D0;
+    case 2:
+        return D_battle_01F627E8;
+    case 4:
+        if (func_battle_01F44C50() != 0) {
+            return D_battle_01F62BE0;
+        }
+        return D_battle_01F62808;
+    case 5:
+        return D_battle_01F62818;
+    case 7:
+        return D_battle_01F62838;
+    case 9:
+        return D_battle_01F62858;
+    case 0xa:
+        return D_battle_01F62868;
+    case 0xb:
+        return D_battle_01F62880;
+    case 0xc:
+        return D_battle_01F62898;
+    case 0xf:
+        return D_battle_01F628C8;
+    case 0x10:
+        return D_battle_01F628E0;
+    case 0x11:
+        return D_battle_01F62908;
+    case 0x2a:
+        return D_battle_01F629E0;
+    case 0x2b:
+        return D_battle_01F629F8;
+    case 0x2c:
+        return D_battle_01F62A08;
+    case 0x2d:
+        return D_battle_01F62A18;
+    case 0x2e:
+        return D_battle_01F62A30;
+    case 0x2f:
+        return D_battle_01F62A48;
+    case 0x30:
+        return D_battle_01F62A60;
+    case 0x31:
+        return D_battle_01F62A78;
+    }
+}
 
 BtUnitInfo2 *func_battle_01F40E88(int a)
 {
@@ -377,6 +470,8 @@ int func_battle_01F41358(int a)
 {
     return func_battle_01F40A50(a)->x1C;
 }
+
+__asm__(".align 3");
 
 int func_battle_01F41378(int a)
 {

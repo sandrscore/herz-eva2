@@ -335,7 +335,24 @@ int func_battle_01F4AB48(int a, int b)
     return (int) obj;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4ABA8);
+static inline void updA(BtStat *stat, BtUnit *unit)
+{
+    func_battle_01F4AD08(stat, unit, (int) unit->x24, (BtStatInfo3 *) (stat + 1));
+    func_battle_01F4AD88(stat, (BtStatInfo3 *) (stat + 1));
+}
+void func_battle_01F4ABA8(BtStat *stat, BtUnit *unit)
+{
+    if (!btFlagGet(&stat->x0, 0)) {
+        func_battle_01F4AD08(stat, unit, (int) unit->x24, (BtStatInfo3 *) (stat + 1));
+        func_battle_01F4AD88(stat, (BtStatInfo3 *) (stat + 1));
+    } else {
+        BtStatInfo3 sp0[1];
+        func_battle_01F4AD08(stat, unit, (int) (short) unit->x26, sp0);
+        func_battle_01F4AC38((BtStatInfo *) stat, (BtStatInfo2 *) sp0);
+        func_battle_01F4AC38((BtStatInfo *) stat, (BtStatInfo2 *) sp0);
+        func_battle_01F4AD88(stat, (BtStatInfo3 *) (stat + 1));
+    }
+}
 
 void func_battle_01F4AC38(BtStatInfo *self, BtStatInfo2 *info)
 {

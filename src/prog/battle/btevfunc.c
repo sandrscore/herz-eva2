@@ -28,7 +28,83 @@ void func_battle_01F20298(BtEnv *env)
     func_001433A8("btEvfncExec: unknown seq:$%x\n", *(int *) env);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevfunc", func_battle_01F202B8);
+void func_battle_01F202B8(BtEnv *env)
+{
+    int n;
+
+    *(int *) &env->flag[2] = 1;
+    n = *(int *) &env->x0 & ~0xF;
+    switch (n) {
+    case 0:
+        func_battle_01F20E80(env);
+        break;
+    case 0x10:
+        func_battle_01F214A0((void *) env);
+        break;
+    case 0x30:
+        func_battle_01F215B8(env);
+        break;
+    case 0x40:
+        func_battle_01F217D0((void *) env);
+        break;
+    case 0x50:
+        func_battle_01F21900((void *) env);
+        break;
+    case 0x60:
+        func_battle_01F21AD0((void *) env);
+        break;
+    case 0x70:
+        func_battle_01F21E10(env);
+        break;
+    case 0x80:
+        func_battle_01F21C60(env);
+        break;
+    case 0x90:
+        func_battle_01F21E70(env);
+        break;
+    case 0xa0:
+        func_battle_01F21EF8((void *) env);
+        break;
+    case 0xb0:
+        func_battle_01F22248(env);
+        break;
+    case 0xc0:
+        func_battle_01F224C0(env);
+        break;
+    case 0xd0:
+        func_battle_01F22650((void *) env);
+        break;
+    case 0xe0:
+        func_battle_01F22758((void *) env);
+        break;
+    case 0xf0:
+        func_battle_01F228B8((void *) env);
+        break;
+    case 0x100:
+        func_battle_01F22928((int *) env);
+        break;
+    case 0x110:
+        func_battle_01F229C8(env);
+        break;
+    case 0x120:
+        func_battle_01F22AF0(env);
+        break;
+    case 0x130:
+        func_battle_01F22CD8(env);
+        break;
+    case 0x140:
+        func_battle_01F22D30((int *) env);
+        break;
+    case 0x150:
+        func_battle_01F22E90((void *) env);
+        break;
+    default:
+        func_battle_01F20298(env);
+        break;
+    }
+    *(int *) &env->flag[2] = 0;
+    *(int *) &env->x0 = (int) (*(int *) &env->x0 + 1);
+}
 
 void func_battle_01F20598(BtEnv *env, int b)
 {
@@ -514,6 +590,8 @@ void func_battle_01F21458(BtEvfuncInfo10 *self)
     func_00138838(0x49);
     func_battle_01F0D0B8(env, 0x70);
 }
+
+__asm__(".align 3");
 
 void func_battle_01F214A0(BtEvfuncInfo9 *self)
 {
