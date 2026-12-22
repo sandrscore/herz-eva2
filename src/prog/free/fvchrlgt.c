@@ -139,14 +139,15 @@ int func_free_01F64770(int cid, int map, Vec4 *pos, Vec4 *color)
     return func_free_01F647A0(cid, map, map == 47 ? 23 : map, pos, color);
 }
 
-#ifdef NON_MATCHING /* The two map arguments use opposite saved registers. */
 int func_free_01F647A0(int cid, int source, int map, Vec4 *pos, Vec4 *color)
 {
     struct LightSample light;
     color->z = color->y = color->x = 1.0f;
     if (func_free_01F42B48(map) != 1) {
-        map = source = fmCharaPrevMap(cid);
-        if (func_free_01F42B48(source) != 1)
+        map = fmCharaPrevMap(cid);
+        if (func_free_01F42B48(map) == 1)
+            source = map;
+        else
             return 1;
     }
     if (func_free_01F6CA48(map, pos, color))
@@ -157,9 +158,6 @@ int func_free_01F647A0(int cid, int source, int map, Vec4 *pos, Vec4 *color)
     color->z *= light.blue * light.intensity;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvchrlgt", func_free_01F647A0);
-#endif
 
 int func_free_01F648B8(int map, Vec4 *pos)
 {
@@ -233,7 +231,7 @@ void func_free_01F64A48(int cid)
         func_free_01F64CD8(cid, env->near_light[i], D_free_01F8BAA0[i], env->near_map[i], env->near_weight[i] * scale);
 }
 
-#ifdef NON_MATCHING /* The flag update is scheduled between the two position stores and uses other registers. */
+#ifdef NON_MATCHING /* The flag constant and its OR are each scheduled one instruction early. */
 static inline void move_point_light(HHObject *node, GimmickPos *pos)
 {
     node->flags |= 0x440000;
@@ -258,9 +256,11 @@ void func_free_01F64CD8(int cid, HHObject *object, int index, int map, float wei
         }
         hhLightColorRGBSet(env->point_lights[index], r, g, b);
         func_00117DB0(env->point_lights[index], power);
+        do {
         position = *(Vec4 *)object->pos;
         node = (HHObject *)env->point_lights[index];
         move_point_light(node, (GimmickPos *)&position);
+        } while (0);
     }
     for (i = 0; i < env->model_count; i++) {
         func_0011E7C0(env->models[i], index, weight);
