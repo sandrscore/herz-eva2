@@ -4461,10 +4461,18 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1390);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA13B8);
 
-#ifdef NON_MATCHING /* the text call sets its third argument before the buffer's address; the original has them the other way */
-void func_free_01F270E0(void)
+static inline void show_entry(int win, int cid, Chara *chara, int index, int count)
 {
     char text[128];
+    func_0015DDE8(cid, (Mem *)&chara->mem[index], 0, text, sizeof(text));
+    func_0014C760(win);
+    func_0014C6B0(win, "[%4d/%4d] type %d\n%4d <%3d %4d> %6d\n[%08x %08x] %3d\n%s\n",
+                  index, count, chara->mem[index].id, chara->mem[index].event, chara->mem[index].kind, chara->mem[index].value, chara->mem[index].time,
+                  chara->mem[index].first, chara->mem[index].second, chara->mem[index].rank, text);
+}
+
+void func_free_01F270E0(void)
+{
     Chara *chara;
     int count, index, win, shown;
     int cid = func_free_01F20C48(100, 100);
@@ -4485,13 +4493,8 @@ void func_free_01F270E0(void)
     for (;;) {
         int buttons, i, next;
         if (shown != index) {
+            show_entry(win, cid, chara, index, count);
             shown = index;
-            func_0015DDE8(cid, (Mem *)&chara->mem[index], 0, text, sizeof(text));
-            func_0014C760(win);
-            func_0014C6B0(win, "[%4d/%4d] type %d\n%4d <%3d %4d> %6d\n[%08x %08x] %3d\n%s\n",
-                          index, count, chara->mem[index].id, chara->mem[index].event,
-                          chara->mem[index].kind, chara->mem[index].value, chara->mem[index].time,
-                          chara->mem[index].first, chara->mem[index].second, chara->mem[index].rank, text);
         }
         buttons = func_0012A358(0);
         if (buttons & 0x1000) {
@@ -4522,9 +4525,6 @@ void func_free_01F270E0(void)
     }
     func_0014C610(win);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F270E0);
-#endif
 
 static inline void show_stages(void)
 {
