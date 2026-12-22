@@ -4465,7 +4465,7 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1390);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA13B8);
 
-#ifdef NON_MATCHING /* The remainder is copied once more and the call arguments are scheduled differently. */
+#ifdef NON_MATCHING /* Two argument setups of the text call are swapped. */
 void func_free_01F270E0(void)
 {
     char text[128];
@@ -4484,10 +4484,10 @@ void func_free_01F270E0(void)
     }
     if (index == count)
         return;
-    win = func_0014C5D0(0x4000, 0x4000, 20, 10, -1);
     shown = -1;
+    win = func_0014C5D0(0x4000, 0x4000, 20, 10, -1);
     for (;;) {
-        int buttons, i;
+        int buttons, i, next;
         if (shown != index) {
             shown = index;
             func_0015DDE8(cid, (Mem *)&chara->mem[index], 0, text, sizeof(text));
@@ -4500,7 +4500,7 @@ void func_free_01F270E0(void)
         buttons = func_0012A358(0);
         if (buttons & 0x1000) {
             for (i = 1; i < count; i++) {
-                int next = (index + i) % count;
+                next = (index + i) % count;
                 if (chara->mem[next].id) {
                     index = next;
                     break;
@@ -4511,7 +4511,7 @@ void func_free_01F270E0(void)
         }
         if (buttons & 0x4000) {
             for (i = 1; i < count; i++) {
-                int next = (index + count - i) % count;
+                next = (index + count - i) % count;
                 if (chara->mem[next].id) {
                     index = next;
                     break;

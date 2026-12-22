@@ -423,7 +423,6 @@ void func_free_01F45120(void)
         func_0014B410(data->keepout);
 }
 
-#ifdef NON_MATCHING /* where data is loaded: the original has it in the delay slot of the first key test (diff 68) */
 /* Pick a place. */
 int func_free_01F451A0(int sel, int (*show)(int i))
 {
@@ -432,15 +431,19 @@ int func_free_01F451A0(int sel, int (*show)(int i))
         data->sel = 0;
     func_0014B410(data->frame);
     while (1) {
+        MapMenu *d;
         hhTaskTrans();
+        d = data;
         if (D_00215814 & 0x1000) {
-            if (--data->sel < 0)
-                data->sel = data->n - 1;
+            if (--d->sel < 0)
+                d->sel = d->n - 1;
         } else if (D_00215814 & 0x4000) {
-            if (++data->sel >= data->n)
-                data->sel = 0;
+            if (++d->sel >= d->n)
+                d->sel = 0;
         } else if (D_00215804 & 0x2C) {
+            do {
             func_0010FBB0(0x3D);
+            } while (0);
             fcAIStateNPCPauseStart();
             return data->map[data->sel];
         } else {
@@ -459,9 +462,6 @@ int func_free_01F451A0(int sel, int (*show)(int i))
         }
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmcatgor", func_free_01F451A0);
-#endif
 
 void func_free_01F45318(int place, int map, int part, int y)
 {

@@ -173,26 +173,24 @@ void func_free_01F759C8(MenuNotice *notice, struct NoticeLayout *layout)
 
 extern struct { int window; char rest[20]; } D_free_01FE9E14[];
 
-#ifdef NON_MATCHING /* The loop initializes and advances the notice and layout pointers in a different order. */
 void func_free_01F75AC8(void)
 {
     int i;
-    MenuNotice *notice = D_free_01FE9E08.notice;
     char text[48], idle[48];
-    for (i = 0; i < 2; i++, notice++) {
+    for (i = 0; i < 2; i++) {
         int im, target;
-        if (notice->state == 1 || !notice->id)
+        if (D_free_01FE9E08.notice[i].state == 1 || !D_free_01FE9E08.notice[i].id)
             continue;
-        im = fcAIStateLastIMGet(notice->id);
-        target = fcAIStateLastTargetGet(notice->id);
-        if (im != notice->last_im) {
+        im = fcAIStateLastIMGet(D_free_01FE9E08.notice[i].id);
+        target = fcAIStateLastTargetGet(D_free_01FE9E08.notice[i].id);
+        if (im != D_free_01FE9E08.notice[i].last_im) {
             int indent, j;
             text[0] = 0;
             switch (im) {
             case 223:
                 break;
             case 1:
-                func_free_01F75E28(notice->id, text);
+                func_free_01F75E28(D_free_01FE9E08.notice[i].id, text);
                 break;
             default:
                 func_free_01F3AC30(im, target, text);
@@ -209,17 +207,14 @@ void func_free_01F75AC8(void)
             if (indent < 0)
                 indent = 0;
             indent += D_free_01F8E4D0[i].indent;
-            func_0014C760(notice->window);
+            func_0014C760(D_free_01FE9E08.notice[i].window);
             for (j = 0; j < indent; j++)
-                func_0014C6B0(D_free_01FE9E14[i].window, " ");
-            func_0014C6B0(notice->window, text);
+                func_0014C6B0(D_free_01FE9E08.notice[i].window, " ");
+            func_0014C6B0(D_free_01FE9E08.notice[i].window, text);
         }
-        notice->last_im = im;
+        D_free_01FE9E08.notice[i].last_im = im;
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvnotice", func_free_01F75AC8);
-#endif
 
 int func_free_01F75C90(int cid, int other)
 {
