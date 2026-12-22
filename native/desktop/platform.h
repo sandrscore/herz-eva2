@@ -24,12 +24,17 @@ CROSS void *platform_alloc(unsigned size);
 CROSS void platform_free(void *p, unsigned size);
 
 /* Contexts 1 to PLATFORM_CONTEXTS - 1 have their own low stack. Context 0 is
- * the caller's. An entry function must switch away and never return. */
-enum { PLATFORM_CONTEXTS = 33 };
+ * the caller's. From PLATFORM_THREADS on they are PS2 threads. An entry function must switch away and never return. */
+enum { PLATFORM_THREADS = 33, PLATFORM_CONTEXTS = 37 };
 CROSS void platform_context_make(int context, GameFunc entry);
 CROSS void platform_context_switch(int from, int to);
+CROSS int platform_context_current(void);
 
 #ifndef __ILP32__
+/* Ordinary memory at the addresses of the scratchpad and the device registers
+ * the game still reads. Call before the first platform_alloc. */
+void platform_map_hardware(void);
+
 /* platform.c owns main and runs the program on a low stack. */
 #define main desktop_main
 int desktop_main(int argc, char **argv);

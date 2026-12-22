@@ -131,9 +131,13 @@ void func_001432F8(void *p, int n);
 void func_00142A18(void)
 {
     func_001433A8("Frame1Clear()\n");
+#ifdef EVA2_DESKTOP
+    desktop_gif_send(D_001D9570, 11);
+#else
     *(volatile int *)0x1000A020 = 11;
     *(volatile int *)0x1000A010 = (int)D_001D9570 & 0x0FFFFFFF;
     *(volatile int *)0x1000A000 = 0x101;
+#endif
     sceGsSyncPath(0, 0);
 }
 

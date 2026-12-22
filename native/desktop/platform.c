@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 /* Low memory, low stacks and context switches for game code. */
 #include "platform.h"
 #undef main
@@ -9,6 +10,9 @@
 #include <windows.h>
 #else
 #include <sys/mman.h>
+#ifndef MAP_FIXED_NOREPLACE
+#define MAP_FIXED_NOREPLACE 0x100000
+#endif
 #endif
 
 enum { PAGE = 0x10000, TASK_STACK = 256 * 1024, MAIN_STACK = 8 * 1024 * 1024 };
@@ -41,6 +45,23 @@ void *platform_alloc(unsigned size)
     if (!p)
         platform_fail(__FILE__, __LINE__, "low memory");
     return p;
+}
+
+void platform_map_hardware(void)
+{
+    static const struct { uintptr_t at; unsigned size; } maps[] = {
+        {0x10000000, 0x10000}, {0x12000000, 0x10000}, {0x70000000, 0x10000},
+    };
+    for (unsigned i = 0; i < sizeof(maps) / sizeof(*maps); i++) {
+        void *at = (void *)maps[i].at, *p;
+#ifdef _WIN32
+        p = VirtualAlloc(at, maps[i].size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+#else
+        p = mmap(at, maps[i].size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
+#endif
+        if (p != at)
+            platform_fail(__FILE__, __LINE__, "hardware memory");
+    }
 }
 
 void platform_free(void *p, unsigned size)
@@ -116,8 +137,12 @@ void platform_context_make(int context, GameFunc entry)
     saved[context] = first_frame(stacks[context], TASK_STACK, entry);
 }
 
+static int current;
+int platform_context_current(void) { return current; }
+
 void platform_context_switch(int from, int to)
 {
+    current = to;
     platform_swap(&saved[from], saved[to]);
 }
 

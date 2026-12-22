@@ -140,7 +140,7 @@ extern signed char D_001DEB00[40];                              /* arrow bob */ 
 
 
 /* The game state (gmmain.c). */
-#ifdef EVA2_DESKTOP
+#ifdef EVA2_BROWSER
 #include "state.h"
 #include "loop.h"
 #else
@@ -1279,7 +1279,7 @@ done:
 /* Loads the save in slot k into the game state; returns a func_0017CAF8 code. */
 int func_0017E950(int k)
 {
-#ifdef EVA2_DESKTOP
+#ifdef EVA2_BROWSER
     int size = sizeof(D_00333A30);
     int r = desktop_read_slot(k, &D_00333A30, size);
 #else
@@ -1300,7 +1300,7 @@ int func_0017E950(int k)
         return 11;
     if (D_00333A30.head.size != r)
         return 12;
-#ifdef EVA2_DESKTOP
+#ifdef EVA2_BROWSER
     desktop_loaded_slot(k);
 #else
     func_0017CD68(k);

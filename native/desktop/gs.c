@@ -1,0 +1,837 @@
+/* The PS2's graphics chip (GS) in software.
+ *
+ * Its 4 MB memory is kept in the real layout, because the game reads textures
+ * in other formats than it wrote them. Primitives are queued, then worker
+ * threads draw them, each taking bands of lines. Textures are drawn from
+ * decoded copies, so only writes to memory force the queue to be drawn. */
+#include "platform.h"
+#include "gs.h"
+#include <SDL3/SDL.h>
+#include <emmintrin.h>
+#include <math.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef uint8_t u8;
+typedef uint16_t u16;
+typedef uint32_t u32;
+
+enum { MEMORY = 4 << 20, MASK = MEMORY - 1, PAGES = 512, BAND = 16 };
+enum { CT32 = 0, CT24 = 1, CT16 = 2, CT16S = 10, T8 = 0x13, T4 = 0x14, T8H = 0x1B, T4HL = 0x24, T4HH = 0x2C,
+       Z32 = 0x30, Z24 = 0x31, Z16 = 0x32, Z16S = 0x3A };
+
+static u8 *memory;
+
+/* Memory layout: the place of each pixel in its 8 KB page, in pixels. */
+static u16 at32[32][64], at_z32[32][64], at16[64][64], at16s[64][64], at_z16[64][64], at_z16s[64][64], at8[64][128], at4[128][128];
+
+/* `bits` for a pixel, from bit `shift` of its place. */
+typedef struct { const u16 *at; u8 xs, ys, bits, shift; } Layout;       /* log2 of the page's width and height */
+static const Layout layouts[64] = {
+    [CT32] = {at32[0], 6, 5, 32, 0}, [CT24] = {at32[0], 6, 5, 32, 0}, [T8H] = {at32[0], 6, 5, 32, 24},
+    [T4HL] = {at32[0], 6, 5, 32, 24}, [T4HH] = {at32[0], 6, 5, 32, 28}, [CT16] = {at16[0], 6, 6, 16, 0},
+    [CT16S] = {at16s[0], 6, 6, 16, 0}, [T8] = {at8[0], 7, 6, 8, 0}, [T4] = {at4[0], 7, 7, 4, 0},
+    [Z32] = {at_z32[0], 6, 5, 32, 0}, [Z24] = {at_z32[0], 6, 5, 32, 0}, [Z16] = {at_z16[0], 6, 6, 16, 0},
+    [Z16S] = {at_z16s[0], 6, 6, 16, 0},
+};
+
+static void make_layouts(void)
+{
+    static const u8 b32[32] = {0, 1, 4, 5, 16, 17, 20, 21, 2, 3, 6, 7, 18, 19, 22, 23, 8, 9, 12, 13, 24, 25, 28, 29, 10, 11, 14, 15, 26, 27, 30, 31};
+    static const u8 b16[32] = {0, 2, 8, 10, 1, 3, 9, 11, 4, 6, 12, 14, 5, 7, 13, 15, 16, 18, 24, 26, 17, 19, 25, 27, 20, 22, 28, 30, 21, 23, 29, 31};
+    static const u8 b16s[32] = {0, 2, 16, 18, 1, 3, 17, 19, 8, 10, 24, 26, 9, 11, 25, 27, 4, 6, 20, 22, 5, 7, 21, 23, 12, 14, 28, 30, 13, 15, 29, 31};
+    static const u8 c32[8] = {0, 1, 4, 5, 8, 9, 12, 13};
+    static const u8 c16[16] = {0, 2, 8, 10, 16, 18, 24, 26, 4, 6, 12, 14, 20, 22, 28, 30};
+    static const u8 c8[16] = {0, 4, 16, 20, 32, 36, 48, 52, 2, 6, 18, 22, 34, 38, 50, 54};
+    static const u8 c4[32] = {0, 8, 32, 40, 64, 72, 96, 104, 2, 10, 34, 42, 66, 74, 98, 106,
+                              4, 12, 36, 44, 68, 76, 100, 108, 6, 14, 38, 46, 70, 78, 102, 110};
+    for (int y = 0; y < 32; y++)
+        for (int x = 0; x < 64; x++) {
+            int block = b32[y / 8 * 8 + x / 8], in = c32[x & 7] + (y & 1) * 2 + (y & 6) * 8;
+            at32[y][x] = block * 64 + in, at_z32[y][x] = (block ^ 24) * 64 + in;
+        }
+    for (int y = 0; y < 64; y++)
+        for (int x = 0; x < 64; x++) {
+            int k = y / 8 * 4 + x / 16, in = c16[x & 15] + (y & 1) + (y & 6) * 16;
+            at16[y][x] = b16[k] * 128 + in, at16s[y][x] = b16s[k] * 128 + in;
+            at_z16[y][x] = (b16[k] ^ 24) * 128 + in, at_z16s[y][x] = (b16s[k] ^ 24) * 128 + in;
+        }
+    for (int y = 0; y < 64; y++)
+        for (int x = 0; x < 128; x++) {
+            int swap = ((y >> 1) ^ (y >> 2)) & 1;
+            at8[y][x] = b32[y / 16 * 8 + x / 16] * 256 + c8[(x & 15) ^ swap * 4] + (y & 1) * 8 + (y >> 1 & 1) + (y >> 2 & 3) * 64;
+        }
+    for (int y = 0; y < 128; y++)
+        for (int x = 0; x < 128; x++) {
+            int swap = ((y >> 1) ^ (y >> 2)) & 1;
+            at4[y][x] = b16[y / 16 * 4 + x / 32] * 512 + c4[(x & 31) ^ swap * 4] + (y & 1) * 16 + (y >> 1 & 1) + (y >> 2 & 3) * 128;
+        }
+}
+
+static inline u32 place(const Layout *l, u32 bp, u32 bw, int x, int y)     /* in pixels of its size */
+{
+    u32 row = bw * 64 >> l->xs;
+    u32 page = (y >> l->ys) * (row ? row : 1) + (x >> l->xs);
+    return (bp * 256 + page * 8192) / 4 * 32 / l->bits + l->at[(y & ((1 << l->ys) - 1)) << l->xs | (x & ((1 << l->xs) - 1))];
+}
+
+static const Layout *layout(unsigned psm)
+{
+    if (!layouts[psm & 63].at)
+        platform_fail(__FILE__, __LINE__, "pixel format");
+    return &layouts[psm & 63];
+}
+
+/* Registers */
+
+static GsWord reg[128];
+static bool changed = true;             /* a register used by drawing */
+
+static unsigned bits(GsWord w, int at, int n) { return w >> at & ((1ull << n) - 1); }
+
+/* Which pages the queue draws to, and when each was last written. */
+static u8 pending[PAGES];
+static u32 clock_now = 1, written_at[PAGES];
+
+typedef void PageUse(u32 page);
+static void each_page(const Layout *l, u32 bp, u32 bw, int x0, int y0, int x1, int y1, PageUse *use)
+{
+    u32 row = bw * 64 >> l->xs;
+    for (int y = y0 >> l->ys; y <= y1 >> l->ys; y++)
+        for (int x = x0 >> l->xs; x <= x1 >> l->xs; x++) {
+            u32 page = bp / 32 + y * (row ? row : 1) + x;
+            use(page % PAGES);
+            if (bp % 32)
+                use((page + 1) % PAGES);
+        }
+}
+
+static bool found_pending;
+static u32 newest;
+static void check_page(u32 p) { found_pending |= pending[p]; }
+static void newest_page(u32 p) { if (written_at[p] > newest) newest = written_at[p]; }
+static void write_page(u32 p) { written_at[p] = clock_now; }
+static void draw_page(u32 p) { written_at[p] = clock_now, pending[p] = 1; }
+
+static void settle(const Layout *l, u32 bp, u32 bw, int x0, int y0, int x1, int y1)
+{
+    found_pending = false;
+    each_page(l, bp, bw, x0, y0, x1, y1, check_page);
+    if (found_pending)
+        gs_flush();
+}
+
+/* Textures: decoded copies */
+
+typedef struct Texture {
+    struct Texture *next;
+    GsWord tex0, texa, palette;         /* what it was decoded from */
+    u32 stamp;                          /* and when */
+    int w, h;
+    u32 pixels[];
+} Texture;
+
+static Texture *textures[256], *old_textures;
+static size_t texture_bytes;
+static u16 clut[512];
+static u32 clut_from[2];                /* CBP0, CBP1 */
+
+static u32 from16(u16 p, GsWord texa)
+{
+    u32 a = p >> 15 ? bits(texa, 32, 8) : (p & 0x7FFF) == 0 && bits(texa, 15, 1) ? 0 : bits(texa, 0, 8);
+    return (p & 31) << 3 | (p >> 5 & 31) << 11 | (p >> 10 & 31) << 19 | a << 24;
+}
+
+static void clut_load(GsWord tex)
+{
+    u32 cbp = bits(tex, 37, 14), psm = bits(tex, 51, 4), load = bits(tex, 61, 3), csa = bits(tex, 56, 5);
+    u32 tpsm = bits(tex, 20, 6);
+    if (load == 0 || load > 5 || (load == 4 && clut_from[0] == cbp) || (load == 5 && clut_from[1] == cbp))
+        return;
+    if (load != 1)
+        clut_from[load & 1] = cbp;
+    if (tpsm != T8 && tpsm != T4 && tpsm != T8H && tpsm != T4HL && tpsm != T4HH)
+        return;
+    const Layout *l = layout(psm);
+    int count = tpsm == T8 || tpsm == T8H ? 256 : 16, second = bits(tex, 55, 1);
+    u32 bw = second ? bits(reg[0x1C], 0, 6) : 1, left = second ? bits(reg[0x1C], 6, 6) * 16 : 0, top = second ? bits(reg[0x1C], 12, 10) : 0;
+    settle(l, cbp, bw, left, top, left + (second ? 255 : 15), top + (second ? 0 : 15));
+    for (int i = 0; i < count; i++) {
+        int x = left + i, y = top;
+        if (!second) {
+            int k = count == 256 ? (i & ~0x18) | (i & 8) << 1 | (i & 16) >> 1 : i;
+            x = count == 256 ? k & 15 : k & 7, y = count == 256 ? k >> 4 : k >> 3;
+        }
+        u32 at = place(l, cbp, bw, x, y);
+        if (l->bits == 32) {
+            u32 v = ((u32 *)memory)[at & MASK / 4];
+            clut[(csa * 16 + i) & 255] = v, clut[((csa * 16 + i) & 255) + 256] = v >> 16;
+        } else {
+            clut[(csa * 16 + i) & 511] = ((u16 *)memory)[at & MASK / 2];
+        }
+    }
+}
+
+static const Texture *texture_find(GsWord tex0, GsWord texa)
+{
+    u32 psm = bits(tex0, 20, 6), bp = bits(tex0, 0, 14), bw = bits(tex0, 14, 6), cpsm = bits(tex0, 51, 4), csa = bits(tex0, 56, 5);
+    int tw = bits(tex0, 26, 4), th = bits(tex0, 30, 4), w = 1 << (tw > 10 ? 10 : tw), h = 1 << (th > 10 ? 10 : th);
+    const Layout *l = layout(psm);
+    int entries = psm == T8 || psm == T8H ? 256 : psm == T4 || psm == T4HL || psm == T4HH ? 16 : 0;
+    u32 palette[256];
+    GsWord hash = 0;
+
+    for (int i = 0; i < entries; i++) {
+        if (cpsm == CT32 || cpsm == CT24) {
+            int k = (csa * 16 + i) & 255;
+            palette[i] = clut[k] | (u32)clut[k + 256] << 16;
+            if (cpsm == CT24)
+                palette[i] = (palette[i] & 0xFFFFFF) | bits(texa, 0, 8) << 24;
+        } else {
+            palette[i] = from16(clut[(csa * 16 + i) & 511], texa);
+        }
+        hash = (hash ^ palette[i]) * 0x9E3779B97F4A7C15ull, hash ^= hash >> 29;
+    }
+    tex0 &= (1ull << 34) - 1;
+    newest = 0;
+    each_page(l, bp, bw, 0, 0, w - 1, h - 1, newest_page);
+    Texture **slot = &textures[(tex0 ^ tex0 >> 14 ^ hash ^ hash >> 20) & 255];
+    for (Texture *t; (t = *slot); slot = &t->next) {
+        if (t->tex0 != tex0 || t->texa != texa || t->palette != hash)
+            continue;
+        if (t->stamp >= newest)
+            return t;
+        *slot = t->next;                /* memory has changed; the queue may still use it */
+        t->next = old_textures, old_textures = t;
+        break;
+    }
+    settle(l, bp, bw, 0, 0, w - 1, h - 1);
+    Texture *t = malloc(sizeof(*t) + (size_t)w * h * 4);
+    *t = (Texture){.tex0 = tex0, .texa = texa, .palette = hash, .stamp = clock_now, .w = w, .h = h};
+    texture_bytes += (size_t)w * h * 4;
+    slot = &textures[(tex0 ^ tex0 >> 14 ^ hash ^ hash >> 20) & 255];
+    t->next = *slot, *slot = t;
+    u32 *out = t->pixels;
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) {
+            u32 at = place(l, bp, bw, x, y), v;
+            switch (l->bits) {
+            case 32:
+                v = ((u32 *)memory)[at & MASK / 4];
+                if (entries)
+                    v = palette[psm == T8H ? v >> 24 : psm == T4HL ? v >> 24 & 15 : v >> 28];
+                else if (psm == CT24 || psm == Z24)
+                    v = (v & 0xFFFFFF) | ((v & 0xFFFFFF) == 0 && bits(texa, 15, 1) ? 0 : bits(texa, 0, 8) << 24);
+                break;
+            case 16: v = from16(((u16 *)memory)[at & MASK / 2], texa); break;
+            case 8: v = palette[memory[at & MASK]]; break;
+            default: v = palette[memory[at / 2 & MASK] >> (at & 1) * 4 & 15]; break;
+            }
+            *out++ = v;
+        }
+    return t;
+}
+
+/* The queue */
+
+typedef struct {
+    const Layout *frame_at, *z_at;
+    u32 frame, z, frame_mask;           /* byte addresses */
+    const Texture *texture;
+    __m128i fog_color, a_or;
+    u8 width64, frame_psm, z_test, alpha_test, alpha_ref, alpha_fail, a, b, c, d, fix, tfx, wrap_u, wrap_v;
+    bool z_write, blend, fog, pabe, clamp, flat, uv, linear, date, datm, tcc;
+    int min_u, max_u, min_v, max_v;
+    int left, top, right, bottom;       /* scissor, inclusive */
+} State;
+
+typedef struct { int x, y; float s, t, q, u, v, f, c[4]; u32 z; } Vertex;   /* x, y in 1/16 pixels */
+
+/* Colors, texture position and depth change evenly over a primitive. */
+typedef struct {
+    __m128 c0, cx, cy, t0, tx, ty;      /* t: s, t, q, fog */
+    double z0, zx, zy;
+    const State *state;
+    float px, py;
+    int kind, x0, y0, x1, y1;           /* pixels, inclusive */
+    int vx[3], vy[3];                   /* triangle corners from top to bottom, or line ends */
+} Prim;
+enum { SPRITE, TRIANGLE, LINE };
+enum { MAX_PRIMS = 16384, MAX_STATES = 2048 };
+
+static Prim *prims;
+static State *states;
+static int prim_count, state_count;
+static size_t queued_area;
+static const State *state;
+
+static inline int wrap(int at, int mode, int min, int max, int size)
+{
+    switch (mode) {
+    case 0: return at & (size - 1);
+    case 1: return at < 0 ? 0 : at >= size ? size - 1 : at;
+    case 2: at = at < min ? min : at > max ? max : at; return at & (size - 1);
+    default: return ((at & min) | max) & (size - 1);
+    }
+}
+
+static inline __m128i texel(const State *s, int u, int v)
+{
+    const Texture *t = s->texture;
+    return _mm_unpacklo_epi8(_mm_cvtsi32_si128(t->pixels[wrap(v, s->wrap_v, s->min_v, s->max_v, t->h) * t->w +
+                                                         wrap(u, s->wrap_u, s->min_u, s->max_u, t->w)]), _mm_setzero_si128());
+}
+
+static void span(const Prim *p, int y, int x0, int x1)
+{
+    const State *s = p->state;
+    const __m128i zero = _mm_setzero_si128(), only_alpha = _mm_setr_epi16(0, 0, 0, -1, 0, 0, 0, 0);
+    const Layout *fl = s->frame_at, *zl = s->z_at;
+    u32 frow = s->frame + (y >> fl->ys) * s->width64 * 8192, zrow = s->z + (y >> zl->ys) * s->width64 * 8192;
+    const u16 *fat = fl->at + ((y & ((1 << fl->ys) - 1)) << 6), *zat = zl->at + ((y & ((1 << zl->ys) - 1)) << 6);
+    __m128 dx = _mm_set1_ps(x0 - p->px), dy = _mm_set1_ps(y - p->py);
+    __m128 c = _mm_add_ps(p->c0, _mm_add_ps(_mm_mul_ps(p->cx, dx), _mm_mul_ps(p->cy, dy)));
+    __m128 t = _mm_add_ps(p->t0, _mm_add_ps(_mm_mul_ps(p->tx, dx), _mm_mul_ps(p->ty, dy)));
+    double z = p->z0 + p->zx * (x0 - p->px) + p->zy * (y - p->py);
+    bool need_dest = s->blend || s->date || s->frame_mask || s->frame_psm != CT32;
+
+    for (int x = x0; x <= x1; x++, c = _mm_add_ps(c, p->cx), t = _mm_add_ps(t, p->tx), z += p->zx) {
+        u32 zv = z <= 0 ? 0 : z >= 4294967295.0 ? 0xFFFFFFFF : (u32)z;
+        u32 zi = 0, mask = s->frame_mask, dest = 0;
+        bool z_write = s->z_write;
+        if (s->z_test != 1 || z_write) {
+            zi = (zrow + (x >> 6) * 8192) & MASK;
+            u32 old;
+            if (zl->bits == 32) {
+                zi = (zi / 4 + zat[x & 63]) & MASK / 4;
+                old = ((u32 *)memory)[zi];
+                if (zl->shift == 0 && s->z_at == &layouts[Z24])
+                    old &= 0xFFFFFF;
+            } else {
+                zi = (zi / 2 + zat[x & 63]) & MASK / 2;
+                old = ((u16 *)memory)[zi];
+                zv = zv > 0xFFFF ? 0xFFFF : zv;
+            }
+            if (s->z_test == 0 || (s->z_test == 2 && zv < old) || (s->z_test == 3 && zv <= old))
+                continue;
+        }
+        __m128i color = _mm_cvttps_epi32(c);
+        color = _mm_packs_epi32(color, zero);
+        if (s->texture) {
+            __m128 at = t;
+            if (!s->uv)
+                at = _mm_div_ps(t, _mm_shuffle_ps(t, t, _MM_SHUFFLE(2, 2, 2, 2)));
+            __m128i where = _mm_cvtps_epi32(_mm_add_ps(at, _mm_set1_ps(0.02f)));    /* rounds down */
+            int u = _mm_cvtsi128_si32(where), v = _mm_cvtsi128_si32(_mm_srli_si128(where, 4));
+            __m128i tex;
+            if (s->linear) {
+                u -= 8, v -= 8;
+                __m128i fu = _mm_set1_epi16(u & 15), fv = _mm_set1_epi16(v & 15);
+                u >>= 4, v >>= 4;
+                __m128i a = texel(s, u, v), b = texel(s, u + 1, v), d = texel(s, u, v + 1), e = texel(s, u + 1, v + 1);
+                a = _mm_add_epi16(a, _mm_srai_epi16(_mm_mullo_epi16(_mm_sub_epi16(b, a), fu), 4));
+                d = _mm_add_epi16(d, _mm_srai_epi16(_mm_mullo_epi16(_mm_sub_epi16(e, d), fu), 4));
+                tex = _mm_add_epi16(a, _mm_srai_epi16(_mm_mullo_epi16(_mm_sub_epi16(d, a), fv), 4));
+            } else {
+                tex = texel(s, u >> 4, v >> 4);
+            }
+            __m128i alpha = _mm_shufflelo_epi16(color, 0xFF), out = tex, a = tex;
+            if (s->tfx != 1)
+                out = _mm_mulhi_epi16(_mm_slli_epi16(tex, 4), _mm_slli_epi16(color, 5));
+            if (s->tfx == 0)
+                a = out;
+            else if (s->tfx >= 2) {
+                out = _mm_add_epi16(out, alpha);
+                if (s->tfx == 2)
+                    a = _mm_add_epi16(tex, alpha);
+            }
+            if (!s->tcc)
+                a = color;
+            color = _mm_or_si128(_mm_andnot_si128(only_alpha, out), _mm_and_si128(only_alpha, a));
+            color = _mm_unpacklo_epi8(_mm_packus_epi16(color, zero), zero);
+        }
+        int alpha = _mm_extract_epi16(color, 3);
+        if (s->alpha_test != 1) {
+            bool pass;
+            switch (s->alpha_test) {
+            case 0: pass = false; break;
+            case 2: pass = alpha < s->alpha_ref; break;
+            case 3: pass = alpha <= s->alpha_ref; break;
+            case 4: pass = alpha == s->alpha_ref; break;
+            case 5: pass = alpha >= s->alpha_ref; break;
+            case 6: pass = alpha > s->alpha_ref; break;
+            default: pass = alpha != s->alpha_ref; break;
+            }
+            if (!pass) {
+                if (s->alpha_fail == 0) continue;
+                if (s->alpha_fail == 1) z_write = false;
+                if (s->alpha_fail == 2) mask = 0xFFFFFFFF;
+                if (s->alpha_fail == 3) z_write = false, mask |= 0xFF000000;
+            }
+        }
+        if (s->fog) {
+            int f = _mm_cvttss_si32(_mm_shuffle_ps(t, t, 0xFF));
+            f = f < 0 ? 0 : f > 255 ? 255 : f;
+            __m128i fogged = _mm_srli_epi16(_mm_add_epi16(_mm_mullo_epi16(color, _mm_set1_epi16(f)),
+                                                          _mm_mullo_epi16(s->fog_color, _mm_set1_epi16(256 - f))), 8);
+            color = _mm_or_si128(_mm_andnot_si128(only_alpha, fogged), _mm_and_si128(only_alpha, color));
+        }
+        u32 fi = (frow + (x >> 6) * 8192) & MASK;
+        if (fl->bits == 32) {
+            fi = (fi / 4 + fat[x & 63]) & MASK / 4;
+            if (need_dest || mask)
+                dest = ((u32 *)memory)[fi];
+        } else {
+            fi = (fi / 2 + fat[x & 63]) & MASK / 2;
+            u16 d = ((u16 *)memory)[fi];
+            dest = (d & 31) << 3 | (d >> 5 & 31) << 11 | (d >> 10 & 31) << 19 | (d >> 15) << 31;
+        }
+        if (s->date && s->frame_psm != CT24 && (dest >> 31) != s->datm)
+            continue;
+        if (s->blend && (!s->pabe || alpha & 128)) {
+            __m128i from[4] = {color, _mm_unpacklo_epi8(_mm_cvtsi32_si128(dest), zero), zero, zero};
+            int k = s->c == 0 ? alpha : s->c == 1 ? (s->frame_psm == CT24 ? 128 : (int)(dest >> 24)) : s->fix;
+            __m128i r = _mm_mulhi_epi16(_mm_slli_epi16(_mm_sub_epi16(from[s->a], from[s->b]), 4), _mm_set1_epi16(k << 5));
+            r = _mm_add_epi16(r, from[s->d]);
+            if (!s->clamp)
+                r = _mm_and_si128(r, _mm_set1_epi16(255));
+            color = _mm_or_si128(_mm_andnot_si128(only_alpha, r), _mm_and_si128(only_alpha, color));
+        }
+        u32 out = _mm_cvtsi128_si32(_mm_or_si128(_mm_packus_epi16(color, zero), s->a_or));
+        out = (out & ~mask) | (dest & mask);
+        if (fl->bits == 32)
+            ((u32 *)memory)[fi] = out;
+        else if (mask != 0xFFFFFFFF)
+            ((u16 *)memory)[fi] = (out >> 3 & 31) | (out >> 11 & 31) << 5 | (out >> 19 & 31) << 10 | (out >> 31) << 15;
+        if (z_write) {
+            if (zl->bits == 16)
+                ((u16 *)memory)[zi] = zv;
+            else if (zl == &layouts[Z24])
+                ((u32 *)memory)[zi] = (((u32 *)memory)[zi] & 0xFF000000) | (zv & 0xFFFFFF);
+            else
+                ((u32 *)memory)[zi] = zv;
+        }
+    }
+}
+
+static double edge(const Prim *p, int a, int b, int y)
+{
+    return p->vx[a] + (double)(y * 16 - p->vy[a]) * (p->vx[b] - p->vx[a]) / (p->vy[b] - p->vy[a]);
+}
+
+static void draw(const Prim *p, int top, int bottom)
+{
+    top = top < p->y0 ? p->y0 : top;
+    bottom = bottom > p->y1 ? p->y1 : bottom;
+    if (p->kind == LINE) {
+        int dx = p->vx[1] - p->vx[0], dy = p->vy[1] - p->vy[0];
+        if (abs(dx) >= abs(dy)) {
+            for (int x = p->x0; x <= p->x1; x++) {
+                int y = (int)floor((p->vy[0] + (dx ? (double)(x * 16 - p->vx[0]) * dy / dx : 0)) / 16 + 0.5);
+                if (y >= top && y <= bottom)
+                    span(p, y, x, x);
+            }
+        } else {
+            for (int y = top; y <= bottom; y++) {
+                int x = (int)floor((p->vx[0] + (double)(y * 16 - p->vy[0]) * dx / dy) / 16 + 0.5);
+                if (x >= p->x0 && x <= p->x1)
+                    span(p, y, x, x);
+            }
+        }
+        return;
+    }
+    for (int y = top; y <= bottom; y++) {
+        int x0 = p->x0, x1 = p->x1;
+        if (p->kind == TRIANGLE) {
+            double a = edge(p, 0, 2, y), b = y * 16 < p->vy[1] ? edge(p, 0, 1, y) : edge(p, 1, 2, y);
+            int l = (int)ceil((a < b ? a : b) / 16), r = (int)ceil((a < b ? b : a) / 16) - 1;
+            x0 = l > x0 ? l : x0, x1 = r < x1 ? r : x1;
+        }
+        if (x0 <= x1)
+            span(p, y, x0, x1);
+    }
+}
+
+/* Threads */
+
+static SDL_Semaphore *work, *finished;
+static SDL_AtomicInt next_band;
+static int workers;
+
+static void draw_bands(void)
+{
+    unsigned old = _mm_getcsr();
+    _mm_setcsr(0x1F80 | 0x2000 | 0x8040);       /* round down, no denormals */
+    for (int band; (band = SDL_AddAtomicInt(&next_band, 1)) < 2048 / BAND;)
+        for (int i = 0; i < prim_count; i++)
+            if (prims[i].y1 >= band * BAND && prims[i].y0 < (band + 1) * BAND)
+                draw(&prims[i], band * BAND, (band + 1) * BAND - 1);
+    _mm_setcsr(old);
+}
+
+static _Noreturn int SDLCALL worker(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        SDL_WaitSemaphore(work);
+        draw_bands();
+        SDL_SignalSemaphore(finished);
+    }
+}
+
+void gs_flush(void)
+{
+    if (prim_count) {
+        int help = queued_area > 20000 ? workers : 0;
+        SDL_SetAtomicInt(&next_band, 0);
+        for (int i = 0; i < help; i++)
+            SDL_SignalSemaphore(work);
+        draw_bands();
+        for (int i = 0; i < help; i++)
+            SDL_WaitSemaphore(finished);
+        memset(pending, 0, sizeof(pending));
+    }
+    prim_count = state_count = 0, queued_area = 0, state = NULL;
+    changed = true;
+    if (texture_bytes > 256 << 20)
+        for (int i = 0; i < 256; i++)
+            while (textures[i]) {
+                Texture *t = textures[i];
+                textures[i] = t->next, t->next = old_textures, old_textures = t;
+            }
+    while (old_textures) {
+        Texture *t = old_textures;
+        old_textures = t->next, texture_bytes -= (size_t)t->w * t->h * 4;
+        free(t);
+    }
+}
+
+/* Primitives */
+
+static Vertex now, corner[3];           /* the vertex being set, and the last ones */
+static int corners;
+
+static void make_state(void)
+{
+    GsWord prim = bits(reg[0x1A], 0, 1) ? reg[0] : (reg[0x1B] & ~7ull) | (reg[0] & 7);
+    int c = prim >> 9 & 1;
+    GsWord frame = reg[0x4C + c], z = reg[0x4E + c], test = reg[0x47 + c], alpha = reg[0x42 + c], tex0 = reg[6 + c], tex1 = reg[0x14 + c];
+    GsWord clamp = reg[8 + c], scissor = reg[0x40 + c];
+    static GsWord last_frame, last_z;
+    const Texture *texture = NULL;
+
+    if (frame != last_frame || (z ^ last_z) & 0xFFFFFFFF || state_count == MAX_STATES)
+        gs_flush();
+    last_frame = frame, last_z = z;
+    if (bits(prim, 4, 1))
+        texture = texture_find(tex0, reg[0x3B]);
+    State *s = &states[state_count++];
+    memset(s, 0, sizeof(*s));
+    s->texture = texture;
+    s->frame_psm = bits(frame, 24, 6);
+    s->frame_at = layout(s->frame_psm), s->z_at = layout(bits(z, 24, 4) | 0x30);
+    s->frame = bits(frame, 0, 9) * 8192, s->z = bits(z, 0, 9) * 8192, s->width64 = bits(frame, 16, 6);
+    s->frame_mask = frame >> 32;
+    if (s->frame_psm == CT24)
+        s->frame_mask |= 0xFF000000;
+    s->z_test = bits(test, 16, 1) ? bits(test, 17, 2) : 1;
+    s->z_write = !bits(z, 32, 1) && bits(test, 16, 1);
+    s->alpha_test = bits(test, 0, 1) ? bits(test, 1, 3) : 1;
+    s->alpha_ref = bits(test, 4, 8), s->alpha_fail = bits(test, 12, 2);
+    s->date = bits(test, 14, 1), s->datm = bits(test, 15, 1);
+    s->a = bits(alpha, 0, 2), s->b = bits(alpha, 2, 2), s->c = bits(alpha, 4, 2), s->d = bits(alpha, 6, 2), s->fix = bits(alpha, 32, 8);
+    s->a_or = _mm_cvtsi32_si128((u32)bits(reg[0x4A + c], 0, 1) << 31);
+    s->blend = bits(prim, 6, 1), s->fog = bits(prim, 5, 1), s->flat = !bits(prim, 3, 1), s->uv = bits(prim, 8, 1);
+    s->pabe = bits(reg[0x49], 0, 1), s->clamp = bits(reg[0x46], 0, 1);
+    s->tfx = bits(tex0, 35, 2), s->tcc = bits(tex0, 34, 1);
+    s->linear = bits(tex1, 5, 1);
+    s->wrap_u = bits(clamp, 0, 2), s->wrap_v = bits(clamp, 2, 2);
+    s->min_u = bits(clamp, 4, 10), s->max_u = bits(clamp, 14, 10), s->min_v = bits(clamp, 24, 10), s->max_v = bits(clamp, 34, 10);
+    u32 fog = reg[0x3D];
+    s->fog_color = _mm_setr_epi16(fog & 255, fog >> 8 & 255, fog >> 16 & 255, 0, 0, 0, 0, 0);
+    s->left = bits(scissor, 0, 11), s->right = bits(scissor, 16, 11), s->top = bits(scissor, 32, 11), s->bottom = bits(scissor, 48, 11);
+    if (s->right >= s->width64 * 64)
+        s->right = s->width64 * 64 - 1;
+    state = s;
+    changed = false;
+}
+
+static __m128 place_of(const State *s, const Vertex *v)     /* texture position in 1/16 texels */
+{
+    if (!s->texture)
+        return _mm_setr_ps(0, 0, 1, v->f);
+    if (s->uv)
+        return _mm_setr_ps(v->u, v->v, 1, v->f);
+    return _mm_setr_ps(v->s * s->texture->w * 16, v->t * s->texture->h * 16, v->q, v->f);
+}
+
+static int up16(int v) { return (v + 15) >> 4; }            /* first pixel at or after */
+
+static void queue(int kind, const Vertex *a, const Vertex *b, const Vertex *c)
+{
+    if (prim_count == MAX_PRIMS)
+        gs_flush();
+    if (changed)
+        make_state();
+    const State *s = state;
+    Prim *p = &prims[prim_count];
+    const Vertex *v[3] = {a, b, c}, *last = kind == TRIANGLE ? c : b;
+    int left = a->x, right = a->x, top = a->y, bottom = a->y;
+    for (int i = 1; i < (kind == TRIANGLE ? 3 : 2); i++) {
+        left = v[i]->x < left ? v[i]->x : left, right = v[i]->x > right ? v[i]->x : right;
+        top = v[i]->y < top ? v[i]->y : top, bottom = v[i]->y > bottom ? v[i]->y : bottom;
+    }
+    int end = kind == LINE ? 1 : 0;     /* a line includes its ends */
+    p->x0 = up16(left - 8 * end), p->x1 = up16(right) - 1 + end, p->y0 = up16(top - 8 * end), p->y1 = up16(bottom) - 1 + end;
+    p->x0 = p->x0 < s->left ? s->left : p->x0, p->x1 = p->x1 > s->right ? s->right : p->x1;
+    p->y0 = p->y0 < s->top ? s->top : p->y0, p->y1 = p->y1 > s->bottom ? s->bottom : p->y1;
+    if (p->x0 > p->x1 || p->y0 > p->y1)
+        return;
+    p->kind = kind, p->state = s;
+    p->px = a->x / 16.0f, p->py = a->y / 16.0f;
+    p->c0 = _mm_loadu_ps(s->flat || kind == SPRITE ? last->c : a->c);
+    p->t0 = place_of(s, a);
+    p->cx = p->cy = p->tx = p->ty = _mm_setzero_ps();
+    p->z0 = a->z, p->zx = p->zy = 0;
+    __m128 t1 = place_of(s, b), dc1 = _mm_sub_ps(_mm_loadu_ps(b->c), _mm_loadu_ps(a->c));
+    float x1 = (b->x - a->x) / 16.0f, y1 = (b->y - a->y) / 16.0f;
+    if (kind == SPRITE) {
+        /* fog, Q and depth come from the second corner */
+        __m128 d = _mm_sub_ps(t1, p->t0);
+        p->t0 = _mm_shuffle_ps(p->t0, t1, _MM_SHUFFLE(3, 2, 1, 0));
+        p->tx = _mm_and_ps(_mm_div_ps(d, _mm_set1_ps(x1)), _mm_castsi128_ps(_mm_setr_epi32(-1, 0, 0, 0)));
+        p->ty = _mm_and_ps(_mm_div_ps(d, _mm_set1_ps(y1)), _mm_castsi128_ps(_mm_setr_epi32(0, -1, 0, 0)));
+        p->z0 = b->z;
+    } else if (kind == LINE) {
+        bool wide = fabsf(x1) >= fabsf(y1);
+        float length = wide ? x1 : y1;
+        __m128 k = _mm_set1_ps(length ? 1 / length : 0), dc = _mm_mul_ps(dc1, k), dt = _mm_mul_ps(_mm_sub_ps(t1, p->t0), k);
+        if (!s->flat)
+            *(wide ? &p->cx : &p->cy) = dc;
+        *(wide ? &p->tx : &p->ty) = dt;
+        *(wide ? &p->zx : &p->zy) = length ? ((double)b->z - a->z) / length : 0;
+        p->vx[0] = a->x, p->vy[0] = a->y, p->vx[1] = b->x, p->vy[1] = b->y;
+    } else {
+        float x2 = (c->x - a->x) / 16.0f, y2 = (c->y - a->y) / 16.0f, area = x1 * y2 - x2 * y1;
+        if (area == 0)
+            return;
+        float k = 1 / area;
+        __m128 fx1 = _mm_set1_ps(y2 * k), fx2 = _mm_set1_ps(-y1 * k), fy1 = _mm_set1_ps(-x2 * k), fy2 = _mm_set1_ps(x1 * k);
+        __m128 dt1 = _mm_sub_ps(t1, p->t0), dt2 = _mm_sub_ps(place_of(s, c), p->t0), dc2 = _mm_sub_ps(_mm_loadu_ps(c->c), _mm_loadu_ps(a->c));
+        if (!s->flat) {
+            p->cx = _mm_add_ps(_mm_mul_ps(dc1, fx1), _mm_mul_ps(dc2, fx2));
+            p->cy = _mm_add_ps(_mm_mul_ps(dc1, fy1), _mm_mul_ps(dc2, fy2));
+        }
+        p->tx = _mm_add_ps(_mm_mul_ps(dt1, fx1), _mm_mul_ps(dt2, fx2));
+        p->ty = _mm_add_ps(_mm_mul_ps(dt1, fy1), _mm_mul_ps(dt2, fy2));
+        double z1 = (double)b->z - a->z, z2 = (double)c->z - a->z, d = 1 / ((double)x1 * y2 - (double)x2 * y1);
+        p->zx = (z1 * y2 - z2 * y1) * d, p->zy = (z2 * x1 - z1 * x2) * d;
+        const Vertex *o[3] = {a, b, c}, *swap;
+        if (o[0]->y > o[1]->y) swap = o[0], o[0] = o[1], o[1] = swap;
+        if (o[1]->y > o[2]->y) swap = o[1], o[1] = o[2], o[2] = swap;
+        if (o[0]->y > o[1]->y) swap = o[0], o[0] = o[1], o[1] = swap;
+        for (int i = 0; i < 3; i++)
+            p->vx[i] = o[i]->x, p->vy[i] = o[i]->y;
+    }
+    clock_now++;
+    each_page(s->frame_at, s->frame / 256, s->width64, p->x0, p->y0, p->x1, p->y1, draw_page);
+    if (s->z_write)
+        each_page(s->z_at, s->z / 256, s->width64, p->x0, p->y0, p->x1, p->y1, draw_page);
+    queued_area += (size_t)(p->x1 - p->x0 + 1) * (p->y1 - p->y0 + 1);
+    prim_count++;
+}
+
+void gs_vertex(float x16, float y16, unsigned z, int fog, int draw_it)
+{
+    int kind = reg[0] & 7, c = (bits(reg[0x1A], 0, 1) ? reg[0] : reg[0x1B]) >> 9 & 1;
+    static const u8 needs[8] = {1, 2, 2, 3, 3, 3, 2, 0};
+    now.x = (int)x16 - bits(reg[0x18 + c], 0, 16), now.y = (int)y16 - bits(reg[0x18 + c], 32, 16);
+    now.z = z;
+    if (fog >= 0)
+        now.f = fog;
+    if (!needs[kind])
+        return;
+    if (corners == 3)                   /* strips and fans: make room */
+        corner[kind == 5 ? 1 : 0] = kind == 5 ? corner[2] : corner[1], corner[1] = corner[2], corners = 2;
+    corner[corners++] = now;
+    if (corners < needs[kind])
+        return;
+    if (draw_it)
+        switch (kind) {
+        case 0: queue(LINE, &corner[0], &corner[0], NULL); break;
+        case 1: case 2: queue(LINE, &corner[0], &corner[1], NULL); break;
+        case 6: queue(SPRITE, &corner[0], &corner[1], NULL); break;
+        default: queue(TRIANGLE, &corner[0], &corner[1], &corner[2]); break;
+        }
+    if (kind == 2)
+        corner[0] = corner[1], corners = 1;
+    else if (kind != 4 && kind != 5)
+        corners = 0;
+}
+
+/* Transfers */
+
+static int copy_x, copy_y;              /* where an upload has got to */
+static u8 part[16];                     /* bytes of an unfinished pixel */
+static unsigned parts;
+
+static void put(const Layout *l, u32 psm, u32 at, u32 v)
+{
+    switch (l->bits) {
+    case 32: {
+        u32 *p = &((u32 *)memory)[at & MASK / 4];
+        if (psm == CT32 || psm == Z32) *p = v;
+        else if (psm == CT24 || psm == Z24) *p = (*p & 0xFF000000) | (v & 0xFFFFFF);
+        else if (psm == T8H) *p = (*p & 0xFFFFFF) | v << 24;
+        else if (psm == T4HL) *p = (*p & 0xF0FFFFFF) | (v & 15) << 24;
+        else *p = (*p & 0x0FFFFFFF) | v << 28;
+        break;
+    }
+    case 16: ((u16 *)memory)[at & MASK / 2] = v; break;
+    case 8: memory[at & MASK] = v; break;
+    default: { u8 *p = &memory[at / 2 & MASK]; *p = at & 1 ? (*p & 15) | v << 4 : (*p & 0xF0) | (v & 15); }
+    }
+}
+
+static u32 get(const Layout *l, u32 psm, u32 at)
+{
+    if (l->bits == 32) {
+        u32 v = ((u32 *)memory)[at & MASK / 4] >> l->shift;
+        return psm == T4HL ? v & 15 : v;
+    }
+    return l->bits == 16 ? ((u16 *)memory)[at & MASK / 2] : l->bits == 8 ? memory[at & MASK] : memory[at / 2 & MASK] >> (at & 1) * 4 & 15;
+}
+
+static void transfer_start(void)
+{
+    GsWord b = reg[0x50], pos = reg[0x51], size = reg[0x52];
+    int w = bits(size, 0, 12), h = bits(size, 32, 12), way = bits(reg[0x53], 0, 2);
+    int sx = bits(pos, 0, 11), sy = bits(pos, 16, 11), dx = bits(pos, 32, 11), dy = bits(pos, 48, 11);
+    u32 sbp = bits(b, 0, 14), sbw = bits(b, 16, 6), spsm = bits(b, 24, 6), dbp = bits(b, 32, 14), dbw = bits(b, 48, 6), dpsm = bits(b, 56, 6);
+    copy_x = copy_y = 0, parts = 0, changed = true;
+    if (way == 3 || !w || !h)
+        return;
+    if (way != 1) {
+        const Layout *l = layout(dpsm);
+        settle(l, dbp, dbw, dx, dy, dx + w - 1, dy + h - 1);
+        clock_now++;
+        each_page(l, dbp, dbw, dx, dy, dx + w - 1, dy + h - 1, write_page);
+        /* a decoded copy made now must count as newer */
+        clock_now++;
+    }
+    if (way != 2)
+        return;
+    const Layout *from = layout(spsm), *to = layout(dpsm);
+    bool up = bits(pos, 59, 1), left = bits(pos, 60, 1);
+    settle(from, sbp, sbw, sx, sy, sx + w - 1, sy + h - 1);
+    for (int i = 0; i < h; i++)
+        for (int k = 0; k < w; k++) {
+            int y = up ? h - 1 - i : i, x = left ? w - 1 - k : k;
+            put(to, dpsm, place(to, dbp, dbw, (dx + x) & 2047, (dy + y) & 2047),
+                get(from, spsm, place(from, sbp, sbw, (sx + x) & 2047, (sy + y) & 2047)));
+        }
+}
+
+void gs_image(const void *data, unsigned size)
+{
+    GsWord b = reg[0x50], pos = reg[0x51];
+    int w = bits(reg[0x52], 0, 12), h = bits(reg[0x52], 32, 12), dx = bits(pos, 32, 11), dy = bits(pos, 48, 11);
+    u32 bp = bits(b, 32, 14), bw = bits(b, 48, 6), psm = bits(b, 56, 6);
+    const u8 *in = data, *end = in + size;
+    if (bits(reg[0x53], 0, 2) != 0)
+        return;
+    const Layout *l = layout(psm);
+    unsigned step = psm == CT24 || psm == Z24 ? 3 : l->bits == 32 && l->shift ? 1 : l->bits / 8;    /* 0: 4 bits */
+    bool nibbles = l->bits == 4 || psm == T4HL || psm == T4HH;
+    if (nibbles)
+        step = 1;
+    changed = true;
+    while (copy_y < h) {
+        u32 v = 0;
+        while (parts < step && in < end)
+            part[parts++] = *in++;
+        if (parts < step)
+            return;
+        memcpy(&v, part, step);
+        parts = 0;
+        for (int k = 0; k < (nibbles ? 2 : 1) && copy_y < h; k++) {
+            put(l, psm, place(l, bp, bw, (dx + copy_x) & 2047, (dy + copy_y) & 2047), nibbles ? v >> k * 4 & 15 : v);
+            if (++copy_x == w)
+                copy_x = 0, copy_y++;
+        }
+    }
+}
+
+void gs_read32(unsigned page, unsigned width64, int w, int h, unsigned *out, int stride)
+{
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
+            out[y * stride + x] = ((u32 *)memory)[place(&layouts[CT32], page * 32, width64, x, y) & MASK / 4] | 0xFF000000;
+}
+
+void gs_register(int address, GsWord value)
+{
+    float f;
+    u32 half;
+    switch (address) {
+    case 0x01:
+        half = value >> 32;
+        memcpy(&f, &half, 4);
+        now.q = f;
+        for (int i = 0; i < 4; i++)
+            now.c[i] = bits(value, i * 8, 8);
+        return;
+    case 0x02:
+        half = value, memcpy(&now.s, &half, 4);
+        half = value >> 32, memcpy(&now.t, &half, 4);
+        return;
+    case 0x03: now.u = bits(value, 0, 14), now.v = bits(value, 16, 14); return;
+    case 0x04: case 0x0C: gs_vertex(bits(value, 0, 16), bits(value, 16, 16), bits(value, 32, 24), bits(value, 56, 8), address == 4); return;
+    case 0x05: case 0x0D: gs_vertex(bits(value, 0, 16), bits(value, 16, 16), value >> 32, -1, address == 5); return;
+    case 0x0A: now.f = bits(value, 56, 8); return;
+    case 0x00:
+        corners = 0;
+        if ((reg[0] ^ value) & 0x7F8)
+            changed = true;
+        reg[0] = value;
+        return;
+    case 0x16: case 0x17: {             /* TEX2: the palette part of TEX0 */
+        const GsWord part2 = 0xFFFFFFE003F00000ull;
+        address -= 0x10;
+        value = (reg[address] & ~part2) | (value & part2);
+    }   /* fall through */
+    case 0x06: case 0x07:
+        reg[address] = value;
+        changed = true;
+        clut_load(value);
+        return;
+    case 0x3F: changed = true; return;  /* TEXFLUSH */
+    case 0x53:
+        reg[address] = value;
+        transfer_start();
+        return;
+    case 0x54: gs_image(&value, 8); return;
+    case 0x18: case 0x19: case 0x1C: case 0x50: case 0x51: case 0x52: reg[address] = value; return;
+    default:
+        if (reg[address] != value)
+            reg[address] = value, changed = true;
+    }
+}
+
+void gs_init(void)
+{
+    memory = SDL_aligned_alloc(64, MEMORY);
+    memset(memory, 0, MEMORY);
+    prims = SDL_aligned_alloc(16, MAX_PRIMS * sizeof(*prims));
+    states = SDL_aligned_alloc(16, MAX_STATES * sizeof(*states));
+    make_layouts();
+    reg[0x1A] = 1, reg[0x46] = 1;
+    now.q = 1;
+    workers = SDL_GetNumLogicalCPUCores() - 1;
+    workers = workers > 7 ? 7 : workers < 0 ? 0 : workers;
+    work = SDL_CreateSemaphore(0), finished = SDL_CreateSemaphore(0);
+    for (int i = 0; i < workers; i++)
+        SDL_DetachThread(SDL_CreateThread(worker, "draw", NULL));
+}

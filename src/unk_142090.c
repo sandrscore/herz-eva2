@@ -72,6 +72,10 @@ void func_00142878(int field);
 void func_001428F0(void);
 void func_001429A0(int field);
 
+#ifdef EVA2_DESKTOP
+extern void desktop_present(const void *even, const void *odd, int qwc);
+#endif
+
 /* Set the Y field (bits 16-29, 12.4 fixed point) of an XYZ2 value. */
 #define GS_SET_Y(v, y) ((v) = ((v) & ~0x3FFF0000) | (y))
 
@@ -143,9 +147,13 @@ void func_00142210(void)
 
 void func_001423B8(int field)
 {
+#ifdef EVA2_DESKTOP
+    desktop_present(&D_001D8540[0], &D_001D8540[1], 19);
+#else
     *(volatile int *)0x1000A020 = 19;
     *(volatile int *)0x1000A010 = (int)&D_001D8540[field] & 0x0FFFFFFF;
     *(volatile int *)0x1000A000 = 0x101;
+#endif
     sceGsSyncPath(0, 0);
 }
 
@@ -230,9 +238,13 @@ void func_001427B0(void)
 
 void func_00142878(int field)
 {
+#ifdef EVA2_DESKTOP
+    desktop_present(&D_001D8D90[0], &D_001D8D90[1], 38);
+#else
     *(volatile int *)0x1000A020 = 38;
     *(volatile int *)0x1000A010 = (int)&D_001D8D90[field] & 0x0FFFFFFF;
     *(volatile int *)0x1000A000 = 0x101;
+#endif
     sceGsSyncPath(0, 0);
 }
 
@@ -249,8 +261,12 @@ void func_001428F0(void)
 
 void func_001429A0(int field)
 {
+#ifdef EVA2_DESKTOP
+    desktop_present(&D_001D9250[0], &D_001D9250[1], 25);
+#else
     *(volatile int *)0x1000A020 = 25;
     *(volatile int *)0x1000A010 = (int)&D_001D9250[field] & 0x0FFFFFFF;
     *(volatile int *)0x1000A000 = 0x101;
+#endif
     sceGsSyncPath(0, 0);
 }

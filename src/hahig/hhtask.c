@@ -1,4 +1,4 @@
-#ifndef EVA2_DESKTOP_TASKS
+#ifndef EVA2_TASKS_ONLY
 #include "common.h"
 
 extern HHObject *hhObjectCreate(void);
@@ -21,6 +21,10 @@ void func_00135B10(HHObject *self, int id);
 
 #ifndef NULL
 #define NULL 0
+#endif
+
+#ifdef EVA2_DESKTOP    /* used before its declaration */
+struct HHTask *hhTaskMake(void (*func)(void), int prio);
 #endif
 
 /* Statement form: a constant condition still emits its strings (the ?: form folds them away). */
@@ -1100,7 +1104,7 @@ long func_00137688(HHTask *t)
 #endif
 }
 
-#ifndef EVA2_DESKTOP_TASKS
+#ifndef EVA2_TASKS_ONLY
 typedef struct HHTaskCount {
     char *name;
     int count;

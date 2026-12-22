@@ -1,0 +1,11 @@
+#ifndef EVA2_DESKTOP_DISC_H
+#define EVA2_DESKTOP_DISC_H
+#include <stdbool.h>
+#include <stddef.h>
+
+/* A folder with the disc's files, or a disc image. */
+bool disc_open(const char *path);
+void disc_read(unsigned lsn, unsigned sectors, void *buffer);
+void *disc_executable(size_t *size);
+
+#endif

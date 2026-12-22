@@ -113,7 +113,11 @@ void func_00141860(void)
             break;
         sceGsSyncV(0);
     }
+#ifdef EVA2_DESKTOP    /* no uncached mirror */
+    D_002C9C80.buf = (int *)D_002C9880;
+#else
     D_002C9C80.buf = (int *)((int)D_002C9880 | 0x20000000);
+#endif
     func_00141F98(0x9000, (int)D_002C9C80.buf, 0x40);
     func_00141988();
 }

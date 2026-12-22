@@ -1,0 +1,254 @@
+/* The desktop game: loads the player's files, then runs the original main(). */
+#include "card.h"
+#include "disc.h"
+#include "input.h"
+#include "platform.h"
+#include "render.h"
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef unsigned int u32;
+typedef unsigned long long u64;
+
+/* From tools/desktop_game.py: the PS2's memory, the pointers in the data
+ * tables, and the functions some of them name. */
+extern unsigned char desktop_ram[];
+extern const u32 desktop_pointers[];
+extern const struct { u32 at, function; } desktop_functions[];
+extern CROSS int func_00100310(int argc, char **argv);
+
+enum { IMAGE = 0x100000, DATA = 0x1D2780, DATA_END = 0x215784, FILE_OFFSET = 0x1000, RAM_END = 0x2000000 };
+
+static SDL_Window *window;
+static SDL_Renderer *renderer;
+static SDL_Texture *screen;
+static bool show_log;
+static int frames_left = -1, shot_every, shot_count, period;
+static const char *shot_path, *keys;
+static u64 next_period;
+
+static _Noreturn void quit(const char *problem)
+{
+    if (problem)
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Evangelion 2", problem, window);
+    if (problem)
+        fprintf(stderr, "%s\n", problem);
+    desktop_input_close();
+    SDL_Quit();
+    exit(problem != NULL);
+}
+
+CROSS void desktop_log(const char *text)
+{
+    if (!show_log)
+        return;
+    char *utf8 = SDL_iconv_string("UTF-8", "SHIFT-JIS", text, strlen(text) + 1);
+    fputs(utf8 ? utf8 : text, stdout);
+    fflush(stdout);
+    SDL_free(utf8);
+}
+
+CROSS void desktop_format_double(char *out, char kind, int precision, double value)
+{
+    char format[] = {'%', '.', '*', kind, 0};
+    snprintf(out, 400, format, precision, value);
+}
+
+CROSS void desktop_missing(const char *name) { platform_fail(name, 0, "not part of the desktop build yet"); }
+
+/* Load the data tables. Words that hold PS2 addresses become PC addresses. */
+static void load_image(const char *path)
+{
+    size_t size;
+    unsigned char *file = path ? SDL_LoadFile(path, &size) : disc_executable(&size);
+    if (!file)
+        quit("SLPS_252.99 was not found with the game files.");
+    if (size < DATA_END - IMAGE + FILE_OFFSET || memcmp(file, "\177ELF", 4))
+        quit("SLPS_252.99 is not the expected game executable.");
+    memcpy(desktop_ram + IMAGE, file + FILE_OFFSET, DATA_END - IMAGE);
+    SDL_free(file);
+    u32 base = (u32)(uintptr_t)desktop_ram;
+    for (const u32 *p = desktop_pointers; *p; p++) {
+        u32 *word = (u32 *)(desktop_ram + *p);
+        if (*word < DATA || *word >= RAM_END)
+            quit("SLPS_252.99 is not the expected game executable.");
+        *word += base;
+    }
+    if (show_log)
+        *(u32 *)(desktop_ram + 0x1D3910) |= 0x4000;    /* the debug switch for messages */
+    for (int i = 0; desktop_functions[i].at; i++)
+        *(u32 *)(desktop_ram + desktop_functions[i].at) = desktop_functions[i].function;
+}
+
+/* The variables of the compiled overlays start over at each load. */
+#if !defined(_WIN32)
+extern char __start_title_data[], __stop_title_data[], __start_title_bss[], __stop_title_bss[];
+#define TITLE_DATA __start_title_data, __stop_title_data
+#define TITLE_BSS __start_title_bss, __stop_title_bss
+#endif
+static struct { const char *file; char *data, *data_end, *bss, *bss_end, *first; } overlays[] = {
+    {"title", TITLE_DATA, TITLE_BSS, NULL},
+};
+
+CROSS int desktop_overlay_reset(const char *name)
+{
+    for (unsigned i = 0; i < SDL_arraysize(overlays); i++) {
+        size_t size = overlays[i].data_end - overlays[i].data;
+        if (!strstr(name, overlays[i].file))
+            continue;
+        if (!overlays[i].first)
+            overlays[i].first = memcpy(malloc(size), overlays[i].data, size);
+        memcpy(overlays[i].data, overlays[i].first, size);
+        memset(overlays[i].bss, 0, overlays[i].bss_end - overlays[i].bss);
+        return i + 1;
+    }
+    return 0;
+}
+
+static void show(void)
+{
+    int width, height;
+    const u32 *pixels = render_picture(&width, &height);
+    if (!pixels)
+        return;
+    if (shot_every && period % shot_every == 0) {
+        char name[512];
+        SDL_Surface *s = SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_XBGR8888, (void *)pixels, width * 4);
+        SDL_snprintf(name, sizeof(name), "%s%04d.bmp", shot_path, shot_count++);
+        SDL_SaveBMP(s, name);
+        SDL_DestroySurface(s);
+    }
+    if (!renderer)
+        return;
+    if (!screen) {
+        screen = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XBGR8888, SDL_TEXTUREACCESS_STREAMING, width, height);
+        SDL_SetTextureBlendMode(screen, SDL_BLENDMODE_NONE);
+    }
+    SDL_UpdateTexture(screen, NULL, pixels, width * 4);
+    SDL_RenderClear(renderer);
+    SDL_RenderTexture(renderer, screen, NULL, NULL);
+    SDL_RenderPresent(renderer);
+}
+
+/* --keys: "120:start 200:down" taps a button in that display period. */
+static void scripted_keys(void)
+{
+    static const struct { const char *name; SDL_Scancode key; } names[] = {
+        {"start", SDL_SCANCODE_SPACE}, {"circle", SDL_SCANCODE_RETURN}, {"cross", SDL_SCANCODE_BACKSPACE},
+        {"up", SDL_SCANCODE_UP}, {"down", SDL_SCANCODE_DOWN}, {"left", SDL_SCANCODE_LEFT}, {"right", SDL_SCANCODE_RIGHT},
+        {"triangle", SDL_SCANCODE_I}, {"square", SDL_SCANCODE_J},
+    };
+    for (const char *p = keys; p && *p; p = strchr(p, ' ') ? strchr(p, ' ') + 1 : "") {
+        char name[16];
+        int at;
+        if (sscanf(p, "%d:%15[a-z]", &at, name) != 2)
+            quit("--keys was not understood");
+        for (unsigned i = 0; i < SDL_arraysize(names); i++)
+            if ((at == period || at + 3 == period) && !strcmp(names[i].name, name)) {
+                SDL_Event e = {.key = {.type = at == period ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP, .scancode = names[i].key}};
+                desktop_input_event(&e);
+            }
+    }
+}
+
+/* The end of a display period: show the picture, read the PC's events and wait. */
+CROSS int desktop_vblank_wait(void)
+{
+    const u64 length = 1000000000ull * 1001 / 60000;
+    SDL_Event e;
+    int passed = 1;
+
+    show();
+    if (frames_left >= 0 && frames_left-- == 0)
+        quit(NULL);
+    while (SDL_PollEvent(&e)) {
+        if (e.type == SDL_EVENT_QUIT || (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_ESCAPE))
+            quit(NULL);
+        if (!keys)
+            desktop_input_event(&e);
+    }
+    period++;
+    scripted_keys();
+    *(volatile u64 *)0x12001000 ^= 1 << 13;     /* GS CSR: the field shown */
+    if (frames_left >= 0)
+        return 1;
+    u64 now = SDL_GetTicksNS();
+    if (now < next_period)
+        SDL_DelayPrecise(next_period - now);
+    else if (now - next_period > 8 * length)    /* paused, or far too slow */
+        next_period = now;
+    else
+        passed += (now - next_period) / length;
+    next_period += passed * length;
+    return passed;
+}
+
+/* Math the game takes from the PS2's C library. */
+CROSS float func_001B4D80(float x) { return atanf(x); }
+CROSS float func_001B5010(float x) { return cosf(x); }
+CROSS float func_001B5110(float x) { return floorf(x); }
+CROSS float func_001B51E8(float x) { return sinf(x); }
+CROSS float func_001B52D0(float x) { return tanf(x); }
+CROSS float func_001B5360(float x) { return asinf(x); }
+CROSS float game_cosf(float x) { return cosf(x); }
+CROSS double game_pow(double x, double y) { return pow(x, y); }
+
+static void usage(void)
+{
+    fputs("Usage: eva2 [options] GAME_FILES\n"
+          "GAME_FILES is a disc image, or a folder with the disc's files.\n"
+          "  --exe FILE     SLPS_252.99, if it is not with the game files\n"
+          "  --saves DIR    memory card folder\n"
+          "  --log          print the game's messages\n"
+          "Testing:\n"
+          "  --frames N     stop after N display periods, without waiting\n"
+          "  --shots N PRE  save every Nth picture as PRE0000.bmp and so on\n"
+          "  --keys LIST    press buttons: \"120:start 200:down\"\n"
+          "  --hidden       no window\n", stderr);
+    exit(2);
+}
+
+int main(int argc, char **argv)
+{
+    const char *files = NULL, *exe = NULL, *saves = NULL;
+    bool hidden = false;
+    for (int i = 1; i < argc; i++) {
+        const char *a = argv[i];
+        int left = argc - i - 1;
+        if (!strcmp(a, "--log")) show_log = true;
+        else if (!strcmp(a, "--hidden")) hidden = true;
+        else if (!strcmp(a, "--exe") && left) exe = argv[++i];
+        else if (!strcmp(a, "--saves") && left) saves = argv[++i];
+        else if (!strcmp(a, "--frames") && left) frames_left = atoi(argv[++i]);
+        else if (!strcmp(a, "--keys") && left) keys = argv[++i];
+        else if (!strcmp(a, "--shots") && left > 1) shot_every = atoi(argv[++i]), shot_path = argv[++i];
+        else if (*a != '-' && !files) files = a;
+        else usage();
+    }
+    if (!files)
+        usage();
+    if (!SDL_Init(hidden ? SDL_INIT_EVENTS : SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
+        quit(SDL_GetError());
+    if (!hidden && (!SDL_CreateWindowAndRenderer("Evangelion 2", 1280, 960, SDL_WINDOW_RESIZABLE, &window, &renderer) ||
+                    !SDL_SetRenderLogicalPresentation(renderer, 640, 480, SDL_LOGICAL_PRESENTATION_LETTERBOX)))
+        quit(SDL_GetError());
+    if (!disc_open(files))
+        quit("The game files could not be opened.");
+    load_image(exe);
+    char *folder = saves ? SDL_strdup(saves) : SDL_GetPrefPath("eva2-desktop", "saves");
+    if (!folder || !card_open(folder))
+        quit("The save folder could not be opened.");
+    SDL_free(folder);
+    platform_map_hardware();
+    render_init();
+    desktop_input_init(true);
+    next_period = SDL_GetTicksNS();
+
+    static char name[] = "eva2";
+    static u32 arguments[2];                    /* the game's 4-byte pointers */
+    arguments[0] = (u32)(uintptr_t)name;
+    func_00100310(1, (char **)arguments);
+    quit(NULL);
+}

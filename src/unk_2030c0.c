@@ -69,8 +69,7 @@ void (*func_0013D688(HHSampleMenu *menu, int n))(void)
     func_0014DA88();
     win = func_0014DAB0(20, 20, width, rows, -1);
     for (i = 0; i < n; i++)
-        func_0014DD50(win, "%s
-", menu[i].name);
+        func_0014DD50(win, "%s\n", menu[i].name);
     sel = func_0014DDF8(win, 0);
     func_0014DC50(win);
     if (sel < 0)

@@ -672,6 +672,9 @@ void func_00184628(void)
 /* Plays a movie file: from the host with debug flag 4, otherwise from the disc. */
 void func_00184688(const char *name)
 {
+#ifdef EVA2_DESKTOP    /* no movie decoder yet: go on as if it had ended */
+    return;
+#endif
     if (D_001D3910 & 4) {
         if (func_00143678(name, 0) == 0) {
             func_00184710(func_00143740, &D_0031F868);

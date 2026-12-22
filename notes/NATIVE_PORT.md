@@ -4,8 +4,9 @@ Our goal is a standalone desktop game for Windows and Linux, built from the
 matching C source, with faithful gameplay, smooth frame pacing and editable
 game data. The matching PS2 build stays intact as the reference.
 
-The [standalone desktop](#standalone-desktop) runs a read-only save browser
-and the game clock on Linux and Windows x64. See [Next steps](#next-steps).
+The [desktop game](#the-desktop-game-2026-12-22) runs the original start-up and the
+whole title overlay on Linux. An older save browser and game clock run on Linux
+and Windows x64. See [Next steps](#next-steps).
 The older module that runs inside PS2Recomp is frozen. Its notes are in
 [NATIVE_MODULE.md](NATIVE_MODULE.md).
 
@@ -151,20 +152,59 @@ is exactly as long as the block it moves. For a smaller gap it reads the size
 from the header it has just overwritten (0x118ECC). Only `hh_mem_alloc` calls
 it, when memory runs out. A larger heap would avoid it on desktop.
 
+### The desktop game (2026-12-22)
+
+`tools/desktop_game.py` builds `build/native/eva2/eva2`: the original `main()`
+(`func_00100310`), every file in `src/` and `src/hahig/`, and the TITLE overlay.
+
+```sh
+distrobox enter ps2dev -- python3 tools/desktop_game.py
+distrobox enter ps2dev -- build/native/eva2/eva2 --saves SAVE_FOLDER GAME_FILES
+```
+
+GAME_FILES is a disc image or a folder with the disc's files, with SLPS_252.99
+in it or given with `--exe`. Keys are in "Desktop input". `--log` prints the
+game's own messages. For tests: `--hidden`, `--frames N` (does not wait for real
+time), `--shots N PREFIX` and `--keys "900:start 1100:circle"` (display period
+and button). Use a copy of a save folder: the game writes to it.
+
+The whole TITLE overlay runs: logos, title, menu, options, loading from the
+card and scenario selection. Starting or loading a game stops at the missing
+FREE overlay. Pictures of each screen were checked by eye. The opening movie is
+skipped and there is no sound yet.
+
+- **Data.** The program contains no game data. `desktop_ram` has the PS2's 32 MB
+  layout. `game.c` loads the executable's data there, then changes the pointers
+  listed in `image_map.txt` (made by `tools/image_map.py`; run it again only if
+  the matching data changes). The source's `D_` symbols point into the block.
+  An overlay's own C variables start over at each load.
+- **Missing functions.** The script makes a stub that stops with the function's
+  name for anything not written yet. `--list` prints them.
+- `kernel.c`, `libc.c`, `vector.c`, `hig.c` (game side) replace Sony's libraries.
+  Transfers finish at once and threads are cooperative. `disc.c`, `card.c`,
+  `sound.c`, `render.c` (PC side) do the devices.
+- **Drawing.** `render.c` reads the DMA, VIF and GIF packets the game makes, `vu.c`
+  interprets its vector unit programs and `gs.c` draws in software on up to 8
+  threads. The original copies each finished frame to the screen one field at a
+  time, with a brightness or blur step. `desktop_present` runs that copy for both
+  fields and joins the lines, so the picture is 512x448 and not interlaced. The
+  black lines at the top and bottom come from the original copy.
+- **Not done in `gs.c`:** mipmaps, dithering, edge antialiasing and reading pictures
+  back from video memory.
+- **Open fidelity point.** The EE rounds floats toward zero and has no infinities.
+  Game code on the PC rounds to nearest. Constants are truncated as ee-gcc did.
+
 ### Next steps
 
-1. Follow the loaded-save route into FREE.BIN. Start at 0x1F00000,
-   inspect initialization at 0x1F1E5C0 and 0x1F1FA18 and identify
-   dependencies before enabling the first world update. The entry checks
-   previous mode at 0x1F00040. A load from title has previous mode 1.
-   Keep the browser as a test fixture. Verify one real game-state change
-   in a copied save and a clean return to the picker.
-2. Trace the title options application at 0x1F0042C into option.c
-   0x17C3F8 and connect supported settings to desktop services. Keep timer
-   callbacks and other host pointers outside save data.
-3. Exercise the build on real Windows and with physical controllers when
-   available. Continue toward playable desktop scenes without requiring
-   a specific recorded battle outcome.
+1. Sound: sequences, effects and voices (`sound.c`).
+2. The FREE overlay, then BATTLE, ENDING and MINIGAME. Each needs its files in
+   `tools/desktop_game.py`, its entry in `kernel.c` and its data reset in `game.c`.
+3. The opening movie (`src/unk_211668.c` returns early on desktop).
+4. Build this program for Windows. Its image must move, as Windows programs
+   start at the address of the device registers the game reads (0x10000000).
+5. Exercise the build on real Windows and with physical controllers.
+
+The save browser (`make desktop`) stays as a test fixture.
 
 ## Standalone tasks (2026-12-19)
 

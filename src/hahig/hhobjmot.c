@@ -1,6 +1,11 @@
 #include "common.h"
 #include "hahig/hhobject.h"
 
+#ifdef EVA2_DESKTOP    /* used before their declarations */
+void *memcpy(void *d, const void *s, unsigned int n);
+unsigned short hhObjectMotionMarkerIDGet(HHObject *self, int index);
+#endif
+
 /* Declared first: gcc 2.96's cse hashes a symbol by the address of its name, so where the name is
  * first seen decides whether func_0012A340's store keeps the assembler's address macro. */
 extern int D_002BFEE0[2];   /* enabled button mask per port */

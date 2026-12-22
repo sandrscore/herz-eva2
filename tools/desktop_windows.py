@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build/windows"
 QUIET = ["-Wno-unused", "-Wno-implicit-int", "-Wno-return-type", "-Wno-int-to-pointer-cast"]
 NO_ASM = ["-D__asm__(...)="]
+BROWSER = ["-DEVA2_BROWSER"]    # the save browser's stand-ins for the main loop and the mode loop
 # Game files with their flags and the functions other files need. The rest is
 # dropped, because much of it touches PS2 hardware (gamecc.keep_only).
 GAME = {
@@ -25,9 +26,9 @@ GAME = {
     "native/desktop/clock.c": (QUIET, "func_0015ABE8 func_0015AC18 func_0015AA50 func_0015AAD0 func_0015AAF0 func_0015ABA0 func_0015B198 func_0015B208"),
     "src/cpmoney.c": (QUIET, None),
     "src/pad.c": (QUIET, None),
-    "src/gmmain.c": (QUIET, "func_0015C348 func_0015C5D0 func_0015C590 func_0015C5A0 func_0015C8A0 func_0015CAD8 func_0015CAE8 func_0015CAF8"),
-    "src/saveload.c": (QUIET + NO_ASM, "func_0017E950 func_0017F688 func_0017C780 func_0017C800"),
-    "src/cdfile.c": (QUIET + NO_ASM, "func_00106950 func_00106BD0"),
+    "src/gmmain.c": (QUIET + BROWSER, "func_0015C348 func_0015C5D0 func_0015C590 func_0015C5A0 func_0015C8A0 func_0015CAD8 func_0015CAE8 func_0015CAF8"),
+    "src/saveload.c": (QUIET + BROWSER + NO_ASM, "func_0017E950 func_0017F688 func_0017C780 func_0017C800"),
+    "src/cdfile.c": (QUIET + BROWSER + NO_ASM, "func_00106950 func_00106BD0"),
     "src/debug.c": (QUIET + ["-Dfunc_001051D0=game_error_screen"], "func_00105868 func_00105C28"),
     "src/hahig/hhdprint.c": (QUIET, "func_00113A60 func_001139F8"),
     "src/hahig/hhlight.c": (QUIET, "func_001187D0 func_00118870 func_00118930"),
@@ -82,7 +83,7 @@ def main():
         return gamecc.compile_unit(clang, src, OUT / "game" / ((name or Path(src).stem) + ".o"),
                                    ["-Wall", "-Werror", *flags], True, exports and exports.split())
     jobs = {Path(src).stem: pool.submit(game, src, flags, names) for src, (flags, names) in GAME.items()}
-    jobs["pad_wait"] = pool.submit(game, "src/gmmain.c", QUIET, PAD_WAIT, "pad_wait")
+    jobs["pad_wait"] = pool.submit(game, "src/gmmain.c", QUIET + BROWSER, PAD_WAIT, "pad_wait")
     game_objects = {name: job.result() for name, job in jobs.items()}
     tables = [symbols(nm, obj) for obj in game_objects.values()]
     defined, wanted = (set().union(*(t[i] for t in tables)) for i in (0, 1))

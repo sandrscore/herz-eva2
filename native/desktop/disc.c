@@ -1,0 +1,234 @@
+/* The game disc: an image file, or a folder with the disc's files shown as one.
+ * The game builds its file tables from ISO 9660 sectors and reads by sector
+ * number, so a folder gets a directory of its own. Files may have any size,
+ * which is what makes replacing them possible. */
+#include "disc.h"
+#include "platform.h"
+#include <SDL3/SDL.h>
+#include <stdlib.h>
+#include <string.h>
+
+enum { SECTOR = 2048, TABLE_LSN = 20, DIRECTORIES = 32, FIRST_FILE = 400 };
+
+typedef struct {
+    char *path;
+    unsigned lsn, size;
+} File;
+
+static File *files;
+static int file_count, file_room;
+static SDL_IOStream *image, *open_file;
+static int open_index = -1;
+static unsigned char *tables;           /* sectors 16 to FIRST_FILE - 1 */
+static char *folder;
+
+static void le32(unsigned char *p, unsigned v) { p[0] = v, p[1] = v >> 8, p[2] = v >> 16, p[3] = v >> 24; }
+static unsigned rd32(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] << 16 | (unsigned)p[3] << 24; }
+
+static unsigned char *put_record(unsigned char *base, unsigned *at, const char *name, unsigned length,
+                                 unsigned lsn, unsigned size, bool directory)
+{
+    unsigned bytes = (33 + length + 1) & ~1u;
+    if (*at % SECTOR + bytes >= SECTOR)         /* a record stays in one sector */
+        *at = (*at / SECTOR + 1) * SECTOR;
+    unsigned char *p = base + *at;
+    p[0] = bytes;
+    le32(p + 2, lsn);
+    le32(p + 10, size);
+    p[25] = directory ? 2 : 0;
+    p[32] = length;
+    memcpy(p + 33, name, length);
+    *at += bytes;
+    return p;
+}
+
+static int by_name(const void *a, const void *b) { return strcmp(*(char *const *)a, *(char *const *)b); }
+
+static bool open_folder(const char *path)
+{
+    int count = 0;
+    char **dirs = SDL_GlobDirectory(path, "*", 0, &count);
+    if (!dirs)
+        return false;
+    folder = SDL_strdup(path);
+    tables = calloc(FIRST_FILE - 16, SECTOR);
+    unsigned char *volume = tables, *paths = tables + (TABLE_LSN - 16) * SECTOR;
+    unsigned path_bytes = 10, next = TABLE_LSN + 1, lsn = FIRST_FILE;
+    paths[0] = 1, paths[6] = 1;                 /* the root */
+    qsort(dirs, count, sizeof(*dirs), by_name);
+    for (int d = 0; d < count; d++) {
+        unsigned length = strlen(dirs[d]);
+        char *sub = NULL;
+        SDL_PathInfo info;
+        SDL_asprintf(&sub, "%s/%s", path, dirs[d]);
+        if (!strpbrk(dirs[d], "/\\") && length <= 8 && SDL_GetPathInfo(sub, &info) && info.type == SDL_PATHTYPE_DIRECTORY) {
+            int n = 0;
+            char **names = SDL_GlobDirectory(sub, "*", 0, &n);
+            unsigned char *base = tables + (next - 16) * SECTOR, *p = paths + path_bytes;
+            unsigned at = 0;
+            p[0] = length;
+            le32(p + 2, next);
+            p[6] = 1;
+            for (unsigned i = 0; i < length; i++)
+                p[8 + i] = SDL_toupper(dirs[d][i]);
+            path_bytes += (length + 9) & ~1u;
+            unsigned char *self = put_record(base, &at, "\0", 1, next, 0, true);
+            put_record(base, &at, "\1", 1, TABLE_LSN, SECTOR, true);
+            qsort(names, n, sizeof(*names), by_name);
+            for (int i = 0; i < n; i++) {
+                char upper[20], *full = NULL;
+                SDL_asprintf(&full, "%s/%s", sub, names[i]);
+                if (strlen(names[i]) > 13 || !SDL_GetPathInfo(full, &info) || info.type != SDL_PATHTYPE_FILE) {
+                    SDL_free(full);
+                    continue;
+                }
+                SDL_snprintf(upper, sizeof(upper), "%s;1", names[i]);
+                SDL_strupr(upper);
+                if (at + SECTOR >= (FIRST_FILE - next) * SECTOR)
+                    platform_fail(__FILE__, __LINE__, "disc directory size");
+                put_record(base, &at, upper, strlen(upper), lsn, info.size, false);
+                if (file_count == file_room)
+                    files = realloc(files, (file_room = file_room * 2 + 256) * sizeof(*files));
+                files[file_count++] = (File){full, lsn, info.size};
+                lsn += (info.size + SECTOR - 1) / SECTOR;
+            }
+            unsigned sectors = at / SECTOR + 1;
+            le32(self + 10, sectors * SECTOR);
+            next += sectors;
+            SDL_free(names);
+        }
+        SDL_free(sub);
+    }
+    SDL_free(dirs);
+    le32(volume + 0x84, path_bytes);
+    le32(volume + 0x8C, TABLE_LSN);
+    return file_count > 0;
+}
+
+bool disc_open(const char *path)
+{
+    SDL_PathInfo info;
+    if (!SDL_GetPathInfo(path, &info))
+        return false;
+    if (info.type == SDL_PATHTYPE_DIRECTORY)
+        return open_folder(path);
+    image = SDL_IOFromFile(path, "rb");
+    return image != NULL;
+}
+
+static bool read_at(SDL_IOStream *f, Sint64 at, void *out, size_t size)
+{
+    size_t got = SDL_SeekIO(f, at, SDL_IO_SEEK_SET) == at ? SDL_ReadIO(f, out, size) : 0;
+    memset((char *)out + got, 0, size - got);   /* the end of a file's last sector */
+    return got == size;
+}
+
+void disc_read(unsigned lsn, unsigned sectors, void *buffer)
+{
+    char *out = buffer;
+    if (image) {
+        read_at(image, (Sint64)lsn * SECTOR, out, (size_t)sectors * SECTOR);
+        return;
+    }
+    while (sectors) {
+        if (lsn < FIRST_FILE) {
+            if (lsn >= 16)
+                memcpy(out, tables + (lsn - 16) * SECTOR, SECTOR);
+            else
+                memset(out, 0, SECTOR);
+            lsn++, sectors--, out += SECTOR;
+            continue;
+        }
+        int low = 0, high = file_count - 1;
+        while (low < high) {
+            int mid = (low + high + 1) / 2;
+            if (files[mid].lsn <= lsn)
+                low = mid;
+            else
+                high = mid - 1;
+        }
+        unsigned length = (files[low].size + SECTOR - 1) / SECTOR, from = lsn - files[low].lsn, n = 1;
+        if (from < length) {
+            n = SDL_min(sectors, length - from);
+            if (open_index != low) {
+                SDL_CloseIO(open_file);
+                open_file = SDL_IOFromFile(files[low].path, "rb");
+                open_index = low;
+                if (!open_file)
+                    platform_fail(__FILE__, __LINE__, files[low].path);
+            }
+            read_at(open_file, (Sint64)from * SECTOR, out, (size_t)n * SECTOR);
+        } else {
+            memset(out, 0, SECTOR);
+        }
+        lsn += n, sectors -= n, out += (size_t)n * SECTOR;
+    }
+}
+
+/* The game executable from the disc's root. */
+void *disc_executable(size_t *size)
+{
+    if (folder) {
+        char *path = NULL;
+        SDL_asprintf(&path, "%s/SLPS_252.99", folder);
+        void *data = SDL_LoadFile(path, size);
+        SDL_free(path);
+        return data;
+    }
+    static _Alignas(4) unsigned char sector[SECTOR];
+    disc_read(16, 1, sector);
+    unsigned lsn = rd32(sector + 156 + 2), bytes = rd32(sector + 156 + 10);
+    for (; bytes >= SECTOR; bytes -= SECTOR) {
+        disc_read(lsn++, 1, sector);
+        for (unsigned at = 0; at < SECTOR && sector[at]; at += sector[at])
+            if (sector[at + 32] >= 11 && !memcmp(sector + at + 33, "SLPS_252.99", 11)) {
+                unsigned start = rd32(sector + at + 2);
+                *size = rd32(sector + at + 10);
+                char *data = SDL_malloc(*size + SECTOR);
+                disc_read(start, (*size + SECTOR - 1) / SECTOR, data);
+                return data;
+            }
+    }
+    return NULL;
+}
+
+/* libcdvd. Reads finish at once. */
+CROSS int sceCdInit(int mode) { (void)mode; return 1; }
+CROSS int sceCdMmode(int media) { (void)media; return 1; }
+CROSS int sceCdGetDiskType(void) { return 0x14; }
+CROSS int sceCdGetError(void) { return 0; }
+CROSS int sceCdSync(int mode) { (void)mode; return 0; }
+CROSS int func_001962F0(int mode) { (void)mode; return 2; }     /* sceCdDiskReady */
+CROSS void func_0019DEC8(void) {}                               /* sceFsReset */
+CROSS int func_001966D8(void) { return 1; }                     /* sceCdBreak */
+CROSS int sceCdRead(unsigned lsn, unsigned sectors, void *buffer, const void *mode)
+{
+    (void)mode;
+    disc_read(lsn, sectors, buffer);
+    return 1;
+}
+
+static unsigned stream;
+CROSS int sceCdStInit(unsigned size, unsigned banks, void *buffer) { (void)size; (void)banks; (void)buffer; return 1; }
+CROSS int sceCdStStart(unsigned lsn, const void *mode) { (void)mode; stream = lsn; return 1; }
+CROSS int sceCdStStop(void) { return 1; }
+CROSS int sceCdStRead(unsigned sectors, void *buffer, unsigned mode, unsigned *error)
+{
+    (void)mode;
+    disc_read(stream, sectors, buffer);
+    stream += sectors;
+    *error = 0;
+    return sectors;
+}
+
+typedef struct { unsigned char stat, second, minute, hour, pad, day, month, year; } CdClock;
+CROSS int sceCdReadClock(CdClock *c)
+{
+    SDL_Time now;
+    SDL_DateTime t;
+    if (!SDL_GetCurrentTime(&now) || !SDL_TimeToDateTime(now, &t, true))
+        return 0;
+#define BCD(x) ((x) / 10 << 4 | (x) % 10)
+    *c = (CdClock){0, BCD(t.second), BCD(t.minute), BCD(t.hour), 0, BCD(t.day), BCD(t.month), BCD(t.year % 100)};
+    return 1;
+}

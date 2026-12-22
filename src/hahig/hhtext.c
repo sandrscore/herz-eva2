@@ -970,8 +970,36 @@ void func_00133068(float m[4][4], float *q)
     m[3][3] = 1.0f;
 }
 
+#ifdef EVA2_DESKTOP
+/* Run a VU0 micro program: the operands go to vf15.., the result comes from vf31. */
+extern void desktop_vu0(int address, float *out, float (*in)[4], int count);
+static inline void vu0_call(int address, float *out, float *a, float *b, float *c, float *d, float t, int scalar)
+{
+    float in[5][4];
+    float *v[4];
+    int i, n = 0;
+
+    v[0] = a, v[1] = b, v[2] = c, v[3] = d;
+    for (i = 0; i < 4 && v[i] != 0; i++, n++) {
+        in[n][0] = v[i][0];
+        in[n][1] = v[i][1];
+        in[n][2] = v[i][2];
+        in[n][3] = v[i][3];
+    }
+    if (scalar) {
+        in[n][0] = t;
+        in[n][1] = in[n][2] = in[n][3] = 0;
+        n++;
+    }
+    desktop_vu0(address, out, in, n);
+}
+#endif
+
 void func_001331C8(void *out, void *a, void *b, float t)
 {
+#ifdef EVA2_DESKTOP
+    vu0_call(0x540, out, a, b, 0, 0, t, 1);
+#else
     __asm__ __volatile__(
         "mfc1 $2, %3\n"
         "qmtc2.i $2, $vf17\n"
@@ -983,6 +1011,7 @@ void func_001331C8(void *out, void *a, void *b, float t)
         "qmfc2.i $2, $vf31\n"
         "sq $2, 0x0(%0)"
         : : "r"(out), "r"(a), "r"(b), "f"(t) : "$2", "$3", "memory");
+#endif
 }
 
 /* 4-component dot product. */
@@ -1115,6 +1144,9 @@ void func_00133690(float m[4][4], float *eye, float *at, float *up)
  * given micro address, and store vf31. */
 void func_001337C0(void *out, void *in)
 {
+#ifdef EVA2_DESKTOP
+    vu0_call(0xF20, out, in, 0, 0, 0, 0, 0);
+#else
     __asm__ __volatile__(
         "lq $2, 0(%1)\n"
         "qmtc2.i $2, $vf15\n"
@@ -1122,10 +1154,14 @@ void func_001337C0(void *out, void *in)
         "qmfc2.i $2, $vf31\n"
         "sq $2, 0(%0)"
         : : "r"(out), "r"(in) : "$2", "memory");
+#endif
 }
 
 void func_001337D8(void *out, void *in)
 {
+#ifdef EVA2_DESKTOP
+    vu0_call(0xEE8, out, in, 0, 0, 0, 0, 0);
+#else
     __asm__ __volatile__(
         "lq $2, 0x0(%1)\n"
         "qmtc2.i $2, $vf15\n"
@@ -1133,10 +1169,14 @@ void func_001337D8(void *out, void *in)
         "qmfc2.i $2, $vf31\n"
         "sq $2, 0x0(%0)"
         : : "r"(out), "r"(in) : "$2", "memory");
+#endif
 }
 
 void func_001337F0(void *out, void *a, void *b, void *c)
 {
+#ifdef EVA2_DESKTOP
+    vu0_call(0x960, out, a, b, c, 0, 0, 0);
+#else
     __asm__ __volatile__(
         "lq $2, 0x0(%3)\n"
         "qmtc2.i $2, $vf17\n"
@@ -1148,10 +1188,14 @@ void func_001337F0(void *out, void *a, void *b, void *c)
         "qmfc2.i $2, $vf31\n"
         "sq $2, 0x0(%0)"
         : : "r"(out), "r"(a), "r"(b), "r"(c) : "$2", "$3", "memory");
+#endif
 }
 
 void func_00133818(void *out, void *a, void *b, float t)
 {
+#ifdef EVA2_DESKTOP
+    vu0_call(0xE28, out, a, b, 0, 0, t, 1);
+#else
     __asm__ __volatile__(
         "mfc1 $2, %3\n"
         "qmtc2.i $2, $vf17\n"
@@ -1163,10 +1207,14 @@ void func_00133818(void *out, void *a, void *b, float t)
         "qmfc2.i $2, $vf31\n"
         "sq $2, 0x0(%0)"
         : : "r"(out), "r"(a), "r"(b), "f"(t) : "$2", "$3", "memory");
+#endif
 }
 
 void func_00133840(void *out, void *a, void *b, void *c, void *d, float t)
 {
+#ifdef EVA2_DESKTOP
+    vu0_call(0xE60, out, a, b, c, d, t, 1);
+#else
     __asm__ __volatile__(
         "mfc1 $2, %5\n"
         "qmtc2.i $2, $vf19\n"
@@ -1182,10 +1230,14 @@ void func_00133840(void *out, void *a, void *b, void *c, void *d, float t)
         "qmfc2.i $2, $vf31\n"
         "sq $2, 0x0(%0)"
         : : "r"(out), "r"(a), "r"(b), "r"(c), "r"(d), "f"(t) : "$2", "$3", "memory");
+#endif
 }
 
 void func_00133878(void *out, void *a, void *b)
 {
+#ifdef EVA2_DESKTOP
+    vu0_call(0xF58, out, a, b, 0, 0, 0, 0);
+#else
     __asm__ __volatile__(
         "lq $2, 0x0(%2)\n"
         "qmtc2.i $2, $vf16\n"
@@ -1195,6 +1247,7 @@ void func_00133878(void *out, void *a, void *b)
         "qmfc2.i $2, $vf31\n"
         "sq $2, 0x0(%0)"
         : : "r"(out), "r"(a), "r"(b) : "$2", "$3", "memory");
+#endif
 }
 
 /* Cubic Hermite interpolation between p1 and p2 at t, with Catmull-Rom tangents from the

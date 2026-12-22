@@ -24,6 +24,8 @@ $(G)/hhlight.o: WARN := -Wno-unused
 $(G)/saveload.o: WARN := -Wno-tautological-compare
 # Drop EE file-scope assembler alignment and rodata in discarded routines.
 $(G)/cdfile.o $(G)/saveload.o: WARN += -D'__asm__(...)='
+# The save browser's stand-ins for the main loop and the mode loop.
+$(G)/cdfile.o $(G)/saveload.o $(G)/gmmain.o: WARN += -DEVA2_BROWSER
 
 $(G)/%.o: src/%.c FORCE
 	$(GAMECC) $(WARN) $< -o $@

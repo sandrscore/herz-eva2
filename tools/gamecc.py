@@ -6,12 +6,13 @@ then assembled as normal x86-64 code, so the object links with SDL and libc.
 See "Pointer size" in notes/NATIVE_PORT.md.
 """
 import argparse
+from fractions import Fraction
 from pathlib import Path
 import re
 import subprocess
 import sys
 
-FLAGS = """-std=gnu11 -O2 -g -ffreestanding -fno-builtin -fno-pic -fno-strict-aliasing
+FLAGS = """-std=gnu11 -O2 -g -ffreestanding -fno-builtin -fno-pic -fno-strict-aliasing -fno-stack-protector
 -mno-red-zone -DM2CTX -DEVA2_DESKTOP -Iinclude -Inative/desktop
 -D__builtin_stdarg_start=__builtin_va_start""".split()
 TOKEN = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'|\blong\s+double\b|\blong\b(?:\s+long\b)?'
@@ -21,6 +22,52 @@ TOKEN = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'|\blong\s+double\
 # has its own in native/desktop/gamelib.c.
 LIBRARY = re.compile(r"(?<![\w.$])(mem(?:cpy|set|move|cmp|chr)|str(?:len|n?cmp|n?cpy|n?cat|r?chr|str|to[ld])|v?s?n?printf|puts"
                      r"|malloc|calloc|realloc|free|abort|exit|(?:sqrt|sin|cos|tan|asin|acos|atan2?|pow|fmod|floor|ceil|fabs)f?)(?![\w$])")
+
+
+STRING = r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\''
+DECIMAL = re.compile(STRING + r"|(?<![\w.])(?:\d+\.\d*|\.\d+|\d+(?=[eE]))(?:[eE][+-]?\d+)?[fF]\b")
+
+
+def truncate_float(m):
+    """ee-gcc truncates decimal constants: 0.1f is 0x3dcccccc."""
+    if m[0][0] in "\"'" or not (value := Fraction(m[0][:-1])):
+        return m[0]
+    exponent = 0
+    while value >= 2 ** 24:
+        value, exponent = value / 2, exponent + 1
+    while value < 2 ** 23:
+        value, exponent = value * 2, exponent - 1
+    return "0x%xp%df" % (int(value), exponent)
+
+
+def shift_jis(m):
+    """The game's text is Shift-JIS. Octal escapes survive any compiler."""
+    return re.sub(r"[^\0-\x7f]", lambda c: "".join("\\%03o" % b for b in
+                  (b"\x81\x7c" if c[0] in "\u2212\uff0d" else c[0].encode("cp932"))), m[0])
+
+
+def drop_mips(text):
+    """Remove MIPS assembly: alignment of constants, interrupt enables and the
+    return address a few debug records keep. Any other statement is an error."""
+    out, at = [], 0
+    for m in re.finditer(r"\b(?:__asm__|asm)\b\s*(?:volatile|__volatile__)?\s*\(", text):
+        if m.start() < at or re.search(r"\)\s*$", text[max(0, m.start() - 8):m.start()]):
+            continue                                    # a symbol name for a declaration
+        depth, end = 1, m.end()
+        while depth:
+            s = re.compile(STRING).match(text, end)
+            depth += {"(": 1, ")": -1}.get(text[end], 0) if not s else 0
+            end = s.end() if s else end + 1
+        body = text[m.end():end - 1]
+        if re.search(r'move %0, ?\$31', body):
+            new = re.search(r'\((\w+)\)', body)[1] + " = 0"
+        elif re.search(r"\.section|sync\.l|\.include|\.set noat", body):
+            new = ""
+        else:
+            continue
+        out += [text[at:m.start()], new, "\n" * text.count("\n", m.start(), end)]
+        at = end
+    return "".join(out) + text[at:]
 
 
 def widen_long(text):
@@ -95,7 +142,16 @@ def to_coff(asm):
     return re.sub(r"(\.file\s.*?) md5 0x[\da-f]+", r"\1", "\n".join(out)) + "\n"
 
 
-def compile_unit(cc, src, obj, flags=(), windows=False, exports=None):
+def overlay_sections(asm, name):
+    """Collect an overlay's variables, so each load can give them their first values."""
+    def section(m):
+        return f'\t.section\t{name}_{"bss" if "bss" in m[0] else "data"},"aw",@{"nobits" if "bss" in m[0] else "progbits"}'
+    if re.search(r"^\s*\.(comm|lcomm)\b", asm, re.M):
+        raise SystemExit(f"{name}: common variable in an overlay")
+    return re.sub(r"^\s*\.(?:section\s+\.(?:data|bss)[^\n]*|data|bss)$", section, asm, flags=re.M)
+
+
+def compile_unit(cc, src, obj, flags=(), windows=False, exports=None, overlay=None):
     clang = b"clang" in subprocess.run([cc, "--version"], capture_output=True, check=True).stdout
     if windows and not clang:
         raise SystemExit("the Windows build needs clang")
@@ -117,6 +173,7 @@ def compile_unit(cc, src, obj, flags=(), windows=False, exports=None):
             raise SystemExit(r.returncode)
         return r.stdout
     source = widen_long(run(cc, *mode, *FLAGS, *flags, "-E", src))
+    source = DECIMAL.sub(truncate_float, re.sub(STRING, shift_jis, drop_mips(source)))
     drop = [f for f in FLAGS + flags if f.startswith(("-D", "-I"))]
     rest = [f for f in FLAGS + flags if f not in drop]
     if exports is None:
@@ -127,6 +184,8 @@ def compile_unit(cc, src, obj, flags=(), windows=False, exports=None):
         ir = run(cc, *mode, *rest, "-x", "cpp-output", "-S", "-emit-llvm", "-", "-o", "-", text=source)
         asm = run(cc, *mode, "-O2", "-mno-red-zone", "-fno-pic", "-x", "ir", "-S", "-", "-o", "-", text=keep_only(ir, exports))
     asm = rename_library(asm)
+    if overlay:
+        asm = overlay_sections(asm, overlay)
     listing = obj.with_suffix(".s")
     listing.write_text(to_coff(asm) if windows else asm, encoding="utf-8", errors="surrogateescape")
     target = ["--target=x86_64-w64-mingw32"] if windows else ["--target=x86_64-linux-gnu"] if clang else []

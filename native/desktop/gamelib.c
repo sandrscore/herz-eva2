@@ -77,10 +77,21 @@ int strcmp(const char *a, const char *b)
 int func_001BE594(const char *a, const char *b) { return strcmp(a, b); }
 
 /* Debug output and the two assertion reporters. */
+#ifdef EVA2_GAME
+extern const char *D_0021583C, *D_00215848;
+extern int D_00215840;
+#else
 int func_001433A8(const char *fmt, ...) { (void)fmt; return 0; }
 
 const char *D_0021583C, *D_00215844, *D_00215848;
 int D_00215840;
+
+/* Frame and mode globals that hold pointers. */
+void (*D_00219000)(void);
+signed char D_00219004;
+const char *D_001DC338[] = {0, "prog/title.bin", "prog/free.bin", "prog/battle.bin",
+                            "prog/ending.bin", "prog/minigame.bin"};
+#endif
 int func_00134B58(const char *fmt, ...)
 {
     (void)fmt;
@@ -88,9 +99,3 @@ int func_00134B58(const char *fmt, ...)
 }
 
 void func_001051D0(const char *file, int line, const char *expr) { platform_fail(file, line, expr); }
-
-/* Frame and mode globals that hold pointers. */
-void (*D_00219000)(void);
-signed char D_00219004;
-const char *D_001DC338[] = {0, "prog/title.bin", "prog/free.bin", "prog/battle.bin",
-                            "prog/ending.bin", "prog/minigame.bin"};

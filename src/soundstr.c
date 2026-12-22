@@ -310,7 +310,11 @@ retry:
     c->iop_x2 = 0;
     }
     func_00107488();
+#ifdef EVA2_DESKTOP    /* no uncached mirror */
+    b->buf = (char *)cfg->buf;
+#else
     b->buf = (char *)(cfg->buf | 0x20000000);
+#endif
     b->size = 0x4000;
     b->fill = 0;
 }

@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifndef EVA2_GAME
 /* Game storage normally supplied by the EE image. */
 PadState D_00215BC0[PAD_MAX];
 unsigned short D_00215804, D_00215808, D_0021580A, D_00215814, D_00215816;
@@ -23,6 +24,7 @@ float D_001D39B0[32] = {
     0.9465429783f, 0.9592149854f, 0.9727469683f, 0.9830309749f,
     0.9921879768f, 1.0f, 1.0f, 1.0f,
 };
+#endif
 
 extern CROSS void func_00105868(void); /* advance both ports and publish buttons */
 extern CROSS void func_00105C28(PadState *pad);

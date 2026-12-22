@@ -213,6 +213,20 @@ int func_001407E0(void *buf, int size)
 void func_001408A8(void) {
 }
 
+#ifdef EVA2_DESKTOP    /* overlays are part of the program */
+extern void desktop_overlay_load(const char *name);
+extern void desktop_overlay_run(int arg);
+int func_001408B0(const char *name)
+{
+    desktop_overlay_load(name);
+    return 0;
+}
+
+void func_00140990(int arg)
+{
+    desktop_overlay_run(arg);
+}
+#else
 int func_001408B0(const char *name)
 {
     func_001BD148(func_1F00000, 0, (int)eva2_image_base);
@@ -239,6 +253,7 @@ void func_00140990(int arg)
         func_1F00000(arg);
     } while (0);
 }
+#endif
 
 void func_001409C8(void)
 {

@@ -40,7 +40,7 @@ typedef struct GmWorld {
 } GmWorld;
 
 /* The part of the game state (D_00333A30) that gmmain owns. */
-#ifdef EVA2_DESKTOP
+#ifdef EVA2_BROWSER
 #include "state.h"
 #include "loop.h"
 #include "tasks.h"
@@ -63,7 +63,7 @@ extern GmGame D_00333A30;
 
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
 extern void func_001433A8(const char *fmt, ...);                /* debug print */
-#ifndef EVA2_DESKTOP
+#ifndef EVA2_BROWSER
 extern void hhTaskSleep(int n);
 #endif
 extern void hhTaskTrans(void);
@@ -93,7 +93,7 @@ void func_0015C6A0(void);
 int func_0015C830(void);
 
 extern int D_00317BE8;                  /* current mode */
-#ifdef EVA2_DESKTOP
+#ifdef EVA2_BROWSER
 GmModeWork D_00317BF0;
 #else
 extern GmModeWork D_00317BF0;
@@ -127,7 +127,7 @@ static __inline__ const char *gm_overlay(int mode)
 
 void func_0015C348(void)
 {
-#ifndef EVA2_DESKTOP
+#ifndef EVA2_BROWSER
     MemStat before, after;
     unsigned int frame0, frame1;
 #endif
@@ -138,7 +138,7 @@ void func_0015C348(void)
     D_00317BF0.prev = 0;
     while (1) {
         D_00317BE8 = 1;
-#ifdef EVA2_DESKTOP
+#ifdef EVA2_BROWSER
         while (!func_0015C5D0())
             hhTaskTrans();
 #else
@@ -151,7 +151,7 @@ void func_0015C348(void)
             name = D_001DC338[mode = D_00317BE8];
             if (name == NULL) {
                 func_001433A8("No overlay module.\n");
-#ifdef EVA2_DESKTOP
+#ifdef EVA2_BROWSER
                 return;
 #else
                 func_0015DAE8();
@@ -159,7 +159,7 @@ void func_0015C348(void)
                 break;
             }
             hhTaskSleep(4);
-#ifndef EVA2_DESKTOP
+#ifndef EVA2_BROWSER
             frame0 = D_001D3A38;
             func_0014AF30(&before);
             D_00317C58[D_001DC330] = before;
@@ -171,7 +171,7 @@ void func_0015C348(void)
 #endif
             hhTaskSleep(4);
             func_001433A8("overlay '%s' loading...\n", name);
-#ifdef EVA2_DESKTOP
+#ifdef EVA2_BROWSER
             next = desktop_mode(name, D_00317BF0.prev);
 #else
             func_001408B0(name);
@@ -180,12 +180,12 @@ void func_0015C348(void)
             D_00317BF0.prev = mode;
             D_00317BE8 = next;
             hhTaskSleep(4);
-#ifndef EVA2_DESKTOP
+#ifndef EVA2_BROWSER
             func_0014AF30(&after);
             frame1 = D_001D3A38;
 #endif
             hhTaskSleep(4);
-#ifndef EVA2_DESKTOP
+#ifndef EVA2_BROWSER
             if (before.count < after.count || before.used < after.used)
                 func_0014A7D8();
             func_001433A8("＜モードで確保したメモリ＞\n");

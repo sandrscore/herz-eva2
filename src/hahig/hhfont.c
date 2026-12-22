@@ -32,6 +32,9 @@ typedef HHFontSet HHFont;
 
 extern void func_00130728(void *tex);                           /* texture release */
 extern void *func_001191C0(void **adi, int size);               /* hhMemAlloc into *adi */
+#ifdef EVA2_DESKTOP    /* used before its declaration */
+extern void *func_00130A98(int id, int a);
+#endif
 void hhMemFreePtr(void **adi);
 void hhMemCommentSet(void *p, const char *comment);
 extern const char D_001FF378[];
