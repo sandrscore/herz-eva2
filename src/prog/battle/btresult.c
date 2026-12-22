@@ -125,7 +125,35 @@ void func_battle_01F0B480(BtWork *arg0)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btresult", func_battle_01F0B560);
+struct RsUnit { int x0, x4, x8, xC, x10, x14, x18, x1C, x20, x24; };
+struct Rw { int x0; short n, x6; int a[3]; int b[39]; int c[3]; int d[3]; };
+void func_battle_01F0B560(BtWork *arg0)
+{
+    struct RsUnit s;
+    struct Rw *w = (struct Rw *) arg0;
+    int i, r;
+    s.x14 = 1;
+    for (i = 0; i < w->n; i++) {
+        s.x0 = w->a[i];
+        s.x4 = func_battle_01F0B670(s.x0, w->c[i]);
+        s.x8 = w->b[i];
+        if (s.x8 == 3) {
+            r = func_battle_01F58F28(s.x8, func_00166DF0(s.x8));
+            if (r >= 5) {
+                goto no;
+            }
+            if (r < 3) {
+                goto no;
+            }
+            s.xC = 3;
+        } else {
+no:
+            s.xC = func_battle_01F58F28(s.x8, w->d[i]);
+        }
+        func_battle_01F0B6C0((void *) &s);
+        s.x14 = 0;
+    }
+}
 
 int func_battle_01F0B670(int a, int b)
 {

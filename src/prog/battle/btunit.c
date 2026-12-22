@@ -101,7 +101,27 @@ BtUnit *func_battle_01F36558(int a, int b)
     return u;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F36700);
+static inline int kindOf(BtUnit *u)
+{
+    int id = u->x4;
+    return u->x8 == 0 ? id : 0x122;
+}
+static inline int kindOf2(int id, int b)
+{
+    if (b != 0) {
+        return 0x122;
+    }
+    return id;
+}
+void func_battle_01F36700(BtUnit *arg0)
+{
+    int id;
+    *(int *) &arg0->x4C = 0x10000;
+    arg0->x44 = 0.064999994f;
+    func_battle_01F36F48(arg0);
+    id = arg0->x4;
+    arg0->x80 = func_battle_01F470D8(arg0->x8 != 0 ? 0x122 : id, 0);
+}
 
 void func_battle_01F36758(BtUnit *unit)
 {
@@ -321,7 +341,19 @@ void func_battle_01F36F28(BtUnit *unit, int b)
     func_battle_01F47670(unit->x80, n);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F36F48);
+void func_battle_01F36F48(BtUnit *unit)
+{
+    unit->x20 = unit->x1E;
+    unit->x90 = 0;
+    unit->x38 = unit->x30;
+    unit->x2A = 0;
+    unit->x24 = unit->x22;
+    unit->x48 = unit->x44;
+    unit->x94 = 0;
+    *(int *) &unit->x50 = *(int *) &unit->x4C;
+    btFlagOn(unit->flag, 2);
+    btFlagOn(unit->flag, 7);
+}
 
 BtUnit *func_battle_01F36F90(void)
 {

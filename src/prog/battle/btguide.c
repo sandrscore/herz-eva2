@@ -29,7 +29,32 @@ void func_battle_01F53A68(BtUobj *uobj)
     func_001214E0(obj2, uobj->xC);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btguide", func_battle_01F53AD8);
+static inline float btCos2(int a)
+{
+    return cosf((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
+}
+static inline void objX(HHObject *o, float x)
+{
+    o->pos[0] = x;
+    o->flags |= 0x440000;
+}
+void func_battle_01F53AD8(int arg0, BtGuideInfo *arg1)
+{
+    float f, g;
+    if (arg1->x0 != NULL) {
+        btObjPosVec((HHObject *) arg1->xC, (void *) arg1->x0);
+        if (arg1->x4 != NULL) {
+            hhObjectEulerSet((HHObject *) arg1->xC, 0x4000, -func_battle_01F40440(arg1->x0, arg1->x4), 0);
+        }
+    }
+    {
+        HHObject *o = arg1->x10;
+        f = btCos2((D_001D3A38 & 0x1F) << 9) * 0.15f;
+        g = f + 1.0f;
+        f = arg1->x8 * g;
+        objX(o, f);
+    }
+}
 
 void func_battle_01F53BE8(BtGuideInfo2 *self)
 {

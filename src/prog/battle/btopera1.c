@@ -719,7 +719,37 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F03318);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btopera1", D_battle_01F64FC8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F03790);
+void func_battle_01F03790(BtWork *work)
+{
+    char *m = (void *) work->xDC;
+    int x = func_battle_01F4E370(work) / 0.1f;
+    int n = work->x88;
+    int w = *(short *) (m + 0xC);
+    int odd = 0;
+    int i, y;
+    if (!(n & 1)) {
+        odd = 8;
+    }
+    if (x < w / 2) {
+        y = x - odd - n / 2 * 16;
+        if (y < 5) {
+            y = 5;
+        }
+    } else {
+        y = x + odd + n / 2 * 16;
+        if (y >= w - 5) {
+            y = w - 6;
+        }
+        y -= n * 16;
+    }
+    {
+        BtCell *c = (BtCell *) &work->x8C;
+        for (i = 0; i < n; i++) {
+            c[i].x0 = y + i * 16;
+            c[i].x2 = *(short *) (m + 0xE) - 5;
+        }
+    }
+}
 
 void func_battle_01F038A8(BtResWork *rw, BtEnv *env)
 {
@@ -837,7 +867,32 @@ void func_battle_01F03BD0(BtResWork *rw, BtEnv *env)
     func_battle_01F0AC78(rw, (int) env);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F03EB8);
+void func_battle_01F03EB8(BtUnit *unit, BtUnit *unit2, int c)
+{
+    switch (c) {
+    default:
+        func_001051D0(D_battle_01F64FA8, 0x24D, D_battle_01F64FC8);
+    case 0:
+        func_0010CF78(unit2, unit, 0xB0);
+        break;
+    case 1:
+        unit->x2E = 0;
+        *(int *) &unit->x50 = 0;
+        *(int *) &unit->x88 = 0x10000;
+        *(int *) &unit->x4C = 0;
+        *(float *) &unit->x48 = 0.064999994f;
+        *(float *) &unit->x44 = 0.064999994f;
+        break;
+    case 2:
+        unit->x2E = unit2->x2E;
+        *(int *) &unit->x88 = *(int *) &unit2->x88;
+        *(float *) &unit->x48 = *(float *) &unit2->x48;
+        *(int *) &unit->x50 = *(int *) &unit2->x50;
+        *(float *) &unit->x44 = *(float *) &unit2->x44;
+        *(int *) &unit->x4C = *(int *) &unit2->x4C;
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F03FB0);
 
@@ -1083,7 +1138,19 @@ void func_battle_01F04A40(BtEnv *env)
     func_battle_01F0DA80(env);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F04A78);
+void func_battle_01F04A78(BtEnv *env, int b)
+{
+    int l[20];
+    BtInfoInfo info;
+    BtWork *w = env->x208;
+    info.x4 = ((int (*)(BtWork *)) func_battle_01F45298)(w);
+    info.x0 = (BtRefInfo *) w;
+    info.x8 = env;
+    func_battle_01F04CF0((BtUlist *) l);
+    func_battle_01F106E8(env, "%1i決定　%2iキャンセル");
+    func_battle_01F2F1D8((BtInfoInfo8 *) l, w->x20[info.x4], &info);
+    func_battle_01F04548(&env->x11C, env);
+}
 
 struct Rl { int x0; short n; int a[6]; int b[6]; };
 int func_battle_01F04AF8(int arg0, BtInfoInfo *arg1)
@@ -1293,4 +1360,23 @@ int func_battle_01F053B8(int a)
     func_001051D0("btoperat.c", 0x10C, D_battle_01F64FC8);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F05428);
+struct W5 { char pad[0x130]; int on[5]; int v[5]; char w[5][4]; short s[4]; };
+struct Pt { short x, y; };
+struct Ps { short a, b; };
+struct W7 { char pad[0x130]; int on[5]; int v[5]; struct Ps w[5]; short s[4]; };
+struct W8 { char pad[0x14]; int id[3]; int v[3]; struct Ps w[3]; short s[3]; };
+void func_battle_01F05428(BtWork *arg0)
+{
+    int n = arg0->x4;
+    int i, k;
+    if (func_battle_01F44B80() != 0) {
+        n = 1;
+    }
+    for (i = 0; i < n; i++) {
+        k = func_battle_01F053B8(arg0->x14[i]);
+        ((struct W7 *) arg0)->on[k] = 1;
+        ((struct W7 *) arg0)->w[k] = ((struct W8 *) arg0)->w[i];
+        ((struct W7 *) arg0)->v[k] = ((struct W8 *) arg0)->v[i];
+        ((struct W7 *) arg0)->s[k] = ((struct W8 *) arg0)->s[i];
+    }
+}

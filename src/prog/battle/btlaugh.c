@@ -27,7 +27,13 @@ void func_battle_01F35E28(BtLaughInfo2 *self, int b, int c)
     self->x10 = 0.2f;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btlaugh", func_battle_01F35E60);
+void func_battle_01F35E60(BtUnitWork *uw, int b)
+{
+    *(int *) &uw->x4 = 1;
+    uw->x8 = b + func_0010CC00(0x2000) - 0x1000;
+    uw->xC = 0;
+    *(float *) &uw->x10 = 0.1f;
+}
 
 static inline float btCos(int a)
 {

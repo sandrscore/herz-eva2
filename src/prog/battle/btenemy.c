@@ -15,7 +15,23 @@ void func_battle_01F4E110(BtWork *work)
     func_battle_01F4E170((BtEnemyInfo *) &work->x64, work->xDC);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenemy", func_battle_01F4E170);
+void func_battle_01F4E170(BtEnemyInfo *self, BtCity *city)
+{
+    int h = city->xE / 9;
+    char *t;
+    int r;
+    if (func_battle_01F44AB0() != 0 || func_battle_01F44BA8() != 0) {
+        self->x0 = 0xA0;
+        self->x2 = 0;
+        return;
+    }
+    t = (char *) D_battle_01F63F00;
+    do {
+        self->x0 = func_0010CC00(city->xC);
+        r = func_0010CC00(10);
+        self->x2 = *(char *) (r + (int) t) * h + func_0010CC00(h);
+    } while (func_battle_01F439E8(city, self->x0, self->x2) != 0);
+}
 
 BtEnemyInfo2 *func_battle_01F4E250(BtWork *work)
 {

@@ -1,7 +1,16 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim660", func_battle_01F2C778);
+void func_battle_01F2C778(BtIm660Info *self)
+{
+    struct A2 { short a, b; };
+    int i;
+    struct A2 *p = (struct A2 *) ((char *) func_00168FB8((int) self->x8) + 8);
+    struct A2 *d = (struct A2 *) &self->xE;
+    for (i = 0; i < 4; i++, d++, p++) {
+        *d = *p;
+    }
+}
 
 void func_battle_01F2C7D8(BtIm660Info2 *self, int b, int c, int d)
 {
@@ -111,7 +120,40 @@ void func_battle_01F2CAC8(BtIm660Info *self)
     func_00152ED8(self->x4);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim660", func_battle_01F2CB40);
+struct It { unsigned short a, b; };
+struct I6 { int x0, x4; short x8, xA, xC; struct It v[4]; };
+int func_battle_01F2CB40(BtIm660Info *arg0)
+{
+    struct I6 *w = (struct I6 *) arg0;
+    struct It v[4];
+    int i;
+    int n = 0;
+    int t, id, r;
+    for (i = 0; i < 4; i++) {
+        if (w->v[i].a != 0) {
+            v[n++] = w->v[i];
+        }
+    }
+    if (n == 0) {
+        return 0;
+    }
+    t = func_00169000(w->x8, 2);
+    id = t == 0 ? w->x4 : w->x0;
+    if (id == func_00159D20()) {
+        r = func_battle_01F2CC48(arg0);
+    } else {
+        if (n == 0) {
+            func_001051D0("btim660.c", 0xF4, "cnt!=0");
+        }
+        r = v[0].a;
+    }
+    if (t == 0) {
+        int k = w->x0;
+        w->x0 = w->x4;
+        w->x4 = k;
+    }
+    return r;
+}
 
 int func_battle_01F2CC48(BtIm660Info *self)
 {

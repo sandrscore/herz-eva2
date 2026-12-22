@@ -255,7 +255,18 @@ BtSubtexInfo *func_battle_01F547B8(int a)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsubtex", func_battle_01F54840);
+int func_battle_01F54840(int a)
+{
+    char c = a;
+    struct Nt { char v[1]; } *p = (struct Nt *) D_battle_01F64320;
+    int i;
+    for (i = 1; i < 21; i++) {
+        if (*(char *) (i + (int) p) == c) {
+            return i;
+        }
+    }
+    return 0;
+}
 
 int func_battle_01F54888(int a)
 {

@@ -118,7 +118,19 @@ void func_battle_01F30B50(BtAngel *angel, int b, int c)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel2", func_battle_01F30B88);
+void func_battle_01F30B88(BtAngel *angel, int b)
+{
+    BtUnit *u;
+    if (angel->xA8 < 5) {
+        u = angel->x0;
+        if (u->x1E == 0) {
+            func_001051D0("btangel2.c", 0xF1, "agl->stamina!=0");
+        }
+        if (u->x20 * 100 / u->x1E >= 50) {
+            ((void (*)(BtAngel *, int, int)) func_battle_01F30CE0)(angel, b, 5);
+        }
+    }
+}
 
 void func_battle_01F30C50(BtAngel *angel, int b)
 {

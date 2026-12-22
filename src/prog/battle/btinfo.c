@@ -360,9 +360,25 @@ int func_battle_01F2E698(int a)
     return n3;
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btinfo", D_battle_01F6FB60);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2E6C8);
+char *func_battle_01F2E6C8(int a, char *buf)
+{
+    unsigned short *m;
+    if (a == 0) {
+        return "－－";
+    }
+    m = (void *) func_battle_01F40A50(a);
+    if (m[16] & 0x2A) {
+        if (m[16] & 0x15) {
+            return "近接(短〜長)";
+        }
+        return "近接(長)";
+    }
+    if (m[16] & 0x15) {
+        return "近接(短)";
+    }
+    func_001BE248(buf, "%sｍ", func_001527C8((int) (((float *) m)[3] * 12.5f / 0.1f + 0.5f)));
+    return buf;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2E7A8);
 
@@ -370,7 +386,7 @@ char *func_battle_01F2E8C0(int a, int b)
 {
     BtMiscInfo *m;
     if (a == 0) {
-        return D_battle_01F6FB60;
+        return "－－";
     }
     m = (void *) func_battle_01F40A50(a);
     if (!(((unsigned short *) m)[16] & 0x3F)) {
@@ -416,7 +432,7 @@ int func_battle_01F2E9B0(BtInfoInfo6 *self)
 void *func_battle_01F2E9D8(int a, char *buf)
 {
     if (a == 0) {
-        return D_battle_01F6FB60;
+        return "－－";
     }
     func_001BE248(buf, "%s", func_001527C8(func_battle_01F40A50(a)->x4));
     return buf;
@@ -427,7 +443,7 @@ char *func_battle_01F2EA30(int a, char *buf, int c)
     int n;
     if (a == 0) {
 none:
-        return D_battle_01F6FB60;
+        return "－－";
     }
     n = func_battle_01F40A50(a)->x16;
     if (n <= 0) {
@@ -437,7 +453,22 @@ none:
     return buf;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2EAA8);
+char *func_battle_01F2EAA8(int a2, char *buf)
+{
+    char a[16];
+    char b[16];
+    int n, s, f;
+    char *t;
+    if (a2 == 0) {
+        return "－－";
+    }
+    n = func_battle_01F40A50(a2)->x10;
+    s = n / 60;
+    f = (n % 60 * 10 + 30) / 60;
+    t = func_001526F0(s, a);
+    func_001BE248(buf, "%s.%s秒", t, func_001526F0(f, b));
+    return buf;
+}
 
 void func_battle_01F2EB68(BtUnit *unit)
 {
@@ -541,7 +572,7 @@ void *func_battle_01F2EFF0(int a, char *buf)
     char *n;
 
     if (a == 0) {
-        return D_battle_01F6FB60;
+        return "－－";
     }
     val = func_battle_01F415A0(a)->x10;
     n = "影響無し";

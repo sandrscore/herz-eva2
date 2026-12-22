@@ -103,7 +103,27 @@ void func_battle_01F51FA8(BtEff *eff, int b)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteff", func_battle_01F51FF8);
+void func_battle_01F51FF8(BtEff *eff)
+{
+    int on = btFlagGet(&eff->x5, 0) && btFlagGet(&eff->x5, 1);
+    switch (eff->x4) {
+    default:
+        func_001051D0("bteff.c", 0xA8, "0");
+    case 1:
+        func_001213D8((HHObject *) eff->x8, on);
+        return;
+    case 0:
+        func_001213D8((HHObject *) eff->x8, on);
+        return;
+    case 2:
+    case 3:
+    case 4:
+        do {
+            func_001213D8((HHObject *) eff->x8, on);
+        } while (0);
+        break;
+    }
+}
 
 void func_battle_01F520D0(BtEff *eff)
 {

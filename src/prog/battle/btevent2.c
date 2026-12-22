@@ -789,7 +789,27 @@ int func_battle_01F1FA08(int a)
     return func_battle_01F1FB88((BtEvent2Info20 *) a, D_battle_01F5D7D8);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1FA28);
+int func_battle_01F1FA28(int *p)
+{
+    int f = func_0014F398(0x4000, 0x20);
+    int r;
+    if (*p <= 0) {
+        *p = 1;
+    }
+    if (*p > 1000) {
+        *p = 1000;
+    }
+    func_0014F638(f, *p);
+    func_0014F5E8(f, 1);
+    func_0014F610(f, 1000);
+    r = func_0014F758(f);
+    func_0014F500(f);
+    if (r < 0) {
+        return 0;
+    }
+    *p = r;
+    return 1;
+}
 
 int func_battle_01F1FAD8(short *p)
 {

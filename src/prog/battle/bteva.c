@@ -330,7 +330,20 @@ void func_battle_01F3C130(BtUnit *unit, int b)
     func_battle_01F4B0B8(unit->x98);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva", func_battle_01F3C188);
+int func_battle_01F3C188(BtUnit *unit, int b)
+{
+    int a, old;
+    if (btFlagGet(unit->flag, 8) || btFlagGet(unit->flag, 9) || (func_battle_01F3C240(unit, b) != 0 && func_battle_01F3C348(unit) != 0 && func_battle_01F3C338(unit) != 0)) {
+        btFlagOff(unit->flag, 33);
+        return 1;
+    }
+    old = btFlagGet(unit->flag, 33);
+    btFlagOn(unit->flag, 33);
+    if (!old) {
+        func_battle_01F3C770(unit);
+    }
+    return (btBit(D_001DC368, 0x20)) != 0;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva", func_battle_01F3C240);
 
@@ -546,7 +559,28 @@ void func_battle_01F3CA38(BtUnit *unit)
     func_battle_01F3BFE0(unit);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva", func_battle_01F3CAA8);
+int func_battle_01F3CAA8(int a, BtUnit *unit, BtUnit *unit2)
+{
+    BtEnv *e = unit->xAC;
+    if (a != -1) {
+        if (e->x0 == 1) {
+            if (!btFlagGet(e->flag, 3)) {
+                if (btFlagGet(unit->flag, 4) || func_battle_01F37600(unit2) != 0) {
+                    if (func_battle_01F40250((int) unit->x7C, a) != 0) {
+                        return 1;
+                    }
+                }
+            }
+        } else if (e->x0 == 2) {
+            if (func_battle_01F37B80(unit) != 0) {
+                if (func_battle_01F40250((int) unit->x7C, a) != 0) {
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
 
 static inline void btObjScaleVec(HHObject *o, BtPos *p)
 {

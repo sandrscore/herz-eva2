@@ -265,7 +265,30 @@ start:
     t->x30[b] = k;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F09710);
+void func_battle_01F09710(BtAuto *self, int b2)
+{
+    int r, a, b;
+    func_001433A8("position_random_in_all()\n");
+    if (func_battle_01F098F0(self, b2, self->x0, self->xC) != 0) {
+        return;
+    }
+    if (func_battle_01F098F0(self, b2, self->x10, self->x1C) != 0) {
+        return;
+    }
+    a = self->x24;
+    b = self->x26;
+    self->x24 = 4;
+    self->x26 = self->x28->xDC->xC - 4;
+    r = func_battle_01F098F0(self, b2, self->x0, self->xC);
+    if (r == 0) {
+        r = func_battle_01F098F0(self, b2, self->x10, self->x1C);
+    }
+    self->x24 = a;
+    self->x26 = b;
+    if (r == 0) {
+        func_001051D0("btauto3.c", 0x15E, "ret");
+    }
+}
 
 struct Az { int z[10]; };
 int func_battle_01F09800(BtAuto *arg0, int arg1, int arg2)
@@ -528,7 +551,21 @@ int func_battle_01F0A590(BtWork *work, int b)
     return 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F0A628);
+struct Wk { char pad[6]; short n; char pad2[0x5C]; BtCell c[1]; };
+int func_battle_01F0A628(BtWork *arg0, BtCell *arg1)
+{
+    int i;
+    int r = 2;
+    for (i = 0; i < ((struct Wk *) arg0)->n; i++) {
+        if (func_battle_01F403D0((int) &((struct Wk *) arg0)->c[i], (int) arg1) < 0.99999997f) {
+            return 1;
+        }
+        if (((struct Wk *) arg0)->c[i].x2 < arg1->x2) {
+            r = 0;
+        }
+    }
+    return r;
+}
 
 void func_battle_01F0A6E8(BtWork *work)
 {

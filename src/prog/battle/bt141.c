@@ -15,7 +15,16 @@ void func_battle_01F588A8(void)
     func_00110780();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt141", func_battle_01F58910);
+void func_battle_01F58910(void)
+{
+    BtEnv *env = (void *) D_battle_01F63440;
+    if (!btFlagGet((char *) &D_battle_01FE5D50, 0)) {
+        btFlagOn((char *) &D_battle_01FE5D50, 0);
+        func_battle_01F0FD40((void *) env);
+        func_00110600(0xD);
+        func_00110780();
+    }
+}
 
 void func_battle_01F58968(void)
 {

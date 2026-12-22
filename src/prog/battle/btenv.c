@@ -136,11 +136,29 @@ void func_battle_01F0C8B0(BtEnv *env, int b)
     func_battle_01F10100(env, b);
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btenv", D_battle_01F65FE0);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btenv", D_battle_01F65FE8);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0CA28);
+void func_battle_01F0CA28(BtEnv *env, int b)
+{
+    int on = 0;
+    if (btFlagGet(env->flag, 2)) {
+        on = b;
+    }
+    if (btFlagGet(env->flag, 3)) {
+        on = 0;
+    }
+    switch (env->xEC) {
+    case 1:
+    case 2:
+        break;
+    default:
+        func_001051D0("btenv.c", 0x120, "0");
+        break;
+    case 0:
+    case 3:
+        on = 0;
+        break;
+    }
+    func_battle_01F3A1C0(env->x118, on);
+}
 
 void func_battle_01F0CAC0(BtEnv *env, int b)
 {
@@ -227,12 +245,12 @@ void func_battle_01F0CD58(BtEnv *env, int b)
 {
     float *t;
     if (!(b >= 0 && b <= 3)) {
-        func_001051D0(D_battle_01F65FE0, 0x1CA, "sight_mode >=btENV_SIGHT_M && sight_mode<=btENV_SIGHT_C");
+        func_001051D0("btenv.c", 0x1CA, "sight_mode >=btENV_SIGHT_M && sight_mode<=btENV_SIGHT_C");
     }
     t = (float *) &D_battle_01F5AD68[b * 4];
     switch (b) {
     default:
-        func_001051D0(D_battle_01F65FE0, 0x1D1, D_battle_01F65FE8);
+        func_001051D0("btenv.c", 0x1D1, "0");
     case 1:
     case 2:
     case 3:
@@ -263,7 +281,7 @@ void func_battle_01F0CEA8(BtEnv *env, int b)
     void *ptr;
 
     if ((unsigned int) b >= 4U) {
-        func_001051D0(D_battle_01F65FE0, 0x1F9, "sight_mode >=btENV_SIGHT_M && sight_mode<=btENV_SIGHT_C");
+        func_001051D0("btenv.c", 0x1F9, "sight_mode >=btENV_SIGHT_M && sight_mode<=btENV_SIGHT_C");
     }
     ptr = &D_battle_01F5AD68[b * 4];
     func_battle_01F4D4B8(&env->x10, *(int *) ((char *) ptr + 0xC));
@@ -303,7 +321,7 @@ void func_battle_01F0CFA8(BtEnv *env)
 float func_battle_01F0CFE0(int a)
 {
     if ((unsigned int) a >= 4U) {
-        func_001051D0(D_battle_01F65FE0, 0x235, "mode>=0 && mode<Arraysize(sightparam)");
+        func_001051D0("btenv.c", 0x235, "mode>=0 && mode<Arraysize(sightparam)");
     }
     return D_battle_01F5AD68[a * 4];
 }

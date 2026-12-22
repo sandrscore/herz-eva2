@@ -110,7 +110,22 @@ void func_battle_01F058E0(BtMissi4Info2 *self)
     func_00114F88(self->x0);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmissi4", func_battle_01F05990);
+void func_battle_01F05990(BtMissi4Info *self, int b2)
+{
+    int i, j;
+    BtMissi4Info *p = (void *) self->x1C;
+    for (i = 0; i <= b2; i++) {
+        hhTaskTrans();
+        for (j = 0; j < *(short *) ((char *) p + 4); j++) {
+            BtCell *a = (BtCell *) D_battle_01F5AB40;
+            BtCell *b = (BtCell *) D_battle_01F5AB50;
+            int *c = &self->xC;
+            int *q = c + j;
+            func_battle_01F05F30(*q, func_0014FAF8(a[j].x0, b[j].x0, i, b2));
+            func_battle_01F05F18(*q, 1);
+        }
+    }
+}
 
 void func_battle_01F05A90(BtMissi4Info2 *self, int b)
 {

@@ -59,7 +59,14 @@ void func_battle_01F3FF48(HHObject *obj, int b, float f)
     func_00122D88(obj, 0x4F4DU, (void (*)(HHObject *, void *)) func_battle_01F3FF78, &sp0);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F3FF78);
+void func_battle_01F3FF78(HHModel *model, BtMiscInfo3 *self)
+{
+    int i;
+    int n = hhModelTextureCountGet(model);
+    for (i = 0; i < n; i++) {
+        ((void (*)(void *, float, int)) func_0010BA90)(*(void **) hhModelTextureGet(model, i), *(float *) &self->x0, *(int *) &self->x4);
+    }
+}
 
 void func_battle_01F3FFF8(HHObject *obj, void *p)
 {
@@ -89,7 +96,20 @@ void func_battle_01F400C8(void *p, BtPos *pos)
     hhModelUVOffsetSet((HHModel *) p, -1, pos->x, pos->y);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F400F0);
+static inline void swap(int *a, int *b)
+{
+    int t = *a;
+    *a = *b;
+    *b = t;
+}
+int *func_battle_01F400F0(int *arg0, int arg1)
+{
+    int i;
+    for (i = 0; i < arg1; i++) {
+        swap(&arg0[i], &arg0[func_0010CC00(arg1)]);
+    }
+    return arg0;
+}
 
 void func_battle_01F40170(BtUnit *unit)
 {
@@ -259,7 +279,13 @@ int func_battle_01F408E0(float f)
     return (n2 >= 8) ? 7 : n2;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmisc", func_battle_01F40918);
+int func_battle_01F40918(float f)
+{
+    int v = 0xF - (int) (f / 2.7999998f);
+    if (v <= 0) v = 1;
+    if (v > 0xF) v = 0xF;
+    return v;
+}
 
 int func_battle_01F40958(BtPos *pos)
 {

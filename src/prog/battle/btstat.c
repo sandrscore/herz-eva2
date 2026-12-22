@@ -193,7 +193,21 @@ void func_battle_01F4AC38(BtStatInfo *self, BtStatInfo2 *info)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4AD08);
+void func_battle_01F4AD08(BtStat *stat, BtUnit *unit, int c, BtStatInfo3 *self)
+{
+    union Hs { short s; };
+    if (unit->x20 == 0) {
+        self->xC = 0;
+        self->x8 = 0;
+        self->x4 = 0;
+        self->x0 = 0;
+        return;
+    }
+    self->x0 = unit->x20 * stat->x50;
+    self->x4 = ((union Hs *) ((char *) unit + 0x3A))->s * stat->x50;
+    self->x8 = c * stat->x50;
+    self->xC = unit->x2A * stat->x50;
+}
 
 void func_battle_01F4AD88(BtStat *stat, BtStatInfo3 *self)
 {
@@ -257,7 +271,35 @@ void func_battle_01F4AF28(BtStat *stat)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4AFA8);
+void func_battle_01F4AFA8(BtStat *stat, BtUnit *unit)
+{
+    if (stat->xA4 == 0) {
+        if (btFlagGet(&stat->x0, 0)) {
+            goto count;
+        }
+        if (stat->x44 == unit->x28) {
+            return;
+        }
+        stat->x44 = unit->x28;
+    }
+print:
+    hhTextPrintf((HHObject *) stat->x38, "%l%3d", stat->x44);
+    return;
+count:
+    if (stat->x44 != unit->x28) {
+        if (D_001D3A38 & 7) {
+            return;
+        }
+        if (stat->x44 < unit->x28) {
+            stat->x44++;
+        } else {
+            stat->x44--;
+        }
+        func_0010FBB0(0x1071);
+        goto print;
+    }
+    btFlagOff(&stat->x0, 2);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4B068);
 

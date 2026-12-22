@@ -51,7 +51,26 @@ int func_battle_01F2B168(int a)
     return func_battle_01F45298(D_battle_01F79FA0, a) >= 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btulog", func_battle_01F2B1D8);
+struct Fr { int id; int a, b; };
+void func_battle_01F2B1D8(void)
+{
+    int i;
+    int sel = 0;
+    int m = func_0014DAB0(0x4000, 0x4000, 0xA, 6, -1);
+    for (i = 0; i < 0x10; i++) {
+        func_001433A8("%d:%s\n", i, func_battle_01F566B0(((struct Fr *) &D_battle_01F60D30)[i].id));
+        func_0014DD50(m, "%s", func_battle_01F566B0(((struct Fr *) &D_battle_01F60D30)[i].id));
+    }
+loop:
+    sel = func_0014DDF8(m, sel);
+    if (sel >= 0) {
+        func_0014E4A0(m);
+        func_battle_01F2B2E0(&((struct Fr *) &D_battle_01F60D30)[sel]);
+        func_0014E438(m);
+        goto loop;
+    }
+    func_0014DC50(m);
+}
 
 void func_battle_01F2B2E0(BtUlogInfo *self)
 {

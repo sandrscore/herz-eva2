@@ -78,7 +78,25 @@ int func_battle_01F08070(int a)
     return n + func_battle_01F40268(a);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btvirtua", func_battle_01F080B8);
+struct Vi { char pad[0x14]; int id[4]; };
+int func_battle_01F080B8(BtVirtuaInfo2 *arg0, BtUnitData *arg1)
+{
+    int i;
+    int v[4];
+    if (arg0->x4 != 1 && func_battle_01F44C78() == 0) {
+        for (i = 0; i < arg0->x4; i++) {
+            v[i] = ((struct Vi *) arg0)->id[i];
+        }
+        func_00158AF8(1, v, arg0->x4, 4);
+        func_00158B18(v, arg0->x4);
+        for (i = 0; i < arg0->x4; i++) {
+            if (v[i] != func_00159D20() && !(((int) arg1->x4 >> v[i]) & 1)) {
+                return v[i];
+            }
+        }
+    }
+    return 0;
+}
 
 int func_battle_01F081C8(BtWork *work, BtUnitData *data)
 {
@@ -149,4 +167,33 @@ int func_battle_01F084A0(void)
     return func_battle_01F3FD58(func_battle_01F449A0(), (unsigned int) D_battle_01F5AB80, 0xB4, 0xC)->x8 & 2;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btvirtua", func_battle_01F084E0);
+static inline int vtRate(int n)
+{
+    if (n > 0x32) {
+        return 10;
+    }
+    if (n > 0x28) {
+        return 8;
+    }
+    if (n > 0x1E) {
+        return 6;
+    }
+    if (n > 0x14) {
+        return 4;
+    }
+    if (n > 10) {
+        return 2;
+    }
+    return 0;
+}
+void func_battle_01F084E0(BtWork *arg0, int arg1)
+{
+    int n = arg1 * vtRate(func_battle_01F43F10(&arg0->xE0)) / 10;
+    arg1 -= n;
+    for (; n != 0; n--) {
+        func_battle_01F43C70(&arg0->xE0);
+    }
+    for (; arg1 != 0; arg1--) {
+        func_battle_01F43C70(&arg0->x104);
+    }
+}

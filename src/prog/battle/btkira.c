@@ -243,7 +243,21 @@ void func_battle_01F58F68(Event *ev, void *p)
     func_00180038((EvEnd *) ev, (EvResult *) p);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F59020);
+int func_battle_01F59020(int a)
+{
+    switch (a) {
+    case 13:
+        if (func_battle_01F449A0() == 0xB) {
+            break;
+        }
+    case 1:
+    case 2:
+    case 3:
+    case 15:
+        return func_0015D390(a);
+    }
+    return 0;
+}
 
 int func_battle_01F590B0(void)
 {

@@ -31,7 +31,15 @@ void func_battle_01F57040(int a, int b)
     func_0014E4A0(a);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btchara", func_battle_01F57068);
+int func_battle_01F57068(int cid)
+{
+    int n;
+    if (!(cid >= PID_BEGIN && cid <= PID_MAX)) {
+        func_001051D0("btchara.c", 0x2B, "cid>=PID_BEGIN && cid<=PID_MAX");
+    }
+    n = cid - 1;
+    return ((char *) &D_battle_01F64418)[n];
+}
 
 int func_battle_01F570B8(int a, BtWork *work)
 {

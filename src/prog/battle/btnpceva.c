@@ -485,9 +485,53 @@ void func_battle_01F344B8(BtNpc *npc, BtNpcevaInfo7 *self)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F34508);
+int func_battle_01F34508(BtNpcevaInfo8 *self)
+{
+    BtUnit *u = self->x0;
+    int t;
+    if (!btFlagGet(u->flag, 11)) {
+        if (func_battle_01F3BF18(u) == 0 || !(func_battle_01F51028((int) u->x9C) >= 0.5f)) {
+            t = func_battle_01F3BCA8(u);
+            if (t != 0) {
+                if (func_battle_01F3BF18(u) != 0) {
+                    func_battle_01F3BE98(u);
+                }
+                func_battle_01F3BD68(u, t);
+                func_battle_01F1EAA8((int) u);
+                if (self->x64 == 1) {
+                    self->x64 = 0;
+                }
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F345C8);
+int func_battle_01F345C8(BtNpc *npc)
+{
+    BtUnit *u = npc->x0;
+    BtUnit *t;
+    if (btFlagGet(u->flag, 29)) {
+        return 0;
+    }
+    if (btFlagGet(u->flag, 12)) {
+        return 0;
+    }
+    if (u->x40 == 0 || (unsigned short) u->x2C < 2) {
+        t = func_battle_01F3BD08(u, 1);
+        if (t != NULL) {
+            func_battle_01F3BF28(u, t);
+            return 1;
+        }
+        t = func_battle_01F10CF8(u);
+        if (t != NULL) {
+            func_battle_01F3BF28(u, t);
+            return 1;
+        }
+    }
+    return 0;
+}
 
 void func_battle_01F34668(BtNpc *npc)
 {
@@ -631,7 +675,24 @@ int func_battle_01F34B30(int a)
     return 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F34B38);
+int func_battle_01F34B38(BtNpc *npc)
+{
+    BtUnit *u = npc->x0;
+    BtUnit *t;
+    BtBuild *b = u->xAC->x118;
+    if (u->x40 == 0 || u->x2C == 0) {
+        t = func_battle_01F3A918(b, u);
+        npc->xA0 = t;
+        if (t != NULL) {
+            if (b->x10 < 0.8f) {
+                npc->x6C = 0;
+                npc->x64 = 3;
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 
 void func_battle_01F34BC8(int a, int b, int c)
 {

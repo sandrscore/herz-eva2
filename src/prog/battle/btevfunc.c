@@ -217,7 +217,13 @@ void func_battle_01F20B68(int a)
     func_battle_01F20688((BtEvfuncInfo2 *) a);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevfunc", func_battle_01F20B80);
+void func_battle_01F20B80(BtEvfuncInfo4 *self)
+{
+    BtPos pos;
+    pos = self->x9C->x60;
+    pos.z = *(int *) &self->x64 * 0.1f;
+    func_battle_01F206B8((int) self, (int) &pos);
+}
 
 void func_battle_01F20BE0(BtEvfuncInfo5 *self)
 {

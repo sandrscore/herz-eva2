@@ -137,7 +137,27 @@ int func_battle_01F424A8(BtWork *work)
     return 1;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42530);
+int func_battle_01F42530(BtWork *work)
+{
+    BtWork *w;
+    int n;
+    if (!(D_001DC368 & 0x10)) {
+        return 0;
+    }
+    if (D_001D3914 != 1) {
+        return 0;
+    }
+    ((void (*)(char *)) func_battle_01F41F58)("btDebugEquip( )");
+    work->x20[0] = 0xC;
+    work->x20[1] = 0xD;
+    work->x20[2] = 0xB;
+    w = D_battle_01F632C0;
+    n = func_battle_01F452E0(w, func_00159D20());
+    if (n >= 0) {
+        w->x20[n] = 0xC;
+    }
+    return 1;
+}
 
 BtUnit *func_battle_01F425D8(int a, int b, BtEnv *env)
 {

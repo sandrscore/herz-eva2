@@ -342,7 +342,23 @@ void func_battle_01F17A18(HHObject *obj)
     func_battle_01F593A0(obj, c | (c << 8) | (c << 16) | (c << 24));
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstudy", func_battle_01F17AC0);
+void func_battle_01F17AC0(int a, ...)
+{
+    hh_va_list ap;
+    HHObject *o;
+    int i, c;
+    for (i = 0; i <= a; i++) {
+        hhTaskTrans();
+        if (func_battle_01F42DD8() != 0) {
+            i = a;
+        }
+        c = func_0014FAA0(0xFF, 0, i, a);
+        __builtin_stdarg_start(ap, a);
+        while ((o = __builtin_va_arg(ap, HHObject *)) != NULL) {
+            func_battle_01F592F0(o, c);
+        }
+    }
+}
 
 void func_battle_01F17BA8(void)
 {

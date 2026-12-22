@@ -73,7 +73,34 @@ end:
     return r;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt78", func_battle_01F38468);
+int func_battle_01F38468(BtUnit *unit, BtEvaInfo *self, int c, int d)
+{
+    int n = 0;
+    int m;
+    c = c * unit->x28 / 100;
+    if (self->x2A != 0) {
+        if (self->x2A >= c) {
+            n = c;
+            goto end;
+        }
+        c -= self->x2A;
+        n = self->x2A;
+    }
+    if (d != 0) {
+        m = self->x22 - unit->x22;
+        if (m < 0) {
+            m = 0;
+        }
+    } else {
+        m = self->x24;
+    }
+    if (m < c) {
+        c -= self->x24;
+        n += c;
+    }
+end:
+    return n;
+}
 
 void func_battle_01F384E8(BtUnit *unit, int b)
 {

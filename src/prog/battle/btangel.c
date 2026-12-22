@@ -303,7 +303,24 @@ void func_battle_01F30330(BtUnit *unit, int b)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F30388);
+int func_battle_01F30388(BtUnit *unit, BtUnit *unit2)
+{
+    if (unit->x4 != 0xB) {
+        return 0;
+    }
+    if (unit2->x4 != 2) {
+        return 0;
+    }
+    if (btFlagGet(unit2->flag, 43)) {
+        return 0;
+    }
+    if (btFlagGet(unit->xAC->flag, 25)) {
+        return 0;
+    }
+    btFlagOn(unit->xAC->flag, 25);
+    func_battle_01F30408((int) unit->xAC, unit, unit2);
+    return 1;
+}
 
 void func_battle_01F30408(int a, BtUnit *unit, BtUnit *unit2)
 {
@@ -320,7 +337,21 @@ void func_battle_01F30408(int a, BtUnit *unit, BtUnit *unit2)
     func_battle_01F13700();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F30460);
+int func_battle_01F30460(BtUnit *unit, BtUnit *unit2, int c2)
+{
+    BtEnv *e = unit->xAC;
+    if (c2 != 0x22) {
+        return 0;
+    }
+    if (!btFlagGet(unit2->flag, 3)) {
+        return 0;
+    }
+    if (unit->x4 != 0xD) {
+        func_001051D0("btangel.c", 0x2F0, "agl->uid==uid_アルミサエル");
+    }
+    func_battle_01F304F0(e, (BtAngelInfo *) unit, unit2);
+    return 1;
+}
 
 void func_battle_01F304F0(BtEnv *env, BtAngelInfo *self, BtUnit *unit)
 {
@@ -329,7 +360,26 @@ void func_battle_01F304F0(BtEnv *env, BtAngelInfo *self, BtUnit *unit)
     func_battle_01F0CD40(self->xAC, btFlagGet(unit->flag, 4) ? 4 : 2);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F30558);
+int func_battle_01F30558(int a, BtUnit *unit, BtUnit *unit2)
+{
+    BtEnv *e = unit->xAC;
+    if (a != -1 && !btFlagGet(e->flag, 3) && btFlagGet(unit2->flag, 3)) {
+        if (e->x0 == 1) {
+            if (btFlagGet(unit2->flag, 4) || func_battle_01F37600(unit2) != 0) {
+                if (func_battle_01F40250((int) unit->x7C, a) != 0) {
+                    return 1;
+                }
+            }
+        } else if (e->x0 == 2) {
+            if (func_battle_01F37B80(unit) != 0) {
+                if (func_battle_01F40250((int) unit->x7C, a) != 0) {
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
 
 int func_battle_01F30610(BtUnit *unit)
 {

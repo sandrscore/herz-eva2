@@ -246,13 +246,49 @@ void func_battle_01F1A660(BtImInfo5 *self)
     func_battle_01F1A008();
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btim", D_battle_01F6BC68);
+void func_battle_01F1A7D0(int a, int b, int c2)
+{
+    int k;
+    func_battle_01F1A098(a, func_battle_01F1A028(1, a, 0));
+    switch (c2) {
+    case 4:
+    default:
+        func_001051D0("btim003.c", 0x17B, "0");
+    case 0:
+    case 1:
+        k = 2;
+        break;
+    case 2:
+        k = 3;
+        break;
+    case 3:
+        k = 4;
+        break;
+    }
+    func_battle_01F1A098(b, func_battle_01F1A028(k, b, 0));
+}
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btim", D_battle_01F6BC78);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim", func_battle_01F1A7D0);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim", func_battle_01F1A888);
+void func_battle_01F1A888(int a, int b, int c2)
+{
+    int k;
+    func_battle_01F1A098(a, func_battle_01F1A028(5, a, 0));
+    switch (c2) {
+    case 4:
+    default:
+        func_001051D0("btim003.c", 0x196, "0");
+    case 0:
+    case 1:
+        k = 6;
+        break;
+    case 2:
+        k = 7;
+        break;
+    case 3:
+        k = 8;
+        break;
+    }
+    func_battle_01F1A098(b, func_battle_01F1A028(k, b, 0));
+}
 
 void func_battle_01F1A940(int a, int b, int c)
 {
@@ -281,7 +317,37 @@ void func_battle_01F1AA28(int a, int b, int c, int d)
     func_battle_01F1A098(b, func_battle_01F1A028(d, b, 0));
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim", func_battle_01F1AAB0);
+int func_battle_01F1AAB0(int a2, int b2, int c2)
+{
+    int a = __builtin_abs(a2);
+    int b = __builtin_abs(b2);
+    int c = __builtin_abs(c2);
+    if (a >= b) {
+        if (a >= c) {
+            goto x;
+        }
+        goto z;
+    }
+    if (b >= c) {
+        goto y;
+    }
+    goto z;
+x:
+    if (a2 >= 0x190) {
+        return 0x10;
+    }
+    return a2 >= -0x18F ? 0x11 : 0x12;
+y:
+    if (b2 >= 0x190) {
+        return 0x13;
+    }
+    return b2 >= -0x18F ? 0x14 : 0x15;
+z:
+    if (c2 >= 0x190) {
+        return 0x16;
+    }
+    return c2 >= -0x18F ? 0x17 : 0x18;
+}
 
 void func_battle_01F1AB68(BtImInfo5 *self)
 {
@@ -568,7 +634,27 @@ int func_battle_01F1B548(BtUnit *unit, int b)
     return func_battle_01F1B568(unit->x40, -1, (char *) b);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim", func_battle_01F1B568);
+char *func_battle_01F1B568(int a, int b, char *buf)
+{
+    char s[32];
+    int n;
+    BtMiscInfo *m;
+    int r;
+    if (a == 0) {
+        func_001BE248(buf, "装備なし");
+        return buf;
+    }
+    m = (void *) func_battle_01F415A0(a);
+    r = func_001BE248(buf, "%s", func_battle_01F41710(a));
+    if (((int *) m)[3] != -1) {
+        n = func_001BE248(s, "残弾%s", func_001527C8(b != -1 ? b : ((int *) m)[3]));
+        for (n = 0x1D - r - n; n > 0; n--) {
+            func_001BE2D8(buf, " ");
+        }
+        func_001BE2D8(buf, s);
+    }
+    return buf;
+}
 
 void func_battle_01F1B660(BtUnit *unit, BtUnit *unit2)
 {

@@ -44,7 +44,44 @@ void func_battle_01F58380(int a, BtImInfo *self, ...)
     func_00161928();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btring", func_battle_01F58438);
+__asm__(".align 3");
+
+struct Bk { int x0; short n; int p[3]; int t[8]; };
+int func_battle_01F58438(int arg0)
+{
+    struct Bk *b = (struct Bk *) D_battle_01F632C0;
+    int i;
+    for (i = 0; i < b->n; i++) {
+        if (b->t[i] == arg0) {
+            goto found;
+        }
+    }
+    goto end;
+found:
+    switch (arg0) {
+    case 1:
+        if (func_battle_01F44AB0() == 0 && func_battle_01F44AF0() == 0) {
+            arg0 = 0x3E;
+        } else {
+            arg0 = 0x3F;
+        }
+        break;
+    case 2:
+        arg0 = 0x41;
+        break;
+    case 3:
+        arg0 = 0x43;
+        break;
+    case 13:
+        arg0 = 0x45;
+        break;
+    case 15:
+        arg0 = 0x46;
+        break;
+    }
+end:
+    return arg0;
+}
 
 int func_battle_01F58510(int a)
 {

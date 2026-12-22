@@ -137,7 +137,35 @@ float func_battle_01F51060(BtPos *pos)
     return n;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcable", func_battle_01F51090);
+struct Cp { short x, z; float a; };
+static inline void setW(float *v, float w)
+{
+    v[3] = w;
+}
+int func_battle_01F51090(BtPos *arg0, int arg1, struct Cp *arg2)
+{
+    struct { float a[4]; float b[4]; float c[8]; void *d; } v;
+    float f;
+    int i;
+    if (!(arg1 >= 2)) {
+        func_001051D0("btcable.c", 0x208, "pos_num>=2");
+    }
+    if (arg1 == 2) {
+        f = atan2f(arg0[1].z - arg0[0].z, arg0[1].x - arg0[0].x);
+        for (i = 0; i < 2; i++) {
+            arg2->x = arg0->x * 196.9231f;
+            arg2->z = arg0->z * 196.9231f;
+            arg2->a = f;
+            arg0++;
+            arg2++;
+        }
+        return 2;
+    }
+    v.d = &arg2[arg1 * 4 - 12];
+    v.a[3] = v.b[3] = 0.0f;
+    func_battle_01F511A8((int) &arg0[arg1 - 3], (int) &v, 8);
+    return (arg1 - 1) * 4;
+}
 
 void func_battle_01F511A8(int a, int b, int c)
 {

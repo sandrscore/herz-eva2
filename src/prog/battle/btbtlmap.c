@@ -1,7 +1,26 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbtlmap", func_battle_01F454B8);
+struct Rest { char pad[0x7948]; int n; };
+void func_battle_01F454B8(void)
+{
+    BtBtlmapInfo a;
+    BtBtlmapInfo b;
+    int n, m, h;
+    func_battle_01F45598(&a, func_0017F800(0));
+    func_battle_01F45598(&b, func_0017F800(1));
+    n = ((struct Rest *) &D_00384738)->n;
+    ((struct Rest *) &D_00384738)->n = 0;
+    h = n / 2;
+    m = h;
+    if (h >= b.x4) {
+        m = b.x4;
+    }
+    b.x30 = m;
+    a.x30 = n - m;
+    func_battle_01F45778((BtBtlmapInfo2 *) &a);
+    func_battle_01F457F8((BtBtlmapInfo2 *) &b);
+}
 
 void func_battle_01F45548(void)
 {

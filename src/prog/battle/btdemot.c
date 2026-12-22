@@ -389,7 +389,53 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemot", func_battle_01F23B80);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemot", D_battle_01F6DB20);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemot", func_battle_01F24610);
+struct Lv { char *name; int *list; };
+static inline void addAll(int *w, int *list)
+{
+    for (; *list >= 0; list++) {
+        func_battle_01F24720((void *) w, *list);
+    }
+}
+static inline void addAll2(int *w, int *list)
+{
+    int *p;
+    for (p = list; *p >= 0; p++) {
+        func_battle_01F24720((void *) w, *p);
+    }
+}
+void func_battle_01F24610(void)
+{
+    int v[8];
+    int w[4];
+    int cur = 0;
+    int m, i, n;
+    int *p;
+    func_battle_01F4CFA8();
+    hhTaskSleep(5);
+    v[0] = 0;
+    func_battle_01F28368(v);
+    while (1) {
+        do {
+            m = func_0014DAB0(0x4000, 0x4000, 0x13, 8, -1);
+            for (i = 0; i < 0x12; i++) {
+                func_0014DD50(m, D_battle_01F6DB20, ((struct Lv *) D_battle_01F5ED88)[i].name);
+            }
+            n = func_0014DDF8(m, cur);
+            func_0014DC50(m);
+        } while (n < 0);
+        cur = n;
+        w[0] = 0;
+        w[1] = 0;
+        {
+            int *l = ((int **) ((struct Lv *) &((int *) D_battle_01F5ED88)[1] + cur))[0];
+            i = 0;
+            while (l[i] >= 0) {
+                func_battle_01F24720((void *) w, l[i]);
+                i++;
+            }
+        }
+    }
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemot", jtbl_battle_01F6DB30);
 

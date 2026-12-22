@@ -332,7 +332,20 @@ end:
     func_battle_01F2B538((int) m);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkaworu", func_battle_01F2BD68);
+struct Tab { int x0, x4; char flag[4]; int xC, x10, x14; };
+void func_battle_01F2BD68(void)
+{
+    int a;
+    struct Tab *t = (struct Tab *) D_battle_01F79FA8;
+    while (1) {
+        hhTaskTrans();
+        func_001137C8(2, 2, "COUNT:%d-%d IM:%d", t->x10, t->x14, t->xC);
+        func_001137C8(2, 3, btFlagGet(t->flag, 0) ? "TERMINAL DOGUMA" : "CENTRAL DOGUMA");
+        a = func_00152BC8(1);
+        func_001137C8(2, 4, "Shinji AT:%d,DIV:%d", a, func_00153A88(1));
+        func_001137C8(2, 5, "Kaworu WILL:%d", t->x4);
+    }
+}
 
 void func_battle_01F2BE40(void)
 {

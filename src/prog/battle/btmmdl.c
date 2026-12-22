@@ -193,7 +193,29 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btmmdl", func_battle_01F3F070);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmmdl", func_battle_01F3F290);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmmdl", func_battle_01F3F470);
+struct Pv { char pad[0x16]; unsigned short next; };
+struct Mm { int w; char pad[0x4C]; int size; int n; struct Pv *buf; unsigned short top[1]; };
+struct Pv *func_battle_01F3F470(struct Mm *arg0, int arg1, int arg2)
+{
+    struct Pv *p;
+    unsigned short *t;
+    if (arg0->n >= arg0->size) {
+        arg0->size += 0x100;
+        if (!(arg0->size < 0x10000)) {
+            func_001051D0("btmmdl.c", 0x1AA, "mm->pvbuf_size<PVBUF_SIZE_LIMIT");
+        }
+        arg0->buf = func_0014A6B8(arg0->buf, arg0->size * sizeof(struct Pv));
+        if (arg0->buf == NULL) {
+            func_001051D0("btmmdl.c", 0x1AC, "mm->pvbuf!=NULL");
+        }
+    }
+    p = &arg0->buf[arg0->n];
+    t = &arg0->top[arg2 * arg0->w + arg1];
+    p->next = *t;
+    *t = arg0->n;
+    arg0->n++;
+    return p;
+}
 
 void func_battle_01F3F570(BtMmdlInfo *self, int b2, int c2)
 {

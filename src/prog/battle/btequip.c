@@ -102,7 +102,18 @@ int func_battle_01F41680(int a)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btequip", func_battle_01F416B8);
+int func_battle_01F416B8(int a)
+{
+    struct Eq { int x0, x4; float x8; int xC; } *t;
+    if (a == 0) {
+        return 0;
+    }
+    t = (struct Eq *) func_battle_01F415A0(a);
+    if (t->xC > 0 && t->x8 > 0.0f && t->x4 > 0) {
+        return 1;
+    }
+    return 0;
+}
 
 void *func_battle_01F41710(int a)
 {

@@ -116,7 +116,38 @@ void func_battle_01F194C0(int a)
     } while (n2 >= 0);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F19510);
+static inline int key(unsigned char b, unsigned char a, int n)
+{
+    return (a << 16) + (b << 8) + n;
+}
+static inline int isMe(int id)
+{
+    return id == func_00159D20();
+}
+void func_battle_01F19510(BtBtim *arg0)
+{
+    int n;
+    func_battle_01F585D0((BtImtextInfo2 *) (arg0 + 1), arg0->x28);
+    func_battle_01F19D80(arg0, arg0->x0, key(arg0->x0, arg0->x4, 1));
+    if (isMe(arg0->x4)) {
+        if (func_battle_01F57100(arg0->x0) != 0) {
+            arg0->x28 = func_battle_01F199F8(D_battle_01F5B228);
+        } else {
+            arg0->x28 = func_battle_01F199F8(D_battle_01F5B218);
+        }
+    } else {
+        if (func_battle_01F57100(arg0->x0) == 0) {
+            n = func_00152690(0xA, 5) + 0x1F4;
+            if (n < func_00152E50(arg0->x4, arg0->x0)) {
+                arg0->x28 = 0x141;
+            } else {
+                arg0->x28 = 0x140;
+            }
+        } else {
+            arg0->x28 = 0x141;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F19600);
 
@@ -126,7 +157,26 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F196D8);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F19788);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F197E0);
+void func_battle_01F197E0(BtBtim *arg0)
+{
+    int n;
+    func_battle_01F585D0((BtImtextInfo2 *) (arg0 + 1), arg0->x28);
+    if (arg0->x8 != arg0->x0) {
+        func_battle_01F19D80(arg0, arg0->x4, key(arg0->x4, arg0->x8, 1));
+    }
+    func_battle_01F19D80(arg0, arg0->x4, key(arg0->x4, arg0->x0, 2));
+    func_battle_01F29DC8(arg0->x4);
+    if (isMe(arg0->x0)) {
+        arg0->x28 = func_battle_01F199F8(D_battle_01F5B258);
+    } else {
+        n = func_00152690(0xA, 5) + 0x190;
+        if (func_00152E50(arg0->x0, arg0->x4) >= n) {
+            arg0->x28 = 0x146;
+        } else {
+            arg0->x28 = 0x241;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F198C8);
 

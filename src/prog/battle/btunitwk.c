@@ -121,7 +121,34 @@ void func_battle_01F31BA8(BtUnitWork *uw)
     uw->x80 = (int) (n + ((unsigned int) n >> 0x1F)) >> 1;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitwk", func_battle_01F31BF0);
+static inline void setTime(BtUnitWork *w, int a, int b)
+{
+    w->x84 = b;
+    w->x80 = a;
+}
+void func_battle_01F31BF0(BtUnitWork *arg0)
+{
+    int n;
+    if (--arg0->x80 == 0) {
+        *(char *) &arg0->x7C = !*(char *) &arg0->x7C;
+        if (*(char *) &arg0->x7C) {
+            arg0->x84 = 0x1E;
+            arg0->x80 = 0x3C;
+        } else {
+            arg0->x84 = 0x1E;
+            arg0->x80 = arg0->x88;
+        }
+    }
+    if (arg0->x84 > 0) {
+        arg0->x84--;
+        n = arg0->x84 * 128 / 30;
+        arg0->x7D = n;
+        if (*(char *) &arg0->x7C) {
+            n = 0x80 - n;
+            arg0->x7D = n;
+        }
+    }
+}
 
 static inline float btCos(int a)
 {
@@ -229,7 +256,29 @@ void func_battle_01F31F48(BtAngel *angel, int b, int c)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitwk", func_battle_01F31F60);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitwk", func_battle_01F31FF0);
+void func_battle_01F31FF0(BtAngel *angel, BtUnitwkInfo *self)
+{
+    switch (self->x4) {
+    case 0x16:
+        if (!(angel->xC8 & 4)) {
+            return;
+        }
+        break;
+    case 0x15:
+        if (self->x8C != 0) {
+            return;
+        }
+    case 0x13:
+    case 0x14:
+        if (!(angel->xC8 & 8)) {
+            return;
+        }
+        break;
+    default:
+        return;
+    }
+    func_battle_01F31F60(angel, self);
+}
 
 void func_battle_01F32068(BtUnitWork *uw)
 {

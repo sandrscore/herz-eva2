@@ -13,6 +13,7 @@ typedef enum TabSt { TAB_IDLE, TAB_MOVE, TAB_TURN } TabSt;
 typedef struct Bt104Info Bt104Info;
 typedef struct Bt128Info Bt128Info;
 typedef struct Bt37Info Bt37Info;
+typedef struct Bt37Info2 Bt37Info2;
 typedef struct Bt69Info Bt69Info;
 typedef struct Bt76Info Bt76Info;
 typedef struct Bt76Info2 Bt76Info2;
@@ -44,7 +45,6 @@ typedef struct BtAuto1Info4 BtAuto1Info4;
 typedef struct BtAuto1Info5 BtAuto1Info5;
 typedef struct BtAuto1Info6 BtAuto1Info6;
 typedef struct BtAuto1Info7 BtAuto1Info7;
-typedef struct BtAuto1Info8 BtAuto1Info8;
 typedef struct BtBattery BtBattery;
 typedef struct BtBtim BtBtim;
 typedef struct BtBtlmapInfo BtBtlmapInfo;
@@ -120,6 +120,7 @@ typedef struct BtDemotInfo3 BtDemotInfo3;
 typedef struct BtDemotInfo4 BtDemotInfo4;
 typedef struct BtDemotInfo5 BtDemotInfo5;
 typedef struct BtDemotInfo7 BtDemotInfo7;
+typedef struct BtDemotInfo8 BtDemotInfo8;
 typedef struct BtDomeInfo BtDomeInfo;
 typedef struct BtEff BtEff;
 typedef struct BtEnemyInfo BtEnemyInfo;
@@ -311,8 +312,6 @@ typedef struct BtMmdlInfo BtMmdlInfo;
 typedef struct BtMmdlInfo2 BtMmdlInfo2;
 typedef struct BtMmdlInfo3 BtMmdlInfo3;
 typedef struct BtMmdlInfo4 BtMmdlInfo4;
-typedef struct BtMmdlInfo5 BtMmdlInfo5;
-typedef struct BtMmdlInfo6 BtMmdlInfo6;
 typedef struct BtNpc BtNpc;
 typedef struct BtNpcevaInfo BtNpcevaInfo;
 typedef struct BtNpcevaInfo2 BtNpcevaInfo2;
@@ -368,7 +367,6 @@ typedef struct BtRefInfo36 BtRefInfo36;
 typedef struct BtRefInfo37 BtRefInfo37;
 typedef struct BtRefInfo38 BtRefInfo38;
 typedef struct BtRefInfo39 BtRefInfo39;
-typedef struct BtRefInfo40 BtRefInfo40;
 typedef struct BtRefInfo41 BtRefInfo41;
 typedef struct BtRefInfo42 BtRefInfo42;
 typedef struct BtRefInfo43 BtRefInfo43;
@@ -1342,6 +1340,13 @@ struct Bt37Info {
     BtUnit *x4;
 };
 
+struct Bt37Info2 {    /* 0x110 */
+    int x0;
+    int x4;
+    int x8;
+    char padC[0x104];
+};
+
 struct Bt69Info {
     char pad0[0xA4];
     BtDefobjInfo3 *xA4;
@@ -1550,11 +1555,6 @@ struct BtAuto1Info7 {
     BtMiscInfo x64;
     char pad68[0x74];
     BtCity *xDC;
-};
-
-struct BtAuto1Info8 {
-    char pad0[0x2];
-    short x2;
 };
 
 struct BtBtlmapInfo {
@@ -2067,6 +2067,10 @@ struct BtDemotInfo5 {
 struct BtDemotInfo7 {
     int x0;
     int x4;
+};
+
+struct BtDemotInfo8 {
+    int x0;
 };
 
 struct BtDomeInfo {
@@ -3311,27 +3315,6 @@ struct BtMmdlInfo4 {
     unsigned short x16;
 };
 
-struct BtMmdlInfo5 {
-    BtRefInfo40 *x0;
-    int x4;  /* +0x4 */
-    short x8;  /* +0x8 */
-    short xA;  /* +0xA */
-    short xC;  /* +0xC */
-    short xE;  /* +0xE */
-    short x10;  /* +0x10 */
-    short x12;  /* +0x12 */
-    short x14;  /* +0x14 */
-    unsigned short x16;  /* +0x16 */
-};
-
-struct BtMmdlInfo6 {
-    int x0;
-    char pad4[0x4C];
-    int x50;
-    int x54;
-    int x58;
-};
-
 struct BtNpcevaInfo {
     char pad0[0x118];
     BtBuild *x118;
@@ -3670,12 +3653,6 @@ struct BtRefInfo39 {
     char pad0[0x40];
     float x40;
     int x44;
-};
-
-struct BtRefInfo40 {
-    short x0;
-    short x2;
-    short x4;
 };
 
 struct BtRefInfo41 {

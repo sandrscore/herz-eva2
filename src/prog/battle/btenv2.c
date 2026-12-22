@@ -22,7 +22,28 @@ void func_battle_01F0D400(BtEnv *env, BtUnit *unit)
     func_battle_01F0F3F0(env);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv2", func_battle_01F0D418);
+int func_battle_01F0D418(BtEnv *env)
+{
+    BtUnit *u = env->xA0;
+    int d;
+    if (u == NULL) {
+        return 0;
+    }
+    if (!btFlagGet(u->flag, 3)) {
+        return 0;
+    }
+    if (u->xA8->x38 == NULL) {
+        if (u->x70 >= 0 && u->x70 < 0x8000) {
+            return 1;
+        }
+    } else {
+        d = func_battle_01F40440(&u->x60, &u->xA8->x38->x60);
+        if (d > 0 && d < 0x8000) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 void func_battle_01F0D490(BtEnv *env, int b)
 {
@@ -344,7 +365,24 @@ void func_battle_01F0DF90(BtEnv *env, BtUnit *unit)
     func_001051D0("btenv2.c", 0x1BD, "0");
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv2", func_battle_01F0E000);
+void func_battle_01F0E000(BtEnv *env)
+{
+    BtUnit *u;
+    for (u = env->x80; u != NULL; u = u->x0) {
+        if (btFlagGet(u->flag, 1)) {
+            if (env->x90 == NULL) {
+                goto found;
+            }
+        } else if (btFlagGet(u->flag, 3)) {
+            if (env->x94 == NULL) {
+                goto found;
+            }
+        }
+    }
+    return;
+found:
+    func_battle_01F10328(env, u);
+}
 
 void func_battle_01F0E078(BtEnv *env, BtUnit *unit)
 {

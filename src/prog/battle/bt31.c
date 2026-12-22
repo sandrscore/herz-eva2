@@ -77,9 +77,26 @@ void func_battle_01F10DB0(BtUnit *arg0, BtEnv *arg1)
     }
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/bt31", D_battle_01F66FCC);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt31", func_battle_01F10F60);
+void func_battle_01F10F60(BtUnitWork *uw, BtUnit *unit)
+{
+    int v[2];
+    int i;
+    BtEnv *e;
+    BtUnit *u;
+    e = unit->xAC;
+    *(float *) &uw->x3C = D_battle_01F66FCC;
+    *(BtUnit **) &uw->x30 = NULL;
+    for (i = 0; i < e->xBC; i++) {
+        u = (BtUnit *) (&e->xC0)[i];
+        func_battle_01F40518(&unit->x60, &u->x60, &v[0], (float *) &v[1]);
+        if (*(float *) &v[1] < *(float *) &uw->x3C) {
+            *(float *) &uw->x3C = *(float *) &v[1];
+            *(int *) &uw->x38 = v[0];
+            *(BtUnit **) &uw->x30 = u;
+            uw->x28 = (u->x2F << 16) / 9;
+        }
+    }
+}
 
 int func_battle_01F11058(int a, BtUnit *unit)
 {
@@ -107,9 +124,32 @@ void func_battle_01F110C0(BtUnit *unit, BtEnv *env, int c)
     func_battle_01F38648((int) unit, w[12], a[1]);
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/bt31", D_battle_01F66FD0);
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/bt31", D_battle_01F66FCC);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt31", func_battle_01F11170);
+void func_battle_01F11170(BtUnit *unit, BtEnv *env, int c2)
+{
+    BtDemotInfo s;
+    BtUnitWork *w = unit->xA8;
+    BtUnit *t = (BtUnit *) w->x30;
+    if (t == NULL) {
+        func_001051D0("btja2.c", 0xB3, "target!=NULL");
+    }
+    s.x0 = c2;
+    if ((unsigned int) (*(int *) &w->x38 - 0x4000) < 0x8000) {
+        s.x4 = 1;
+    } else {
+        s.x4 = 0;
+    }
+    s.x8 = -1;
+    s.xC = unit->x4;
+    s.x10 = 0;
+    *(int *) &s.x14 = t->x4;
+    s.x1C = func_battle_01F408E0(unit->x60.x);
+    s.x20 = func_battle_01F40918(unit->x60.z);
+    s.x18 = func_battle_01F29128(unit);
+    s.x30 = 0;
+    func_battle_01F28BF8(&s, env);
+}
 
 int func_battle_01F11250(int a, BtUnit *unit, BtUnit *unit2)
 {
@@ -131,7 +171,7 @@ void func_battle_01F11290(BtUnit *unit, BtUlist *list)
     d = btAngleDiff(unit->x70, (int) w->x38);
     switch (func_battle_01F3FDC8(d, *(float *) &w->x3C)) {
     default:
-        func_001051D0(D_battle_01F66FD0, 0xF3, "0");
+        func_001051D0("btja2.c", 0xF3, "0");
         break;
     case -1:
         break;

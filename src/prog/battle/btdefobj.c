@@ -79,7 +79,16 @@ void func_battle_01F53090(BtCable *cable)
     func_001213D8((HHObject *) cable->x8, n);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F530C0);
+void func_battle_01F530C0(BtDefobjInfo2 *self, int b)
+{
+    int i;
+    struct Dv { int pad[4]; int v[3]; } *d = (struct Dv *) self;
+    for (i = 0; i < 3 && d->v[i] != b; i++) {
+        if (d->v[i] == 0) {
+            d->v[i] = b;
+        }
+    }
+}
 
 int func_battle_01F53110(BtDefobjInfo3 *self, int b)
 {
