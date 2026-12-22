@@ -230,7 +230,16 @@ void func_battle_01F1EAA8(int a)
     func_battle_01F1EF80((BtEvent2Info14 *) a);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1EAC0);
+void func_battle_01F1EAC0(BtUnit *unit, BtEvent2Info2 *self, int c)
+{
+    Event ev;
+ev.x18 = unit->x4;
+ev.x14 = unit->xC;
+ev.x3C = unit->x24;
+ev.x40 = self->x24;
+ev.x10 = (c != 0) ? 0 : 0x13;
+    func_battle_01F1F420(&ev, (self->x4 == 0xF) ? 0x2E : 0);
+}
 
 void func_battle_01F1EB20(void)
 {

@@ -70,8 +70,7 @@ typedef struct BtCable BtCable;
 typedef struct BtCableInfo2 BtCableInfo2;
 typedef struct BtCableInfo3 BtCableInfo3;
 typedef struct BtCableInfo4 BtCableInfo4;
-typedef struct BtCableInfo5 BtCableInfo5;
-typedef struct BtCableInfo6 BtCableInfo6;
+typedef struct BtCableInfo7 BtCableInfo7;
 typedef struct BtCell BtCell;
 typedef struct BtCharaInfo BtCharaInfo;
 typedef struct BtChrselInfo BtChrselInfo;
@@ -260,13 +259,11 @@ typedef struct BtInfoInfo11 BtInfoInfo11;
 typedef struct BtInfoInfo12 BtInfoInfo12;
 typedef struct BtInfoInfo13 BtInfoInfo13;
 typedef struct BtInfoInfo2 BtInfoInfo2;
-typedef struct BtInfoInfo3 BtInfoInfo3;
 typedef struct BtInfoInfo4 BtInfoInfo4;
 typedef struct BtInfoInfo5 BtInfoInfo5;
 typedef struct BtInfoInfo6 BtInfoInfo6;
 typedef struct BtInfoInfo7 BtInfoInfo7;
 typedef struct BtInfoInfo8 BtInfoInfo8;
-typedef struct BtInfoInfo9 BtInfoInfo9;
 typedef struct BtIsrafeInfo BtIsrafeInfo;
 typedef struct BtKaworu BtKaworu;
 typedef struct BtKaworuInfo BtKaworuInfo;
@@ -1694,17 +1691,8 @@ struct BtCableInfo4 {
     int x454;
 };
 
-struct BtCableInfo5 {
-    char pad0[0x444];
-    HHObject *x444;
-    char pad448[0xC];
-    int x454;
-};
-
-struct BtCableInfo6 {
-    float x0;
-    char pad4[0x4];
-    float x8;
+struct BtCableInfo7 {
+    BtPos x0;
 };
 
 struct BtCharaInfo {
@@ -2926,12 +2914,6 @@ struct BtInfoInfo2 {
     short xA;
 };
 
-struct BtInfoInfo3 {
-    int x0;
-    int x4;
-    int x8;
-};
-
 struct BtInfoInfo4 {
     HHObject *x0;
     HHObject *x4;
@@ -2962,11 +2944,6 @@ struct BtInfoInfo7 {
 };
 
 struct BtInfoInfo8 {
-    int x0;
-    int x4;
-};
-
-struct BtInfoInfo9 {
     int x0;
     int x4;
 };

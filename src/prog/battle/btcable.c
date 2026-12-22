@@ -84,7 +84,23 @@ void func_battle_01F509F0(BtCable *cable, int b)
     func_battle_01F509C0(cable);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcable", func_battle_01F50A20);
+void func_battle_01F50A20(BtCable *cable, BtUnit *unit)
+{
+    HHObject *o;
+    cable->x8 = unit;
+    if (unit != NULL) {
+        cable->x10 = 1;
+        *(BtPos *) &cable->x20 = *(BtPos *) D_battle_01F63FD0;
+        o = (HHObject *) cable->x444;
+        *(float *) &cable->x370 = 0.0f;
+        o->flags |= 0x440000;
+        *(BtPos *) o->pos = unit->x60;
+        func_battle_01F509C0(cable);
+    }
+    func_0012B458((HHObject *) cable->x444);
+    cable->x454 = 0;
+    func_battle_01F50968(cable);
+}
 
 struct CableGeo { char pad[0x20]; BtPos pos[53]; float len[53]; };
 static inline void unitVec(BtPos *p, BtUnit *a, BtUnit *b)
@@ -309,7 +325,28 @@ void func_battle_01F514D0(BtCableInfo4 *arg0)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcable", func_battle_01F51618);
+struct Cab1 { short x, z, a, b; };
+struct Cab { char pad[0x440]; int x440; HHObject *o; struct Cab1 v[1]; };
+typedef union { long l[2]; float f[4]; } Qwz;
+static inline void addXZ(Qwz *p, float x, float z)
+{
+    p->f[0] += x;
+    p->f[2] += z;
+}
+int func_battle_01F51618(int *arg0, int arg1, void *arg2)
+{
+    int n = arg0[0x115];
+    if (arg1 >= n) {
+        return 0;
+    }
+    {
+    int k = (n - arg1) * 8 + 0x448;
+    struct Cab1 *p = (struct Cab1 *) ((char *) arg0 + k);
+    *(Qwz *) arg2 = *(Qwz *) ((struct Cab *) arg0)->o->pos;
+    addXZ((Qwz *) arg2, p[1].x / 196.9231f, p[1].z / 196.9231f);
+    }
+    return 1;
+}
 
 struct Cb { int x0; BtUnit *x4, *x8; int xC; int n; int x14[3]; BtPos q[280]; BtPos p; float best; int idx; };
 static inline float distSq(BtPos *a, BtPos *b)

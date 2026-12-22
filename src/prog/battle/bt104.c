@@ -14,7 +14,11 @@ void func_battle_01F48978(void)
     D_battle_01FDE324 = ret_6;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt104", func_battle_01F489F0);
+void func_battle_01F489F0(void)
+{
+    ((void (*)(int)) func_00130728)(D_battle_01FDE324);
+    ((void (*)(int)) func_00130728)(D_battle_01FDE328);
+}
 
 void func_battle_01F48A20(BtUobj *uobj)
 {
@@ -301,8 +305,10 @@ void func_battle_01F492A8(void)
     struct Uo { int x[8]; } s;
     HHObject *o;
     float x, y;
-    int i, k;
-    int ang, b;
+    int i;
+    int k;
+    int ang;
+    int b;
     x = 256.0f;
     y = 224.0f;
     o = hhObjectCreate();

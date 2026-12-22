@@ -16,7 +16,22 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btuobj", D_battle_01F74A60);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btuobj", D_battle_01F74A70);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F47038);
+struct Unt { short next; short x2; int x[18]; };
+static inline void untFree(struct Unt *p)
+{
+    p->next = D_battle_01FDE320;
+    D_battle_01FDE320 = p - (struct Unt *) D_battle_01FD9720;
+}
+void func_battle_01F47038(void)
+{
+    int i;
+    int h = func_00130BF8("units.hpt", 0);
+    D_battle_01FD9718 = h;
+    D_battle_01FDE320 = -1;
+    for (i = 0; i < 0x100; i++) {
+        untFree(&((struct Unt *) D_battle_01FD9720)[i]);
+    }
+}
 
 void func_battle_01F470B8(void)
 {
@@ -32,7 +47,62 @@ void func_battle_01F47188(BtCable *cable)
     D_battle_01FDE320 = (((char *) cable - (char *) D_battle_01FD9720) >> 2) * 0x286BCA1B;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F471E0);
+void func_battle_01F471E0(BtUobj *uobj, int b, int c)
+{
+    struct Uo { int x0, x4; unsigned short x8, xA; } *d;
+    d = (struct Uo *) func_battle_01F3FD58(b, D_battle_01F63738, 0x174, 0xC);
+
+uobj->x10 = NULL;
+uobj->x14 = NULL;
+uobj->x18 = NULL;
+*(int *) &uobj->x8 = 0x80808080;
+uobj->x1C = 0;
+*(int *) &uobj->x28 = 0x80808080;
+((unsigned short *) uobj)[1] = d->xA + 1;
+*(char *) &uobj->x2C = 0x80;
+uobj->x20 = 0;
+uobj->x24 = 0;
+    uobj->xC = hhObjectCreate();
+    hhObjectEulerSet(uobj->xC, 0x4000, 0, 0);
+    switch (((unsigned short *) uobj)[1] & 0x700) {
+    case 0x200:
+        func_battle_01F47B90((HHObject *) uobj, d);
+        break;
+    case 0x100:
+        func_battle_01F47A80(uobj, d);
+        break;
+    case 0x300:
+        func_battle_01F47A40(uobj, d);
+        break;
+    case 0x400:
+        func_battle_01F48198((HHObject *) uobj, d);
+        break;
+    case 0x500:
+        func_battle_01F47DA0(uobj, d);
+        break;
+    case 0x600:
+        func_battle_01F47C20((HHObject *) uobj, d);
+        break;
+    }
+    if (uobj->x10 != NULL) {
+        func_001214E0(uobj->x10, uobj->xC);
+    }
+    if (uobj->x14 != NULL) {
+        func_001214E0((HHObject *) uobj->x14, uobj->xC);
+    }
+    if (d->xA & 0x10) {
+        func_battle_01F48060(uobj);
+        func_00122880(uobj->xC, (void (*)(HHObject *, void *)) func_battle_01F48398);
+        uobj->xC->userparam = uobj;
+    }
+    if (((unsigned short *) uobj)[1] & 4) {
+        func_battle_01F48A40((BtUobj *) &uobj->x30, b, c);
+        func_battle_01F48CD8((BtUobj *) &uobj->x30, uobj->xC);
+    } else {
+        func_battle_01F48A20((BtUobj *) &uobj->x30);
+    }
+    func_battle_01F48290(uobj, (int) uobj->x4);
+}
 
 void func_battle_01F47418(int *p)
 {
@@ -98,7 +168,15 @@ void func_battle_01F47578(BtUobj *uobj, BtUnitInfo3 *self)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F47620);
+typedef union { long l[2]; float f[4]; } Qwa;
+static inline void posGet(HHObject *o, Qwa *q)
+{
+    *q = *(Qwa *) o->pos;
+}
+void func_battle_01F47620(BtUobjInfo *arg0, BtUobjInfo2 *arg1)
+{
+    posGet((HHObject *) arg0->xC, (Qwa *) arg1);
+}
 
 void func_battle_01F47638(BtUobj *uobj, int b)
 {

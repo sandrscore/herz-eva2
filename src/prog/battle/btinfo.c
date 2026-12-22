@@ -201,7 +201,12 @@ int func_battle_01F2DF00(BtUnit *unit)
     return r;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2DFD0);
+struct Iv { int x0; int v[1]; };
+struct Ih { int x0; struct Iv *x4; int x8; };
+void func_battle_01F2DFD0(int arg0, struct Ih *arg1)
+{
+    ((void (*)(int, int, int)) func_battle_01F2E328)(arg1->x0, arg1->x4->v[arg0], arg1->x8);
+}
 
 void func_battle_01F2E000(BtInfoInfo4 *self, BtCharaInfo *info)
 {
@@ -670,7 +675,10 @@ loop:
     return i >= 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2F380);
+void func_battle_01F2F380(int arg0, struct Ih *arg1)
+{
+    func_battle_01F2EEA0(arg1->x0, arg1->x4->v[arg0]);
+}
 
 int func_battle_01F2F3A8(BtInfoInfo10 *self)
 {

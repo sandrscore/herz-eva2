@@ -233,4 +233,7 @@ find:
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel2", func_battle_01F30FB0);
+void func_battle_01F30FB0(BtAngel *angel, int b)
+{
+    ((void (*)(BtAngel *, int)) ((int *) angel)[0x34])(angel, 0);
+}

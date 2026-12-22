@@ -126,7 +126,17 @@ void func_battle_01F11AE8(void)
     func_battle_01F11A40(u);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bttabenv", func_battle_01F11B78);
+int func_battle_01F11B78(void)
+{
+    BtMenu *p = (BtMenu *) D_battle_01F5AE88;
+    if (func_battle_01F3E650() != 0) {
+        if (*(short *) ((char *) p + 0x90) == 0) {
+            return 1;
+        }
+        func_0010FBB0(0x3E);
+    }
+    return 0;
+}
 
 void func_battle_01F11BC0(void)
 {

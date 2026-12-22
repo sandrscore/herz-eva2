@@ -53,7 +53,35 @@ void func_battle_01F55C58(BtRing *ring)
     func_battle_01F55BE8(ring);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt128", func_battle_01F55C80);
+struct B8 { int x0; BtUnit *u, *v; HHObject *o; int x10; int n; };
+int func_battle_01F55C80(Bt128Info *arg0)
+{
+    struct B8 *w = (struct B8 *) arg0;
+    if (!btFlagGet(w->u->flag, 2)) {
+        return 1;
+    }
+    if (!btFlagGet(w->v->flag, 2)) {
+        return 1;
+    }
+    if (w->n >= 0x1E) {
+        return 1;
+    }
+    {
+        BtPos p = w->u->x60;
+        w->o->flags |= 0x440000;
+        *(BtPos *) w->o->pos = p;
+
+        hhObjectEulerSet(w->o, 0x4000, -func_battle_01F40440((void *) &w->u->x60, (void *) &w->v->x60), 0);
+        w->n++;
+        if (w->n < 0x1E) {
+            func_battle_01F4C868((void *) w->x10, w->n, 0x1D);
+        } else {
+            func_battle_01F4CBB8((void *) w->x10);
+            func_battle_01F32F38((int) w->u, w->v);
+        }
+        return w->n >= 0x1E;
+    }
+}
 
 void func_battle_01F55DA0(BtRing *ring, BtUnit *unit, int c)
 {

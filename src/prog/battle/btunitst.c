@@ -14,7 +14,20 @@ int func_battle_01F321F0(BtUnitWork *uw)
     return 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitst", func_battle_01F32228);
+struct Dv { char pad[8]; char v[6]; };
+int func_battle_01F32228(BtUnitWork *arg0)
+{
+    int i = 0;
+    struct Dv *w = (struct Dv *) arg0->x94;
+    int r = func_0010CC00(0x20);
+    for (i = 0; i < 6; i++) {
+        if (r < w->v[i]) {
+            break;
+        }
+        r -= w->v[i];
+    }
+    return ((int *) &D_battle_01F61620)[i] + func_0010CC00(0x1000) - 0x800;
+}
 
 void func_battle_01F322B0(int *p, BtUnit *unit)
 {
@@ -117,7 +130,13 @@ void func_battle_01F325F0(BtNpc *npc, int b, BtPos *pos)
     func_battle_01F1E480(npc->x0, b, pos);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitst", func_battle_01F32648);
+void func_battle_01F32648(BtUnitWork *uw)
+{
+    int *p = (int *) uw;
+    p[0x1E] = -1;
+    p[0x1D] = 0x80000000;
+    p[0x1F] = 0x80000000;
+}
 
 int func_battle_01F32660(BtNpc *npc)
 {

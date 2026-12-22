@@ -45,7 +45,12 @@ void func_battle_01F49A00(void)
     D_battle_01FDE618 = ret_3;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F49A68);
+void func_battle_01F49A68(void)
+{
+    ((void (*)(int)) func_00116708)(D_battle_01FDE618);
+    ((void (*)(int)) func_00130728)(D_battle_01FDE614);
+    ((void (*)(int)) func_00130728)(D_battle_01FDE610);
+}
 
 struct Stat { int x[47]; };
 BtUobj *func_battle_01F49AA0(BtUnit *arg0)
@@ -311,7 +316,13 @@ void func_battle_01F4A0F0(BtStat *arg0, BtUnit *arg1, BtUnitData *arg2)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4A5E0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4AB08);
+struct Us { char pad[0x1E]; short x1E; char p2[10]; short x2A; char p3[6]; short x32; };
+void func_battle_01F4AB08(BtStat *arg0, struct Us *arg1)
+{
+    int n = arg1->x1E + arg1->x32 + 100;
+    n += arg1->x2A;
+    arg0->x50 = 175.0f / n;
+}
 
 int func_battle_01F4AB48(int a, int b)
 {

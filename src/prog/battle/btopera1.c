@@ -604,7 +604,15 @@ void func_battle_01F02C40(BtOpera *opera)
     func_battle_01F01948((HHObject *) &*(int *) ((char *) opera + 0x74), opera->xCC == 5);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F02CD8);
+void func_battle_01F02CD8(BtOpera *opera, int b)
+{
+    int t = opera->xCC;
+    if (t != 5) {
+        func_battle_01F01890((BtOpera *) &((BtPos *) ((char *) opera + 0x24))[t], b, *(char *) (t + (int) opera + 0x18));
+    } else {
+        func_battle_01F01948((HHObject *) ((char *) opera + 0x74), b);
+    }
+}
 
 struct Os { int a[4]; };
 struct Ow { int n; char p[0x20]; struct Os s[5]; struct Os t; struct Os v[4]; char q[0x14]; int xD8, xDC; };

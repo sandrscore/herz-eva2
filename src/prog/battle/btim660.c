@@ -245,7 +245,11 @@ void func_battle_01F2CF60(BtIm660 *self)
     func_battle_01F2D340(self, 1, self->x0, self->x4);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim660", func_battle_01F2CF88);
+void func_battle_01F2CF88(BtIm660 *self)
+{
+    func_battle_01F2D340(self, 1, self->x0, self->x4);
+    func_battle_01F2D298(self, func_battle_01F08AE0(NULL) >= 2 && ((float (*)(int)) func_battle_01F08C08)((int) self->x20) < 1.0f ? 0x298 : 0x299);
+}
 
 void func_battle_01F2CFF0(BtIm660 *self)
 {

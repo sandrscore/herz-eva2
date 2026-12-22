@@ -301,9 +301,25 @@ char *func_battle_01F56540(int color)
     }
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btname", D_battle_01F77650);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btname", func_battle_01F565B8);
+void *func_battle_01F565B8(int a)
+{
+    char *s;
+    switch (a) {
+    default:
+        s = "？？？";
+        break;
+    case 0:
+        s = "ＡＬＬ";
+        break;
+    case 1:
+        s = "ＡＵＴＯ";
+        break;
+    case 2:
+        s = "ＯＦＦ";
+        break;
+    }
+    return s;
+}
 
 __asm__(".align 3");
 
@@ -329,7 +345,7 @@ char *func_battle_01F566B0(int a)
 {
     switch (a) {
     case 0x0:
-        return D_battle_01F77650;
+        return "？？？";
     case 0x101:
         return "零HERE";
     case 0x102:
@@ -348,6 +364,8 @@ char *func_battle_01F566B0(int a)
         return func_0015D7F8(a);
     }
 }
+
+__asm__(".align 3");
 
 void *func_battle_01F567B8(int a)
 {
@@ -375,7 +393,7 @@ void *func_battle_01F567B8(int a)
     case 10:
         return "強引終らせ";
     default:
-        return D_battle_01F77650;
+        return "？？？";
     }
 }
 
@@ -632,6 +650,6 @@ char *func_battle_01F56EC0(int a)
     case 2:
         return "「数日後」";
     default:
-        return D_battle_01F77650;
+        return "？？？";
     }
 }
