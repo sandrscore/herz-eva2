@@ -45,7 +45,7 @@ BtUnitWork *func_battle_01F317C8(BtUnit *arg0)
 
 void func_battle_01F31910(BtSimulaInfo *self)
 {
-    ((void (*)()) self->x110)();
+    ((void (*)()) self->x110)(self);
 }
 
 void func_battle_01F31930(BtUnitWork *uw, BtUnit *unit)

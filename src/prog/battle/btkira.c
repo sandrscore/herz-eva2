@@ -264,14 +264,14 @@ int func_battle_01F590B0(void)
     return func_battle_01F59110(D_battle_01F644C8);
 }
 
-void func_battle_01F590D0(void)
+int func_battle_01F590D0(void)
 {
-    func_battle_01F59110(D_battle_01F644D8);
+    return func_battle_01F59110(D_battle_01F644D8);
 }
 
-void func_battle_01F590F0(void)
+int func_battle_01F590F0(void)
 {
-    func_battle_01F59110(D_battle_01F644E0);
+    return func_battle_01F59110(D_battle_01F644E0);
 }
 
 int func_battle_01F59110(int *p)

@@ -215,16 +215,16 @@ void func_001408A8(void) {
 
 #ifdef EVA2_DESKTOP    /* overlays are part of the program */
 extern void desktop_overlay_load(const char *name);
-extern void desktop_overlay_run(int arg);
+extern int desktop_overlay_run(int arg);
 int func_001408B0(const char *name)
 {
     desktop_overlay_load(name);
     return 0;
 }
 
-void func_00140990(int arg)
+int func_00140990(int arg)
 {
-    desktop_overlay_run(arg);
+    return desktop_overlay_run(arg);
 }
 #else
 int func_001408B0(const char *name)

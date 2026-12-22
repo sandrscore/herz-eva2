@@ -28,7 +28,7 @@ void func_battle_01F48A20(BtUobj *uobj)
 void func_battle_01F48A40(BtUobj *uobj, int b, int c)
 {
     struct Ug { int x0; char *x4, *x8; signed char xC, xD; int x10; int x14; } *d;
-    short p[2];
+    short p[4];
     int n;
     uobj->x14 = NULL;
     uobj->x18 = NULL;

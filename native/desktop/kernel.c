@@ -227,8 +227,11 @@ int func_001A1098(void) { return 0x100000; }
 
 /* Overlays. Their data starts from its first values each time, as if loaded. */
 extern char desktop_ram[];
-void func_title_01F00000(int arg);
-void func_free_01F00000(int arg);
+int func_title_01F00000(void);
+int func_free_01F00000(void *arg);
+int func_battle_01F00000(void *arg);
+int func_ending_01F00000(void);
+int func_mini_01F00000(void);
 int func_00146FA8(const char *name, void *to);
 static const char *overlay;
 
@@ -240,13 +243,16 @@ void desktop_overlay_load(const char *name)
 }
 
 CROSS int desktop_overlay_reset(const char *name);
-void desktop_overlay_run(int arg)
+int desktop_overlay_run(int arg)     /* the next mode */
 {
     switch (desktop_overlay_reset(overlay)) {
-    case 1: func_title_01F00000(arg); break;
-    case 2: func_free_01F00000(arg); break;
-    default: fail(overlay);
+    case 1: return func_title_01F00000();
+    case 2: return func_free_01F00000((void *)arg);
+    case 3: return func_battle_01F00000((void *)arg);
+    case 4: return func_ending_01F00000();
+    case 5: return func_mini_01F00000();
     }
+    fail(overlay);
 }
 
 /* The display is set up by hig.c. */

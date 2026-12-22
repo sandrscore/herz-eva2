@@ -155,8 +155,7 @@ it, when memory runs out. A larger heap would avoid it on desktop.
 ### The desktop game (2026-12-22)
 
 `tools/desktop_game.py` builds `build/native/eva2/eva2`: the original `main()`
-(`func_00100310`), every file in `src/` and `src/hahig/`, and the TITLE and FREE
-overlays. Files that have not changed are not compiled again.
+(`func_00100310`), every file in `src/` and `src/hahig/`, and the five overlays. Files that have not changed are not compiled again.
 
 ```sh
 distrobox enter ps2dev -- python3 tools/desktop_game.py
@@ -169,7 +168,9 @@ game's own messages. For tests: `--hidden`, `--frames N` (does not wait for real
 time), `--shots N PREFIX`, `--keys "900:start 1100:circle 1300:walkup-60"` (display period,
 button and how long to hold it) and `--wav FILE` (records the sound). `--frames`
 also fixes the date. The game takes its random numbers from it, so two such runs
-give the same pictures. Use this to check changes to `gs.c` and `vu.c`. Use a copy of a save folder: the game writes to it.
+give the same pictures. Use this to check changes to `gs.c` and `vu.c`. `--draw-from N` draws nothing before
+period N, and `--draw-last N` draws only the N periods before each saved picture, so
+a run reaches a late scene quickly. Use a copy of a save folder: the game writes to it.
 
 The whole TITLE overlay runs: logos, title, menu, options, loading from the
 card and scenario selection. Pictures of each screen were checked by eye. The
@@ -179,20 +180,37 @@ The FREE overlay runs. A new game plays its opening story up to the Eva's launch
 A loaded save shows its episode card and room. Walking, collision, the action menu,
 items, opinions of other characters, sitting down, studying and opening the door
 were tried. Not tried: talking to someone in a room, other places, saving, voices
-during play, and long play. The BATTLE overlay is missing, so a battle cannot start.
+during play, and long play.
+
+The BATTLE overlay runs. The first battle was played from the briefing to the end:
+tutorial, map, walking with the cable, cutting it, A.T. Field, the 3D attack scenes,
+going berserk, the Angel's defeat, the damage report, the save screen and the start of
+episode 2. Not tried: other Angels and Evas, weapons, other commands, losing, and
+battles with several Evas. ENDING and MINIGAME are linked but nothing has reached them yet.
 
 - **Data.** The program contains no game data. `desktop_ram` has the PS2's 32 MB
   layout. `game.c` loads the executable's data there, then changes the pointers
   listed in `image_map.txt` (made by `tools/image_map.py`; run it again only if
   the matching data changes). The source's `D_` symbols point into the block.
-  An overlay's own C variables start over at each load. FREE's file also holds
-  data that no C file defines, with its own list, `free_map.txt`
-  (`tools/image_map.py free`).
+  An overlay's own C variables start over at each load. The files of FREE and BATTLE also
+  hold data that no C file defines, with their own lists, `free_map.txt` and
+  `battle_map.txt` (`tools/image_map.py battle`). ENDING and MINIGAME need none.
 - **Missing arguments.** Some old C files called a function with fewer arguments than
   it has. That matched because the register still held the value, but on the PC the
   argument is garbage. The calls that mattered now pass it. In `func_00126F88` the
   original really leaves it out, so only the desktop build passes it. To look for
   more, compare each call with its definition when a function gets a wild value.
+- **Dropped results.** The same happens with return values: a function declared `void`
+  whose result is used, or an `int` one that ends without `return`. The ones that were
+  used now return their value. `func_battle_01F09710` really has none, and nobody uses it.
+- **Undeclared functions.** ee-gcc knows `sinf`, `fabsf` and `fabs` without a declaration.
+  The PC compiler takes them to return `int`, which put the battle camera at infinity.
+  `builtin.h` declares them for every game file.
+- **Short arrays.** A local array guessed too small still matches when the PS2 stack has room.
+  `tools/desktop_game.py --check` builds `build/native/eva2-check/eva2`, which prints
+  `CHECK` with the place and the array's name whenever game code leaves a local array
+  (`check.c`). Run new parts of the game in it. The one report left, in `func_001176C0`,
+  reads 16 bytes of a 12-byte vector and is harmless.
 - **Junk times zero.** The PS2 has no NaN or infinity, so junk * 0 is 0 there. A PC can
   give NaN. `func_001264E8` relied on this when it misplaced a one-shot animation
   key, which left arm bones without a scale. Look for this first when a model has
@@ -214,7 +232,7 @@ during play, and long play. The BATTLE overlay is missing, so a battle cannot st
   The white grid over some story pictures (the Angel seen by cameras) is in the
   original artwork.
 - **Speed.** Shinji's room took 21 ms for each display period and now takes about 15 ms of
-  the 16.7 available on this PC, most of it in `vu_run`. Decoded textures are kept
+  the 16.7 available on this PC, most of it in `vu_run`. Battles draw more; not measured yet. Decoded textures are kept
   and found again by a checksum of their memory.
 - **Sound.** `sound.c` stands in for the IOP modules. The game still unpacks its
   banks and sends them to IOP and SPU memory, here two arrays. Volume, pan,
@@ -236,10 +254,8 @@ during play, and long play. The BATTLE overlay is missing, so a battle cannot st
 
 ### Next steps
 
-1. The BATTLE overlay, then ENDING and MINIGAME. Each needs its files in
-   `tools/desktop_game.py`, its entry in `kernel.c`, its data reset in `game.c` and
-   its pointer list from `tools/image_map.py`.
-2. More speed, as slower PCs would not keep up: `vu.c` first, then `span` in `gs.c`.
+1. More speed, as slower PCs would not keep up: `vu.c` first, then `span` in `gs.c`.
+2. Reach and test ENDING and MINIGAME.
 3. The opening movie (`src/unk_211668.c` returns early on desktop).
 4. Build this program for Windows. Its image must move, as Windows programs
    start at the address of the device registers the game reads (0x10000000).

@@ -48,10 +48,10 @@ int func_battle_01F18FA0(BtWork *work, int b2)
     return r;
 }
 
-struct Im { int me, tell, to; int n; int id[3]; int win[3]; int x28; };
+struct Im319 { int me, tell, to; int n; int id[3]; int win[3]; int x28; };
 int func_battle_01F190A0(BtIm319Info *arg0, BtWork *arg1)
 {
-    struct Im *m = (struct Im *) arg0;
+    struct Im319 *m = (struct Im319 *) arg0;
     struct Wp { int x0; short x4, x6; } *p;
     int i, id;
     m->tell = 0;

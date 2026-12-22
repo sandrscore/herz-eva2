@@ -643,6 +643,7 @@ static __m128 place_of(const State *s, const Vertex *v)     /* texture position 
 
 static int up16(int v) { return (v + 15) >> 4; }            /* first pixel at or after */
 
+bool gs_skip;
 static void queue(int kind, const Vertex *a, const Vertex *b, const Vertex *c)
 {
     if (filling->prim_count == MAX_PRIMS || (filling->area > 100000 && workers && drawing_done()))
@@ -732,7 +733,7 @@ void gs_vertex(float x16, float y16, unsigned z, int fog, int draw_it)
     corner[corners++] = now;
     if (corners < needs[kind])
         return;
-    if (draw_it)
+    if (draw_it && !gs_skip)
         switch (kind) {
         case 0: queue(LINE, &corner[0], &corner[0], NULL); break;
         case 1: case 2: queue(LINE, &corner[0], &corner[1], NULL); break;

@@ -802,7 +802,7 @@ loop:
                 }
                 break;
             case 8:
-                if (((int (*)(int)) func_battle_01F1F9C8)((int) &d) != 0) {
+                if (func_battle_01F1F9C8((int) &d) != 0) {
                     f(&d);
                 }
                 break;
@@ -817,12 +817,12 @@ loop:
                 }
                 break;
             case 5:
-                if (((int (*)(int)) func_battle_01F1F9E8)((int) &d) != 0 && func_battle_01F1FA28(&n) != 0) {
+                if (func_battle_01F1F9E8((int) &d) != 0 && func_battle_01F1FA28(&n) != 0) {
                     f(&d, n);
                 }
                 break;
             case 6:
-                if (((int (*)(int)) func_battle_01F1F9C8)((int) &d) != 0 && func_battle_01F1FA28(&n) != 0) {
+                if (func_battle_01F1F9C8((int) &d) != 0 && func_battle_01F1FA28(&n) != 0) {
                     f(&d, n);
                 }
                 break;
@@ -869,14 +869,14 @@ int func_battle_01F1F9A8(int a)
     return func_battle_01F1FB88((BtEvent2Info20 *) a, D_battle_01F5D7A0);
 }
 
-void func_battle_01F1F9C8(int a)
+int func_battle_01F1F9C8(int a)
 {
-    func_battle_01F1FB88((BtEvent2Info20 *) a, D_battle_01F5D7B8);
+    return func_battle_01F1FB88((BtEvent2Info20 *) a, D_battle_01F5D7B8);
 }
 
-void func_battle_01F1F9E8(int a)
+int func_battle_01F1F9E8(int a)
 {
-    func_battle_01F1FB88((BtEvent2Info20 *) a, D_battle_01F5D7D0);
+    return func_battle_01F1FB88((BtEvent2Info20 *) a, D_battle_01F5D7D0);
 }
 
 int func_battle_01F1FA08(int a)

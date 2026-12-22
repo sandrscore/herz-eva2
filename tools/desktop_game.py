@@ -21,7 +21,7 @@ FLAGS = ["-w", "-std=gnu89", "-fpermissive", "-DEVA2_GAME"]
 EXTRA = {"src/debug.c": ["-Dfunc_001051D0=game_error_screen"],
          "src/hahig/hhdrawlk.c": ["-Dfunc_00134B58=game_assert_screen"]}
 SKIP = {"src/crt0.c", "src/hahig/hhtask.c"}         # tasks.c includes hhtask.c
-OVERLAYS = ["title", "free"]
+OVERLAYS = ["title", "free", "battle", "ending", "mini"]
 GAME = ["gamelib", "libc", "kernel", "vector", "hig", "tasks"]
 PC = ["platform", "game", "input", "disc", "card", "render", "vu", "gs", "sound"]
 
@@ -40,6 +40,9 @@ def image_source(missing, functions):
     alias = {}
     for name in ["config/symbol_addrs.txt", "config/undefined_syms.txt", *(f"config/prog/{o}_syms.txt" for o in OVERLAYS)]:
         alias.update(re.findall(r"^(\w+)\s*=\s*0x(\w+);", (ROOT / name).read_text(), re.M))
+    for o in OVERLAYS:                                  # gamecc.py puts the overlay's name before these
+        names = "".join(p.read_text() for p in sorted((ROOT / "config/prog").glob(f"{o}_*.txt")))
+        alias.update((f"{o}_{n}", a) for n, a in re.findall(r"^(viewer_\w+)\s*=\s*0x(\w+);", names, re.M))
     at = {int(a, 16): n for n, a in alias.items() if n in functions}
     at.update({int(n[5:], 16): n for n in functions if re.fullmatch("func_[0-9A-F]{8}", n)})
     data = [".bss", ".balign 0x100000", ".globl desktop_ram", "desktop_ram: .zero 0x2000000"]
@@ -62,6 +65,8 @@ def image_source(missing, functions):
             data.append(f".globl {name}\n.set {name}, desktop_ram + {address:#x}")
         else:
             stubs.append(f'.globl {name}\n{name}: leaq 9f(%rip), %rdi\nsubq $8, %rsp\ncall desktop_missing\n9: .asciz "{name}"')
+    for name in OVERLAYS:                               # some have no variables in C
+        table += [f'.section {name}_data,"aw",@progbits', ".balign 8", ".long 0", f'.section {name}_bss,"aw",@nobits', ".balign 8", ".zero 8"]
     return "\n".join(data + stubs + table) + "\n", sum("9f" in s for s in stubs)
 
 
@@ -69,9 +74,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cc", default=os.getenv("CC", "gcc"))
     parser.add_argument("--list", action="store_true", help="list what the game calls that is still missing")
+    parser.add_argument("--check", action="store_true", help="build build/native/eva2-check/eva2, which reports reads and writes past local arrays")
     parser.add_argument("flags", nargs="*", help="extra compiler flags, after --")
     args = parser.parse_args()
     os.chdir(ROOT)
+    global OUT, PC
+    checks = []
+    if args.check:
+        OUT, PC = ROOT / "build/native/eva2-check", [*PC, "check"]
+        checks = ["-fsanitize=kernel-address", "-fasan-shadow-offset=0x20000000", "--param=asan-stack=1", "--param=asan-globals=0",
+                  "--param=asan-instrumentation-with-call-threshold=0"]
     (OUT / "game").mkdir(parents=True, exist_ok=True)
     pool = ThreadPoolExecutor(os.cpu_count())
     shared = [p for d in ["include", "src", "native/desktop"] for p in Path(d).rglob("*") if p.suffix in (".h", ".inc") or ".inc." in p.name]
@@ -91,7 +103,7 @@ def main():
         if src.endswith("tasks.c"):
             flags = FLAGS
         obj = OUT / "game" / (name + ".o")
-        return obj if current(obj, src) else gamecc.compile_unit(args.cc, src, obj, flags + args.flags, overlay=overlay)
+        return obj if current(obj, src) else gamecc.compile_unit(args.cc, src, obj, flags + args.flags, overlay=overlay, checks=checks)
 
     def pc(name):
         obj = OUT / (name + ".o")

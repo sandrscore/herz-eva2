@@ -434,7 +434,7 @@ void func_0016AC80(unsigned char *c, int t, int n)
 }
 
 /* A w*h window in the light colour. */
-void func_0016ACF8(int w, int h, int z)
+int func_0016ACF8(int w, int h, int z)
 {
     RectPrim p;
     unsigned char c[4];
@@ -447,11 +447,11 @@ void func_0016ACF8(int w, int h, int z)
     func_00149118(p.col[1], c[0], c[1], c[2], c[3]);
     func_00149118(p.col[2], c[0], c[1], c[2], c[3]);
     func_00149118(p.col[3], c[0], c[1], c[2], c[3]);
-    func_00146000(&p);
+    return func_00146000(&p);
 }
 
 /* A w*h window in the dark colour. */
-void func_0016ADD0(int w, int h, int z)
+int func_0016ADD0(int w, int h, int z)
 {
     RectPrim p;
     unsigned char c[4];
@@ -464,11 +464,11 @@ void func_0016ADD0(int w, int h, int z)
     func_00149118(p.col[1], c[0], c[1], c[2], c[3]);
     func_00149118(p.col[2], c[0], c[1], c[2], c[3]);
     func_00149118(p.col[3], c[0], c[1], c[2], c[3]);
-    func_00146000(&p);
+    return func_00146000(&p);
 }
 
 /* A w*h window shaded from light (corners 0 and 3) to dark (1 and 2). */
-void func_0016AEA8(int w, int h, int z)
+int func_0016AEA8(int w, int h, int z)
 {
     RectPrim p;
     unsigned char a[4], b[4];
@@ -482,11 +482,11 @@ void func_0016AEA8(int w, int h, int z)
     func_00149118(p.col[1], b[0], b[1], b[2], b[3]);
     func_00149118(p.col[2], b[0], b[1], b[2], b[3]);
     func_00149118(p.col[3], a[0], a[1], a[2], a[3]);
-    func_00146000(&p);
+    return func_00146000(&p);
 }
 
 /* As func_0016AEA8 with the dark side at step t of n. */
-void func_0016AF90(int t, int n, int w, int h, int z)
+int func_0016AF90(int t, int n, int w, int h, int z)
 {
     RectPrim p;
     unsigned char a[4], b[4];
@@ -500,11 +500,11 @@ void func_0016AF90(int t, int n, int w, int h, int z)
     func_00149118(p.col[1], b[0], b[1], b[2], b[3]);
     func_00149118(p.col[2], b[0], b[1], b[2], b[3]);
     func_00149118(p.col[3], a[0], a[1], a[2], a[3]);
-    func_00146000(&p);
+    return func_00146000(&p);
 }
 
 /* As func_0016AEA8 with the light side at step t of n. */
-void func_0016B090(int t, int n, int w, int h, int z)
+int func_0016B090(int t, int n, int w, int h, int z)
 {
     RectPrim p;
     unsigned char a[4], b[4];
@@ -518,11 +518,11 @@ void func_0016B090(int t, int n, int w, int h, int z)
     func_00149118(p.col[1], b[0], b[1], b[2], b[3]);
     func_00149118(p.col[2], b[0], b[1], b[2], b[3]);
     func_00149118(p.col[3], a[0], a[1], a[2], a[3]);
-    func_00146000(&p);
+    return func_00146000(&p);
 }
 
 /* A line of length w shaded from step t to step t + w of n. */
-void func_0016B180(int t, int n, int w, int h, int z)
+int func_0016B180(int t, int n, int w, int h, int z)
 {
     LinePrim p;
     unsigned char a[4], b[4];
@@ -534,11 +534,11 @@ void func_0016B180(int t, int n, int w, int h, int z)
     func_00149160(&p.r, 0, 0, w, h);
     func_00149118(p.col[0], a[0], a[1], a[2], a[3]);
     func_00149118(p.col[1], b[0], b[1], b[2], b[3]);
-    func_00146000(&p);
+    return func_00146000(&p);
 }
 
 /* A translucent black w*h shadow. */
-void func_0016B250(int w, int h, int z)
+int func_0016B250(int w, int h, int z)
 {
     FlatPrim p;
 
@@ -546,11 +546,11 @@ void func_0016B250(int w, int h, int z)
     p.z = z;
     func_001490B8(&p.r, 0, 0, w, h);
     func_00149118(p.col, 0, 0, 0, 0x60);
-    func_00146000(&p);
+    return func_00146000(&p);
 }
 
 /* A translucent black triangle shadow. */
-void func_0016B2A8(int w, int h, int z)
+int func_0016B2A8(int w, int h, int z)
 {
     TriPrim p;
 
@@ -558,5 +558,5 @@ void func_0016B2A8(int w, int h, int z)
     p.z = z;
     func_00149140(p.v, 0, 0, 0, h, w, h);
     func_00149118(p.col, 0, 0, 0, 0x60);
-    func_00146000(&p);
+    return func_00146000(&p);
 }

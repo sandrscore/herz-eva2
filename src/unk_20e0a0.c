@@ -210,7 +210,7 @@ int func_00171C98(int chara);
 int func_00171DE8(unsigned int n, int mine, int other);
 
 /* Run command op (debug builds can filter commands by kind). */
-void func_001713D8(int op)
+int func_001713D8(int op)
 {
     int (*f)();
     unsigned int mask;
@@ -221,7 +221,7 @@ void func_001713D8(int op)
     if (D_001DE41C->debug != 0 && !(D_001DE41C->debug & mask)) {
         f = func_001713B8;
     }
-    f();
+    return f();
 }
 
 INCLUDE_RODATA("asm/nonmatchings/unk_20e0a0", D_0020E158);

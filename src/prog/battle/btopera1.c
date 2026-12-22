@@ -57,7 +57,7 @@ void func_battle_01F01890(BtOpera1Info *self, int b, int c)
     func_0012B4A8(o);
 }
 
-struct S2 { short x, y; };
+struct S2 { short x, y, ex, ey; };
 void func_battle_01F01948(HHObject *arg0, int arg1)
 {
     struct S2 pos;
@@ -336,7 +336,7 @@ void func_battle_01F02268(BtSel *sel, int b)
 
 void func_battle_01F022B8(BtSel *sel, int b)
 {
-    short p[2];
+    short p[4];
     HHObject *o;
     int k, n;
     p[0] = p[1] = 0;
@@ -1510,7 +1510,7 @@ void func_battle_01F04A78(BtEnv *env, int b)
     int l[20];
     BtInfoInfo info;
     BtWork *w = env->x208;
-    info.x4 = ((int (*)(BtWork *)) func_battle_01F45298)(w);
+    info.x4 = func_battle_01F45298(w, b);
     info.x0 = (BtRefInfo *) w;
     info.x8 = env;
     func_battle_01F04CF0((BtUlist *) l);

@@ -1,9 +1,12 @@
 #ifndef EVA2_DESKTOP_GS_H
 #define EVA2_DESKTOP_GS_H
 
+#include <stdbool.h>
+
 typedef unsigned long long GsWord;
 
 void gs_init(void);
+extern bool gs_skip;                    /* take uploads but draw nothing */
 void gs_register(int address, GsWord value);
 /* The packed forms of vertex registers. */
 void gs_vertex(float x16, float y16, unsigned z, int fog, int draw);    /* x16, y16: 1/16 pixels */

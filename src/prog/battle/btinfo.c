@@ -152,7 +152,7 @@ int func_battle_01F2DD10(BtUnit *unit)
         k = 5;
     }
     func_battle_01F2DE18((void *) ((char *) D_battle_01F613D0 + k * 0xC), o);
-    func_battle_01F53818((HHObject *) o, "%s", func_battle_01F561B8(((int (*)(BtUnit *)) func_battle_01F3C358)(unit)));
+    func_battle_01F53818((HHObject *) o, "%s", func_battle_01F561B8(func_battle_01F3C358(unit)));
     return o;
 }
 

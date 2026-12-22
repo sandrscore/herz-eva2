@@ -100,7 +100,7 @@ void func_00169D78(void)
 }
 
 /* Draws texture tex as two w*h rectangles with alpha a0 at corners 0 and 3, a1 at 1 and 2. */
-void func_00169DD8(int tex, int x0, int y0, int x1, int y1, int w, int h, int a0, int a1)
+int func_00169DD8(int tex, int x0, int y0, int x1, int y1, int w, int h, int a0, int a1)
 {
     GradPrim p;
 
@@ -113,7 +113,7 @@ void func_00169DD8(int tex, int x0, int y0, int x1, int y1, int w, int h, int a0
     func_00149118(p.col[2], 0x80, 0x80, 0x80, a1);
     func_00149118(p.col[3], 0x80, 0x80, 0x80, a0);
     p.z = D_0031D0B0;
-    func_00146000(&p);
+    return func_00146000(&p);
 }
 
 void func_00169F10(int prim)

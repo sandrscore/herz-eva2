@@ -2,6 +2,7 @@
 #include "render.h"
 #include "gs.h"
 #include "vu.h"
+#include <emmintrin.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -113,8 +114,50 @@ typedef struct {
 } Vif;
 static Vif vifs[2];
 
+/* Unpacking without masks or added rows, which is nearly all of it. It may read up to 16 bytes at `in`. */
+static inline __attribute__((always_inline)) void unpack_plain(Vif *v, const unsigned char *in, unsigned address, unsigned count,
+                                                               unsigned skip, int parts, int size, bool is_unsigned)
+{
+    unsigned wrap = v->vu.words - 1, wl = v->wl;
+    for (unsigned i = 0, cycle = 0; i < count; i++, address++, in += parts * (4 >> size)) {
+        const __m128i zero = _mm_setzero_si128();
+        __m128i d;
+        if (size == 0) {
+            d = parts > 2 ? _mm_loadu_si128((const __m128i *)in) : _mm_loadl_epi64((const __m128i *)in);
+        } else if (size == 1) {
+            d = _mm_loadl_epi64((const __m128i *)in);
+            d = is_unsigned ? _mm_unpacklo_epi16(d, zero) : _mm_srai_epi32(_mm_unpacklo_epi16(d, d), 16);
+        } else {
+            d = _mm_loadl_epi64((const __m128i *)in);
+            d = _mm_unpacklo_epi8(d, is_unsigned ? zero : d);
+            d = is_unsigned ? _mm_unpacklo_epi16(d, zero) : _mm_srai_epi32(_mm_unpacklo_epi16(d, d), 24);
+        }
+        if (parts == 1) d = _mm_shuffle_epi32(d, 0);
+        else if (parts == 2) d = _mm_shuffle_epi32(d, _MM_SHUFFLE(1, 0, 1, 0));
+        else if (parts == 3) d = _mm_and_si128(d, _mm_setr_epi32(-1, -1, -1, 0));
+        _mm_storeu_si128((__m128i *)v->vu.data[address & wrap], d);
+        if (skip && ++cycle == wl)
+            cycle = 0, address += skip;
+    }
+}
+
 static void vif_unpack(Vif *v, unsigned code, const unsigned char *in)
 {
+    if (!(code >> 28 & 1) && !v->mode && v->wl && v->cl >= v->wl && (code >> 24 & 15) != 15) {
+        unsigned n = code >> 16 & 255, at = (code & 0x3FF) + (code >> 15 & 1 ? v->tops : 0), skip = v->cl - v->wl;
+        bool is_unsigned = code >> 14 & 1;
+        n = n ? n : 256;
+        switch (code >> 24 & 15) {
+#define UNPACK(FORMAT, PARTS, SIZE) \
+        case FORMAT: \
+            if (is_unsigned) unpack_plain(v, in, at, n, skip, PARTS, SIZE, true); \
+            else unpack_plain(v, in, at, n, skip, PARTS, SIZE, false); \
+            return;
+        UNPACK(0, 1, 0) UNPACK(1, 1, 1) UNPACK(2, 1, 2) UNPACK(4, 2, 0) UNPACK(5, 2, 1) UNPACK(6, 2, 2)
+        UNPACK(8, 3, 0) UNPACK(9, 3, 1) UNPACK(10, 3, 2) UNPACK(12, 4, 0) UNPACK(13, 4, 1) UNPACK(14, 4, 2)
+#undef UNPACK
+        }
+    }
     unsigned format = code >> 24 & 15, count = code >> 16 & 255, address = code & 0x3FF;
     bool masked = code >> 28 & 1, is_unsigned = code >> 14 & 1;
     int parts = (format >> 2) + 1, size = format & 3;       /* 0: 32, 1: 16, 2: 8 bits */
@@ -177,7 +220,8 @@ static void vif_run(Vif *v, int at)
     v->vu.top = v->tops, v->vu.itop = v->itops;
     v->second = !v->second;
     v->tops = v->base + (v->second ? v->offset : 0);
-    vu_run(&v->vu, at < 0 ? v->vu.pc : (unsigned)at);
+    if (!gs_skip || v == &vifs[0])
+        vu_run(&v->vu, at < 0 ? v->vu.pc : (unsigned)at);
 }
 
 static void vif_stream(Vif *v, const unsigned char *p, const unsigned char *end)
@@ -223,7 +267,8 @@ static void vif_stream(Vif *v, const unsigned char *p, const unsigned char *end)
             n = unpack_size(v, code);
             if (n > (size_t)(end - p))
                 platform_fail(__FILE__, __LINE__, "VIF data");
-            vif_unpack(v, code, p);
+            if (!gs_skip || v == &vifs[0])
+                vif_unpack(v, code, p);
             p += n;
         }
     }
@@ -236,7 +281,7 @@ static size_t joined_size, joined_room;
 
 static void join(const void *data, size_t size)
 {
-    if (joined_size + size > joined_room) {
+    if (joined_size + size + 16 > joined_room) {        /* 16: see unpack_plain */
         joined_room = (joined_size + size) * 2 + 0x10000;
         joined = realloc(joined, joined_room);
     }

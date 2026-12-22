@@ -151,7 +151,7 @@ def overlay_sections(asm, name):
     return re.sub(r"^\s*\.(?:section\s+\.(?:data|bss)[^\n]*|data|bss)$", section, asm, flags=re.M)
 
 
-def compile_unit(cc, src, obj, flags=(), windows=False, exports=None, overlay=None):
+def compile_unit(cc, src, obj, flags=(), windows=False, exports=None, overlay=None, checks=()):
     clang = b"clang" in subprocess.run([cc, "--version"], capture_output=True, check=True).stdout
     if windows and not clang:
         raise SystemExit("the Windows build needs clang")
@@ -172,17 +172,18 @@ def compile_unit(cc, src, obj, flags=(), windows=False, exports=None, overlay=No
         if r.returncode:
             raise SystemExit(r.returncode)
         return r.stdout
-    source = widen_long(run(cc, *mode, *FLAGS, *flags, "-E", src))
+    source = widen_long(run(cc, *mode, *FLAGS, *flags, "-include", "native/desktop/builtin.h", "-E", src))
     source = DECIMAL.sub(truncate_float, re.sub(STRING, shift_jis, drop_mips(source)))
     if overlay:     # its headers declare some of the file's static functions extern, which ee-gcc allowed
         own = set(re.findall(r"\bfunc_\w+", " ".join(re.findall(r"^static [^;{=]*", source, re.M))))
         source = re.sub(r"^extern [^;(]*?\b(func_\w+)\([^;]*;", lambda m: "" if m[1] in own else m[0], source, flags=re.M)
+        source = re.sub(r"\bviewer_(\w+)", rf"{overlay}_viewer_\1", source)     # each overlay has its own copy
     drop = [f for f in FLAGS + flags if f.startswith(("-D", "-I"))]
     rest = [f for f in FLAGS + flags if f not in drop]
     if exports is None:
         # The Linux link drops unused functions by section.
         split = [] if windows else ["-ffunction-sections", "-fdata-sections"]
-        asm = run(cc, *mode, *rest, *split, "-x", "cpp-output", "-S", "-", "-o", "-", text=source)
+        asm = run(cc, *mode, *rest, *split, *checks, "-x", "cpp-output", "-S", "-", "-o", "-", text=source)
     else:
         ir = run(cc, *mode, *rest, "-x", "cpp-output", "-S", "-emit-llvm", "-", "-o", "-", text=source)
         asm = run(cc, *mode, "-O2", "-mno-red-zone", "-fno-pic", "-x", "ir", "-S", "-", "-o", "-", text=keep_only(ir, exports))

@@ -114,7 +114,7 @@ void func_battle_01F42338(void)
 loop:
     func_0014E3C0(m);
     for (i = 0; i < 0xF; i++) {
-        func_0014DD50(m, "%s:%s", ((char *(*)(int)) func_battle_01F42428)(((struct Eq *) D_battle_01F62640)[i].v), ((struct Eq *) D_battle_01F62640)[i].name);
+        func_0014DD50(m, "%s:%s", func_battle_01F42428(((struct Eq *) D_battle_01F62640)[i].v), ((struct Eq *) D_battle_01F62640)[i].name);
     }
     if ((cur = func_0014DDF8(m, cur)) >= 0) {
         D_001DC368 ^= ((struct EqT *) D_battle_01F62640)->e[cur].v;
@@ -123,9 +123,9 @@ loop:
     func_0014DC50(m);
 }
 
-void func_battle_01F42428(int a)
+char *func_battle_01F42428(int a)
 {
-    func_battle_01F42448(D_001DC368 & a);
+    return func_battle_01F42448(D_001DC368 & a);
 }
 
 void *func_battle_01F42448(int a)

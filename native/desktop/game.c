@@ -1,6 +1,7 @@
 /* The desktop game: loads the player's files, then runs the original main(). */
 #include "card.h"
 #include "disc.h"
+#include "gs.h"
 #include "input.h"
 #include "platform.h"
 #include "render.h"
@@ -17,8 +18,8 @@ typedef unsigned long long u64;
  * tables, and the functions some of them name. */
 extern unsigned char desktop_ram[];
 typedef struct { u32 at, function; } Function;
-extern const u32 image_pointers[], title_pointers[], free_pointers[];   /* made by tools/desktop_game.py */
-extern const Function image_functions[], title_functions[], free_functions[];
+extern const u32 image_pointers[];   /* made by tools/desktop_game.py */
+extern const Function image_functions[];
 extern CROSS int func_00100310(int argc, char **argv);
 
 enum { IMAGE = 0x100000, DATA = 0x1D2780, DATA_END = 0x215784, FILE_OFFSET = 0x1000, RAM_END = 0x2000000 };
@@ -27,7 +28,7 @@ static SDL_Window *window;
 static SDL_Renderer *renderer;
 static SDL_Texture *screen;
 static bool show_log;
-static int frames_left = -1, shot_every, shot_count, period;
+static int frames_left = -1, shot_every, shot_count, period, draw_from, draw_last;
 static const char *shot_path, *keys;
 static u64 next_period;
 
@@ -93,17 +94,13 @@ static void load_image(const char *path)
 
 /* The variables of the compiled overlays start over at each load. Tables that are
  * in no C file come from the overlay's file, which the game has just loaded. */
-#if !defined(_WIN32)
-extern char __start_title_data[], __stop_title_data[], __start_title_bss[], __stop_title_bss[];
-#define TITLE_DATA __start_title_data, __stop_title_data
-#define TITLE_BSS __start_title_bss, __stop_title_bss
-extern char __start_free_data[], __stop_free_data[], __start_free_bss[], __stop_free_bss[];
-#define FREE_DATA __start_free_data, __stop_free_data
-#define FREE_BSS __start_free_bss, __stop_free_bss
-#endif
+#define OVERLAYS(X) X(title) X(free) X(battle) X(ending) X(mini)
+#define DECLARE(o) extern char __start_##o##_data[], __stop_##o##_data[], __start_##o##_bss[], __stop_##o##_bss[]; \
+    extern const u32 o##_pointers[]; extern const Function o##_functions[];
+#define ENTRY(o) {#o, __start_##o##_data, __stop_##o##_data, __start_##o##_bss, __stop_##o##_bss, NULL, o##_pointers, o##_functions},
+OVERLAYS(DECLARE)
 static struct { const char *file; char *data, *data_end, *bss, *bss_end, *first; const u32 *pointers; const Function *functions; } overlays[] = {
-    {"title", TITLE_DATA, TITLE_BSS, NULL, title_pointers, title_functions},
-    {"free", FREE_DATA, FREE_BSS, NULL, free_pointers, free_functions},
+    OVERLAYS(ENTRY)
 };
 
 CROSS int desktop_overlay_reset(const char *name)
@@ -125,10 +122,12 @@ CROSS int desktop_overlay_reset(const char *name)
 static void show(void)
 {
     int width, height;
+    if (gs_skip)
+        return;
     const u32 *pixels = render_picture(&width, &height);
     if (!pixels)
         return;
-    if (shot_every && period % shot_every == 0) {
+    if (shot_every && period % shot_every == 0 && period >= draw_from) {
         char name[512];
         SDL_Surface *s = SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_XBGR8888, (void *)pixels, width * 4);
         SDL_snprintf(name, sizeof(name), "%s%04d.bmp", shot_path, shot_count++);
@@ -186,6 +185,7 @@ CROSS int desktop_vblank_wait(void)
             desktop_input_event(&e);
     }
     period++;
+    gs_skip = period < draw_from || (draw_last && period % shot_every && period % shot_every <= shot_every - draw_last);
     scripted_keys();
     *(volatile u64 *)0x12001000 ^= 1 << 13;     /* GS CSR: the field shown */
     if (frames_left >= 0) {
@@ -213,6 +213,8 @@ CROSS float func_001B5360(float x) { return asinf(x); }
 CROSS float game_cosf(float x) { return cosf(x); }
 CROSS float game_floorf(float x) { return floorf(x); }
 CROSS float game_fabsf(float x) { return fabsf(x); }
+CROSS float game_sinf(float x) { return sinf(x); }
+CROSS float game_atan2f(float y, float x) { return atan2f(y, x); }
 CROSS double game_fabs(double x) { return fabs(x); }
 CROSS double game_pow(double x, double y) { return pow(x, y); }
 
@@ -226,6 +228,8 @@ static void usage(void)
           "Testing:\n"
           "  --frames N     stop after N display periods, without waiting, on a fixed date\n"
           "  --shots N PRE  save every Nth picture as PRE0000.bmp and so on\n"
+          "  --draw-from N  do not draw before display period N, to get there sooner\n"
+          "  --draw-last N  draw only N periods before each saved picture\n"
           "  --keys LIST    press or hold buttons: \"120:start 200:walkup-60\"\n"
           "  --wav FILE     record the sound\n"
           "  --hidden       no window\n", stderr);
@@ -245,7 +249,9 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--saves") && left) saves = argv[++i];
         else if (!strcmp(a, "--frames") && left) frames_left = atoi(argv[++i]), disc_fixed_clock = true;
         else if (!strcmp(a, "--wav") && left) wav = argv[++i];
+        else if (!strcmp(a, "--draw-from") && left) draw_from = atoi(argv[++i]), gs_skip = true;
         else if (!strcmp(a, "--keys") && left) keys = argv[++i];
+        else if (!strcmp(a, "--draw-last") && left) draw_last = atoi(argv[++i]);
         else if (!strcmp(a, "--shots") && left > 1) shot_every = atoi(argv[++i]), shot_path = argv[++i];
         else if (*a != '-' && !files) files = a;
         else usage();

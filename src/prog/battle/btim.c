@@ -551,7 +551,7 @@ int func_battle_01F1B1A8(BtUnit *unit, int b)
 {
     int id[4];
     BtEnv *e = unit->xAC;
-    int w = ((int (*)(void)) func_battle_01F590D0)();
+    int w = func_battle_01F590D0();
     func_battle_01F19F78(0x11, unit->xAC);
     func_battle_01F0D490(e, 0);
     func_battle_01F104B8(e, unit->xA0);
@@ -576,7 +576,7 @@ int func_battle_01F1B2C8(BtUnit *unit, int b)
 {
     int id[4];
     BtEnv *e = unit->xAC;
-    int w = ((int (*)(void)) func_battle_01F590F0)();
+    int w = func_battle_01F590F0();
     func_battle_01F19F78(0x12, unit->xAC);
     func_0010FBB0(0x105D);
     id[0] = unit->x4;

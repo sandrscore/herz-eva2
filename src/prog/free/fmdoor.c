@@ -46,6 +46,9 @@ int func_free_01F488E0(int cid)
     door = func_free_01F6FDA0(map, &pos, cid);
     if (door && func_free_01F70268(door, &spot, 1))
         return func_free_01F48958(door->kind);
+#ifdef EVA2_DESKTOP    /* PS2: the 0 just tested is still in the result register */
+    return 0;
+#endif
 }
 
 int func_free_01F48958(int id)

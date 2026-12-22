@@ -407,11 +407,11 @@ int func_battle_01F3C348(BtUnit *unit)
     return unit->x1C >= 0x1E;
 }
 
-void func_battle_01F3C358(BtUnit *unit)
+int func_battle_01F3C358(BtUnit *unit)
 {
     int v;
     v = func_battle_01F37B48(unit) * 100.0f;
-    func_0015D0F0(unit->x4, v);
+    return func_0015D0F0(unit->x4, v);
 }
 
 int func_battle_01F3C398(BtUnit *unit, BtEvaInfo *self, int *p)
