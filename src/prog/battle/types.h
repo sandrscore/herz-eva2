@@ -124,6 +124,7 @@ typedef struct BtDemotInfo2 BtDemotInfo2;
 typedef struct BtDemotInfo3 BtDemotInfo3;
 typedef struct BtDemotInfo4 BtDemotInfo4;
 typedef struct BtDemotInfo5 BtDemotInfo5;
+typedef struct BtDemotInfo6 BtDemotInfo6;
 typedef struct BtDemotInfo7 BtDemotInfo7;
 typedef struct BtDemotInfo8 BtDemotInfo8;
 typedef struct BtDomeInfo BtDomeInfo;
@@ -2064,6 +2065,10 @@ struct BtDemotInfo4 {
 struct BtDemotInfo5 {
     int x0;
     int x4;
+};
+
+struct BtDemotInfo6 {
+    int x0;
 };
 
 struct BtDemotInfo7 {

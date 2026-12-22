@@ -205,7 +205,44 @@ int func_battle_01F2B690(BtKaworu *kaworu)
     return r;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkaworu", func_battle_01F2B8F8);
+struct Kq { short x0, x2, x4, x6, x8, xA; };
+int func_battle_01F2B8F8(BtKaworu *arg0)
+{
+    short *p = (short *) D_battle_01F60DF8;
+    struct Kq *q;
+    int k, n, r;
+    while (1) {
+        arg0->x14++;
+        k = func_battle_01F2BA28(p);
+        switch (k) {
+        case -2:
+            return 1;
+        case -1:
+            return 0;
+        }
+        func_battle_01F2BB20(arg0, k);
+        q = (struct Kq *) func_battle_01F2BB90(k);
+        if (q->xA > 0) {
+            q->xA--;
+        }
+        n = q->x4;
+        if (!btFlagGet((char *) &arg0->x8, 0)) {
+            n = (n + 3) / 4;
+        }
+        func_00153C10(1, n);
+        n = q->x6 * 3 / 2;
+        arg0->x4 -= n;
+        func_00152ED8(1);
+        if (arg0->x4 <= 0) {
+            return 2;
+        }
+if (func_00152BC8(1) < 0xF && btFlagGet((char *) &arg0->x8, 0)) {
+return 1;
+}
+p = (short *) (q + 1);
+    }
+    return 1;
+}
 
 int func_battle_01F2BA28(short *p)
 {

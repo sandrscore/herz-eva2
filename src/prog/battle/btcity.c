@@ -294,7 +294,29 @@ void func_battle_01F43BD8(BtCity *city)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F43C70);
+struct Ref { char a; short x, z; };
+int func_battle_01F43C70(BtCity *arg0)
+{
+    int k = func_0010CC00(arg0->x14);
+    BtCity *c = arg0;
+    int i;
+    struct Ref *r;
+    for (i = 0; i < c->x14; i++) {
+        r = &((struct Ref *) arg0->x18)[k];
+        k++;
+        if (k >= arg0->x14) {
+            k = 0;
+        }
+        if (r->a < 0x17) {
+            if (r->a >= 0x13) {
+                r->a = 0;
+                func_battle_01F43D20(arg0, r->x - 1, r->z - 1);
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 
 void func_battle_01F43D20(BtCity *city, int b, int c2)
 {
@@ -406,7 +428,6 @@ int func_battle_01F44210(BtCity *city, BtCityInfo5 *self, int c, int d)
     return i;
 }
 
-struct Ref { char a; short x, z; };
 int func_battle_01F442F0(BtCity *arg0, short *arg1, int *arg2)
 {
     int i;

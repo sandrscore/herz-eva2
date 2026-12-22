@@ -481,7 +481,15 @@ count:
     btFlagOff(&stat->x0, 2);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4B068);
+typedef union { long l[2]; float f[4]; } Qwa;
+static inline void posGet(HHObject *o, Qwa *q)
+{
+    *q = *(Qwa *) o->pos;
+}
+void func_battle_01F4B068(BtStatInfo4 *arg0, BtStatInfo5 *arg1)
+{
+    posGet((HHObject *) arg0->x4, (Qwa *) arg1);
+}
 
 void func_battle_01F4B080(BtStatInfo6 *self, BtPos *pos2)
 {

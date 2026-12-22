@@ -244,11 +244,86 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemot", D_battle_01F6D858);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemot", D_battle_01F6D860);
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemot", D_battle_01F6D868);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemot", func_battle_01F22F68);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemot", D_battle_01F6D8D0);
+struct Dm { char *s; int name0; int p[6]; };
+static inline int same2(int *a, int *b)
+{
+    return *a == *b;
+}
+void func_battle_01F22F68(void)
+{
+    int a[8];
+    int i, sel, m, ok;
+    struct Dm *dm;
+    sel = 0;
+    a[0] = 0;
+    func_battle_01F28368(a);
+    D_battle_01F79104 = -1;
+    dm = (struct Dm *) D_battle_01F5D838;
+    for (i = 0; i < 0x47; i++) {
+        if (same2(&D_battle_01F5E2E0->x0, &dm[i].name0)) {
+            sel = i;
+            break;
+        }
+    }
+    m = func_0014DAB0(0x4000, 0x10, 0x10, 8, -1);
+    for (i = 0; i < 0x47; i++) {
+        func_0014DD50(m, "%s", ((struct Dm *) D_battle_01F5D838)[i].s);
+    }
+    func_0014DD50(m, "全デモ自動実行");
+    func_0014DD50(m, "全デモ簡易自動実行");
+    func_0014DD50(m, "全デモロードテスト");
+    func_0014DD50(m, "処理落ちテスト（開発機専用）");
+loop:
+    sel = func_0014DDF8(m, sel);
+    if (sel >= 0) {
+        func_0014E4A0(m);
+        if (sel == 0x47) {
+            func_battle_01F23B80(0, 0, -1, -1);
+        } else if (sel == 0x48) {
+            func_battle_01F23B80(1, 0, -1, -1);
+        } else if (sel == 0x49) {
+            func_battle_01F23B80(2, 0, -1, -1);
+        } else if (sel == 0x4A) {
+            func_battle_01F23B80(3, 0, -1, -1);
+        } else if (func_battle_01F23278(D_battle_01F5E2E0, (BtDemotInfo3 *) &((struct Dm *) D_battle_01F5D838)[sel])) {
+            ((void (*)(BtDemotInfo *)) func_battle_01F23AA0)(D_battle_01F5E2E0);
+            if (D_battle_01F5E2E0->x0 == 0x14) {
+                func_0010F9E8();
+                func_0010F818(0xD);
+                D_battle_01F79104 = 0xD;
+            } else {
+                func_battle_01F22EC0(D_battle_01F5E2E0->x14);
+            }
+            func_battle_01F4FF60(0, 0, 1);
+            D_001D3A44 = 0;
+            func_battle_01F24FE8(D_battle_01F5E2E0);
+            ok = func_battle_01F28F28(D_battle_01F5E2E0->x0);
+            if (ok) {
+                func_battle_01F50768();
+            }
+            func_battle_01F26C30(D_battle_01F5E2E0);
+            while (func_battle_01F28358()) {
+                if (func_battle_01F3E868()) {
+                    func_battle_01F28A40();
+                    break;
+                }
+                hhTaskTrans();
+            }
+            func_battle_01F259B8();
+            if (ok) {
+                func_battle_01F507A8();
+            }
+            if (D_001D3A44 >= 2) {
+                func_001433A8("****SlowDown %d ****\n", D_001D3A44);
+            }
+            func_battle_01F4FFB0();
+        }
+        func_0014E438(m);
+        goto loop;
+    }
+    func_0014DC50(m);
+    func_battle_01F28910();
+}
 
 int func_battle_01F23278(BtDemotInfo *self, BtDemotInfo3 *info)
 {
@@ -393,12 +468,12 @@ int func_battle_01F237E8(int *p, int *p2)
     void *m;
     func_0014C670(w, "表示するエヴァを選んでください。");
     m = func_0014DAB0(0x4000, 0x10, 0xA, 6, -1);
-    func_0014DD50(m, D_battle_01F6D868, "ランダム");
+    func_0014DD50(m, "%s", "ランダム");
     for (i = 0; p[i] != 0; i++) {
         if (p[i] == *p2) {
             c = i;
         }
-        func_0014DD50(m, D_battle_01F6D868, func_battle_01F566B0(p[i]));
+        func_0014DD50(m, "%s", func_battle_01F566B0(p[i]));
     }
     c = func_0014DDF8(m, c);
     func_0014DC50(m);
@@ -426,7 +501,7 @@ int func_battle_01F23940(int *p)
         n = *ptr;
         ptr += 1;
         n4 -= 1;
-        func_0014DD50(n3, D_battle_01F6D868, n);
+        func_0014DD50(n3, "%s", n);
     } while (n4 >= 0);
     n2 = func_0014DDF8(n3, 0);
     func_0014DC50(n3);
@@ -451,7 +526,7 @@ int func_battle_01F239F0(int *p)
         n = *ptr;
         ptr += 1;
         n4 -= 1;
-        func_0014DD50(n3, D_battle_01F6D868, n);
+        func_0014DD50(n3, "%s", n);
     } while (n4 >= 0);
     n2 = func_0014DDF8(n3, 0);
     func_0014DC50(n3);
