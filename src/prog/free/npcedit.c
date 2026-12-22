@@ -72,7 +72,8 @@ static void func_free_01F36220(NpcScript *script)
     while (1) {
         win = func_0014DAB0(0x4000, 50, 20, 12, -1);
         for (i = 0; script->code[i]; i++) {
-            namefunclist[script->code[i] >> 12](script->code[i] & 0xFFF, buf);
+            op = script->code[i] >> 12;
+            namefunclist[op](script->code[i] & 0xFFF, buf);
             func_0014DD50(win, "%2d：%s\n", i, buf);
         }
         line = func_0014DDF8(win, line);

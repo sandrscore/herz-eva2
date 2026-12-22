@@ -1235,7 +1235,7 @@ extern int func_free_01F068D8(Im *im, DebugItem *item, int n);           /* im_d
 extern void func_free_01F06A38(int cid);                                 /* im_debug.c */
 extern void func_free_01F06AA0(int cid);                                 /* im_debug.c */
 extern void func_free_01F06B60(int cid);                                 /* im_debug.c */
-extern int func_free_01F06C40(int cid);                                  /* im_debug.c */
+extern int func_free_01F06C40(void);                                     /* im_debug.c */
 extern void func_free_01F06DA8(Im *im);                                  /* im_debug.c */
 extern void func_free_01F06E48(Im *im);                                  /* im_debug.c */
 extern void func_free_01F06F98(Im *im);                                  /* im_debug.c */

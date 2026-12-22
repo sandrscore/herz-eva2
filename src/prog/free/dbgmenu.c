@@ -2290,6 +2290,13 @@ void free_debug_player_change(void)
 }
 
 #ifdef NON_MATCHING /* Grid line color constants use different registers. */
+static inline int gridColor(int at)
+{
+    int color = 0x20FF0000;
+    if (at % 100 == 0)
+        color = 0x40FF0000;
+    return color;
+}
 void func_free_01F22118(void)
 {
     if (!D_free_01FB6274) {
@@ -2297,19 +2304,11 @@ void func_free_01F22118(void)
         D_free_01FB6274 = hhPrimCreate(5);
         func_0012B7A0(D_free_01FB6274);
         for (x = 0; x < 512; x += 20) {
-            int color;
-            if (x % 100)
-                color = 0x20FF0000;
-            else
-                color = 0x40FF0000;
+            int color = gridColor(x);
             hhPrimAddFLine(D_free_01FB6274, x, 0, x, 448, color);
         }
         for (y = 0; y < 480; y += 20) {
-            int color;
-            if (y % 100)
-                color = 0x20FF0000;
-            else
-                color = 0x40FF0000;
+            int color = gridColor(y);
             hhPrimAddFLine(D_free_01FB6274, 0, y, 512, y, color);
         }
         hhPrimAddFLine(D_free_01FB6274, 0, 224, 512, 224, 0x400000FF);
@@ -5484,18 +5483,29 @@ void func_free_01F290A8(void)
 }
 
 #ifdef NON_MATCHING /* The reservation menu compiles with different branches and saved registers. */
+static inline AngelEntry *angel_list(void)
+{
+    return func_free_01F6D808();
+}
+static inline int open_menu(int w, int h)
+{
+    return func_0014DAB0(0x4000, 0x4000, w, h, -1);
+}
+
 void func_free_01F29218(void)
 {
-    int menu, choice, n = 0;
-    AngelEntry *list = func_free_01F6D808();
-    AngelEntry *entry;
+    AngelEntry *list, *entry;
+    int menu, choice, n;
+    list = func_free_01F6D808();
+    n = 0;
+    entry = list;
     menu = func_0014DAB0(0x4000, 0x4000, 19, 8, -1);
-    for (entry = list; entry->uid; entry++) {
+    for (; entry->uid; entry++) {
+        const char *status = D_free_01FA07F0;
         const char *name = func_0015D7F8(entry->uid);
-        const char *status = func_00165630(entry->uid) ? "殲滅" : D_free_01FA07F0;
-        if (entry->uid == D_00333A30.free.next_angel)
-            status = "予約中";
-        func_0014DD50(menu, "%s(%s)\n", name, status);
+        if (func_00165630(entry->uid))
+            status = "殲滅";
+        func_0014DD50(menu, "%s(%s)\n", name, entry->uid == D_00333A30.free.next_angel ? "予約中" : status);
         n++;
     }
     func_0014DD50(menu, "解除\n");
@@ -5515,6 +5525,7 @@ void func_free_01F29218(void)
         func_0015B740("登場予約を設定しました。");
         func_free_01F3EB48(entry->uid);
     }
+    GM_NO_SIBCALL(menu);
 }
 #else
 INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F29218);

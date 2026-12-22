@@ -101,7 +101,7 @@ void func_free_01F06B60(int cid)
     func_00161CF8(0, buf);
 }
 
-int func_free_01F06C40(int cid)
+int func_free_01F06C40(void)
 {
     struct {
         const char *name;
@@ -125,7 +125,6 @@ int func_free_01F06C40(int cid)
     return r;
 }
 
-#ifdef NON_MATCHING /* register assignment */
 void func_free_01F06DA8(Im *im)
 {
     int cid = im->act;
@@ -135,13 +134,10 @@ void func_free_01F06DA8(Im *im)
         ;
     while ((from = func_free_01F05540(cid, to, "誰からの")) == -1)
         ;
-    while ((what = func_free_01F06C40(cid)) == -1)
+    while ((what = func_free_01F06C40()) == -1)
         ;
     func_00167350(cid, to, from, what);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/im_debug", func_free_01F06DA8);
-#endif
 
 const char *D_free_01F7C9B0[3] = {"挨拶と再開のクリア", "挨拶のみ設定", "挨拶と再開の設定"};
 

@@ -137,27 +137,25 @@ void func_free_01F05C38(char *buf, const char **name, int i)
     }
 }
 
-#ifdef NON_MATCHING /* which of the three values stay in registers */
 void func_free_01F05D48(char *buf, int a, int b)
 {
     Rel v, grade, per;
+    int friendly, dear;
 
     func_00152E68(a);
     v.friendly = func_00152C08(a, b);
     v.love = func_00152C40(a, b);
-    v.dear = func_00152C78(a, b);
+    v.dear = dear = func_00152C78(a, b);
+    friendly = v.friendly;
     grade.friendly = func_free_01F05BA8(v.friendly);
     grade.love = func_free_01F05BA8(v.love);
-    grade.dear = func_free_01F05BA8(v.dear);
-    per.friendly = func_0014FBD0(v.friendly / 10, -100, 100);
+    grade.dear = func_free_01F05BA8(dear);
+    per.friendly = func_0014FBD0(friendly / 10, -100, 100);
     per.love = func_0014FBD0(v.love / 10, -100, 100);
     per.dear = func_0014FBD0(v.dear / 10, -100, 100);
     func_001507C8(buf, "友情%-4D％　%s\n愛情%-4D％　%s\n親愛%-4D％　%s\n", per.friendly, D_free_01F7C8F8[0][grade.friendly],
                   per.love, D_free_01F7C8F8[1][grade.love], per.dear, D_free_01F7C8F8[2][grade.dear]);
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/im_call", func_free_01F05D48);
-#endif
 
 #ifdef NON_MATCHING /* register assignment */
 /* Show what the conversation changed. */
