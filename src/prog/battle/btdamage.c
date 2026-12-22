@@ -33,7 +33,32 @@ HHObject *func_battle_01F53540(BtDamageInfo *self, int b)
     return o;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdamage", func_battle_01F53608);
+struct Ptx { short x, y; };
+HHObject *func_battle_01F53608(BtDamageInfo *arg0, int arg1)
+{
+    struct Ptx v[7];
+    HHObject *o = (HHObject *) hhPrimCreate(arg1);
+    short *p = (short *) arg0;
+    int d = p[3] <= p[4] ? p[4] - p[3] : 0;
+    v[0].x = 0;
+    v[0].y = d;
+    v[1].x = 0;
+    v[1].y = p[3] + d;
+    v[5].y = d;
+    v[2].x = p[0];
+    v[2].y = p[3] + d;
+    v[3].x = p[0];
+    v[3].y = p[3] + d - p[4];
+    v[4].x = p[1] + p[2];
+    v[4].y = p[3] + d - p[4];
+    v[5].x = p[1];
+    v[6].x = 0;
+    v[6].y = d;
+    func_0012B7A0(o);
+    func_battle_01F57ED0(o, (void *) v, arg0->xC, 7, (int) arg0->x10);
+    func_0012B4A8(o);
+    return o;
+}
 
 struct Pt { short x, y; };
 HHObject *func_battle_01F536D8(BtDamageInfo *arg0, int arg1)

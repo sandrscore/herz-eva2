@@ -1371,6 +1371,7 @@ extern void func_battle_01F21648(BtEvfuncInfo11 *self);                  /* btev
 extern void func_battle_01F21718(BtEnv *env);                            /* btevfunc.c */
 extern void func_battle_01F217A0(BtEnv *env, int b);                     /* btevfunc.c */
 extern void func_battle_01F217D0(BtEvfuncInfo11 *self2);                 /* btevfunc.c */
+extern void func_battle_01F21850(BtEnv *env);                            /* btevfunc.c */
 extern void func_battle_01F21900(BtEvfuncInfo12 *self);                  /* btevfunc.c */
 extern void func_battle_01F21930(BtEvfuncInfo *self);                    /* btevfunc.c */
 extern void func_battle_01F219A8(int a);                                 /* btevfunc.c */
@@ -1481,6 +1482,7 @@ extern void func_battle_01F29190(int *p);                                /* btde
 extern void func_battle_01F291D8(BtDemotInfo *self);                     /* btdemosk.c */
 extern int func_battle_01F291F0(BtDemoskInfo2 *self, BtUnit *unit);      /* btdemosk.c */
 extern int func_battle_01F292A0(BtDemoskInfo2 *self, BtUnit *unit);      /* btdemosk.c */
+extern int func_battle_01F29358(BtDemoskInfo2 *arg0, BtEnv *arg1);       /* btmemory.c */
 extern int func_battle_01F293D0(BtWork *work, int b);                    /* btmemory.c */
 extern int func_battle_01F29408(void);                                   /* btmemory.c */
 extern int func_battle_01F29448(int a);                                  /* btmemory.c */
@@ -2649,6 +2651,7 @@ extern void func_battle_01F53458(BtEnv *env);                            /* btic
 extern HHObject *func_battle_01F534B8(BtDamageInfo *self, int b);        /* btdamage.c */
 extern void func_battle_01F53528(HHObject *obj);                         /* btdamage.c */
 extern HHObject *func_battle_01F53540(BtDamageInfo *self, int b);        /* btdamage.c */
+extern HHObject *func_battle_01F53608(BtDamageInfo *arg0, int arg1);     /* btdamage.c */
 extern HHObject *func_battle_01F536D8(BtDamageInfo *arg0, int arg1);     /* btdamage.c */
 extern void func_battle_01F53818(HHObject *obj, char *fmt, ...);         /* btdamage.c */
 extern void func_battle_01F53888(HHObject *obj, int b);                  /* btdamage.c */

@@ -1,7 +1,24 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F29358);
+struct Ma { int x0, x4; int a; int b; };
+struct Oa { int x0, x4, x8; int a; int b; int k; };
+/* The original keeps 0x21 in the second parameter's register; the parameter may have been an int. */
+int func_battle_01F29358(BtDemoskInfo2 *arg0, BtEnv *arg1)
+{
+    BtEnv *env = arg1;
+    struct Ma *w = (struct Ma *) env->x208;
+    if (func_battle_01F44B80() != 0) {
+        arg1 = (BtEnv *) 0x21;
+        ((struct Oa *) arg0)->k = (int) arg1;
+        ((struct Oa *) arg0)->a = w->a;
+        ((struct Oa *) arg0)->b = w->b;
+        if (btFlagGet(env->flag, 24) && arg0->x0 != 7) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 int func_battle_01F293D0(BtWork *work, int b)
 {
@@ -15,6 +32,8 @@ int func_battle_01F293D0(BtWork *work, int b)
     }
     return n2;
 }
+
+__asm__(".align 3");
 
 int func_battle_01F29408(void)
 {

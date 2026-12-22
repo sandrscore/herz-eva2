@@ -569,11 +569,8 @@ extern BtPos D_battle_01F640F0[];
 extern BtPos D_battle_01F64100[];
 
 /* functions not converted yet */
-extern void func_battle_01F21850(BtEnv *arg0);
 extern void func_battle_01F26C30(BtDemotInfo *arg0);
-extern int func_battle_01F29358(BtDemoskInfo2 *arg0, BtEnv *arg1);
 extern void func_battle_01F355D8(BtNpc *arg0);
-extern HHObject *func_battle_01F53608(BtDamageInfo *arg0, int arg1);
 extern HHObject *func_battle_01F57E80(HHObject *arg0, HHObject *arg1);
 extern void func_battle_01F58770(void);
 
