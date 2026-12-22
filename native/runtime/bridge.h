@@ -22,6 +22,7 @@ namespace eva2_native
         std::string name;
         bool enabled = false;
         uint64_t calls = 0;     // entries from recompiled code
+        uint32_t stub = 0;      // where native code calls it; the guest address if 0 (game functions)
 
         bool bridgeable() const;
     };
@@ -33,8 +34,15 @@ namespace eva2_native
     // Map the module and the guest view. The game image must already be in guest RAM.
     void load(PS2Runtime &runtime, const uint8_t *rdram, const std::string &elf, const std::string &table);
 
+    // Add a mode overlay's module, after load(). Overlays share guest addresses, so all can be
+    // loaded; the one in guest RAM is active. Its functions are not in functions().
+    std::vector<Function> &loadOverlay(PS2Runtime &runtime, const std::string &elf, const std::string &table);
+
     std::vector<Function> &functions();
-    Function *find(uint32_t guest);
+    Function *find(uint32_t guest);     // in the game or the active overlay
+
+    // The functions of the overlay in guest RAM, or null if it has no module.
+    std::vector<Function> *activeOverlay();
 
     // Select the native or the recompiled version for every caller.
     void enable(PS2Runtime &runtime, const std::vector<Function *> &list, bool native);

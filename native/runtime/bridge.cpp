@@ -9,6 +9,7 @@
 #include <cstring>
 #include <fcntl.h>
 #include <fstream>
+#include <memory>
 #include <elf.h>
 #include <sstream>
 #include <stdexcept>
@@ -34,6 +35,9 @@ namespace
     constexpr int32_t kBudgetUnits = 1024, kCyclesPerUnit = 8;
     constexpr uint32_t kCheckpoint = 4;         // the address native code "calls" when the budget runs out
     constexpr uint64_t kWindow = uint64_t{1} << 32;
+    constexpr uint32_t kOverlay = 0x1F00000;
+    constexpr size_t kOverlayKey = 64;          // leading bytes that identify an overlay
+    constexpr uint32_t kStubSize = 16;          // in an overlay's module, on pages of their own
     constexpr uint32_t kResume = 0x1657EC;      // alignment padding in the function table's range
     constexpr unsigned kStackArgs = 8, kVariadicSlots = 32;
     constexpr uint32_t kVprintf = 0x1C0FA0, kVsprintf = 0x1C0FC8;   // their va_list needs converting
@@ -62,6 +66,16 @@ namespace
     std::vector<int32_t> g_index;                           // by (guest - kText) / 4
     std::vector<PS2Runtime::RecompiledFunction> g_original; // parallel to g_functions
 
+    struct Overlay
+    {
+        uint8_t key[kOverlayKey];
+        std::vector<eva2_native::Function> functions;
+        std::vector<int32_t> index;                         // by (guest - kOverlay) / 4
+        uint32_t firstStub = 0, stubBytes = 0;
+    };
+    std::vector<std::unique_ptr<Overlay>> g_overlays;
+    std::vector<std::pair<uint32_t, PS2Runtime::RecompiledFunction>> g_overlayOriginal;     // sorted by address
+
     [[noreturn]] void fail(const std::string &what) { throw std::runtime_error("native module: " + what); }
 
     int sharedFile(const char *name, size_t size)
@@ -83,6 +97,13 @@ namespace
     template <typename T> T *at(uint64_t guest)
     {
         return reinterpret_cast<T *>(g_base + static_cast<uint32_t>(guest));
+    }
+
+    Overlay *currentOverlay()
+    {
+        for (const auto &o : g_overlays)
+            if (std::memcmp(at<void>(kOverlay), o->key, kOverlayKey) == 0) return o.get();
+        return nullptr;
     }
 
     void *map(uint32_t address, size_t size, int prot, int flags, int fd, off_t offset)
@@ -261,6 +282,16 @@ namespace
         run(rdram, ctx, runtime, s, &eva2_switch_enter);
     }
 
+    // Every overlay function's entry in the runtime's table: which overlay is in RAM decides.
+    void overlayEntry(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+    {
+        const eva2_native::Function *const f = eva2_native::find(ctx->pc);
+        if (f && f->enabled && f->bridgeable()) return nativeEntry(rdram, ctx, runtime);
+        const auto original = std::lower_bound(g_overlayOriginal.begin(), g_overlayOriginal.end(), ctx->pc,
+                                               [](const auto &o, uint32_t pc) { return o.first < pc; });
+        original->second(rdram, ctx, runtime);
+    }
+
     void loadResult(const R5900Context *ctx, Switch &s)
     {
         const uint32_t called = static_cast<uint32_t>(*at<uint64_t>(s.guestSp));   // pushed by eva2_guest_call
@@ -331,7 +362,7 @@ namespace
                 return;
             }
 
-            const eva2_native::Function *const f = eva2_native::find(target);   // null for overlay code
+            const eva2_native::Function *const f = eva2_native::find(target);   // null without a table entry
             // Without a prototype pass every register and eight stack words: func_00191D20 has nine
             // arguments. '?' is a va_list, or a structure in one register.
             const char *args = f && arguments(*f) ? arguments(*f) : "iiiiiiiiffffffffiiiiiiii";
@@ -386,9 +417,20 @@ namespace
     void writeStub(const eva2_native::Function &f)
     {
         const bool native = f.enabled;
-        const int64_t distance = int64_t{native ? f.native : kThunk} - (int64_t{f.guest} + 5);
+        const uint32_t from = f.stub ? f.stub : f.guest;
+        const int64_t distance = int64_t{native ? f.native : kThunk} - (int64_t{from} + 5);
         const int32_t rel = static_cast<int32_t>(distance);
-        uint8_t *const p = at<uint8_t>(f.guest);
+        uint8_t *const p = at<uint8_t>(from);
+        if (f.stub && !native)
+        {
+            // mov r11d, guest; jmp gs:[kCallSlot]. The stub's address does not tell the function's.
+            const uint8_t code[] = {0x41, 0xBB, 0, 0, 0, 0, 0x65, 0xFF, 0x24, 0x25, 0, 0, 0, 0};
+            static_assert(sizeof(code) <= kStubSize);
+            std::memcpy(p, code, sizeof(code));
+            std::memcpy(p + 2, &f.guest, 4);
+            std::memcpy(p + 10, &kCallSlot, 4);
+            return;
+        }
         p[0] = native ? 0xE9 : 0xE8;
         std::memcpy(p + 1, &rel, 4);
     }
@@ -497,10 +539,70 @@ namespace eva2_native
         if (runtime.hasFunction(kResume) || !runtime.replaceFunction(kResume, &nativeResume)) fail("resume address");
     }
 
+    std::vector<Function> &loadOverlay(PS2Runtime &runtime, const std::string &elf, const std::string &table)
+    {
+        if (g_functions.empty()) fail("load the game module first");
+        mapModule(elf);
+        auto overlay = std::make_unique<Overlay>();
+        std::ifstream in(table);
+        std::string first, key;
+        const std::string expected = "# interface " + std::to_string(kInterface) + " ";
+        if (!std::getline(in, first) || first.compare(0, expected.size(), expected) != 0 ||
+            (key = first.substr(expected.size())).size() != 2 * kOverlayKey)
+            fail(table + " is missing or from another version: run tools/native_build.py");
+        for (size_t i = 0; i < kOverlayKey; ++i)
+            overlay->key[i] = static_cast<uint8_t>(std::stoul(key.substr(2 * i, 2), nullptr, 16));
+        for (std::string line; std::getline(in, line);)
+        {
+            std::istringstream fields(line);
+            Function f;
+            fields >> std::hex >> f.guest >> f.native >> f.signature >> f.name >> f.stub;
+            if (!fields || f.guest < kOverlay || f.guest >= PS2_RAM_SIZE || f.guest % 4 || !f.stub) fail("bad line in " + table);
+            const size_t slot = (f.guest - kOverlay) / 4;
+            if (slot >= overlay->index.size()) overlay->index.resize(slot + 1, -1);
+            overlay->index[slot] = static_cast<int32_t>(overlay->functions.size());
+            overlay->functions.push_back(std::move(f));
+        }
+        if (overlay->functions.empty()) fail("cannot read " + table);
+        const auto [low, high] = std::minmax_element(overlay->functions.begin(), overlay->functions.end(),
+                                                     [](const Function &a, const Function &b) { return a.stub < b.stub; });
+        overlay->firstStub = low->stub;
+        overlay->stubBytes = high->stub + kStubSize - low->stub;
+        if (overlay->firstStub % kPage) fail("misplaced stubs in " + elf);
+        for (const auto &o : g_overlays)
+            if (std::memcmp(o->key, overlay->key, kOverlayKey) == 0) fail("overlay loaded twice: " + elf);
+
+        if (mprotect(at<void>(overlay->firstStub), overlay->stubBytes, PROT_READ | PROT_WRITE) != 0) fail("mprotect");
+        for (const Function &f : overlay->functions) writeStub(f);
+        if (mprotect(at<void>(overlay->firstStub), overlay->stubBytes, PROT_READ | PROT_EXEC) != 0) fail("mprotect");
+        for (const Function &f : overlay->functions)
+        {
+            const auto place = std::lower_bound(g_overlayOriginal.begin(), g_overlayOriginal.end(), f.guest,
+                                                [](const auto &o, uint32_t guest) { return o.first < guest; });
+            if (!runtime.hasFunction(f.guest) || (place != g_overlayOriginal.end() && place->first == f.guest)) continue;
+            g_overlayOriginal.emplace(place, f.guest, runtime.lookupFunction(f.guest));
+            runtime.replaceFunction(f.guest, &overlayEntry);
+        }
+        g_overlays.push_back(std::move(overlay));
+        return g_overlays.back()->functions;
+    }
+
     std::vector<Function> &functions() { return g_functions; }
+
+    std::vector<Function> *activeOverlay()
+    {
+        Overlay *const o = currentOverlay();
+        return o ? &o->functions : nullptr;
+    }
 
     Function *find(uint32_t guest)
     {
+        if (guest >= kOverlay && guest < PS2_RAM_SIZE && !g_overlays.empty())
+        {
+            Overlay *const o = currentOverlay();
+            const uint32_t at = (guest - kOverlay) / 4;
+            return o && guest % 4 == 0 && at < o->index.size() && o->index[at] >= 0 ? &o->functions[o->index[at]] : nullptr;
+        }
         const uint32_t slot = (guest - kText) / 4;
         if (slot >= g_index.size() || guest % 4 || g_index[slot] < 0) return nullptr;
         return &g_functions[g_index[slot]];
@@ -508,7 +610,12 @@ namespace eva2_native
 
     void enable(PS2Runtime &runtime, const std::vector<Function *> &list, bool native)
     {
-        if (mprotect(at<void>(kText), kTextEnd - kText, PROT_READ | PROT_WRITE) != 0) fail("mprotect");
+        const auto protect = [](int access) {
+            if (mprotect(at<void>(kText), kTextEnd - kText, PROT_READ | access) != 0) fail("mprotect");
+            for (const auto &o : g_overlays)
+                if (mprotect(at<void>(o->firstStub), o->stubBytes, PROT_READ | access) != 0) fail("mprotect");
+        };
+        protect(PROT_WRITE);
         for (Function *f : list)
         {
             if (native && !f->native) fail(f->name + " has no native version");
@@ -516,10 +623,10 @@ namespace eva2_native
             f->enabled = native;
             writeStub(*f);
             // Variadic and by-value functions are native only for native callers.
-            if (f->bridgeable())
+            if (f->bridgeable() && !f->stub)
                 runtime.replaceFunction(f->guest, native ? &nativeEntry : g_original[f - g_functions.data()]);
         }
-        if (mprotect(at<void>(kText), kTextEnd - kText, PROT_READ | PROT_EXEC) != 0) fail("mprotect");
+        protect(PROT_EXEC);
     }
 
     uint64_t windowBase() { return g_base; }

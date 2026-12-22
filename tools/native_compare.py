@@ -70,6 +70,9 @@ def main():
     ap.add_argument("--extreme", action="store_true", help="generate floats with exponent 255 too, which x86 calls NaN or infinity")
     ap.add_argument("--all", action="store_true", help="also print equal cases to the worker logs")
     ap.add_argument("--bisect", action="store_true", help="name the native function behind each difference")
+    ap.add_argument("--overlay", help="test this mode overlay's functions (title); the RAM image must have it loaded")
+    ap.add_argument("--module", type=Path, default=OUT, help="directory with the modules to test (default: %(default)s)")
+    ap.add_argument("--tag", default="", help="suffix for the output files, so that runs can share a build and run in parallel")
     ap.add_argument("--no-build", action="store_true")
     args = ap.parse_args()
     if args.packets:
@@ -86,9 +89,10 @@ def main():
     ram = args.ram.resolve()
     if ram.suffix == ".gz":
         data = gzip.decompress(ram.read_bytes())
-        ram = OUT / "ram.bin"
+        ram = OUT / f"ram{args.tag}.bin"
         ram.write_bytes(data)
-    work = OUT / "work"
+    work = OUT / f"work{args.tag}"
+    module = args.module.resolve()
     work.mkdir(exist_ok=True)
     jobs = 1 if args.functions else args.jobs
     procs = []
@@ -96,7 +100,8 @@ def main():
         (work / f"{n}.tsv").unlink(missing_ok=True)
         log = open(work / f"{n}.log", "w")
         procs.append(subprocess.Popen(
-            [str(OUT / "compare"), "--ram", str(ram), "--elf", str(OUT / "game.elf"), "--table", str(OUT / "game.tsv"),
+            [str(OUT / "compare"), "--ram", str(ram), "--elf", str(module / "game.elf"), "--table", str(module / "game.tsv"),
+             *(["--overlay", str(module / f"{args.overlay}.elf"), "--overlay-table", str(module / f"{args.overlay}.tsv")] if args.overlay else []),
              *(["--packets", "1"] if args.packets else []),
              *(["--archive-ids", "1"] if args.archive_ids else []),
              "--report", str(work / f"{n}.tsv"), "--cases", args.cases, "--show", args.show, *(["--all", "1"] if args.all else []), *(["--extreme", "1"] if args.extreme else []), *(["--native", args.native] if args.native else []), *(["--bisect", "1"] if args.bisect else []), "--shard", f"{n}/{jobs}",
@@ -105,7 +110,7 @@ def main():
     rows = [line.split("\t") for n in range(jobs) for line in (work / f"{n}.tsv").read_text().splitlines()]
     rows = [r for r in rows if len(r) == len(COLUMNS)]
     rows.sort(key=lambda r: int(r[0], 16))
-    with open(OUT / "compare.tsv", "w") as f:
+    with open(OUT / ("compare" + (f"-{args.overlay}" if args.overlay else "") + args.tag + ".tsv"), "w") as f:
         print(*COLUMNS, sep="\t", file=f)
         for r in rows:
             print(*r, sep="\t", file=f)

@@ -41,6 +41,9 @@ namespace
     constexpr std::pair<uint32_t, uint32_t> kSystem[] = {{0x193000, 0x1988C8}, {0x199768, 0x1AF1A0}};
     constexpr size_t kScratchpadSize = 0x4000;
 
+    constexpr uint32_t kOverlay = 0x01F00000;
+    uint32_t g_overlayEnd = kOverlay;       // of the code of the overlay under test
+
     uint8_t *g_shared[2];   // guest RAM and scratchpad, allocated once
 }
 
@@ -87,7 +90,8 @@ namespace
                 word = (word & ~(0xFFu << a % 4 * 8)) | uint32_t{v} << a % 4 * 8;
             }
             const auto isCode = [](uint32_t v) {
-                return (v >= 0x100008 && v < 0x1C4AC0 && !eva2_native::find(v)) || (v >= 0x40000000 && v < 0x40100000) ||
+                return (v >= 0x100008 && v < 0x1C4AC0 && !eva2_native::find(v)) || (v >= 0x40000000 && v < 0x42000000) ||
+                       (v >= kOverlay && v < g_overlayEnd && !eva2_native::find(v)) ||
                        v == kSentinel || v == kNativeReturn;
             };
             std::erase_if(changes, [&](const auto &c) { return isCode(words[c.first & ~3u]); });
@@ -550,9 +554,24 @@ try
     action.sa_flags = SA_SIGINFO | SA_ONSTACK;
     for (int s : {SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGTRAP, SIGALRM}) sigaction(s, &action, nullptr);
 
-    std::vector<eva2_native::Function *> natives;
+    std::vector<eva2_native::Function *> natives, tested;
     for (auto &f : eva2_native::functions())
         if (f.native && f.guest != kAssert && f.guest != kFatal) natives.push_back(&f);
+    tested = natives;
+    if (option.count("--overlay"))
+    {
+        // Test the overlay's functions; those of the game run natively too.
+        auto &functions = eva2_native::loadOverlay(h.runtime, option["--overlay"], option.at("--overlay-table"));
+        if (eva2_native::activeOverlay() != &functions) throw std::runtime_error("this snapshot has another overlay in RAM");
+        tested.clear();
+        for (auto &f : functions)
+        {
+            g_overlayEnd = std::max(g_overlayEnd, f.guest + 0x1000);
+            if (h.runtime.hasFunction(f.guest)) h.recompiled.insert(f.guest);
+            if (f.native) tested.push_back(&f);
+        }
+        natives.insert(natives.end(), tested.begin(), tested.end());
+    }
     std::vector<eva2_native::Function *> enabled = natives;
     if (option.count("--native"))
         std::erase_if(enabled, [&](auto *f) { return ("," + option["--native"] + ",").find("," + f->name + ",") == std::string::npos; });
@@ -600,7 +619,7 @@ try
         report << '\t' << first;
     };
     unsigned position = 0;
-    for (eva2_native::Function *f : natives)
+    for (eva2_native::Function *f : tested)
     {
         if (h.archiveIds && f->name != "func_00130A98" && f->name != "hhObjectGetByID") continue;
         if (!f->bridgeable() || !h.recompiled.count(f->guest)) continue;

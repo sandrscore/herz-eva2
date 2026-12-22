@@ -280,8 +280,8 @@ pointers, 64-bit registers) and links `build/native/game.elf`. EE `long` becomes
 - **Left recompiled.** Functions with MIPS assembly, functions that touch hardware
   registers (also the pointer users listed in `HARDWARE_POINTERS`), callers of setjmp
   (`func_0013C0D4`) and the startup code. `build/native/report.txt` lists them.
-- **Not covered.** Overlay code at 0x1F00000 has no native version and is called
-  through the runtime.
+- **Mode overlays.** TITLE has a native module. FREE, BATTLE, ENDING and MINI
+  do not yet and are called through the runtime. See “Overlay modules”.
 
 ### Commands
 
@@ -345,6 +345,42 @@ one example. Nearly all have one of these causes, none of them game logic:
 Not traced to a cause: `func_0012A5B0`,
 `func_00112558` and `func_001713D8` (one snapshot), each in a few cases with
 generated pointers or values.
+
+### Overlay modules (2026-12-22)
+
+The builder makes one module per mode overlay in `OVERLAYS` (native_build.py),
+now only TITLE: `title.elf`, `title.tsv` and the report `title.txt`. All 78
+functions are native. To add another, give its file and a free module base (up to
+0x42000000; the game is at 0x40000000).
+
+- All overlays use guest address 0x1F00000, so each module has its own base and
+  they can stay loaded together. `find()` in bridge.cpp picks the one whose first
+  64 bytes are in guest RAM, as the runtime's own dispatcher does.
+- Overlay pages also hold data, so there are no jumps at the guest addresses.
+  Calls between an overlay's functions use a 16-byte stub per function in the
+  module, set to the native or the recompiled version. Calls to the game go to
+  its stubs as before. Function pointers into an overlay go through the bridge,
+  which is slower. That may matter for FREE and BATTLE.
+- `eva2_native::loadOverlay()` loads a module after `load()`. PS2Recomp's
+  `eva2_native.cpp` does not call it yet, so a live game still runs TITLE
+  recompiled. The standalone desktop build does not use it either.
+
+```sh
+distrobox enter ps2dev -- python3 tools/native_compare.py --overlay title --ram RDRAM.bin
+```
+
+The RAM image must have the overlay loaded. The apartment snapshot does.
+`--tag` and `--module` let runs share a build and test a modified module.
+With 12 cases, 78 of 78 functions match in three snapshots
+(`live-entry-verification-02`, `live-discovery-01` and the boot dump
+`L2/ram-1700.bin`) and 77 in the apartment snapshot, where
+`func_title_01F02778` gets index -2 and prints from an invalid string pointer.
+As a control, a module whose `func_title_01F00AA0` returns at once is reported for
+that function only. About a quarter of the cases, including the menu loops and
+the entry, stop at the first system call, so a live run is still needed.
+
+`func_00139C88` and `func_00184D48` in the game sometimes report "worker status 9"
+(the 20-second limit). The previous harness does the same.
 
 ### Archive loaders (2026-12-18)
 
@@ -545,7 +581,7 @@ generated case each when native, as before. Against the run above, 17 functions 
 - `func_0012B4A8` was a fault in the test, fixed the same day. `func_0012A5F0`
   loads sqrt(2) relative to `gp`, and `compare.cpp` left `gp` at 0, so the
   recompiled side read 0. With `gp` set to 0x21D770 it matches, and so do
-  `func_0012F550` and one more function: 3488 equal, 21 differing.
+  `func_0012F550`: 3488 equal, 22 differing.
 
 The `func_001055A0` fault comes from the generated input, not the native code.
 The function prints a DMA transfer and ends its indent string with

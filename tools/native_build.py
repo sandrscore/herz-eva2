@@ -14,6 +14,12 @@ native.NAME, which leaves one jump per function at its guest address
 
 Outputs in build/native/: game.elf (linked at MODULE_BASE), game.tsv (guest
 address, native address or 0, signature, name) and report.txt.
+
+The mode overlays share guest address 0x1F00000. Each one in OVERLAYS becomes its own
+module at its own base (title.elf, title.tsv, title.txt), so all can stay loaded. Calls
+between its functions go through a stub per function, which the runtime points at the
+native or the recompiled version. The table also has the stub's address and, in its first
+line, the overlay's first 64 bytes, by which the runtime tells which overlay is in RAM.
 """
 import argparse
 import base64
@@ -33,6 +39,8 @@ OUT = ROOT / "build/native"
 IMAGE_BASE, LIB_START, TEXT_END = 0x100000, 0x189998, 0x1C4AC0
 RODATA_START, RODATA_END = 0x1F5000, 0x2157A0
 MODULE_BASE = 0x40000000
+OVERLAY_BASE, OVERLAY_END = 0x1F00000, 0x1FC0000
+OVERLAYS = {"title": ("TITLE.BIN", 0x41000000)}
 INTERFACE = 2       # what the module expects of native/runtime; also in bridge.cpp
 
 CFLAGS = """-mx32 -maddress-mode=long -mstringop-strategy=libcall -fno-jump-tables
@@ -96,45 +104,79 @@ def run(cmd, **kw):
     return r.stdout
 
 
+def symbols(elf):
+    found = collections.defaultdict(set)
+    for line in run(["nm", ROOT / elf]).decode().splitlines():
+        addr, kind, name = line.split()
+        if not name.endswith(".NON_MATCHING") and not name.startswith("."):
+            found[name].add((int(addr, 16), kind))
+    return found
+
+
 class Guest:
     """Symbols and image of the matching build."""
+    base, module_base, name = IMAGE_BASE, MODULE_BASE, "game"
+    constants = RODATA_START, RODATA_END
 
     def __init__(self):
-        self.syms = {}
-        dup = collections.defaultdict(set)
-        for line in run(["nm", ROOT / "build/eva2.elf"]).decode().splitlines():
-            addr, _, name = line.split()
-            if name.endswith(".NON_MATCHING") or name.startswith("."):
-                continue
-            dup[name].add(int(addr, 16))
+        dup = {n: {addr for addr, _ in s} for n, s in symbols("build/eva2.elf").items()}
         self.dup = {n: a for n, a in dup.items() if len(a) > 1}
         self.syms = {n: next(iter(a)) for n, a in dup.items() if len(a) == 1}
         self.image = (ROOT / "build/eva2.rom").read_bytes()
-        self.units, self.rodata = {}, {}
-        for sec, addr, size, name in re.findall(
-                r"^ \.(text|rodata)\s+0x(\w+)\s+0x(\w+) build/src/(\S+)\.o$",
-                (ROOT / "build/eva2.map").read_text(), re.M):
-            addr, size = int(addr, 16), int(size, 16)
-            if sec == "text" and size and addr < LIB_START:
-                self.units[name] = (addr, addr + size)
-            elif sec == "rodata" and size:
-                self.rodata[name] = (addr, addr + size)
+        self.read_map("build/eva2.map", LIB_START)
+        self.text = IMAGE_BASE, TEXT_END
         scan = (ROOT / "build/scan_asm/scan_text.s").read_text()
         self.functions = {int(a, 16): n for n, a in re.findall(
             r"^glabel (\w+)\n\s*/\* \w+ (\w+)", scan, re.M)}
+
+    def read_map(self, path, end):
+        self.units, self.rodata = {}, {}
+        for sec, addr, size, name in re.findall(
+                r"^ \.(text|rodata)\s+0x(\w+)\s+0x(\w+) build/src/(\S+)\.o$", (ROOT / path).read_text(), re.M):
+            addr, size = int(addr, 16), int(size, 16)
+            if sec == "text" and size and addr < end:
+                self.units[name] = (addr, addr + size)
+            elif sec == "rodata" and size:
+                self.rodata[name] = (addr, addr + size)
+
+    def owns(self, addr):
+        """Is this the address of a function that this module can define?"""
+        return addr is not None and self.text[0] <= addr < self.text[1]
 
     def find(self, data, unit, align, after=0):
         """Guest address of identical read-only bytes, the unit's own copy first."""
         ranges = [self.rodata[unit]] if unit in self.rodata else []
         if after and ranges:
             ranges.insert(0, (after, ranges[0][1]))
-        for lo, hi in ranges + [(RODATA_START, RODATA_END)]:
-            at = self.image.find(data, lo - IMAGE_BASE, hi - IMAGE_BASE)
+        for lo, hi in ranges + [self.constants]:
+            at = self.image.find(data, lo - self.base, hi - self.base)
             while at >= 0:
-                if not (at + IMAGE_BASE) % align:
-                    return at + IMAGE_BASE
-                at = self.image.find(data, at + 1, hi - IMAGE_BASE)
+                if not (at + self.base) % align:
+                    return at + self.base
+                at = self.image.find(data, at + 1, hi - self.base)
         return None
+
+
+class Overlay(Guest):
+    """One mode overlay, linked against the game."""
+    base = OVERLAY_BASE
+
+    def __init__(self, game, name):
+        self.name = name
+        image, self.module_base = OVERLAYS[name]
+        self.image = (ROOT / "disc/PROG" / image).read_bytes()
+        self.read_map(f"build/prog/{name}.map", OVERLAY_END)
+        self.text = OVERLAY_BASE, max(hi for _, hi in self.units.values())
+        self.constants = min(lo for lo, _ in self.rodata.values()), max(hi for _, hi in self.rodata.values())
+        own = {n: {(a, k) for a, k in s if OVERLAY_BASE <= a < OVERLAY_END and k != "A"}
+               for n, s in symbols(f"build/prog/{name}.elf").items()}
+        own = {n: s for n, s in own.items() if s}
+        self.dup = {**{n: a for n, a in game.dup.items() if n not in own},
+                    **{n: {a for a, _ in s} for n, s in own.items() if len(s) > 1}}
+        self.syms = {**{n: a for n, a in game.syms.items() if n not in own},
+                     **{n: next(iter(s))[0] for n, s in own.items() if len(s) == 1}}
+        self.functions = {a: n for n, a in self.syms.items()
+                          if n in own and self.owns(a) and re.fullmatch(r"[A-Za-z_]\w*", n) and n != "__gnu_compiled_c"}
 
 
 STRING = rb'"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\''
@@ -414,7 +456,11 @@ class Unit:
         src = esc / "src"
         arg = f"../{self.name}.c" if self.name.startswith("hahig/") else f"{self.name}.c"
         base = OUT / "obj" / self.name.replace("/", "_")
-        text = run(["gcc", *CFLAGS, *DEFINES, "-I../include", "-I.", "-E", arg], cwd=src)
+        include = ["-I../include", "-I."]
+        if self.name.startswith("prog/"):       # __FILE__ has no directory
+            src, arg = (esc / "src" / arg).parent, Path(arg).name
+            include = [f"-I{esc / 'include'}", f"-I{esc / 'src'}"]
+        text = run(["gcc", *CFLAGS, *DEFINES, *include, "-E", arg], cwd=src)
         text = b"extern void eva2_checkpoint(void);\n" + text
         for proto in PROTOTYPES.get(self.name, []):
             if proto.endswith(";"):
@@ -472,6 +518,13 @@ class Unit:
             i += 1
 
         rename, kept = self.bind_data(data, b"\n".join(b"\n".join(body) for _, body in functions))
+        # Uninitialized static locals: the compilers number them differently, so go by the name.
+        for label in re.findall(rb"^\s*\.local\s+(\w+\.\d+)\s*$", text, re.M):
+            stem = label.decode().split(".")[0]
+            same = [a for n, a in self.guest.syms.items() if re.fullmatch(re.escape(stem) + r"\.\d+", n)]
+            if len(same) != 1:
+                raise ValueError(f"static {stem}: {len(same)} guest addresses")
+            rename[label] = b"guest.%08X" % same[0]
         sets = []                       # constants that are part of a larger one
         for a, b, off in re.findall(rb"^\s*\.set\s+(\.LC\d+),\s*(\.LC\d+)(?:\+(\d+))?\s*$", text, re.M):
             if b in rename:
@@ -490,14 +543,14 @@ class Unit:
             if why:
                 self.dropped[name] = why
                 continue
-            if addr is not None and addr < TEXT_END:
+            if self.guest.owns(addr):
                 self.natives[name] = addr
                 new = b"native." + name.encode()
                 code = re.sub(rb"^" + re.escape(name.encode()) + rb":", new + b":", code, flags=re.M)
                 code = re.sub(rb"^\t\.(globl|type)\t" + re.escape(name.encode()) + rb"\b.*\n", b"", code, flags=re.M)
                 out.append(b"\t.p2align 4\n\t.globl\t" + new + b"\n\t.type\t" + new + b", @function")
             code = through_window(ee_arithmetic(code, len(out)))
-            label = b"native." + name.encode() if addr is not None and addr < TEXT_END else name.encode()
+            label = b"native." + name.encode() if self.guest.owns(addr) else name.encode()
             code, entries = re.subn(rb"^" + re.escape(label) + rb":\n", lambda m: m[0] + b"\tsubl\t$1, %%gs:%d\n" % BUDGET,
                                     code, flags=re.M)
             if entries != 1:
@@ -510,9 +563,12 @@ class Unit:
             code = re.sub(rb"(?<![\w.])(?:" + b"|".join(
                 re.escape(k) for k in sorted(rename, key=len, reverse=True)) + rb")(?![\w$])",
                 lambda m: rename[m[0]], code)
-        # Only game code has stubs. Overlay code is guest data, reached like any function pointer.
+        # Game code has stubs at its guest addresses, and an overlay's module has stubs for its own
+        # functions. Other overlay code is guest data, reached like any function pointer.
         def outside(m):
             addr = self.symbol(m[2].decode())
+            if self.guest.name != "game" and self.guest.owns(addr):
+                return b"\t%s\tstub.%08X" % (m[1], addr)
             if addr is None or addr < TEXT_END:
                 return m[0]
             return b"\tmovl\t$" + m[2] + b", %r11d\n\t" + m[1] + b"\tnative_lib.indirect"
@@ -608,25 +664,9 @@ class Unit:
         return out
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--units", help="comma separated unit names, default all")
-    ap.add_argument("-v", action="store_true", help="print the full report")
-    args = ap.parse_args()
-    guest = Guest()
-    esc = OUT / "esc"
-    (OUT / "obj").mkdir(parents=True, exist_ok=True)
-    os.chdir(ROOT)
-    run([sys.executable, "tools/sjis_src.py", "include", "src", "-o", str(esc)])
-    if not (esc / "hahig").is_symlink():
-        (esc / "hahig").symlink_to("src/hahig")
-    for path in esc.rglob("*.[ch]"):
-        text = path.read_bytes()
-        fixed = join_strings(text)
-        if fixed != text:
-            path.write_bytes(fixed)
-
-    names = args.units.split(",") if args.units else [u for u in guest.units if u not in SKIP_UNITS]
+def build(guest, esc, only, verbose, known=None):
+    """Compile and link one module. Returns the signature of every function it knows, and success."""
+    names = [u for u in guest.units if u not in SKIP_UNITS and (not only or u in only)]
     units, failed = [], {}
 
     def one(name):
@@ -641,6 +681,13 @@ def main():
 
     run(["gcc", "-mx32", "-c", "native/runtime/module_lib.S", "-o", str(OUT / "obj/module_lib.o")])
     objs = [str(u.obj) for u in units] + [str(OUT / "obj/module_lib.o")]
+    if guest.name != "game":
+        stubs = OUT / f"obj/{guest.name}_stubs.s"
+        stubs.write_text('\t.section .stubs,"ax",@progbits\n' + "".join(
+            f"\t.balign 16\n\t.globl stub.{a:08X}\nstub.{a:08X}:\n\tud2\n" for a in sorted(guest.functions)) +
+            '\t.balign 16\n\t.section .note.GNU-stack,"",@progbits\n')
+        run(["as", "--x32", str(stubs), "-o", str(stubs.with_suffix(".o"))])
+        objs.append(str(stubs.with_suffix(".o")))
     undefined, defined = set(), set()
     for line in run(["nm", *objs]).decode("latin1").splitlines():
         p = line.split()
@@ -655,19 +702,22 @@ def main():
             missing.append(name)
         else:
             script.append(f'"{name}" = {addr:#x};')
-    script.append("SECTIONS { . = %#x; .text : { *(.text*) } . = ALIGN(4096); .data : { *(.rodata* .data* .bss* COMMON) } "
-                  "/DISCARD/ : { *(.comment .note* .eh_frame*) } }" % MODULE_BASE)
-    (OUT / "game.ld").write_text("\n".join(script) + "\n")
+    stub_pages = "" if guest.name == "game" else " . = ALIGN(4096); *(.stubs)"
+    script.append(f"SECTIONS {{ . = {guest.module_base:#x}; .text : {{ *(.text*){stub_pages} }} . = ALIGN(4096); "
+                  ".data : { *(.rodata* .data* .bss* COMMON) } /DISCARD/ : { *(.comment .note* .eh_frame*) } }")
+    (OUT / f"{guest.name}.ld").write_text("\n".join(script) + "\n")
     if missing:
         sys.exit("No guest address for: " + " ".join(missing))
     run(["ld", "-m", "elf32_x86_64", "-nostdlib", "-z", "max-page-size=4096", "--no-warn-rwx-segments",
-         "-T", str(OUT / "game.ld"), "-e", "0", *objs, "-o", str(OUT / "game.elf")])
+         "-T", str(OUT / f"{guest.name}.ld"), "-e", "0", *objs, "-o", str(OUT / f"{guest.name}.elf")])
 
     sigs, conflicts = {}, collections.defaultdict(set)
     for u in units:
         for name, (rank, sig) in u.sigs.items():
             addr = u.symbol(name)
-            if addr is None or addr >= TEXT_END:
+            if known and addr in known and sig:         # a game function: check it against its definition
+                conflicts[addr] |= {sig, known[addr]}
+            if not guest.owns(addr):
                 continue
             if sig:
                 conflicts[addr].add(sig)
@@ -675,22 +725,24 @@ def main():
                 rank, sig = 3, "v" + sig[1:]
             if rank > sigs.get(addr, (-1,))[0]:
                 sigs[addr] = (rank, sig)
-    native = {}
-    for line in run(["nm", str(OUT / "game.elf")]).decode("latin1").splitlines():
+    native, stub = {}, {}
+    for line in run(["nm", str(OUT / f"{guest.name}.elf")]).decode("latin1").splitlines():
         addr, _, name = line.split()
         if name.startswith("native."):
             native[name[7:]] = int(addr, 16)
+        elif name.startswith("stub."):
+            stub[int(name[5:], 16)] = int(addr, 16)
     by_addr = {a: n for u in units for n, a in u.natives.items()}
-    with open(OUT / "game.tsv", "w") as f:
-        print("# interface", INTERFACE, file=f)
+    with open(OUT / f"{guest.name}.tsv", "w") as f:
+        print("# interface", INTERFACE, *([] if guest.name == "game" else [guest.image[:64].hex()]), file=f)
         for addr in sorted(set(guest.functions) | set(sigs) | set(by_addr)):
             name = by_addr.get(addr) or guest.functions.get(addr) or f"func_{addr:08X}"
             print(f"{addr:08X}", f"{native.get(by_addr.get(addr), 0):08X}", sigs.get(addr, (0, None))[1] or "-", name,
-                  sep="\t", file=f)
+                  *([f"{stub[addr]:08X}"] if stub else []), sep="\t", file=f)
 
     report = []
-    total = sum(1 for a in guest.functions if IMAGE_BASE <= a < LIB_START)
-    report.append(f"{len(units)} units, {len(by_addr)} native functions of {total} in the game, "
+    total = sum(1 for a in guest.functions if a < LIB_START or guest.name != "game")
+    report.append(f"{guest.name}: {len(units)} units, {len(by_addr)} native functions of {total}, "
                   f"{sum(len(u.dropped) for u in units)} left recompiled")
     report.append(f"{sum(u.bound for u in units)} constants bound to guest memory, "
                   f"{sum(len(u.kept) for u in units)} kept in the module")
@@ -708,9 +760,35 @@ def main():
     unknown = [a for a in by_addr if "?" in (sigs.get(a, (0, None))[1] or "?")]
     report.append(f"{len(unknown)} native functions without a bridgeable signature: " +
                   " ".join(by_addr[a] for a in unknown))
-    (OUT / "report.txt").write_text("\n".join(report) + "\n")
-    print("\n".join(report if args.v else report[:2] + [r for r in report if r.startswith("FAILED")]))
-    return bool(failed)
+    (OUT / ("report.txt" if guest.name == "game" else f"{guest.name}.txt")).write_text("\n".join(report) + "\n")
+    print("\n".join(report if verbose else report[:2] + [r for r in report if r.startswith("FAILED")]))
+    return {a: s for a, (_, s) in sigs.items() if s}, not failed
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--units", help="comma separated unit names, default all")
+    ap.add_argument("--overlays", default=",".join(OVERLAYS), help="mode overlays to build after the game (default: %(default)s)")
+    ap.add_argument("-v", action="store_true", help="print the full report")
+    args = ap.parse_args()
+    esc = OUT / "esc"
+    (OUT / "obj").mkdir(parents=True, exist_ok=True)
+    os.chdir(ROOT)
+    run([sys.executable, "tools/sjis_src.py", "include", "src", "-o", str(esc)])
+    if not (esc / "hahig").is_symlink():
+        (esc / "hahig").symlink_to("src/hahig")
+    for path in esc.rglob("*.[ch]"):
+        text = path.read_bytes()
+        fixed = join_strings(text)
+        if fixed != text:
+            path.write_bytes(fixed)
+
+    game = Guest()
+    only = set(args.units.split(",")) if args.units else None
+    known, good = build(game, esc, only, args.v)
+    for name in args.overlays.split(",") if args.overlays else []:
+        good &= build(Overlay(game, name), esc, only, args.v, known)[1]
+    return not good
 
 
 if __name__ == "__main__":
