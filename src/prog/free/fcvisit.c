@@ -43,7 +43,6 @@ int func_free_01F3B340(void)
     return 2;
 }
 
-#ifdef NON_MATCHING /* order of the first moves in the prologue (diff 8) */
 /* Begins the next one and ends those that are over. Returns the event to be played, or 0. */
 int func_free_01F3B348(void)
 {
@@ -51,22 +50,22 @@ int func_free_01F3B348(void)
     int number = 0;
     Visit *v;
 
-next:
-    if (i < 5) {
+    do {
+        int count = 5;
+    next:
+        if (i >= count)
+            break;
         v = &visit[i++];
         if (func_00164CA0(v->on) || func_00164CA0(v->done) || !v->check())
             goto next;
         number = v->begin();
-    }
+    } while (0);
     for (i = 0; i < 5; i++) {
         if (func_00164CA0(visit[i].on))
             visit[i].end();
     }
     return number;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fcvisit", func_free_01F3B348);
-#endif
 
 static int func_free_01F3B428(void)
 {

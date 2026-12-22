@@ -1463,13 +1463,19 @@ void func_free_01F6F3C8(int map)
     }
     func_0012B4A8(D_free_01FE9BB0);
 }
-#ifdef NON_MATCHING /* Marker color selection and loop spills differ. */
+/* Head of a polygon: its corner count, then the size of each part. */
+typedef struct PolygonHead {
+    unsigned short n;
+    unsigned short count[1];
+} PolygonHead;
+
 void func_free_01F6F5B8(HHObject *self, unsigned short *polygon, MapPoint *points)
 {
     short marker[6];
+    PolygonHead *head = (PolygonHead *)polygon;
     int i, j;
-    for (i = 0; i <= polygon[0]; i++) {
-        MapPoint *prev = points + polygon[i + 1];
+    for (i = 0; i <= head->n; i++) {
+        MapPoint *prev = points + head->count[i];
         marker[0] = points->x;
         marker[1] = points->z;
         marker[2] = points->x - 5;
@@ -1478,20 +1484,14 @@ void func_free_01F6F5B8(HHObject *self, unsigned short *polygon, MapPoint *point
         marker[5] = points->z - 20;
         points++;
         hhPrimAddFTri(self, marker, 0xFF00FF00);
-        for (j = 0; j < polygon[i + 1]; j++) {
-            int color = !j ? 0xFF : 0xFFFF;
-            if (!j)
-                color |= 0xFFFF0000;
-            else
-                color |= 0xFF000000;
+        for (j = 0; j < head->count[i]; j++) {
+            int color = j ? 0xFFFF : 0xFF;
+            color |= !j ? 0xFFFF0000 : 0xFF000000;
             hhPrimAddFLine(self, points->x, points->z, prev->x, prev->z, color);
             prev = points++;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fvattrib", func_free_01F6F5B8);
-#endif
 
 static inline void reload_map_tables(void)
 {
