@@ -385,7 +385,54 @@ char *func_battle_01F2E6C8(int a, char *buf)
     return buf;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2E7A8);
+static inline void degH(char *s, int a)
+{
+    func_001BE248(s, "%s度(片側)", func_001527C8(func_battle_01F595C0(a)));
+}
+static inline void degS(char *s, int a)
+{
+    func_001BE248(s, "%s度", func_001527C8(func_battle_01F595C0(a)));
+}
+char *func_battle_01F2E7A8(int arg0, char *arg1)
+{
+    BtMiscInfo *m;
+    int a;
+    if (arg0 == 0) {
+        return "－－";
+    }
+    m = (void *) func_battle_01F40A50(arg0);
+    if (((unsigned short *) m)[16] & 0x3F) {
+        switch (func_battle_01F2E9B0((void *) m)) {
+        default:
+            func_001051D0("btinfo2.c", 0x178, "0");
+        case 1:
+            a = 0xFA4;
+            break;
+        case 5:
+            a = 0x4000;
+            break;
+        case 21:
+            a = 0xC000;
+            break;
+        case 4:
+            a = 0x182E;
+            goto half;
+        case 16:
+            a = 0x4000;
+            goto half;
+        case 20:
+            a = 0x582E;
+half:
+            degH(arg1, a);
+            goto end;
+        }
+    } else {
+        a = ((int *) m)[2];
+    }
+    degS(arg1, a);
+end:
+    return arg1;
+}
 
 char *func_battle_01F2E8C0(int a, int b)
 {

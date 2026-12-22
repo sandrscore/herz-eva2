@@ -57,7 +57,30 @@ void func_battle_01F45A28(BtUlistInfo *arg0, BtEnv *arg1, int arg2)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btulist", func_battle_01F45CE0);
+struct Ulz { int n; int a[20]; int b[20]; float best; float *t; };
+void func_battle_01F45CE0(BtUlistInfo3 *arg0, BtUlistInfo2 *arg1)
+{
+    int *o = (int *) arg0;
+    struct Ulz *u = (struct Ulz *) arg1;
+    float s = 0.1f;
+    int i;
+    int n = u->n;
+    for (i = 0; i < u->n - 2; i++) {
+        s += u->t[o[i] * 20 + o[i + 1]];
+    }
+    s += u->t[(n - 1) * 20 + o[i]];
+    s += u->t[(n - 1) * 20 + o[0]];
+    if (!(u->best <= s + 0.1f)) {
+        u->best = s;
+        i = 0;
+        if (n - 1 > 0) {
+            do {
+                u->b[i] = u->a[o[i]];
+            } while (++i < n - 1);
+        }
+        u->b[i] = u->a[i];
+    }
+}
 
 struct Ul { int n; struct { int id[20]; BtUnit *u[20]; } s; };
 BtUnit *func_battle_01F45E30(BtUlistInfo *arg0, BtUnit *arg1, BtUnit *arg2)

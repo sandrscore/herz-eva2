@@ -149,4 +149,26 @@ again:
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbtlmap", func_battle_01F45978);
+struct Ma { int x0; char *p; };
+int func_battle_01F45978(BtBtlmapInfo2 *arg0, int arg1)
+{
+    struct Ma *m = (struct Ma *) arg0->x38;
+    int k = func_0010CC00(arg0->x3C);
+    int i;
+    char *p;
+    i = 0;
+    if (arg0->x3C > 0) {
+        do {
+        p = &m->p[k];
+        k++;
+        if (k >= arg0->x3C) {
+            k = 0;
+        }
+        if ((*p & 0x70) == arg1 && (*p & 4)) {
+            *p &= ~4;
+            return 1;
+        }
+        } while (++i < arg0->x3C);
+    }
+    return 0;
+}

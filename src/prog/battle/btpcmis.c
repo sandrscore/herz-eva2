@@ -49,7 +49,37 @@ void func_battle_01F14548(int a)
     func_battle_01F14678((void *) a);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F14560);
+struct En { char pad[0xB0]; BtUnit *v[4]; };
+struct Pc { BtUnit *x0; BtUnit *x4, *x8; int xC[43]; int xB8; BtUnit *xBC[10]; BtEnv *xE4; };
+void func_battle_01F14560(BtPcmis *arg0, BtEnv *arg1)
+{
+    BtUnit *u;
+    BtUnit *n;
+    int i;
+    ((struct Pc *) arg0)->x0 = 0;
+    ((struct Pc *) arg0)->xE4 = arg1;
+    u = ((struct En *) arg1)->v[0];
+    ((struct Pc *) arg0)->x4 = u;
+    ((struct Pc *) arg0)->x8 = u;
+    func_battle_01F36ED8(arg1->x98, &u->x60);
+    arg1->x94 = u->x98;
+    if (func_battle_01F44AF0() != 0) {
+        u = ((BtUnit **) &arg1->xC0)[0];
+        func_battle_01F378F8(u);
+        func_battle_01F36ED8(arg1->x98, &u->x60);
+    }
+    func_battle_01F0CC58(arg1, arg1->x98);
+    for (i = 0; i < (int) arg1->xAC; i++) {
+        u = ((struct En *) arg1)->v[i];
+        n = (void *) func_battle_01F36558(u->x4 + 0x100, u->x8);
+        *(BtUnit **) &n->x8C = u;
+        *(BtUnit **) &u->xA8->xC4 = n;
+        n->xAC = arg1;
+        ((struct Pc *) arg0)->xBC[i] = n;
+        func_battle_01F15A80(n);
+    }
+    ((struct Pc *) arg0)->xB8 = i;
+}
 
 void func_battle_01F14678(BtPcmisInfo *self)
 {

@@ -5,7 +5,30 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdefobj", D_battle_01F763F0);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdefobj", D_battle_01F76400);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F52C68);
+struct Dn { struct Dn *next; int pad[7]; };
+static inline float texScale(HHTex *t)
+{
+    return 0.3f / func_00130DE8(t, 0);
+}
+void func_battle_01F52C68(void)
+{
+    int i;
+    struct Dn **h = (struct Dn **) &D_battle_01FE5A90;
+    struct Dn *t = (struct Dn *) &D_battle_01FE59F0;
+    HHTex **x;
+    float f, g;
+    *(struct Dn **) &D_battle_01FE5A90 = NULL;
+    for (i = 0; i < 5; i++) {
+        ((struct Dn *) &D_battle_01FE59F0)[i].next = *(struct Dn **) &D_battle_01FE5A90;
+        *(struct Dn **) &D_battle_01FE5A90 = &((struct Dn *) &D_battle_01FE59F0)[i];
+    }
+    x = (HHTex **) &D_battle_01FE5A98;
+    x[0] = func_00130BF8("bugyo1.hpt", 0);
+    x[1] = func_00130BF8("bugyo2.hpt", 0);
+    x[2] = func_00130BF8("bugyo3.hpt", 0);
+    D_battle_01FE5AA4 = texScale(x[0]);
+    D_battle_01FE5AA8 = texScale(x[1]);
+}
 
 void func_battle_01F52D70(void)
 {

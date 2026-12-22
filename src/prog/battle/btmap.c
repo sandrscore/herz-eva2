@@ -530,9 +530,23 @@ void func_battle_01F4D5F0(BtMapView *view)
     func_00112CB8((HHCamera *) view->x8, view->x30);
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btmap", D_battle_01F75430);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4D610);
+static inline float btTan2(int a)
+{
+    float f = (((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f;
+    return func_001B51E8(f) / cosf(f);
+}
+struct Vpz { float a, b; };
+void func_battle_01F4D610(BtMapView *arg0)
+{
+    int m = arg0->x0;
+    struct Vpz *vp;
+    if (!(m >= 0 && m < 4)) {
+        func_001051D0("btmap.c", 0x1A0, "vmode>=0 && vmode<Arraysize(viewparam)");
+    }
+    ((float *) arg0)[5] = ((float (*)[2]) D_battle_01F63E80)[m][0] / btTan2(arg0->x30 / 2);
+    ((void (*)(BtMapView *)) func_battle_01F4D4E8)(arg0);
+    func_battle_01F3FF48((HHObject *) arg0->x4, 2, ((float (*)[2]) D_battle_01F63E80)[arg0->x0][1]);
+}
 
 void func_battle_01F4D720(BtMapView *view)
 {
@@ -548,7 +562,7 @@ void func_battle_01F4D750(BtMapView *arg0, int arg1, int arg2)
     int i, a, b;
     a = *(float *) ((char *) arg0 + 0x14) * 100.0f;
     if ((unsigned int) arg1 >= 4U) {
-        func_001051D0("btmap.c", 0x1A0, D_battle_01F75430);
+        func_001051D0("btmap.c", 0x1A0, "vmode>=0 && vmode<Arraysize(viewparam)");
     }
     b = ((struct Vp *) &D_battle_01F63E80)[arg1].d / btTan((int) arg0->x30 / 2) * 100.0f;
     for (i = 1; i <= arg2; i++) {
@@ -563,7 +577,7 @@ __asm__(".align 3");
 float func_battle_01F4D8D0(BtMapView *arg0, int arg1)
 {
     if (!(arg1 >= 0 && arg1 < 4)) {
-        func_001051D0("btmap.c", 0x1A0, D_battle_01F75430);
+        func_001051D0("btmap.c", 0x1A0, "vmode>=0 && vmode<Arraysize(viewparam)");
     }
     return D_battle_01F63E80[arg1 * 2] / btTan(arg0->x30 / 2);
 }

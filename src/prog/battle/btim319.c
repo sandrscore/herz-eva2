@@ -48,9 +48,74 @@ int func_battle_01F18FA0(BtWork *work, int b2)
     return r;
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btim319", D_battle_01F68928);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F190A0);
+struct Im { int me, tell, to; int n; int id[3]; int win[3]; int x28; };
+int func_battle_01F190A0(BtIm319Info *arg0, BtWork *arg1)
+{
+    struct Im *m = (struct Im *) arg0;
+    struct Wp { int x0; short x4, x6; } *p;
+    int i, id;
+    m->tell = 0;
+    m->x28 = 0x13F;
+    for (i = 0; i < 3; i++) {
+        m->win[i] = -1;
+    }
+    m->n = 0;
+    for (i = 0; i < arg1->x4; i++) {
+        id = arg1->x14[i];
+        if (func_00166C40(id) == 0) {
+            if (id == func_00159D20()) {
+                m->tell = id;
+            }
+            {
+                int *n = &m->n;
+                int k = *n;
+                *n = k + 1;
+                m->id[k] = id;
+            }
+        }
+    }
+    if (m->n == 0) {
+        return 1;
+    }
+    if (m->tell == 0) {
+        m->tell = m->id[func_0010CC00(m->n)];
+    }
+    if (m->n == 1) {
+        m->to = m->me;
+    } else {
+        do {
+            m->to = m->id[func_0010CC00(m->n)];
+        } while (m->to == m->tell);
+    }
+    if (func_00159D20() != 4) {
+        p = (struct Wp *) D_battle_01F5B1F0;
+        m->win[0] = func_battle_01F55F98(m->me, 5, p->x0);
+        func_battle_01F56000(m->win[0], p->x6, p->x4, -1);
+        func_battle_01F56090(m->win[0], 0);
+    } else {
+        switch (m->n) {
+        default:
+            func_001051D0("btim319.c", 0xFC, "0");
+        case 1:
+            p = (struct Wp *) D_battle_01F5B1F0;
+            break;
+        case 2:
+            p = (struct Wp *) D_battle_01F5B1FC;
+            break;
+        case 3:
+            p = (struct Wp *) D_battle_01F5B208;
+            break;
+        }
+        for (i = 0; i < m->n; i++) {
+            m->win[i] = func_battle_01F55F98(m->id[i], 0xB, p->x0);
+            func_battle_01F56000(m->win[i], ((short *) p)[3 + i], p->x4, -1);
+            func_battle_01F56090(m->win[i], 0);
+        }
+    }
+    func_battle_01F19358(arg0, 0x10);
+    func_battle_01F58568((BtImtextInfo *) (arg0 + 1));
+    return 0;
+}
 
 struct Im3 { int a[4]; int id[3]; };
 static inline void im3Fade(struct Im3 *p, int i, int n)
@@ -1776,7 +1841,7 @@ void func_battle_01F19A78(int a, char *buf)
     void *ptr;
 
     if ((unsigned int) (a - 1) >= 0x3BBU) {
-        func_001051D0(D_battle_01F68928, 0x28C, "imid>0 && imid<Arraysize(imstrlist)");
+        func_001051D0("btim319.c", 0x28C, "imid>0 && imid<Arraysize(imstrlist)");
     }
     ptr = &D_battle_01F5B278[a * 2];
     GM_NO_SIBCALL(a);

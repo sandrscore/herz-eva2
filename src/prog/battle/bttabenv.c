@@ -511,7 +511,29 @@ void func_battle_01F12980(void)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bttabenv", func_battle_01F12A28);
+typedef union { long l[2]; float f[4]; } Qwb;
+static inline void objPosAdd(HHObject *o, BtPos *d)
+{
+    o->pos[0] += d->x;
+    o->pos[1] += d->y;
+    o->pos[2] += d->z;
+    o->flags |= 0x440000;
+}
+static inline void objPosSet3(HHObject *o, BtPos *p)
+{
+    *(BtPos *) o->pos = *p;
+    o->flags |= 0x440000;
+}
+void func_battle_01F12A28(void)
+{
+    HHObject *o = (HHObject *) D_battle_01F5AEB8;
+    Qwb p;
+    objPosAdd(o, (BtPos *) D_battle_01F5AE30);
+    p = *(Qwb *) o->pos;
+    if (p.f[2] >= 0.0f) {
+        objPosSet3(o, (BtPos *) D_battle_01F5AE20);
+    }
+}
 
 static inline void unitHpInit(BtUnit *u, BtUnit *v)
 {

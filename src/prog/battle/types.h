@@ -233,6 +233,8 @@ typedef struct BtGeofroInfo BtGeofroInfo;
 typedef struct BtGuideInfo BtGuideInfo;
 typedef struct BtGuideInfo2 BtGuideInfo2;
 typedef struct BtIm319Info BtIm319Info;
+typedef struct BtIm319Info2 BtIm319Info2;
+typedef struct BtIm319Info3 BtIm319Info3;
 typedef struct BtIm660 BtIm660;
 typedef struct BtIm660Info BtIm660Info;
 typedef struct BtIm660Info2 BtIm660Info2;
@@ -431,9 +433,11 @@ typedef struct BtStudyInfo7 BtStudyInfo7;
 typedef struct BtStudyInfo8 BtStudyInfo8;
 typedef struct BtStudyInfo9 BtStudyInfo9;
 typedef struct BtSubtexInfo BtSubtexInfo;
+typedef struct BtTabenvInfo BtTabenvInfo;
 typedef struct BtTabenvInfo2 BtTabenvInfo2;
 typedef struct BtTabenvInfo3 BtTabenvInfo3;
 typedef struct BtTabenvInfo4 BtTabenvInfo4;
+typedef struct BtTabenvInfo5 BtTabenvInfo5;
 typedef struct BtTabrisInfo BtTabrisInfo;
 typedef struct BtUlist BtUlist;
 typedef struct BtUlistInfo BtUlistInfo;
@@ -2740,6 +2744,17 @@ struct BtIm319Info {
     int x28;  /* +0x28 */
 };
 
+struct BtIm319Info2 {
+    int x0;
+    short x4;
+    short x6;
+};
+
+struct BtIm319Info3 {
+    int x0;
+    short x4;
+};
+
 struct BtIm660Info {
     int x0;
     int x4;
@@ -4101,6 +4116,10 @@ struct BtSubtexInfo {
     int x4;
 };
 
+struct BtTabenvInfo {
+    BtPos x0;
+};
+
 struct BtTabenvInfo2 {
     BtPos x0;
 };
@@ -4133,6 +4152,13 @@ struct BtTabenvInfo4 {
     HHCamera *x50;  /* +0x50 */
     HHObject *x54;  /* +0x54 */
     int x58;  /* +0x58 */
+};
+
+struct BtTabenvInfo5 {
+    char pad0[0x80];
+    BtPos x80;
+    char pad90[0x74];
+    int x104;
 };
 
 struct BtTabrisInfo {
