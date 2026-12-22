@@ -3,7 +3,77 @@
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btring", func_battle_01F57E80);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btring", func_battle_01F57ED0);
+struct Sp2 { short x, y; };
+static inline float radOf(int a)
+{
+    return (((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f;
+}
+static inline float roundF(float x)
+{
+    if (x >= 0.0f) {
+        x += 0.5f;
+    }
+    if (x < 0.0f) {
+        x -= 0.5f;
+    }
+    return x;
+}
+static inline int angOf(float x, float y)
+{
+    return (int) (atan2f(y, x) * 32768.0f / PI) & 0xFFFF;
+}
+static inline int midOf(int a, int b)
+{
+    int m = (a + b + 0x8000) / 2;
+    m &= 0xFFFF;
+    if (m < a || m >= a + 0x8000) {
+        m = (m + 0x8000) & 0xFFFF;
+    }
+    return m;
+}
+void func_battle_01F57ED0(HHObject *arg0, short *arg1, int arg2, int arg3, int arg4)
+{
+    struct Sp2 *s, *d, *buf;
+    int prev = 0, cur = 0;
+    int i, m;
+    float r, x, y, k;
+    if (arg3 < 2 || arg4 <= 0) {
+        return;
+    }
+    if (arg4 == 1) {
+        hhPrimAddFLines(arg0, arg1, arg2, arg3);
+        return;
+    }
+    s = (struct Sp2 *) arg1;
+    buf = func_0014A420(arg3 * 8);
+    d = buf;
+    for (i = 0; i < arg3; i++) {
+        if (i != arg3 - 1) {
+            cur = angOf(s[1].x - s[0].x, s[1].y - s[0].y);
+            if (i == 0) {
+                prev = cur;
+            }
+        }
+        m = midOf(prev, cur);
+        k = func_001B51E8(radOf(m - cur));
+        r = arg4 * 0.5f * k;
+        if (r < 0.0f) {
+            r = -r;
+        }
+        x = roundF(r * cosf(radOf(m)));
+        y = roundF(r * func_001B51E8(radOf(m)));
+        d->x = s->x + x;
+        d->y = s->y + y;
+        d++;
+        d->x = s->x - x;
+        d->y = s->y - y;
+        d++;
+        s++;
+        prev = cur;
+    }
+    func_0012C7E8(arg0, buf, arg2, arg3 * 2);
+    func_0014A530(buf);
+}
 
 void func_battle_01F58270(HHObject *obj, int b, int c, int d)
 {

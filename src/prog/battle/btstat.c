@@ -149,7 +149,78 @@ int func_battle_01F49DF0(BtUobj *uobj)
     return *(short *) ((char *) uobj + 0x94) == 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F49E00);
+static inline int grey(int n)
+{
+    return n | n << 8 | n << 16 | n << 24;
+}
+static inline void posXyI(HHObject *o, int x, int y)
+{
+    btObjPosSet(o, x, y);
+}
+void func_battle_01F49E00(BtStat *arg0)
+{
+    int x, c;
+    switch (arg0->x94) {
+    case 0:
+        break;
+    case 1:
+        func_battle_01F49CD0((BtUobj *) arg0, 1);
+        func_battle_01F593A0(arg0->x14, 0);
+        arg0->x94 = 2;
+        arg0->x96 = 0;
+    case 2:
+        x = func_0014FAF8(arg0->x9C, arg0->x98, arg0->x96, 20);
+        posXyI(arg0->x4, x, func_0014FAF8(arg0->x9E, arg0->x9A, arg0->x96, 20));
+        if (++arg0->x96 <= 20) {
+            break;
+        }
+        arg0->x96 = 0;
+        arg0->x94 = 3;
+    case 3:
+        c = func_0014FAA0(0, 0xA0, arg0->x96, 20);
+        func_battle_01F593A0(arg0->x14, grey(c));
+
+        if (++arg0->x96 <= 20) {
+            break;
+        }
+        arg0->x96 = 0;
+        arg0->x94 = 4;
+    case 4:
+        c = func_0014FAA0(0xA0, 0x80, arg0->x96, 5);
+        func_battle_01F593A0(arg0->x14, grey(c));
+
+        if (++arg0->x96 <= 5) {
+            break;
+        }
+        func_battle_01F593A0(arg0->x14, 0x80808080);
+        arg0->x94 = 0;
+        break;
+    case 5:
+        arg0->x96 = 0;
+        arg0->x94 = 6;
+    case 6:
+        c = func_0014FAA0(0x80, 0, arg0->x96, 20);
+        func_battle_01F593A0(arg0->x14, grey(c));
+
+        if (++arg0->x96 < 20) {
+            break;
+        }
+        arg0->x96 = 0;
+        arg0->x94 = 7;
+    case 7:
+        x = func_0014FB68(arg0->x98, arg0->x9C, arg0->x96, 20);
+        posXyI(arg0->x4, x, func_0014FB68(arg0->x9A, arg0->x9E, arg0->x96, 20));
+        if (++arg0->x96 <= 20) {
+            break;
+        }
+        arg0->x94 = 0;
+        func_battle_01F49CD0((BtUobj *) arg0, 0);
+        break;
+    default:
+        func_001051D0("btstat.c", 0x1BB, "0");
+        break;
+    }
+}
 
 struct Np { short x, y, ex, ey; };
 static inline int bitOn(unsigned char *f, int n)

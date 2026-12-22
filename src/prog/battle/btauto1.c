@@ -1,7 +1,73 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F085C8);
+struct Cid { int a, b, c, d, e; };
+void func_battle_01F085C8(BtWork *arg0)
+{
+    if (btFlagGet((char *) arg0, 2)) {
+        return;
+    }
+    btFlagOn((char *) arg0, 2);
+    func_battle_01F44EF8(arg0);
+    D_battle_01F78F1C = func_battle_01F08AE0(D_battle_01F78F08);
+    switch (func_battle_01F449A0()) {
+    case 9:
+        if (D_battle_01F78F1C < 2) {
+            func_001051D0("btauto1.c", 0x3E, "sort_cid_num>=2");
+        }
+        if (((struct Cid *) D_battle_01F78F08)->b == func_00159D20()) {
+            func_battle_01F44F58(arg0, ((struct Cid *) D_battle_01F78F08)->b);
+            func_battle_01F44F58(arg0, ((struct Cid *) D_battle_01F78F08)->a);
+        } else {
+            func_battle_01F44F58(arg0, ((struct Cid *) D_battle_01F78F08)->a);
+            func_battle_01F44F58(arg0, ((struct Cid *) D_battle_01F78F08)->b);
+        }
+        func_battle_01F29E10(((struct Cid *) D_battle_01F78F08)->a);
+        func_battle_01F29E10(((struct Cid *) D_battle_01F78F08)->b);
+        return;
+    case 23:
+    case 24:
+        func_battle_01F44F58(arg0, 2);
+        return;
+    case 29:
+        func_battle_01F44F58(arg0, 1);
+        return;
+    case 27:
+        func_battle_01F44F58(arg0, 1);
+        break;
+    case 28:
+        func_battle_01F44F58(arg0, 3);
+        break;
+    case 15:
+        D_battle_01F78F1C = func_battle_01F08B08(D_battle_01F5AC58, (int *) D_battle_01F78F08);
+        if (func_battle_01F59020(func_00159D20())) {
+            func_battle_01F44F58(arg0, func_00159D20());
+        } else if (func_battle_01F59020(func_battle_01F449B0(0))) {
+            func_battle_01F44F58(arg0, func_battle_01F449B0(0));
+        }
+        break;
+    }
+    if (func_battle_01F424A8(arg0)) {
+        return;
+    }
+    if (btFlagGet((char *) arg0, 0) && func_001680F8(func_00159D20())) {
+        func_battle_01F44F58(arg0, func_00159D20());
+    }
+    func_battle_01F08900(arg0, 0);
+    func_battle_01F08900(arg0, 1);
+    if (arg0->x4 < 3 && func_battle_01F07EF0(arg0) >= 1.3f) {
+        func_battle_01F089B8(arg0, 2);
+    }
+    while (arg0->x4 == 0) {
+        if (D_battle_01F78F1C == 0) {
+            func_001051D0("btauto1.c", 0x9E, "0 && \"No pilot\"");
+            func_battle_01F44FC8((BtAuto1Info *) arg0, 1);
+        } else {
+            func_battle_01F08A60((BtAuto1Info *) arg0);
+        }
+    }
+    func_battle_01F0A8A0(arg0);
+}
 
 void func_battle_01F08900(BtWork *work, int b)
 {

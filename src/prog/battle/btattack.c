@@ -252,7 +252,78 @@ BtUnitInfo3 *func_battle_01F40ED0(int a)
     return (BtUnitInfo3 *) ptr;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btattack", func_battle_01F40F18);
+static inline int angDiff(BtUnit *a, BtUnit *b)
+{
+    int d = (func_battle_01F40440(&a->x60, &b->x60) - *(int *) &a->x70) & 0xFFFF;
+    if (d > 0x7FFF) {
+        d -= 0x10000;
+    }
+    return d;
+}
+int func_battle_01F40F18(BtUnit *arg0, BtUnit *arg1, int arg2, int arg3)
+{
+    int r = 0;
+    int i, n;
+    BtMapInfo17 *m;
+    int *info = (int *) func_battle_01F40A50(arg2);
+    func_battle_01F48498(arg1->x80, 0);
+    func_battle_01F484C8(arg1->x80, 0);
+    if (info[2] != 0) {
+        func_battle_01F484C8(arg0->x80, 0);
+        m = ((BtMapInfo17 **) arg0->x80)[8];
+    } else {
+        func_battle_01F48498(arg0->x80, 0);
+        m = ((BtMapInfo17 **) arg0->x80)[9];
+    }
+    func_001433A8("btUunitAngle(unit,target):%d\n", func_battle_01F40440(&arg0->x60, &arg1->x60));
+    func_001433A8("unit->dir:%d\n", *(int *) &arg0->x70);
+    func_battle_01F4C810(m, angDiff(arg0, arg1));
+    func_0010FBB0(0x1060);
+    if (!btFlagGet(arg1->flag, 9) && !btFlagGet(arg1->flag, 8) && !btFlagGet(arg1->flag, 33) && arg3 == 0
+        && (((unsigned short *) info)[16] & 0x40) && btFlagGet(arg1->flag, 4)) {
+        n = func_battle_01F41560(arg1) / 2;
+        for (i = 0; i < 60; i++) {
+            hhTaskTrans();
+            func_battle_01F4C868(m, i, 60);
+            func_battle_01F412B0(&r, 1);
+        }
+        func_battle_01F3E998(1);
+        func_battle_01F48418(arg1->x80, 1);
+        for (i = 0; i < n; i++) {
+            hhTaskTrans();
+            func_battle_01F412B0(&r, 2);
+            func_battle_01F48418(arg1->x80, 0);
+            hhTaskTrans();
+            func_battle_01F412B0(&r, 2);
+            func_battle_01F48418(arg1->x80, 1);
+        }
+        func_battle_01F48418(arg1->x80, 0);
+        func_battle_01F3E998(0);
+        for (i = 0; i < 8; i++) {
+            hhTaskTrans();
+            func_battle_01F412B0(&r, 1);
+        }
+    } else {
+        for (i = 0; i < 60; i++) {
+            hhTaskTrans();
+            func_battle_01F4C868(m, i, 60);
+        }
+        for (i = 0; i < 8; i++) {
+            hhTaskTrans();
+            hhTaskTrans();
+        }
+        for (i = 0; i < 8; i++) {
+            hhTaskTrans();
+        }
+    }
+    if (r != 0) {
+        func_battle_01F412F8(arg1, r == 2);
+        hhTaskSleep(20);
+    }
+    func_battle_01F4CBB8(m);
+    hhTaskTrans();
+    return r == 2;
+}
 
 void func_battle_01F41220(BtUnit *unit, BtUnit *unit2)
 {

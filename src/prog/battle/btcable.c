@@ -86,7 +86,77 @@ void func_battle_01F509F0(BtCable *cable, int b)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btcable", func_battle_01F50A20);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcable", func_battle_01F50AD0);
+struct CableGeo { char pad[0x20]; BtPos pos[53]; float len[53]; };
+static inline void unitVec(BtPos *p, BtUnit *a, BtUnit *b)
+{
+    p->x = a->x60.x - b->x60.x;
+    p->z = a->x60.z - b->x60.z;
+}
+void func_battle_01F50AD0(BtCable *arg0)
+{
+    BtPos p;
+    BtPos *q;
+    float d, dx, dz, l;
+    int i, n;
+    unsigned int c;
+    BtUnit *a = (BtUnit *) arg0->x4;
+    BtUnit *b = arg0->x8;
+    if (b == NULL) {
+        return;
+    }
+    unitVec(&p, a, b);
+    for (i = 2; i < 6 && i <= arg0->x10; i++) {
+        q = &arg0->x20[arg0->x10 - i];
+        dx = p.x - q->x;
+        dz = p.z - q->z;
+        l = sqrtf(dx * dx + dz * dz);
+        if (l < 0.2f) {
+
+            arg0->x10 = arg0->x10 - i + 1;
+            break;
+        }
+    }
+    q = &arg0->x20[arg0->x10 - 1];
+    dx = p.x - q->x;
+    dz = p.z - q->z;
+    l = sqrtf(dx * dx + dz * dz);
+    d = l;
+    arg0->xC = ((struct CableGeo *) arg0)->len[arg0->x10 - 1] + d;
+    if (d >= 0.2f && arg0->x10 < 0x34) {
+        arg0->x20[arg0->x10] = p;
+        ((struct CableGeo *) arg0)->len[arg0->x10] = arg0->xC;
+        arg0->x10++;
+        n = arg0->x10;
+    } else {
+        arg0->x20[arg0->x10] = p;
+        n = arg0->x10 + 1;
+    }
+    arg0->x454 = func_battle_01F51090((BtCableInfo2 *) arg0->x20, n, (BtCableInfo3 *) &arg0->x458);
+    if (arg0->x454 >= 0xD4) {
+        func_001051D0("btcable.c", 0x151, "cable->curve_num<btCABLE_CURVE_SIZE");
+    }
+    func_battle_01F51370((BtCableInfo3 *) &arg0->x458, arg0->x454, (void *) &arg0->xAF8, 2);
+    if (btFlagGet((char *) arg0, 2)) {
+        arg0->x44C = 0;
+        c = arg0->x450;
+    } else if (arg0->xC < 5.1999996f) {
+        arg0->x44C = 0;
+        c = 0x800080FF;
+    } else if (arg0->xC < 8.319998f) {
+        arg0->x44C = 1;
+        c = 0x800080FF;
+    } else if (arg0->xC < 9.879999f) {
+        arg0->x44C = 2;
+        c = 0x800040FF;
+    } else {
+        arg0->x44C = 3;
+        c = 0x802040FF;
+    }
+    func_0012B458((HHObject *) arg0->x444);
+    func_0012B7A0((HHObject *) arg0->x444);
+    func_0012C7E8((HHObject *) arg0->x444, (void *) &arg0->xAF8, c, arg0->x454 * 2);
+    func_0012B4A8((HHObject *) arg0->x444);
+}
 
 void func_battle_01F50E00(HHObject *obj, int b)
 {

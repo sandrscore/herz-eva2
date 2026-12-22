@@ -68,6 +68,7 @@ typedef struct BtC2workInfo BtC2workInfo;
 typedef struct BtC2workInfo2 BtC2workInfo2;
 typedef struct BtCable BtCable;
 typedef struct BtCableInfo2 BtCableInfo2;
+typedef struct BtCableInfo3 BtCableInfo3;
 typedef struct BtCableInfo4 BtCableInfo4;
 typedef struct BtCableInfo5 BtCableInfo5;
 typedef struct BtCableInfo6 BtCableInfo6;
@@ -1675,6 +1676,12 @@ struct BtC2workInfo {
 struct BtC2workInfo2 {
     short x0;
     short x2;
+};
+
+struct BtCableInfo3 {
+    short x0;
+    short x2;
+    float x4;
 };
 
 struct BtCableInfo4 {
