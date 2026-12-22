@@ -115,7 +115,77 @@ void func_battle_01F0EFD8(BtEnv *env)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv4", func_battle_01F0F088);
+void func_battle_01F0F088(BtEnv *env)
+{
+    struct Ev { char pad[0xAC]; int na; BtUnit *a[3]; int nb; BtUnit *b[1]; } *e = (struct Ev *) env;
+    BtUnit *a, *b;
+    int i, j, on, n;
+    float d, near, far;
+    if (e->nb == 0) {
+        return;
+    }
+    for (i = 0; i < e->nb; i++) {
+        b = e->b[i];
+        b->x24 = b->x22;
+    }
+    for (i = 0; i < e->na; i++) {
+        a = e->a[i];
+        a->x24 = a->x22;
+        btFlagOff(a->flag, 21);
+        btFlagOff(a->flag, 22);
+    }
+    for (i = 0; i < e->nb; i++) {
+        b = e->b[i];
+        near = b->xA8->x8C;
+        far = b->xA8->x90;
+        for (j = 0; j < e->na; j++) {
+            a = e->a[j];
+            if (a->x22 == 0) {
+                continue;
+            }
+            d = func_battle_01F40318(&b->x60, &a->x60);
+            on = btFlagGet(a->flag, 20);
+            if (!on) {
+                if (d < near) {
+                    btFlagOn(a->flag, 21);
+                    on = 1;
+                }
+            } else {
+                if (d > far) {
+                    btFlagOn(a->flag, 22);
+                    on = 0;
+                }
+            }
+            if (on) {
+                n = b->x22 - a->x22;
+                if (n < 0) {
+                    n = 0;
+                }
+                if (n < b->x24) {
+                    b->x24 = n;
+                }
+                n = a->x22 - b->x22;
+                if (n < 0) {
+                    n = 0;
+                }
+                if (n < a->x24) {
+                    a->x24 = n;
+                    *(BtUnit **) &a->xA8->xC0 = b;
+                }
+            }
+        }
+        func_battle_01F47898(b->x80, func_battle_01F0F378(b));
+    }
+    for (i = 0; i < e->na; i++) {
+        a = e->a[i];
+        func_battle_01F47898(a->x80, func_battle_01F0F378(a));
+        if (a->x24 < a->x22) {
+            btFlagOn(a->flag, 20);
+        } else {
+            btFlagOff(a->flag, 20);
+        }
+    }
+}
 
 int func_battle_01F0F318(BtUnit *unit)
 {

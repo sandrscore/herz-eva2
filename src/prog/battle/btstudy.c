@@ -156,11 +156,105 @@ void func_battle_01F16570(BtStudyInfo3 *self)
     func_001213D8(self->x4, 0);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstudy", func_battle_01F16710);
+static inline void btObjPosI(HHObject *o, int x, int y)
+{
+    o->pos[0] = x;
+    o->pos[1] = y;
+    o->flags |= 0x440000;
+}
+void func_battle_01F16710(BtStudyInfo4 *arg0)
+{
+    int cx = 0x100;
+    int y, x, x2, w1, w2, h0, h1, g1, h2, g2, h3, g3;
+    y = func_battle_01F57538(arg0->x0);
+    h0 = func_battle_01F57538(arg0->x8);
+    y += h0 / 2;
+    y += 0x30;
+    btObjPosI(arg0->x8, cx, y);
+    x = cx - func_battle_01F57518(arg0->x8) / 2;
+    h1 = func_battle_01F57538(arg0->x18);
+    g1 = func_battle_01F57538(arg0->x8);
+    y += h1 / 2;
+    y += g1 / 2;
+    y += 4;
+    btObjPosI(arg0->x18, x, y);
+    x2 = func_battle_01F57518(arg0->x8) / 2 + cx;
+    btObjPosI(arg0->x1C, x2, y);
+    h2 = func_battle_01F57538(arg0->xC);
+    g2 = func_battle_01F57538(arg0->x18);
+    y += h2 / 2;
+    y += g2 / 2;
+    y += 4;
+    btObjPosI(arg0->xC, x, y);
+    btObjPosI(arg0->x10, x2, y);
+    h3 = func_battle_01F57538(arg0->x20);
+    g3 = func_battle_01F57538(arg0->xC);
+    y += h3 / 2;
+    y += g3 / 2;
+    y += 4;
+    btObjPosI(arg0->x20, cx, y);
+    func_battle_01F59258(arg0->x8, 0x3C);
+    func_battle_01F177A0(arg0->x18);
+    func_battle_01F59258(arg0->xC, 0x3C);
+    func_battle_01F177D8(arg0->x18, 1);
+    func_battle_01F177A0(arg0->x1C);
+    func_battle_01F59258(arg0->x10, 0x3C);
+    func_battle_01F177D8(arg0->x1C, 1);
+    func_battle_01F177A0(arg0->x20);
+    func_battle_01F17738(0x15);
+    func_battle_01F177D8(arg0->x20, 1);
+    func_battle_01F17AC0(0x3C, arg0->x8, arg0->xC, arg0->x10, arg0->x18, arg0->x1C, arg0->x20, NULL);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btstudy", func_battle_01F169C8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstudy", func_battle_01F16C48);
+void func_battle_01F16C48(BtStudyInfo6 *self)
+{
+    int h1, g1, h2, g2, h3, g3, y, y2, i, c;
+    y = func_battle_01F57538(self->x4) / 2 + 0x24;
+    btObjPosSet(self->x4, 256.0f, y);
+    h1 = func_battle_01F57538(self->x38);
+    g1 = func_battle_01F57538(self->x4);
+    y2 = y + h1 / 2 + g1 / 2;
+    btObjPosSet(self->x38, func_battle_01F57518(self->x38) / 2 + 0x20, y2 + 0x10);
+    btObjPosSet(self->x3C, 0x1F0 - func_battle_01F57518(self->x3C) / 2, y2 + 0x10);
+    btObjPosSet(self->x40, 256.0f, y2 + 0x10);
+    h2 = func_battle_01F57538(self->x44);
+    g2 = func_battle_01F57538(self->x4);
+    y += h2 / 2;
+    y += g2 / 2;
+    y += 0x20;
+    btObjPosSet(self->x44, 256.0f, y);
+    btObjPosSet(self->x48, 256.0f, y);
+    h3 = func_battle_01F57538(self->x4C);
+    g3 = func_battle_01F57538(self->x44);
+    y += h3 / 2;
+    y += g3 / 2;
+    y += 0x20;
+    btObjPosSet(self->x4C, 256.0f, y);
+    btObjPosSet(self->x50, 256.0f, y);
+    func_battle_01F59258(self->x4, 0x3C);
+    func_battle_01F17738(0x29);
+    for (i = 0; i <= 0x3C; i++) {
+        hhTaskTrans();
+        c = func_0014FAA0(0, 0xFF, i, 0x3C);
+        func_battle_01F592F0(self->x38, c);
+        func_battle_01F592F0(self->x3C, c);
+        func_battle_01F592F0(self->x40, c);
+    }
+    func_battle_01F177A0(self->x44);
+    func_battle_01F177A0(self->x4C);
+    func_battle_01F17738(0x2A);
+    func_battle_01F177D8(self->x44, 0);
+    func_battle_01F177D8(self->x4C, 0);
+    hhTaskSleep(0x1E);
+    func_battle_01F177A0(self->x48);
+    func_battle_01F177A0(self->x50);
+    func_battle_01F17738(0x2B);
+    func_battle_01F177D8(self->x48, 0);
+    func_battle_01F177D8(self->x50, 0);
+    func_battle_01F17AC0(0x3C, self->x38, self->x3C, self->x40, NULL);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btstudy", func_battle_01F16F70);
 

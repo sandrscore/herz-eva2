@@ -46,9 +46,66 @@ void func_battle_01F43360(BtCity *city)
     }
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btcity", D_battle_01F73E60);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F433A8);
+void func_battle_01F433A8(BtCity *city, BtlMap *self)
+{
+    struct Bl { char k, r; short x, z; } *b = (struct Bl *) city->x18;
+    char *s = *(char **) ((char *) self + 4);
+    char *q;
+    int x, z, k, c;
+    for (z = 0; z < city->xE; z += 2) {
+        for (x = 0; x < city->xC; x += 2) {
+            c = *s++;
+            switch (c & 0x70) {
+            default:
+                func_001051D0("btcity.c", 0x9C, "0");
+            case 0x00:
+            case 0x10:
+                goto skip;
+            case 0x20:
+                k = 0x15;
+                break;
+            case 0x30:
+                k = 0x16;
+                break;
+            case 0x40:
+                k = 0x13;
+                break;
+            case 0x50:
+                k = 0x14;
+                break;
+            case 0x60:
+                k = 0x12;
+                break;
+            }
+            if ((c & 8) && func_00164CA0(0xA24) == 0) {
+                c &= ~3;
+            } else if (!(c & 4)) {
+                if (b == NULL) {
+                    city->x14++;
+                } else {
+                    b->k = k;
+                    b->r = 0;
+                    if (k == 0x12) {
+                        b->x = x;
+                        b->z = z;
+                    } else {
+                        b->x = x + 1;
+                        b->z = z + 1;
+                    }
+                    b++;
+                }
+            }
+        skip:
+            if (b != NULL) {
+                q = (char *) city->x10 + (city->xC * z + x);
+                if (c & 4) {
+                    c &= ~3;
+                }
+                q[0] = q[1] = q[city->xC] = q[city->xC + 1] = c;
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F435F0);
 
@@ -256,7 +313,7 @@ void func_battle_01F43D20(BtCity *city, int b, int c2)
                 case 0x60:
                     break;
                 default:
-                    func_001051D0("btcity.c", 0x1F1, D_battle_01F73E60);
+                    func_001051D0("btcity.c", 0x1F1, "0");
                     break;
                 case 0x10:
                 case 0x30:
@@ -284,7 +341,7 @@ int func_battle_01F43F10(BtCity *city)
             case 0x60:
                 break;
             default:
-                func_001051D0("btcity.c", 0x21A, D_battle_01F73E60);
+                func_001051D0("btcity.c", 0x21A, "0");
                 break;
             case 0x20:
             case 0x30:

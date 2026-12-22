@@ -20,7 +20,69 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btc2work", func_battle_01F46200);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btc2work", func_battle_01F46390);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btc2work", func_battle_01F46578);
+static inline short c2CellGet(BtC2workInfo *w, int x, int z)
+{
+    if (x < 0 || x >= w->x0 || z < 0 || z >= w->x2) {
+        return -1;
+    }
+    return ((short *) ((char *) w + 0x80))[z * w->x0 + x];
+}
+int func_battle_01F46578(BtC2workInfo *arg0, BtC2workInfo2 *arg1)
+{
+    int r, dx, dz, sx, sz, e;
+    arg1->x0 = arg0->xC;
+    arg1->x2 = arg0->xE;
+    r = c2CellGet(arg0, arg1->x0 >> 1, arg1->x2 >> 1);
+    if (r < 16) {
+        goto end;
+    }
+    dx = arg0->x8 - arg0->xC;
+    sx = 2;
+    if (dx < 0) {
+        sx = -2;
+        dx = -dx;
+    }
+    dz = arg0->xA - arg0->xE;
+    sz = 2;
+    if (dz < 0) {
+        sz = -2;
+        dz = -dz;
+    }
+    if (dx >= dz) {
+        e = dx / 2;
+        while (arg1->x0 != arg0->x8) {
+            arg1->x0 += sx;
+            e += dz;
+            if (e >= dx) {
+                e -= dx;
+                arg1->x2 += sz;
+            }
+            r = c2CellGet(arg0, arg1->x0 >> 1, arg1->x2 >> 1);
+            if (r < 16) {
+                goto end;
+            }
+        }
+    } else {
+        e = dz / 2;
+        while (arg1->x2 != arg0->xA) {
+            arg1->x2 += sz;
+            e += dx;
+            if (e >= dz) {
+                e -= dz;
+                arg1->x0 += sx;
+            }
+            r = c2CellGet(arg0, arg1->x0 >> 1, arg1->x2 >> 1);
+            if (r < 16) {
+                goto end;
+            }
+        }
+    }
+    arg1->x0 = arg0->x8;
+    arg1->x2 = arg0->xA;
+    r = 0;
+end:
+    return r;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btc2work", func_battle_01F46810);
 

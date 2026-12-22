@@ -456,7 +456,67 @@ end:
     func_0014DC50(m);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4B8A0);
+static inline void btStatDec(BtStat *s)
+{
+    s->x48--;
+    s->x44--;
+}
+static inline void btStatInc(BtStat *s)
+{
+    s->x48++;
+    s->x44++;
+}
+static inline void btStatRun(BtStat *s, BtEnv *env)
+{
+    ((void (*)(BtStat *, BtEnv *)) s->x40)(s, env);
+}
+void func_battle_01F4B8A0(BtUnit *arg0)
+{
+    struct { BtStat s; char pad[0x10]; } u;
+    BtStat *p = &u.s;
+    float f;
+    func_battle_01F49B60(p, arg0);
+    f = 1.0f;
+    p->xA4 = 1;
+    p->x44 = p->x48 = 0;
+    func_battle_01F49CD0((BtUobj *) p, 1);
+    while (1) {
+        hhTaskTrans();
+        func_001137C8(2, 0xA, "X button ... Escape");
+        func_001137C8(2, 0xB, "L1,R1    ... Number Inc/Dec");
+        func_001137C8(2, 0xC, "L2,R2    ... Meter Inc/Dec");
+        func_001137C8(2, 0xD, "Rup button ... Frame In");
+        func_001137C8(2, 0xE, "Rlf button ... Frame Out");
+        if (func_battle_01F3E770(0x40) != 0) {
+            break;
+        }
+        if (func_battle_01F3E770(0x10) != 0) {
+            func_battle_01F49DC0((BtUobj *) p);
+        }
+        if (func_battle_01F3E770(0x80) != 0) {
+            func_battle_01F49DE0((BtUobj *) p);
+        }
+        if (func_battle_01F3E770(4) != 0) {
+            btStatDec(p);
+        }
+        if (func_battle_01F3E770(8) != 0) {
+            btStatInc(p);
+        }
+        if (func_battle_01F3E7A0(1) != 0) {
+            f = f * 15.0f / 16.0f;
+            func_battle_01F4BB40(arg0, f);
+        }
+        if (func_battle_01F3E7A0(2) != 0) {
+            f = f * 17.0f / 16.0f;
+            if (f >= 1.0f) {
+                f = 1.0f;
+            }
+            func_battle_01F4BB40(arg0, f);
+        }
+        btStatRun(p, D_battle_01F63440);
+    }
+    func_battle_01F49CA0((BtUobj *) p);
+}
 
 void func_battle_01F4BAD8(BtUnit *unit)
 {

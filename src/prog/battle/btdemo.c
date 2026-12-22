@@ -110,11 +110,28 @@ void func_battle_01F25408(int a2, HHObject *obj, HHObject *obj2)
     func_00133E08(*(HHMaterial **) (((HHObject **) D_battle_01F79790)[a2])->work, 2);
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemo", D_battle_01F6E258);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemo", D_battle_01F6E260);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F255E8);
+void func_battle_01F255E8(int a, HHObject *obj)
+{
+    HHLight *l[2];
+    float v[4], w[4];
+    float c;
+    l[0] = (HHLight *) hhObjectNodeFindByName(obj, "LI00");
+    l[1] = (HHLight *) hhObjectNodeFindByName(obj, "LI01");
+    v[0] = cosf((unsigned int) D_001D3A38 * PI * 2.0f / 10.0f);
+    v[1] = func_001B51E8((unsigned int) D_001D3A38 * PI * 2.0f / 10.0f);
+    v[2] = 0.0f;
+    hhLightDirectionSet(l[0], v);
+    w[0] = -cosf((unsigned int) D_001D3A38 * PI * 2.0f / 10.0f);
+    w[1] = func_001B51E8((unsigned int) D_001D3A38 * PI * 2.0f / 10.0f);
+    w[2] = 0.0f;
+    hhLightDirectionSet(l[1], w);
+    c = v[0];
+    if (c < 0.0f) {
+        c = 0.0f;
+    }
+    hhLightColorRGBSet(l[0], c, c, c);
+    hhLightColorRGBSet(l[1], c, c, c);
+}
 
 void func_battle_01F25838(void)
 {

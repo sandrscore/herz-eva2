@@ -369,4 +369,68 @@ int func_battle_01F2D4F0(void)
     return 5;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim660", func_battle_01F2D560);
+void func_battle_01F2D560(void)
+{
+    BtWork wk;
+    int save, save2;
+    int cur = 0, num = 3, ang = 0, who = 0;
+    int i, w;
+    save = func_00159D20();
+    save2 = func_battle_01F44958() - 1;
+    func_battle_01F43228(&wk.xE0, 0);
+    wk.xDC = &wk.xE0;
+top:
+    w = func_battle_01F56FA0(0xE, 5);
+loop:
+    func_0014E3C0(w);
+    func_0014DD50(w, "テスト実行ＩＭ６６０");
+    func_0014DD50(w, "テスト実行ＩＭ６６３");
+    func_0014DD50(w, "プレーヤ:%s", func_battle_01F560E0(D_battle_01F61238[who]));
+    func_0014DD50(w, "出撃人数:%d", num);
+    func_0014DD50(w, "使徒　　:%s", func_battle_01F566B0(D_battle_01F61250[ang]));
+    func_battle_01F57000(w, 0x4000, 0x4000, 0x20);
+    cur = func_0014DDF8(w, cur);
+    switch (cur) {
+    case 2:
+        if (++who >= 5) {
+            who = 0;
+        }
+        goto loop;
+    case 3:
+        if (++num >= 4) {
+            num = 1;
+        }
+        goto loop;
+    case 4:
+        if (++ang >= 14) {
+            ang = 0;
+        }
+        goto loop;
+    case 0:
+    case 1:
+        func_battle_01F44EF8(&wk);
+        func_00159D30(D_battle_01F61238[who], "btIm660Test");
+        for (i = 0; i < 5; i++) {
+            if (D_battle_01F61238[i] == func_00159D20()) {
+                continue;
+            }
+            if (wk.x4 >= num) {
+                break;
+            }
+            func_battle_01F44F58(&wk, D_battle_01F61238[i]);
+        }
+        func_battle_01F44A18(ang);
+        func_battle_01F44A08(D_battle_01F61250[ang]);
+        func_battle_01F4E110(&wk);
+        func_battle_01F56FE8(w);
+        if (cur == 0) {
+            func_battle_01F2CD18(&wk);
+        } else {
+            func_battle_01F2CD80(&wk);
+        }
+        goto top;
+    }
+    func_battle_01F56FE8(w);
+    func_00159D30(save, "btIm660Test");
+    func_battle_01F44A08(save2);
+}

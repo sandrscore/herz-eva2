@@ -145,7 +145,65 @@ void func_battle_01F2B5D0(BtKaworu *kaworu2)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkaworu", func_battle_01F2B690);
+int func_battle_01F2B690(BtKaworu *kaworu)
+{
+    int r, n;
+    kaworu->x14 = 0;
+    kaworu->x10++;
+    r = func_battle_01F2B8F8(kaworu);
+    switch (r) {
+    default:
+        func_001051D0("btkaworu.c", 0xD6, "0");
+    case 1:
+        func_00161070();
+        func_00161198(0, 0, "握り潰す");
+        func_00161348();
+        func_001614C8();
+        func_battle_01F2BB20(kaworu, 0x39);
+        break;
+    case 2:
+        func_battle_01F2BB20(kaworu, 0x31);
+        break;
+    case 0:
+        if (kaworu->x4 < 20) {
+            if (!btFlagGet(&kaworu->x8, 3)) {
+                btFlagOn(&kaworu->x8, 3);
+                func_battle_01F2BB20(kaworu, btFlagGet(&kaworu->x8, 0) ? 0x35 : 0x30);
+            }
+        } else if (kaworu->x4 < 50) {
+            if (!btFlagGet(&kaworu->x8, 2)) {
+                btFlagOn(&kaworu->x8, 2);
+                func_battle_01F2BB20(kaworu, btFlagGet(&kaworu->x8, 0) ? 0x34 : 0x2F);
+            }
+        } else if (kaworu->x4 < 80) {
+            if (!btFlagGet(&kaworu->x8, 1)) {
+                btFlagOn(&kaworu->x8, 1);
+                func_battle_01F2BB20(kaworu, btFlagGet(&kaworu->x8, 0) ? 0x33 : 0x2E);
+            }
+        }
+        if (btFlagGet(&kaworu->x8, 0)) {
+            n = func_00152BC8(1);
+            if (n < 20) {
+                if (!btFlagGet(&kaworu->x8, 6)) {
+                    btFlagOn(&kaworu->x8, 6);
+                    func_battle_01F2BB20(kaworu, 0x38);
+                }
+            } else if (n < 50) {
+                if (!btFlagGet(&kaworu->x8, 5)) {
+                    btFlagOn(&kaworu->x8, 5);
+                    func_battle_01F2BB20(kaworu, 0x37);
+                }
+            } else if (n < 80) {
+                if (!btFlagGet(&kaworu->x8, 4)) {
+                    btFlagOn(&kaworu->x8, 4);
+                    func_battle_01F2BB20(kaworu, 0x36);
+                }
+            }
+        }
+        break;
+    }
+    return r;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btkaworu", func_battle_01F2B8F8);
 

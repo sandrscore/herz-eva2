@@ -1,9 +1,61 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btulist", func_battle_01F45A28);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btulist", D_battle_01F74630);
+static inline int btIsId(BtUnit *u, int id)
+{
+    return u->x4 == id;
+}
+void func_battle_01F45A28(BtUlistInfo *arg0, BtEnv *arg1, int arg2)
+{
+    struct Ul { int n; BtUnit *list[20]; BtUnit *out[20]; float far; float (*tbl)[20]; } *l = (struct Ul *) arg0;
+    float d[20][20];
+    BtUnit *u;
+    int i, j, k;
+    l->n = 0;
+    for (u = arg1->x80; u != NULL; u = u->x0) {
+        if (!btFlagGet(u->flag, 15) || btFlagGet(u->flag, 16)) {
+            continue;
+        }
+        switch (arg2) {
+        default:
+            func_001051D0("btulist.c", 0x29, "0");
+        case 1:
+            if (!btFlagGet(u->flag, 3)) {
+                continue;
+            }
+            break;
+        case 2:
+            if (!btIsId(u, 0x11)) {
+                continue;
+            }
+            break;
+        }
+        if (!(l->n < 20)) {
+            func_001051D0("btulist.c", 0x32, "ul->list_num<btULIST_LIST_SIZE");
+        }
+        if (l->n < 20) {
+            l->list[l->n++] = u;
+        }
+    }
+    if (l->n < 4 || l->n > 8) {
+        for (i = 0; i < l->n; i++) {
+            l->out[i] = l->list[i];
+        }
+        return;
+    }
+    l->tbl = d;
+    for (i = 0; i < l->n - 1; i++) {
+        for (j = i + 1; j < l->n; j++) {
+            d[j][i] = d[i][j] = func_battle_01F40318(&l->list[i]->x60, &l->list[j]->x60);
+        }
+    }
+    l->far = D_battle_01F74630;
+    func_battle_01F40688(l->n - 1, func_battle_01F45CE0, arg0);
+    func_001433A8("ulist---------------------\n");
+    for (k = 0; k < l->n; k++) {
+        func_001433A8("%d:%s\n", k, func_battle_01F566B0(l->out[k]->x4));
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btulist", func_battle_01F45CE0);
 
@@ -34,6 +86,8 @@ BtUnit *func_battle_01F45E30(BtUlistInfo *arg0, BtUnit *arg1, BtUnit *arg2)
     }
     return r;
 }
+
+INCLUDE_RODATA("asm/prog/battle/nonmatchings/btulist", D_battle_01F74630);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btulist", D_battle_01F74634);
 

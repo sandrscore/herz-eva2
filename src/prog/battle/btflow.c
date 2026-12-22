@@ -85,7 +85,71 @@ void func_battle_01F00828(BtWork *work)
     func_battle_01F00CE8(work);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btflow", func_battle_01F00A90);
+static inline void btDone(void)
+{
+    if (func_00182C08(func_00159D20()) != 0) {
+        func_00182BB0(func_00159D20());
+    } else if (func_battle_01F572C8(func_00159D20()) != 0) {
+        func_battle_01F57310(func_00159D20());
+    }
+}
+void func_battle_01F00A90(BtWork *arg0)
+{
+    int r;
+    if (func_battle_01F01598() != 0) {
+        return;
+    }
+    if (func_00159D20() == 4) {
+        if (func_00182C08(func_00159D20()) != 0) {
+            btFlagOn((char *) arg0, 15);
+            func_001382D8();
+            r = func_battle_01F2CD80(arg0);
+            func_battle_01F58840();
+            if (r != 0) {
+                btFlagOn((char *) arg0, 24);
+                func_00182BB0(func_00159D20());
+            }
+        }
+        return;
+    }
+    if (func_001680F8(func_00159D20()) == 0) {
+        return;
+    }
+    if (func_0015CFF0(func_0015CD38(func_00159D20())) == 0) {
+        return;
+    }
+    if (func_00159D20() == 0xD && func_battle_01F44C78() != 0) {
+        return;
+    }
+    if (func_00166C40(func_00159D20()) != 0) {
+        btFlagOn((char *) arg0, 14);
+        func_001382D8();
+        r = func_battle_01F2CD18(arg0);
+        func_battle_01F58840();
+    } else if (func_00182C08(func_00159D20()) != 0) {
+        btFlagOn((char *) arg0, 15);
+        func_001382D8();
+        r = func_battle_01F2CD80(arg0);
+        func_battle_01F58840();
+    } else if (func_battle_01F572C8(func_00159D20()) != 0) {
+        btFlagOn((char *) arg0, 16);
+        func_001382D8();
+        r = func_battle_01F2CD80(arg0);
+        func_battle_01F58840();
+        if (r == 0) {
+            arg0->xD4 = 4;
+        }
+    } else {
+        return;
+    }
+    if (r != 0) {
+        btFlagOn((char *) arg0, 0);
+        btFlagOn((char *) arg0, 24);
+        btDone();
+    } else {
+        btFlagOn((char *) arg0, 1);
+    }
+}
 
 void func_battle_01F00CE8(BtWork *work)
 {

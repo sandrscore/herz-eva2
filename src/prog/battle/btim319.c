@@ -1681,7 +1681,55 @@ void func_battle_01F19A78(int a, char *buf)
     func_001BE248(buf, "%s\n%s", *(int *) ((char *) ptr + 0x0), *(int *) ((char *) ptr + 0x4));
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F19AF0);
+void func_battle_01F19AF0(void)
+{
+    BtWork wk;
+    int save;
+    int cur = 0, num = 3, p = 0, t = 0;
+    int i, w;
+    save = func_00159D20();
+top:
+    w = func_battle_01F56FA0(0xA, 4);
+loop:
+    func_0014E3C0(w);
+    func_0014DD50(w, "●テスト実行");
+    func_0014DD50(w, "○プレーヤ:%s", func_battle_01F560E0(((int *) D_battle_01F5D058)[p]));
+    func_0014DD50(w, "○出撃人数:%d", num);
+    func_0014DD50(w, "○伝達は誰:%s", func_battle_01F560E0(((int *) D_battle_01F5D068)[t]));
+    func_battle_01F57000(w, 0x4000, 0x4000, 0x66);
+    cur = func_0014DDF8(w, cur);
+    switch (cur) {
+    case 1:
+        if (++p >= 4) {
+            p = 0;
+        }
+        goto loop;
+    case 2:
+        if (++num >= 4) {
+            num = 1;
+        }
+        goto loop;
+    case 3:
+        if (++t >= 3) {
+            t = 0;
+        }
+        goto loop;
+    case 0:
+        func_battle_01F44EF8(&wk);
+        func_00159D30(((int *) D_battle_01F5D058)[p], "btIm319Test");
+        if (func_001680F8(func_00159D20()) != 0) {
+            func_battle_01F44F58(&wk, func_00159D20());
+        }
+        for (i = 1; i < 4 && wk.x4 < num; i++) {
+            func_battle_01F44F58(&wk, ((int *) D_battle_01F5D058)[i]);
+        }
+        func_battle_01F56FE8(w);
+        func_battle_01F18FA0(&wk, ((int *) D_battle_01F5D068)[t]);
+        goto top;
+    }
+    func_battle_01F56FE8(w);
+    func_00159D30(save, "btIm319Test");
+}
 
 void func_battle_01F19D80(BtBtim *self, int b, int c)
 {

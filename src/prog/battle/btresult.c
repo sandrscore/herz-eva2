@@ -190,7 +190,59 @@ int func_battle_01F0BCE8(int a)
     return func_00166E88(a);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btresult", func_battle_01F0BD28);
+static inline void btObjPosI(HHObject *o, int x, int y)
+{
+    o->pos[0] = x;
+    o->pos[1] = y;
+    o->flags |= 0x440000;
+}
+void func_battle_01F0BD28(BtResultInfo4 *arg0)
+{
+    struct Rs { char pad[0x18]; int n; int id[4]; } *r = (struct Rs *) arg0;
+    HHObject *o[4];
+    HHObject *g, *a, *b;
+    int i, y, c, t, h;
+    g = hhObjectCreate();
+    h = 0x15C - r->n * 0x32;
+    y = h >> 1;
+    for (i = 0; i < r->n; i++) {
+        o[i] = func_battle_01F573A0(0x6E, (int) D_battle_01F641D0, func_battle_01F54578(r->id[i]));
+        hhObjectGroupMasterSet(o[i], g);
+        btObjPosI(o[i], 16.0f, y);
+        y += 0x32;
+    }
+    y += 0x32;
+    a = func_battle_01F573A0(0x6E, (int) D_battle_01F641F0, 0);
+    hhObjectGroupMasterSet(a, g);
+    btObjPosI(a, 16.0f, y);
+    b = func_battle_01F573A0(0x6E, (int) D_battle_01F641F0, func_battle_01F54748(r->n));
+    btObjPosI(b, 90.0f, 0.0f);
+    func_001214E0(b, a);
+    hhObjectGroupMasterSet(b, g);
+    for (i = 0; i < r->n; i++) {
+        func_battle_01F59200(0x28);
+        func_001213D8(o[i], 1);
+    }
+    func_battle_01F59200(0x28);
+    func_001213D8(a, 1);
+    func_001213D8(b, 1);
+    func_battle_01F3E7E8();
+    t = 0;
+    do {
+        int j;
+        hhTaskTrans();
+        if (func_battle_01F42DD8() != 0) {
+            t = 0x3C;
+        }
+        c = btGray(func_0014FAA0(0x80, 0, t, 0x3C));
+        for (j = 0; j < r->n; j++) {
+            func_00134038(*(void **) o[j]->work, c);
+        }
+        func_00134038(*(void **) a->work, c);
+        func_00134038(*(void **) b->work, c);
+    } while (++t <= 0x3C);
+    hhObjectDestroy(g);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btresult", func_battle_01F0C008);
 

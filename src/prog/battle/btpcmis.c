@@ -330,7 +330,51 @@ void func_battle_01F14E18(BtPcmisInfo3 *self, BtEnv *env)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F14FB8);
+static inline void btCmdAdd(int *n, int *p, int id)
+{
+    if (*n < 16) {
+        ((struct { int v[16]; } *) p)->v[(*n)++] = id;
+    }
+}
+void func_battle_01F14FB8(void *arg0, int arg1, BtUnit *arg2)
+{
+    BtEnv *env = arg2->xAC;
+    BtUlist *l = arg0;
+    int *p = (int *) arg0 + 1;
+    *(int *) l = 0;
+    btCmdAdd((int *) l, p, 0);
+    switch (arg1) {
+    default:
+        func_001051D0("btpcmis.c", 0x261, "0");
+    case 0:
+    case 1:
+        btCmdAdd((int *) l, p, 0x6F);
+        btCmdAdd((int *) l, p, 0x70);
+        if (!btFlagGet(env->flag, 23)) {
+            btCmdAdd((int *) l, p, 0x67);
+        }
+        break;
+    case 2:
+        btCmdAdd((int *) l, p, 0x6F);
+        btCmdAdd((int *) l, p, 0x70);
+        break;
+    case 3:
+        func_battle_01F15200(l, 0x72, (BtPcmisInfo7 *) arg2);
+        btCmdAdd((int *) l, p, 0x73);
+        btCmdAdd((int *) l, p, 0x71);
+        break;
+    case 4:
+        func_battle_01F15200(l, 0x72, (BtPcmisInfo7 *) arg2);
+        btCmdAdd((int *) l, p, 0x73);
+        btCmdAdd((int *) l, p, 0x71);
+        break;
+    case 5:
+        btCmdAdd((int *) l, p, 0x73);
+        func_battle_01F15200(l, 0x74, (BtPcmisInfo7 *) arg2);
+        btCmdAdd((int *) l, p, 0x71);
+        break;
+    }
+}
 
 void func_battle_01F15200(BtUlist *list, int b, BtPcmisInfo7 *self)
 {

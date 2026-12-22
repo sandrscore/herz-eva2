@@ -8,6 +8,7 @@ typedef enum BtPid { PID_NONE, PID_BEGIN, PID_MAX = 17 } BtPid;
 typedef struct BtCell { short x0, x2; } BtCell;
 typedef struct BtPresent { unsigned short x0; short x2; } BtPresent;
 typedef struct BtMemDat { int x0, x4, x8; unsigned short xC; unsigned char xE; int x10, x14; } BtMemDat;
+typedef enum TabSt { TAB_IDLE, TAB_MOVE, TAB_TURN } TabSt;
 
 typedef struct Bt104Info Bt104Info;
 typedef struct Bt128Info Bt128Info;
@@ -68,6 +69,7 @@ typedef struct BtCableInfo6 BtCableInfo6;
 typedef struct BtCell BtCell;
 typedef struct BtCharaInfo BtCharaInfo;
 typedef struct BtChrselInfo BtChrselInfo;
+typedef struct BtChrselInfo2 BtChrselInfo2;
 typedef struct BtCity BtCity;
 typedef struct BtCityInfo BtCityInfo;
 typedef struct BtCityInfo2 BtCityInfo2;
@@ -85,6 +87,7 @@ typedef struct BtCounterInfo13 BtCounterInfo13;
 typedef struct BtCounterInfo2 BtCounterInfo2;
 typedef struct BtCounterInfo3 BtCounterInfo3;
 typedef struct BtCounterInfo4 BtCounterInfo4;
+typedef struct BtCounterInfo5 BtCounterInfo5;
 typedef struct BtCounterInfo6 BtCounterInfo6;
 typedef struct BtCounterInfo7 BtCounterInfo7;
 typedef struct BtCounterInfo8 BtCounterInfo8;
@@ -162,12 +165,12 @@ typedef struct BtEvent2Info21 BtEvent2Info21;
 typedef struct BtEvent2Info22 BtEvent2Info22;
 typedef struct BtEvent2Info23 BtEvent2Info23;
 typedef struct BtEvent2Info24 BtEvent2Info24;
+typedef struct BtEvent2Info25 BtEvent2Info25;
 typedef struct BtEvent2Info26 BtEvent2Info26;
 typedef struct BtEvent2Info27 BtEvent2Info27;
 typedef struct BtEvent2Info28 BtEvent2Info28;
 typedef struct BtEvent2Info29 BtEvent2Info29;
 typedef struct BtEvent2Info30 BtEvent2Info30;
-typedef struct BtEvent2Info31 BtEvent2Info31;
 typedef struct BtEvent2Info4 BtEvent2Info4;
 typedef struct BtEvent2Info5 BtEvent2Info5;
 typedef struct BtEvent2Info6 BtEvent2Info6;
@@ -455,6 +458,7 @@ typedef struct BtVunitInfo2 BtVunitInfo2;
 typedef struct BtVunitInfo3 BtVunitInfo3;
 typedef struct BtWork BtWork;
 typedef struct BtlMap BtlMap;
+typedef struct Chara Chara;
 typedef struct EvCamera EvCamera;
 typedef struct EvEnd EvEnd;
 typedef struct EvaSlots EvaSlots;
@@ -1198,6 +1202,11 @@ struct BtlMap {
     int x4;
 };
 
+struct Chara {
+    char pad0[0x23C];
+    int x23C;
+};
+
 struct EvCamera {
 
 };
@@ -1703,6 +1712,10 @@ struct BtChrselInfo {
     int x18;  /* +0x18 */
 };
 
+struct BtChrselInfo2 {
+    int x0;
+};
+
 struct BtCityInfo {
     short x0;
     short x2;
@@ -1799,6 +1812,17 @@ struct BtCounterInfo3 {
 struct BtCounterInfo4 {
     char pad0[0x4];
     int x4;
+};
+
+struct BtCounterInfo5 {
+    char pad0[0x2];
+    char x2;
+    char pad3[0x1];
+    unsigned char x4;
+    char pad5[0x1FF];
+    int x204;
+    char pad208[0x24];
+    BtEnv x22C;
 };
 
 struct BtCounterInfo6 {
@@ -2319,6 +2343,13 @@ struct BtEvent2Info24 {
     int x4;
 };
 
+struct BtEvent2Info25 {
+    char pad0[0x4];
+    int x4;
+    char pad8[0x4];
+    int xC;
+};
+
 struct BtEvent2Info26 {
     char pad0[0x4];
     int x4;
@@ -2347,15 +2378,6 @@ struct BtEvent2Info30 {
     int x4;
     char pad8[0x4];
     int xC;
-};
-
-struct BtEvent2Info31 {
-    char pad0[0x4];
-    int x4;
-    char pad8[0x58];
-    float x60;
-    char pad64[0x4];
-    float x68;
 };
 
 struct BtEvent2Info4 {

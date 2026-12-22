@@ -321,7 +321,64 @@ void func_battle_01F1AC98(void)
     func_battle_01F4E8C8((int) D_battle_01F63440->x20C);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim", func_battle_01F1ACD0);
+void func_battle_01F1ACD0(BtEnv *env2)
+{
+    struct Im { int kind; BtEnv *env; int a, b, c; } m;
+    int cur = 0;
+    int w;
+    m.env = env2;
+    m.a = 1;
+    m.b = 2;
+    m.c = 3;
+    m.kind = 0;
+    w = func_0014DAB0(0x4000, 0x4000, 0xA, 5, -1);
+loop:
+    func_0014E3C0(w);
+    func_0014DD50(w, "●実行");
+    func_0014DD50(w, "話　題:%s", func_battle_01F1AC18(m.kind));
+    func_0014DD50(w, "話し手:%s", func_battle_01F560E0(m.a));
+    func_0014DD50(w, "聞き手:%s", func_battle_01F560E0(m.b));
+    func_0014DD50(w, "第三者:%s", func_battle_01F560E0(m.c));
+    cur = func_0014DDF8(w, cur);
+    switch (cur) {
+    case 0:
+        func_0014E4A0(w);
+        switch (m.kind) {
+        case 0:
+            func_battle_01F1AF48((BtImInfo6 *) &m);
+            break;
+        case 1:
+            func_battle_01F1AFC0((BtImInfo7 *) &m);
+            break;
+        case 2:
+            func_battle_01F1B038((BtImInfo8 *) &m);
+            break;
+        case 3:
+            func_battle_01F1B0B0((BtImInfo9 *) &m);
+            break;
+        case 4:
+            func_battle_01F1B128((BtImInfo10 *) &m);
+            break;
+        }
+        func_0014E438(w);
+        goto loop;
+    case 1:
+        if (++m.kind >= 5) {
+            m.kind = 0;
+        }
+        goto loop;
+    case 2:
+        m.a = func_battle_01F430E8(m.a, (int *) D_battle_01F5D098);
+        goto loop;
+    case 3:
+        m.b = func_battle_01F430E8(m.b, (int *) D_battle_01F5D098);
+        goto loop;
+    case 4:
+        m.c = func_battle_01F43170(m.c);
+        goto loop;
+    }
+    func_0014DC50(w);
+}
 
 void func_battle_01F1AF08(BtEnv *env)
 {

@@ -444,9 +444,9 @@ int func_battle_01F43150(int a)
     return func_battle_01F430E8(a, D_battle_01F626E8);
 }
 
-void func_battle_01F43170(int a)
+int func_battle_01F43170(int a)
 {
-    func_battle_01F430E8(a, D_battle_01F62700);
+    return func_battle_01F430E8(a, D_battle_01F62700);
 }
 
 void func_battle_01F43190(void)

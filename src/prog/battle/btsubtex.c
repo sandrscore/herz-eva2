@@ -218,7 +218,7 @@ int func_battle_01F546D8(int a)
     }
 }
 
-int func_battle_01F54748(int a, int b)
+int func_battle_01F54748(int a)
 {
     if (a != 2) {
         if (a < 3) {

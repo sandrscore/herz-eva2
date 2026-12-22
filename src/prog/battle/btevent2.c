@@ -60,7 +60,83 @@ void func_battle_01F1E510(int a)
     func_battle_01F1F2C8((BtEvent2Info18 *) a);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1E528);
+static inline int btIsId(BtUnit *u, int id)
+{
+    return u->x4 == id;
+}
+void func_battle_01F1E528(BtUnit *arg0, BtUnit *arg1, int arg2)
+{
+    if (arg0->x4 == 0xF) {
+        if (btFlagGet(arg1->flag, 3)) {
+            func_battle_01F1F0D8(arg1, arg2);
+            return;
+        }
+        if (btFlagGet(arg1->flag, 6)) {
+            func_battle_01F1F150((BtEvent2Info22 *) arg1, arg2);
+            return;
+        }
+        if (arg1->x4 == 0x10) {
+            func_battle_01F1F208((BtEvent2Info24 *) arg1, arg2);
+            return;
+        }
+        if (arg1->x4 == 0x12) {
+            func_battle_01F1F150((BtEvent2Info22 *) arg1, arg2);
+            return;
+        }
+    } else if (arg1->x4 == 0xF) {
+        if (btFlagGet(arg0->flag, 3)) {
+            func_battle_01F1F0A0((BtEvent2Info20 *) arg0, arg2);
+            return;
+        }
+        if (arg0->x4 == 0x13) {
+            func_battle_01F1F110((BtEvent2Info21 *) arg0, arg2);
+            return;
+        }
+        if (arg0->x4 == 0x10) {
+            func_battle_01F1F1C8((BtEvent2Info23 *) arg0, arg2);
+            return;
+        }
+    } else {
+        if (btFlagGet(arg0->flag, 3)) {
+            func_battle_01F1ED10((BtEvent2Info11 *) arg0, arg2);
+            return;
+        }
+        if (btFlagGet(arg1->flag, 3)) {
+            func_battle_01F1ED58((BtEvent2Info11 *) arg1, arg2);
+            return;
+        }
+        if (arg0->x4 == 0x13) {
+            if (btFlagGet(arg0->xAC->flag, 0)) {
+                func_battle_01F1F238((BtEvent2Info25 *) arg0, arg2);
+            } else {
+                func_battle_01F1EDD0((BtEvent2Info13 *) arg0, arg2);
+            }
+            return;
+        }
+        if (btFlagGet(arg1->flag, 6)) {
+            if (btFlagGet(arg0->xAC->flag, 0)) {
+                func_battle_01F1F270((BtEvent2Info26 *) arg1, arg2);
+            } else {
+                func_battle_01F1EE18((BtEvent2Info14 *) arg1, arg2);
+            }
+            return;
+        }
+        if (arg0->x4 == 0x11) {
+            func_battle_01F1EE58((BtEvent2Info15 *) arg0, arg2);
+            return;
+        }
+        if (arg1->x4 == 0x11) {
+            func_battle_01F1EE98((BtEvent2Info16 *) arg1, arg2);
+            return;
+        }
+        if (arg1->x4 == 0x12) {
+            func_battle_01F1F270((BtEvent2Info26 *) arg1, arg2);
+            return;
+        }
+    }
+    func_001433A8("unit:%s ,target:%s\n", func_battle_01F566B0(arg0->x4), func_battle_01F566B0(arg1->x4));
+    func_001051D0("btevent2.c", 0x10B, "0");
+}
 
 void func_battle_01F1E7B0(BtUnit *unit, BtEvent2Info *self)
 {
@@ -748,4 +824,61 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btevent2", D_battle_01F6CD50);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btevent2", D_battle_01F6CD58);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1FB88);
+int func_battle_01F1FB88(BtUnit *arg0, int *arg1)
+{
+    int n;
+    int cur = 0, k = 0;
+    struct Il { int v[1]; };
+    int w, x, z;
+    int *p;
+    for (n = 0; arg1[n] != 0; n++) {
+        k = arg1[n] == arg0->x4 ? n : k;
+    }
+    x = arg0->x60.x / 3.2f;
+    if (x < 0) {
+        x = 0;
+    }
+    if (x >= 8) {
+        x = 7;
+    }
+    z = 15 - (int) (arg0->x60.z / 2.7999998f);
+    if (z <= 0) {
+        z = 1;
+    }
+    if (z >= 16) {
+        z = 15;
+    }
+    w = func_0014DAB0(0x4000, 0x20, 0xA, 4, -1);
+loop:
+    p = (int *) (k * 4 + (int) arg1);
+    func_0014E3C0(w);
+    func_0014DD50(w, "●決定");
+    func_0014DD50(w, "UNIT :%s", func_battle_01F566B0(*p));
+    func_0014DD50(w, "AREA1:%s", D_battle_01F5D7E0[x]);
+    func_0014DD50(w, "AREA2:%s", func_001527C8(z));
+    cur = func_0014DDF8(w, cur);
+    switch (cur) {
+    case 0:
+        arg0->x4 = *p;
+        arg0->x60.x = x * 3.2f;
+        arg0->x60.z = (16 - z) * 2.7999998f;
+        break;
+    case 1:
+        if (++k >= n) {
+            k = 0;
+        }
+        goto loop;
+    case 2:
+        if (++x >= 8) {
+            x = 0;
+        }
+        goto loop;
+    case 3:
+        if (++z >= 16) {
+            z = 1;
+        }
+        goto loop;
+    }
+    func_0014DC50(w);
+    return cur == 0;
+}

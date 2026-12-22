@@ -21,7 +21,57 @@ void func_battle_01F48A20(BtUobj *uobj)
     func_001BD148(uobj, 0, 0x1C);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt104", func_battle_01F48A40);
+void func_battle_01F48A40(BtUobj *uobj, int b, int c)
+{
+    struct Ug { int x0; char *x4, *x8; signed char xC, xD; int x10; int x14; } *d;
+    short p[2];
+    int n;
+    uobj->x14 = NULL;
+    uobj->x18 = NULL;
+    uobj->xC = NULL;
+    uobj->x10 = NULL;
+    d = (struct Ug *) func_battle_01F3FD58(b, D_battle_01F63960, 0x240, 0x18);
+    *(int *) &uobj->x0 = d->x10;
+    uobj->x8 = hhObjectCreate();
+    func_00122A40(uobj->x8, 0x700);
+    if (*(int *) &uobj->x0 & 0x20) {
+        uobj->xC = func_battle_01F573C0(0x76, (int) d->x4, 5, 0x60808080);
+        hhObjectGroupMasterSet(uobj->xC, uobj->x8);
+        uobj->x10 = func_battle_01F573C0(0x76, (int) d->x8, d->xC, 0x60808080);
+        hhObjectGroupMasterSet(uobj->x10, uobj->x8);
+    } else {
+        if (d->x4 != NULL) {
+            uobj->xC = func_battle_01F573A0(0x6C, (int) d->x4, 0);
+            func_001214E0(uobj->xC, uobj->x8);
+            hhObjectGroupMasterSet(uobj->xC, uobj->x8);
+            btObjPosSet(uobj->xC, (0x36 - D_battle_01FDE32C) / 2, 0);
+        }
+        if (d->x8 == d->x4) {
+            n = d->xC;
+            switch (n) {
+            case -1:
+                n = func_battle_01F549D0(func_battle_01F44958());
+                break;
+            case -2:
+                n = func_battle_01F54A00(c + 1);
+                break;
+            }
+            p[0] = d->xD;
+            p[1] = 1;
+            func_0012B7A0(uobj->xC);
+            func_battle_01F57558(uobj->xC, n, p, 0x80808080);
+            func_0012B4A8(uobj->xC);
+        }
+        if (d->x10 & 8) {
+            uobj->x14 = (void *) func_battle_01F49540(0, 0x36);
+        }
+        if (d->x10 & 0x10) {
+            uobj->x18 = (void *) func_battle_01F49540(1, 0x36);
+        }
+    }
+    uobj->x4 = (void *) d->x14;
+    func_battle_01F48DA8(uobj);
+}
 
 void func_battle_01F48C78(Bt104Info *self)
 {

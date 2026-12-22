@@ -115,9 +115,50 @@ void func_battle_01F54D60(BtSmap *smap, BtEnv *env)
     func_battle_01F554A8(smap);
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btsmap", D_battle_01F76CF8);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsmap", func_battle_01F54DB8);
+static inline int btIsId(BtUnit *u, int id)
+{
+    return u->x4 == id;
+}
+void func_battle_01F54DB8(BtSmap *arg0, BtEnv *arg1)
+{
+    struct Sm { char pad[0x1C]; HHObject *agl[1]; int aglcnt; HHObject *eva[3]; int evacnt; HHObject *unf[8]; int unfcnt; } *m = (struct Sm *) arg0;
+    BtUnit *u;
+    int aglcnt = 0, evacnt = 0, unfcnt = 0;
+    for (u = arg1->x80; u != NULL; u = u->x0) {
+        if (btFlagGet(u->flag, 1)) {
+            if (!(aglcnt < 1)) {
+                func_001051D0("btsmap.c", 0x106, "aglcnt<btSMAP_AGL_SIZE");
+            }
+            func_battle_01F54FF0(arg0, m->agl[aglcnt], (int) u);
+            func_00134038(*(void **) m->agl[aglcnt]->work, func_battle_01F36DC0(u));
+            aglcnt++;
+        } else if (btFlagGet(u->flag, 3)) {
+            if (!(evacnt < 3)) {
+                func_001051D0("btsmap.c", 0x10D, "evacnt<btSMAP_EVA_SIZE");
+            }
+            func_battle_01F54FF0(arg0, m->eva[evacnt], (int) u);
+            evacnt++;
+        } else if (btIsId(u, 0x11)) {
+            if (!(unfcnt < 8)) {
+                func_001051D0("btsmap.c", 0x112, "unfcnt<btSMAP_UNF_SIZE");
+            }
+            func_battle_01F54FF0(arg0, m->unf[unfcnt], (int) u);
+            unfcnt++;
+        }
+    }
+    m->aglcnt = aglcnt;
+    m->evacnt = evacnt;
+    m->unfcnt = unfcnt;
+    for (; aglcnt < 1; aglcnt++) {
+        func_00123280(m->agl[aglcnt], 0);
+    }
+    for (; evacnt < 3; evacnt++) {
+        func_00123280(m->eva[evacnt], 0);
+    }
+    for (; unfcnt < 8; unfcnt++) {
+        func_00123280(m->unf[unfcnt], 0);
+    }
+}
 
 void func_battle_01F54FF0(BtSmap *smap, HHObject *obj, int c)
 {
@@ -251,7 +292,7 @@ int func_battle_01F554A8(BtSmap *smap)
 {
     switch (smap->x64) {
     default:
-        func_001051D0(D_battle_01F76CF8, 0x20C, "0");
+        func_001051D0("btsmap.c", 0x20C, "0");
     case 0:
         func_battle_01F54CA8(smap, 1);
         smap->x64 = 1;

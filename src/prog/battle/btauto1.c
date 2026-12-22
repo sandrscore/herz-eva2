@@ -403,7 +403,59 @@ int func_battle_01F09FD0(BtCity *city, BtAuto1Info6 *self)
     return ((n * n) + (n2 * n2)) >= 0x10;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F0A040);
+void func_battle_01F0A040(void)
+{
+    BtWork wk;
+    int save;
+    int num = 3, cur = 0, zone = 0, s2 = 0;
+    int w;
+    BtCity *m;
+    save = func_00164CA0(0xA02);
+    func_battle_01F44D08(&wk);
+    m = wk.xDC;
+    w = func_0014DAB0(0x4000, 0x4000, 0x10, 4, -1);
+loop:
+    wk.x64 = m->xC / 2;
+    wk.x66 = zone * m->xE / 3;
+    func_battle_01F44EF8(&wk);
+    if (s2) {
+        func_battle_01F44F58(&wk, 1);
+        func_00164C18(0xA02, 1);
+    } else {
+        func_00164C18(0xA02, 0);
+    }
+    while (wk.x4 < num) {
+        func_battle_01F44F58(&wk, D_battle_01F5ACD0[func_0010CC00(5)]);
+    }
+    func_0014E3C0(w);
+    func_0014DD50(w, "位置設定");
+    func_0014DD50(w, "使徒の位置ゾーン:%s", func_battle_01F56540(zone));
+    func_0014DD50(w, "エヴァの出撃数　:%s", func_001527C8(num));
+    func_0014DD50(w, "S2機関初号機を　:%s", s2 ? "入れる" : "入れない");
+    cur = func_0014DDF8(w, cur);
+    switch (cur) {
+    case 0:
+        func_battle_01F090A8(&wk);
+        func_battle_01F0A2D0((BtAuto1Info7 *) &wk);
+        goto loop;
+    case 1:
+        if (++zone >= 3) {
+            zone = 0;
+        }
+        goto loop;
+    case 2:
+        if (++num >= 4) {
+            num = 1;
+        }
+        goto loop;
+    case 3:
+        s2 ^= 1;
+        goto loop;
+    }
+    func_0014DC50(w);
+    func_battle_01F44EC8(&wk);
+    func_00164C18(0xA02, save);
+}
 
 void func_battle_01F0A2D0(BtAuto1Info7 *self)
 {

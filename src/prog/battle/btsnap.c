@@ -21,7 +21,74 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btsnap", D_battle_01F68238);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btsnap", D_battle_01F68250);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsnap", func_battle_01F17E40);
+void func_battle_01F17E40(BtEnv *env)
+{
+    int cur;
+    if (D_001DC368 >= 0 || !(func_0012A358(0) & 0x100)) {
+        return;
+    }
+    func_battle_01F0FBD0(env);
+    cur = 0;
+loop:
+    cur = func_0015B628((const char **) D_battle_01F5B098, 0x4000, 0x4000, cur);
+    hhTaskTrans();
+    switch (cur) {
+    case 0:
+        func_battle_01F180B8(env);
+        break;
+    case 1:
+        func_battle_01F42338();
+        goto loop;
+    case 2:
+        func_battle_01F181A0();
+        goto loop;
+    case 3:
+        func_battle_01F4D9B0(&env->x10);
+        goto loop;
+    case 4:
+        func_battle_01F182E8(env);
+        goto loop;
+    case 5:
+        func_battle_01F18340();
+        goto loop;
+    case 6:
+        func_battle_01F18B40();
+        goto loop;
+    case 7:
+        func_battle_01F0E5F8(env, 0xF);
+        func_battle_01F0CAC0(env, 0);
+        hhTaskSleep(4);
+        if (btFlagGet(env->flag, 0)) {
+            func_battle_01F23B80(2, func_battle_01F449A0(), 2, env->x208->x12C);
+        } else {
+            func_battle_01F23B80(2, func_battle_01F449A0(), 0, env->x208->x12C);
+            func_battle_01F23B80(2, func_battle_01F449A0(), 1, env->x208->x12C);
+        }
+        func_battle_01F0CAC0(env, 1);
+        func_battle_01F0E768(env, 0xF);
+        goto loop;
+    case 8:
+        func_battle_01F187D8();
+        break;
+    case 9:
+        if (btFlagGet(env->flag, 3)) {
+            func_battle_01F0ADD0(&env->x11C, 0);
+        }
+        func_battle_01F3A1C0(env->x118, 0);
+        func_battle_01F0DE30(env, 0);
+        func_battle_01F0CF70(env, 0);
+        func_battle_01F0FE98(env, 0);
+        func_battle_01F3E7E8();
+        if (btFlagGet(env->flag, 3)) {
+            func_battle_01F0ADD0(&env->x11C, 1);
+        }
+        func_battle_01F3A1C0(env->x118, 1);
+        func_battle_01F0DE30(env, 1);
+        func_battle_01F0CF70(env, 1);
+        func_battle_01F0FE98(env, 1);
+        break;
+    }
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btsnap", D_battle_01F68298);
 

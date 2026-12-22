@@ -587,4 +587,72 @@ loop:
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F486C8);
+static inline int btGray(int n)
+{
+    return n | (n << 8) | (n << 16) | (n << 24);
+}
+void func_battle_01F486C8(int arg0)
+{
+    BtUobj o;
+    int c;
+    float f;
+    int fade = 0x80, atf = 0x80, disp = 1, r1 = 0, r2 = 0;
+    int k;
+    func_battle_01F471E0(&o, arg0, func_0010CC00(9));
+    func_battle_01F476B0(&o, 1);
+    while (1) {
+        hhTaskTrans();
+        func_001137C8(2, 2, "left stick:direction");
+        func_001137C8(2, 3, "X   button:exit");
+        func_001137C8(2, 4, "O   button:Disp   %s", disp == 0 ? "On" : "Off");
+        func_001137C8(2, 5, "sq  button:RANGE1 %s", r1 == 0 ? "On" : "Off");
+        func_001137C8(2, 6, "tr  button:RANGE2 %s", r2 == 0 ? "On" : "Off");
+        func_001137C8(2, 7, "L1,R1     :Fade($%x) -,+", fade);
+        func_001137C8(2, 8, "L2,R2     :ATF ($%x) -,+", atf);
+        if (func_battle_01F3E670((BtMapView *) &c, (int) &f) != 0) {
+            func_battle_01F47670(&o, c);
+        }
+        k = func_battle_01F3E770(0xF0);
+        if (k & 0x40) {
+            break;
+        }
+        if (k & 0x20) {
+            disp ^= 1;
+            func_battle_01F476B0(&o, disp);
+        }
+        if (k & 0x80) {
+            r1 ^= 1;
+            func_battle_01F474D0(&o, r1 ? (BtUnitInfo2 *) D_battle_01F63950 : NULL);
+        }
+        if (k & 0x10) {
+            r2 ^= 1;
+            func_battle_01F47578(&o, r2 ? (BtUnitInfo3 *) D_battle_01F63958 : NULL);
+        }
+        k = func_battle_01F3E7A0(0xF);
+        if (k & 0xC) {
+            if (k & 4) {
+                if (--fade < 0) {
+                    fade = 0;
+                }
+            } else {
+                if (++fade > 0x80) {
+                    fade = 0x80;
+                }
+            }
+            func_battle_01F477A0(&o, (HHObject *) btGray(fade));
+        }
+        if (k & 3) {
+            if (k & 1) {
+                if (--atf < 0) {
+                    atf = 0;
+                }
+            } else {
+                if (++atf > 0x80) {
+                    atf = 0x80;
+                }
+            }
+            func_battle_01F47898(&o, atf);
+        }
+    }
+    func_battle_01F47418((int *) &o);
+}

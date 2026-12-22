@@ -455,7 +455,77 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btkira", D_battle_01F78A68);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btkira", D_battle_01F78A80);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F59600);
+void func_battle_01F59600(void)
+{
+    BtKiraInfo2 k;
+    char buf[128];
+    int cur = 0;
+    int w, n;
+    D_001DC368 = 0;
+    func_battle_01F59C88(&k);
+top:
+    w = func_0014DAB0(0x4000, 0x4000, 0x14, 0xB, -1);
+loop:
+    func_0014E3C0(w);
+    func_0014DD50(w, "●プレイ開始");
+    func_0014DD50(w, "○使徒:%s", func_battle_01F59B00(*(int *) &k));
+    n = func_battle_01F59BE0(&k);
+    func_0014DD50(w, "○話数:%d…%s", n, func_battle_01F5A0A8((BtKiraInfo3 *) &k, buf));
+    func_0014DD50(w, "○出撃:%s", func_battle_01F59FD8((int) &k, buf));
+    func_0014DD50(w, "○第３新東京市の施設稼動率:%d％", k.x30);
+    func_0014DD50(w, "○ジオフロントの施設稼動率:%d％", k.x34);
+    func_0014DD50(w, "○デバッグスイッチ");
+    func_0014DD50(w, "○ゲームフラグ設定");
+    func_0014DD50(w, "○庵野監督モード:%s", func_battle_01F567B8(k.x38));
+    func_0014DD50(w, "○プレーヤ選択:%s", func_battle_01F560E0(k.x3C));
+    func_0014DD50(w, "○背景タイプ:%s", func_battle_01F56AE8(k.x40));
+    cur = func_0014DDF8(w, cur);
+    func_0014E4A0(w);
+    switch (cur) {
+    case 0:
+        func_0014DC50(w);
+        func_battle_01F57228();
+        func_battle_01F571F8();
+        func_battle_01F59D10((BtKiraInfo4 *) &k, D_battle_01F632C0);
+        goto top;
+    case 1:
+        func_battle_01F598C0((int *) &k);
+        break;
+    case 2:
+        if (func_battle_01F59B70(*(int *) &k) >= 0) {
+            func_0010FBB0(0x3E);
+        } else {
+            func_battle_01F59C40((int *) &k + 1);
+        }
+        break;
+    case 3:
+        func_battle_01F59950(&k);
+        break;
+    case 4:
+        func_battle_01F59C68(&k.x30);
+        break;
+    case 5:
+        func_battle_01F59C68(&k.x34);
+        break;
+    case 6:
+        func_battle_01F42338();
+        break;
+    case 7:
+        func_battle_01F3E3D0();
+        break;
+    case 8:
+        func_battle_01F5A190((BtKiraInfo5 *) &k);
+        break;
+    case 9:
+        func_battle_01F5A1B0((BtKiraInfo6 *) &k);
+        break;
+    case 10:
+        func_battle_01F5A1D8((BtKiraInfo7 *) &k);
+        break;
+    }
+    func_0014E438(w);
+    goto loop;
+}
 
 void func_battle_01F598C0(int *p)
 {
