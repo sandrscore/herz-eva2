@@ -62,7 +62,6 @@ typedef struct BtC2workInfo BtC2workInfo;
 typedef struct BtC2workInfo2 BtC2workInfo2;
 typedef struct BtCable BtCable;
 typedef struct BtCableInfo2 BtCableInfo2;
-typedef struct BtCableInfo3 BtCableInfo3;
 typedef struct BtCableInfo4 BtCableInfo4;
 typedef struct BtCableInfo5 BtCableInfo5;
 typedef struct BtCableInfo6 BtCableInfo6;
@@ -286,6 +285,7 @@ typedef struct BtMapInfo17 BtMapInfo17;
 typedef struct BtMapInfo18 BtMapInfo18;
 typedef struct BtMapInfo19 BtMapInfo19;
 typedef struct BtMapInfo2 BtMapInfo2;
+typedef struct BtMapInfo20 BtMapInfo20;
 typedef struct BtMapInfo3 BtMapInfo3;
 typedef struct BtMapInfo4 BtMapInfo4;
 typedef struct BtMapInfo5 BtMapInfo5;
@@ -1666,12 +1666,6 @@ struct BtC2workInfo {
 struct BtC2workInfo2 {
     short x0;
     short x2;
-};
-
-struct BtCableInfo3 {
-    short x0;
-    short x2;
-    float x4;
 };
 
 struct BtCableInfo4 {
@@ -3164,6 +3158,11 @@ struct BtMapInfo2 {
     int xA0;  /* +0xA0 */
     char padA4[0x7C];
     int x120;  /* +0x120 */
+};
+
+struct BtMapInfo20 {
+    long x0;
+    long x8;
 };
 
 struct BtMapInfo3 {

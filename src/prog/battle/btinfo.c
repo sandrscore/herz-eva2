@@ -629,7 +629,46 @@ int func_battle_01F2F1D8(BtInfoInfo8 *self, int b, BtInfoInfo *info)
     return n2;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2F260);
+struct Li { int n; int id[8]; };
+static inline int liFind(struct Li *l, int id)
+{
+    int i;
+    for (i = 0; i < l->n; i++) {
+        if (l->id[i] == id) {
+            return i;
+        }
+    }
+    return -1;
+}
+int func_battle_01F2F260(BtInfoInfo8 *arg0, int arg1, BtInfoInfo *arg2)
+{
+    struct { int a, b, c, d; } s;
+    struct { int a; void *b; } t;
+    int k;
+    struct Li *l = (struct Li *) arg0;
+    int m, i;
+    s.a = func_battle_01F2F478(arg0);
+    k = func_battle_01F2EDD8(l->id[0]);
+    s.b = k;
+    t.a = k;
+    t.b = arg0;
+    m = (int) func_battle_01F2F3A8((void *) &t);
+    i = liFind(l, arg1);
+    if (i < 0) {
+        i = 0;
+    }
+    func_0014E560(m, i);
+    func_battle_01F2E000((void *) &s, (void *) m);
+loop:
+    i = func_0014DDF8(m, i);
+    if (i >= 0 && func_battle_01F04AF8(l->id[i], arg2) != 0) {
+        goto loop;
+    }
+    func_battle_01F53528((HHObject *) s.a);
+    func_battle_01F53528((HHObject *) s.b);
+    func_battle_01F56FE8((void *) m);
+    return i >= 0;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2F380);
 

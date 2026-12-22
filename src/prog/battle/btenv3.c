@@ -249,7 +249,57 @@ void func_battle_01F0E768(BtEnv *env, int b2)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv3", func_battle_01F0E910);
+struct Cs { float y; int c; float z; unsigned char a; };
+static inline void envDay(BtEnv *e, int k, int t)
+{
+    struct Cs f;
+    f.a = 0x70;
+    f.y = func_battle_01F4D8D0((void *) &e->x10, ((int *) &D_battle_01F5AD74)[k * 4]);
+    f.c = 0x3C6E;
+    f.z = 0.8f;
+    func_battle_01F0EA80(e, (void *) &f, t);
+    func_battle_01F0CA28(e, 1);
+    func_battle_01F10248(e, 1);
+}
+void func_battle_01F0E910(BtEnv *arg0, int arg1, int arg2)
+{
+    struct Cs f;
+    switch (arg1) {
+    {
+        int k;
+    case 3:
+        k = *(int *) ((char *) arg0 + 0x144);
+        goto day;
+    case 0:
+        k = *(int *) &arg0->xEC;
+    day:
+        f.a = 0x70;
+        f.y = func_battle_01F4D8D0((void *) &arg0->x10, ((int *) &D_battle_01F5AD74)[k * 4]);
+        f.c = 0x3C6E;
+        f.z = 0.8f;
+        func_battle_01F0EA80(arg0, (void *) &f, arg2);
+        func_battle_01F0CA28(arg0, 1);
+        func_battle_01F10248(arg0, 1);
+        break;
+    }
+    case 1:
+        func_battle_01F0CA28(arg0, 0);
+        func_battle_01F10248(arg0, 0);
+        f.a = 0;
+        f.y = func_battle_01F4D8D0((void *) &arg0->x10, 0);
+        f.c = 0x31C4;
+        f.z = 0.3f;
+        func_battle_01F0EA80(arg0, (void *) &f, arg2);
+        break;
+    case 2:
+        f.a = 0;
+        f.y = func_battle_01F4D8D0((void *) &arg0->x10, D_battle_01F5AD74);
+        f.c = 0x3C6E;
+        f.z = 0.8f;
+        func_battle_01F0EA80(arg0, (void *) &f, arg2);
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv3", func_battle_01F0EA80);
 

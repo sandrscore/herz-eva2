@@ -233,7 +233,61 @@ void func_battle_01F0DA80(BtEnv *env)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv2", func_battle_01F0DAD0);
+static inline int isId(BtUnit *u, int id)
+{
+    return u->x4 == id;
+}
+static inline int gone(BtUnit *u)
+{
+    return btFlagGet(u->flag, 3) || btFlagGet(u->flag, 1);
+}
+void func_battle_01F0DAD0(BtEnv *arg0, BtUnit *arg1)
+{
+    btFlagOff(arg1->flag, 2);
+    func_battle_01F37A30(arg1);
+    if (btFlagGet(arg0->flag, 3)) {
+        func_battle_01F0B170(&arg0->x11C, arg1);
+    }
+    if (btFlagGet(arg1->flag, 6)) {
+        func_battle_01F39C98(arg0->x118, arg1);
+        func_battle_01F36B70(arg1);
+        return;
+    }
+    if (isId(arg1, 0x11)) {
+        func_battle_01F0D7A0(arg0, arg1);
+        func_battle_01F36B70(arg1);
+        func_battle_01F0DCA0(arg0);
+        return;
+    }
+    func_battle_01F0D7A0(arg0, arg1);
+    func_battle_01F0DF38((void *) arg0, arg1);
+    func_battle_01F0DCA0(arg0);
+    if (arg0->x90 == arg1->x98) {
+        func_battle_01F49CD0(arg1->x98, 0);
+        arg0->x90 = NULL;
+    }
+    if (arg0->x94 == arg1->x98) {
+        func_battle_01F49CD0(arg1->x98, 0);
+        arg0->x94 = NULL;
+    }
+    if (arg0->x210 != NULL && arg0->x210 == (void *) arg1->xA0) {
+        func_battle_01F4FA28(arg0->x210, 0);
+        arg0->x210 = NULL;
+    }
+    if (btFlagGet(arg1->flag, 3)) {
+        func_battle_01F3ACA0(arg0->x118, (int) arg1);
+        func_battle_01F3BE98(arg1);
+        if (arg1->xA8->xC4 != NULL) {
+            func_battle_01F15A80(arg1->xA8->xC4);
+        }
+    }
+    if (!btFlagGet(arg1->flag, 3)) {
+        if (!btFlagGet(arg1->flag, 1)) {
+            return;
+        }
+    }
+    func_battle_01F0F088(arg0);
+}
 
 static inline int btIsId(BtUnit *u, int id)
 {

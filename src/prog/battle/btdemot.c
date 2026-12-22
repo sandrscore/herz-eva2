@@ -597,4 +597,49 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemot", D_battle_01F6E058);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemot", func_battle_01F24720);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemot", func_battle_01F24DB0);
+struct Mi { int a[8]; };
+int func_battle_01F24DB0(BtDemotInfo5 *arg0, BtDemotInfo *arg1)
+{
+    struct Mi a, b;
+    int r = 0;
+    int n = arg0->x4;
+    int k;
+    hhTaskSleep(5U);
+    func_0014AF30((void *) &a);
+    hhTaskTrans();
+    func_battle_01F22EC0(arg1->x14);
+    func_battle_01F26C30(arg1);
+    while (func_battle_01F28358() != 0) {
+        hhTaskTrans();
+        if (n > 0) {
+            n--;
+            if (n == 0) {
+                func_battle_01F28A40();
+                break;
+            }
+        }
+        k = func_0012A358(0);
+        if (k & 8) {
+            func_battle_01F28A40();
+            break;
+        }
+        if (k & 4) {
+            r = 1;
+            func_battle_01F28A40();
+            break;
+        }
+        if (k & 0x600) {
+            r = 2;
+            break;
+        }
+    }
+    func_battle_01F259B8();
+    hhTaskSleep(5U);
+    func_0014AF30((void *) &b);
+    hhTaskTrans();
+    if (b.a[0] > a.a[0] || b.a[5] > a.a[5]) {
+        func_001433A8("何か漏れてます。%d,%d to %d,%d\n", b.a[0], a.a[0], b.a[5], a.a[5]);
+    }
+    arg0->x0++;
+    return r;
+}

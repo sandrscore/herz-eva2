@@ -39,7 +39,60 @@ int func_battle_01F13810(BtEnv *env)
     return n3;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btgendou", func_battle_01F13888);
+static inline int nearAny(BtUnit *u, BtEnv *e)
+{
+    int i;
+    for (i = 0; i < *(int *) &e->xBC; i++) {
+        if (func_battle_01F40318(&u->x60, &((BtUnit **) &e->xC0)[i]->x60) < 2.7999995f) {
+            return 1;
+        }
+    }
+    return 0;
+}
+static inline int flagOr(BtUnit *u)
+{
+    return btFlagGet(u->flag, 11) || btFlagGet(u->flag, 12);
+}
+int func_battle_01F13888(BtUnit *arg0)
+{
+    BtEnv *e = arg0->xAC;
+    int i, k;
+    k = func_battle_01F449A0();
+    if (k == 9 || k == 0xF) {
+        return 0;
+    }
+    if (btFlagGet(arg0->flag, 11)) {
+        return 0;
+    }
+    if (btFlagGet(arg0->flag, 12)) {
+        return 0;
+    }
+    if (arg0->x4 >= 4) {
+        goto no;
+    }
+    if (arg0->x4 <= 0) {
+        goto no;
+    }
+    if (func_00164CA0(0xA25) != 0) {
+        return 0;
+    }
+no:
+    if (func_00164CA0(0xA05) == 0) {
+        return 0;
+    }
+    if (btFlagGet(arg0->xAC->flag, 8)) {
+        return 0;
+    }
+    if (arg0->x28 >= 0x1E) {
+        return 0;
+    }
+    for (i = 0; i < *(int *) &e->xBC; i++) {
+        if (func_battle_01F40318(&arg0->x60, &((BtUnit **) &e->xC0)[i]->x60) < 2.7999995f) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 void func_battle_01F139C0(BtEnv *env)
 {

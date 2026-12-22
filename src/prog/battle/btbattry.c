@@ -240,4 +240,36 @@ void func_battle_01F4FD68(void)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbattry", func_battle_01F4FE20);
+static inline int menuPad(void)
+{
+    hhTaskTrans();
+    func_001137C8(2, 0xA, "X button ... Escape");
+    func_001137C8(2, 0xB, "L1,R1    ... Number Inc,Dec");
+    func_001137C8(2, 0xC, "Rup button ... Frame In");
+    func_001137C8(2, 0xD, "Rlf Button ... Frame Out");
+    return func_battle_01F3E770(0xDC);
+}
+void func_battle_01F4FE20(BtBattery *arg0, int arg1)
+{
+    int k;
+    func_battle_01F4F838(arg0, (BtUnit *) arg1);
+    arg0->x20 = 1;
+    arg0->x14 = 0x5DC;
+    func_battle_01F4FA28(arg0, 1);
+    while (!((k = menuPad()) & 0x40)) {
+        if (k & 0x10) {
+            func_battle_01F4FB60(arg0);
+        }
+        if (k & 0x80) {
+            func_battle_01F4FB80(arg0);
+        }
+        if (k & 4) {
+            arg0->x14--;
+        }
+        if (k & 8) {
+            arg0->x14++;
+        }
+        func_battle_01F4FA58(arg0, (int) D_battle_01F63440);
+    }
+    func_battle_01F4FA10(arg0);
+}

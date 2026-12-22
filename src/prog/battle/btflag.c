@@ -55,7 +55,28 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btflag", D_battle_01F71DA0);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btflag", D_battle_01F71DB8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btflag", func_battle_01F3E468);
+struct Fi { struct { int id; char *name; } *a; int n; int (*fn)(int, struct Fi *); int cur; };
+void func_battle_01F3E468(BtFlagInfo *arg0)
+{
+    struct Fi *f = (struct Fi *) arg0;
+    int m, i;
+    int cur = 0;
+    m = func_0014DAB0(0x4000, 0x4000, 0x14, 0xA, -1);
+loop:
+    func_0014E3C0(m);
+    for (i = 0; i < f->n; i++) {
+        char *fmt = "%s:%s";
+        f->cur = f->a[i].id;
+        func_0014DD50(m, fmt, f->fn(1, f) ? "○" : "×", f->a[i].name);
+    }
+    cur = func_0014DDF8(m, cur);
+    if (cur >= 0) {
+        f->cur = f->a[cur].id;
+        f->fn(0, f);
+        goto loop;
+    }
+    func_0014DC50(m);
+}
 
 void func_battle_01F3E5A8(int a, BtFlagInfo2 *self)
 {

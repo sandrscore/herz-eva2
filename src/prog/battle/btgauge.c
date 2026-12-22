@@ -81,7 +81,49 @@ HHObject *func_battle_01F496B8(int a, char *buf, int c)
     return o;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btgauge", func_battle_01F497B8);
+struct Gg { int w; float s; int x8, xC; void (*fn)(int, int); };
+static inline void btObjGetPosAdd(HHObject *o, float *v)
+{
+    v[0] += o->pos[0];
+    v[1] += o->pos[1];
+}
+void func_battle_01F497B8(int arg0, int arg1)
+{
+    float v[4];
+    struct Gg *g = *(struct Gg **) (arg0 + 0xE8);
+    int x0, x1, y0, y1;
+    float x, y;
+    func_00123AB8(func_001234C8((HHObject *) arg0), v);
+    btObjGetPosAdd((HHObject *) arg0, v);
+    x0 = v[0];
+    if (x0 < 0x200) {
+        if (x0 < 0) {
+            x0 = 0;
+        }
+        x1 = v[0] + g->w * g->s;
+        if (x1 > 0) {
+            if (x1 > 0x200) {
+                x1 = 0x200;
+            }
+            y0 = v[1];
+            if (y0 < 0x1C0) {
+                if (y0 < 0) {
+                    y0 = 0;
+                }
+                y1 = v[1] + *(short *) &D_battle_01FDE346;
+                if (y1 > 0) {
+                    if (y1 > 0x1C0) {
+                        y1 = 0x1C0;
+                    }
+                    func_0013FE40(&D_00333870, x0, x1, y0, y1);
+                    func_0013F500();
+                    g->fn(arg0, arg1);
+                    func_0013F578();
+                }
+            }
+        }
+    }
+}
 
 void func_battle_01F498D8(BtGaugeInfo2 *self)
 {

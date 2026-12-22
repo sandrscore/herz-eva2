@@ -471,7 +471,28 @@ void func_battle_01F15520(BtPcmisInfo3 *self, BtEnv *env, BtUnitWork *uw)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F15678);
+void func_battle_01F15678(BtPos *pos, BtCmap *cmap, int c)
+{
+    BtPos p = *pos;
+    int a, i, k;
+    func_battle_01F405D8(pos);
+    if (func_battle_01F3F9F8(cmap, pos->x, pos->z, c) != 0) {
+        return;
+    }
+    a = (func_battle_01F40440(pos, &p) / 0x2000) & 7;
+    p = *pos;
+    for (k = 1;; k++) {
+        int *t = ((int (*)[4]) &D_battle_01F5AEE0)[a];
+        for (i = 0; i < 4; i++) {
+            int n = t[i];
+            pos->x = p.x + ((float *) D_battle_01F5AF60)[n * 4] * k;
+            pos->z = p.z + ((float *) D_battle_01F5AF60)[n * 4 + 2] * k;
+            if (func_battle_01F3F9F8(cmap, pos->x, pos->z, c) != 0) {
+                return;
+            }
+        }
+    }
+}
 
 void func_battle_01F15800(BtPcmisInfo3 *self, BtUnit *unit)
 {

@@ -258,7 +258,41 @@ void func_battle_01F16C48(BtStudyInfo6 *self)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btstudy", func_battle_01F16F70);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstudy", func_battle_01F17280);
+static inline int half(HHObject *o)
+{
+    return func_battle_01F57538(o) / 2;
+}
+static inline int next(int y, int a, int b)
+{
+    y += a / 2;
+    y += b / 2;
+    y += 0x10;
+    return y;
+}
+static inline int first(int y, int a)
+{
+    y += a / 2;
+    y += 0x44;
+    return y;
+}
+void func_battle_01F17280(BtStudyInfo8 *arg0)
+{
+    int y;
+    y = first(func_battle_01F57538((HHObject *) arg0->x4), func_battle_01F57538((HHObject *) arg0->x64));
+    btObjPosSet((HHObject *) arg0->x64, 256.0f, y);
+    y = next(y, func_battle_01F57538((HHObject *) arg0->x14), func_battle_01F57538((HHObject *) arg0->x64));
+    btObjPosSet((HHObject *) arg0->x14, 256.0f, y);
+    y = next(y, func_battle_01F57538((HHObject *) arg0->x68), func_battle_01F57538((HHObject *) arg0->x14));
+    btObjPosSet((HHObject *) arg0->x68, 256.0f, y);
+    func_battle_01F59258((HHObject *) arg0->x64, 0x3C);
+    func_battle_01F177A0((HHObject *) arg0->x14);
+    func_battle_01F59258((HHObject *) arg0->x68, 0x3C);
+    func_battle_01F177D8((HHObject *) arg0->x14, 1);
+    func_battle_01F17988((HHObject *) arg0->x68);
+    func_battle_01F17738(0x3D);
+    func_battle_01F179E8((HHObject *) arg0->x68);
+    func_battle_01F17AC0(0x3C, arg0->x64, arg0->x68, arg0->x14, 0);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btstudy", func_battle_01F17420);
 

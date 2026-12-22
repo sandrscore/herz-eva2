@@ -35,7 +35,50 @@ HHObject *func_battle_01F53540(BtDamageInfo *self, int b)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdamage", func_battle_01F53608);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdamage", func_battle_01F536D8);
+struct Pt { short x, y; };
+HHObject *func_battle_01F536D8(BtDamageInfo *arg0, int arg1)
+{
+    struct { short x, y, w, h; } r;
+    short p[8];
+    short *q;
+    int c = arg0->x11;
+    int col;
+    HHObject *o;
+    col = c | ((c << 16) | (c << 8)) | 0x80000000;
+    o = hhPrimCreate(arg1);
+    r.x = 0;
+    q = p;
+    r.w = arg0->x0;
+    if (arg0->x6 > arg0->x8) {
+        r.h = arg0->x6;
+        r.y = arg0->x6 - arg0->x8;
+        q[0] = 0;
+        p[1] = 0;
+        p[2] = arg0->x2;
+        p[3] = 0;
+        p[4] = 0;
+        p[5] = arg0->x6 - arg0->x8;
+        p[6] = arg0->x2 + arg0->x4;
+        p[7] = arg0->x6 - arg0->x8;
+    } else {
+        r.h = arg0->x8;
+        r.y = arg0->x8 - arg0->x6;
+        q[0] = arg0->x0;
+        p[1] = 0;
+        p[2] = arg0->x2 + arg0->x4;
+        p[3] = 0;
+        p[4] = arg0->x0;
+        p[5] = arg0->x8 - arg0->x6;
+        p[6] = arg0->x2;
+        p[7] = arg0->x8 - arg0->x6;
+    }
+    func_0012B7A0(o);
+    hhPrimAddFRect(o, (void *) &r, col);
+    func_0012C7E8(o, (void *) q, col, 4);
+    func_0012B4A8(o);
+    func_00133E08(*(void **) o->work, 3);
+    return o;
+}
 
 void func_battle_01F53818(HHObject *obj, char *fmt, ...)
 {

@@ -398,7 +398,50 @@ void func_battle_01F4B338(BtStatInfo8 *self)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4B380);
+struct Hn { int a, b; int name; };
+static inline void objXY(HHObject *o, float x, float y)
+{
+    o->pos[0] = x;
+    o->pos[1] = y;
+    o->flags |= 0x440000;
+}
+void func_battle_01F4B380(void)
+{
+    HHObject *o;
+    int i;
+    for (i = 0; i < 16; i++) {
+        o = (void *) func_battle_01F573A0(0x3C, ((struct Hn *) &D_battle_01F63BD8)[i].name, 0);
+        objXY(o, 100.0f, 100.0f);
+        func_001213D8(o, 1);
+        func_battle_01F3E7E8();
+        hhObjectDestroy(o);
+    }
+    for (i = 0;; i++) {
+        o = (void *) func_battle_01F573A0(0x3C, (int) "b_f00.hpt", i);
+        objXY(o, 100.0f, 100.0f);
+        func_001213D8(o, 1);
+        func_battle_01F3E7E8();
+        hhObjectDestroy(o);
+    }
+}
+
+struct Mi { char *name; void (*fn)(void); };
+static inline void miRun(struct Mi *m, int i)
+{
+    m[i].fn();
+}
+void func_battle_01F4B478(void)
+{
+    int i = 0;
+    func_battle_01F065F0();
+loop:
+    i = func_0015B4F8((void *) D_battle_01F63E20, 3, 0x4000, 0x4000, i);
+    if (i >= 0) {
+        ((void (**)(void)) D_battle_01F63E20)[i * 2 + 1]();
+        goto loop;
+    }
+    func_battle_01F06670();
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btstat", D_battle_01F75068);
 

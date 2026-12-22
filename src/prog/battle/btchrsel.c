@@ -135,4 +135,55 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btchrsel", D_battle_01F78EA0);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btchrsel", D_battle_01F78EA8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btchrsel", func_battle_01F5A728);
+struct Ab { char p[0x12]; unsigned short v; };
+struct Aw { int x0; int id; int x8, xC; struct Ab *buf; int n; };
+struct Ac { char p[0x23C]; struct Ab *t; };
+static inline int clampAt(int k)
+{
+    if (k <= 0) {
+        k = 1;
+    }
+    if (k > 0xFFFF) {
+        k = 0xFFFF;
+    }
+    return k;
+}
+static inline int clampAt2(int k)
+{
+    int v = k > 0 ? k : 1;
+    return v > 0xFFFF ? 0xFFFF : v;
+}
+void func_battle_01F5A728(int arg0, int arg1)
+{
+    struct Aw w;
+    struct Ac *c;
+    int size, cur, step, i, v;
+    int pct = 100;
+    int cnt = 200;
+    w.id = arg0;
+    size = func_00158178(w.id);
+    w.buf = (void *) func_0014A420(size);
+    w.n = func_00158108(w.id);
+    c = (void *) func_001596F8(w.id);
+    func_001BCF94(w.buf, c->t, size);
+    func_00152ED8(w.id);
+    cur = func_00152BC8(w.id);
+    if (cur != arg1) {
+        step = cur < arg1 ? 1 : -1;
+        while (step > 0 ? cur < arg1 : arg1 < cur) {
+            pct += step;
+            for (i = 0; i < w.n; i++) {
+                struct Ab *s = &w.buf[i];
+                c->t[i].v = clampAt(s->v * pct / 100);
+            }
+            func_00152ED8(w.id);
+            cnt--;
+            cur = func_00152BC8(w.id);
+            if (cnt == 0) {
+                func_001433A8("btCharaAtSet() too many loop!!\n");
+                break;
+            }
+        }
+    }
+    func_0014A530(w.buf);
+}

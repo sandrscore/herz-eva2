@@ -256,7 +256,24 @@ void func_battle_01F1C010(BtUnit *unit, BtEnv *env)
     func_battle_01F1B8B8();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcounter", func_battle_01F1C0E0);
+void func_battle_01F1C0E0(BtEnv *env, BtUnit *unit)
+{
+    BtPos a;
+    BtPos b;
+    int i;
+    func_battle_01F378F8(unit);
+    a = *(BtPos *) ((char *) env + 0x30);
+    b.y = a.y;
+    for (i = 0; i <= 0x5A; i++) {
+        hhTaskTrans();
+        if (func_battle_01F42DD8() != 0) {
+            i = 0x5A;
+        }
+        b.x = func_battle_01F40830(a.x, unit->x60.x, i, 0x5A);
+        b.z = func_battle_01F40830(a.z, unit->x60.z, i, 0x5A);
+        func_battle_01F4D468((void *) ((char *) env + 0x10), (int) &b);
+    }
+}
 
 static inline void btCounterTurn(BtUnit *unit, BtEnv *env)
 {
@@ -302,7 +319,31 @@ void func_battle_01F1C1C8(BtUnit *unit, BtEnv *env)
     btCounterTurn(unit, env);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcounter", func_battle_01F1C370);
+void func_battle_01F1C370(BtUnit *unit, BtUnit *unit2, BtEnv *env)
+{
+    int *c = (int *) &env->x224;
+    func_battle_01F10460(env);
+    if (*c != 0) {
+        func_battle_01F0E588(env);
+        func_battle_01F1B8E0((int) env);
+        func_battle_01F52A98(unit2);
+        func_battle_01F384E8(unit2, 0x78);
+        func_battle_01F108A8((void *) c);
+        func_battle_01F58AD0(0x78);
+        func_battle_01F1B8B8();
+    } else if (unit2->x4 == 0xF) {
+        env->x220++;
+        func_battle_01F1C010(unit2, env);
+        if (env->x220 == 0x12) {
+            func_battle_01F58BF8(0x34, 0x78);
+            func_battle_01F0CD40(env, 2);
+        }
+    } else {
+        func_battle_01F0E588(env);
+        func_battle_01F1BF30((BtCounterInfo4 *) unit, unit2, env);
+        func_battle_01F0CD40(env, 2);
+    }
+}
 
 void func_battle_01F1C4C0(BtUnit *unit, BtEnv *env)
 {

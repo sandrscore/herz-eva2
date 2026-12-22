@@ -149,13 +149,46 @@ void func_battle_01F19510(BtBtim *arg0)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F19600);
+void func_battle_01F19600(BtBtim *arg0)
+{
+    func_battle_01F585D0((BtImtextInfo2 *) (arg0 + 1), arg0->x28);
+    func_battle_01F19D80(arg0, arg0->x4, key(arg0->x4, arg0->x0, 1));
+    if (isMe(arg0->x8)) {
+        arg0->x28 = func_battle_01F199F8(D_battle_01F5B238);
+    } else {
+        arg0->x28 = 0x142;
+    }
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F19680);
+void func_battle_01F19680(BtBtim *arg0)
+{
+    func_battle_01F585D0((BtImtextInfo2 *) (arg0 + 1), arg0->x28);
+    func_battle_01F19D80(arg0, arg0->x4, key(arg0->x4, arg0->x0, 1));
+    arg0->x28 = 0x143;
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F196D8);
+void func_battle_01F196D8(BtBtim *arg0)
+{
+    func_battle_01F585D0((BtImtextInfo2 *) (arg0 + 1), arg0->x28);
+    func_battle_01F19D80(arg0, arg0->x8, key(arg0->x8, arg0->x4, 1));
+    if (isMe(arg0->x4)) {
+        arg0->x28 = func_battle_01F199F8(D_battle_01F5B248);
+    } else {
+        int n = func_00152690(0xA, 5) + 0x190;
+        if (func_00152E50(arg0->x4, arg0->x0) >= n) {
+            arg0->x28 = 0x145;
+        } else {
+            arg0->x28 = 0x144;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F19788);
+void func_battle_01F19788(BtBtim *arg0)
+{
+    func_battle_01F585D0((BtImtextInfo2 *) (arg0 + 1), arg0->x28);
+    func_battle_01F19D80(arg0, arg0->x0, key(arg0->x0, arg0->x4, 1));
+    arg0->x28 = -1;
+}
 
 void func_battle_01F197E0(BtBtim *arg0)
 {
@@ -178,11 +211,30 @@ void func_battle_01F197E0(BtBtim *arg0)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F198C8);
+void func_battle_01F198C8(BtBtim *arg0)
+{
+    func_battle_01F585D0((BtImtextInfo2 *) (arg0 + 1), arg0->x28);
+    func_battle_01F19D80(arg0, arg0->x4, key(arg0->x4, arg0->x8, 1));
+    if (isMe(arg0->x0)) {
+        arg0->x28 = func_battle_01F199F8(D_battle_01F5B268);
+    } else {
+        arg0->x28 = 0x143;
+    }
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F19948);
+void func_battle_01F19948(BtBtim *arg0)
+{
+    func_battle_01F585D0((BtImtextInfo2 *) (arg0 + 1), arg0->x28);
+    func_battle_01F19D80(arg0, arg0->x0, key(arg0->x0, arg0->x4, 1));
+    arg0->x28 = -1;
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F199A0);
+void func_battle_01F199A0(BtBtim *arg0)
+{
+    func_battle_01F585D0((BtImtextInfo2 *) (arg0 + 1), arg0->x28);
+    func_battle_01F19D80(arg0, arg0->x0, key(arg0->x0, arg0->x4, 1));
+    arg0->x28 = -1;
+}
 
 int func_battle_01F199F8(int *p)
 {

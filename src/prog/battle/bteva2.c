@@ -14,7 +14,49 @@ int func_battle_01F3D1A0(BtUnit *unit)
     return unit->xA0->x10 == 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva2", func_battle_01F3D1D8);
+struct Uz { int n; int id[16]; BtUnit *unit[16]; float d[16]; int e[16]; };
+struct Us { int id[16]; BtUnit *unit[16]; float d[16]; int e[16]; };
+struct Uy { int n; struct Us s; };
+struct Ur { char p[0x38]; BtUnit *unit; int x3C; float d; int e; };
+static inline void dist(struct Ur *w, BtUnit *a, BtUnit *b)
+{
+    func_battle_01F40518(&a->x60, &b->x60, &w->e, &w->d);
+}
+static inline void dist2(BtUnit *a, struct Ur *w, BtUnit *b)
+{
+    func_battle_01F40518(&a->x60, &b->x60, &w->e, &w->d);
+}
+void func_battle_01F3D1D8(BtUnit *arg0, int arg1, int arg2)
+{
+    BtUlist l;
+    BtEnv *e = arg0->xAC;
+    struct Ur *w = (struct Ur *) arg0->xA8;
+    struct Uz *u = (struct Uz *) arg1;
+    int i, j, k;
+    BtPos *pp = &arg0->x60;
+    for (i = 0; i < *(int *) &e->xBC; i++) {
+        BtUnit *v = ((BtUnit **) &e->xC0)[i];
+        w->unit = v;
+        {
+            int *pe = &w->e;
+            float *pd = &w->d;
+            func_battle_01F40518(&arg0->x60, &v->x60, pe, pd);
+        }
+
+        *(int *) &l = 0;
+        func_battle_01F3D330(arg0, &l, arg2);
+        for (j = 0; j < *(int *) &l; j++) {
+            k = func_battle_01F46F60((int *) arg1, ((int *) &l)[j + 1]);
+            if (k >= 0 && w->d < u->d[k]) {
+                u->d[k] = w->d;
+                u->unit[k] = w->unit;
+                u->e[k] = w->e;
+            }
+        }
+    }
+}
+
+__asm__(".align 3");
 
 void func_battle_01F3D330(BtUnit *unit, BtUlist *list, int c2)
 {

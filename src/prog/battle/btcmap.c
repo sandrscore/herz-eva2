@@ -36,7 +36,7 @@ void func_battle_01F3F970(BtCmap *cmap2, int b, int c, int d2)
     ((char *) cmap2->x8)[cmap2->x0 * c + b] = d2;
 }
 
-int func_battle_01F3F9F8(BtCmap *arg0, int arg1, float f2, float f3)
+int func_battle_01F3F9F8(BtCmap *arg0, float f2, float f3, int arg1)
 {
     int x0, x1, z1;
     int x, z;

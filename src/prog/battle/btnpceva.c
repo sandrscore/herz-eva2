@@ -362,7 +362,78 @@ int func_battle_01F33BB0(BtNpc *npc, int b, int c)
     return n3;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F33C70);
+#define ABSF(x) ((x) >= 0.0f ? (x) : -(x))
+static inline float btRad(int a)
+{
+    return (((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f;
+}
+static inline float absF(float x)
+{
+    if (x >= 0.0f) {
+        return x;
+    }
+    return -x;
+}
+#define ABZ(x, z) ((x) >= (z) ? (x) : -(x))
+static inline float absZ(float x, float z)
+{
+    if (x >= z) {
+        return x;
+    }
+    return -x;
+}
+int func_battle_01F33C70(BtUnit **arg0, int arg1)
+{
+    BtUnit *u = *arg0;
+    BtEnv *env = (BtEnv *) u->xAC;
+    BtPos *p = &u->x60;
+    BtCmap *c = &env->x60;
+    float r, dx, dz, zero;
+    int k, n;
+    r = btRad(arg1);
+    dx = u->x48 * cosf(r);
+    dz = u->x48 * sinf(r);
+    k = (signed char) u->x2E;
+    if (!func_battle_01F3F9F8(c, p->x + dx, p->z + dz, k)) {
+        zero = 0.0f;
+        if (absZ(dx, zero) >= absZ(dz, zero)) {
+            if (func_battle_01F3F9F8(c, p->x + dx, p->z, k)) {
+                if (dx >= zero) {
+                    arg1 = 0;
+                } else {
+                    arg1 = 0x8000;
+                }
+            } else if (func_battle_01F3F9F8(c, p->x, p->z + dz, k)) {
+                if (dz >= zero) {
+                    arg1 = 0x4000;
+                } else {
+                    arg1 = 0xC000;
+                }
+            }
+        } else {
+            if (func_battle_01F3F9F8(c, p->x, p->z + dz, k)) {
+                if (dz >= zero) {
+                    arg1 = 0x4000;
+                } else {
+                    arg1 = 0xC000;
+                }
+            } else if (func_battle_01F3F9F8(c, p->x + dx, p->z, k)) {
+                if (dx >= zero) {
+                    arg1 = 0;
+                } else {
+                    arg1 = 0x8000;
+                }
+            }
+        }
+    }
+    n = func_battle_01F37C20(u, env, arg1, 1.0f);
+    if (n == 1) {
+        func_battle_01F33E98((void *) arg0);
+    } else {
+        func_battle_01F3CE78(u);
+    }
+    return n;
+}
 
 void func_battle_01F33E98(BtNpc *npc)
 {

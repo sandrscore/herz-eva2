@@ -128,7 +128,59 @@ void func_battle_01F11AE8(void)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bttabenv", func_battle_01F11B78);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bttabenv", func_battle_01F11BC0);
+void func_battle_01F11BC0(void)
+{
+    int k, r;
+    func_00161070();
+    func_00161198(1, 0, func_battle_01F40B80(0));
+    r = 0;
+    switch (D_battle_01F5AE70->x30) {
+    case 0:
+        if (D_battle_01F5AE70->x1C->x20 < D_battle_01F5AE70->x1C->x1E * 80 / 100) {
+            r = 1;
+        }
+        break;
+    case 1:
+        if (D_battle_01F5AE70->x1C->x20 < D_battle_01F5AE70->x1C->x1E / 2) {
+            r = 1;
+        }
+        break;
+    case 2:
+        if (D_battle_01F5AE70->x1C->x20 < D_battle_01F5AE70->x1C->x1E / 5) {
+            r = 1;
+        }
+        break;
+    }
+    if (r) {
+        func_00161198(0, 0x6A, func_battle_01F40B80(0x6A));
+    }
+    if (D_battle_01F5AE70->x18->x92 >= D_battle_01F5AE70->x18->x90) {
+        func_00161198(3, 4, func_battle_01F40B80(4));
+        if (D_battle_01F5AE70->x18->x92 >= D_battle_01F5AE70->x18->x90) {
+            func_00161198(2, 5, func_battle_01F40B80(5));
+        }
+    }
+    k = func_00161348();
+    func_001614C8();
+    switch (k) {
+    case 0:
+        break;
+    case 0x6A:
+        func_battle_01F13298();
+        func_battle_01F11E60();
+        func_battle_01F13338();
+        func_battle_01F11DE8();
+        hhTaskSleep(0x5A);
+        func_battle_01F13390();
+        func_battle_01F11ED0();
+        func_battle_01F131F8();
+        break;
+    case 4:
+    case 5:
+        do { func_battle_01F11FC0(k); } while (0);
+        break;
+    }
+}
 
 void func_battle_01F11DE8(void)
 {

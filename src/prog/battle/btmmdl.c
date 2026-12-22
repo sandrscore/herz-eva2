@@ -189,9 +189,91 @@ void func_battle_01F3EFE8(int a, int b)
     sceVu0MulMatrix((float (*)[4]) b, (float (*)[4]) b, buf);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmmdl", func_battle_01F3F070);
+#define NEAR(a, b) ((b) >= (a) ? (b) - (a) < 0.0003f : (a) - (b) < 0.0003f)
+static inline void app(BtPos *d, float (*m)[4], BtPos *s)
+{
+    sceVu0ApplyMatrix((float *) d, m, (float *) s);
+}
+static inline void vset(BtPos *d, float x, float y, float z)
+{
+    d->x = x;
+    d->y = y;
+    d->z = z;
+}
+static inline void vget(BtPos *d, short *p)
+{
+    d->x = p[0];
+    d->y = p[1];
+    d->z = p[2];
+}
+static inline BtPos vmk(float x, float y, float z)
+{
+    BtPos p;
+    p.x = x;
+    p.y = y;
+    p.z = z;
+    return p;
+}
+BtMmdlInfo3 *func_battle_01F3F070(int arg0, unsigned short arg1, float *arg2, int *arg3)
+{
+    struct Vt { short *p; int *x4; short x8, xA, xC, xE, x10, x12, x14; unsigned short x16; } *e;
+    BtPos a, b;
+    int i;
+    short *q;
+    float x, y, z;
+    float (*m)[4];
+    a.w = 1.0f;
+    for (i = arg1; i != 0; i = e->x16) {
+        m = (float (*)[4]) (arg0 + 0x10);
+        e = &(*(struct Vt **) (arg0 + 0x58))[i];
+        a.x = e->p[0];
+        a.y = e->p[1];
+        a.z = e->p[2];
+        app(&b, m, &a);
+        if (NEAR(arg2[0], b.x) && NEAR(arg2[1], b.y) && NEAR(arg2[2], b.z) && *(unsigned short *) e->x4 == *(unsigned short *) arg3) {
+            D_battle_01F619B4++;
+            if (e->x8 == 0 || e->xA == 0 || e->xC == 0 || e->xE == 0) {
+                return (BtMmdlInfo3 *) e;
+            }
+            D_battle_01F619B0++;
+            if (!(D_battle_01F619B0 & 0xF)) {
+                func_001433A8("samechk over count:%d/hit:%d\n", D_battle_01F619B0, D_battle_01F619B4);
+            }
+        }
+    }
+    return NULL;
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmmdl", func_battle_01F3F290);
+#define NEAR(a, b) ((b) >= (a) ? (b) - (a) < 0.0003f : (a) - (b) < 0.0003f)
+BtMmdlInfo4 *func_battle_01F3F290(int arg0, unsigned short arg1, float *arg2)
+{
+    struct Vt { short *p; int *x4; short x8, xA, xC, xE, x10, x12, x14; unsigned short x16; } *e;
+    BtPos a, b;
+    int i;
+    short *q;
+    float x, y, z;
+    float (*m)[4];
+    a.w = 1.0f;
+    for (i = arg1; i != 0; i = e->x16) {
+        m = (float (*)[4]) (arg0 + 0x10);
+        e = &(*(struct Vt **) (arg0 + 0x58))[i];
+        a.x = e->p[0];
+        a.y = e->p[1];
+        a.z = e->p[2];
+        app(&b, m, &a);
+        if (b.y >= 0.1f && NEAR(b.x, arg2[0]) && NEAR(b.z, arg2[2])) {
+            D_battle_01F619BC++;
+            if (e->x10 == 0 || e->x12 == 0 || e->x14 == 0) {
+                return (BtMmdlInfo4 *) e;
+            }
+            D_battle_01F619B8++;
+            if (!(D_battle_01F619B8 & 0xF)) {
+                func_001433A8("floorchk over count:%d/hit;%d\n", D_battle_01F619B8, D_battle_01F619BC);
+            }
+        }
+    }
+    return NULL;
+}
 
 struct Pv { char pad[0x16]; unsigned short next; };
 struct Mm { int w; char pad[0x4C]; int size; int n; struct Pv *buf; unsigned short top[1]; };

@@ -215,7 +215,7 @@ void func_battle_01F075F8(BtCmap *arg0, BtPos *arg1)
     for (i = 0; i < 4; i++) {
         x = arg1->x + 2.0f * (((struct Xy *) D_battle_01F5AB70)[l[i]].x * 0.1f);
         z = arg1->z + 2.0f * (((struct Xy *) D_battle_01F5AB70)[l[i]].y * 0.1f);
-        if (func_battle_01F3F9F8(arg0, 1, x, z) != 0) {
+        if (func_battle_01F3F9F8(arg0, x, z, 1) != 0) {
             arg1->x = x;
             arg1->z = z;
             return;

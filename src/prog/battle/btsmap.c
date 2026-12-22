@@ -32,7 +32,36 @@ void func_battle_01F54A60(int a)
     func_battle_01F54BF0((BtSmapInfo *) a);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsmap", func_battle_01F54A78);
+struct Sm { unsigned char a : 1, b : 1; int id[20]; int x54, x58; float x5C, x60; int x64; };
+void func_battle_01F54A78(BtSmap *arg0, BtCity *arg1)
+{
+    struct Sm *s = (struct Sm *) arg0;
+    int i;
+    s->x5C = arg1->xC * 0.1f;
+    s->x60 = arg1->xE * 0.1f;
+    func_battle_01F555B8(arg0);
+    func_battle_01F55620(arg0);
+    func_battle_01F55678(arg0);
+    for (i = 0; i < 3; i++) {
+        s->id[8 + i] = func_battle_01F54BA0(0x66, 1, s->id[0]);
+    }
+    {
+        int *q = &s->id[6];
+        *q = func_battle_01F54BA0(0x65, 3, s->id[0]);
+    }
+    for (i = 0; i < 8; i++) {
+        s->id[12 + i] = func_battle_01F54BA0(0x64, 2, s->id[0]);
+    }
+    s->x64 = 5;
+    s->id[7] = 0;
+    s->id[11] = 0;
+    arg0->x0 |= 1;
+    arg0->x0 &= ~2;
+    s->x54 = 0;
+    s->x58 = 0;
+    func_battle_01F54D38(arg0, 8);
+    func_battle_01F553D0(arg0, 0);
+}
 
 HHObject *func_battle_01F54BA0(int a, int b, HHObject *obj)
 {
@@ -170,7 +199,7 @@ void func_battle_01F54FF0(BtSmap *smap, HHObject *obj, int c)
 static inline float btTan(int a)
 {
     float r = (((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f;
-    return func_001B51E8(r) / cosf(r);
+    return sinf(r) / cosf(r);
 }
 void func_battle_01F550C8(BtSmap *arg0, BtEnv *arg1)
 {
@@ -377,7 +406,31 @@ void func_battle_01F55700(BtSmapInfo3 *self, int b)
     func_0013F578();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsmap", func_battle_01F55788);
+typedef union { long l[2]; float f[4]; } Sc16;
+static inline void btObjScaleVec(HHObject *o, BtPos *p)
+{
+    *(BtPos *) o->scale = *p;
+    o->flags |= 0x440000;
+    o->flags = (o->flags & ~0x200000) | ((o->scale[0] != 1.0f || o->scale[1] != 1.0f || o->scale[2] != 1.0f) << 21);
+}
+void func_battle_01F55788(BtSmap *arg0, BtWork *arg1)
+{
+    BtPos sc;
+    HHObject *o;
+    int x, y;
+    o = (HHObject *) func_battle_01F4E5E8(0x66);
+    *(Sc16 *) &sc = *(Sc16 *) o->scale;
+    sc.x *= 109.0f / arg0->x5C;
+    sc.y *= 177.0f / arg0->x60;
+    btObjScaleVec(o, &sc);
+    x = func_battle_01F4E370(arg1) * 109.0f / arg0->x5C + 6.0f;
+    y = func_battle_01F4E3A0(arg1) * 177.0f / arg0->x60 + 10.0f;
+    btObjPosSet(o, x, y);
+    func_00122820(o, (void *) func_battle_01F55700);
+    o->userparam = (void *) arg0;
+    func_001214E0(o, (void *) arg0->x4);
+    arg0->x58 = (int) o;
+}
 
 static inline float btSin(int a)
 {

@@ -23,3 +23,5 @@ func_battle_01F21600 = 0x01F21600; // type:func size:0x48
 func_battle_01F21648 = 0x01F21648; // type:func size:0xCC
 func_battle_01F22B30 = 0x01F22B30; // type:func size:0xF8
 func_battle_01F22C28 = 0x01F22C28; // type:func size:0x58
+func_battle_01F4B380 = 0x01F4B380; // type:func size:0xF8
+func_battle_01F4B478 = 0x01F4B478; // type:func size:0x78

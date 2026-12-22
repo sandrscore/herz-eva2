@@ -194,7 +194,29 @@ void func_battle_01F511A8(int a, int b, int c)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcable", func_battle_01F51370);
+struct Cn { short x, y; float a; };
+struct Pt { short x, y; };
+void func_battle_01F51370(struct Cn *arg0, int arg1, struct Pt *arg2, int arg3)
+{
+    int i = 0;
+    float a;
+    if (arg1 >= 8) {
+        i = arg1 - 8;
+        arg0 += i;
+        arg2 += i * 2;
+    }
+    for (; i < arg1; i++) {
+        a = arg0->a + 1.5707963f;
+        arg2->x = arg0->x + arg3 * cosf(a);
+        arg2->y = arg0->y + arg3 * sinf(a);
+        arg2++;
+        a = arg0->a - 1.5707963f;
+        arg2->x = arg0->x + arg3 * cosf(a);
+        arg2->y = arg0->y + arg3 * sinf(a);
+        arg2++;
+        arg0++;
+    }
+}
 
 static inline float btSlope(float x1, float x0, float y1, float y0)
 {
@@ -219,9 +241,66 @@ void func_battle_01F514D0(BtCableInfo4 *arg0)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btcable", func_battle_01F51618);
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btcable", D_battle_01F75E34);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcable", func_battle_01F516B8);
+struct Cb { int x0; BtUnit *x4, *x8; int xC; int n; int x14[3]; BtPos q[280]; BtPos p; float best; int idx; };
+static inline float distSq(BtPos *a, BtPos *b)
+{
+    float x = a->x - b->x;
+    float z = a->z - b->z;
+    return x * x + z * z;
+}
+static inline float distXz(float ax, float az, float bx, float bz)
+{
+    float x = ax - bx;
+    float z = az - bz;
+    return x * x + z * z;
+}
+static inline float dist3(struct Cb *c, int i, BtPos *v)
+{
+    float x = c->q[i].x - v->x;
+    float z = c->q[i].z - v->z;
+    return x * x + z * z;
+}
+int func_battle_01F516B8(BtCable *arg0, BtPos *arg1)
+{
+    struct Cb *c = (struct Cb *) arg0;
+    BtUnit *t = c->x4;
+    BtPos v;
+    int i;
+    int r;
+    float x, z, d;
+    if (c->x8 == NULL) {
+        return 0;
+    }
+    if (c->n < 2) {
+        return 0;
+    }
+    if (func_battle_01F40318(&c->p, arg1) >= 0.1f) {
+        c->p.x = arg1->x;
+        c->p.z = arg1->z;
+        v.x = arg1->x - c->x8->x60.x;
+        v.z = arg1->z - c->x8->x60.z;
+        c->best = 6.8056469327705772e+38f;
+        for (i = 1; i < c->n; i++) {
+            x = c->q[i].x - v.x;
+            z = c->q[i].z - v.z;
+            d = x * x + z * z;
+            if (d < c->best) {
+                c->best = d;
+                c->idx = i;
+            }
+        }
+    }
+    if (c->idx >= c->n) {
+        return 0;
+    }
+    x = t->x60.x - c->p.x;
+    z = t->x60.z - c->p.z;
+    d = x * x + z * z;
+    if (d > c->best + 0.1f) {
+        return 1;
+    }
+    return 0;
+}
 
 BtPos *func_battle_01F51850(BtCable *cable, BtPos *pos, int c)
 {

@@ -16,7 +16,43 @@ void func_battle_01F461F8(int a)
 
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btc2work", func_battle_01F46200);
+struct Cw { short x0, x2; int x4; short x8, xA, xC, xE; float m[4][4]; float v[4]; float a[4]; float b[4]; char buf[4]; };
+static inline float angOf(float x, float z)
+{
+    return atan2f(z, x);
+}
+static inline float angOf4(int x0, int z0, int x1, int z1)
+{
+    return atan2f(z1 - z0, x1 - x0);
+}
+void func_battle_01F46200(int arg0, int arg1)
+{
+    struct Cw *c = (struct Cw *) arg0;
+    int x0, z0, x1, z1;
+    float r;
+    c->x8 &= ~1;
+    c->xA &= ~1;
+    c->xC &= ~1;
+    c->xE &= ~1;
+    {
+        float dx = c->xC - c->x8;
+        r = atan2f(c->xE - c->xA, dx);
+    }
+    sceVu0UnitMatrix(c->m);
+    sceVu0RotMatrixY(c->m, c->m, r);
+    c->v[1] = 0;
+    c->v[0] = c->xC - c->x8;
+    c->v[2] = c->xE - c->xA;
+    c->v[3] = 1.0f;
+    c->a[0] = -10.0f;
+    c->a[2] = -10.0f;
+    sceVu0ApplyMatrix(c->v, c->m, c->v);
+    c->b[0] = c->v[0] + 10.0f;
+    c->b[2] = c->v[2] + 10.0f;
+    func_001BD148(c->buf, 0x7F, c->x0 * c->x2 * 2);
+    func_battle_01F46810(arg0, c->x8, c->xA, 0);
+    func_battle_01F46390((void *) arg0, (void *) arg1);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btc2work", func_battle_01F46390);
 

@@ -188,7 +188,44 @@ void func_battle_01F090A8(BtWork *work)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F091F0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F09258);
+struct Az { int x0, x4, x8, xC, x10, x14, x18, x1C, x20; short x24, x26; char *m; };
+struct Cz { short x, z; };
+void func_battle_01F09258(BtAuto1Info3 *arg0, int arg1)
+{
+    struct Az *a = (struct Az *) arg0;
+    char *c = *(char **) (a->m + 0xDC);
+    struct Cz *p = (struct Cz *) (a->m + 0x64);
+    int k = (int) (func_battle_01F4E450((int) a->m) + 0.05f) / 0.1f;
+    if (a->x0 < k) {
+        a->x0 = k;
+    }
+    if (a->x4 < k) {
+        a->x4 = k;
+    }
+    if (a->x8 < k) {
+        a->x8 = k;
+    }
+    if (p->z < a->x14) {
+        a->x20 = 0;
+    } else if (p->z < a->x18) {
+        a->x20 = 1;
+    } else {
+        a->x20 = 2;
+    }
+    if (p->x < *(short *) (c + 0xC) / 2) {
+        a->x24 = p->x - arg1 / 2;
+        if (a->x24 < 4) {
+            a->x24 = 4;
+        }
+        a->x26 = a->x24 + arg1;
+    } else {
+        a->x26 = p->x + arg1 / 2;
+        if (a->x26 > *(short *) (c + 0xC) - 4) {
+            a->x26 = *(short *) (c + 0xC) - 4;
+        }
+        a->x24 = a->x26 - arg1;
+    }
+}
 
 void func_battle_01F093F0(BtAuto *self)
 {
@@ -290,23 +327,50 @@ void func_battle_01F09710(BtAuto *self, int b2)
     }
 }
 
-struct Az { int z[10]; };
+struct Azz { int z[10]; };
 int func_battle_01F09800(BtAuto *arg0, int arg1, int arg2)
 {
     int r;
     func_001433A8("position_random_in_zone(num:%d,zone:%d)\n", arg1, arg2);
-    if ((r = func_battle_01F098F0(arg0, arg1, ((struct Az *) arg0)->z[arg2], ((struct Az *) arg0)->z[arg2 + 1])) != 0) {
+    if ((r = func_battle_01F098F0(arg0, arg1, ((struct Azz *) arg0)->z[arg2], ((struct Azz *) arg0)->z[arg2 + 1])) != 0) {
         return r;
     }
     if (arg2 < 2) {
-        if ((r = func_battle_01F098F0(arg0, arg1, ((struct Az *) arg0)->z[arg2], (((struct Az *) arg0)->z[arg2 + 1] + ((struct Az *) arg0)->z[arg2 + 2]) / 2)) != 0) {
+        if ((r = func_battle_01F098F0(arg0, arg1, ((struct Azz *) arg0)->z[arg2], (((struct Azz *) arg0)->z[arg2 + 1] + ((struct Azz *) arg0)->z[arg2 + 2]) / 2)) != 0) {
             return r;
         }
     }
     return ((int (*)(BtAuto *, int)) func_battle_01F09710)(arg0, arg1);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F098F0);
+struct Am { int x0, x4; int id[9]; int c[3]; short k[4]; };
+int func_battle_01F098F0(BtAuto *arg0, int arg1, int arg2, int arg3)
+{
+    struct Am *m = (struct Am *) arg0->x28;
+    struct { short a, b, c, d; } r;
+    int buf[5];
+    int i, n, k;
+    if (arg2 >= arg3) {
+        return 0;
+    }
+    if (func_battle_01F591B0(m->id[arg1]) != 0) {
+        func_battle_01F09D28(arg0, arg1, arg2, arg3);
+        return 1;
+    }
+    r.b = arg2;
+    r.d = arg3;
+    r.a = arg0->x24;
+    r.c = arg0->x26;
+    n = func_battle_01F441F0((void *) *(int *) ((char *) m + 0xDC), (int) &r, (int) buf, 5);
+    for (i = 0; i < n; i++) {
+        k = buf[i];
+        if (func_battle_01F09CE8((void *) m, arg1, k) == 0 && func_battle_01F09A48((void *) m, k, (BtMiscInfo *) &m->c[arg1]) != 0) {
+            m->k[arg1] = k;
+            return 1;
+        }
+    }
+    return 0;
+}
 
 static inline int btCellOk(BtWork *w, BtMiscInfo *p)
 {

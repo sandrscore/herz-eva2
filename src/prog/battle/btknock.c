@@ -230,7 +230,32 @@ void func_battle_01F38EB0(BtEnv *env, int b, int c)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F38F28);
+void func_battle_01F38F28(int a, BtUnit *unit)
+{
+    BtEnv *e = unit->xAC;
+    if (func_00159D20() != 3 && func_battle_01F44B80() == 0 && func_battle_01F44C78() == 0 && unit->x4 == 0x12 && !(func_battle_01F37B48(unit) >= 0.5f)) {
+        BtUnit *u = func_battle_01F0DE78(e, 1);
+        if (u != NULL) {
+            if (btFlagGet(u->flag, 33)) {
+                goto no;
+            }
+            if (btFlagGet(u->flag, 8)) {
+                goto no;
+            }
+        } else {
+            if (func_battle_01F0DEB8(e, 1) != NULL) {
+                goto no;
+            }
+            if (func_0015D390(3) == 0) {
+                goto no;
+            }
+        }
+        if (func_battle_01F08AE0(NULL) >= 2 && func_battle_01F390B8() != 0) {
+            func_battle_01F39050(e);
+        }
+    no:;
+    }
+}
 
 void func_battle_01F39050(BtEnv *env)
 {

@@ -183,7 +183,7 @@ def split(name):
             glob.glob(f"build/prog/scan/{name}/**/*.s", recursive=True) + glob.glob(f"build/prog/{name}_undefined_*.txt"):
         s = open(path, encoding="utf-8").read()
         t = fix.sub(r"\1_\2", s)
-        if "/nonmatchings/" in path:
+        if name == "battle" and "/nonmatchings/" in path:     # the other overlays match with splat's own alignment
             t = align_data(t)
         if t != s:
             open(path, "w", encoding="utf-8").write(t)

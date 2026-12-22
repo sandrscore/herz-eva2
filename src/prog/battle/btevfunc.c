@@ -953,7 +953,61 @@ void func_battle_01F22248(BtEnv *env)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevfunc", func_battle_01F22288);
+struct Eh { char p[0x1C]; short x1C, x1E, x20, x22, x24, x26, x28; };
+void func_battle_01F22288(void)
+{
+    void *w = (void *) D_battle_01F79100;
+    BtEnv *e = (void *) ((int *) w)[2];
+    struct Eh *s = (void *) ((int *) w)[11];
+    int n = 0;
+    int d;
+    while (1) {
+        hhTaskTrans();
+        switch (*(int *) w & ~0xF) {
+        case 0xC0:
+            if (s->x28 >= 100) {
+                goto end;
+            }
+            if (++n < 6) {
+                break;
+            }
+            n = 0;
+            s->x1C++;
+            func_0010FBB0(0x1071);
+            s->x28 = s->x1C;
+            goto dflt;
+        case 0xE0:
+            if (s->x28 >= 400) {
+                goto end;
+            }
+            d = 400 - s->x28;
+            if (s->x1C < 100) {
+                d = d / ((100 - s->x1C) * 6);
+                if (d == 0) {
+                    d = 1;
+                }
+            }
+            s->x28 += d;
+            if (++n < 6) {
+                break;
+            }
+            if (s->x1C < 100) {
+                s->x1C++;
+                func_0010FBB0(0x1071);
+            }
+        default:
+        dflt:
+            s->x22 = s->x1C;
+            n++;
+            break;
+        }
+        func_battle_01F0EFD8(e);
+        func_battle_01F10460(e);
+    }
+end:
+    ((int *) w)[8] = 1;
+    hhTaskSleep(0xFFFFU);
+}
 
 void func_battle_01F223F8(BtEvfuncInfo22 *self)
 {

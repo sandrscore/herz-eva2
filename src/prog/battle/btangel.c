@@ -94,7 +94,53 @@ loop:
         }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F2FA18);
+struct Rl { int n; int id[67]; };
+struct Rc { int x0, x4; int x8, xC; short x10, x12; };
+int func_battle_01F2FA18(BtUnitWork *arg0, BtEnv *arg1)
+{
+    struct Rl l;
+    BtUnit *t, *u;
+    struct Rc *c;
+    int id, d;
+    t = (void *) func_battle_01F31EC8(arg0);
+    if (t == NULL) {
+        return 0;
+    }
+    u = arg0->x0;
+    func_battle_01F40518(&u->x60, &t->x60, (void *) &arg0->xB0, (void *) &arg0->xB4);
+    func_battle_01F30280(u, (void *) &l);
+    if (l.n == 0) {
+        return 0;
+    }
+    id = l.id[func_0010CC00(l.n)];
+    c = (void *) func_battle_01F40A50(id);
+    if (func_0010CC00(c->x12) != 0) {
+        return 0;
+    }
+    func_battle_01F372C8(u, c->x10);
+    if (btFlagGet(t->flag, 3)) {
+        BtUnit *w = (void *) func_battle_01F3B358(arg1->x118, t);
+        t = w != NULL ? w : t;
+    }
+    if (btFlagGet(t->flag, 4)) {
+        if (func_battle_01F2FBB8(u, t, id) != 0) {
+            return 1;
+        }
+    } else {
+        if (func_battle_01F30460(u, t, id) != 0) {
+            return 1;
+        }
+        d = (int) func_battle_01F40AF0(id);
+        if (func_battle_01F30558((void *) d, u, t) != 0) {
+            func_battle_01F2FFA8(u, arg1, (void *) d);
+        }
+        func_battle_01F38648((int) u, (int) t, c->x4);
+    }
+    if (id == 0x1C && btFlagGet(t->flag, 3)) {
+        func_battle_01F29BD0(u, (void *) t);
+    }
+    return 1;
+}
 
 int func_battle_01F2FBB8(BtUnit *unit, BtUnit *unit2, int c)
 {

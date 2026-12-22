@@ -113,7 +113,20 @@ void func_battle_01F01A00(BtSel *sel, int b)
     func_battle_01F02268(sel, b);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F01B38);
+void func_battle_01F01B38(BtSel *sel, int b2)
+{
+    int k = func_0015CD38(b2);
+    int a, b, n;
+    hhTextPrintf((HHObject *) sel->x20, "%l退院まで　　\nあと%s日", func_001527C8(func_00166DF0(b2)));
+    a = func_00152BC8(b2);
+    b = func_battle_01F40A10(a);
+    hhTextPrintf((HHObject *) sel->x28, "%l%s", func_001527C8(a));
+    hhTextPrintf((HHObject *) sel->x3C, "%l%s", func_001527C8(a));
+    hhTextPrintf((HHObject *) sel->x44, "%l%s", func_001527C8(b));
+    n = func_0015D150(k);
+    n = func_0015D170(k) * 100 / n;
+    hhTextPrintf((HHObject *) sel->x34, "%l%s", func_001527C8(n));
+}
 
 void func_battle_01F01C60(HHObject *obj)
 {
@@ -528,7 +541,23 @@ void func_battle_01F02C40(BtOpera *opera)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F02CD8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F02D28);
+struct Os { int a[4]; };
+struct Ow { int n; char p[0x20]; struct Os s[5]; struct Os t; struct Os v[4]; char q[0x14]; int xD8, xDC; };
+void func_battle_01F02D28(BtOpera1Info4 *arg0)
+{
+    struct Ow *w = (struct Ow *) arg0;
+    int i;
+    func_battle_01F02DC0((void *) arg0, 0x1E);
+    func_0016AA48();
+    func_0016A4C8();
+    func_0014B988(w->xD8);
+    func_0014B988(w->xDC);
+    for (i = 0; i < w->n; i++) {
+        func_battle_01F01860((void *) (w->s + i));
+    }
+    func_battle_01F01860((void *) &w->t);
+    func_battle_01F01C60((void *) &w->v);
+}
 
 void func_battle_01F02DC0(BtOpera1Info4 *self, int b)
 {
@@ -789,7 +818,50 @@ void func_battle_01F039A8(BtResWork *rw, BtOpera1Info6 *self)
     func_battle_01F0ADD0(rw, 1);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F03A20);
+void func_battle_01F03A20(BtResWork *rw, BtEnv *env)
+{
+    int r;
+    switch (func_battle_01F04500(rw->x2C)) {
+    default:
+        func_001051D0(D_battle_01F64FA8, 0x1A0, D_battle_01F64FC8);
+    case 1:
+        func_0010FBB0(0x3D);
+        func_battle_01F1FF60(env->x208);
+    retry:
+        r = func_battle_01F043B8(env);
+        break;
+    case 2:
+        func_0010FBB0(0x3D);
+        r = 1;
+        break;
+    case 3:
+        func_0010FBB0(0x3D);
+        func_battle_01F0AFC8((void *) rw->x2C);
+        func_battle_01F04548(rw, env);
+        return;
+    case 0:
+    case 4:
+        func_0010FBB0(0x3E);
+        return;
+    }
+    switch (r) {
+    case 0:
+        break;
+    case 2:
+        if (func_battle_01F03B90((void *) rw->x2C) != 0) {
+            goto retry;
+        }
+        func_battle_01F04A78(env, rw->x2C->x4);
+        break;
+    case 4:
+        func_battle_01F0AF80((void *) rw->x2C);
+        func_battle_01F04548(rw, env);
+        break;
+    case 1:
+        func_battle_01F03BD0(rw, env);
+        break;
+    }
+}
 
 int func_battle_01F03B90(BtOpera1Info7 *self)
 {

@@ -191,7 +191,38 @@ void func_battle_01F36998(BtUnit *unit)
     unit->x98 = func_battle_01F49AA0(unit);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F369F8);
+void func_battle_01F369F8(BtUnit *unit)
+{
+    btFlagOn(unit->flag, 17);
+    btFlagOn(unit->flag, 3);
+    btFlagOn(unit->flag, 15);
+    unit->xC = func_0015CCC0(unit->x4);
+    func_00152ED8(unit->xC);
+    if (unit->x8 != 0) {
+        unit->x10 = func_0015CCC0(unit->x8);
+        func_00152ED8(unit->x10);
+    }
+    func_battle_01F3C7C0(unit);
+    unit->x7C = func_battle_01F36B48(unit->x4);
+    unit->x9C = func_battle_01F50820(unit);
+    unit->xA0 = func_battle_01F4F790(unit);
+    if (func_battle_01F44B80() != 0) {
+        func_battle_01F35BC0(unit);
+    } else if (func_battle_01F44BA8() == 0) {
+        unit->x1E = func_0015D170(unit->x4);
+    }
+    func_battle_01F36F48(unit);
+    if (unit->x8 == 0) {
+        unit->x80 = func_battle_01F470D8(unit->x4, 0);
+    } else {
+        unit->x80 = func_battle_01F470D8(0x22, 0);
+    }
+    unit->x98 = func_battle_01F49AA0(unit);
+    if (unit->x4 == 2 && func_00164CA0(0xA25) != 0) {
+        btFlagOn(unit->flag, 12);
+        unit->x2C = 3;
+    }
+}
 
 BtUnit *func_battle_01F36B48(int a)
 {

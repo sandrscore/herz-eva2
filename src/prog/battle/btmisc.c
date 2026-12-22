@@ -259,12 +259,12 @@ void *func_battle_01F407F0(int a)
     return n;
 }
 
-float func_battle_01F40830(int a, int b, float f, float f4)
+float func_battle_01F40830(float f, float f4, int a, int b)
 {
     return (float) func_0014FAF8((int) (f * 128.0f), (int) (f4 * 128.0f), a, b) * 0.0078125f;
 }
 
-float func_battle_01F40888(int a, int b, float f, float f4)
+float func_battle_01F40888(float f, float f4, int a, int b)
 {
     return (float) func_0014FAA0((int) (f * 128.0f), (int) (f4 * 128.0f), a, b) * 0.0078125f;
 }

@@ -126,7 +126,45 @@ void func_battle_01F296D0(void)
     func_battle_01F2A7F0(0x17, 4, 0, 0);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F29708);
+static inline int unitOut(BtUnit *u)
+{
+    if (btFlagGet(u->flag, 9)) {
+        return 1;
+    }
+    if (btFlagGet(u->flag, 8)) {
+        return 1;
+    }
+    return !btFlagGet(u->flag, 7);
+}
+int func_battle_01F29708(BtUnit *arg0, BtUnit *arg1, int arg2)
+{
+    int p, n, k;
+    if (btFlagGet(arg0->flag, 3)) {
+        if (!unitOut(arg0)) {
+            k = 0x1B;
+            if (arg1->x4 == 0xB) {
+                k = 0x32;
+            }
+            p = (int) arg0->xC;
+            n = func_battle_01F2A718(arg1->x4);
+            func_battle_01F2A7F0(k, p, n, arg2);
+            p = (int) arg0->x10;
+            if (p != 0) {
+                func_battle_01F2A7F0(k, p, n, arg2);
+            }
+        }
+    } else if (btFlagGet(arg1->flag, 3)) {
+        if (!unitOut(arg1)) {
+            p = (int) arg1->xC;
+            n = func_battle_01F2A718(arg0->x4);
+            func_battle_01F2A7F0(0x1C, p, n, arg2);
+            p = (int) arg1->x10;
+            if (p != 0) {
+                func_battle_01F2A7F0(0x1C, p, n, arg2);
+            }
+        }
+    }
+}
 
 void func_battle_01F29858(BtUnit *unit, BtUnit *unit2)
 {
