@@ -53,7 +53,6 @@ int func_free_01F50B80(int cid)
 
 extern int D_free_01FD87EC;
 
-#ifdef NON_MATCHING /* The compiler merges the door and pause transitions instead of pause and warning. */
 int fm3DManualMove_impl(int cid)
 {
     int phase = 0;
@@ -88,19 +87,20 @@ int fm3DManualMove_impl(int cid)
         case 6:
             if (func_free_01F488E0(cid)) {
                 fmLocalDoorProc(cid, 1);
+                done = 0;
                 phase = 0;
                 hhTaskTrans();
             }
             break;
         case 4:
             func_free_01F78828();
-            phase = 0;
             hhTaskTrans();
+            phase = 0;
             break;
         case 5:
             fmWarningPopup();
-            phase = 0;
             hhTaskTrans();
+            phase = 0;
             break;
         }
     } while (!done);
@@ -114,9 +114,6 @@ int fm3DManualMove_impl(int cid)
         dest = func_free_01F4D128(cid);
     return dest;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fm3dctrl", fm3DManualMove_impl);
-#endif
 
 int fm_3dctrl_at_stop(int cid)
 {

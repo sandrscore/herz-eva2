@@ -9,6 +9,8 @@ enum {
 };
 
 typedef int (*MoveStep)(int cid);
+extern CharaOps D_free_01F88E40[7];
+extern int D_free_01F89160[];
 extern MoveStep D_free_01F89180[];
 extern HHTask *D_001D838C;
 
@@ -16,6 +18,20 @@ typedef struct MovePath {
     char pad0[0x850];
     HHObject *object;
 } MovePath;
+
+int func_free_01F4C2B8(int cid)
+{
+    int type = func_free_01F42B48(func_free_01F4D128(cid));
+    int mode = D_free_01F89160[type];
+    if (!mode)
+        mode = func_free_01F4EFA0(cid) != 0;
+    return mode;
+}
+
+CharaOps *func_free_01F4C308(int cid)
+{
+    return &D_free_01F88E40[func_free_01F4C2B8(cid)];
+}
 
 int func_free_01F4C340(int cid, MovePlan *plan)
 {
@@ -151,7 +167,6 @@ void fmCharaMoveAbort(int cid)
     }
 }
 
-#ifdef NON_MATCHING /* The loop exit leaves the branch delay slot empty. */
 int fmCharaMoveSync(int cid)
 {
     GeomEnv *env = func_free_01F30240(cid, __FUNCTION__);
@@ -170,9 +185,6 @@ int fmCharaMoveSync(int cid)
     }
     return func_free_01F30240(cid, __FUNCTION__)->result;
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/fmchmove", fmCharaMoveSync);
-#endif
 
 void fm_chara_automove_task_level(int cid)
 {

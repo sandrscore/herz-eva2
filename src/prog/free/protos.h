@@ -2851,8 +2851,8 @@ extern int func_free_01F4BF08(int cid, int part);                        /* fmch
 extern int func_free_01F4BF60(int cid, int other, const char *nodename, int offset); /* fmchara.c */
 extern int func_free_01F4C018(int cid);                                  /* fmchara.c */
 extern void func_free_01F4C208(int cid, int visible);                    /* fmchara.c */
-extern int func_free_01F4C2B8(int cid);                                  /* fmchara.c */
-extern CharaOps *func_free_01F4C308(int cid);                            /* fmchara.c */
+extern int func_free_01F4C2B8(int cid);                                  /* fmchmove.c */
+extern CharaOps *func_free_01F4C308(int cid);                            /* fmchmove.c */
 extern int func_free_01F4C340(int cid, MovePlan *plan);                  /* fmchmove.c */
 extern int func_free_01F4C468(int cid, void *pos);                       /* fmchmove.c */
 extern int func_free_01F4C498(int cid, int map, void *pos, int mode);    /* fmchmove.c */

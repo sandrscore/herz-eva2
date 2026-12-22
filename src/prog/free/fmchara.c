@@ -7,9 +7,7 @@ typedef struct MapEvent {
     unsigned char from, to, place, fade;
 } MapEvent;
 
-extern CharaOps D_free_01F88E40[7];
 extern MapEvent D_free_01F89150[4];
-extern int D_free_01F89160[];
 extern HHObject *D_free_01FD877C;
 
 #define VALID(cid) ((cid) >= 1 && (cid) < CP_MAX)
@@ -446,18 +444,4 @@ int fmCharaMotionRelax(int cid)
     for (i = 0; i < 2; i++)
         func_free_01F4ECE0(cid, i);
     return 0;
-}
-
-int func_free_01F4C2B8(int cid)
-{
-    int type = func_free_01F42B48(func_free_01F4D128(cid));
-    int mode = D_free_01F89160[type];
-    if (!mode)
-        mode = func_free_01F4EFA0(cid) != 0;
-    return mode;
-}
-
-CharaOps *func_free_01F4C308(int cid)
-{
-    return &D_free_01F88E40[func_free_01F4C2B8(cid)];
 }
