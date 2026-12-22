@@ -536,8 +536,8 @@ input. They are not traced. The other two snapshots were not rerun.
 
 Rerun on 2026-12-22 after the decompilation was completed and the `.align 3`
 workarounds were removed (apartment snapshot, 12 cases): 3543 functions tested,
-3485 equal, 24 differing, no faults counted, errors or wild accesses. Against
-the run above, 17 functions improved and three got worse:
+3485 equal, 24 differing. `func_001055A0` faults and `func_001527F8` hangs in one
+generated case each when native, as before. Against the run above, 17 functions improved and three got worse:
 
 - `func_0016FDE8` and `func_0016FE28` now get past the archive load. The second
   stores the address of its local `Event` in a global, and the native frame has
