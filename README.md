@@ -9,11 +9,11 @@ toolchains (`tools/compilers`, `tools/bin`, `.venv`) are not committed.
 The [desktop roadmap](notes/NATIVE_PORT.md) targets standalone Windows and Linux
 builds. The [standalone desktop](notes/NATIVE_PORT.md#standalone-desktop)
 can browse a folder-format memory card, load a save, display portraits from
-SAVE.HAR and run the clock in memory. Full gameplay still needs PS2Recomp.
+SAVE.HAR and run the clock in memory. It has no gameplay yet.
 On Linux, `make -f native/Makefile test` runs standalone tests of
 task scheduling, keyboard and gamepad input, and money routines. Install
 GCC, glibc, pkg-config, zlib and SDL3 development files or use the ps2dev container.
-Try the standalone input monitor without a game image or PS2Recomp.
+Try the standalone input monitor without a game image.
 
 ```sh
 distrobox enter ps2dev -- make -f native/Makefile input-monitor
@@ -22,10 +22,6 @@ distrobox enter ps2dev -- build/native/input-monitor
 
 F1 and F2 select ports. F3 opens the stick settings menu. Escape closes the window. See the
 [control mappings](notes/NATIVE_PORT.md#desktop-input).
-
-The full game currently runs inside PS2Recomp. `tools/native_build.py` builds
-the game source as a native module and `tools/native_compare.py` checks it against the
-recompiled game. `PS2X_EVA2_NATIVE=all` runs it in the live PS2Recomp game (off by default).
 
 ## Build
 

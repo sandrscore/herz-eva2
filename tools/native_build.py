@@ -10,7 +10,7 @@ aligned window in the host process, and %gs holds its base: memory operands are
 rewritten to add it, which leaves every pointer value a plain guest address.
 References to game symbols resolve to guest addresses. Definitions are renamed to
 native.NAME, which leaves one jump per function at its guest address
-(native/runtime) to choose native or recompiled code. See notes/NATIVE_PORT.md.
+(native/runtime) to choose native or recompiled code. See notes/NATIVE_MODULE.md.
 
 Outputs in build/native/: game.elf (linked at MODULE_BASE), game.tsv (guest
 address, native address or 0, signature, name) and report.txt.
