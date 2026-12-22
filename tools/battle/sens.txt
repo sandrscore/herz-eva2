@@ -1,0 +1,11 @@
+bt104.c 492A8
+btbattry.c 4F790
+btcable.c 50820
+btdefobj.c 52DA8
+btuobj.c 470D8
+btstat.c 49AA0
+btgauge.c 49540
+btdemo.c 25408
+btunitwk.c 317C8
+btmap.c 4D9B0
+btkira.c 59C20
