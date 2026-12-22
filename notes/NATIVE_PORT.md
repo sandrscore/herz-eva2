@@ -545,6 +545,13 @@ generated case each when native, as before. Against the run above, 17 functions 
 - `func_0012B4A8` differs in one of 12 cases, in `func_0012A5F0`. Not traced; it
   is on the older list above.
 
+The `func_001055A0` fault comes from the generated input, not the native code.
+The function prints a DMA transfer and ends its indent string with
+`indent[depth] = 0`, checking only `depth < 15`; the original does the same
+(`slti`, then `sb` to sp + depth). The test passed depth 0xC191BF41, so the store
+goes to 0xC371BEA1, outside guest memory. In the game depth starts at 0 in
+`func_001052C8` and only increases, so this cannot happen there.
+
 Two other faults showed up only in the live game, because the function comparison stops at
 system calls. A library function declared without parameters got only eight
 arguments, and `func_00191D20` (texture registers) takes nine: every 2D image vanished
