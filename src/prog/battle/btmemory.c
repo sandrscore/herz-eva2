@@ -3,7 +3,8 @@
 
 struct Ma { int x0, x4; int a; int b; };
 struct Oa { int x0, x4, x8; int a; int b; int k; };
-/* The original keeps 0x21 in the second parameter's register; the parameter may have been an int. */
+/* The original keeps 0x21 in the second parameter's register; the parameter may have been an int.
+   See notes/MATCH_AUDIT.md. */
 int func_battle_01F29358(BtDemoskInfo2 *arg0, BtEnv *arg1)
 {
     BtEnv *env = arg1;

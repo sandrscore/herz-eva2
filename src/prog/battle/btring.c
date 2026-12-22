@@ -1,7 +1,43 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btring", func_battle_01F57E80);
+/* Multiplies two packed colours: each channel is a * b / 128, at most 255. The arguments are
+   colours, not objects. The original is handwritten MMI code. See notes/MATCH_AUDIT.md. */
+HHObject *func_battle_01F57E80(HHObject *obj, HHObject *obj2)
+{
+#ifdef __R5900__
+    __asm__ __volatile__(
+        ".set noreorder\n"
+        "lw $8, %0\n"
+        "daddu $9, %2, $0\n"
+        "pextlb $8, $0, $8\n"
+        "pextlb $9, $0, $9\n"
+        "pmulth $0, $8, $9\n"
+        "addi $9, $0, 0xFF\n"
+        "pmfhl.lh $8\n"
+        "psrlh $8, $8, 7\n"
+        "pcpyh $9, $9\n"
+        "pcgth $9, $8, $9\n"
+        "por $8, $8, $9\n"
+        "ppacb $8, $8, $8\n"
+        "sw $8, %0\n"
+        "nop\n"
+        ".set reorder\n"
+        : "=m" (obj) : "m" (obj), "r" (obj2) : "$8", "$9", "hi", "lo");
+    return obj;
+#else
+    unsigned int a = (unsigned int) obj;
+    unsigned int b = (unsigned int) obj2;
+    unsigned int out = 0;
+    int i;
+
+    for (i = 0; i < 32; i += 8) {
+        unsigned int c = (((a >> i) & 0xFF) * ((b >> i) & 0xFF)) >> 7;
+        out |= (c > 0xFF ? 0xFF : c) << i;
+    }
+    return (HHObject *) out;
+#endif
+}
 
 struct Sp2 { short x, y; };
 static inline float radOf(int a)

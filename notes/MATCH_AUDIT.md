@@ -54,6 +54,19 @@ frames, reads of unwritten stack slots and unused `move`. The register pin
 and the assignments to `buf` in `func_free_01F2B0E0` reproduce the original
 register choices. A native build must not depend on the unset values.
 
+### BATTLE overlay
+
+On 2026-12-22 the owner approved these five functions. The sources are in
+src/prog/battle.
+
+| Source | Function | What it contains |
+| --- | --- | --- |
+| btdemo.c | `func_battle_01F26C30` | a 16-byte local that is never used (it only enlarges the frame) |
+| btmmdl.c | `func_battle_01F3F8E0` | an unused `char buf[16]`; the debug code around it is compiled out |
+| btnpcmis.c | `func_battle_01F355D8` | `p = arg0->x3C;` written in both far branches |
+| btmemory.c | `func_battle_01F29358` | the second parameter is reused to hold the constant 0x21 |
+| btring.c | `func_battle_01F57E80` | the handwritten MMI colour multiply as inline assembly, with a C version for other targets |
+
 ## Original inventory
 
 Reviewed the matching game source at `fd878e9` on 2026-12-16. This inventory

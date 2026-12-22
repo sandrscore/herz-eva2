@@ -1,7 +1,3 @@
 /* Symbols now emitted by C but still used by INCLUDE_ASM functions, and aliases. */
 D_001DC958 = 0x001DC958;
 D_0038C07C = 0x0038C07C;
-D_battle_01F6E160 = 0x01F6E160;
-D_battle_01F6E258 = 0x01F6E258;
-D_battle_01F6E260 = 0x01F6E260;
-D_battle_01F6E2B0 = 0x01F6E2B0;

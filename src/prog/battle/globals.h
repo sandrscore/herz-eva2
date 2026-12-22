@@ -570,9 +570,6 @@ extern BtPos D_battle_01F64100[];
 extern char D_battle_01F6448F;
 
 /* functions not converted yet */
-extern void func_battle_01F26C30(BtDemotInfo *arg0);
-extern void func_battle_01F355D8(BtNpc *arg0);
-extern HHObject *func_battle_01F57E80(HHObject *arg0, HHObject *arg1);
 extern void func_battle_01F58770(void);
 
 #endif

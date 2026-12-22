@@ -1461,6 +1461,7 @@ extern void func_battle_01F26248(int arg0);                              /* btde
 extern void func_battle_01F265D0(int arg0);                              /* btdemo.c */
 extern void func_battle_01F26958(HHObject *arg0);                        /* btdemo.c */
 extern void func_battle_01F26A10(int arg0, int arg1);                    /* btdemo.c */
+extern void func_battle_01F26C30(BtDemotInfo *arg0);                     /* btdemo.c */
 extern int func_battle_01F28358(void);                                   /* btdemo.c */
 extern void func_battle_01F28368(int *arg0);                             /* btdemo.c */
 extern void func_battle_01F285F8(BtDemoInfo3 *arg0);                     /* btdemo.c */
@@ -1822,6 +1823,7 @@ extern void func_battle_01F35400(BtUnitWork *uw, BtNpcevaInfo *self);    /* btnp
 extern void func_battle_01F35508(BtNpc *npc);                            /* btnpcmis.c */
 extern void func_battle_01F35560(BtNpc *npc);                            /* btnpcmis.c */
 extern void func_battle_01F355B8(int a);                                 /* btnpcmis.c */
+extern void func_battle_01F355D8(BtNpc *npc);                            /* btnpcmis.c */
 extern int func_battle_01F35660(BtUnitstInfo *self, BtNpcevaInfo *info); /* btnpcmis.c */
 extern int func_battle_01F356D8(BtUnitWork *uw, BtEnv *arg1);            /* btnpcmis.c */
 extern int func_battle_01F35790(int a);                                  /* btnpcmis.c */
@@ -2808,6 +2810,7 @@ extern void func_battle_01F57C38(void);                                  /* btpr
 extern void func_battle_01F57CC8(void);                                  /* btprim.c */
 extern void func_battle_01F57D58(void);                                  /* btprim.c */
 extern void func_battle_01F57DE8(void);                                  /* btprim.c */
+extern HHObject *func_battle_01F57E80(HHObject *obj, HHObject *obj2);    /* btring.c */
 extern void func_battle_01F57ED0(HHObject *arg0, short *arg1, int arg2, int arg3, int arg4); /* btring.c */
 extern void func_battle_01F58270(HHObject *obj, int b, int c, int d);    /* btring.c */
 extern void func_battle_01F58290(BtRingInfo *self, char *buf);           /* btring.c */

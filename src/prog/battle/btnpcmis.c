@@ -59,8 +59,7 @@ void func_battle_01F355B8(int a)
     func_battle_01F35790(a);
 }
 
-#ifdef NON_MATCHING
-/* Matches, but only with the pointer load written in both far cases. */
+/* The load of x3C is repeated in both far cases, as in the original. See notes/MATCH_AUDIT.md. */
 void func_battle_01F355D8(BtNpc *npc)
 {
     BtPos *p;
@@ -78,9 +77,6 @@ void func_battle_01F355D8(BtNpc *npc)
     }
     func_battle_01F32438(npc, 6, p);
 }
-#else
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpcmis", func_battle_01F355D8);
-#endif
 
 int func_battle_01F35660(BtUnitstInfo *self, BtNpcevaInfo *info)
 {

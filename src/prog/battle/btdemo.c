@@ -734,8 +734,6 @@ void func_battle_01F26A10(int arg0, int arg1)
     } while (o != (HHObject *) arg0);
 }
 
-#ifdef NON_MATCHING
-/* Matches only with the unused 16-byte local, which enlarges the frame as in the original. */
 struct Dent { int id; int base; int xx8; char name[3][0x20]; };
 struct DentT { struct Dent e[12]; };
 struct Dseq { int id; int x4, x8, xC; };
@@ -757,7 +755,7 @@ static inline void lightsOff(HHObject *o)
 struct Two { int a, b; };
 void func_battle_01F26C30(BtDemotInfo *arg0)
 {
-    int unused[4];  /* never used */
+    int unused[4];  /* never used; enlarges the frame as in the original. See notes/MATCH_AUDIT.md. */
     int id;
     HHObject *ewe0, *evab, *evd0, *ewe1, *muz0, *muz1;
     HHObject *o, *st, *ed, *eva0, *eva1, *efp, *p, *ang;
@@ -1224,9 +1222,6 @@ void func_battle_01F26C30(BtDemotInfo *arg0)
     D_battle_01F79714 = 1;
     D_battle_01F603D8 = 0;
 }
-#else
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F26C30);
-#endif
 
 int func_battle_01F28358(void)
 {
