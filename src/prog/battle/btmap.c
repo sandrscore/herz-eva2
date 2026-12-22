@@ -278,7 +278,28 @@ HHObject *func_battle_01F4CBE8(int a)
     return n;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4CC40);
+struct Sp3 { short x, y; };
+struct Fan2 { HHObject *o; int x4; short x8, xA; struct Sp3 a[15]; short x48, x4A; struct Sp3 b[15]; char pad[0x40]; };
+BtMapInfo *func_battle_01F4CC40(BtMapInfo17 *arg0, int arg1)
+{
+    struct Fan2 *f = func_0014A420(0xC8);
+    int i;
+    f->o = func_battle_01F4CBE8(0x6A);
+    func_001214E0(f->o, *(HHObject **) &arg0->x14);
+    f->x4 = arg1;
+    f->x8 = f->xA = 0;
+    f->x48 = f->x4A = 0;
+    f->a[0].x = btCos(-arg0->xC / 2) * 100.0f;
+    f->a[0].y = btSin(-arg0->xC / 2) * 100.0f;
+    f->b[0].x = btCos(arg0->xC / 2) * 100.0f;
+    f->b[0].y = btSin(arg0->xC / 2) * 100.0f;
+    for (i = 1; i < 15; i++) {
+        f->a[i] = f->a[0];
+        f->b[i] = f->b[0];
+    }
+    func_battle_01F4CE50((BtMapInfo *) f, (HHObject *) 0x802020FF);
+    return (BtMapInfo *) f;
+}
 
 void func_battle_01F4CE50(BtMapInfo *self, HHObject *obj)
 {

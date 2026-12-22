@@ -15,6 +15,7 @@ typedef struct Mem Mem;
 typedef struct MsgFunc MsgFunc;
 typedef struct TexInfo TexInfo;
 struct Buf;
+struct Cells;
 struct Cn;
 struct Cp;
 struct HHTextFont;
@@ -718,6 +719,7 @@ extern void func_battle_01F0D030(BtEnv *env, int b);                     /* bten
 extern void func_battle_01F0D080(BtEnv *env, int b);                     /* btenv.c */
 extern void func_battle_01F0D0B8(BtEnv *env, int b);                     /* btenv.c */
 extern int func_battle_01F0D0F0(BtEnv *env);                             /* btenv.c */
+extern void func_battle_01F0D128(BtEnv *env, int b, int c);              /* btenv.c */
 extern void func_battle_01F0D2A8(BtEnv *env, int b);                     /* btenv.c */
 extern void func_battle_01F0D320(BtEnv *env, int b);                     /* btenv.c */
 extern void func_battle_01F0D398(BtEnv *env, int b);                     /* btenv2.c */
@@ -1428,6 +1430,7 @@ extern int func_battle_01F24DB0(BtDemotInfo5 *arg0, BtDemotInfo *arg1);  /* btde
 extern void func_battle_01F24EF8(void);                                  /* btdemo.c */
 extern void func_battle_01F24FE8(BtDemotInfo *self);                     /* btdemo.c */
 extern void func_battle_01F25150(void);                                  /* btdemo.c */
+extern void func_battle_01F25188(int arg0, int arg1);                    /* btdemo.c */
 extern void func_battle_01F25408(int a2, HHObject *obj, HHObject *obj2); /* btdemo.c */
 extern void func_battle_01F255E8(int a, HHObject *obj);                  /* btdemo.c */
 extern void func_battle_01F25838(void);                                  /* btdemo.c */
@@ -1439,6 +1442,7 @@ extern void func_battle_01F265D0(int arg0);                              /* btde
 extern void func_battle_01F26958(HHObject *arg0);                        /* btdemo.c */
 extern void func_battle_01F26A10(int arg0, int arg1);                    /* btdemo.c */
 extern int func_battle_01F28358(void);                                   /* btdemo.c */
+extern void func_battle_01F28368(int *arg0);                             /* btdemo.c */
 extern void func_battle_01F285F8(BtDemoInfo3 *arg0);                     /* btdemo.c */
 extern void func_battle_01F287F0(int a, int b);                          /* btdemo.c */
 extern void func_battle_01F28910(void);                                  /* btdemo.c */
@@ -1812,6 +1816,7 @@ extern void func_battle_01F35E28(BtLaughInfo2 *self, int b, int c);      /* btla
 extern void func_battle_01F35E60(BtUnitWork *uw, int b);                 /* btlaugh.c */
 extern int func_battle_01F35EC0(BtLaughInfo *arg0);                      /* btlaugh.c */
 extern int func_battle_01F360E8(BtUnit *unit);                           /* btlaugh.c */
+extern int func_battle_01F36148(struct Cells *arg0, BtEnv *arg1, BtPos *arg2); /* btlaugh.c */
 extern void func_battle_01F36490(void);                                  /* btunit.c */
 extern void func_battle_01F36500(void);                                  /* btunit.c */
 extern void func_battle_01F36520(BtUnit *unit);                          /* btunit.c */
@@ -2392,6 +2397,7 @@ extern void func_battle_01F4C798(BtMapInfo17 *self, int b, int c);       /* btma
 extern void func_battle_01F4C810(BtMapInfo17 *self, int b);              /* btmap.c */
 extern void func_battle_01F4CBB8(BtMapInfo9 *self);                      /* btmap.c */
 extern HHObject *func_battle_01F4CBE8(int a);                            /* btmap.c */
+extern BtMapInfo *func_battle_01F4CC40(BtMapInfo17 *arg0, int arg1);     /* btmap.c */
 extern void func_battle_01F4CE50(BtMapInfo *self, HHObject *obj);        /* btmap.c */
 extern void func_battle_01F4CED8(BtMapInfo *self);                       /* btmap.c */
 extern void func_battle_01F4CF08(HHObject *obj, int b);                  /* btmap.c */

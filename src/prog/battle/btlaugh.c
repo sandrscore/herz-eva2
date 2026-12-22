@@ -99,8 +99,43 @@ int func_battle_01F360E8(BtUnit *unit)
     return func_battle_01F51060((BtPos *) unit->x9C) <= 0.2f;
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btlaugh", D_battle_01F70F30);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btlaugh", func_battle_01F36148);
+typedef struct { float x, y, z, w; } __attribute__((aligned(16))) BtVec;
+struct Cell { short x, z; };
+struct Cells { int n; struct Cell c[4]; char f[4]; BtUnit *u[4]; };
+int func_battle_01F36148(struct Cells *arg0, BtEnv *arg1, BtPos *arg2)
+{
+    BtVec d[4] = {
+        { 0.1f, 0.0f, 0.1f, 0.0f },
+        { -0.1f, 0.0f, 0.1f, 0.0f },
+        { 0.1f, 0.0f, -0.1f, 0.0f },
+        { -0.1f, 0.0f, -0.1f, 0.0f },
+    };
+    struct Cell c;
+    BtUnit *u;
+    int i, f;
+    arg0->n = 0;
+    for (i = 0; i < 4; i++) {
+        int o = i * 16;
+        float *px = (float *) d;
+        float *pz = (float *) d + 2;
+        c.x = ((int) ((arg2->x + *(float *) ((char *) px + o)) / 0.1f) & ~1) + 1;
+        c.z = ((int) ((arg2->z + *(float *) ((char *) pz + o)) / 0.1f) & ~1) + 1;
+        f = func_battle_01F3FC50(&arg1->x60, c.x, c.z);
+        if ((f & 0x70) == 0x60) {
+            return 1;
+        }
+        if ((f & ~2) == 1) {
+            return 1;
+        }
+        u = func_battle_01F3A580(arg1->x118, func_battle_01F40640((BtMiscInfo *) &c));
+        if (u != NULL && u->x4 == 0x15 && func_battle_01F3DF90(u)) {
+            return 1;
+        }
+        arg0->c[arg0->n] = c;
+        arg0->f[arg0->n] = f;
+        arg0->u[arg0->n++] = u;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btlaugh", func_battle_01F36360);

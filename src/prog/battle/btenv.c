@@ -361,7 +361,38 @@ int func_battle_01F0D0F0(BtEnv *env)
     return 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0D128);
+void func_battle_01F0D128(BtEnv *env, int b, int c)
+{
+    BtPos p;
+    BtUnit *u;
+    int x1, z1, f, g;
+    int x, z;
+    b &= ~1;
+    c &= ~1;
+    x1 = b + 1;
+    z1 = c + 1;
+    f = func_battle_01F3FC50(&env->x60, b, c);
+    if (f & 4) {
+        return;
+    }
+    f = (f | 4) & ~1;
+    func_battle_01F3F970(&env->x60, b, c, f);
+    func_battle_01F3F970(&env->x60, b + 1, c, f);
+    func_battle_01F3F970(&env->x60, b, c + 1, f);
+    func_battle_01F3F970(&env->x60, b + 1, c + 1, f);
+    func_battle_01F3F570(env->x7C, b, c);
+    p.x = (b + 1) * 0.1f;
+    p.z = (c + 1) * 0.1f;
+    u = func_battle_01F3A580(env->x118, &p);
+    if (u != NULL) {
+        func_battle_01F0DAD0(env, u);
+    }
+    D_battle_01F5ADA8 += 0.1f;
+    if (D_battle_01F5ADA8 >= 1.0f) {
+        D_battle_01F5ADA8 -= 1.0f;
+        func_0015C8C0(1);
+    }
+}
 
 void func_battle_01F0D2A8(BtEnv *env, int b)
 {

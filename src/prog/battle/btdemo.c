@@ -57,7 +57,62 @@ void func_battle_01F25150(void)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F25188);
+struct Ln { BtPos a, b; };
+struct Trail { union { struct Ln p[20]; float f[40][4]; }; void *n0, *n1; };
+typedef struct { char b[16]; } P16;
+struct Ln2 { P16 a, b; };
+static inline void cpV(float *d, float *s)
+{
+    sceVu0CopyVector(d, s);
+}
+void func_battle_01F25188(int arg0, int arg1)
+{
+    BtPos m[4];
+    struct Trail *t = (struct Trail *) arg1;
+    BtPos *v;
+    int i, n = 40;
+    func_0013D438((HHObject *) arg0);
+    for (i = 19; i > 0; i--) {
+        ((struct Ln2 *) t->p)[i].a = ((struct Ln2 *) t->p)[i - 1].a;
+        ((struct Ln2 *) t->p)[i].b = ((struct Ln2 *) t->p)[i - 1].b;
+    }
+    func_001239C0(t->n0, (void *) m);
+    cpV((float *) &t->p[0].a, (float *) &m[3]);
+    func_001239C0(t->n1, (void *) m);
+    cpV((float *) &t->p[0].b, (float *) &m[3]);
+    {
+        int *k0 = &D_battle_01F60308;
+        int *k1 = &D_battle_01F60308 + 1;
+        int *k2 = &D_battle_01F60308 + 2;
+        int *k3 = &D_battle_01F60308 + 3;
+        for (i = 0; i < 12; i++) {
+            if (k0[i * 4] == D_battle_01F79CC4->x0 && (k1[i * 4] == -1 || k1[i * 4] == D_battle_01F79CC4->x8)
+            && (k3[i * 4] == -1 || k3[i * 4] == D_battle_01F79CC4->x14)
+            && k2[i * 4] == func_001272F0((HHObject *) D_battle_01F79708) / 0x10000) {
+                func_001213D8((HHObject *) arg0, 1);
+                for (i = 1; i < 20; i++) {
+                    ((struct Ln2 *) t->p)[i].a = ((struct Ln2 *) t->p)[0].a;
+                    ((struct Ln2 *) t->p)[i].b = ((struct Ln2 *) t->p)[0].b;
+                }
+                break;
+            }
+        }
+    }
+    v = *(BtPos **) (*(int *) ((char *) arg0 + 0xE4) + D_00215828 * 4 + 0x10);
+    for (i = 0; i < 40; i++) {
+        float *px = (float *) t;
+        float *py = (float *) t + 1;
+        float *pz = (float *) t + 2;
+        {
+            int o = i * 16;
+            BtPos *d = (BtPos *) ((char *) v + o);
+            d->x = *(float *) ((char *) px + o);
+            d->y = *(float *) ((char *) py + o);
+            d->z = *(float *) ((char *) pz + o);
+        }
+    }
+    func_0013D4D0((HHObject *) arg0);
+}
 
 void func_battle_01F25408(int a2, HHObject *obj, HHObject *obj2)
 {
@@ -433,7 +488,65 @@ int func_battle_01F28358(void)
     return D_battle_01F79714;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F28368);
+struct Dm2 { int x0; int id[3]; };
+struct Ent1 { int id; char pad4[8]; char name[3][0x20]; };
+struct EntT { struct Ent1 e[12]; };
+void func_battle_01F28368(int *arg0)
+{
+    char buf[256];
+    int i, j, k, n;
+    D_001D8144 = 0;
+    for (i = 0; D_battle_01F603C8[i] != 0; i++) {
+        D_battle_01F79700[i] = hhFileArchiveLoad((char *) D_battle_01F603C8[i]);
+    }
+    if (*arg0 == 0) {
+        D_battle_01F79718 = hhFileArchiveLoad("btldemo/angel.har");
+        D_battle_01F7971C = 0;
+        ((int *) D_battle_01F79720)[0] = hhFileArchiveLoad("btldemo/eva.har");
+        ((int *) D_battle_01F79720)[1] = 0;
+        ((int *) D_battle_01F79720)[2] = 0;
+        D_battle_01F603D0 = hhFileArchiveLoad("btldemo/bmap.har");
+    } else {
+        for (j = 0; j < 12; j++) {
+            if (((struct EntT *) D_battle_01F5FB70)->e[j].id == *arg0) {
+                if (((struct EntT *) D_battle_01F5FB70)->e[j].name[0][0]) {
+                    D_battle_01F79718 = hhFileArchiveLoad(((struct EntT *) D_battle_01F5FB70)->e[j].name[0]);
+                } else {
+                    D_battle_01F79718 = 0;
+                }
+                if (((struct EntT *) D_battle_01F5FB70)->e[j].name[1][0]) {
+                    D_battle_01F7971C = hhFileArchiveLoad(((struct EntT *) D_battle_01F5FB70)->e[j].name[1]);
+                    break;
+                }
+                D_battle_01F7971C = 0;
+                break;
+            }
+        }
+        for (i = 0; i < 3; i++) {
+            if (((struct Dm2 *) arg0)->id[i] != 0) {
+                for (j = 0; j < 6; j++) {
+                    if ((*(struct Ent1 (*)[6]) D_battle_01F60080)[j].id == ((struct Dm2 *) arg0)->id[i]) {
+                        ((int *) D_battle_01F79720)[i] = hhFileArchiveLoad((*(struct Ent1 (*)[6]) D_battle_01F60080)[j].name[0]);
+                        break;
+                    }
+                }
+            } else {
+                ((int *) D_battle_01F79720)[i] = 0;
+            }
+        }
+        D_battle_01F603D0 = 0;
+    }
+    D_battle_01F7973C = NULL;
+    n = func_00159D20();
+    if (func_001680F8(n)) {
+        func_001BE248(buf, "btface/p%02d.har", n);
+        D_battle_01F79CCC = hhFileArchiveLoad(buf);
+        D_battle_01F79CD4 = n;
+    } else {
+        D_battle_01F79CD4 = -1;
+        D_battle_01F79CCC = -1;
+    }
+}
 
 struct Dm { int x0; int id[3]; };
 struct DemoEnt { int id; char pad4[0x28]; char name[0x40]; };

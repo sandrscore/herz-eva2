@@ -115,6 +115,7 @@ typedef struct BtDefobjInfo5 BtDefobjInfo5;
 typedef struct BtDemoInfo BtDemoInfo;
 typedef struct BtDemoInfo2 BtDemoInfo2;
 typedef struct BtDemoInfo3 BtDemoInfo3;
+typedef struct BtDemoInfo4 BtDemoInfo4;
 typedef struct BtDemoInfo8 BtDemoInfo8;
 typedef struct BtDemoInfo9 BtDemoInfo9;
 typedef struct BtDemocInfo BtDemocInfo;
@@ -1985,6 +1986,10 @@ struct BtDemoInfo3 {
     int x10;
     char pad14[0xE8];
     unsigned short xFC;
+};
+
+struct BtDemoInfo4 {
+    int x0;
 };
 
 struct BtDemoInfo8 {
