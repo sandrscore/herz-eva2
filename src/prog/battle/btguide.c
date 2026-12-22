@@ -101,4 +101,60 @@ HHObject *func_battle_01F53C60(void)
     return o;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btguide", func_battle_01F53D50);
+static inline float btCos(int a)
+{
+    return cosf((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
+}
+static inline float btSin(int a)
+{
+    return func_001B51E8((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
+}
+static inline int btDeg(int a)
+{
+    a *= 360;
+    return a / 65536;
+}
+void func_battle_01F53D50(void)
+{
+    int ang = 0;
+    float r = 0.99999997f;
+    BtUobj *g;
+    int key;
+
+    func_battle_01F428C8();
+    g = func_battle_01F53A20();
+    func_battle_01F53C18(g, D_battle_01F640F0);
+    func_battle_01F53C20(g, D_battle_01F64100);
+    func_battle_01F53C28(g, r);
+    func_battle_01F53C30(g, 1);
+    while (1) {
+        hhTaskTrans();
+        func_001137C8(2, 2, "Right,Left:Rotate");
+        func_001137C8(2, 3, "up,down:radius");
+        func_001137C8(2, 4, "dir =%d", btDeg(ang));
+        func_001137C8(2, 5, "radius=%g", r);
+        func_001137C8(2, 6, "source(%g,%g,%g)", D_battle_01F640F0->x, D_battle_01F640F0->y, D_battle_01F640F0->z);
+        func_001137C8(2, 7, "target(%g,%g,%g)", D_battle_01F64100->x, D_battle_01F64100->y, D_battle_01F64100->z);
+        if (func_battle_01F3E848()) {
+            break;
+        }
+        key = func_battle_01F3E7A0(0xF000);
+        if (key & 0x2000) {
+            ang += 910;
+        }
+        if (key & 0x8000) {
+            ang -= 910;
+        }
+        if (key & 0x1000) {
+            r += 0.019999998f;
+        }
+        if (key & 0x4000) {
+            r -= 0.019999998f;
+        }
+        ang &= 0xFFFF;
+        D_battle_01F64100->x = D_battle_01F640F0->x + btCos(ang) * 0.99999997f;
+        D_battle_01F64100->z = D_battle_01F640F0->z + btSin(ang) * 0.99999997f;
+        func_battle_01F53C28(g, r);
+    }
+    func_battle_01F53A50((int) g);
+}

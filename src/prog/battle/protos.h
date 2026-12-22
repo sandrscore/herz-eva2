@@ -2663,6 +2663,7 @@ extern void func_battle_01F53C28(BtUobj *uobj, float f);                 /* btgu
 extern void func_battle_01F53C30(BtUobj *uobj, int b);                   /* btguide.c */
 extern void func_battle_01F53C48(BtUobj *uobj, int b);                   /* btguide.c */
 extern HHObject *func_battle_01F53C60(void);                             /* btguide.c */
+extern void func_battle_01F53D50(void);                                  /* btguide.c */
 extern void func_battle_01F54028(void);                                  /* btbgtex.c */
 extern void func_battle_01F54048(void);                                  /* btbgtex.c */
 extern void func_battle_01F54070(int a);                                 /* btbgtex.c */
