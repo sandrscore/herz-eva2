@@ -262,7 +262,40 @@ void func_battle_01F259B8(void)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F25A28);
+extern void func_001101D0(int n);
+void func_battle_01F25A28(void)
+{
+    int i;
+    func_001101D0(-1);
+    for (i = 0; i < 8; i++) {
+        D_battle_01F79748[i] = -1;
+        D_battle_01F79768[i] = -1;
+    }
+    for (i = 0; i < 3; i++) {
+        if (((HHObject **) &D_battle_01F79708)[i] != NULL) {
+            func_001213D8(((HHObject **) &D_battle_01F79708)[i], 0);
+            if (*(int *) &D_battle_01F79740 == 7) {
+                func_battle_01F258A8(0);
+            }
+            hhObjectDestroy(((HHObject **) &D_battle_01F79708)[i]);
+        }
+    }
+    for (i = 0; i < 2; i++) {
+        if (((HHObject **) &D_battle_01F79790)[i] != NULL) {
+            hhObjectDestroy(((HHObject **) &D_battle_01F79790)[i]);
+        }
+    }
+    func_001172A0((HHObject *) D_battle_01F79734);
+    if (D_battle_01F79738 != NULL) {
+        func_001172A0((HHObject *) D_battle_01F79738);
+    }
+    func_00139178(func_00139138(), 0);
+    func_001382D8();
+    func_0012A5B0(0, 0, 0);
+    func_0012A5B0(0, 1, 0);
+    D_battle_01F79CC0 = 1;
+    func_battle_01F25150();
+}
 
 struct Se { int se; int p[5]; };
 #define SE ((struct Se *) D_battle_01F5EE38)
@@ -397,15 +430,85 @@ for (j = 0; j < 8; j++) {
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F25F10);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemo", D_battle_01F6E2B0);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemo", D_battle_01F6E2C0);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemo", D_battle_01F6E2D0);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemo", D_battle_01F6E2D8);
+extern void func_001101D0(int n);
+static inline void mlDel(int n)
+{
+    hhObjectDestroy(((HHObject **) &D_battle_01F79708)[n]);
+    ((HHObject **) &D_battle_01F79708)[n] = NULL;
+}
+static inline void mlDel2(int n)
+{
+    int k = n - 1;
+    HHObject **p = (HHObject **) &D_battle_01F79708;
+    hhObjectDestroy(p[k]);
+    p[k] = NULL;
+}
+void func_battle_01F25F10(BtDemoInfo2 *arg0)
+{
+    int n = arg0->xE8;
+    HHObject *c;
+    int i, k;
+    HHObject **ml, **mb;
+    if (n == 0) {
+        if (D_battle_01F603D8 != 0) {
+            return;
+        }
+        func_battle_01F25A28();
+        D_battle_01F79714 = 0;
+        return;
+    }
+    func_001213D8((HHObject *) arg0, 0);
+    func_00127710((HHObject *) arg0);
+    c = hhObjectNodeFindByName(((HHObject **) &D_battle_01F79708)[n], "CAME");
+    if (c == NULL) {
+        func_001051D0("btdemo.c", 0x309, "mlcam != NULL");
+    }
+    c = hhObjectNodeFindByName(*(HHObject **) c->work, "CAM1");
+    if (c == NULL) {
+        func_001051D0("btdemo.c", 0x30B, "cam != NULL");
+    }
+    func_00139158(func_00139138(), c);
+    func_001213D8(((HHObject **) &D_battle_01F79708)[n], 1);
+    func_00127648(((HHObject **) &D_battle_01F79708)[n]);
+    func_001101D0(-1);
+    for (i = 0; i < 8; i++) {
+        D_battle_01F79748[i] = -1;
+        D_battle_01F79768[i] = -1;
+    }
+    k = (n - 1) * 4;
+    func_00139178(func_00139138(), 0);
+    func_001382D8();
+    ml = (HHObject **) ((int) &D_battle_01F79708 + k);
+    func_0012A5B0(0, 0, 0);
+    func_0012A5B0(0, 1, 0);
+    hhObjectDestroy(*ml);
+    *ml = NULL;
+    if (D_battle_01F79738 != NULL) {
+        func_001172A0(D_battle_01F79738);
+        D_battle_01F79738 = NULL;
+    }
+    if (n == 1 && D_battle_01F79740 == 0x14) {
+        D_battle_01F79738 = func_001171F8((void *) func_battle_01F255E8, NULL, ((HHObject **) &D_battle_01F79708)[1]);
+        func_0013C838(0xFFFFFF);
+        func_0013C858(200.0f, 5000.0f);
+    }
+    if (n == 2 && D_battle_01F79740 == 0x14) {
+        switch (D_battle_01F79CC4->x2C) {
+        case 0:
+            func_0013C838(0xFEFEFE);
+            func_0013C858(200.0f, 7000.0f);
+            return;
+        case 1:
+            func_0013C838(0x5AB4E6);
+            func_0013C858(200.0f, 12000.0f);
+            return;
+        case 2:
+            func_0013C838(0x1E1E1E);
+            func_0013C858(1000.0f, 5000.0f);
+            break;
+        }
+    }
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemo", D_battle_01F6E2E8);
 

@@ -206,7 +206,68 @@ void func_battle_01F16710(BtStudyInfo4 *arg0)
     func_battle_01F17AC0(0x3C, arg0->x8, arg0->xC, arg0->x10, arg0->x18, arg0->x1C, arg0->x20, NULL);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstudy", func_battle_01F169C8);
+static inline void posI(HHObject *o, int x, int y)
+{
+    o->pos[0] = x;
+    o->pos[1] = y;
+    o->flags |= 0x440000;
+}
+static inline void posFI(HHObject *o, float x, int y)
+{
+    o->pos[0] = x;
+    o->pos[1] = y;
+    o->flags |= 0x440000;
+}
+static inline void posFF(HHObject *o, float x, float y)
+{
+    o->pos[0] = x;
+    o->pos[1] = y;
+    o->flags |= 0x440000;
+}
+void func_battle_01F169C8(BtStudyInfo5 *arg0)
+{
+    int x, y;
+    float x2, y2;
+    int h0, h1, g1, h2, g2, h3, g3;
+    x = func_battle_01F57518(arg0->x24) / 2;
+    y = func_battle_01F57538(arg0->x0);
+    h0 = func_battle_01F57538(arg0->x24);
+    y += h0 / 2;
+    x += 0x10;
+    y += 0x28;
+    posI(arg0->x24, x, y);
+    h1 = func_battle_01F57518(arg0->x28);
+    g1 = func_battle_01F57518(arg0->x24);
+    x += h1 / 2;
+    x += g1 / 2;
+    h2 = func_battle_01F57538(arg0->x24);
+    x2 = x + 0x10;
+    g2 = func_battle_01F57538(arg0->x28);
+    x += 0x18;
+    y -= h2 / 2;
+    y += g2 / 2;
+    y2 = y + 0x28;
+    y += 0x20;
+    posI(arg0->x28, x, y);
+    posFF(arg0->x30, x2, y2);
+    h3 = func_battle_01F57538(arg0->x2C);
+    g3 = func_battle_01F57538(arg0->x28);
+    y += h3 / 2;
+    y += g3 / 2;
+    posI(arg0->x2C, x, y + 0x40);
+    posFI(arg0->x34, x2, y + 0x38);
+    func_battle_01F59258(arg0->x24, 0x3C);
+    func_battle_01F17870(arg0->x28);
+    hhTaskSleep(0x3C);
+    func_battle_01F59258(arg0->x30, 0x3C);
+    func_battle_01F17870(arg0->x2C);
+    hhTaskSleep(0x3C);
+    func_battle_01F59258(arg0->x34, 0x3C);
+    func_battle_01F17738(0x1F);
+    func_battle_01F178D0(arg0->x28);
+    func_battle_01F178D0(arg0->x2C);
+    func_battle_01F17AC0(0x3C, arg0->x0, arg0->x24, arg0->x28, arg0->x30, arg0->x2C, arg0->x34, NULL);
+}
 
 void func_battle_01F16C48(BtStudyInfo6 *self)
 {

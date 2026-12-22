@@ -568,11 +568,8 @@ extern HHTex *D_battle_01FDE338;
 /* functions not converted yet */
 extern void func_battle_01F08F80(BtWork *arg0);
 extern int func_battle_01F09F10(BtCity *arg0, BtAuto1Info5 *arg1);
-extern void func_battle_01F169C8(BtStudyInfo5 *arg0);
 extern void func_battle_01F1C990(BtUnit *arg0, BtEnv *arg1);
 extern void func_battle_01F21850(BtEnv *arg0);
-extern void func_battle_01F25A28(void);
-extern void func_battle_01F25F10(BtDemoInfo2 *arg0);
 extern void func_battle_01F26C30(BtDemotInfo *arg0);
 extern int func_battle_01F29358(BtDemoskInfo2 *arg0, BtEnv *arg1);
 extern void func_battle_01F355D8(BtNpc *arg0);

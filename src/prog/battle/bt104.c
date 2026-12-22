@@ -305,8 +305,8 @@ void func_battle_01F492A8(void)
     struct Uo { int x[8]; } s;
     HHObject *o;
     int i;
-    int ang;
     int b;
+    int ang;
     float x, y;
     int k;
     x = 256.0f;
