@@ -6,7 +6,11 @@ S='/tmp/claude-1000/s/614999242243/scratchpad/'
 def n(x,pc):
     x=re.sub(r'\s+',' ',x.strip()); m=re.search(r'^(b\w*|j) .*?0x(1f\w{5})$',x)
     if m: x=x.replace('0x'+m[2],'%+d'%((int(m[2],16)-pc)//4))
-    return re.sub(r'\bzero\b','0',x)
+    x=re.sub(r'\bzero\b','0',x)
+    x=re.sub(r'^(lui \w+),0x1f[567]$',r'\1,~',x); x=re.sub(r'^(lui \w+),\S+ fuzzy %hi.*',r'\1,~',x)
+    x=re.sub(r'^((?:addiu|lw|lwc1) \S+?,(?:\w+,)?)-?\d+(\(\w+\))? fuzzy.*',r'\1~\2',x)
+    x=re.sub(r'^((?:addiu|lw|lwc1) \S+?,(?:\w+,)?)-?\d{4,}(\(\w+\))?$',r'\1~\2',x)
+    return x
 for a in sys.argv[1:]:
     A=[];B=[];hd=''
     for l in open(f'{S}dd_{a}.o'):

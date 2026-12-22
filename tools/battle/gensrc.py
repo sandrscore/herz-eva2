@@ -7,6 +7,7 @@ from prog_split import Layout
 lay=Layout('battle'); F=pasm.functions('battle'); N2A={s:a for a,(s,t) in F.items()}
 res=pickle.load(open(S+'au/res.pkl','rb'))
 DEM=set(open(S+'demote.txt').read().split()) if os.path.exists(S+'demote.txt') else set()
+GUARD={int(os.path.basename(p)[:-2],16):open(p,encoding='utf-8').read().strip('\n') for p in glob.glob(S+'guard/*.c')}
 HAND={int(os.path.basename(p)[:-2],16):open(p,encoding='utf-8').read() for p in glob.glob(S+'hand/*.c')}
 C={a:o for a,(x,o) in res.items() if x[0][:5]=='MATCH' and f'{a:x}' not in DEM}
 C.update({a:o for a,o in HAND.items() if f'{a:x}' not in DEM})
@@ -58,9 +59,10 @@ for l in open(S+'ovr.h').read().splitlines():
     if q: gl=re.sub(rf'^extern [^\n]*\b{q[1]}\b[^\n]*\n','',gl,flags=re.M)+l+'\n'
 OVR=[l for l in open(S+'ovr.h').read().splitlines() if l.strip()]
 PP={m[1]:([] if m[2].strip()=='void' else [x.strip() for x in m[2].split(',')]) for m in re.finditer(r'(func_battle_\w+)\((.*?)\);',open(S+'bprotos.h').read())}
+PP.update({m[1]:([] if m[2].strip()=='void' else [x.strip() for x in m[2].split(',')]) for m in re.finditer(r'(func_battle_\w+)\((.*?)\);',open(S+'ovr.h').read()) if '...' not in m[2]})
 undef=set(); need=set(); lits=0; nC=0
 for f in glob.glob('src/prog/battle/*.c'): os.remove(f)
-emitted={}
+emitted={}; guarded={}
 moved=set()
 LAB=set()
 for f in glob.glob('asm/prog/battle/nonmatchings/*/*.s'):
@@ -112,7 +114,7 @@ for u,start,ro,_ in lay.units:
             mv=sorted(move.get(a,[]))
             for d,x in mv:
                 if int(d[-8:],16)<lo: out+=[x,'']
-            out.append(l.replace(R,''))
+            out.append(f'/*GUARD {a:x}*/' if a in GUARD else l.replace(R,'')); guarded[a]=l.replace(R,'')
             for d,x in mv:
                 if int(d[-8:],16)>=lo: out+=['',x]
             for d in set(refs[a])|set(re.findall(r'%lo\((D_battle_\w{8})',open(f'asm/prog/battle/nonmatchings/{u}/{m[1]}.s').read())):
@@ -138,14 +140,21 @@ for u,start,ro,_ in lay.units:
         q=re.search(rf'\b{m[1]}\(([^{{]*?)\)(?=\n\{{)',o); pq=PP.get(m[1])
         if q and pq is not None:
             have=[] if q[1].strip() in('','void') else [x.strip() for x in q[1].split(',')]
-            if len(pq)>len(have) and not any(x.startswith('float') for x in pq): o=o[:q.start(1)]+', '.join(have+pq[len(have):])+o[q.end(1):]
+            if len(pq)>len(have) and '...' not in have and not any(x.startswith('float') for x in pq): o=o[:q.start(1)]+', '.join(have+pq[len(have):])+o[q.end(1):]
         for v in set(re.findall(r'^ +(\w+) = "',o,re.M)): o=re.sub(rf'^    int \*{v};',f'    char *{v};',o,flags=re.M)  # charptr
         o='\n'.join(x for x in o.split('\n') if x.strip() or x=='')
         o=re.sub(r'\n +\n','\n',o)
         for q in re.finditer(r'^(typedef struct \{[^}]*\} (\w+);|extern \w+ (\w+)_\[\][^\n]*);?\n',o,re.M): pass
         out.append(('__asm__(".align 3");\n\n' if f'{a:x}' in ALIGN else '')+rename(o))
-    t='\n'.join(out); t=re.sub(r'\n{3,}','\n\n',t).strip('\n')+'\n'
+    t='\n'.join(out); t=re.sub(r'^\}(?=[a-zA-Z])','}\n\n',t,flags=re.M); t=re.sub(r'\n{3,}','\n\n',t).strip('\n')+'\n'
+    seen=set()
+    def dd(q):
+        k=re.sub(r'\s+','',q[0])
+        if k in seen: return ''
+        seen.add(k); return q[0]
+    t=re.sub(r'^(?:struct|union) \w+ \{[^\n]*\};\n|^typedef struct \{[^\n]*\} \w+;\n|^#define [^\n]*[^\\\n]\n|^static inline [^;{]*\{\n(?:[ ].*\n|\n)*\}\n',dd,t,flags=re.M); t=re.sub(r'^\}(?=[a-zA-Z])','}\n\n',t,flags=re.M); t=re.sub(r'\n{3,}','\n\n',t)
     t=t.replace('#include "common.h"','#include "common.h"\n#include "battle.h"',1)
+    t=re.sub(r'/\*GUARD (\w+)\*/',lambda q:'#ifdef NON_MATCHING\n'+rename(GUARD[int(q[1],16)])+'\n#else\n'+guarded[int(q[1],16)]+'\n#endif',t)
     open(f'src/prog/battle/{u}.c','w',encoding='utf-8').write(t)
     emitted[u]=t
 allc='\n'.join(emitted.values())
@@ -156,6 +165,8 @@ for q in re.finditer(r'INCLUDE_(?:ASM|RODATA)\("([^"]+)", (\w+)\)',allc):
 undef={d for d in USE if 0x1f64700<=int(d[-8:],16)<0x1f78f00 and d not in DEF}
 # asm function prototypes, globals
 P=open(S+'bprotos.h').read()
+_ov={q[1]:l for l in OVR if (q:=re.search(r'\b(func_battle_\w+)\(',l))}
+P='\n'.join(_ov.get((re.search(r'\b(func_battle_\w+)\(',l) or [0,0])[1],l) for l in P.splitlines())
 cdef={F[a][0] for a in C}
 pr=[l for l in P.splitlines() if re.search(r'\b(func_battle_\w+)\(',l)[1] not in cdef]
 D0=set(re.findall(r'\bD_00[0-9A-F]{6}\b',allc)); hall=open(S+'au/btall.h').read()
@@ -164,6 +175,7 @@ gm=[m[0] for d in sorted(D0) if (m:=re.search(rf'^extern [^\n(]*\b{d}\b[^\n;(]*;
 g+=[f'extern char {d}[];' for d in sorted(need) if not re.search(rf'\b{d}\b',gl)]
 txt=allc+'\n'.join(pr+g+gm)+'\n'.join(re.findall(r'^\w[^\n]*\)$',allc,re.M))+open(S+'flags.inc').read()
 use=set(); todo=[n for n in bodies if re.search(rf'\b{n}\b',txt)]
+if 'func_001596F8(c.who)->' in txt: todo.append('Chara')
 while todo:
     n=todo.pop()
     if n in use: continue
@@ -172,7 +184,16 @@ order=[n for n in ['BtPos']+[m for m in re.findall(r'^struct (\w+) \{',T,re.M)] 
 td=sorted(use|{x for x in re.findall(r'typedef struct (\w+)',T) if re.search(rf'\b{x}\b',txt)})
 W=lambda p,t:open(p,'w',encoding='utf-8').write(t)
 W('src/prog/battle/types.h','/* Structures of the battle mode. Fields are named by offset until their use is known. */\n#ifndef BATTLE_TYPES_H\n#define BATTLE_TYPES_H\n\n'+open(S+'extra.h').read()+'\n'+''.join(f'typedef struct {n} {n};\n' for n in td)+'\n'+'\n'.join(bodies[n] for n in order)+'\n#endif\n')
-W('src/prog/battle/globals.h','/* Data of the battle mode and of the main ELF used by it. */\n#ifndef BATTLE_GLOBALS_H\n#define BATTLE_GLOBALS_H\n\n'+'\n'.join(gm+g)+'\n\n/* functions not converted yet */\n'+'\n'.join(pr)+'\n\n#endif\n')
+import os as _os
+_G=gm+g
+_op=_os.path.dirname(_os.path.abspath(__file__))+'/order.txt'  # persistent declaration order: new symbols go last
+_nm2=lambda l:re.search(r'(D_\w+)',l)[1]
+_ord=[x for x in open(_op).read().split()] if _os.path.exists(_op) else []
+_pos={n:k for k,n in enumerate(_ord)}
+_G=[l for l in _G if _nm2(l) in _pos and not None]+[l for l in _G if _nm2(l) not in _pos]
+_G=sorted([l for l in _G if _nm2(l) in _pos],key=lambda l:_pos[_nm2(l)])+[l for l in _G if _nm2(l) not in _pos]
+open(_op,'w').write('\n'.join(_ord+[_nm2(l) for l in _G if _nm2(l) not in _pos])+'\n')
+W('src/prog/battle/globals.h','/* Data of the battle mode and of the main ELF used by it. */\n#ifndef BATTLE_GLOBALS_H\n#define BATTLE_GLOBALS_H\n\n'+'\n'.join(_G)+'\n\n/* functions not converted yet */\n'+'\n'.join(pr)+'\n\n#endif\n')
 W('src/prog/battle/battle.h',open(S+'battle.h').read())
 import subprocess as _sp
 _nm=set(re.findall(r'\bD_00\w{6}\b',_sp.run([R+'/tools/bin/mips-ps2-decompals-nm',R+'/build/eva2.elf'],capture_output=True,text=True).stdout))

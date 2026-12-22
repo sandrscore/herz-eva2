@@ -4586,36 +4586,91 @@ their y and w components remain unsuitable for native use.
 
 ## BATTLE overlay
 
-1638 of 2431 functions match (2026-12-22). The rest are still `INCLUDE_ASM`.
-There are no exceptions and no permuter results. Struct names and field offsets
-in `types.h` are inferred; many are provisional, and raw offset casts remain.
+2425 of 2435 functions match (99.59%), 357000 of 366032 bytes (2026-12-22).
+No permuter results were used. The total rose from 2431 to 2435 when
+`tools/prog_split.py` stopped losing functions at aligned boundaries. Struct
+names and field offsets in `types.h` are inferred; many are provisional, and
+raw offset casts remain.
 
-Patterns that solved most functions:
+### Open questions for the owner
 
-- Plain C first: `for` loops with indexes, early returns, `switch`, `a && b`.
-- Use real array fields instead of offset casts. `w->x2C[i].x0` with
-  `BtCell x2C[3]` gives the original split of base and offset registers.
-- `BtUnit.xC` is an enum (`BtPid`). Its alias set decides the load order in the
-  functions that fill an `Event`.
-- Distances use the builtin `sqrtf`, which emits `sqrt.s` and a NaN check.
+- `func_battle_01F26C30` (the demo player, 1482 instructions) matches only with
+  an unused 16-byte local. It is guarded, not counted as matched.
+- `func_battle_01F3F8E0` (btmmdl.c) is counted as matched and has an unused
+  `char buf[16];`. Its debug body is compiled out, so the buffer probably
+  belonged to it. FREE has the same case in `func_free_01F55640`.
+- `func_battle_01F57E80` multiplies colours with MMI instructions, which
+  gcc 2.96 only emits from inline assembly.
+
+### Header order
+
+gcc's cse hash depends on the address of each symbol's name, so the order in
+which globals are first declared can change a function's code. `battle.h`
+includes `globals.h` before `protos.h`, so a new prototype no longer shifts the
+globals. If a build fails in a function that matched before, first look for a
+spelling that does not depend on the order: in bt104 `func_battle_01F492A8`,
+swapping two local declarations made it match under every order tried.
+
+### Reading the loop pass
+
+Compile with `-dL` and read the `.loop` dump. Loop.c hoists a constant only if
+its threshold (64 in these functions) is at least the loop's instruction count,
+and lowers the threshold by 3 after each move. The loop pass runs twice.
+In `func_battle_01F36360` the pointer set-up sits between hoisted constants:
+`32` moved in the first pass, then the pointer was reduced, then `16`, `48` and
+`64` moved in the second. That requires at least 62 instructions in the first
+pass and at most 58 in the second. Small inline helpers (a flag read returning
+`char`, a mask taking `unsigned char`) supply instructions that disappear later.
+
+### Patterns
+
+- Check constants and call arguments against the assembly before anything
+  else. `func_battle_01F08F80` had `~0x99` for `~0x98`; the two callers of
+  `func_battle_01F30B50` passed arguments that were only leftover registers.
+- Test a draft inside its real file. A callee defined earlier in the file
+  changes the caller (`func_battle_01F1C990` matched there and nowhere else).
+- One local used for two jobs: `func_battle_01F3A688` keeps the unit, then the
+  lookup results, in the same variable.
+- Column pointers and byte offsets: `px = table; pz = table + 1;` set inside
+  the loop, read at a separate offset counter (`func_battle_01F09F10`,
+  `func_battle_01F36148`).
+- Field types decide load and store order through alias sets: enums, pointers
+  stored as pointers, and arrays of pointers each have their own.
+- `goto` to one shared `return 0` or `return -1` keeps the block order when
+  jump.c would otherwise turn the result into a flag.
+- An undeclared callee returns `int`. Declaring `func_001101D0` as `void`
+  matched `func_battle_01F25A28`.
+- Text tables such as `D_battle_01F5A980` are `BtMenu` arrays (name, function).
+- `BtUnit.xC` is an enum (`BtPid`). Distances use the builtin `sqrtf`.
 - Flags are bytes, read through `btFlagGet`, `btFlagOn`, `btFlagOff` and
   `btFlagSet`. Object position and scale go through the `btObj*` inlines.
-- Text tables such as `D_battle_01F5A980` are `BtMenu` arrays (name, function).
+- Float literals are truncated, not rounded (`0.009999999f`); angles are
+  converted with `x * PI / 32768.0f`.
 - A function whose last call is not a tail call is an implicit-int function or
   needs `GM_NO_SIBCALL`.
-- `__asm__(".align 3");` is needed before 1F544F8, 1F545F0, 1F56A00 and 1F56610
-  (the old assembler bug).
+- `default` placed between cases gives `movz`. An empty `case 7: break;` shows
+  only in the jump table, which only the full build checks.
+- `__asm__(".align 3");` is needed before functions hit by the old assembler
+  bug.
 
-Leads:
+### Remaining functions
 
-- 1F342C0 and 1F29EA0 match alone but not in their units.
-- 1F0E588 (range test not folded), 1F2CF88 (one branch target), 1F3BCA8
-  (argument copy order), 1F44EF8 (order of four stores), 1F091F0 (two registers).
-- 1F22758 and 1F228B8 differ by one beq/beql: test them in the full build.
-- 1F4EC70, 1F0FC60, 1F106E8 and 1F53818 are variadic wrappers.
-- Menu loops 1F447F0, 1F57BC0, 1F18340, 1F18B40 and 1F2AFB8 should match once
-  their tables are declared as `BtMenu` arrays.
+| Function | Instructions | What differs |
+| --- | --- | --- |
+| 1F57E80 | 20 | MMI instructions (see above) |
+| 1F29358 | 30 | the constant 0x21 is in `a1`; ours uses `v0` |
+| 1F355D8 | 34 | the last call is a separate block after the `5, 0` call |
+| 1F21850 | 44 | order of two register saves in the prologue |
+| 1F53608 | 52 | order of two halfword stores |
+| 1F44460 | 154 | `s5` and `s6` swapped (arg1 and the map pointer) |
+| 1F53D50 | 182 | `a1` and `a2` swapped for the two pad key tests |
+| 1F4C868 | 212 | `s0`/`s2` and `s2`/`s3` swapped |
+| 1F26C30 | 1482 | needs an unused local (see above) |
+| 1F58770 | | the old assembler bug; first function of btse.c |
 
 `tools/battle` is a snapshot of the scripts that drafted and tested these
 functions. They have a scratch directory path written in and need its generated
 files, so treat them as a reference. The checked-in sources are the authority.
+The most useful are `rob.py` and `roba.py` (test variants inside the real file),
+`chunk.py` (rank many variants), `perm.py` (store orders), `ldump2.py` (compiler
+dumps), `cnt.sh` (loop sizes) and `full.sh` (regenerate, build and commit).

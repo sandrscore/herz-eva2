@@ -15,6 +15,12 @@ OVF={'BtUnit':[I(0,'BtUnit *'),I(0xC,'BtPid'),I(0x10),I(0x60,'BtPos'),I(0x70),I(
 'BtAuto1Info4':[(8,'int',12,3),(0x14,'int',12,3)],
 'BtIm660':[(0xE,'BtPresent',16,4)],
 'BtIm660Info':[(0xE,'BtPresent',16,4)],
+'BtDefobjInfo3':[(0x10,'int',12,3)],
+'BtBuildInfo7':[(0x30,'BtUnit *',256,64)],
+'BtBuildInfo8':[(0x30,'BtUnit *',256,64)],
+'BtPcmis':[(0xBC,'BtUnit *',64,16)],
+'BtKiraInfo2':[(8,'int',20,5),(0x1C,'int',20,5)],
+'BtBtim':[(0x10,'int',12,3),(0x1C,'int',12,3)],
 'BtOpera1Info10':[(0,'HHObject *',12,3)],
 'BtPcmisInfo':[(0xBC,'BtUnit *',64,16)],
 }
