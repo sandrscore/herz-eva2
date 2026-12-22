@@ -2291,26 +2291,25 @@ void free_debug_player_change(void)
     func_0014C610(win);
 }
 
-#ifdef NON_MATCHING /* Grid line color constants use different registers. */
-static inline int gridColor(int at)
-{
-    int color = 0x20FF0000;
-    if (at % 100 == 0)
-        color = 0x40FF0000;
-    return color;
-}
 void func_free_01F22118(void)
 {
     if (!D_free_01FB6274) {
         int x, y;
+        int color, weak;
         D_free_01FB6274 = hhPrimCreate(5);
         func_0012B7A0(D_free_01FB6274);
+        weak = 0x20FF0000;
         for (x = 0; x < 512; x += 20) {
-            int color = gridColor(x);
+            color = weak;
+            if (!(x % 100))
+                color = 0x40FF0000;
             hhPrimAddFLine(D_free_01FB6274, x, 0, x, 448, color);
         }
+        weak = 0x20FF0000;
         for (y = 0; y < 480; y += 20) {
-            int color = gridColor(y);
+            color = weak;
+            if (!(y % 100))
+                color = 0x40FF0000;
             hhPrimAddFLine(D_free_01FB6274, 0, y, 512, y, color);
         }
         hhPrimAddFLine(D_free_01FB6274, 0, 224, 512, 224, 0x400000FF);
@@ -2326,9 +2325,6 @@ void func_free_01F22118(void)
         D_free_01FB6274 = NULL;
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/dbgmenu", func_free_01F22118);
-#endif
 
 void func_free_01F22310(void)
 {
@@ -6295,7 +6291,8 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2C70);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA2C80);
 
-#ifdef NON_MATCHING /* The entry and format pointers use swapped registers. */
+#ifdef NON_MATCHING /* the entry and format pointers use swapped registers: the original copies the buffer's address to f and
+                        passes f, and that address is still a separate register after the loop pass */
 static inline char *format_copy(char *buf, const char *text)
 {
     func_001BE248(buf, text);
