@@ -1,7 +1,7 @@
 #include "common.h"
 #include "battle.h"
 
-void func_battle_01F589A0(int a)
+void func_battle_01F589A0(void)
 {
     func_00110600(0xF);
 }

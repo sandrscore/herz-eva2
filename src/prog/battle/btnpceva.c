@@ -621,7 +621,7 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btnpceva", D_battle_01F70A98);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btnpceva", D_battle_01F70AA8);
 
-void func_battle_01F34F48(int a, int b, int c, int d, int e, int f, int g, int h)
+void func_battle_01F34F48(void)
 {
     BtUnit *l[12];
     BtUnit *u = func_battle_01F425D8(0x4000, 0x4000, D_battle_01F63440);
@@ -649,7 +649,7 @@ void func_battle_01F34F48(int a, int b, int c, int d, int e, int f, int g, int h
     }
 }
 
-void func_battle_01F35040(int a, int b, int c, int d, int e, int f, int g, int h)
+void func_battle_01F35040(void)
 {
     BtUnit *l[12];
     BtUnit *u = func_battle_01F425D8(0x4000, 0x4000, D_battle_01F63440);
@@ -677,7 +677,7 @@ void func_battle_01F35040(int a, int b, int c, int d, int e, int f, int g, int h
     }
 }
 
-void func_battle_01F35138(int a, int b, int c, int d, int e, int f, int g, int h)
+void func_battle_01F35138(void)
 {
     BtUnit *u = func_battle_01F425D8(0x4000, 0x4000, D_battle_01F63440);
     if (u != NULL) {

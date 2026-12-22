@@ -1,9 +1,9 @@
 #include "common.h"
 #include "battle.h"
 
-void func_battle_01F353D8(BtUnitWork *uw)
+void func_battle_01F353D8(BtUnitWork *uw, BtEnv *env)
 {
-    uw->x28 = func_battle_01F356D8(uw);
+    uw->x28 = func_battle_01F356D8(uw, env);
 }
 
 void func_battle_01F35400(BtUnitWork *uw, BtNpcevaInfo *self)
@@ -69,7 +69,32 @@ int func_battle_01F35660(BtUnitstInfo *self, BtNpcevaInfo *info)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpcmis", func_battle_01F356D8);
+static inline int btWalkKind(BtUnitWork *uw)
+{
+    BtUnit *t;
+    if (uw->x40.x < 0.256f) {
+        return 5;
+    }
+    t = (BtUnit *) uw->x0->x74;
+    if (t != NULL && uw->x40.x < *(float *) ((char *) t + 4)) {
+        return 4;
+    }
+    if (uw->x40.x < *(float *) ((char *) uw + 0x2C)) {
+        return 3;
+    }
+    if (uw->x0->x60.z - 11.9999985f <= *(float *) ((char *) uw->x3C + 8)) {
+        return 2;
+    }
+    return 1;
+}
+int func_battle_01F356D8(BtUnitWork *uw, BtEnv *arg1)
+{
+    func_battle_01F326F0(uw, arg1, 0);
+    if (uw->x38 != NULL) {
+        return btWalkKind(uw);
+    }
+    return 0;
+}
 
 int func_battle_01F35790(int a)
 {

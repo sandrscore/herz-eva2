@@ -15,7 +15,7 @@ void func_battle_01F01698(BtOpera1Info *self, int b)
     btObjPosSet(self->xC, 95.0f, 8.0f);
 }
 
-void func_battle_01F017D8(BtOpera1Info *self, int b)
+void func_battle_01F017D8(BtOpera1Info *self)
 {
     HHObject *obj;
     HHObject *obj2;
@@ -443,7 +443,26 @@ int func_battle_01F027A8(BtOpera *opera)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F028D8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F029A8);
+void func_battle_01F029A8(BtOpera1Info3 *self)
+{
+    struct Op { int n; int id[5]; char k[12]; int o[20][4]; } *p = (struct Op *) self;
+    int i;
+    self->xD0 = -1;
+    self->xCC = 0;
+    self->xD4 = 0;
+    for (i = 0; i < p->n; i++) {
+        func_battle_01F01698((BtOpera1Info *) p->o[i], p->id[i]);
+        func_battle_01F01890((BtOpera1Info *) p->o[i], 0, p->k[i]);
+    }
+    func_battle_01F017D8((BtOpera1Info *) &self->x74);
+    func_battle_01F01A00(&self->x84, self->x4);
+    self->xD8 = func_0014B898(D_battle_01F64140, 0, 0, 0x34);
+    self->xDC = func_0014B898("rslt_bg.hpt", 0, 0, 0x3E);
+    func_0016A3D8(self->xD8, 1, 2, self->xDC, 0x34);
+    func_battle_01F58B18();
+    func_0016A9D8();
+    func_battle_01F02AD0(self, 0x1E);
+}
 
 void func_battle_01F02AD0(BtOpera1Info3 *self, int b)
 {
@@ -702,7 +721,31 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btopera1", D_battle_01F64FC8);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F03790);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F038A8);
+void func_battle_01F038A8(BtResWork *rw, BtEnv *env)
+{
+    int a;
+    float f;
+    if (func_battle_01F3E770(0x202C) != 0) {
+        func_battle_01F03A20(rw, env);
+        return;
+    }
+    if (func_battle_01F3E770(0x4043) != 0) {
+        func_battle_01F039A8(rw, (BtOpera1Info6 *) env);
+        return;
+    }
+    if (func_battle_01F3E770(0x8080) != 0) {
+        func_battle_01F0B010(rw, env, 1);
+        return;
+    }
+    if (func_battle_01F3E770(0x1010) != 0) {
+        func_battle_01F0B010(rw, env, 2);
+        return;
+    }
+    if (func_battle_01F3E670((BtMapView *) &a, (int) &f) != 0) {
+        func_battle_01F38118(env->xA0, (int) env, a, f);
+        func_battle_01F0AB98(rw, env);
+    }
+}
 
 void func_battle_01F039A8(BtResWork *rw, BtOpera1Info6 *self)
 {
@@ -727,7 +770,72 @@ int func_battle_01F03B90(BtOpera1Info7 *self)
     return 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F03BD0);
+void func_battle_01F03BD0(BtResWork *rw, BtEnv *env)
+{
+    char buf[96];
+    BtPos p[5];
+    int a;
+    float f;
+    int r;
+    BtUnit *t = rw->x2C;
+    BtUnit *cur = env->xA0;
+    if (t == NULL) {
+        func_001051D0(D_battle_01F64FA8, 0x1F0, "target!=NULL");
+    }
+    if (btFlagGet(t->flag, 3) && func_battle_01F3BF18(t) != 0) {
+        func_battle_01F3BE98(t);
+    }
+    func_battle_01F03EB8(t, buf, 0);
+    func_battle_01F03EB8(t, buf, 1);
+    btFlagOn(t->flag, 16);
+    btFlagOff(&rw->x0, 3);
+    func_battle_01F0CF70(env, 0);
+    func_battle_01F0CC58(env, t);
+    func_battle_01F0AC78(rw, (int) env);
+    for (;;) {
+        hhTaskTrans();
+        func_battle_01F04A40(env);
+        if (func_battle_01F3E770(0x202C) != 0) {
+            func_0010FBB0(0x3D);
+            func_battle_01F0ADD0(rw, 0);
+            func_battle_01F03EB8(t, buf, 2);
+            r = func_battle_01F03FB0(t, env);
+            func_battle_01F03EB8(t, buf, 1);
+            func_battle_01F0ADD0(rw, 1);
+            if (r != 0) {
+                break;
+            }
+        }
+        if (func_battle_01F3E770(0x4043) != 0) {
+            func_0010FBB0(0x4F);
+            func_battle_01F36ED8(t, p);
+            func_battle_01F36ED8(cur, p);
+            break;
+        }
+        if (func_battle_01F3E770(0x8080) != 0) {
+            func_battle_01F0B010(rw, env, 1);
+            func_battle_01F36ED8(cur, &t->x60);
+        } else if (func_battle_01F3E770(0x1010) != 0) {
+            func_battle_01F0B010(rw, env, 2);
+            func_battle_01F36ED8(cur, &t->x60);
+        }
+        if (func_battle_01F3E670((BtMapView *) &a, (int) &f) != 0) {
+            func_battle_01F38118(t, (int) env, a, f);
+            func_battle_01F0AB98(rw, env);
+            func_battle_01F36ED8(cur, &t->x60);
+        }
+    }
+    func_battle_01F03EB8(t, buf, 2);
+    btFlagOff(t->flag, 16);
+    btFlagOff(&rw->x0, 3);
+    if (btFlagGet(t->flag, 3)) {
+        func_battle_01F06B58(t, env, env->x208, (int) t->x2F);
+        func_001433A8("btEvaIsPowerConnect():%d\n", func_battle_01F3BF18(t));
+    }
+    func_battle_01F0CC58(env, cur);
+    func_battle_01F0CF70(env, 1);
+    func_battle_01F0AC78(rw, (int) env);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F03EB8);
 

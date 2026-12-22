@@ -28,7 +28,21 @@ void func_battle_01F4E288(int a)
     func_battle_01F4E480((BtEnemyInfo3 *) a);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenemy", func_battle_01F4E2A0);
+void func_battle_01F4E2A0(BtEnemyInfo2 *self, BtWork *work)
+{
+    BtPos p;
+    self->x0 = hhObjectCreate();
+    hhObjectEulerSet(self->x0, 0x4000, 0, 0);
+    self->x4 = (int) func_battle_01F4E530(0x78);
+    func_00122A40((HHObject *) self->x4, 0);
+    func_battle_01F59368((HHObject *) self->x4, self->x0);
+    p.x = func_battle_01F4E370(work);
+    p.z = func_battle_01F4E3A0(work);
+    p.y = 0.0f;
+    btObjPosVec(self->x0, &p);
+    self->x8 = func_battle_01F4E600();
+    self->xC = 1;
+}
 
 float func_battle_01F4E370(BtWork *work)
 {
@@ -73,7 +87,7 @@ void func_battle_01F4E4F0(BtEnemyInfo2 *self, int b)
     func_00123280(self->x8, b);
 }
 
-HHObject *func_battle_01F4E530(int a, int b, int c, int d2)
+HHObject *func_battle_01F4E530(int a)
 {
     HHObject *n2;
 
@@ -90,9 +104,9 @@ HHObject *func_battle_01F4E530(int a, int b, int c, int d2)
     return n2;
 }
 
-int func_battle_01F4E5E8(int a, int b, int c, int d)
+int func_battle_01F4E5E8(int a)
 {
-    return func_battle_01F4E530(a, b, c, d);
+    return func_battle_01F4E530(a);
 }
 
 HHObject *func_battle_01F4E600(void)

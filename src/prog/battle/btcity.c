@@ -52,7 +52,44 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F433A8);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F435F0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F43698);
+#define BT_CHK(c, l, s) ((c) ? 0 : func_001051D0("btcity.c", l, s))
+int func_battle_01F43698(BtCityInfo2 *city, BtCityInfo *box)
+{
+    struct Bl { char k; short x, z; } *b;
+    int *idx;
+    int i, n;
+    if (!(box->x2 >= 0 && box->x2 < city->xE)) {
+        func_001051D0("btcity.c", 0x102, "box->top >=0 && box->top < city->hei");
+    }
+    if (!(box->x6 > 0 && box->x6 <= city->xE)) {
+        func_001051D0("btcity.c", 0x103, "box->bottom> 0 && box->bottom<=city->hei");
+    }
+    if (!(box->x2 < box->x6)) {
+        func_001051D0("btcity.c", 0x104, "box->top<box->bottom");
+    }
+    if (!(box->x0 >= 0 && box->x0 < city->xC)) {
+        func_001051D0("btcity.c", 0x105, "box->left >=0 && box->left < city->wid");
+    }
+    if (!(box->x4 > 0 && box->x4 <= city->xC)) {
+        func_001051D0("btcity.c", 0x106, "box->right >0 && box->right <=city->wid");
+    }
+    if (!(box->x0 < box->x4)) {
+        func_001051D0("btcity.c", 0x107, "box->left<box->right");
+    }
+    idx = (int *) func_0014A420(city->x14 * 4);
+    func_00152A90(idx, city->x14);
+    for (i = 0; i < city->x14; i++) {
+        n = idx[i];
+        b = &((struct Bl *) city->x18)[n];
+        if (b->k == 0x15 && b->x >= box->x0 && b->x < box->x4 && b->z >= box->x2 && b->z < box->x6) {
+            goto found;
+        }
+    }
+    n = -1;
+found:
+    func_0014A530(idx);
+    return n;
+}
 
 int func_battle_01F438C8(BtCity *city, BtAuto1Info6 *self, int c)
 {

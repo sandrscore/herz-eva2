@@ -220,7 +220,22 @@ void func_battle_01F3F570(BtMmdlInfo *self, int b2, int c2)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmmdl", func_battle_01F3F6B0);
+void func_battle_01F3F6B0(BtMmdlInfo *self, BtCmap *cmap)
+{
+    int x, z, k;
+    int m = func_00164CA0(0xA24) != 0 ? 0 : 8;
+    for (z = 0; z < cmap->x4; z += 2) {
+        for (x = 0; x < cmap->x0; x += 2) {
+            k = func_battle_01F3FC50(cmap, x, z);
+            if (k & m) {
+                func_battle_01F3F7A0(self, x, z);
+            }
+            if (k & 4) {
+                func_battle_01F3F570(self, x, z);
+            }
+        }
+    }
+}
 
 void func_battle_01F3F7A0(BtMmdlInfo *self, int b2, int c2)
 {

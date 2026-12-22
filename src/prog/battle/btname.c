@@ -379,7 +379,7 @@ void *func_battle_01F567B8(int a)
     }
 }
 
-void *func_battle_01F56898(int a, int b)
+void *func_battle_01F56898(int a)
 {
     if (a == 0x2C) {
         return "Νミサイル";

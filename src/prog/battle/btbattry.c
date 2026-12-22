@@ -81,7 +81,33 @@ void func_battle_01F4FA40(BtBattery *battery, int b)
     func_00123280(battery->x0, b);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbattry", func_battle_01F4FA58);
+void func_battle_01F4FA58(BtBattery *battery, int b2)
+{
+    int a, b, c, n;
+    if (battery->x20 == 0) {
+        if (battery->x14 == battery->x10) {
+            goto end;
+        }
+        battery->x14 = battery->x10;
+    }
+    c = battery->x14 * 0x14;
+    n = c / 100;
+    c %= 100;
+    a = n / 60;
+    b = n % 60;
+    if (a != 0 && b != 0) {
+        c = func_0010CC00(100);
+    }
+    if (a >= 10) {
+        a = 9;
+        b = 59;
+        c = 99;
+    }
+    hhTextPrintf((HHObject *) battery->x8, "%l%d:%02d", a, b);
+    hhTextPrintf((HHObject *) battery->xC, "%l%02d", c);
+end:
+    func_battle_01F4FBA0(battery);
+}
 
 void func_battle_01F4FB60(BtBattery *battery)
 {
@@ -108,7 +134,7 @@ static inline void btObjPosX(HHObject *o, float x)
     o->pos[0] = x;
     o->flags |= 0x440000;
 }
-void func_battle_01F4FBA0(BtBattery *arg0, int arg1, int arg2, int arg3)
+void func_battle_01F4FBA0(BtBattery *arg0)
 {
     switch (arg0->x18) {
     default:

@@ -23,9 +23,26 @@ void func_battle_01F52E20(BtCable *cable)
     *(BtCable **) &D_battle_01FE5A90 = cable;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F52E58);
+void func_battle_01F52E58(BtCable *cable, BtDefobjInfo *self)
+{
+    int i;
+    cable->x4 = hhObjectCreate();
+    hhObjectEulerSet(cable->x4, 0x4000, 0, 0);
+    btObjPosVec(cable->x4, &self->x60);
+    cable->x8 = (BtUnit *) func_battle_01F52F48();
+    func_001214E0((HHObject *) cable->x8, cable->x4);
+    func_00122880((HHObject *) cable->x8, (void (*)(HHObject *, void *)) func_battle_01F53188);
+    ((HHObject *) cable->x8)->userparam = cable;
+    *(int *) &cable->xC = -1;
+    for (i = 0; i < 3; i++) {
+        (&cable->x10)[i] = 0;
+    }
+    btFlagOn((char *) &cable->x1C, 0);
+    btFlagOn((char *) &cable->x1C, 1);
+    func_battle_01F53090(cable);
+}
 
-HHObject *func_battle_01F52F48(int a, int b, int c, int d)
+HHObject *func_battle_01F52F48(void)
 {
     HHObject *o = hhPrimCreate(0x76);
     func_001229B8(o, 2, 2);

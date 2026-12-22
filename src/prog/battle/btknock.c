@@ -104,7 +104,25 @@ void func_battle_01F38810(BtUnit *arg0, BtUnit *arg1)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F389E0);
+void func_battle_01F389E0(BtUnit *unit, BtUnit *unit2, int c)
+{
+    func_battle_01F397C8(unit2);
+    func_battle_01F1E528(unit, unit2, c);
+    func_battle_01F38B30(unit, unit2);
+    func_battle_01F3DFB8(unit2);
+    func_battle_01F3C8E0(unit2);
+    if (unit2->xAC->x1 == 0) {
+        func_battle_01F35CF8(unit2);
+        func_battle_01F38F28((int) unit, unit2);
+        func_battle_01F39218(unit, unit2);
+        func_battle_01F39330(unit2);
+        func_battle_01F39410(unit2);
+        if (btFlagGet(unit2->flag, 3)) {
+            func_battle_01F35990(unit2);
+            GM_NO_SIBCALL(unit);
+        }
+    }
+}
 
 void func_battle_01F38AA8(BtUnit *unit)
 {
@@ -158,7 +176,45 @@ void func_battle_01F38C78(BtUnit *unit)
     func_battle_01F38D08(e, x, z);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F38D08);
+void func_battle_01F38D08(BtEnv *env, int b, int c2)
+{
+    int i, j, x, z, k;
+    BtCmap *c = &env->x60;
+    for (j = -18; j < 19; j += 2) {
+        z = c2 + j;
+        if (z < 0) {
+            continue;
+        }
+        if (z >= c->x4) {
+            break;
+        }
+        for (i = -18; i < 19; i += 2) {
+            x = b + i;
+            if (x < 0) {
+                continue;
+            }
+            if (x >= c->x0) {
+                break;
+            }
+            if (j * j + i * i - 2 < func_0010CC00(0x21D)) {
+                k = func_battle_01F3FC50(c, x, z);
+                if (!(k & 4)) {
+                    switch (k & 0x70) {
+                    case 0x10:
+                    case 0x30:
+                    case 0x40:
+                        func_battle_01F0D128(env, x, z);
+                        func_battle_01F45328(env->x208, 1);
+                        if (func_0010CC00(3) == 0) {
+                            func_battle_01F38EB0(env, x, z);
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}
 
 void func_battle_01F38EB0(BtEnv *env, int b, int c)
 {

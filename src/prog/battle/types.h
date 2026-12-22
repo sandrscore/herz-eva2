@@ -139,6 +139,7 @@ typedef struct BtEva2Info6 BtEva2Info6;
 typedef struct BtEva2Info7 BtEva2Info7;
 typedef struct BtEva2Info8 BtEva2Info8;
 typedef struct BtEvaInfo BtEvaInfo;
+typedef struct BtEvaInfo2 BtEvaInfo2;
 typedef struct BtEvaInfo3 BtEvaInfo3;
 typedef struct BtEvaInfo4 BtEvaInfo4;
 typedef struct BtEvent1Info BtEvent1Info;
@@ -2171,6 +2172,17 @@ struct BtEvaInfo {
     short x32;
     char pad34[0x3C];
     int x70;
+};
+
+struct BtEvaInfo2 {
+    char pad0[0x14];
+    char x14;
+    char pad15[0x17];
+    short x2C;
+    char pad2E[0x12];
+    int x40;
+    char pad44[0x68];
+    BtEnv *xAC;
 };
 
 struct BtEvaInfo3 {

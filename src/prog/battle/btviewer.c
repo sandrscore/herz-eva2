@@ -9,7 +9,37 @@ void func_battle_01F0AA30(BtUnitWork *uw)
     func_battle_01F55ED0(uw->x4);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btviewer", func_battle_01F0AA60);
+void func_battle_01F0AA60(BtResWork *rw, BtEnv *env)
+{
+    BtPos p;
+    int a;
+    float f;
+    if (func_battle_01F3E770(0x202C) != 0) {
+        func_battle_01F0AED0(rw, (int) env);
+        return;
+    }
+    if (func_battle_01F3E770(0x8080) != 0) {
+        func_battle_01F0B010(rw, env, 1);
+        btFlagOn(&rw->x0, 4);
+        return;
+    }
+    if (func_battle_01F3E770(0x1010) != 0) {
+        func_battle_01F0B010(rw, env, 2);
+        btFlagOn(&rw->x0, 4);
+        return;
+    }
+    if (func_battle_01F3E670((BtMapView *) &a, (int) &f) != 0) {
+        btFlagOff(&rw->x0, 4);
+        func_battle_01F38118(env->xA0, (int) env, a, f);
+    } else if (btFlagGet(&rw->x0, 4)) {
+        if (rw->x2C != NULL) {
+            p = rw->x2C->x60;
+            func_battle_01F36ED8(env->xA0, &p);
+        }
+    }
+    func_battle_01F0AB98(rw, env);
+    func_battle_01F51D08((void *) ((char *) rw + 8));
+}
 
 void func_battle_01F0AB98(BtResWork *rw, BtEnv *env)
 {

@@ -27,7 +27,7 @@ void func_battle_01F525F0(void)
     func_00114F88(D_battle_01FE59E8);
 }
 
-void func_battle_01F52610(int a)
+void func_battle_01F52610(void)
 {
 
 }

@@ -219,7 +219,20 @@ void func_battle_01F2E000(BtInfoInfo4 *self, BtCharaInfo *info)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2E128);
+BtCharaInfo *func_battle_01F2E128(BtInfoInfo5 *self)
+{
+    struct { int n; int id[1]; } *p = (void *) self->x4;
+    int m, i;
+    m = func_battle_01F56FA0(9, p->n);
+    func_0014E2B0(m, (void (*)(int, void *)) func_battle_01F2DFD0, self);
+    func_0014E8B8(m);
+    for (i = 0; i < p->n; i++) {
+        func_0014DD50(m, func_battle_01F56898(p->id[i]));
+    }
+    func_battle_01F57000(m, -0x190, 0, 0x32);
+    func_0014EA18(m);
+    return (BtCharaInfo *) m;
+}
 
 int func_battle_01F2E1F8(int *p)
 {

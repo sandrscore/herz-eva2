@@ -98,7 +98,60 @@ void func_battle_01F3B7D8(BtUnit *unit, int b, int c)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva", func_battle_01F3B8D0);
+void func_battle_01F3B8D0(BtUnit *unit, BtEnv *env, int c)
+{
+    BtUnitWork *w = unit->xA8;
+    struct At { int x0, x4, x8, xC; short x10, x12, x14, x16; } *d;
+    int k;
+    if (c == 0) {
+        return;
+    }
+    btFlagOn(unit->flag, 43);
+    d = (struct At *) func_battle_01F40A50(c);
+    if (c != 0x2C) {
+        if (d->x16 > 0) {
+            if (unit->x2C <= 0) {
+                if (btFlagGet(unit->flag, 4)) {
+                    func_battle_01F1B840(c, (int) env);
+                }
+                return;
+            }
+            unit->x2C--;
+        }
+    } else {
+        if (btFlagGet(unit->flag, 40)) {
+            if (btFlagGet(unit->flag, 4)) {
+                func_battle_01F1B840(0x2C, (int) env);
+            }
+            return;
+        }
+        btFlagOn(unit->flag, 40);
+    }
+    func_battle_01F372C8(unit, d->x10);
+    func_battle_01F30330(w->x38, d->x14);
+    if (btFlagGet(unit->flag, 4)) {
+        func_battle_01F3BBE8(unit, w->x38, c);
+    } else {
+        k = func_battle_01F40AF0(c);
+        if (func_battle_01F3CAA8(k, unit, (int) w->x38) != 0) {
+            func_battle_01F3B598(unit, w->x38, d->x4, k);
+        }
+        func_battle_01F3BB00(unit, w->x38, d->x4, c);
+    }
+    if (env->x1 == 0) {
+        if (d->x16 > 0) {
+            func_battle_01F1C740((int) unit, (int) env);
+        } else {
+            func_battle_01F1C758(unit, env);
+        }
+        if (c == 0x11) {
+            func_battle_01F1CC28((BtCounterInfo8 *) unit);
+        }
+        if (unit->x2C == 0 && unit->x40 != 0) {
+            func_battle_01F3CF40((BtEvaInfo2 *) unit);
+        }
+    }
+}
 
 int func_battle_01F3BB00(BtUnit *unit2, BtUnit *unit3, int c2, int d)
 {
@@ -176,7 +229,14 @@ void func_battle_01F3BDC0(BtUnit *unit, BtUnit *unit2)
     func_battle_01F3D030(unit);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva", func_battle_01F3BE18);
+void func_battle_01F3BE18(BtUnit *unit)
+{
+    BtEnv *env = unit->xAC;
+    func_battle_01F3BE98(unit);
+    if (!btFlagGet(unit->flag, 11) && (btFlagGet(unit->flag, 4) || func_battle_01F102D8(unit->xAC) == unit)) {
+        func_battle_01F104B8(env, unit->xA0);
+    }
+}
 
 void func_battle_01F3BE98(BtUnit *unit)
 {

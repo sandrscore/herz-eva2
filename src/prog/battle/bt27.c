@@ -1,15 +1,15 @@
 #include "common.h"
 #include "battle.h"
 
-int func_battle_01F102D8(BtEnv *env, int b)
+BtUnit *func_battle_01F102D8(BtEnv *env)
 {
     BtPcmis *mis;
-    BtUnit *unit;
+    BtUnit *n;
 
     mis = env->x204;
-    unit = NULL;
+    n = NULL;
     if (mis != NULL) {
-        unit = mis->x4;
+        n = mis->x4;
     }
-    return (int) unit;
+    return n;
 }

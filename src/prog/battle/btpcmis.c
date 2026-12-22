@@ -1,7 +1,42 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F143B8);
+static inline int btIsId(BtUnit *u, int id)
+{
+    return u->x4 == id;
+}
+void func_battle_01F143B8(BtPcmis *arg0, BtEnv *arg1)
+{
+    BtPos p;
+    int a, k;
+    float f;
+    if (!btFlagGet(arg1->flag, 33)) {
+        k = func_battle_01F3E770(0xB0B0);
+        if (k & 0x2020) {
+            if (func_00159D20() == 5) {
+                func_battle_01F15B38(arg0, arg1);
+                return;
+            }
+            func_battle_01F14A20((BtPcmisInfo2 *) arg0, arg1);
+            return;
+        }
+        if (k & 0x8080) {
+            func_battle_01F14928(arg0, arg1, 1);
+            return;
+        }
+        if (k & 0x1010) {
+            func_battle_01F14928(arg0, arg1, 2);
+            return;
+        }
+    }
+    if (func_battle_01F3E670((BtMapView *) &a, (int) &f) != 0) {
+        func_battle_01F38118(arg1->xA0, (int) arg1, a, f);
+    } else if (arg0->x4 != NULL && (btFlagGet(arg0->x4->flag, 3) || btIsId(arg0->x4, 0x11))) {
+        p = arg0->x4->x60;
+        func_battle_01F36ED8(arg1->xA0, &p);
+    }
+    func_battle_01F14748(arg0, arg1);
+}
 
 BtPcmis *func_battle_01F14510(BtEnv *env)
 {
@@ -380,7 +415,22 @@ void func_battle_01F15830(BtPcmisInfo3 *self, BtUnit *unit)
     func_battle_01F36CF0(unit, self->xE0);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btpcmis", func_battle_01F15870);
+int func_battle_01F15870(int a2, BtEnv *env)
+{
+    int a;
+    float f;
+    int k = func_battle_01F3E770(0xF0F0);
+    if (k & 0x2020) {
+        return 1;
+    }
+    if (k & 0x4040) {
+        return 2;
+    }
+    if (func_battle_01F3E670((BtMapView *) &a, (int) &f) != 0) {
+        func_battle_01F38118(env->xA0, (int) env, a, f);
+    }
+    return 0;
+}
 
 void func_battle_01F158E0(BtPcmisInfo8 *self)
 {

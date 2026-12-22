@@ -121,7 +121,7 @@ void func_battle_01F207F0(BtEnv *env)
     }
 }
 
-void func_battle_01F20888(BtEnv *env, int b)
+void func_battle_01F20888(BtEnv *env)
 {
     BtUnit *unit;
 
@@ -176,7 +176,7 @@ void func_battle_01F209F8(BtEnv *env)
 
 void func_battle_01F20A40(BtEnv *env, int b)
 {
-    func_battle_01F20888(env, b);
+    func_battle_01F20888(env);
     func_battle_01F0CF70(env, 0);
     func_battle_01F0E910(env, 3, 0x1E);
     func_battle_01F0E768(env, 1);
@@ -599,7 +599,7 @@ void func_battle_01F21718(BtEnv *env)
 
 void func_battle_01F217A0(BtEnv *env, int b)
 {
-    func_battle_01F20888(env, b);
+    func_battle_01F20888(env);
     func_battle_01F208D8(env, 0x1E);
 }
 
@@ -672,7 +672,7 @@ void func_battle_01F21AA0(BtEvfuncInfo13 *self, int b)
     BtEnv *env;
 
     env = self->x8;
-    func_battle_01F20888(env, b);
+    func_battle_01F20888(env);
     func_battle_01F208D8(env, 0x1E);
 }
 
@@ -1091,7 +1091,10 @@ void func_battle_01F228A0(int a)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btevfunc", func_battle_01F228B8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevfunc", func_battle_01F22928);
+void func_battle_01F22928(int *p)
+{
+    func_battle_01F16000(*p & 0xF);
+}
 
 void func_battle_01F22948(BtEvfuncInfo31 *self)
 {

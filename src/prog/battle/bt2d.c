@@ -40,7 +40,41 @@ void func_battle_01F00110(void)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt2d", func_battle_01F00180);
+void func_battle_01F00180(void)
+{
+    func_0017ABA0();
+    func_00110600(0xE);
+    func_battle_01F58770();
+    func_00159448(D_battle_01F5A910);
+    func_battle_01F55F50();
+    func_battle_01F4D030();
+    switch (func_battle_01F449A0()) {
+    case 29:
+        break;
+    case 15:
+        func_battle_01F4CF38(1);
+        break;
+    default:
+        func_battle_01F4CF38(0);
+        break;
+    }
+    D_battle_01F78F00 = hhFileArchiveLoad("btl/btl2d.har");
+    D_battle_01F78F04 = hhFileArchiveLoad("btl/bevent.har");
+    func_battle_01F52610();
+    func_battle_01F521E8();
+    func_battle_01F52940();
+    func_battle_01F19F00();
+    func_0017AC88();
+    func_battle_01F57110();
+    func_battle_01F571F8();
+    func_battle_01F58A50();
+    func_battle_01F3E620();
+    func_battle_01F50740();
+    func_battle_01F54028();
+    func_battle_01F3FCD0();
+    func_battle_01F41740();
+    func_battle_01F0C5A8(D_battle_01F63440, 0);
+}
 
 void func_battle_01F002A8(void)
 {
@@ -142,7 +176,15 @@ void func_battle_01F005B8(void)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt2d", func_battle_01F00610);
+void func_battle_01F00610(int a)
+{
+    func_battle_01F42CE8();
+    func_battle_01F4CFA8();
+    hhTaskSleep(2);
+    func_battle_01F22F68();
+    func_battle_01F4CF38(0);
+    func_battle_01F42D28();
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/bt2d", D_battle_01F648B0);
 

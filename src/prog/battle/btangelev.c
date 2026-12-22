@@ -8,7 +8,73 @@ void func_battle_01F2BF10(BtWork *work)
     func_battle_01F58B38();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangelev", func_battle_01F2BF40);
+void func_battle_01F2BF40(BtWork *work)
+{
+    struct { BtAngelevInfo14 a; char pad[0x80 - sizeof(BtAngelevInfo14)]; } ss;
+#define s ss.a
+    if (D_001D3914 == 1 && !(D_001DC368 & 0x1000)) {
+        func_battle_01F41F58("使徒出現イベント", 1);
+    }
+    if (func_battle_01F44BA8() != 0) {
+        func_battle_01F2C278(&s, (int) work);
+    } else {
+        if (func_battle_01F44BE8() != 0) {
+            if (func_battle_01F42A20() != 0) {
+                return;
+            }
+            func_battle_01F2C228();
+        }
+        switch (func_battle_01F449A0()) {
+        case 11:
+        case 23:
+        case 30:
+            return;
+        case 6:
+        default:
+            func_battle_01F2C270((BtAngelevInfo *) &s, (int) work);
+            break;
+        case 7:
+            func_battle_01F2C288((BtAngelevInfo3 *) &s, (int) work);
+            break;
+        case 8:
+            func_battle_01F2C298((BtAngelevInfo4 *) &s, (int) work);
+            break;
+        case 9:
+            func_battle_01F2C2A8((BtAngelevInfo5 *) &s, work);
+            break;
+        case 10:
+            func_battle_01F2C368((BtAngelevInfo6 *) &s, (int) work);
+            break;
+        case 12:
+            func_battle_01F2C378((BtAngelevInfo7 *) &s, (int) work);
+            break;
+        case 13:
+            func_battle_01F2C388((BtAngelevInfo8 *) &s, (int) work);
+            break;
+        case 29:
+            func_battle_01F2C398((BtAngelevInfo9 *) &s, (int) work);
+            break;
+        case 24:
+            func_battle_01F2C3A8((BtAngelevInfo10 *) &s, (int) work);
+            break;
+        case 25:
+            func_battle_01F2C3B8((BtAngelevInfo11 *) &s, (int) work);
+            break;
+        case 27:
+            func_battle_01F2C3C8((BtAngelevInfo12 *) &s, (int) work);
+            break;
+        case 28:
+            func_battle_01F2C3D8((BtAngelevInfo13 *) &s, (int) work);
+            break;
+        }
+    }
+    if (func_battle_01F42A20() == 0) {
+        s.x2C = func_battle_01F44958() + 2;
+        s.x34 = func_battle_01F2C168((int) work);
+        s.x38 = 15 - func_battle_01F2C1C8((int) work);
+        func_battle_01F2C3E8((int) &s);
+    }
+}
 
 int func_battle_01F2C168(int a)
 {

@@ -77,7 +77,7 @@ void func_battle_01F1A158(BtEnv *env)
     }
 }
 
-int func_battle_01F1A1C0(int a)
+int func_battle_01F1A1C0(void)
 {
     return 0;
 }

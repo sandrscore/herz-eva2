@@ -86,9 +86,53 @@ void func_battle_01F06670(void)
     func_001382D8();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btplay", func_battle_01F066F0);
+void func_battle_01F066F0(BtEnv *env, BtWork *work)
+{
+    BtUnit *u;
+    int i;
+    for (i = 0; i < work->x4; i++) {
+        u = func_battle_01F069E0(env, work, i);
+        if (*(int *) &u->xC == func_00159D20()) {
+            func_battle_01F375B8(u, (int) func_battle_01F13B20);
+            env->x94 = u->x98;
+            func_battle_01F0CC58(env, u);
+            func_battle_01F0D400(env, u);
+            btFlagOn(u->flag, 4);
+            btFlagOn(u->flag, 5);
+            if (func_battle_01F44BA8() != 0) {
+                btFlagOn(u->flag, 28);
+            }
+        }
+        if (i == 0) {
+            func_battle_01F36ED8(env->x98, &u->x60);
+        }
+        if (func_battle_01F44B80() != 0) {
+            break;
+        }
+    }
+    for (i = 0; i < work->x6; i++) {
+        func_battle_01F06C18(env, work, i);
+    }
+    for (i = 0; i < work->x88; i++) {
+        func_battle_01F06948(env, work, i);
+    }
+    if (btFlagGet((char *) work + 2, 2)) {
+        func_battle_01F068A0(env, work);
+    }
+    switch (env->x0) {
+    case 1:
+    case 2:
+        break;
+    case 3:
+    case 4:
+    case 5:
+        env->x90 = NULL;
+        env->x94 = NULL;
+        break;
+    }
+}
 
-BtUnit *func_battle_01F068A0(BtEnv *env, BtWork *work, int c)
+BtUnit *func_battle_01F068A0(BtEnv *env, BtWork *work)
 {
     BtUnit *n;
 

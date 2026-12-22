@@ -1,7 +1,17 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstudy", func_battle_01F15F58);
+void func_battle_01F15F58(void)
+{
+    D_battle_01F79020->x0 = func_00162570();
+    D_battle_01F79020->x4 = func_00162590();
+    func_00162580(3);
+    D_battle_01F79020->x8 = hhFileArchiveLoad("btl/study.har");
+    D_battle_01F79020->x14 = 0;
+    D_battle_01F79020->x10 = 0;
+    D_battle_01F79020->xC = hhTaskMake(func_battle_01F160A0, 0xA);
+    func_battle_01F16058();
+}
 
 void func_battle_01F15FC0(void)
 {
@@ -11,16 +21,16 @@ void func_battle_01F15FC0(void)
     func_00162580(D_battle_01F79020->x4);
 }
 
-void func_battle_01F16000(int a, int b)
+void func_battle_01F16000(int a)
 {
-    func_battle_01F16058(a, b);
+    func_battle_01F16058();
     D_battle_01F79020->x10 += 1;
     do {
         hhTaskTrans();
     } while (D_battle_01F79020->x14 != 1);
 }
 
-void func_battle_01F16058(int a, int b)
+void func_battle_01F16058(void)
 {
     do {
         hhTaskTrans();
@@ -247,4 +257,52 @@ void func_battle_01F17BA8(void)
     func_battle_01F42D28();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstudy", func_battle_01F17BD0);
+void func_battle_01F17BD0(void)
+{
+    func_battle_01F15F58();
+    func_battle_01F582C8(1, "はい…、分かりました。\nすぐ行きます。");
+    func_battle_01F582C8(4, "ハイ、シンちゃん。\nみんなお待ちかねよ〜。");
+    func_battle_01F582C8(1, "また、戦闘訓練ですか？");
+    func_battle_01F582C8(4, "今日はシミュレーションじゃないのよ。$nそれに、もうその必要はないと思うわ。");
+    func_battle_01F582C8(4, "といっても、今日の訓練は、\nお勉強なんだけどネ。");
+    func_battle_01F582C8(1, "何を勉強するんですか？");
+    func_battle_01F582C8(4, "今日教えるのは、大きく分けて二つ。");
+    func_battle_01F16000(0);
+    func_battle_01F16000(1);
+    func_battle_01F582C8(4, "一つはあなたのΑΤとエヴァの関係。");
+    func_battle_01F16000(2);
+    func_battle_01F582C8(4, "もう一つはエヴァとパイロット間の\nフィードバックよ。");
+    func_battle_01F582C8(1, "…はい。");
+    func_battle_01F582C8(4, "じゃあ、一つ目。\nパイロットのΑΤと\nエヴァの関係から説明するわ。");
+    func_battle_01F16000(3);
+    func_battle_01F582C8(4, "ΑΤの高さは、直接エヴァの\nシンクロ率とΑΤフィールドの\n高さに比例しているの。$nシンクロ率は攻撃力、\nΑΤフィールドは防御力ね。");
+    func_battle_01F582C8(1, "…じゃあ、僕のΑΤが高いと\nエヴァの攻撃力と防御力が上がる…。");
+    func_battle_01F16000(4);
+    func_battle_01F582C8(4, "その通り、さすがネ！\nあなたのΑΤ次第でエヴァは\n強くも弱くもなるってことよ。");
+    func_battle_01F582C8(4, "戦闘の技術も大切だけど、\n使徒に勝つにはあなたの心の状態、\nΑΤがより大きな鍵になるの。$nだから、エヴァのパイロットは\n日頃からΑΤを高めるよう\n努めないといけないのよ。");
+    func_battle_01F16000(5);
+    func_battle_01F16000(6);
+    func_battle_01F582C8(4, "で…、もう一つがエヴァと\nパイロット間のフィードバックね。");
+    func_battle_01F16000(7);
+    func_battle_01F582C8(4, "エヴァはあなたが動きを頭の中に思い\n描くだけで操縦出来るでしょ？$nそれはエヴァとパイロットの神経を\n接続してあなたのイメージをエヴァ\nにフィードバックしているからなの。");
+    func_battle_01F16000(9);
+    func_battle_01F582C8(4, "で、ここからが本題なんだけど、\nエヴァがダメージを受けたとき、\n幻痛が起こるでしょ？");
+    func_battle_01F582C8(1, "ああ、あの感覚は\nそのために起こるんですね。");
+    func_battle_01F582C8(4, "あれはエヴァのダメージが神経接続\nを通じて、あなたにフィードバック\nされているからなの。");
+    func_battle_01F16000(9);
+    func_battle_01F582C8(4, "あなたにフィードバックされた\nダメージは不快な記憶を生み、\nあなたのΑΤは低下する。$nΑΤが低下すると………、");
+    func_battle_01F582C8(1, "エヴァのシンクロ率と\nΑΤフィールドも落ちてしまう。");
+    func_battle_01F582C8(4, "ご名答！");
+    func_battle_01F582C8(4, "エヴァの耐久力が残っていても、\nΑΤが落ちればエヴァの戦闘力も\nそれに比例して低下し、");
+    func_battle_01F16000(0xA);
+    func_battle_01F582C8(4, "シンクロ率が１５以下になると、\nもう、エヴァを動かせなくなるわ。");
+    func_battle_01F582C8(1, "…動かせなくなる？");
+    func_battle_01F16000(0xB);
+    func_battle_01F582C8(4, "逆にあなたが使徒に\nダメージを与えると、\n気分が高揚してΑΤが上昇する。");
+    func_battle_01F16000(0xC);
+    func_battle_01F16000(0xD);
+    func_battle_01F582C8(4, "とにかくエヴァで使徒に勝つため\nには、あなたのΑΤがすごーく\n重要って事をよく覚えておいて。");
+    func_battle_01F582C8(1, "…はい。");
+    func_battle_01F582C8(4, "はい。\nじゃあ、基本的なお勉強は\nコレでおしまい。$n応用はあなた自身が\n実戦の中で学んでいくのよ。");
+    func_battle_01F15FC0();
+}

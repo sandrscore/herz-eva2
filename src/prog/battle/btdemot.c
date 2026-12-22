@@ -370,7 +370,7 @@ int func_battle_01F239F0(int *p)
     return n2 == 0;
 }
 
-void func_battle_01F23AA0(int a)
+void func_battle_01F23AA0(void)
 {
 
 }

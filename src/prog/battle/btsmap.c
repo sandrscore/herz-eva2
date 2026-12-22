@@ -338,4 +338,30 @@ void func_battle_01F55700(BtSmapInfo3 *self, int b)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btsmap", func_battle_01F55788);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsmap", func_battle_01F55968);
+static inline float btSin(int a)
+{
+    return func_001B51E8((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
+}
+void func_battle_01F55968(BtSmap *arg0, BtBuild *arg1)
+{
+    struct { short x, y, x2, y2; } r;
+    HHObject *o;
+    int i, x, y, c;
+    BtUnit *u;
+    c = ((int) (btSin((D_001D3A38 % 60U << 16) / 60U) * 16.0f + 239.0f)) | 0x801E1E00;
+    o = (HHObject *) arg0->x10;
+    func_0012B458(o);
+    func_0012B7A0(o);
+    func_battle_01F3A890(arg1);
+    for (i = 0; i < arg1->x28; i++) {
+        u = arg1->x2C[i];
+        x = u->x60.x * 109.0f / arg0->x5C + 6.0f;
+        y = u->x60.z * 177.0f / arg0->x60 + 10.0f;
+        r.x = x - 1;
+        r.y = y - 1;
+        r.x2 = x + 1;
+        r.y2 = y + 2;
+        hhPrimAddFRect(o, (short *) &r, c);
+    }
+    func_0012B4A8(o);
+}

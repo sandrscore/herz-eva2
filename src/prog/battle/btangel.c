@@ -1,9 +1,64 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btangel", D_battle_01F6FE88);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F2F710);
+void func_battle_01F2F710(BtUnit *unit, BtEnv *env)
+{
+    BtUnitWork *w = unit->xA8;
+    int r;
+    if (D_001DC368 & 0x200) {
+        return;
+    }
+    func_battle_01F3C5D8(unit);
+    func_battle_01F31AA8(w, unit);
+    func_battle_01F32080(w, unit);
+    if (func_battle_01F321F0(w) != 0) {
+        func_battle_01F2F8E8(w, env);
+    }
+    if (func_battle_01F35EC0((BtLaughInfo *) &w->x4) == 0 && (*(short *) &unit->x90 != 0 || func_battle_01F31EC0(w) == 0 || func_battle_01F2FA18(w, env) == 0)) {
+        if (w->xA8 != 0) {
+            if (func_battle_01F2FEC8(w) == 0) {
+                goto none;
+            }
+            switch (w->xA8) {
+            default:
+                func_001051D0("btangel.c", 0x56, "0");
+                goto melee;
+            case 5:
+                r = func_battle_01F2FF18(w);
+                goto check;
+            case 3:
+            case 6:
+            melee:
+                func_battle_01F2FE90(w, env);
+                break;
+            case 2:
+                r = func_battle_01F2FF60(w);
+            check:
+                if (r == 0) {
+                    goto none;
+                }
+            case 1:
+            case 4:
+                func_battle_01F2FE00(w, env);
+                break;
+            }
+        } else {
+            goto idle;
+        none:
+            func_battle_01F31F38(w);
+        idle:
+            func_battle_01F2FDC8(w, (int) env);
+        }
+        func_battle_01F30FB0(w, (int) env);
+        func_battle_01F30610(unit);
+        func_battle_01F2FD48(w, unit, env);
+        func_battle_01F358F0(env);
+    }
+    if (!btFlagGet(unit->flag, 25)) {
+        func_battle_01F3AAF0(env->x118, unit);
+        GM_NO_SIBCALL(unit);
+    }
+}
 
 void func_battle_01F2F8E8(BtUnitWork *uw, BtEnv *env)
 {
@@ -116,7 +171,7 @@ void func_battle_01F2FE00(BtUnitWork *uw, BtEnv *env)
     }
 }
 
-void func_battle_01F2FE90(BtUnitWork *uw, int b)
+void func_battle_01F2FE90(BtUnitWork *uw, BtEnv *env)
 {
     BtUnit *unit;
 
@@ -141,23 +196,23 @@ int func_battle_01F2FF18(BtUnitWork *uw)
     return 1;
 }
 
-int func_battle_01F2FF60(BtUnitWork *uw, int b)
+int func_battle_01F2FF60(BtUnitWork *uw)
 {
     return (unsigned int) (((func_battle_01F40440(&uw->x0->x60, uw->xAC + 6) - uw->xA0) & 0xFFFF) + 0x800) < 0x1000U;
 }
 
-void func_battle_01F2FFA8(BtUnit *unit, BtEnv *env, int c)
+void func_battle_01F2FFA8(BtUnit *unit, BtEnv *env, int c2)
 {
     struct Ds { int x0, x4, x8; int xC; int x10, x14, x18, x1C, x20, x24, x28, x2C, x30; char pad[0xC]; } d;
     BtUnitWork *w = unit->xA8;
     BtUnit *t = (BtUnit *) w->xAC;
     if (t == NULL) {
-        func_001051D0(D_battle_01F6FE88, 0x20B, "target!=NULL");
+        func_001051D0("btangel.c", 0x20B, "target!=NULL");
     }
-    if (func_battle_01F28AA0(c, unit, t) != 0) {
+    if (func_battle_01F28AA0(c2, unit, t) != 0) {
         return;
     }
-    d.x0 = c;
+    d.x0 = c2;
     if (w->xB0 >= 0x4000 && w->xB0 < 0xC000) {
         d.x4 = 1;
     } else {

@@ -60,7 +60,7 @@ void func_battle_01F538B8(HHObject *obj, int b, int c)
     obj2->pos[1] = (float) c;
 }
 
-void func_battle_01F53918(int a, int b, int c, int d, int e, int f, int g, int h)
+void func_battle_01F53918(void)
 {
     int x = 0, y = 0, k;
     static const short r[4] = { 0, 0, 0x200, 0x1C0 };

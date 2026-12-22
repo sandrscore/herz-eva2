@@ -204,7 +204,7 @@ BtPos *func_battle_01F40640(BtMiscInfo *self)
     return D_battle_01F619D0;
 }
 
-void func_battle_01F40688(int a2, void (*arg1)(int *, void *), void *p2, int e)
+void func_battle_01F40688(int a2, void (*arg1)(int *, void *), void *p2)
 {
     int *a = (int *) func_0014A420((a2 * 2 + 1) * 4);
     int *p = a + a2;

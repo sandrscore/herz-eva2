@@ -53,4 +53,52 @@ int func_battle_01F2B168(int a)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btulog", func_battle_01F2B1D8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btulog", func_battle_01F2B2E0);
+void func_battle_01F2B2E0(BtUlogInfo *self)
+{
+    BtWork w;
+    int list[32];
+    int m, i, cur;
+    int n;
+    D_battle_01F79FA0 = &w;
+    func_battle_01F44EF8(&w);
+    func_battle_01F44F58(&w, 1);
+    func_00164C18(0xA25, 1);
+    func_battle_01F44F58(&w, 2);
+    func_battle_01F44F58(&w, 3);
+    cur = 0;
+    m = func_0014DAB0(0x4000, 0x4000, 0xA, 5, -1);
+loop:
+    func_0014E3C0(m);
+    func_0014DD50(m, "○%s\n", *D_battle_01F60DF0 != 0 ? "ミサト" : "ダミさん");
+    func_0014DD50(m, "○第%s使徒\n", func_001527C8(D_battle_01F60DF4));
+    n = 0;
+    for (i = 0; i < 32; i++) {
+        if (((int) self->x8 >> i) & 1) {
+            list[n] = i;
+            func_0014DD50(m, "●%s\n", func_battle_01F56610(i));
+            n++;
+        }
+    }
+    cur = func_0014DDF8(m, cur);
+    switch (cur) {
+    case 0:
+        *D_battle_01F60DF0 = !*D_battle_01F60DF0;
+        goto loop;
+    case 1:
+        if (++D_battle_01F60DF4 >= 18) {
+            D_battle_01F60DF4 = 3;
+        }
+        goto loop;
+    }
+    func_0014DC50(m);
+    if (cur > 0) {
+        if (*D_battle_01F60DF0 != 0) {
+            func_00166BA0(4, 1);
+        } else {
+            func_00166BA0(4, 4);
+            func_00166BE8(4, 2);
+        }
+        func_battle_01F44A18(D_battle_01F60DF4 - 3);
+        func_battle_01F2B100(self->x4, list[cur - 2]);
+    }
+}

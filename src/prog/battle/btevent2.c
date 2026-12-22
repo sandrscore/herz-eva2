@@ -586,7 +586,17 @@ int func_battle_01F1F5C8(int a)
     return 0x63;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent2", func_battle_01F1F618);
+void func_battle_01F1F618(int a, int b)
+{
+    void *t;
+    D_battle_01F63440->x208 = NULL;
+    func_battle_01F1E318(D_battle_01F63440);
+    D_battle_01F63440->x20C = func_battle_01F4E898();
+    t = hhTaskMake(func_battle_01F1F910, 0xA);
+    func_battle_01F1F680();
+    hhTaskKill(t);
+    func_battle_01F4E8C8((int) D_battle_01F63440->x20C);
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btevent2", D_battle_01F6C850);
 

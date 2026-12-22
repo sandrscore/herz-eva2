@@ -27,7 +27,7 @@ void func_battle_01F3F958(BtCmap *cmap)
     func_battle_01F461F8((int) cmap->x18);
 }
 
-void func_battle_01F3F970(BtCmap *cmap2, int b, int c, int d2, int e, int f, int g)
+void func_battle_01F3F970(BtCmap *cmap2, int b, int c, int d2)
 {
     if (b < 0 || b >= cmap2->x0 || c < 0 || c >= cmap2->x4) {
         func_001433A8("btCmapSet(cmap:%p,cx:%d,cz:%d,data:$%x)is out of map\n", cmap2, b, c, d2);
@@ -79,7 +79,7 @@ void func_battle_01F3FBA8(BtCmapInfo2 *self, BtPos *pos, BtPos *pos2, BtCmapInfo
     func_battle_01F46200((int) info2, (int) info);
 }
 
-int func_battle_01F3FC50(BtCmap *cmap2, int b, int c, int d2, int e, int f)
+int func_battle_01F3FC50(BtCmap *cmap2, int b, int c)
 {
     if (b < 0 || b >= cmap2->x0 || c < 0 || c >= cmap2->x4) {
         func_001433A8("btCmapGet(cmap:%p,cx:%d,cz:%d)is out of map\n", cmap2, b, c);

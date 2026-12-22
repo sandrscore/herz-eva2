@@ -69,7 +69,7 @@ void func_battle_01F1D5C8(int a)
     func_battle_01F1DCD8(&ev, 0x20);
 }
 
-void func_battle_01F1D5F0(int a)
+void func_battle_01F1D5F0(void)
 {
     char buf[128];
     func_battle_01F1DCD8(buf, 0x27);

@@ -196,7 +196,7 @@ int func_battle_01F31E18(BtUnitWork *arg0)
     return 0;
 }
 
-int func_battle_01F31EC0(int a)
+int func_battle_01F31EC0(BtUnitWork *uw)
 {
     return 1;
 }

@@ -16,7 +16,32 @@ void func_battle_01F4FFB0(void)
     func_battle_01F500F8(D_battle_01FE2130);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemosc", func_battle_01F4FFD0);
+void func_battle_01F4FFD0(BtDemoscInfo *self, int b, int c2, int d)
+{
+    self->x8 = func_00130BF8("demo.hpt", 0);
+    self->x0 = hhObjectCreate();
+    self->xC = func_battle_01F50140();
+    hhObjectGroupMasterSet((HHObject *) self->xC, self->x0);
+    self->x10 = func_battle_01F501A0();
+    self->x14 = NULL;
+    switch (b) {
+    default:
+        func_001051D0("btdemosc.c", 0x6A, "0");
+    case 0:
+        func_battle_01F50230(self->x10, c2, d);
+        break;
+    case 1:
+        self->x14 = func_battle_01F502F8(self->x10, 0);
+        break;
+    case 2:
+        self->x14 = func_battle_01F502F8(self->x10, 1);
+        break;
+    }
+    hhObjectGroupMasterSet(self->x10, self->x0);
+    if (self->x14 != NULL) {
+        hhObjectGroupMasterSet(self->x14, self->x0);
+    }
+}
 
 void func_battle_01F500F8(BtDemoscInfo *self)
 {
@@ -40,7 +65,7 @@ int func_battle_01F50140(void)
     return (int) obj;
 }
 
-HHObject *func_battle_01F501A0(int a, int b)
+HHObject *func_battle_01F501A0(void)
 {
     HHObject *o = func_battle_01F573C0(0x72, "demo_p00", 0, 0x80808080);
     int x = 0x1F6 - func_battle_01F57518(o);

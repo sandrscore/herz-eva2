@@ -12,7 +12,50 @@ void func_battle_01F11788(void)
     func_00110848();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bttabenv", func_battle_01F117D0);
+void func_battle_01F117D0(void)
+{
+    func_battle_01F13108();
+    func_battle_01F131C8();
+    func_battle_01F131F8();
+    func_battle_01F13418();
+    func_battle_01F13460();
+    hhTaskSleep(0xC8);
+    func_battle_01F13470();
+    func_battle_01F13428();
+    func_battle_01F1D458();
+    func_battle_01F13418();
+    func_battle_01F13460();
+    func_battle_01F133B0();
+    while (func_battle_01F133D0() != 0 || func_battle_01F13438() != 0 || func_battle_01F13480() != 0) {
+        hhTaskTrans();
+    }
+    while (D_battle_01F5AE70->x8 == 1) {
+        func_battle_01F11A70();
+        func_battle_01F11AE8();
+        hhTaskTrans();
+    }
+    func_battle_01F37A30(D_battle_01F5AE70->x18);
+    func_battle_01F37A30(D_battle_01F5AE70->x1C);
+    if (D_battle_01F5AE70->x8 == 2) {
+        func_battle_01F1D338();
+        func_battle_01F134A8();
+        hhTaskSleep(0x3C);
+        func_battle_01F133F8();
+        hhTaskSleep(0x96);
+    }
+    if (D_battle_01F5AE70->x8 == 5) {
+        func_battle_01F1D5F0();
+    }
+    func_battle_01F13298();
+    func_battle_01F131E0();
+    func_battle_01F13408();
+    func_battle_01F134B8();
+    func_battle_01F13160();
+    if (D_battle_01F5AE70->x8 == 5) {
+        func_001382D8();
+        func_battle_01F1DB98();
+    }
+}
 
 void func_battle_01F11998(void)
 {
@@ -478,7 +521,7 @@ int func_battle_01F133D0(void)
     return 0;
 }
 
-void func_battle_01F133F8(int a)
+void func_battle_01F133F8(void)
 {
     D_battle_01F5AE7C = 3;
 }
@@ -513,7 +556,7 @@ void func_battle_01F13460(void)
     D_battle_01F5AE84 = 1;
 }
 
-void func_battle_01F13470(int a)
+void func_battle_01F13470(void)
 {
     D_battle_01F5AE84 = 0;
 }

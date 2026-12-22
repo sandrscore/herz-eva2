@@ -97,11 +97,27 @@ void func_battle_01F0EFA8(BtEnv *env)
     env->x88 = NULL;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv4", func_battle_01F0EFD8);
+void func_battle_01F0EFD8(BtEnv *env)
+{
+    int i;
+    func_battle_01F0F088(env);
+    if (btFlagGet(env->flag, 36)) {
+        return;
+    }
+    if (env->x9C != NULL && func_battle_01F0F318(env->x9C) != 0) {
+        return;
+    }
+    for (i = 0; i < (int) env->xAC; i++) {
+        BtUnit *u = ((BtUnit **) &env->xB0)[i];
+        if (u != env->x9C && func_battle_01F0F318(u) != 0) {
+            return;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv4", func_battle_01F0F088);
 
-int func_battle_01F0F318(BtUnit *unit, int b)
+int func_battle_01F0F318(BtUnit *unit)
 {
     if (btFlagGet(unit->flag, 21)) {
         ((void (*)(BtEnv *, int)) func_battle_01F1E858)((BtEnv *) unit, unit->xA8->xC0);

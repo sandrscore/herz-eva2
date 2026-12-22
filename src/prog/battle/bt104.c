@@ -70,7 +70,45 @@ void func_battle_01F48D78(BtUobj *uobj, int b)
     func_battle_01F48DA8(uobj);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt104", func_battle_01F48DA8);
+static inline float btCos(int a)
+{
+    return cosf((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
+}
+static inline float btSin(int a)
+{
+    return func_001B51E8((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
+}
+void func_battle_01F48DA8(BtUobj *arg0)
+{
+    float s = btSin(arg0->x4);
+    float c = btCos(arg0->x4);
+    int x, y;
+    if (arg0->x0 & 0x20) {
+        x = c * 24.0f;
+        x -= 8;
+        y = s * 24.0f;
+        y -= 8;
+        btObjPosSet(arg0->xC, x, y);
+        x = c * 63.0f;
+        x -= 0x1F;
+        y = s * 43.0f;
+        y -= 0xB;
+        btObjPosSet(arg0->x10, x, y);
+    } else {
+    x = c * 57.0f;
+    x -= 0x1B;
+    y = s * 45.0f;
+    y -= 0xF;
+    btObjPosSet(arg0->x8, x, y);
+    y += D_battle_01FDE330 + 2;
+    if (arg0->x14 != NULL) {
+        func_battle_01F49930((BtGaugeInfo4 *) arg0->x14, x, y);
+    }
+    if (arg0->x18 != NULL) {
+        func_battle_01F49930((BtGaugeInfo4 *) arg0->x18, x, y);
+    }
+    }
+}
 
 void func_battle_01F48FD8(BtUobj *uobj, float g0)
 {
@@ -208,14 +246,6 @@ void func_battle_01F49270(void)
     func_battle_01F49520();
 }
 
-static inline float btCos(int a)
-{
-    return cosf((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
-}
-static inline float btSin(int a)
-{
-    return func_001B51E8((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
-}
 void func_battle_01F492A8(void)
 {
     struct Uo { int x[8]; } s;

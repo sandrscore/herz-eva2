@@ -72,7 +72,14 @@ void func_battle_01F0B348(void)
     func_battle_01F1DC90();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btresult", func_battle_01F0B368);
+void func_battle_01F0B368(int a)
+{
+    D_battle_01F78F20 = hhFileArchiveLoad("btl/result.har");
+    func_battle_01F589A0();
+    func_battle_01F0B278();
+    func_battle_01F54070(0x6F);
+    func_battle_01F589B8();
+}
 
 void func_battle_01F0B3A8(void)
 {
