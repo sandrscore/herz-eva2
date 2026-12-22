@@ -54,7 +54,46 @@ void func_battle_01F46200(int arg0, int arg1)
     func_battle_01F46390((void *) arg0, (void *) arg1);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btc2work", func_battle_01F46390);
+struct Pt2 { short x, y; };
+struct WkMap2 { short w, h; char pad4[8]; short dx, dz; char pad10[0x70]; short t[1]; };
+static inline short cellAt2(struct WkMap2 *w, int x, int z)
+{
+    x >>= 1;
+    z >>= 1;
+    if (x < 0 || x >= w->w || z < 0 || z >= w->h) {
+        return -1;
+    }
+    return w->t[z * w->w + x];
+}
+void func_battle_01F46390(BtC2workInfo *arg0, BtPoslistInfo *arg1)
+{
+    struct Pt2 p;
+    struct Pt2 *d;
+    int n, i, dir;
+    char *ofs;
+    n = func_battle_01F46578(arg0, (BtC2workInfo2 *) &p);
+    arg1->x2 = n + 1 < arg1->x0 ? n + 1 : arg1->x0;
+    while (1) {
+        D_battle_01F63700->x = (p.x + 1) * 0.1f;
+        D_battle_01F63700->z = (p.y + 1) * 0.1f;
+        func_battle_01F46028(arg1, n, (int) D_battle_01F63700);
+        n--;
+        if (n < 0) {
+            break;
+        }
+        dir = (func_battle_01F404A0((BtMiscInfo5 *) &arg0->xC, (BtMiscInfo4 *) &p) + 0x1000) / 0x2000;
+        for (i = 0, ofs = (char *) D_battle_01F63710; i < 8; i++) {
+            d = &((struct Pt2 *) D_battle_01F636E0)[(dir + *(char *) (i + (int) ofs)) & 7];
+            if (cellAt2((struct WkMap2 *) arg0, p.x + d->x, p.y + d->y) == n) {
+                goto found;
+            }
+        }
+        func_001051D0("btc2work.c", 0xCB, "0");
+found:
+        p.x += d->x;
+        p.y += d->y;
+    }
+}
 
 static inline short c2CellGet(BtC2workInfo *w, int x, int z)
 {

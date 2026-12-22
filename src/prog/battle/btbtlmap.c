@@ -30,7 +30,58 @@ void func_battle_01F45548(void)
     D_0038C07C = a.x4 + b.x4;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbtlmap", func_battle_01F45598);
+struct Mc { int all[2]; int x8[2]; int x10[2]; int x18[2]; int x20[2]; int x28[2]; int x30[2]; int w; int num; };
+static inline unsigned char kindU(unsigned char *p)
+{
+    return *p & 0x70;
+}
+void func_battle_01F45598(BtBtlmapInfo *arg0, BtlMap *arg1)
+{
+    struct Mc *s = (struct Mc *) arg0;
+    int *c;
+    unsigned char *p;
+    int i, w, h;
+    func_001BD148(arg0, 0, 0x40);
+    s->w = (int) arg1;
+    p = (unsigned char *) arg1->x4;
+    h = arg1->x2;
+    s->num = arg1->x0 * h;
+    for (i = 0; i < s->num; i++, p++) {
+        switch (kindU(p)) {
+        case 0:
+        case 0x60:
+            continue;
+        default:
+            func_001051D0("btbtlmap.c", 0x66, "0");
+            continue;
+        case 0x20:
+            c = s->x8;
+            break;
+        case 0x40:
+            c = s->x18;
+            break;
+        case 0x10:
+            c = s->x28;
+            break;
+        case 0x30:
+            c = s->x10;
+            break;
+        case 0x50:
+            c = s->x20;
+            break;
+        }
+        if (!func_00164CA0(0xA24) && (*p & 8)) {
+            continue;
+        }
+        c[0]++;
+        if (*p & 4) {
+            c[1]++;
+        }
+    }
+    for (i = 0; i < 2; i++) {
+        s->all[i] = s->x8[i] + s->x18[i] + (s->x20[i] + s->x10[i]);
+    }
+}
 
 void func_battle_01F45778(BtBtlmapInfo2 *self)
 {

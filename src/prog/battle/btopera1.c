@@ -412,7 +412,55 @@ void func_battle_01F025D0(int *p, int b)
     func_battle_01F593A0((HHObject *) *p, b);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F025E8);
+struct Ew { int list_num; int id[5]; char on[5]; char ix[5]; char pad[0xC8]; };
+void func_battle_01F025E8(BtWork *arg0)
+{
+    struct Ew ew;
+    int i, k, n;
+    char *p;
+    func_battle_01F02ED8((int *) &ew);
+    if (ew.list_num > 0) {
+        if (ew.list_num <= 5) {
+            goto ok;
+        }
+    }
+    {
+        func_001051D0("btopera1.c", 0x5F, "ew->list_num>0 && ew->list_num<=PILOT_MAX");
+    }
+ok:
+    for (i = 0; i < ew.list_num; i++) {
+        n = func_battle_01F452E0(arg0, ew.id[i]);
+        if (n >= 0) {
+            ew.on[i] = 1;
+            ew.ix[i] = n;
+        } else {
+            ew.on[i] = 0;
+            ew.ix[i] = -1;
+        }
+    }
+    func_battle_01F029A8((BtOpera1Info3 *) &ew);
+    func_battle_01F1FEC0(arg0);
+loop:
+    k = func_battle_01F027A8((BtOpera *) &ew);
+    if (k < ew.list_num) {
+        if (!func_battle_01F03038((int) &ew, k)) {
+                ew.on[k] = !ew.on[k];
+            func_battle_01F02C40((BtOpera *) &ew);
+        }
+        goto loop;
+    }
+    if (func_battle_01F02F90((BtOpera1Info5 *) &ew)) {
+        goto loop;
+    }
+    func_battle_01F44EF8(arg0);
+    for (i = 0; i < ew.list_num; i++) {
+        if (ew.on[i]) {
+            func_battle_01F44F58(arg0, ew.id[i]);
+        }
+    }
+    func_battle_01F02D28((BtOpera1Info4 *) &ew);
+    hhTaskSleep(8);
+}
 
 int func_battle_01F027A8(BtOpera *opera)
 {
@@ -1543,7 +1591,59 @@ block_8:
     return;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F04F68);
+int func_battle_01F04F68(int a2)
+{
+    int n, a, r;
+    switch (a2) {
+    case 0xD:
+        if (func_battle_01F449A0() == 0xB) {
+            r = 0;
+            break;
+        }
+        if (func_00164CA0(0xA09)) {
+            goto ok;
+        }
+        r = 0;
+        break;
+    case 0xF:
+        if (!func_00164CA0(0xA0A)) {
+            r = 0;
+            break;
+        }
+    case 1:
+    case 2:
+    case 3:
+ok:
+        n = func_00166B80(a2);
+        switch (n) {
+        case 4:
+            return 4;
+        case 1:
+        case 2:
+        default:
+            a = func_0015CD38(a2);
+            if (func_0015CFC8(a)) {
+                return 5;
+            }
+            if (func_battle_01F59180(a)) {
+                return 6;
+            }
+            if (n == 2) {
+                return 2;
+            }
+            return func_00152BC8(a2) < 30 ? 3 : 1;
+        case 0:
+        case 3:
+            r = 0;
+            break;
+        }
+        break;
+    default:
+        r = 0;
+        break;
+    }
+    return r;
+}
 
 void func_battle_01F050B0(void)
 {

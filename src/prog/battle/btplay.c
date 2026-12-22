@@ -1,7 +1,30 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btplay", func_battle_01F06378);
+void func_battle_01F06378(BtEnv *env, BtWork *work)
+{
+    struct { int on[4]; int v[4]; } s;
+    int i, id;
+    for (i = 0; i < work->x4; i++) {
+        id = work->x14[i];
+        if (func_00166C40(id)) {
+            *(int *) &s.v[i] = func_00166B80(id);
+            func_00166BA0(id, 1);
+            *(int *) &s.on[i] = 1;
+        } else {
+            *(int *) &s.on[i] = 0;
+        }
+    }
+    func_battle_01F064A8(env, work);
+    for (i = 0; i < work->x4; i++) {
+        if (*(int *) &s.on[i]) {
+            id = work->x14[i];
+            if (func_00166B80(id) == 1) {
+                func_00166BA0(id, *(int *) &s.v[i]);
+            }
+        }
+    }
+}
 
 void func_battle_01F064A8(BtEnv *env, BtWork *work)
 {

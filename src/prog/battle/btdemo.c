@@ -390,7 +390,48 @@ int func_battle_01F28358(void)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F28368);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F285F8);
+struct Dm { int x0; int id[3]; };
+struct DemoEnt { int id; char pad4[0x28]; char name[0x40]; };
+void func_battle_01F285F8(BtDemoInfo3 *arg0)
+{
+    int i, j;
+    int *id = (int *) ((char *) arg0 + 4);
+    D_001D8144 = 0;
+    D_battle_01F79718 = 0;
+    D_battle_01F7971C = 0;
+    for (j = 0; D_battle_01F603C8[j] != 0; j++) {
+        if (j == 0) {
+            D_battle_01F79700[j] = hhFileArchiveLoad((char *) D_battle_01F603C8[j]);
+        } else {
+            D_battle_01F79700[j] = -1;
+        }
+    }
+    for (i = 0; i < 3; i++) {
+        if (i == 0 && ((struct Dm *) arg0)->id[i] != 0) {
+            for (j = 0; j < 6; j++) {
+                if (((struct DemoEnt *) D_battle_01F60080)[j].id == ((struct Dm *) arg0)->id[i]) {
+                    ((int *) D_battle_01F79720)[i] = hhFileArchiveLoad(((struct DemoEnt *) D_battle_01F60080)[j].name);
+                    break;
+                }
+            }
+        } else {
+            ((int *) D_battle_01F79720)[i] = 0;
+        }
+    }
+    switch (arg0->x10) {
+    case 0:
+        D_battle_01F603D0 = hhFileArchiveLoad("btldemo/days.har");
+        break;
+    case 1:
+        D_battle_01F603D0 = hhFileArchiveLoad("btldemo/evenings.har");
+        break;
+    case 2:
+        D_battle_01F603D0 = hhFileArchiveLoad("btldemo/nights.har");
+        break;
+    }
+    D_battle_01F79CD4 = -1;
+    D_battle_01F79CCC = -1;
+}
 
 void func_battle_01F287F0(int a, int b)
 {

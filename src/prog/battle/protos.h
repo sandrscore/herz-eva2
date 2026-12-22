@@ -503,6 +503,7 @@ extern void func_battle_01F02268(BtSel *sel, int b);                     /* btop
 extern void func_battle_01F022B8(BtSel *sel, int b);                     /* btopera1.c */
 extern void func_battle_01F024A8(BtSel *sel, int b);                     /* btopera1.c */
 extern void func_battle_01F025D0(int *p, int b);                         /* btopera1.c */
+extern void func_battle_01F025E8(BtWork *arg0);                          /* btopera1.c */
 extern int func_battle_01F027A8(BtOpera *opera);                         /* btopera1.c */
 extern void func_battle_01F029A8(BtOpera1Info3 *self);                   /* btopera1.c */
 extern void func_battle_01F02AD0(BtOpera1Info3 *self, int b);            /* btopera1.c */
@@ -544,6 +545,7 @@ extern int func_battle_01F04C40(int a, int b, int c);                    /* btop
 extern void func_battle_01F04CF0(BtUlist *list);                         /* btopera1.c */
 extern void func_battle_01F04E18(BtUlist *list);                         /* btopera1.c */
 extern void func_battle_01F04E68(BtWork *work);                          /* btopera1.c */
+extern int func_battle_01F04F68(int a2);                                 /* btopera1.c */
 extern void func_battle_01F050B0(void);                                  /* btopera1.c */
 extern void func_battle_01F05130(void);                                  /* btopera1.c */
 extern void func_battle_01F05298(int arg0);                              /* btopera1.c */
@@ -569,6 +571,7 @@ extern void func_battle_01F061C0(BtMissi4Info3 *self, BtWork *work);     /* btmi
 extern int func_battle_01F06218(BtMissi4Info3 *self, BtWork *work);      /* btmissi4.c */
 extern void func_battle_01F062B8(int *p);                                /* btmissi4.c */
 extern void func_battle_01F062D0(void);                                  /* btmissi4.c */
+extern void func_battle_01F06378(BtEnv *env, BtWork *work);              /* btplay.c */
 extern void func_battle_01F064A8(BtEnv *env, BtWork *work);              /* btplay.c */
 extern void func_battle_01F065F0(void);                                  /* btplay.c */
 extern void func_battle_01F06670(void);                                  /* btplay.c */
@@ -1409,6 +1412,7 @@ extern void func_battle_01F26248(int arg0);                              /* btde
 extern void func_battle_01F265D0(int arg0);                              /* btdemo.c */
 extern void func_battle_01F26958(HHObject *arg0);                        /* btdemo.c */
 extern int func_battle_01F28358(void);                                   /* btdemo.c */
+extern void func_battle_01F285F8(BtDemoInfo3 *arg0);                     /* btdemo.c */
 extern void func_battle_01F287F0(int a, int b);                          /* btdemo.c */
 extern void func_battle_01F28910(void);                                  /* btdemo.c */
 extern void func_battle_01F28A40(void);                                  /* btdemo.c */
@@ -2170,6 +2174,7 @@ extern void func_battle_01F45370(BtWork *work, int b, int c);            /* btwo
 extern void func_battle_01F453E8(BtWork *arg0, int arg1, int arg2, int arg3); /* btwork.c */
 extern void func_battle_01F454B8(void);                                  /* btbtlmap.c */
 extern void func_battle_01F45548(void);                                  /* btbtlmap.c */
+extern void func_battle_01F45598(BtBtlmapInfo *arg0, BtlMap *arg1);      /* btbtlmap.c */
 extern void func_battle_01F45778(BtBtlmapInfo2 *self);                   /* btbtlmap.c */
 extern void func_battle_01F457F8(BtBtlmapInfo2 *self);                   /* btbtlmap.c */
 extern void func_battle_01F45820(BtBtlmapInfo2 *arg0);                   /* btbtlmap.c */
@@ -2184,6 +2189,7 @@ extern void func_battle_01F46090(BtPoslistInfo2 *arg0);                  /* btpo
 extern BtCmapInfo *func_battle_01F46180(int a, int b);                   /* btc2work.c */
 extern void func_battle_01F461F8(int a);                                 /* btc2work.c */
 extern void func_battle_01F46200(int arg0, int arg1);                    /* btc2work.c */
+extern void func_battle_01F46390(BtC2workInfo *arg0, BtPoslistInfo *arg1); /* btc2work.c */
 extern int func_battle_01F46578(BtC2workInfo *arg0, BtC2workInfo2 *arg1); /* btc2work.c */
 extern void func_battle_01F46810(int arg0, int arg1, int arg2, int arg3); /* btc2work.c */
 extern int func_battle_01F46C10(int arg0);                               /* btc2work.c */
