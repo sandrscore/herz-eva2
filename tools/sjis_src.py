@@ -47,4 +47,5 @@ def main():
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
                 open(dst, "wb").write(data)
 
-main()
+if __name__ == "__main__":
+    main()

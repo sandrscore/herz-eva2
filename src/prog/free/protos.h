@@ -1026,6 +1026,7 @@ extern int fmLocalDoorUpdate(int cid);                                   /* fmdo
 extern void fmOnInterpolateEnd(void);                                    /* fmdoor.c */
 extern void fmWarningPopup(void);                                        /* fmwarning.c */
 extern int fm_3dctrl_at_stop(int cid);                                   /* fm3dctrl.c */
+extern int fm_3dctrl_at_walk(int cid);                                   /* fm3dctrl.c */
 extern unsigned int fm_3dctrl_motion(int cid, MoveStick *stick);         /* fm3dctrl.c */
 extern int fm_3dctrl_out3dmap(int cid, int map);                         /* fm3dctrl.c */
 extern int fm_auto_find_init(int cid, Vec4 *pos, PathPoint *goal, PathState *state); /* fm3dpath.c */
@@ -3873,7 +3874,6 @@ extern void func_free_01F37AB0();
 extern int func_free_01F37BA0();
 extern void func_free_01F3FA18();
 extern void func_free_01F405D0();
-extern int fm_3dctrl_at_walk();
 extern void func_free_01F55640();
 
 #endif
