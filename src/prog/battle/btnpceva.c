@@ -489,7 +489,36 @@ int func_battle_01F33F78(BtNpc *npc)
     return npc->x70 <= npc->x3C->z;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F34018);
+int func_battle_01F34018(BtNpc *npc)
+{
+    BtUnit *u = npc->x0;
+    float d;
+    int a, b, m, r;
+    if (u->x48 == 0.0f) {
+        return 0;
+    }
+    d = func_battle_01F40400(&u->x60, npc->x3C);
+    m = func_battle_01F378E0(npc->x38);
+    a = func_battle_01F326A8(npc);
+    b = func_battle_01F32660(npc);
+    if (b < a) {
+        if (a == 0) {
+            return 0;
+        }
+        if (u->x74 == NULL) {
+            return 0;
+        }
+        r = (d - u->x74->x4) / u->x48;
+        r += (m / a + 1) * npc->x80;
+    } else {
+        if (b == 0) {
+            return 0;
+        }
+        r = d / u->x48;
+        r += (m / b + 1) * npc->x78;
+    }
+    return r < u->xA0->x10;
+}
 
 void func_battle_01F34140(int a2, float *p, float *p2, float *p3)
 {

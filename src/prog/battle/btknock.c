@@ -420,7 +420,19 @@ knock:
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F39660);
+int func_battle_01F39660(BtEnv *env)
+{
+    BtUnit *u;
+    for (u = env->x80; u != NULL; u = u->x0) {
+        if (btFlagGet(u->flag, 3)) {
+            return 1;
+        }
+        if (btIsId(u, 0x10)) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 void func_battle_01F396A8(BtUnit *unit, int b2)
 {

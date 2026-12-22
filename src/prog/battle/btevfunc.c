@@ -1056,7 +1056,34 @@ void func_battle_01F224C0(BtEnv *env)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevfunc", func_battle_01F22500);
+static inline void eachF(BtEnv *e, BtUnit *u)
+{
+    for (; u != NULL; u = u->x0) {
+        if (u->x4 == 0xF) {
+            func_battle_01F206D8((int) e, (int) u);
+            func_battle_01F225A8(u, 0x1E);
+        }
+    }
+}
+void func_battle_01F22500(BtEnv *arg0)
+{
+    BtUnit *u;
+    func_battle_01F0CC58(arg0, arg0->x98);
+    u = arg0->x84;
+    if (u != NULL) {
+        do {
+            if (u->x4 == 0xF) {
+                func_battle_01F206D8((int) arg0, (int) u);
+                func_battle_01F225A8(u, 0x1E);
+            }
+            u = u->x0;
+        } while (u != NULL);
+    }
+    if (arg0->x9C != NULL) {
+        func_battle_01F206D8((int) arg0, (int) arg0->x9C);
+        func_battle_01F0CC58(arg0, arg0->x9C);
+    }
+}
 
 void func_battle_01F225A8(BtUnit *unit, int b)
 {
@@ -1122,7 +1149,29 @@ void func_battle_01F22738(BtEvfuncInfo28 *self)
     func_battle_01F3B7D8(unit, (int) unit->xAC, 0x32);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevfunc", func_battle_01F22758);
+void func_battle_01F22758(BtEvfuncInfo25 *self)
+{
+    int n;
+
+    n = self->x0 & 0xF;
+    switch (n) {
+    case 0:
+        func_battle_01F22680(self);
+        return;
+    case 1:
+        func_battle_01F226B8((BtEvfuncInfo26 *) self);
+        return;
+    case 2:
+        func_battle_01F226D8((BtEvfuncInfo27 *) self);
+        return;
+    case 3:
+        func_battle_01F22738((BtEvfuncInfo28 *) self);
+        return;
+    default:
+        func_battle_01F20298((BtEnv *) self);
+        return;
+    }
+}
 
 void func_battle_01F227E0(BtEvfuncInfo20 *self)
 {
@@ -1149,7 +1198,26 @@ void func_battle_01F228A0(int a)
     func_battle_01F21020((BtEvfuncInfo5 *) a);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevfunc", func_battle_01F228B8);
+void func_battle_01F228B8(BtEvfuncInfo29 *self)
+{
+    int n;
+
+    n = self->x0 & 0xF;
+    switch (n) {
+    case 0:
+        func_battle_01F227E0(self);
+        return;
+    case 1:
+        func_battle_01F227F8((BtEvfuncInfo30 *) self);
+        return;
+    case 2:
+        func_battle_01F228A0((int) self);
+        return;
+    default:
+        func_battle_01F20298((BtEnv *) self);
+        return;
+    }
+}
 
 void func_battle_01F22928(int *p)
 {

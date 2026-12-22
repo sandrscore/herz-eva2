@@ -195,7 +195,19 @@ void func_battle_01F3BBE8(BtUnit *unit, BtUnit *unit2, int c)
     func_battle_01F41220(unit, unit2);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva", func_battle_01F3BCA8);
+BtUnit *func_battle_01F3BCA8(BtUnit *unit)
+{
+    BtUnit *t;
+    BtEnv *e = unit->xAC;
+    if (btFlagGet(unit->flag, 11)) {
+        return NULL;
+    }
+    t = (BtUnit *) func_battle_01F3A688(e->x118, unit, 0x15);
+    if (t != NULL && func_battle_01F3DF90(t) != 0) {
+        t = NULL;
+    }
+    return t;
+}
 
 BtUnit *func_battle_01F3BD08(BtUnit *unit, int b)
 {

@@ -13,7 +13,48 @@ void func_battle_01F113B0(int a)
     func_battle_01F35E20(a + 4);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bttabris", func_battle_01F113C8);
+void func_battle_01F113C8(BtWork *work)
+{
+    int sum, i, j;
+    BtCity *c;
+    BtCell *p;
+    if (func_battle_01F449A0() != 15) {
+        return;
+    }
+    if (!(D_001DC368 & 0x2000) && func_0015C928() != 8) {
+        if (func_001655D8(13) == 0) {
+            return;
+        }
+        if (func_0015D530() >= 4) {
+            sum = 0;
+            for (j = 0; j < work->x4; j++) {
+                sum += func_00152BC8(work->x14[j]);
+            }
+            if (work->x4 == 0 || sum / work->x4 >= 41) {
+                return;
+            }
+        }
+    }
+    p = &work->xAC;
+    btFlagOn(&work->x2, 2);
+    c = work->xDC;
+retry:
+    p->x0 = func_0010CC00(c->xC);
+    p->x2 = func_0010CC00(c->xE * 7 / 8);
+    if (func_battle_01F439E8(c, p->x0, p->x2) != 0) {
+        goto retry;
+    }
+    for (i = 0; i < work->x6; i++) {
+        if (func_battle_01F40370((BtMiscInfo *) p, (BtMiscInfo *) &((BtCell *) &work->x64)[i]) < 7.0f) {
+            goto retry;
+        }
+    }
+    for (i = 0; i < work->x4; i++) {
+        if (func_battle_01F40370((BtMiscInfo *) p, (BtMiscInfo *) &work->x2C[i]) < 5.0f) {
+            goto retry;
+        }
+    }
+}
 
 void func_battle_01F115D8(int a, HHObject *obj)
 {

@@ -278,7 +278,25 @@ void func_battle_01F47A80(BtUobj *uobj, BtUnitData *data)
     uobj->x14 = func_battle_01F47EA0(0x71, (char *) data->x4, (int) (short) data->x8);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btuobj", func_battle_01F47B90);
+struct U5 { int x0; int x4; int x8, xC; HHObject *o[2]; };
+struct D5 { int x0; char *x4; short x8; };
+static inline HHObject *mk(int id, struct D5 *d, int k)
+{
+    return func_battle_01F47EA0(id, d->x4, d->x8 + k);
+}
+void func_battle_01F47B90(int *arg0, BtUnitData *arg1)
+{
+    struct U5 *w = (struct U5 *) arg0;
+    struct D5 *d = (struct D5 *) arg1;
+    HHObject *o;
+    w->x4 = 0x6F;
+    w->o[0] = mk(0x6F, d, 0);
+    o = mk(0x6F, d, 1);
+    hhObjectRotVecSet(o, (float *) D_battle_01F638C0);
+    func_00127560(o, "aunit.hmn");
+    func_00127648(o);
+    w->o[1] = o;
+}
 
 void func_battle_01F47C20(BtUobj *uobj, BtUnitData *data)
 {

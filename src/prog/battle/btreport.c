@@ -272,7 +272,32 @@ void func_battle_01F4F160(BtReport *report)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btreport", func_battle_01F4F1A0);
+void func_battle_01F4F1A0(BtReport *report)
+{
+    if (!btFlagGet(&report->x0, 0)) {
+        return;
+    }
+    switch (report->x4) {
+    case 1:
+        return;
+    case 2:
+        func_00141CF0(report->x7C);
+        break;
+    case 3:
+        report->x7C = func_00141DA0(0);
+    case 4:
+        while (report->x7C != 4) {
+            report->x7C = func_00141DA0(report->x7C);
+            hhTaskTrans();
+        }
+        break;
+    case 5:
+        return;
+    }
+    func_battle_01F4F0C8((BtReportInfo2 *) report, report->x6C);
+    report->x8 = 0x14;
+    report->x4 = 5;
+}
 
 void func_battle_01F4F270(BtReport *report)
 {

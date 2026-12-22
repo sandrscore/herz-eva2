@@ -219,7 +219,24 @@ void func_battle_01F01CC0(BtSel *sel, int b)
     obj14->flags |= 0x440000;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F01F08);
+static inline void objPut(HHObject *o, HHObject *p, float x, float y)
+{
+    o->pos[0] = x;
+    o->pos[1] = y;
+    o->flags |= 0x440000;
+    hhObjectGroupMasterSet(o, p);
+}
+void func_battle_01F01F08(BtSel *arg0, int arg1)
+{
+    int r = func_00182DB8(arg1);
+    int n = 0;
+    if (r == 0) {
+        n = func_battle_01F58510(arg1);
+    }
+    arg0->x2C = func_battle_01F573A0(0x33, func_00161788(n), 0);
+    func_001214E0(arg0->x2C, arg0->x4);
+    objPut(arg0->x2C, (HHObject *) arg0->x0, 188.0f, 44.0f);
+}
 
 void func_battle_01F01FB0(BtSel *sel, int b)
 {

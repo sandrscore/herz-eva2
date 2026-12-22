@@ -14,7 +14,41 @@ void func_battle_01F13700(void)
     func_0015CB58();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btgendou", func_battle_01F13728);
+int func_battle_01F13728(BtEnv *env)
+{
+    BtUnit *u;
+    if (!func_00164CA0(0xA03)) {
+        return 0;
+    }
+    if (func_00164CA0(0xA04)) {
+        return 0;
+    }
+    switch (func_battle_01F449A0()) {
+    case 9:
+    case 0xF:
+        return 0;
+    }
+    if (btFlagGet(env->flag, 0)) {
+        return 0;
+    }
+    if (env->xBC <= 0) {
+        return 0;
+    }
+    if (func_battle_01F30218(env->xC0) >= 4.7999997f) {
+        return 0;
+    }
+    u = (BtUnit *) func_battle_01F0DE78(env, 1);
+    if (u == NULL) {
+        return 0;
+    }
+    if (btFlagGet(u->flag, 33)) {
+        return 0;
+    }
+    if (btFlagGet(u->flag, 8)) {
+        return 0;
+    }
+    return !btFlagGet(u->flag, 9);
+}
 
 int func_battle_01F13810(BtEnv *env)
 {

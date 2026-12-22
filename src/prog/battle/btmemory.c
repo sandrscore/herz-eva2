@@ -432,7 +432,68 @@ int func_battle_01F2A1A0(int arg0, int arg1)
     return f & (1 << arg1);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F2A2E8);
+static inline int flg(BtMemoryInfo4 *m)
+{
+    return m->x10;
+}
+int func_battle_01F2A2E8(BtMemoryInfo4 *arg0, int arg1, int arg2, int arg3, int arg4)
+{
+    int buf[20];
+    int r, who;
+    int k;
+    switch (flg(arg0) & 0xF0) {
+    case 0x00:
+        r = 0;
+        break;
+    default:
+        func_001051D0("btmemory.c", 0x354, "0");
+    case 0x10:
+        r = func_00152BC8(arg1);
+        break;
+    case 0x20:
+        r = 101 - func_00152BC8(arg1);
+        break;
+    case 0x40:
+        r = 101 - func_001672B0(arg1);
+        break;
+    case 0x30:
+    case 0x50:
+        r = arg4;
+        break;
+    case 0x60:
+        who = arg2;
+        goto love;
+    case 0x70:
+        who = arg3;
+    love:
+        r = 0;
+        if (flg(arg0) & 1) {
+            r = func_00152C08(arg1, who);
+        }
+        if (flg(arg0) & 2) {
+            r += func_00152C40(arg1, who);
+        }
+        if (flg(arg0) & 4) {
+            r += func_00152C78(arg1, who);
+        }
+        if (r < 0) {
+            r = 0;
+        }
+        break;
+    case 0x80:
+        func_00152D08(arg1, buf);
+        r = 0;
+        if (flg(arg0) & 1) {
+            r = buf[11];
+        }
+        if (flg(arg0) & 2) {
+            r += buf[8];
+        }
+        break;
+    }
+    func_001433A8("intent:%d*%g+%d\n", r, arg0->x14, arg0->x12);
+    return r * arg0->x14 + arg0->x12;
+}
 
 static inline BtUnit *btCharaUnit(int id)
 {

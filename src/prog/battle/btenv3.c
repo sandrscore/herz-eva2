@@ -134,7 +134,19 @@ void func_battle_01F0E560(BtEnv *env)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv3", func_battle_01F0E588);
+void func_battle_01F0E588(BtEnv *env)
+{
+    if (env->x0 > 0) {
+        if (env->x0 < 3) {
+            goto ok;
+        }
+    }
+    func_001051D0("btenv3.c", 0x102, "0");
+ok:
+    if (btFlagGet(env->flag, 3)) {
+        func_battle_01F0E468(env);
+    }
+}
 
 void func_battle_01F0E5F8(BtEnv *env, int b)
 {

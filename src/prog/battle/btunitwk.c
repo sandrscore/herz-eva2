@@ -254,7 +254,19 @@ void func_battle_01F31F48(BtAngel *angel, int b, int c)
     angel->xC0 = 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitwk", func_battle_01F31F60);
+void func_battle_01F31F60(BtAngel *angel, BtUnitwkInfo *self)
+{
+    int dir;
+    float len;
+    func_battle_01F40518((BtPos *) ((char *) angel->x0 + 0x60), &self->x60, &dir, &len);
+    if (angel->xC4 == 2 && (unsigned int) (((dir - angel->xA0) & 0xFFFF) + 0x800) > 0x1000) {
+        return;
+    }
+    if (angel->xBC > len) {
+        angel->xBC = len;
+        *(BtUnitwkInfo **) &angel->xC0 = self;
+    }
+}
 
 void func_battle_01F31FF0(BtAngel *angel, BtUnitwkInfo *self)
 {

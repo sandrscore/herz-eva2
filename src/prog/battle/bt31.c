@@ -42,7 +42,20 @@ int func_battle_01F10C38(BtEnv *env)
     func_battle_01F0DCA0(env);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt31", func_battle_01F10CF8);
+BtUnit *func_battle_01F10CF8(BtUnit *unit)
+{
+    BtUnit *u;
+    BtEnv *e = unit->xAC;
+    if (btFlagGet(unit->flag, 12)) {
+        return NULL;
+    }
+    for (u = e->x84; u != NULL; u = u->x0) {
+        if (u->x4 == 0xF && !btFlagGet(u->flag, 35) && !btFlagGet(u->flag, 36) && func_battle_01F40318(&u->x60, &unit->x60) < 0.1f) {
+            break;
+        }
+    }
+    return u;
+}
 
 static inline float btCos(int a)
 {

@@ -498,6 +498,7 @@ extern void func_battle_01F01C60(HHObject *obj);                         /* btop
 extern void func_battle_01F01C78(BtSel *sel, int b);                     /* btopera1.c */
 extern void func_battle_01F01C90(BtSel *sel, int b, int c);              /* btopera1.c */
 extern void func_battle_01F01CC0(BtSel *sel, int b);                     /* btopera1.c */
+extern void func_battle_01F01F08(BtSel *arg0, int arg1);                 /* btopera1.c */
 extern void func_battle_01F01FB0(BtSel *sel, int b);                     /* btopera1.c */
 extern void func_battle_01F02268(BtSel *sel, int b);                     /* btopera1.c */
 extern void func_battle_01F022B8(BtSel *sel, int b);                     /* btopera1.c */
@@ -743,6 +744,7 @@ extern void func_battle_01F0E2F8(BtEnv *env);                            /* bten
 extern void func_battle_01F0E338(BtEnv *env);                            /* btenv3.c */
 extern void func_battle_01F0E468(BtEnv *env);                            /* btenv3.c */
 extern void func_battle_01F0E560(BtEnv *env);                            /* btenv3.c */
+extern void func_battle_01F0E588(BtEnv *env);                            /* btenv3.c */
 extern void func_battle_01F0E5F8(BtEnv *env, int b);                     /* btenv3.c */
 extern void func_battle_01F0E768(BtEnv *env, int b2);                    /* btenv3.c */
 extern void func_battle_01F0E910(BtEnv *arg0, int arg1, int arg2);       /* btenv3.c */
@@ -838,6 +840,7 @@ extern void func_battle_01F10A50(BtSimulaInfo2 *self);                   /* btsi
 extern void func_battle_01F10A70(BtWork *arg0);                          /* bt30.c */
 extern int func_battle_01F10B90(BtUnit *unit, BtEnv *env);               /* bt31.c */
 extern int func_battle_01F10C38(BtEnv *env);                             /* bt31.c */
+extern BtUnit *func_battle_01F10CF8(BtUnit *unit);                       /* bt31.c */
 extern void func_battle_01F10DB0(BtUnit *arg0, BtEnv *arg1);             /* bt31.c */
 extern void func_battle_01F10F60(BtUnitWork *uw, BtUnit *unit);          /* bt31.c */
 extern int func_battle_01F11058(int a, BtUnit *unit);                    /* bt31.c */
@@ -847,6 +850,7 @@ extern int func_battle_01F11250(int a, BtUnit *unit, BtUnit *unit2);     /* bt31
 extern void func_battle_01F11290(BtUnit *unit, BtUlist *list);           /* bt31.c */
 extern void func_battle_01F11370(BtTabrisInfo *self, BtUnit *unit);      /* bttabris.c */
 extern void func_battle_01F113B0(int a);                                 /* bttabris.c */
+extern void func_battle_01F113C8(BtWork *work);                          /* bttabris.c */
 extern void func_battle_01F115D8(int a, HHObject *obj);                  /* bttabris.c */
 extern int func_battle_01F11640(BtEnv *env, BtWork *work);               /* bttabris.c */
 extern void func_battle_01F11788(void);                                  /* bttabenv.c */
@@ -899,6 +903,7 @@ extern int func_battle_01F135A0(BtUnit *unit, BtUnit *unit2, int c);     /* btta
 extern BtUnit *func_battle_01F136D0(void);                               /* bttabenv.c */
 extern void func_battle_01F136E0(void);                                  /* btgendou.c */
 extern void func_battle_01F13700(void);                                  /* btgendou.c */
+extern int func_battle_01F13728(BtEnv *env);                             /* btgendou.c */
 extern int func_battle_01F13810(BtEnv *env);                             /* btgendou.c */
 extern int func_battle_01F13888(BtUnit *arg0);                           /* btgendou.c */
 extern void func_battle_01F139C0(BtEnv *env);                            /* btgendou.c */
@@ -1364,15 +1369,18 @@ extern void func_battle_01F22440(BtEvfuncInfo23 *self);                  /* btev
 extern void func_battle_01F22478(int a);                                 /* btevfunc.c */
 extern void func_battle_01F22490(BtEvfuncInfo23 *self);                  /* btevfunc.c */
 extern void func_battle_01F224C0(BtEnv *env);                            /* btevfunc.c */
+extern void func_battle_01F22500(BtEnv *arg0);                           /* btevfunc.c */
 extern void func_battle_01F225A8(BtUnit *unit, int b);                   /* btevfunc.c */
 extern void func_battle_01F22650(BtEvfuncInfo24 *self);                  /* btevfunc.c */
 extern void func_battle_01F22680(BtEvfuncInfo18 *self);                  /* btevfunc.c */
 extern void func_battle_01F226B8(BtEvfuncInfo26 *self);                  /* btevfunc.c */
 extern void func_battle_01F226D8(BtEvfuncInfo27 *self);                  /* btevfunc.c */
 extern void func_battle_01F22738(BtEvfuncInfo28 *self);                  /* btevfunc.c */
+extern void func_battle_01F22758(BtEvfuncInfo25 *self);                  /* btevfunc.c */
 extern void func_battle_01F227E0(BtEvfuncInfo20 *self);                  /* btevfunc.c */
 extern void func_battle_01F227F8(BtEvfuncInfo30 *self);                  /* btevfunc.c */
 extern void func_battle_01F228A0(int a);                                 /* btevfunc.c */
+extern void func_battle_01F228B8(BtEvfuncInfo29 *self);                  /* btevfunc.c */
 extern void func_battle_01F22928(int *p);                                /* btevfunc.c */
 extern void func_battle_01F22948(BtEvfuncInfo31 *self);                  /* btevfunc.c */
 extern void func_battle_01F22988(BtEvfuncInfo32 *self);                  /* btevfunc.c */
@@ -1462,6 +1470,7 @@ extern void func_battle_01F2A058(int a, int b, int c, int d);            /* btme
 extern int func_battle_01F2A0C0(BtMemoryInfo2 *self, int b, int c);      /* btmemory.c */
 extern int func_battle_01F2A130(BtMemoryInfo3 *self, int b, int c);      /* btmemory.c */
 extern int func_battle_01F2A1A0(int arg0, int arg1);                     /* btmemory.c */
+extern int func_battle_01F2A2E8(BtMemoryInfo4 *arg0, int arg1, int arg2, int arg3, int arg4); /* btmemory.c */
 extern void func_battle_01F2A508(int arg0, int arg1, int arg2, unsigned short arg3, unsigned char arg4, int arg5); /* btmemory.c */
 extern int func_battle_01F2A718(int a);                                  /* btmemory.c */
 extern void func_battle_01F2A7F0(int arg0, int arg1, int arg2, int arg3); /* btmemory.c */
@@ -1669,6 +1678,7 @@ extern int func_battle_01F31EC0(BtUnitWork *uw);                         /* btun
 extern BtUnit *func_battle_01F31EC8(BtUnitWork *uw);                     /* btunitwk.c */
 extern void func_battle_01F31F38(BtUnitWork *uw);                        /* btunitwk.c */
 extern void func_battle_01F31F48(BtAngel *angel, int b, int c);          /* btunitwk.c */
+extern void func_battle_01F31F60(BtAngel *angel, BtUnitwkInfo *self);    /* btunitwk.c */
 extern void func_battle_01F31FF0(BtAngel *angel, BtUnitwkInfo *self);    /* btunitwk.c */
 extern void func_battle_01F32068(BtUnitWork *uw);                        /* btunitwk.c */
 extern void func_battle_01F32080(BtUnitWork *uw, BtUnit *unit);          /* bt64.c */
@@ -1714,6 +1724,7 @@ extern int func_battle_01F33BB0(BtNpc *npc, int b, int c);               /* btnp
 extern int func_battle_01F33C70(BtUnit **arg0, int arg1);                /* btnpceva.c */
 extern void func_battle_01F33E98(BtNpc *npc);                            /* btnpceva.c */
 extern int func_battle_01F33F78(BtNpc *npc);                             /* btnpceva.c */
+extern int func_battle_01F34018(BtNpc *npc);                             /* btnpceva.c */
 extern void func_battle_01F34140(int a2, float *p, float *p2, float *p3); /* btnpceva.c */
 extern int func_battle_01F341E8(int a, int b, int c, int d2);            /* btnpceva.c */
 extern void func_battle_01F34400(BtNpc *npc);                            /* btnpceva.c */
@@ -1857,6 +1868,7 @@ extern void func_battle_01F39330(BtUnit *unit);                          /* btkn
 extern int func_battle_01F39410(BtUnit *unit);                           /* btknock.c */
 extern void func_battle_01F39488(BtEnv *env);                            /* btknock.c */
 extern void func_battle_01F394B8(BtUnit *arg0, BtUnit *arg1, int arg2);  /* btknock.c */
+extern int func_battle_01F39660(BtEnv *env);                             /* btknock.c */
 extern void func_battle_01F396A8(BtUnit *unit, int b2);                  /* btknock.c */
 extern void func_battle_01F397A0(BtEnv *env);                            /* btknock.c */
 extern void func_battle_01F397C8(BtUnit *unit);                          /* btknock.c */
@@ -1908,6 +1920,7 @@ extern void func_battle_01F3B7D8(BtUnit *unit, int b, int c);            /* btev
 extern void func_battle_01F3B8D0(BtUnit *unit, BtEnv *env, int c);       /* bteva.c */
 extern int func_battle_01F3BB00(BtUnit *unit2, BtUnit *unit3, int c2, int d); /* bteva.c */
 extern void func_battle_01F3BBE8(BtUnit *unit, BtUnit *unit2, int c);    /* bteva.c */
+extern BtUnit *func_battle_01F3BCA8(BtUnit *unit);                       /* bteva.c */
 extern BtUnit *func_battle_01F3BD08(BtUnit *unit, int b);                /* bteva.c */
 extern void func_battle_01F3BD68(BtUnit *unit, int b);                   /* bteva.c */
 extern void func_battle_01F3BDC0(BtUnit *unit, BtUnit *unit2);           /* bteva.c */
@@ -2212,6 +2225,7 @@ extern void func_battle_01F47928(BtUobj *uobj);                          /* btuo
 extern void func_battle_01F47950(BtUobj *uobj, int b);                   /* btuobj.c */
 extern void func_battle_01F47A40(BtUobj *uobj, BtUnitData *data);        /* btuobj.c */
 extern void func_battle_01F47A80(BtUobj *uobj, BtUnitData *data);        /* btuobj.c */
+extern void func_battle_01F47B90(int *arg0, BtUnitData *arg1);           /* btuobj.c */
 extern void func_battle_01F47C20(BtUobj *uobj, BtUnitData *data);        /* btuobj.c */
 extern void func_battle_01F47DA0(BtUobj *uobj, BtUnitData *data);        /* btuobj.c */
 extern HHObject *func_battle_01F47EA0(int a, char *buf, int c);          /* btuobj.c */
@@ -2410,6 +2424,7 @@ extern void func_battle_01F4EFD0(BtReportInfo2 *self);                   /* btre
 extern void func_battle_01F4F050(BtReport *report);                      /* btreport.c */
 extern void func_battle_01F4F0C8(BtReportInfo2 *self, int b);            /* btreport.c */
 extern void func_battle_01F4F160(BtReport *report);                      /* btreport.c */
+extern void func_battle_01F4F1A0(BtReport *report);                      /* btreport.c */
 extern void func_battle_01F4F270(BtReport *report);                      /* btreport.c */
 extern void func_battle_01F4F2F0(BtReport *report, int b);               /* btreport.c */
 extern int func_battle_01F4F548(unsigned char **p2);                     /* btreport.c */
