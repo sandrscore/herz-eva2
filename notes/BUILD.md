@@ -4390,6 +4390,76 @@ Verification used tools/ok.sh and a raw comparison of the first 745373
 bytes of FREE.BIN. The Linux desktop build and tests, native module build
 and 23-case native comparison exercise the main module separately.
 
+## FREE at 3213 functions (2026-12-21)
+
+FREE has 3213/3218 functions (99.84%) and 491756/495572 bytes (99.23%) in C.
+Five remain, listed below. tools/progress.py used to miss 0x01F1F3E0: it is
+the `im_trace` helper from im_trace.h, which gcc emits as a static function in fn.
+
+### Patterns
+
+* **The loop pass folds a constant or address used once.** `x = CONST; y = x;`
+  inside a loop loses `x` unless a label stands between, `x` is used twice or
+  `x` is set before the loop. When the original copies a hoisted constant, set
+  it in a variable before the loop (0x01F22118: `weak`).
+* An address or constant copied through v0 or v1 was hoisted and got no
+  register of its own.
+* `switch (inline_call())` evaluates its index at the end of the switch, and the
+  moved code has no loop notes, so nothing is hoisted. Put the result in a
+  variable first (fm_3dctrl_at_walk).
+* A weight or limit written as a small inline with two returns stops cse from
+  sharing its constants with the caller (0x01F42178). Passing `&move->from`
+  instead of a pointer variable also changed the order of all its loads.
+* A field inside an anonymous union has alias set 0: loads through the same
+  pointer wait for the store, stack loads do not (fm_auto_trace_phase_move).
+* One variable reused for several values keeps an extra copy. A variable of its
+  own for an unrelated early use changes the registers (fm_3dctrl_at_walk).
+* cse keeps a copy only if it is set before the block and used after the last
+  use of the original (im_effect 0x01F04840, where a macro matched and an inline
+  did not).
+* Local declaration order matters (fv_chara_motion_play, 0x01F05EC0).
+* A callee defined earlier in the same file is nothrow. fmCharaMoveSync needed
+  0x01F4C2B8 in its file. A unit without header strings continues the previous one.
+* An `int` holding a shifted opcode matched 0x01F36220 but broke address folding
+  later in the file until the tables were declared at its top.
+* An empty function with a frame had unused locals (0x01F55640). Their types are
+  a guess.
+
+### Matches that depend on gcc's memory layout
+
+0x01F226C0 matches only for some layouts of the compiler's memory, about one in
+sixteen, and every declaration before it shifts them. Any change to protos.h or
+to the top of dbgmenu.c can break it. The build then fails, and FREE.BIN differs
+almost everywhere because the function has another size. Find a new place for a
+declaration:
+
+    .venv/bin/python tools/declpos.py src/prog/free/dbgmenu.c func_free_01F226C0 \
+        'extern const char *D_free_01F80000[];' --write
+
+Defining the tables in C, as the original probably did, did not help. None of
+the five remaining functions depends on the layout.
+
+### Remaining functions
+
+* 0x01F2B0E0 (dbgmenu, 25 words): two registers swapped. The original copies the
+  buffer's address to `f` and passes `f`, and the address is still a separate
+  register after the loop pass. A function-wide `buf` gives a match only when it
+  is assigned again without being read, which the no-hacks rule excludes.
+  `(int)format | n` with n = 0 matches too and is excluded for the same reason.
+* 0x01F270E0 (dbgmenu, 2 words): two argument setups in the other order.
+* 0x01F64CD8 (fvchrlgt, 4 words): a constant and its OR are one slot early.
+* 0x01F53648 (fm3dctrl, 4 words): two loads in the other order.
+* 0x01F14398 (im0595, 1 word): a zero copied from a register known to be zero.
+
+About 65000 variants of the first, third and fifth were compiled without a clean
+match. New ideas are needed rather than more respelling.
+
+### Results that came from the permuter
+
+Reviewed, with the same behaviour as before: the `flags` local in 0x01F63428, the
+early-exit blocks in 0x01F29218 and 0x01F3B348, the condition local in 0x01F05D48
+and the `do { ... } while (0)` blocks in 0x01F70698 and 0x01F451A0.
+
 ## FREE at 3183 functions (2026-12-21)
 
 FREE has 3183/3218 functions (98.91%) and 476368/495572 bytes (96.12%) in C,

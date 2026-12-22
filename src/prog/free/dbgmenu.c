@@ -4461,7 +4461,7 @@ INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA1390);
 
 INCLUDE_RODATA("asm/prog/free/nonmatchings/dbgmenu", D_free_01FA13B8);
 
-#ifdef NON_MATCHING /* Two argument setups of the text call are swapped. */
+#ifdef NON_MATCHING /* the text call sets its third argument before the buffer's address; the original has them the other way */
 void func_free_01F270E0(void)
 {
     char text[128];

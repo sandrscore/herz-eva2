@@ -231,7 +231,7 @@ void func_free_01F64A48(int cid)
         func_free_01F64CD8(cid, env->near_light[i], D_free_01F8BAA0[i], env->near_map[i], env->near_weight[i] * scale);
 }
 
-#ifdef NON_MATCHING /* The flag constant and its OR are each scheduled one instruction early. */
+#ifdef NON_MATCHING /* the flag constant and its OR are each scheduled one instruction early, as if the original had one more copy */
 static inline void move_point_light(HHObject *node, GimmickPos *pos)
 {
     node->flags |= 0x440000;

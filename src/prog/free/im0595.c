@@ -98,7 +98,7 @@ static inline int askOut(Im *im)
     return out;
 }
 
-#ifdef NON_MATCHING /* askOut's 0 comes from the register known to be zero */
+#ifdef NON_MATCHING /* one word: askOut's 0 is copied from n, known to be zero there; writing n gives the constant again */
 void func_free_01F14398(Im *im)
 {
     int go = 0;

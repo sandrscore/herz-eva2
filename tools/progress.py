@@ -57,6 +57,9 @@ if "-v" in sys.argv:
     for n in sorted(c_funcs, key=lambda n: funcs[n][0]):
         print(f"  {funcs[n][0]:08x} {n}")
 
+# Static helpers that a unit emits from a header have no name of their own in C.
+STATIC_HELPERS = {"func_free_01F1F3E0"}    # im_trace (im_trace.h), emitted in fn.c
+
 # The mode overlays (PROG/*.BIN), from the scan that tools/prog_split.py writes.
 for path in sorted(glob.glob(f"{ROOT}/config/prog/*_syms.txt")):
     name = path.rsplit("/", 1)[1][:-len("_syms.txt")]
@@ -73,5 +76,6 @@ for path in sorted(glob.glob(f"{ROOT}/config/prog/*_syms.txt")):
             src += open(f"{ROOT}/src/prog/{name}/{inc}", encoding="utf-8").read()
         asm_left = set(re.findall(r'INCLUDE_ASM\("[^"]+", (\w+)\);', src))
         done |= {n for n in re.findall(r"^(?:[A-Za-z_][^;\n{(]*?\b)?(\w+)\s*\((?=[^;{]*\{)", src, re.M) if n in sizes} - asm_left
+    done |= STATIC_HELPERS & set(sizes)
     tb, cb = sum(sizes.values()), sum(sizes[n] for n in done)
     print(f"{name:7} {len(done):4}/{len(sizes)} functions in C ({100*len(done)/len(sizes):.2f}%), {cb}/{tb} bytes ({100*cb/tb:.2f}%)")
