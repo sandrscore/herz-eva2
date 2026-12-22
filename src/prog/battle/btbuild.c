@@ -352,7 +352,27 @@ BtUnit *func_battle_01F3A580(BtBuild *build, BtPos *pos)
     return NULL;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3A688);
+int func_battle_01F3A688(BtBuild *build, BtUnit *unit, int c)
+{
+    BtUnit *u;
+    int x, z;
+    u = unit;
+    build->x8 = u;
+    build->xC = c;
+    x = (u->x60.x + 0.4f) / 0.8f;
+    z = (u->x60.z + 0.34999998f) / 0.69999993f;
+    u = (BtUnit *) func_battle_01F3A798(build, x - 1, z - 1);
+    if (u == NULL) {
+        u = (BtUnit *) func_battle_01F3A798(build, x, z - 1);
+        if (u == NULL) {
+            u = (BtUnit *) func_battle_01F3A798(build, x - 1, z);
+            if (u == NULL) {
+                u = (BtUnit *) func_battle_01F3A798(build, x, z);
+            }
+        }
+    }
+    return (int) u;
+}
 
 void *func_battle_01F3A798(BtBuild *build, int b, int c)
 {

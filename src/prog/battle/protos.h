@@ -1841,6 +1841,7 @@ extern void func_battle_01F35E60(BtUnitWork *uw, int b);                 /* btla
 extern int func_battle_01F35EC0(BtLaughInfo *arg0);                      /* btlaugh.c */
 extern int func_battle_01F360E8(BtUnit *unit);                           /* btlaugh.c */
 extern int func_battle_01F36148(struct Cells *arg0, BtEnv *arg1, BtPos *arg2); /* btlaugh.c */
+extern void func_battle_01F36360(int *arg0, BtEnv *arg1);                /* btlaugh.c */
 extern void func_battle_01F36490(void);                                  /* btunit.c */
 extern void func_battle_01F36500(void);                                  /* btunit.c */
 extern void func_battle_01F36520(BtUnit *unit);                          /* btunit.c */
@@ -1949,6 +1950,7 @@ extern void func_battle_01F3A2F0(BtBuild *build, void *p);               /* btbu
 extern int func_battle_01F3A398(BtBuildInfo5 *self, BtBuildInfo4 *info); /* btbuild.c */
 extern int func_battle_01F3A4A0(BtBuildInfo5 *self, int b2, int c);      /* btbuild.c */
 extern BtUnit *func_battle_01F3A580(BtBuild *build, BtPos *pos);         /* btbuild.c */
+extern int func_battle_01F3A688(BtBuild *build, BtUnit *unit, int c);    /* btbuild.c */
 extern void *func_battle_01F3A798(BtBuild *build, int b, int c);         /* btbuild.c */
 extern float func_battle_01F3A870(float f, float f2);                    /* btbuild.c */
 extern void func_battle_01F3A890(BtBuild *build);                        /* btbuild.c */

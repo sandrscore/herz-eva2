@@ -138,4 +138,32 @@ int func_battle_01F36148(struct Cells *arg0, BtEnv *arg1, BtPos *arg2)
     return 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btlaugh", func_battle_01F36360);
+static inline char cellFlag(char *f) { return *f; }
+static inline int cellKind(unsigned char f) { return f & 0x70; }
+static inline int cellBit(unsigned char *f, int n) { return (f[n >> 3] >> (n & 7)) & 1; }
+void func_battle_01F36360(int *arg0, BtEnv *arg1)
+{
+    int i;
+    struct Cell *c;
+    BtEff *u;
+
+    c = ((struct Cells *) arg0)->c;
+    for (i = 0; i < ((struct Cells *) arg0)->n; i++, c++) {
+        switch (cellKind(cellFlag(&((struct Cells *) arg0)->f[i]))) {
+        case 0x10:
+        case 0x20:
+        case 0x30:
+        case 0x40:
+            if (cellBit((unsigned char *) &((struct Cells *) arg0)->f[i], 0)) {
+                func_battle_01F0D128(arg1, c->x, c->z);
+                if (func_0010CC00(4) == 0) {
+                    u = (BtEff *) func_battle_01F51DA0(0, func_battle_01F40640((BtMiscInfo *) c));
+                    if (u != NULL) {
+                        func_battle_01F0EE28(arg1, u);
+                    }
+                }
+            }
+            break;
+        }
+    }
+}

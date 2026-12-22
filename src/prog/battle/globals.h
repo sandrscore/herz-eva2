@@ -571,8 +571,6 @@ extern void func_battle_01F21850(BtEnv *arg0);
 extern void func_battle_01F26C30(BtDemotInfo *arg0);
 extern int func_battle_01F29358(BtDemoskInfo2 *arg0, BtEnv *arg1);
 extern void func_battle_01F355D8(BtNpc *arg0);
-extern void func_battle_01F36360(int *arg0, BtEnv *arg1);
-extern int func_battle_01F3A688(BtBuild *arg0, BtUnit *arg1, int arg2);
 extern void func_battle_01F44460(BtCity *arg0, int arg1, float f2);
 extern void func_battle_01F4C868(BtMapInfo17 *arg0, int arg1, int arg2);
 extern HHObject *func_battle_01F53608(BtDamageInfo *arg0, int arg1);
