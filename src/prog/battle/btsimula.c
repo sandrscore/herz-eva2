@@ -201,7 +201,28 @@ void func_battle_01F10958(BtSimulaInfo2 *self)
     func_battle_01F10988(self, func_battle_01F1D8C8());
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsimula", func_battle_01F10988);
+void func_battle_01F10988(BtSimulaInfo2 *self, int b)
+{
+    BtEnv *e = self->x4;
+    BtWork *w = e->x208;
+    int n;
+    switch (b) {
+    case 6:
+        btFlagOff(&w->x2, 4);
+        n = 9;
+        break;
+    case 7:
+        btFlagOn(&w->x2, 4);
+        n = 9;
+        break;
+    default:
+        func_001051D0("btsimula.c", 0xE1, "0");
+    case 1:
+        n = 8;
+        break;
+    }
+    func_battle_01F0CD40(e, n);
+}
 
 void func_battle_01F10A30(BtSimulaInfo2 *self, int b)
 {

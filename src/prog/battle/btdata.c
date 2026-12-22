@@ -44,7 +44,11 @@ float func_battle_01F418F8(int a, int b, int c)
     return (func_battle_01F41B40(buf, c) == 0) ? (D_battle_01F625A0->xC / 100.0f) + ((float) (b - 1) * (D_battle_01F625A0->x8 / 100.0f)) : func_0015CDC8(buf[0])->x8;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdata", func_battle_01F41998);
+char *func_battle_01F41998(char *buf)
+{
+    func_001BE248(buf, "%g＋使徒番号×%g", D_battle_01F625A0->xC / 100.0f, D_battle_01F625A0->x8 / 100.0f);
+    return buf;
+}
 
 int func_battle_01F41A38(int a, int b, int c)
 {

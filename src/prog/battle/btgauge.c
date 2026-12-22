@@ -1,16 +1,34 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btgauge", func_battle_01F49488);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btgauge", D_battle_01F74D58);
+void func_battle_01F49488(void)
+{
+    HHTex *t;
+    D_battle_01FDE338 = func_00130BF8("btl02.hpt", 0);
+    t = func_00130BF8("gauge00", 0);
+    func_00130FC0(t, (HHTexCell *) D_battle_01FDE340, 0);
+    func_00130FC0(t, (HHTexCell *) D_battle_01FDE348, 1);
+    func_00130FC0(t, (HHTexCell *) D_battle_01FDE350, 2);
+    ((void (*)(HHTex *)) func_00130728)(t);
+    D_battle_01FDE4AC = 0;
+}
 
 void func_battle_01F49520(void)
 {
     func_00130728((HHTex *) D_battle_01FDE338);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btgauge", func_battle_01F49540);
+struct Gau { int x[5]; };
+HHObject *func_battle_01F49540(int arg0, int arg1)
+{
+    struct Gau *s;
+    if (D_battle_01FDE4AC >= 0x11) {
+        func_001051D0("btgauge.c", 0x46, "bt_gauge_num<btGAUGE_SIZE");
+    }
+    s = &((struct Gau *) D_battle_01FDE358)[D_battle_01FDE4AC++];
+    func_battle_01F495F8((void *) s, arg0, arg1);
+    return (HHObject *) s;
+}
 
 void func_battle_01F495E0(int a)
 {
@@ -24,7 +42,7 @@ void func_battle_01F495F8(BtGaugeInfo *self, int b, int c)
     char *ptr;
 
     self->x0 = c;
-    self->x8 = func_battle_01F496B8(0x6C, D_battle_01F74D58, c);
+    self->x8 = func_battle_01F496B8(0x6C, "gauge00", c);
     if (b == 0) {
         ptr = "gauge01";
     } else {

@@ -127,7 +127,18 @@ float func_battle_01F30218(BtUnit *unit)
     return t;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel", func_battle_01F30280);
+void func_battle_01F30280(BtUnit *unit, float *p)
+{
+    int *w = (int *) unit->xA8;
+    int d = btAngleDiff(unit->x70, w[44]);
+    int a = func_battle_01F3FDC8(d, ((float *) w)[45]);
+    int b = 0;
+    if (unit->x74 != NULL) {
+        b = func_battle_01F3FE98(unit->x74, d, ((float *) w)[45]) != 0;
+    }
+    *p = 0.0f;
+    ((void (*)(int, int, float *)) w[53])(a, b, p);
+}
 
 void func_battle_01F30330(BtUnit *unit, int b)
 {

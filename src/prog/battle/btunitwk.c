@@ -43,7 +43,29 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitwk", func_battle_01F31BF0);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitwk", func_battle_01F31C78);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitwk", func_battle_01F31E18);
+static inline int btIsKaworu(BtUnit *u) { return u->x4 == 0x11; }
+int func_battle_01F31E18(BtUnitWork *arg0)
+{
+    BtUnit *self = arg0->x0;
+    BtUnit *u;
+    float d;
+    for (u = self->xAC->x80; u != NULL; u = u->x0) {
+        if (u == self) {
+            continue;
+        }
+        if (btFlagGet(u->flag, 3)) {
+            d = *(float *) &u->xA8->x2C;
+        } else if (btIsKaworu(u)) {
+            d = 0.7999999f;
+        } else {
+            continue;
+        }
+        if (func_battle_01F40318(&self->x60, &u->x60) < d) {
+            return 1;
+        }
+    }
+    return 0;
+}
 
 int func_battle_01F31EC0(int a)
 {

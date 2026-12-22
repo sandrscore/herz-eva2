@@ -310,7 +310,16 @@ void func_battle_01F131F8(void)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bttabenv", func_battle_01F13298);
+void func_battle_01F13298(void)
+{
+    func_battle_01F49DE0(D_battle_01F5AE70->x18->x98);
+    func_battle_01F49DE0(D_battle_01F5AE70->x1C->x98);
+    while (func_battle_01F49DF0(D_battle_01F5AE70->x18->x98) == 0 && func_battle_01F49DF0(D_battle_01F5AE70->x1C->x98) == 0) {
+        hhTaskTrans();
+    }
+    func_battle_01F49CD0(D_battle_01F5AE70->x1C->x98, 0);
+    func_battle_01F49CD0(D_battle_01F5AE70->x18->x98, 0);
+}
 
 void func_battle_01F13338(void)
 {

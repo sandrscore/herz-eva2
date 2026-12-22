@@ -81,7 +81,22 @@ void func_battle_01F0B3A8(void)
     func_00110848();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btresult", func_battle_01F0B3D0);
+void func_battle_01F0B3D0(BtWork *work)
+{
+    struct { int x[12]; } info;
+    int n;
+    int hit;
+    if (func_battle_01F084A0() == 0) {
+        func_battle_01F58AD0(0x3C);
+        return;
+    }
+    n = hit = 0;
+    func_battle_01F440E8((BtWork *) &work->xE0, &n, &hit);
+    func_battle_01F440E8((BtWork *) &work->x104, &n, &hit);
+    func_0015D568(hit * 100 / n);
+    info.x[4] = func_0015D530();
+    func_battle_01F0BAE8((BtResultInfo3 *) &info);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btresult", func_battle_01F0B480);
 

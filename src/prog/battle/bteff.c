@@ -24,7 +24,28 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/bteff", D_battle_01F76030);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bteff", func_battle_01F51DA0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteff", func_battle_01F51EB8);
+void func_battle_01F51EB8(BtEff *eff)
+{
+    if (eff != NULL) {
+        switch (eff->x4) {
+        default:
+            func_001051D0(D_battle_01F76028, 0x74, D_battle_01F76030);
+        case 1:
+            hhObjectDestroy((HHObject *) eff->x8);
+            break;
+        case 0:
+            hhObjectDestroy((HHObject *) eff->x8);
+            break;
+        case 2:
+        case 3:
+        case 4:
+            hhObjectDestroy((HHObject *) eff->x8);
+            break;
+        }
+        eff->x0 = D_battle_01FE59E0;
+        D_battle_01FE59E0 = eff;
+    }
+}
 
 void func_battle_01F51F58(BtEff *eff, int b)
 {
@@ -59,4 +80,18 @@ void func_battle_01F520D0(BtEff *eff)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteff", func_battle_01F52108);
+int func_battle_01F52108(BtEff *eff)
+{
+    switch (eff->x4) {
+    default:
+        func_001051D0(D_battle_01F76028, 0xD1, D_battle_01F76030);
+    case 1:
+        return func_battle_01F52388((HHObject *) eff->x8);
+    case 0:
+        return func_battle_01F52A70((HHObject *) eff->x8);
+    case 2:
+    case 3:
+    case 4:
+        return func_battle_01F533F8((HHObject *) eff->x8);
+    }
+}

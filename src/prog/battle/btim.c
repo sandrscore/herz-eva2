@@ -158,7 +158,21 @@ void func_battle_01F1A548(BtImInfo2 *self, char *buf, int c)
     } while (self->x0 == 0 && (btFlagGet(&self->x14->x16, 2) || self->x8 == func_00159D20()));
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim", func_battle_01F1A5C0);
+int func_battle_01F1A5C0(BtImInfo2 *self)
+{
+    int n = 5;
+    goto start;
+retry:
+    if (--n == 0) {
+        return 0;
+    }
+start:
+    self->x10 = func_0010CC00(0x10) + 1;
+    if (self->x10 == self->x8 || self->x10 == self->xC || func_00167FA0(self->x10) == 0 || func_001682D0(self->x8, self->x10) == 0 || func_001682D0(self->xC, self->x10) == 0) {
+        goto retry;
+    }
+    return 1;
+}
 
 void func_battle_01F1A660(BtImInfo5 *self)
 {
@@ -240,6 +254,8 @@ void func_battle_01F1AB68(BtImInfo5 *self)
     func_001433A8("target :%s\n", func_battle_01F560E0(self->x10));
     func_001433A8("env    :%p\n", self->x4);
 }
+
+__asm__(".align 3");
 
 void *func_battle_01F1AC18(int a)
 {

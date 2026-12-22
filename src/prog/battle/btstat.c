@@ -47,9 +47,17 @@ void func_battle_01F49A00(void)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F49A68);
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btstat", D_battle_01F74F68);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F49AA0);
+struct Stat { int x[47]; };
+BtUobj *func_battle_01F49AA0(BtUnit *arg0)
+{
+    struct Stat *s;
+    if (D_battle_01FDEEF0 >= 0xC) {
+        func_001051D0("btstat.c", 0xE2, "btstat_num<btSTAT_SIZE");
+    }
+    s = &((struct Stat *) D_battle_01FDE620)[D_battle_01FDEEF0++];
+    func_battle_01F49B60((void *) s, arg0);
+    return (BtUobj *) s;
+}
 
 void func_battle_01F49B38(BtUobj *uobj)
 {
@@ -187,7 +195,12 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4AFA8);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4B068);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4B080);
+void func_battle_01F4B080(BtStatInfo6 *self, BtPos *pos2)
+{
+    HHObject *o = (HHObject *) self->x4;
+    *(BtPos *) o->pos = *pos2;
+    o->flags |= 0x440000;
+}
 
 void func_battle_01F4B0B8(BtUobj *uobj)
 {
@@ -235,14 +248,22 @@ void func_battle_01F4B1D8(BtUobj *uobj, int b, int c)
     *(int *) ((char *) pos + 0x104) = (int) (*(int *) ((char *) pos + 0x104) | 0x440000);
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btstat", D_battle_01F75020);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4B208);
+void func_battle_01F4B208(BtStat *stat, int b, void *p)
+{
+    if (b < 0 || b > 3) {
+        func_001051D0("btstat.c", 0x435, "which>=btSTAT_LIFECOL0 && which<=btSTAT_LIFECOL3");
+    }
+    if (p == NULL) {
+        p = &((BtPos *) D_battle_01F63DE0)[b];
+    }
+    func_0010CF78((void *) &((BtPos *) ((char *) stat + 0x54))[b], p, 0x10);
+    func_battle_01F4ABA8(stat, stat->xA0);
+}
 
 void func_battle_01F4B2A0(int a, int b, void *p)
 {
     if ((unsigned int) b >= 4U) {
-        func_001051D0(D_battle_01F74F68, 0x444, D_battle_01F75020);
+        func_001051D0("btstat.c", 0x444, "which>=btSTAT_LIFECOL0 && which<=btSTAT_LIFECOL3");
     }
     func_0010CF78(p, a + (b * 0x10) + 0x54, 0x10);
 }

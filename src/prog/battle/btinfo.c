@@ -262,7 +262,27 @@ void func_battle_01F2EB68(BtUnit *unit)
     func_battle_01F2D848();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2EBE8);
+int func_battle_01F2EBE8(int a)
+{
+    int buf[2];
+    buf[0] = func_battle_01F2ED70(a);
+    buf[1] = func_battle_01F2EDD8(a);
+    func_battle_01F2EC80(buf);
+    while (1) {
+        hhTaskTrans();
+        if (func_battle_01F3E848() != 0) {
+            func_0010FBB0(0x4F);
+            break;
+        }
+        if (func_battle_01F3E918() != 0) {
+            func_0010FBB0(0x3D);
+            break;
+        }
+    }
+    func_battle_01F53528((HHObject *) buf[0]);
+    func_battle_01F53528((HHObject *) buf[1]);
+    return 1;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btinfo", func_battle_01F2EC80);
 

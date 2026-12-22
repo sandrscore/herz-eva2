@@ -135,7 +135,27 @@ void func_battle_01F01098(BtWork *work, int b)
     func_battle_01F00EE8(work, 3);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btflow", func_battle_01F010E8);
+void func_battle_01F010E8(BtWork *work)
+{
+    int n;
+    func_battle_01F4E110(work);
+    func_battle_01F44EF8(work);
+    func_battle_01F44F58(work, 1);
+    func_battle_01F090A8(work);
+    func_battle_01F0A458(work);
+    work->x64 = work->x2C[0].x0;
+    n = work->x2C[0].x2 - 0x97;
+    if (n < 2) {
+        n = 2;
+    }
+    work->x66 = n;
+    func_battle_01F06DA8(work);
+    func_battle_01F065F0();
+    func_battle_01F06378(D_battle_01F63440, work);
+    func_battle_01F06670();
+    func_battle_01F06F10();
+    func_battle_01F00CE8(work);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btflow", func_battle_01F01188);
 
@@ -157,7 +177,27 @@ void func_battle_01F01298(BtWork *work)
     func_battle_01F0C540();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btflow", func_battle_01F012C0);
+void func_battle_01F012C0(BtWork *work)
+{
+    func_battle_01F4E110(work);
+    func_battle_01F00A90(work);
+    switch (func_00159D20()) {
+    case 4:
+        func_battle_01F01098(work, 0);
+        break;
+    case 5:
+        func_battle_01F01098(work, 0);
+        break;
+    default:
+        if (func_001680F8(func_00159D20()) != 0) {
+            func_battle_01F00EE8(work, 0);
+        } else {
+            func_battle_01F00E70(work, 0);
+        }
+        break;
+    }
+    func_battle_01F00CE8(work);
+}
 
 void func_battle_01F01368(BtWork *work)
 {

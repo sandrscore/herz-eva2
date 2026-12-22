@@ -275,7 +275,28 @@ int func_battle_01F548B0(int a)
     return (int) (&D_battle_01F64348)[n];
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsubtex", func_battle_01F548E0);
+int func_battle_01F548E0(int a, int b)
+{
+    switch (a) {
+    case 6:
+    default: return 0x26;
+    case 8: return 0x27;
+    case 10: return 0x28;
+    case 12: return 0x29;
+    case 14:
+    case 29: return 0x2A;
+    case 23: return 0x2B;
+    case 25: return 0x2C;
+    case 27: return 0x2D;
+    case 7: return 0x2E;
+    case 9: return 0x2F;
+    case 11: return 0x30;
+    case 13: return 0x31;
+    case 24: return 0x32;
+    case 26: return 0x33;
+    case 28: return 0x34;
+    }
+}
 
 int func_battle_01F54980(int a)
 {

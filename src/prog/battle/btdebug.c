@@ -1,7 +1,18 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F41EB0);
+void func_battle_01F41EB0(char *buf, int b, int c, char *buf2, ...)
+{
+    hh_va_list ap;
+    if (buf != NULL) {
+        hhDbgPrintBegin(buf);
+    }
+    __builtin_stdarg_start(ap, buf2);
+    func_00113818(b, c, buf2, ap);
+    if (buf != NULL) {
+        func_00113620();
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F41F58);
 

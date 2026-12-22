@@ -16,7 +16,24 @@ int func_battle_01F321F0(BtUnitWork *uw)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitst", func_battle_01F32228);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitst", func_battle_01F322B0);
+void func_battle_01F322B0(int *p, BtUnit *unit)
+{
+    p[0] = (int) unit;
+    p[14] = 0;
+    p[49] = 0;
+    func_battle_01F35DD0((BtLaughInfo *) &p[1], unit);
+    p[11] = 0;
+    p[19] = 0;
+    p[18] = 600;
+    p[24] = 600;
+    p[26] = 0;
+    p[25] = 0;
+    ((float *) p)[28] = (float) ((int *) unit->xAC)[25] * 0.1f - 5.599999f;
+    p[50] = 0;
+    p[12] = 0;
+    p[57] = (int) func_battle_01F45FD8(0x10);
+    func_battle_01F32AB0((BtUnitWork *) p);
+}
 
 void func_battle_01F32358(BtUnitWork *uw)
 {
@@ -208,7 +225,23 @@ int func_battle_01F32AC0(BtNpc *npc, BtUnit *unit)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitst", func_battle_01F32BB0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunitst", func_battle_01F32D58);
+int func_battle_01F32D58(BtUnitWork *uw, BtUnit *unit)
+{
+    int dir;
+    float len;
+    int *a;
+    int d;
+    func_battle_01F40518(&unit->x60, &((BtUnit *) uw->x10)->x60, &dir, &len);
+    d = btAngleDiff(unit->x70, dir);
+    a = (int *) uw->x4;
+    if (func_battle_01F3FE98((void *) &a[2], d, len) == 0) {
+        return 0;
+    }
+    func_battle_01F372C8(unit, ((short *) a)[8]);
+    func_battle_01F30330((BtUnit *) uw->x10, ((short *) a)[10]);
+    func_battle_01F38648((int) unit, (int) uw->x10, a[1]);
+    return 1;
+}
 
 void func_battle_01F32E08(BtUnitstInfo3 *self, BtUnit *unit)
 {

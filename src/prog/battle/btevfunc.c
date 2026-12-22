@@ -314,7 +314,23 @@ void func_battle_01F20E80(BtEnv *env)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevfunc", func_battle_01F20F90);
+void func_battle_01F20F90(void)
+{
+    BtEvfuncInfo7 *w = (BtEvfuncInfo7 *) D_battle_01F79100;
+    while (1) {
+        func_battle_01F4C2F0(((int *) w)[9], 0x80FFFFFF);
+        hhTaskSleep(8);
+        func_battle_01F4C2F0(((int *) w)[9], ((int *) w)[10]);
+        hhTaskSleep(8);
+    }
+}
+
+void func_battle_01F20FD8(BtEvfuncInfo7 *self, int b)
+{
+    ((int *) self)[9] = b;
+    ((int *) self)[10] = func_battle_01F4C2E8(b);
+    ((int *) self)[7] = (int) hhTaskMake(func_battle_01F20F90, 10);
+}
 
 void func_battle_01F21020(BtEvfuncInfo6 *self)
 {
@@ -322,13 +338,20 @@ void func_battle_01F21020(BtEvfuncInfo6 *self)
     func_battle_01F4C2F0(self->x24, self->x28);
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btevfunc", D_battle_01F6CFF8);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btevfunc", D_battle_01F6D008);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btevfunc", D_battle_01F6D018);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevfunc", func_battle_01F21050);
+void func_battle_01F21050(BtEvfuncInfo7 *self)
+{
+    int **p = (int **) self->x8->x9C;
+    if (p == NULL) {
+        func_001051D0("btevfunc.c", 0x235, "pceva!=NULL");
+    }
+    if (p[32] == NULL) {
+        func_001051D0("btevfunc.c", 0x236, "pceva->uobj!=NULL");
+    }
+    if (p[32][8] == 0) {
+        func_001051D0("btevfunc.c", 0x237, "pceva->uobj->fan1!=NULL");
+    }
+    func_battle_01F20FD8(self, p[32][8]);
+}
 
 void func_battle_01F210F8(int a)
 {
@@ -522,7 +545,35 @@ void func_battle_01F215B8(BtEnv *env)
     func_battle_01F21560(*(int *) &env->flag[6]);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevfunc", func_battle_01F21600);
+void func_battle_01F21600(void)
+{
+    HHObject *o = (HHObject *) ((int *) D_battle_01F79100)[12];
+    while (1) {
+        hhTaskSleep(8);
+        ((void (*)(HHObject *, int)) func_battle_01F518C0)(o, 0x80FFFFFF);
+        hhTaskSleep(8);
+        ((void (*)(HHObject *)) func_battle_01F518E8)(o);
+    }
+}
+
+void func_battle_01F21648(BtEvfuncInfo11 *self)
+{
+    BtUnit *u = (BtUnit *) ((int *) self)[2];
+    int *e = (int *) ((int *) ((int *) u)[39])[39];
+    int s = e[2];
+    if (s == 0) {
+        func_battle_01F207F0(u);
+        func_battle_01F20968(u, 0x1E);
+        return;
+    }
+    func_battle_01F207F0(u);
+    func_battle_01F20968(u, 0x1E);
+    ((int *) self)[12] = (int) e;
+    ((int *) self)[7] = (int) hhTaskMake(func_battle_01F21600, 10);
+    ((void (*)(BtUnit *, int, int, int, int)) func_battle_01F0F598)(u, s, 0x78, 0, 0);
+    hhTaskKill((HHTask *) ((int *) self)[7]);
+    ((void (*)(int *)) func_battle_01F518E8)(e);
+}
 
 void func_battle_01F21718(BtEnv *env)
 {
@@ -943,7 +994,7 @@ void func_battle_01F226D8(BtEvfuncInfo27 *self)
     env2 = self->x8;
     unit = self->x2C;
     if (env2->xBC <= 0) {
-        func_001051D0(D_battle_01F6CFF8, 0x5B0, "env->aglcnt>0");
+        func_001051D0("btevfunc.c", 0x5B0, "env->aglcnt>0");
     }
     func_battle_01F3B668(unit, env2, 0x52, env2->xC0);
 }
@@ -963,7 +1014,20 @@ void func_battle_01F227E0(BtEvfuncInfo20 *self)
     func_battle_01F21EB0(self->x8);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevfunc", func_battle_01F227F8);
+void func_battle_01F227F8(BtEvfuncInfo30 *self)
+{
+    int **p = (int **) self->x8->x9C;
+    if (p == NULL) {
+        func_001051D0("btevfunc.c", 0x5CF, "pceva!=NULL");
+    }
+    if (p[32] == NULL) {
+        func_001051D0("btevfunc.c", 0x5D0, "pceva->uobj!=NULL");
+    }
+    if (p[32][9] == 0) {
+        func_001051D0("btevfunc.c", 0x5D1, "pceva->uobj->fan2!=NULL");
+    }
+    func_battle_01F20FD8((BtEvfuncInfo7 *) self, p[32][9]);
+}
 
 void func_battle_01F228A0(int a)
 {
@@ -1050,7 +1114,29 @@ void func_battle_01F22AF0(BtEnv *env)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevfunc", func_battle_01F22B30);
+void func_battle_01F22B30(void)
+{
+    BtEvfunc *f = (BtEvfunc *) D_battle_01F79100;
+    int o = ((int *) ((int *) ((int *) f)[11])[32])[17];
+    int i;
+    int c;
+    while (1) {
+        for (i = 0; i < 30; i++) {
+            hhTaskTrans();
+            c = (int) (cosf(((int) (((i << 16) / 30 + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f) * 127.0f + 128.0f);
+            func_battle_01F499B0(o, c | ((c << 16) | (c << 8)) | 0x80000000);
+        }
+    }
+}
+
+void func_battle_01F22C28(BtEvfunc *evf2)
+{
+    BtUnit *u = (BtUnit *) ((int *) evf2)[11];
+    func_001433A8("func130(evf:%p)\n", evf2);
+    func_battle_01F37318(u);
+    ((int *) evf2)[7] = (int) hhTaskMake(func_battle_01F22B30, 10);
+    GM_NO_SIBCALL(evf2);
+}
 
 void func_battle_01F22C80(BtEvfuncInfo35 *self)
 {
@@ -1060,12 +1146,11 @@ void func_battle_01F22C80(BtEvfuncInfo35 *self)
     func_battle_01F499B0(v, (HHObject *) 0x80808080);
 }
 
-int func_battle_01F22C28();
 void func_battle_01F22CD8(BtEnv *env)
 {
     switch (*(int *) env & 0xF) {
     case 0:
-        func_battle_01F22C28();
+        func_battle_01F22C28((BtEvfunc *) env);
         break;
     case 1:
         func_battle_01F22C80((BtEvfuncInfo35 *) env);

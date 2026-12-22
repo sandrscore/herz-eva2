@@ -211,7 +211,11 @@ void func_battle_01F179E8(HHObject *obj)
     func_battle_01F592F0(obj, 0xFF);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstudy", func_battle_01F17A18);
+void func_battle_01F17A18(HHObject *obj)
+{
+    int c = (int) (func_001B51E8(((int) (((((int) D_001D3A38 & 0x3F) << 10) + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f) * 64.0f + 128.0f);
+    func_battle_01F593A0(obj, c | (c << 8) | (c << 16) | (c << 24));
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btstudy", func_battle_01F17AC0);
 

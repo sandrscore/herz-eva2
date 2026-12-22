@@ -40,6 +40,19 @@ void func_battle_01F457F8(BtBtlmapInfo2 *self)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btbtlmap", func_battle_01F45820);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbtlmap", func_battle_01F458E0);
+void func_battle_01F458E0(BtBtlmapInfo2 *self)
+{
+    int i;
+again:
+    if (self->x30 > 0) {
+        func_battle_01F400F0((BtMapInfo *) &D_battle_01F636D0, 4);
+        for (i = 0; i < 4; i++) {
+            if (func_battle_01F45978(self, ((int *) &D_battle_01F636D0)[i]) != 0) {
+                self->x30--;
+                goto again;
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btbtlmap", func_battle_01F45978);

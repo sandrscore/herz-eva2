@@ -25,7 +25,14 @@ void func_battle_01F52E20(BtCable *cable)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F52E58);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdefobj", func_battle_01F52F48);
+HHObject *func_battle_01F52F48(int a, int b, int c, int d)
+{
+    HHObject *o = hhPrimCreate(0x76);
+    func_001229B8(o, 2, 2);
+    func_00122A40(o, 0);
+    btObjScaleSet(o, D_battle_01FE5AA4, D_battle_01FE5AA4, D_battle_01FE5AA4);
+    return o;
+}
 
 void func_battle_01F52FF0(BtCable *cable)
 {

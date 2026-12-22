@@ -134,7 +134,19 @@ void func_battle_01F36CC8(BtUnit *unit)
     func_battle_01F37000(unit);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btunit", func_battle_01F36CF0);
+void func_battle_01F36CF0(BtUnit *unit, int b)
+{
+    btFlagSet(unit->flag, 0, b);
+    if (unit->x80 != NULL) {
+        func_battle_01F476B0(unit->x80, b);
+    }
+    if (unit->x9C != NULL) {
+        func_battle_01F50990(unit->x9C, b);
+    }
+    if (unit->xA4 != NULL) {
+        func_battle_01F53020(unit->xA4, b);
+    }
+}
 
 void func_battle_01F36D90(BtUnit *unit, int b)
 {

@@ -20,7 +20,19 @@ int func_battle_01F3E670(BtMapView *view, int b)
     return r;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmmdl", func_battle_01F3E6C8);
+int func_battle_01F3E6C8(int a, int *p, float *p2)
+{
+    int m = func_0012A3C8(0, a);
+    if (m < 50) {
+        return 0;
+    }
+    if (m > 0x80) {
+        m = 0x80;
+    }
+    *p = func_0012A3F8(0, a);
+    *p2 = (m - 50) / 78.0f;
+    return 1;
+}
 
 int func_battle_01F3E770(int a)
 {

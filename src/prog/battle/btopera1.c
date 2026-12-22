@@ -40,7 +40,22 @@ void func_battle_01F01878(BtOpera1Info *self, int b)
     func_001213D8(self->x0, b);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F01890);
+void func_battle_01F01890(BtOpera1Info *self, int b, int c)
+{
+    short r[4];
+    HHObject *o;
+    r[0] = r[1] = 0;
+    o = self->x0;
+    func_0012B458(o);
+    func_0012B7A0(o);
+    func_battle_01F57558(o, b == 0, r, 0x80808080);
+    func_0012B4A8(o);
+    o = self->x4;
+    func_0012B458(o);
+    func_0012B7A0(o);
+    func_battle_01F57558(o, c != 0 ? 4 : 5, r, 0x80808080);
+    func_0012B4A8(o);
+}
 
 struct S2 { short x, y; };
 void func_battle_01F01948(HHObject *arg0, int arg1)
@@ -417,7 +432,34 @@ void func_battle_01F02E50(BtOpera1Info4 *self, int b)
     func_battle_01F025D0(&*(int *) ((char *) self + 0x84), b);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F02ED8);
+__asm__(".align 3");
+
+struct Ids { int n; int id[5]; };
+void func_battle_01F02ED8(struct Ids *arg0)
+{
+    int i, id, n;
+    arg0->n = 0;
+    for (i = 0; i < 5; i++) {
+        id = D_battle_01F5AA70[i];
+        switch (func_battle_01F04F68(id)) {
+        case 0:
+        case 4:
+        case 7:
+        case 8:
+            break;
+        case 1:
+        case 2:
+        case 3:
+        case 5:
+        case 6:
+        default:
+            n = arg0->n;
+            arg0->n = n + 1;
+            arg0->id[n] = id;
+            break;
+        }
+    }
+}
 
 int func_battle_01F02F90(BtOpera1Info5 *self)
 {

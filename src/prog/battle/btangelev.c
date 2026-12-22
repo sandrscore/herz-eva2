@@ -131,7 +131,23 @@ void func_battle_01F2C3E8(int a)
     func_battle_01F2C400((BtEvent1Info *) a, 0x70);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangelev", func_battle_01F2C400);
+void func_battle_01F2C400(Event *ev, int b)
+{
+    int arg[20];
+    int out[8];
+    BtEnv *e = D_battle_01F63440;
+    BtWork *w = D_battle_01F632C0;
+    func_00182E78((GmEventArg *) arg, 0);
+    ev->x0 = 6;
+    ev->xC = (int) arg;
+    e->x208 = w;
+    func_battle_01F20268(&e->x22C, e);
+    func_battle_01F20288((BtEnv *) &e->x22C, b);
+    ev->x4C = (int) func_battle_01F202B8;
+    ev->x50 = &e->x22C;
+    func_battle_01F58F68(ev, out);
+    func_battle_01F20280((int) &e->x22C);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btangelev", func_battle_01F2C4B0);
 

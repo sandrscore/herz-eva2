@@ -83,7 +83,12 @@ void func_battle_01F4C2F0(BtMapInfo2 *self, int b)
     func_battle_01F4C290(self);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4C308);
+void func_battle_01F4C308(BtMapInfo6 *self, BtPos *pos2)
+{
+    HHObject *o = (HHObject *) self->x14;
+    *(BtPos *) o->pos = *pos2;
+    o->flags |= 0x440000;
+}
 
 void func_battle_01F4C340(BtMapInfo8 *self, int b)
 {

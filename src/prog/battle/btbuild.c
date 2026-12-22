@@ -133,7 +133,15 @@ void func_battle_01F3A290(BtBuildInfo3 *self, int b, int c)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3A2F0);
+void func_battle_01F3A2F0(BtBuild *build, void *p, int c, int d)
+{
+    int x, z;
+    for (z = 0; z < build->x6; z++) {
+        for (x = 0; x < build->x4; x++) {
+            ((void (*)(BtBuild *, int, int)) p)(build, x, z);
+        }
+    }
+}
 
 int func_battle_01F3A398(BtBuildInfo5 *self, BtBuildInfo4 *info)
 {

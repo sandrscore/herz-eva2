@@ -125,6 +125,41 @@ int func_battle_01F4E678(BtWork *work, BtEnemyInfo4 *self)
     return 1;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenemy", func_battle_01F4E750);
+typedef union { long l[2]; float f[4]; } Qw;
+void func_battle_01F4E750(BtEnemyInfo2 *arg0, BtUnit *arg1)
+{
+    Qw p;
+    float dx, dz;
+    p = *(Qw *) ((char *) arg0->x0 + 0x80);
+    dx = (arg1->x60.x - p.f[0]) / 8.533333f;
+    dz = (arg1->x60.z - p.f[2]) / 7.466666f;
+    if (dx * dx + dz * dz <= 1.0f) {
+        arg0->xC = 0;
+    } else {
+        arg0->xC = 1;
+    }
+    func_battle_01F4E7F8(arg0);
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenemy", func_battle_01F4E7F8);
+void func_battle_01F4E7F8(BtEnemyInfo2 *self)
+{
+    int x = self->x8->pos[0];
+    int t;
+    int d;
+    switch (self->xC) {
+    default:
+        func_001051D0("btenemy.c", 0x182, "0");
+    case 0:
+        t = 0x160;
+        break;
+    case 1:
+        t = 0x202;
+        break;
+    }
+    d = (t - x) >> 2;
+    if (d != 0) {
+        t = x + d;
+    }
+    self->x8->pos[0] = t;
+    self->x8->flags |= 0x440000;
+}

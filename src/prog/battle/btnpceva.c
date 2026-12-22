@@ -83,11 +83,32 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F33C70);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F33E98);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F33F78);
+int func_battle_01F33F78(BtNpc *npc)
+{
+    BtUnit *u = npc->x0;
+    BtUnit *t = u->xAC->xA4;
+    float d;
+    float e;
+    if (t != NULL) {
+        d = func_battle_01F40318(npc->x3C, &t->x60);
+        e = func_battle_01F40318(&u->x60, &t->x60);
+        return d + 0.4f < e;
+    }
+    return npc->x70 <= npc->x3C->z;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F34018);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F34140);
+void func_battle_01F34140(int a2, float *p, float *p2, float *p3)
+{
+    float dx = p[0] - p2[0];
+    float dz = p[2] - p2[2];
+    float a;
+    *p3 = sqrtf(dx * dx + dz * dz);
+    a = atan2f(dz, dx);
+    sceVu0UnitMatrix((float (*)[4]) a2);
+    sceVu0RotMatrixY((float (*)[4]) a2, (float (*)[4]) a2, a);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F341E8);
 
@@ -262,7 +283,17 @@ void func_battle_01F35138(int a, int b, int c, int d, int e, int f, int g, int h
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpceva", func_battle_01F351A8);
+void func_battle_01F351A8(int a)
+{
+    BtUnit *u = func_battle_01F425D8(0x4000, 0x4000, D_battle_01F63440);
+    if (u != NULL) {
+        BtNpc *n = u->xA8;
+        n->x64 = 0;
+        n->x6C = 0;
+        n->x68 = a;
+        func_battle_01F41F58("%sを%sにしました", func_battle_01F566B0(u->x4), func_battle_01F56960(a));
+    }
+}
 
 void func_battle_01F35248(void)
 {

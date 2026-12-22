@@ -398,7 +398,15 @@ void func_battle_01F2AB28(void)
     func_battle_01F29EA0(work);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F2AB70);
+void func_battle_01F2AB70(void)
+{
+    func_battle_01F29708(&D_battle_01F79CE0[0], D_battle_01F79EF0, 0xA);
+    func_battle_01F29708(D_battle_01F79EF0, &D_battle_01F79CE0[0], 0x14);
+    func_battle_01F29708(&D_battle_01F79CE0[1], D_battle_01F79EF0, 0xA);
+    func_battle_01F29708(D_battle_01F79EF0, &D_battle_01F79CE0[1], 0x14);
+    func_battle_01F29708(&D_battle_01F79CE0[2], D_battle_01F79EF0, 0xA);
+    func_battle_01F29708(D_battle_01F79EF0, &D_battle_01F79CE0[2], 0x14);
+}
 
 void func_battle_01F2AC10(void)
 {

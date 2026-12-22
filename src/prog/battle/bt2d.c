@@ -1,7 +1,28 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt2d", func_battle_01F00058);
+static inline void btWordOn(int *p, int m) { *p |= m; }
+int func_battle_01F00058(BtWork *arg0)
+{
+    arg0->xD8 = 2;
+    if (D_001D3914 == 1) {
+        btWordOn((int *) &D_001DC368, 0x80000000);
+    }
+    if ((int) D_001DC368 < 0) {
+        func_battle_01F00408(0);
+    }
+    func_battle_01F58B38();
+    func_battle_01F007D8(arg0);
+    func_battle_01F58B18();
+    if (func_battle_01F44C28() != 0) {
+        if (arg0->xD4 == 3) {
+            func_0017FF00();
+        }
+        func_battle_01F00110();
+        return 4;
+    }
+    return arg0->xD8;
+}
 
 void func_battle_01F00110(void)
 {

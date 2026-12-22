@@ -173,7 +173,22 @@ int func_battle_01F441F0(BtCity *city, int b, int c, int d)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F44210);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F442F0);
+struct Ref { char a; short x, z; };
+int func_battle_01F442F0(BtCity *arg0, short *arg1, int *arg2)
+{
+    int i;
+    int n = 0;
+    struct Ref *r = (struct Ref *) arg0->x18;
+    for (i = 0; i < arg0->x14; i++, r++) {
+        if (r->a == arg0->x20 && r->x >= arg1[0] && r->x < arg1[2] && r->z >= arg1[1] && r->z < arg1[3]) {
+            if (arg2 != NULL) {
+                arg2[n] = i;
+            }
+            n++;
+        }
+    }
+    return n;
+}
 
 void func_battle_01F44390(BtCity *city2, float f)
 {

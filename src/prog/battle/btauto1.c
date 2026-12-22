@@ -3,9 +3,28 @@
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F085C8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F08900);
+void func_battle_01F08900(BtWork *work, int b)
+{
+    int i, id;
+    for (i = 0; i < D_battle_01F78F1C; i++) {
+        id = ((int *) &D_battle_01F78F08)[i];
+        if (func_00152BC8(id) >= 30 && func_00166E88(id) <= b) {
+            func_battle_01F44F58(work, id);
+        }
+    }
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F089B8);
+void func_battle_01F089B8(BtWork *work, int b)
+{
+    int i;
+    int id;
+    for (i = 0; i < D_battle_01F78F1C; i++) {
+        id = ((int *) &D_battle_01F78F08)[i];
+        if (func_00166E88(id) >= b) {
+            func_battle_01F44F58(work, id);
+        }
+    }
+}
 
 void func_battle_01F08A60(BtAuto1Info *self)
 {
@@ -54,7 +73,24 @@ int func_battle_01F08D90(BtWork *work)
     return n2;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btauto1", func_battle_01F08DF8);
+void func_battle_01F08DF8(BtWork *work, int b, int *p)
+{
+    int n;
+
+    if ((work->x8[b] != 2) || (func_00164CA0(0xA25) == 0)) {
+        if (!btFlagGet(&work->x2, 5) && (work->x14[b] != func_00159D20()) && (func_0010CC00(5) < 2)) {
+            work->x20[b] = func_battle_01F08F48();
+        } else {
+            do {
+                n = func_0010CC00(8);
+            } while (!(((int) *p >> n) & 1));
+            work->x20[b] = (&D_battle_01F5AC80)[n];
+            if (n >= 3) {
+                *p &= ~(1 << n);
+            }
+        }
+    }
+}
 
 int func_battle_01F08F00(int a)
 {

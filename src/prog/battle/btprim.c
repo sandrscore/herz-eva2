@@ -56,7 +56,16 @@ int func_battle_01F57538(HHObject *obj)
     return func_001340F8(*(void **) obj->work);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btprim", func_battle_01F57558);
+void func_battle_01F57558(HHObject *obj, int b, short *p, unsigned int d)
+{
+    void *mat = *(void **) obj->work;
+    short sz[4];
+    func_00133F68(mat, b);
+    func_00134048(mat, sz);
+    p[2] = p[0] + sz[2];
+    p[3] = p[1] + sz[3];
+    hhPrimAddTRect(obj, b, p, d);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btprim", func_battle_01F575F8);
 

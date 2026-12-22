@@ -299,7 +299,19 @@ void func_battle_01F59200(int a)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F59258);
+void func_battle_01F59258(HHObject *obj, int b)
+{
+    int i;
+    func_001213D8(obj, 0);
+    for (i = 0; i <= b; i++) {
+        hhTaskTrans();
+        if (func_battle_01F42DD8() != 0) {
+            i = b;
+        }
+        func_battle_01F592F0(obj, func_0014FAA0(0, 0xFF, i, b));
+        func_001213D8(obj, 1);
+    }
+}
 
 void func_battle_01F592F0(HHObject *obj, int b)
 {
@@ -343,7 +355,17 @@ int func_battle_01F59418(HHObject *obj, unsigned int b)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btkira", func_battle_01F59478);
+void func_battle_01F59478(HHObject *obj, int b)
+{
+    HHObject *o;
+    if ((obj->flags >> 11) & 1) {
+        o = obj;
+        while ((o = func_00122A38(o)) != obj) {
+            func_001229B8(o, 8, (~b & 1) * 8);
+        }
+    }
+    func_001229B8(obj, 8, (~b & 1) * 8);
+}
 
 int func_battle_01F59510(int a, int b, char *buf)
 {

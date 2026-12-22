@@ -1,7 +1,27 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt31", func_battle_01F10B90);
+int func_battle_01F10B90(BtUnit *unit, BtEnv *env)
+{
+    int n = (int) env->xAC;
+    int k;
+    int r;
+    if (n == 0) {
+        return func_0010CC00(0x10000);
+    }
+    if (env->xA8 != NULL) {
+        k = (char) unit->x2F % (n + 1);
+        if (k >= n) {
+            r = func_battle_01F40440(&unit->x60, &env->xA8->x60);
+            goto end;
+        }
+    } else {
+        k = (char) unit->x2F % n;
+    }
+    r = func_battle_01F40440(&unit->x60, (BtPos *) (((int *) ((char *) env + 0xB0))[k] + 0x60));
+end:
+    return r;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bt31", func_battle_01F10C38);
 
@@ -25,7 +45,19 @@ int func_battle_01F11058(int a, BtUnit *unit)
     return 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt31", func_battle_01F110C0);
+void func_battle_01F110C0(BtUnit *unit, BtEnv *env, int c)
+{
+    int *w = (int *) unit->xA8;
+    int *a = (int *) func_battle_01F40A50(c);
+    int n;
+    func_battle_01F372C8(unit, ((short *) a)[8]);
+    func_battle_01F30330((BtUnit *) w[12], ((short *) a)[10]);
+    n = func_battle_01F40AF0(c);
+    if (func_battle_01F11250(n, unit, (BtUnit *) w[12]) != 0) {
+        func_battle_01F11170(unit, env, n);
+    }
+    func_battle_01F38648((int) unit, w[12], a[1]);
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/bt31", D_battle_01F66FD0);
 

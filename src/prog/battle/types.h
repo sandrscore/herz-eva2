@@ -214,6 +214,7 @@ typedef struct BtGaugeInfo3 BtGaugeInfo3;
 typedef struct BtGaugeInfo4 BtGaugeInfo4;
 typedef struct BtGaugeInfo5 BtGaugeInfo5;
 typedef struct BtGaugeInfo6 BtGaugeInfo6;
+typedef struct BtGaugeInfo7 BtGaugeInfo7;
 typedef struct BtGeofroInfo BtGeofroInfo;
 typedef struct BtGuideInfo BtGuideInfo;
 typedef struct BtGuideInfo2 BtGuideInfo2;
@@ -252,7 +253,6 @@ typedef struct BtInfoInfo9 BtInfoInfo9;
 typedef struct BtIsrafeInfo BtIsrafeInfo;
 typedef struct BtKaworu BtKaworu;
 typedef struct BtKaworuInfo BtKaworuInfo;
-typedef struct BtKiraInfo BtKiraInfo;
 typedef struct BtKiraInfo2 BtKiraInfo2;
 typedef struct BtKiraInfo3 BtKiraInfo3;
 typedef struct BtKiraInfo4 BtKiraInfo4;
@@ -523,10 +523,8 @@ struct BtBtim {
     int x4;  /* +0x4 */
     int x8;  /* +0x8 */
     int xC;  /* +0xC */
-    int x10;  /* +0x10 */
-    char pad14[0x8];
-    int x1C;  /* +0x1C */
-    char pad20[0x8];
+    int x10[3];  /* +0x10 */
+    int x1C[3];  /* +0x1C */
     int x28;  /* +0x28 */
 };
 
@@ -2658,6 +2656,12 @@ struct BtGaugeInfo6 {
     HHObject *xC;
 };
 
+struct BtGaugeInfo7 {
+    char pad0[0x4];
+    unsigned short x4;
+    unsigned short x6;
+};
+
 struct BtGeofroInfo {
     int x0;
     int x4;
@@ -2909,15 +2913,6 @@ struct BtKaworuInfo {
     short x6;
     char pad8[0x2];
     short xA;
-};
-
-struct BtKiraInfo {
-    char pad0[0x8];
-    int x8;
-    char padC[0x10];
-    int x1C;
-    char pad20[0xE4];
-    int x104;
 };
 
 struct BtKiraInfo2 {

@@ -116,9 +116,49 @@ int func_battle_01F05FE0(BtWork *work)
     return func_battle_01F06070(work);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmissi4", func_battle_01F06070);
+int func_battle_01F06070(BtWork *work)
+{
+    BtMissi4Info3 info;
+    int r;
+    func_battle_01F061C0(&info, work);
+    func_battle_01F58B18();
+    func_battle_01F20138(work);
+    func_battle_01F056A0(work);
+    func_battle_01F58B38();
+    func_battle_01F05510((int) &info, work);
+    r = func_battle_01F18F50(work);
+    if (r != 0) {
+        btFlagOn((char *) &work->x0, 0);
+        btFlagOff((char *) &work->x0, 2);
+        btFlagOn((char *) &work->x2, 3);
+    }
+    func_battle_01F062B8((void *) &info);
+    if (r == 0) {
+        func_battle_01F29488(work);
+    }
+    return r;
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmissi4", func_battle_01F06120);
+int func_battle_01F06120(BtWork *work)
+{
+    BtMissi4Info3 local;
+    int r;
+    if (func_battle_01F42A60((int) work) != 0) {
+        return 0;
+    }
+    if (D_001D3914 == 1) {
+        func_battle_01F450A0(work);
+        func_battle_01F41F58("作戦伝達画面");
+    }
+    if (func_battle_01F06218(&local, work) == 0) {
+        return 0;
+    }
+    func_battle_01F589F0();
+    func_battle_01F061C0(&local, work);
+    r = func_battle_01F18F50(work);
+    func_battle_01F062B8((void *) &local);
+    return r;
+}
 
 void func_battle_01F061C0(BtMissi4Info3 *self, BtWork *work)
 {
@@ -148,4 +188,18 @@ void func_battle_01F062B8(int *p)
     func_00114F88(*p);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmissi4", func_battle_01F062D0);
+void func_battle_01F062D0(void)
+{
+    BtWork *w = D_battle_01F632C0;
+    int who = func_00159D20();
+    if (func_001680F8(func_00159D20()) != 0) {
+        func_00159D30(1, "btMissionTest");
+    }
+    func_battle_01F44D08(w);
+    func_battle_01F085C8(w);
+    func_battle_01F0A8A0(w);
+    func_battle_01F08C80(w);
+    func_battle_01F06070(w);
+    func_battle_01F44EC8(w);
+    func_00159D30(who, "btMissionTest");
+}

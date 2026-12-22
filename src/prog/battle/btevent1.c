@@ -371,7 +371,24 @@ void func_battle_01F1DCB0(int a)
     func_battle_01F1DCD8(&ev, 2);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevent1", func_battle_01F1DCD8);
+int func_battle_01F1DCD8(Event *ev, int b)
+{
+    int out[8];
+    BtEnv *e = (BtEnv *) D_battle_01F7909C;
+    if (e != NULL) {
+        func_battle_01F0FBD0(e);
+        ev->x4C = (int) func_battle_01F202B8;
+        ev->x50 = &e->x22C;
+        func_battle_01F35A30(ev, e->x208);
+    } else {
+        ev->x4C = (int) func_battle_01F1DDB8;
+    }
+    ev->xC = (int) D_battle_01F79050;
+    ev->x0 = 1;
+    ev->x4 = b;
+    func_battle_01F58F68(ev, out);
+    return out[0];
+}
 
 int func_battle_01F1DD88(int a)
 {

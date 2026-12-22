@@ -120,7 +120,23 @@ void func_battle_01F0AE78(BtResWork *rw, int b)
     func_battle_01F51A98((BtEnv *) &*(int *) ((char *) rw + 0x8), n);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btviewer", func_battle_01F0AED0);
+void func_battle_01F0AED0(BtResWork *rw, int b)
+{
+    int *v = (int *) rw->x2C;
+    switch (((int (*)(int *)) func_battle_01F0AD28)(v)) {
+    default:
+        func_001051D0("btviewer.c", 0x162, "0");
+    case 1:
+        ((void (*)(int *)) func_battle_01F0AF80)(v);
+        func_battle_01F0AC90(rw);
+        return;
+    case 2:
+        ((void (*)(int *)) func_battle_01F0AFC8)(v);
+        func_battle_01F0AC90(rw);
+    case 0:
+        break;
+    }
+}
 
 void func_battle_01F0AF80(BtUnit *unit)
 {

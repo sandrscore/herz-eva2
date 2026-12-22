@@ -212,7 +212,23 @@ void func_battle_01F4F050(BtReport *report)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btreport", func_battle_01F4F0C8);
+void func_battle_01F4F0C8(BtReportInfo2 *self, int b)
+{
+    int i = self->x70;
+    int c;
+    while (i < b) {
+        c = ((char *) self->x68)[i];
+        if (c == 0) {
+            break;
+        }
+        i++;
+        if (func_00142B08((unsigned char) c) != 0) {
+            c = (c << 8) + ((unsigned char *) self->x68)[i++];
+        }
+        func_0014D690(self->x18, c);
+    }
+    self->x70 = i;
+}
 
 void func_battle_01F4F160(BtReport *report)
 {

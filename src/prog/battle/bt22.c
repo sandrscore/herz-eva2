@@ -11,7 +11,26 @@ void func_battle_01F0FD40(BtEnv *env)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt22", func_battle_01F0FD70);
+void func_battle_01F0FD70(BtEnv *env, BtCity *city)
+{
+    env->x218 = 0;
+    if (!btFlagGet(env->flag, 0)) {
+        switch (env->x0) {
+        case 1:
+        case 2:
+            env->x214 = func_battle_01F54A28(city);
+            return;
+        case 3:
+        case 4:
+            env->x214 = func_battle_01F54A28(city);
+            func_battle_01F55788(env->x214, env->x208);
+            return;
+        case 5:
+            break;
+        }
+    }
+    env->x214 = NULL;
+}
 
 void func_battle_01F0FE10(BtEnv *env)
 {

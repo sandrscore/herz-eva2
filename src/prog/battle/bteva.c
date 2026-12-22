@@ -279,7 +279,22 @@ void func_battle_01F3C5D8(BtUnit *unit)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bteva", func_battle_01F3C6C8);
+void func_battle_01F3C6C8(BtUnit *unit)
+{
+    switch (func_battle_01F373A0(unit)) {
+    default:
+        func_001051D0("bteva.c", 0x38B, "0");
+        return;
+    case 1:
+        func_battle_01F373E0((BtUnitInfo *) unit);
+        return;
+    case 2:
+        func_battle_01F3CE30(unit);
+        func_battle_01F49058((BtUobj *) &unit->x80->x30, 0);
+    case 0:
+        break;
+    }
+}
 
 void func_battle_01F3C770(BtUnit *unit)
 {

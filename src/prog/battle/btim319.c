@@ -1630,4 +1630,19 @@ INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F19AF0);
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F19D80);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btim319", func_battle_01F19E60);
+int func_battle_01F19E60(BtBtim *self, int b)
+{
+    int i;
+    if (func_00159D20() != 4) {
+        if (b == 4) {
+            return self->x1C[0];
+        }
+    } else {
+        for (i = 0; i < self->xC; i++) {
+            if (b == self->x10[i]) {
+                return self->x1C[i];
+            }
+        }
+    }
+    return -1;
+}
