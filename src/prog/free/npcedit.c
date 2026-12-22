@@ -13,6 +13,9 @@ static void func_free_01F36388(unsigned short op, char *buf);
 static void func_free_01F363D8(unsigned short op, char *buf);
 static void func_free_01F36410(unsigned short op, char *buf);
 static unsigned short func_free_01F36448(unsigned short op);
+static const char *whoname[6];
+static const char *valuename[24];
+static const char *opname[4];
 
 void func_free_01F36098(void)
 {
@@ -61,12 +64,10 @@ static OpEditFunc editfunclist[] = {
     NULL, func_free_01F36448, NULL, NULL, NULL
 };
 
-#ifdef NON_MATCHING /* the op is loaded into v1 and copied (diff 3) */
 static void func_free_01F36220(NpcScript *script)
 {
     char buf[64];
     int win, i, op;
-    unsigned short (*func)(unsigned short op);
     int line = 0;
 
     while (1) {
@@ -80,15 +81,11 @@ static void func_free_01F36220(NpcScript *script)
         func_0014DC50(win);
         if (line < 0)
             break;
-        op = script->code[line];
-        func = editfunclist[(op & 0xF000) >> 12];
-        if (func)
-            script->code[line] = func(op);
+        op = script->code[line] >> 12;
+        if (editfunclist[op])
+            script->code[line] = editfunclist[op](script->code[line]);
     }
 }
-#else
-INCLUDE_ASM("asm/prog/free/nonmatchings/npcedit", func_free_01F36220);
-#endif
 
 static void func_free_01F36360(unsigned short op, char *buf)
 {
