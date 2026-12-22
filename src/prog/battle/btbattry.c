@@ -35,7 +35,36 @@ void func_battle_01F4F820(int a)
     func_battle_01F4FA10((BtBattery *) a);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbattry", func_battle_01F4F838);
+void func_battle_01F4F838(BtBattery *battery, BtUnit *unit)
+{
+    struct Row { int x0, x4; short x8, xA; } *r;
+    HHObject *o;
+    HHObject *a, *b, *c, *p;
+    int id = unit->x4;
+    if (unit->x8 != 0) {
+        id = 0x22;
+    }
+    r = (struct Row *) func_battle_01F3FD58(id, D_battle_01F63F10, 0x48, 0xC);
+    a = (HHObject *) func_battle_01F573A0(0x67, (int) D_battle_01F642C0, 0);
+    btObjPosSet(a, 352.0f, 60.0f);
+    battery->x0 = a;
+    battery->x24 = 0x17C - func_battle_01F57538(a);
+    battery->x4 = o = (HHObject *) func_battle_01F573A0(0x66, r->x4, r->x8);
+    func_battle_01F59368(o, battery->x0);
+    btObjPosSet(battery->x4, r->xA, 0.0f);
+    battery->x8 = b = (HHObject *) func_00132968(D_battle_01FE20AC, 5, 1, 0x66);
+    func_battle_01F59368(b, battery->x0);
+    btObjPosSet(battery->x8, 50.0f, 20.0f);
+    battery->xC = c = (HHObject *) func_00132968(D_battle_01FE20AC, 2, 1, 0x66);
+    func_battle_01F59368(c, battery->x0);
+    p = battery->xC;
+    btObjScaleSet(p, 0.5f, 0.5f, 0.5f);
+    btObjPosSet(p, 120.0f, 20.0f);
+    battery->x10 = func_battle_01F41C98();
+    battery->x14 = -1;
+    battery->x18 = 0;
+    battery->x20 = 0;
+}
 
 void func_battle_01F4FA10(BtBattery *battery)
 {

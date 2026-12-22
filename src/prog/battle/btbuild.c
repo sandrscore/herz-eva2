@@ -503,7 +503,34 @@ int func_battle_01F3B038(BtBuild *build, int b, int c, int d)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3B058);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btbuild", func_battle_01F3B100);
+int func_battle_01F3B100(BtBuild *build, BtPos *pos, int c, int d)
+{
+    BtUnit **out = (BtUnit **) c;
+    int *idx;
+    float *dist;
+    int i, j;
+    idx = (int *) func_0014A420(build->x20 * 8);
+    dist = (float *) &idx[build->x20];
+    for (i = 0; i < build->x20; i++) {
+        idx[i] = i;
+        dist[i] = func_battle_01F40318(&((BtUnit **) build->x24)[i]->x60, pos);
+    }
+    for (i = 0; i < build->x20 - 1 && i < d; i++) {
+        for (j = i; j < build->x20; j++) {
+            int b = idx[i];
+            int a = idx[j];
+            if (dist[a] < dist[b]) {
+                idx[i] = a;
+                idx[j] = b;
+            }
+        }
+    }
+    for (i = 0; i < d && i < build->x20; i++) {
+        out[i] = ((BtUnit **) build->x24)[idx[i]];
+    }
+    func_0014A530(idx);
+    return i;
+}
 
 void func_battle_01F3B2C8(BtBuildInfo8 *self, int b, int c)
 {

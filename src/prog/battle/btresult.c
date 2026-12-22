@@ -133,7 +133,42 @@ int func_battle_01F0B670(int a, int b)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btresult", func_battle_01F0B6C0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btresult", func_battle_01F0BAE8);
+static inline int btGray(int n)
+{
+    return n | (n << 8) | (n << 16) | (n << 24);
+}
+void func_battle_01F0BAE8(BtResultInfo3 *arg0)
+{
+    struct Rw { int x0, x4; } *r = (struct Rw *) func_battle_01F547B8(arg0->x10);
+    HHObject *g, *a, *b;
+    int n, c, x, y;
+    g = hhObjectCreate();
+    a = (HHObject *) func_battle_01F573A0(0x6E, (int) D_battle_01F64200, r->x0);
+    btObjPosSet(a, 32.0f, 32.0f);
+    b = (HHObject *) func_battle_01F573A0(0x6E, (int) D_battle_01F64200, r->x4);
+    x = 0x1E0 - func_battle_01F57518(b);
+    y = 0x1A0 - func_battle_01F57538(b);
+    btObjPosSet(b, x, y);
+    hhObjectGroupMasterSet(a, g);
+    hhObjectGroupMasterSet(b, g);
+    func_battle_01F59200(0x28);
+    func_001213D8(a, 1);
+    func_battle_01F59200(0x28);
+    func_001213D8(b, 1);
+    func_battle_01F3E7E8();
+    for (n = 0; n <= 60; n++) {
+        hhTaskTrans();
+        if (func_battle_01F42DD8() != 0) {
+            n = 60;
+        }
+        c = btGray(func_0014FAA0(0x80, 0, n, 60));
+        func_00134038(*(void **) a->work, c);
+        func_00134038(*(void **) b->work, c);
+        func_00138528(2, func_0014FAA0(0, 0xFF, n, 60));
+    }
+    func_battle_01F58B38();
+    hhObjectDestroy(g);
+}
 
 void func_battle_01F0BCD0(int a)
 {

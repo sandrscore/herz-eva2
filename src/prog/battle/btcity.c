@@ -190,9 +190,81 @@ void func_battle_01F43BD8(BtCity *city)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F43C70);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F43D20);
+void func_battle_01F43D20(BtCity *city, int b, int c2)
+{
+    int dx, dz, x, z;
+    unsigned char *c;
+    for (dz = -18; dz <= 18; dz += 2) {
+        z = c2 + dz;
+        if (z < 0) {
+            continue;
+        }
+        if (z >= city->xE) {
+            break;
+        }
+        for (dx = -18; dx <= 18; dx += 2) {
+            x = b + dx;
+            if (x < 0) {
+                continue;
+            }
+            if (x >= city->xC) {
+                break;
+            }
+            if (dz * dz + dx * dx - 2 < func_0010CC00(0x21D)) {
+                c = &((unsigned char *) city->x10)[city->xC * z + x];
+                switch (*c & 0x70) {
+                case 0x00:
+                case 0x20:
+                case 0x50:
+                case 0x60:
+                    break;
+                default:
+                    func_001051D0("btcity.c", 0x1F1, D_battle_01F73E60);
+                    break;
+                case 0x10:
+                case 0x30:
+                case 0x40:
+                    c[0] |= 4;
+                    c[1] |= 4;
+                    c[city->xC] |= 4;
+                    c[city->xC + 1] |= 4;
+                    break;
+                }
+            }
+        }
+    }
+}
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F43F10);
+int func_battle_01F43F10(BtCity *city)
+{
+    int good = 0, n = 0, x, z, k;
+    for (z = 0; z < city->xE; z += 2) {
+        for (x = 0; x < city->xC; x += 2) {
+            k = ((char *) city->x10)[city->xC * z + x];
+            switch (k & 0x70) {
+            case 0x00:
+            case 0x10:
+            case 0x60:
+                break;
+            default:
+                func_001051D0("btcity.c", 0x21A, D_battle_01F73E60);
+                break;
+            case 0x20:
+            case 0x30:
+            case 0x40:
+            case 0x50:
+                n++;
+                if (!(k & 8) || func_00164CA0(0xA24) != 0) {
+                    if (!(k & 4)) {
+                        good++;
+                    }
+                }
+                break;
+            }
+        }
+    }
+    return good * 100 / n;
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btcity", func_battle_01F440E8);
 

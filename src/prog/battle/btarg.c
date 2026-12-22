@@ -208,4 +208,47 @@ void func_battle_01F44CF0(int a)
     D_battle_01FBED3C->xD = 1;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btarg", func_battle_01F44D08);
+void func_battle_01F44D08(BtWork *work)
+{
+    struct Wk { int x0, x4; int x8[3]; float x14[3]; int x20[3]; int x2C[3]; short x38[3]; char p[0xF2]; int x130[5]; } *w = (struct Wk *) work;
+    int i;
+    work->xD4 = 0;
+    w->x0 = 0;
+    for (i = 0; i < 3; i++) {
+        w->x14[i] = 0;
+        w->x8[i] = 0;
+        w->x20[i] = 0;
+        w->x38[i] = -1;
+    }
+    work->xC8 = 0;
+    work->xCC = 0;
+    work->x128 = 0;
+    func_battle_01F454B8();
+    func_battle_01F43228(&work->xE0, 0);
+    func_battle_01F43228(&work->x104, 1);
+    if (func_battle_01F44AB0() == 0 && func_battle_01F44BA8() == 0) {
+        func_battle_01F43BD8(&work->xE0);
+        func_battle_01F43BD8(&work->x104);
+    }
+    if (func_battle_01F44AB0() != 0 || func_battle_01F44BA8() != 0) {
+        func_battle_01F43B90(&work->xE0);
+        func_battle_01F43B90(&work->x104);
+    }
+    if (func_battle_01F449A0() == 15) {
+        work->xDC = &work->x104;
+        work->x88 = 0;
+    } else {
+        work->xDC = &work->xE0;
+        work->x88 = func_battle_01F41BB8();
+    }
+    if (func_00164CA0(0xA0C) != 0 && func_00164CA0(0xA27) == 0) {
+        func_00164C18(0xA27, 0);
+        btFlagOn(&work->x2, 5);
+    }
+    if (func_battle_01F449A0() == 8) {
+        func_00164C18(0xA28, 1);
+    }
+    for (i = 4; i >= 0; i--) {
+        w->x130[i] = 0;
+    }
+}

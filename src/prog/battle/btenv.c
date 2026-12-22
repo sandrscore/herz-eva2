@@ -16,7 +16,70 @@ void func_battle_01F0C5A8(BtEnv *env, int b)
     env->x0 = (char) n2;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btenv", func_battle_01F0C600);
+void func_battle_01F0C600(BtEnv *env, BtWork *work)
+{
+    BtCity *c = work->xDC;
+    func_001BD148(env->flag, 0, 8);
+    if (work->xDC == &work->x104) {
+        btFlagOn(env->flag, 0);
+    }
+    env->x1 = 0;
+    env->x208 = work;
+    env->x7C = NULL;
+    env->x80 = NULL;
+    env->x84 = NULL;
+    env->x88 = NULL;
+    env->x8C = NULL;
+    env->x9C = NULL;
+    env->xA0 = NULL;
+    env->xA4 = NULL;
+    env->x90 = NULL;
+    env->x94 = NULL;
+    env->x278 = NULL;
+    env->x214 = NULL;
+    env->x27C = NULL;
+    env->x204 = NULL;
+    env->xEC = 0;
+    env->x21C = 0;
+    env->xBC = 0;
+    env->xAC = NULL;
+    func_battle_01F4D040(&env->x10, c->x8);
+    func_battle_01F3F8F0(&env->x60, c);
+    func_battle_01F0FF30(env);
+    env->x58 = env;
+    env->x60.x14 = env;
+    env->xE8 = func_battle_01F50538(0x68);
+    env->x118 = func_battle_01F39878(c, env);
+    env->x98 = func_battle_01F36558(0x20, 0);
+    func_battle_01F378B0(env->x98, 0x67);
+    func_battle_01F0FAB8(env);
+    func_battle_01F0FD70(env, c);
+    func_battle_01F0F970(env, work);
+    func_battle_01F10788(&env->x224, env);
+    func_battle_01F20268(&env->x22C, env);
+    btFlagOn(env->flag, 1);
+    btFlagOff(env->flag, 2);
+    btFlagOff(env->flag, 3);
+    btFlagOff(env->flag, 4);
+    env->x220 = 0;
+    if (func_battle_01F44BA8() != 0) {
+        goto nine;
+    }
+    switch (func_battle_01F449A0()) {
+    case 15:
+        btFlagOn(env->flag, 23);
+        goto ten;
+    case 9:
+    case 11:
+    case 29:
+nine:
+        btFlagOn(env->flag, 9);
+ten:
+        btFlagOn(env->flag, 10);
+        break;
+    }
+    func_battle_01F07A10(env, work->xDC);
+}
 
 void func_battle_01F0C800(BtEnv *env)
 {

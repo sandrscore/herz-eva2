@@ -396,7 +396,38 @@ int func_battle_01F2A1A0(int arg0, int arg1)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F2A2E8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmemory", func_battle_01F2A508);
+static inline BtUnit *btCharaUnit(int id)
+{
+    switch (D_battle_01F63440->x0) {
+    default:
+        return NULL;
+    case 6:
+        return D_battle_01F5AE88;
+    case 1:
+    case 2:
+        return func_battle_01F0DEF8(D_battle_01F63440, id);
+    }
+}
+void func_battle_01F2A508(int arg0, int arg1, int arg2, unsigned short arg3, unsigned char arg4, int arg5)
+{
+    BtUnit *u;
+    if (func_battle_01F44BA8() != 0) {
+        return;
+    }
+    func_001433A8("btCharaMemory(cid:%s,who:%s,whom:%s,doWhat:%s,impress:%s,intent:%d)\n", func_battle_01F560E0(arg0), func_0015B9A8(arg1), func_0015B9A8(arg2), func_0015C088(arg3), func_0015C0D8(arg4), arg5);
+    func_001579C8(arg0, -1, 0, arg1, arg2, arg3, arg4, arg5);
+    u = btCharaUnit(arg0);
+    if (u != NULL) {
+        func_battle_01F3C770(u);
+    }
+    func_001433A8("-------btCharaMemory---\n");
+    func_001433A8("cid    :%s\n", func_0015B9A8(arg0));
+    func_001433A8("who    :%s\n", func_0015B9A8(arg1));
+    func_001433A8("whom   :%s\n", func_0015B9A8(arg2));
+    func_001433A8("doWhat :%s\n", func_0015C088(arg3));
+    func_001433A8("impress:%s\n", func_0015C0D8(arg4));
+    func_001433A8("intent :%d\n", arg5);
+}
 
 int func_battle_01F2A718(int a)
 {

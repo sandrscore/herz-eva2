@@ -358,7 +358,60 @@ int func_battle_01F42E58(int a)
     return 0;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdebug", func_battle_01F42E98);
+void func_battle_01F42E98(int a, int b)
+{
+    int *p = (int *) func_0015CE38(func_0015CD38(a));
+    int k;
+    if (b == 0) {
+        func_00166BA0(a, 0);
+        *p = 0;
+        return;
+    }
+    if (a == 13) {
+        func_00164C18(0xA09, 1);
+    }
+    if (a == 15) {
+        func_00164C18(0xA0A, 1);
+    }
+    if (b == 4) {
+        func_00166BA0(a, 4);
+        return;
+    }
+    if (b == 7) {
+        func_00166BA0(a, 3);
+        func_00166BE8(a, 3);
+    } else if (b == 8) {
+        func_00166BA0(a, 3);
+        func_00166BE8(a, 2);
+    } else {
+        func_00166BA0(a, 1);
+        if (b == 5) {
+            *p = 2;
+            return;
+        }
+    }
+    *p = 1;
+    if (b == 6) {
+        func_00164C18(0xA07, 1);
+        return;
+    }
+    if (b == 2) {
+        func_00166E10(a, 1);
+        func_00166BA0(a, 2);
+        func_00166BE8(a, 1);
+        return;
+    }
+    func_00166E10(a, 0);
+    k = func_00152BC8(a);
+    if (b == 3) {
+        if (k >= 30) {
+            func_battle_01F5A728(a, 0x1D);
+            return;
+        }
+    } else if (k < 30) {
+        func_battle_01F5A728(a, 0x1F);
+    }
+}
 
 void func_battle_01F430A0(int a)
 {
@@ -386,9 +439,9 @@ int func_battle_01F430E8(int a, int *p)
     return p[0];
 }
 
-void func_battle_01F43150(int a)
+int func_battle_01F43150(int a)
 {
-    func_battle_01F430E8(a, D_battle_01F626E8);
+    return func_battle_01F430E8(a, D_battle_01F626E8);
 }
 
 void func_battle_01F43170(int a)

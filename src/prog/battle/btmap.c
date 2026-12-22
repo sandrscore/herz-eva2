@@ -181,7 +181,44 @@ void func_battle_01F4C4F0(BtMapInfo15 *self)
     D_battle_01FE1808 = self;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmap", func_battle_01F4C508);
+static inline float btCos(int a)
+{
+    return cosf((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
+}
+static inline float btSin(int a)
+{
+    return func_001B51E8((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
+}
+void func_battle_01F4C508(int arg0, BtMapInfo16 *arg1)
+{
+    struct Tr { int x0; char flag[8]; int len; int x10, x14; HHObject *o; int t; struct Tp { short x, y; } p[32]; int col[32]; } *s = (struct Tr *) arg1;
+    struct Tp *p;
+    int i, a;
+    float r;
+    if (btFlagGet(s->flag, 1) && btFlagGet(s->flag, 2)) {
+        p = s->p;
+        for (i = 30; i > 0; i--) {
+            struct Tp *q = &p[i];
+            q[1] = q[0];
+        }
+        if (s->len < 0x2000) {
+            a = s->len / 120;
+        } else {
+            a = 182;
+        }
+        s->t += a;
+        if (s->t >= s->len) {
+            s->t = 0;
+        }
+        r = (s->len / 2) * cosf(s->t * 6.2831852f / s->len);
+        s->p[1].x = btCos(r) * 100.0f;
+        s->p[1].y = btSin(r) * 100.0f;
+        func_0012B458(s->o);
+        func_0012B7A0(s->o);
+        hhPrimAddGTrifan(s->o, p, s->col, 0x20);
+        func_0012B4A8(s->o);
+    }
+}
 
 struct Se { int a[8]; BtCell c[32]; HHObject *o[32]; };
 void func_battle_01F4C6E0(struct Se *arg0)
@@ -419,7 +456,7 @@ void func_battle_01F4D4B8(BtMapView *view, int b)
 static inline float btTan(int a)
 {
     float r = (((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f;
-    return sinf(r) / cosf(r);
+    return func_001B51E8(r) / cosf(r);
 }
 static inline void btObjPosVec2(HHObject *o, BtPos *p)
 {
@@ -532,14 +569,6 @@ void func_battle_01F4DA78(BtMapView *view)
     }
 }
 
-static inline float btCos(int a)
-{
-    return cosf((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
-}
-static inline float btSin(int a)
-{
-    return func_001B51E8((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
-}
 void func_battle_01F4DB70(BtMapView *arg0)
 {
     BtPos p;

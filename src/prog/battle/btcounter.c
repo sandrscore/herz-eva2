@@ -124,7 +124,65 @@ void func_battle_01F1BC60(BtEnv *env)
     func_battle_01F1B8B8();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcounter", func_battle_01F1BC98);
+void func_battle_01F1BC98(BtEnv *env)
+{
+    int *p;
+    if (func_battle_01F44AB0() != 0) {
+        func_battle_01F1B8E0((int) env);
+        func_battle_01F1D688();
+        func_battle_01F1B8B8();
+        btFlagOn(env->flag, 37);
+        return;
+    }
+    p = (int *) &env->x224;
+    if (*p != 0) {
+        if (btFlagGet(&env->x208->x2, 4)) {
+            func_battle_01F20A90(env);
+            return;
+        }
+        func_battle_01F1B8E0((int) env);
+        func_battle_01F107C8((int) p);
+        func_battle_01F1B8B8();
+        return;
+    }
+    if (func_battle_01F44BE8() != 0) {
+        func_battle_01F1B8E0((int) env);
+        func_battle_01F20288((BtEnv *) &env->x22C, 0x50);
+        func_battle_01F1D8E8();
+        func_battle_01F1B8B8();
+        env->x270 = 0x78;
+        env->x274 = 0x258;
+        return;
+    }
+    if (func_battle_01F44AF0() != 0) {
+        func_battle_01F1B8E0((int) env);
+        func_battle_01F20288((BtEnv *) &env->x22C, 0x110);
+        func_battle_01F1D968((BtEvent1Info2 *) env);
+        func_battle_01F1B8B8();
+        func_battle_01F15AA8(env);
+        func_battle_01F1B8E0((int) env);
+        func_battle_01F1D998();
+        func_battle_01F1B8B8();
+        func_battle_01F15A30((unsigned char *) env->x204, 1);
+        return;
+    }
+    if (D_001DC368 & 8) {
+        return;
+    }
+    func_battle_01F1B8E0((int) env);
+    func_battle_01F1C0E0(env, env->xC0);
+    func_battle_01F20288((BtEnv *) &env->x22C, 0xA0);
+    func_battle_01F1D458();
+    if (btFlagGet(&env->x208->x2, 2)) {
+        func_battle_01F1DAC0();
+    }
+    if (env->x9C != NULL) {
+        func_battle_01F1C0E0(env, env->x9C);
+    } else {
+        func_battle_01F1C0E0(env, env->x98);
+    }
+    func_battle_01F1B8B8();
+}
 
 void func_battle_01F1BEA8(BtCounterInfo2 *self)
 {
@@ -222,7 +280,9 @@ static inline void btCounterTurn(BtUnit *unit, BtEnv *env)
         }
     }
     func_battle_01F1B8F8(unit, env, 0);
-}void func_battle_01F1C1C8(BtUnit *unit, BtEnv *env)
+}
+
+void func_battle_01F1C1C8(BtUnit *unit, BtEnv *env)
 {
     int *c = (int *) &env->x224;
     func_battle_01F10460(env);

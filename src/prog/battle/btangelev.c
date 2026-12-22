@@ -151,4 +151,44 @@ void func_battle_01F2C400(Event *ev, int b)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btangelev", func_battle_01F2C4B0);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangelev", func_battle_01F2C5B8);
+void func_battle_01F2C5B8(BtAngelevInfo14 *self)
+{
+    int cur = 0;
+    int m = func_0014DAB0(0x4000, 0x4000, 0xC, 5, -1);
+    while (1) {
+        func_0014E3C0(m);
+        func_0014DD50(m, "エリア１:%s", func_battle_01F56DE8(self->x34));
+        func_0014DD50(m, "エリア２:%s", func_001527C8(self->x38));
+        func_0014DD50(m, "使徒番号:%d", self->x2C);
+        func_0014DD50(m, "パイロット１:%s", func_battle_01F560E0(self->x24));
+        func_0014DD50(m, "パイロット２:%s", func_battle_01F560E0(self->x28));
+        cur = func_0014DDF8(m, cur);
+        if (cur < 0) {
+            break;
+        }
+        switch (cur) {
+        case 0:
+            if (++self->x34 >= 8) {
+                self->x34 = 0;
+            }
+            break;
+        case 1:
+            if (++self->x38 >= 16) {
+                self->x38 = 1;
+            }
+            break;
+        case 2:
+            if (++self->x2C >= 20) {
+                self->x2C = 3;
+            }
+            break;
+        case 3:
+            self->x24 = func_battle_01F43150(self->x24);
+            break;
+        case 4:
+            self->x28 = func_battle_01F43150(self->x28);
+            break;
+        }
+    }
+    func_0014DC50(m);
+}

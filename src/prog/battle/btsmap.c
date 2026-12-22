@@ -126,7 +126,22 @@ void func_battle_01F54FF0(BtSmap *smap, HHObject *obj, int c)
     func_00123280(obj, 1);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsmap", func_battle_01F550C8);
+static inline float btTan(int a)
+{
+    float r = (((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f;
+    return func_001B51E8(r) / cosf(r);
+}
+void func_battle_01F550C8(BtSmap *arg0, BtEnv *arg1)
+{
+    BtPos p;
+    char *e;
+    float f;
+    p = arg1->x10.x20;
+    e = (char *) &arg1->x10;
+    btObjPosSet(arg0->x14, (int) (p.x * 109.0f / arg0->x5C + 6.0f), (int) (p.z * 177.0f / arg0->x60 + 10.0f));
+    f = *(float *) (e + 0x14) * btTan(*(int *) (e + 0x30)) * 109.0f / arg0->x5C * 0.03125f;
+    btObjScaleSet(arg0->x14, f, f, f);
+}
 
 void func_battle_01F552A0(BtSmap *smap)
 {
@@ -204,6 +219,8 @@ int func_battle_01F55440(BtSmap *smap)
 {
     return smap->x64 == 2;
 }
+
+__asm__(".align 3");
 
 void func_battle_01F55450(BtSmap *smap)
 {

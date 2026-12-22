@@ -59,7 +59,56 @@ void func_battle_01F25150(void)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F25188);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemo", func_battle_01F25408);
+void func_battle_01F25408(int a2, HHObject *obj, HHObject *obj2)
+{
+    struct Ln { BtPos p[20][2]; HHObject *a, *b; int pad[2]; } *w;
+    struct Vx { float x, y, z, r, g, b, a, u, v; } *v;
+    float a[4][4];
+    float b[4][4];
+    float t;
+    int i;
+    func_001239C0(obj, a);
+    func_001239C0(obj2, b);
+    w = (struct Ln *) D_battle_01F797A0 + a2;
+    w->a = obj;
+    w->b = obj2;
+    v = (struct Vx *) D_battle_01F79160;
+    for (i = 0; i < 20; i++) {
+        w->p[i][0].x = a[3][0];
+        w->p[i][0].y = a[3][1];
+        w->p[i][0].z = a[3][2];
+        w->p[i][1].x = b[3][0];
+        w->p[i][1].y = b[3][1];
+        w->p[i][1].z = b[3][2];
+        t = i / 20.0f;
+        v[i * 2].x = t;
+        v[i * 2].y = 1.0f;
+        v[i * 2].z = 0.0f;
+        v[i * 2 + 1].x = t;
+        v[i * 2 + 1].y = 0.0f;
+        v[i * 2 + 1].z = 0.0f;
+        v[i * 2].r = 1.0f;
+        v[i * 2].g = 1.0f;
+        v[i * 2].b = 1.0f;
+        v[i * 2].a = 1.0f;
+        v[i * 2 + 1].r = 1.0f;
+        v[i * 2 + 1].g = 1.0f;
+        v[i * 2 + 1].b = 1.0f;
+        v[i * 2 + 1].a = 1.0f;
+        v[i * 2].u = t;
+        v[i * 2].v = 0.0f;
+        v[i * 2 + 1].u = t;
+        v[i * 2 + 1].v = 1.0f;
+    }
+    ((HHObject **) D_battle_01F79790)[a2] = func_0013D2B8();
+    func_0013D538(((HHObject **) D_battle_01F79790)[a2], 0xB02D00);
+    func_0013D3C0(((HHObject **) D_battle_01F79790)[a2], (HHP3Vertex *) D_battle_01F79160, 0x28);
+    func_00122880(((HHObject **) D_battle_01F79790)[a2], (void (*)(HHObject *, void *)) func_battle_01F25188);
+    hhObjectUpdatePrioSet(((HHObject **) D_battle_01F79790)[a2], 0xC0);
+    (((HHObject **) D_battle_01F79790)[a2])->userparam = w;
+    hhObjectDrawPrioSet(((HHObject **) D_battle_01F79790)[a2], 0x7D);
+    func_00133E08(*(HHMaterial **) (((HHObject **) D_battle_01F79790)[a2])->work, 2);
+}
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemo", D_battle_01F6E258);
 

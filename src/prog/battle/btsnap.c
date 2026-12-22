@@ -119,7 +119,10 @@ void func_battle_01F183C0(void)
     D_battle_01F63660 = 0x11;
 }
 
-static inline BtWork *bw(BtUnitWork *w) { return (BtWork *) ((char *) w + 0xE0); }
+static inline BtWork *bw(BtUnitWork *w)
+{
+    return (BtWork *) ((char *) w + 0xE0);
+}
 void func_battle_01F183D0(void)
 {
     int buf[2];

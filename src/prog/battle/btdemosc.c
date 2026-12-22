@@ -77,7 +77,31 @@ HHObject *func_battle_01F502F8(HHObject *obj, int b)
     return n;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemosc", func_battle_01F50368);
+HHObject *func_battle_01F50368(void)
+{
+    HHObject *o = hhPrimCreate(0x73);
+    int x, y;
+    int w;
+    func_0012B7A0(o);
+    for (w = 0, y = -75; y < 448; w += 50, y += 100) {
+        hhPrimAddFLine(o, 0, y, 512, y, 0x20808080);
+        hhPrimAddFLine(o, 0, y + 1, 512, y + 1, 0x20808080);
+    }
+    y -= 100;
+    w -= 50;
+    for (x = 13 - w; x < 512 + w; x += 50) {
+        if (x >= 13 && x < 512) {
+            hhPrimAddFLine(o, x, 0, x, 448, 0x20808080);
+            hhPrimAddFLine(o, x + 1, 0, x + 1, 448, 0x20808080);
+        }
+        hhPrimAddFLine(o, x, -75, x + w, y, 0x20808080);
+        hhPrimAddFLine(o, x + 1, -75, x + w + 1, y, 0x20808080);
+        hhPrimAddFLine(o, x, -75, x - w, y, 0x20808080);
+        hhPrimAddFLine(o, x + 1, -75, x - w + 1, y, 0x20808080);
+    }
+    func_0012B4A8(o);
+    return o;
+}
 
 HHObject *func_battle_01F50538(int a)
 {
@@ -94,4 +118,44 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemosc", D_battle_01F75BA8);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btdemosc", D_battle_01F75BB8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btdemosc", func_battle_01F50578);
+void func_battle_01F50578(void)
+{
+    int cur = 0, day = 1, map = 0, area = 0;
+    int m = func_0014DAB0(0x4000, 0x4000, 0xF, 4, -1);
+    while (1) {
+        func_0014E3C0(m);
+        func_0014DD50(m, "●表示");
+        func_0014DD50(m, "　マップ:%s", ((int *) D_battle_01F63F78)[map]);
+        func_0014DD50(m, "　エリア１:%c", area + 'A');
+        func_0014DD50(m, "　エリア２:%d", day);
+        cur = func_0014DDF8(m, cur);
+        switch (cur) {
+        case 0:
+            func_0014E4A0(m);
+            func_battle_01F4FF60(map, area, day);
+            func_battle_01F3E7E8();
+            func_battle_01F4FFB0();
+            func_0014E438(m);
+            break;
+        case 1:
+            if (++map >= 3) {
+                map = 0;
+            }
+            break;
+        case 2:
+            if (++area >= 8) {
+                area = 0;
+            }
+            break;
+        case 3:
+            if (++day >= 16) {
+                day = 1;
+            }
+            break;
+        default:
+            goto end;
+        }
+    }
+end:
+    func_0014DC50(m);
+}

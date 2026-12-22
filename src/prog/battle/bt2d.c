@@ -1,7 +1,10 @@
 #include "common.h"
 #include "battle.h"
 
-static inline void btWordOn(int *p, int m) { *p |= m; }
+static inline void btWordOn(int *p, int m)
+{
+    *p |= m;
+}
 int func_battle_01F00058(BtWork *arg0)
 {
     arg0->xD8 = 2;

@@ -208,4 +208,44 @@ void func_battle_01F49270(void)
     func_battle_01F49520();
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bt104", func_battle_01F492A8);
+static inline float btCos(int a)
+{
+    return cosf((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
+}
+static inline float btSin(int a)
+{
+    return func_001B51E8((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
+}
+void func_battle_01F492A8(void)
+{
+    struct Uo { int x[8]; } s;
+    int ang, b;
+    HHObject *o;
+    float x, y;
+    int i, k;
+    x = 256.0f;
+    y = 224.0f;
+    o = hhObjectCreate();
+    func_00122A40(o, 0x700);
+    btObjPosSet(o, x, y);
+    for (i = 0; i < 14; i++) {
+        func_battle_01F48A40((BtUobj *) &s, ((int *) D_battle_01F63BA0)[i], func_0010CC00(9));
+        func_battle_01F48CD8((BtUobj *) &s, o);
+        func_battle_01F49090((BtUobj *) &s, 1);
+        do {
+            hhTaskTrans();
+            if (func_battle_01F3E670(&ang, &b) != 0) {
+                x += btCos(ang);
+                y += btSin(ang);
+                btObjPosSet(o, (int) x, (int) y);
+                func_battle_01F48D78((BtUobj *) &s, ang);
+            }
+            k = func_battle_01F3E770(0x60);
+        } while (k == 0);
+        func_battle_01F48C78((Bt104Info *) &s);
+        if (k & 0x40) {
+            break;
+        }
+    }
+    hhObjectDestroy(o);
+}

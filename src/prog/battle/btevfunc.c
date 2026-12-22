@@ -896,7 +896,41 @@ void func_battle_01F21FF8(BtEvfuncInfo21 *self)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btevfunc", func_battle_01F22050);
+static inline void btObjScaleVec(HHObject *o, BtPos *p)
+{
+    *(BtPos *) o->scale = *p;
+    o->flags |= 0x440000;
+    o->flags = (o->flags & ~0x200000) | ((o->scale[0] != 1.0f || o->scale[1] != 1.0f || o->scale[2] != 1.0f) << 21);
+}
+void func_battle_01F22050(BtEnv *arg0, BtUnit *arg1, BtUnit *arg2)
+{
+    BtPos *pos = &arg1->x60;
+    HHObject *o;
+    int i, n, a, b, c;
+    func_battle_01F0E910(arg0, 1, 0x3C);
+    o = func_battle_01F52620(pos);
+    btObjScaleVec(o, (BtPos *) D_battle_01F5D820);
+    func_battle_01F52740(o);
+    func_001213D8(o, 1);
+    func_0010FBB0(0x105C);
+    for (i = 0; i <= 60; i++) {
+        hhTaskTrans();
+        n = func_0014FAA0(0x80, 0, i, 60);
+        c = n | (n << 8) | (n << 16) | (n << 24);
+        func_battle_01F36D90(arg1, c);
+        func_battle_01F36D90(arg2, c);
+    }
+    func_battle_01F0D4C0(arg0, pos, 6.4f);
+    a = arg1->x20;
+    b = arg2->x20;
+    for (i = 0; i <= 60; i++) {
+        hhTaskTrans();
+        arg1->x20 = func_0014FAA0(a, 0, i, 60);
+        arg2->x20 = func_0014FAA0(b, 0, i, 60);
+        func_battle_01F10460(arg0);
+    }
+    hhObjectDestroy(o);
+}
 
 void func_battle_01F22248(BtEnv *env)
 {

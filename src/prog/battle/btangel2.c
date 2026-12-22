@@ -141,9 +141,64 @@ void func_battle_01F30CB0(BtAngel *angel, int b)
     }
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btangel2", func_battle_01F30CE0);
+void func_battle_01F30CE0(BtAngel *angel, int b, int c)
+{
+    BtUnit *u = (BtUnit *) angel->x0;
+    BtEnv *env = u->xAC;
+    BtUnit *p;
+    int i;
+    func_battle_01F31F48(angel, b, c);
+    if (b & 0x10) {
+        func_battle_01F31F60(angel, env->xA4);
+        if (angel->xC0 != 0) {
+            goto found;
+        }
+    }
+    if ((b & 0x20) && env->xA8 != NULL && (((char *) u)[0x2F] & 1)) {
+        func_battle_01F31F60(angel, env->xA8);
+        if (angel->xC0 != 0) {
+            goto found;
+        }
+    }
+    if (b & 1) {
+        for (i = 0; i < (int) env->xAC; i++) {
+            func_battle_01F31F60(angel, (&env->xB0)[i]);
+        }
+        if (angel->xC0 != 0) {
+            goto found;
+        }
+    }
+    if ((b & 0x20) && env->xA8 != NULL && !(((char *) u)[0x2F] & 1)) {
+        func_battle_01F31F60(angel, env->xA8);
+        if (angel->xC0 != 0) {
+            goto found;
+        }
+    }
+    if (b & 2) {
+        for (p = (BtUnit *) env->x80; p != NULL; p = p->x0) {
+            if (p->x4 == 17) {
+                func_battle_01F31F60(angel, p);
+            }
+        }
+        if (angel->xC0 != 0) {
+            goto found;
+        }
+    }
+    if (b & 0xC) {
+        func_battle_01F3AE58(env->x118, angel);
+    }
+    if (angel->xC0 != 0) {
+found:
+        angel->xAC = angel->xC0;
+        angel->xA8 = angel->xC4;
+        func_001433A8("target scan find:%s(%d)\n", func_battle_01F566B0(((BtUnit *) angel->xC0)->x4), angel->xA8);
+    }
+}
 
-static inline int btIsKaworu(BtUnit *u) { return u->x4 == 0x11; }
+static inline int btIsKaworu(BtUnit *u)
+{
+    return u->x4 == 0x11;
+}
 void func_battle_01F30EE8(BtAngel2Info *arg0, int arg1, BtUnit *arg2)
 {
     if (arg0->xA8 >= 2) {

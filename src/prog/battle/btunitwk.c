@@ -129,7 +129,7 @@ static inline float btCos(int a)
 }
 static inline float btSin(int a)
 {
-    return sinf((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
+    return func_001B51E8((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
 }
 static inline int btFrameSub(unsigned int a, unsigned int b)
 {
@@ -169,7 +169,10 @@ BtPos *func_battle_01F31C78(BtUnitWork *arg0)
     return &arg0->x60;
 }
 
-static inline int btIsKaworu(BtUnit *u) { return u->x4 == 0x11; }
+static inline int btIsKaworu(BtUnit *u)
+{
+    return u->x4 == 0x11;
+}
 int func_battle_01F31E18(BtUnitWork *arg0)
 {
     BtUnit *self = arg0->x0;

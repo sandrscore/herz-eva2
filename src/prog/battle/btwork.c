@@ -20,7 +20,24 @@ int func_battle_01F44F58(BtWork *work, int b)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btwork", func_battle_01F44FC8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btwork", func_battle_01F450A0);
+void func_battle_01F450A0(BtWork *work2)
+{
+    struct Wk { int x0; short x4, x6; int x8[3]; int x14[3]; int x20[3]; int x2C[3]; short x38[4]; int x40[9]; BtCell x64[9]; int x88; BtCell x8C[4]; } *w = (struct Wk *) work2;
+    int i;
+    func_001433A8("------------work(%p)\n", w);
+    func_001433A8("entry_num:%d\n", w->x4);
+    func_001433A8("enemy_num:%d\n", w->x6);
+    for (i = 0; i < w->x4; i++) {
+        func_001433A8("EVA%d:%s %s %s at%s pow:%d\n", i, func_battle_01F566B0(w->x8[i]), func_battle_01F560E0(w->x14[i]), func_battle_01F41710(w->x20[i]), func_battle_01F42468((BtMiscInfo *) &w->x2C[i]), w->x38[i]);
+    }
+    for (i = 0; i < w->x6; i++) {
+        func_001433A8("AGL%d:%s at%s\n", i, func_battle_01F566B0(w->x40[i]), func_battle_01F42468((BtMiscInfo *) &w->x64[i]));
+    }
+    func_001433A8("unf_num:%d\n", w->x88);
+    for (i = 0; i < w->x88; i++) {
+        func_001433A8("UNF%d:at%s\n", i, func_battle_01F42468((BtMiscInfo *) &w->x8C[i]));
+    }
+}
 
 int func_battle_01F45298(BtWork *work, int b)
 {

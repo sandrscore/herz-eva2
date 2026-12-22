@@ -304,7 +304,64 @@ void func_battle_01F02268(BtSel *sel, int b)
     func_battle_01F01B38(sel, b);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btopera1", func_battle_01F022B8);
+void func_battle_01F022B8(BtSel *sel, int b)
+{
+    short p[2];
+    HHObject *o;
+    int k, n;
+    p[0] = p[1] = 0;
+    o = sel->x14;
+    n = func_battle_01F54408(b);
+    func_0012B458(o);
+    func_0012B7A0(o);
+    func_battle_01F57558(o, n, p, 0x80808080);
+    func_0012B4A8(o);
+    hhObjectDestroy(sel->x2C);
+    func_battle_01F01F08(sel, b);
+    k = func_battle_01F04F68(b);
+    if (k == 4) {
+        n = 0x10;
+        func_00123280(sel->x24, 0);
+        func_00123280(sel->x28, 0);
+        func_00123280(sel->x2C, 1);
+        func_00123280(sel->x20, 0);
+    } else if (k == 5) {
+        n = 0x11;
+        func_00123280(sel->x24, 1);
+        func_00123280(sel->x28, 1);
+        func_00123280(sel->x2C, 1);
+        func_00123280(sel->x20, 0);
+    } else if (k == 6) {
+        n = 0xF;
+        func_00123280(sel->x24, 1);
+        func_00123280(sel->x28, 1);
+        func_00123280(sel->x2C, 1);
+        func_00123280(sel->x20, 0);
+    } else if (k == 2) {
+        n = 0xD;
+        func_00123280(sel->x24, 1);
+        func_00123280(sel->x28, 1);
+        func_00123280(sel->x2C, 0);
+        func_00123280(sel->x20, 1);
+    } else if (k == 3) {
+        n = 0xE;
+        func_00123280(sel->x24, 1);
+        func_00123280(sel->x28, 1);
+        func_00123280(sel->x2C, 1);
+        func_00123280(sel->x20, 0);
+    } else {
+        n = 0xC;
+        func_00123280(sel->x24, 1);
+        func_00123280(sel->x28, 1);
+        func_00123280(sel->x2C, 1);
+        func_00123280(sel->x20, 0);
+    }
+    o = sel->x1C;
+    func_0012B458(o);
+    func_0012B7A0(o);
+    func_battle_01F57558(o, n, p, 0x80808080);
+    func_0012B4A8(o);
+}
 
 void func_battle_01F024A8(BtSel *sel, int b)
 {

@@ -274,7 +274,7 @@ static inline float btCos(int a)
 }
 static inline float btSin(int a)
 {
-    return sinf((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
+    return func_001B51E8((((a + 0x8000) & 0xFFFF) - 0x8000) * PI / 32768.0f);
 }
 void func_battle_01F32BB0(BtUnit *arg0, BtEnv *arg1)
 {

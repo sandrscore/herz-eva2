@@ -64,7 +64,31 @@ void func_battle_01F056A0(BtWork *work)
     func_battle_01F058E0((BtMissi4Info2 *) &local);
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btmissi4", func_battle_01F05710);
+void func_battle_01F05710(BtMissi4Info *self)
+{
+    struct Ms { int x0; short n; short x6; int x8[3]; int a[3]; int b[3]; } *f = (struct Ms *) self->x1C;
+    struct Mi { int x0, x4, x8; HHObject *o[3]; int x18, x1C; } *s = (struct Mi *) self;
+    HHObject *o;
+    int i, w;
+    s->x0 = hhFileArchiveLoad("btl/missio.har");
+    func_001433A8("work->entry_num:%d\n", f->n);
+    for (i = 0; i < f->n; i++) {
+        o = func_battle_01F05B68(f->a[i], f->b[i]);
+        btObjPosSet(o, ((short (*)[2]) D_battle_01F5AB40)[i][0], ((short (*)[2]) D_battle_01F5AB40)[i][1]);
+        s->o[i] = o;
+    }
+    s->x4 = func_0014B898(D_battle_01F64170, 0, 0, 0x34);
+    s->x8 = func_0014B898("rslt_bg.hpt", 0, 0, 0x3E);
+    func_0016A3D8(s->x4, 1, 2, s->x8, 0x34);
+    func_battle_01F58B18();
+    func_0016A9D8();
+    func_battle_01F05990(self, 0x1E);
+    w = func_battle_01F55E88(0x17, 1);
+    func_battle_01F55EE8(w, 0, 0x16C, 0x34);
+    ((void (*)(int, int)) func_0014CC18)(w, 2);
+    func_0014C6B0(w, "%1iエヴァ配置確認へ");
+    s->x18 = w;
+}
 
 void func_battle_01F058E0(BtMissi4Info2 *self)
 {

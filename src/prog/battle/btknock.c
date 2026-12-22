@@ -59,7 +59,50 @@ block_12:
     return n3;
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F38810);
+static inline int btIsId(BtUnit *u, int id)
+{
+    return u->x4 == id;
+}
+void func_battle_01F38810(BtUnit *arg0, BtUnit *arg1)
+{
+    BtEnv *env = arg0->xAC;
+    if (btFlagGet(arg1->flag, 3)) {
+        if (D_001DC368 & 2) {
+            return;
+        }
+        func_battle_01F29858(arg0, arg1);
+        func_battle_01F29B38(arg1);
+        func_battle_01F1C1C8(arg1, env);
+    } else if (btFlagGet(arg1->flag, 1)) {
+        if (D_001DC368 & 4) {
+            return;
+        }
+        func_battle_01F29858(arg0, arg1);
+        func_battle_01F1C370(arg0, arg1, env);
+    } else if (btIsId(arg1, 18)) {
+        func_battle_01F1CBA0(env);
+    } else if (btIsId(arg1, 16)) {
+        func_battle_01F1CDA8(arg1, env);
+    } else if (btFlagGet(arg1->flag, 6)) {
+        func_battle_01F38C78(arg1);
+        func_battle_01F1E7B0(arg0, arg1);
+    } else if (btIsId(arg1, 17)) {
+        func_0015C8C0(0x14);
+        func_battle_01F1E7B0(arg0, arg1);
+    }
+    func_battle_01F0DAD0(env, arg1);
+    if (env->x220 == 9 && !btFlagGet(env->flag, 31)) {
+        btFlagOn(env->flag, 31);
+        func_battle_01F1CD60(env);
+    }
+    if (env->x1 == 0 && func_battle_01F39660(env) == 0) {
+        if (func_battle_01F44C28() != 0) {
+            func_battle_01F0CD40(env, 3);
+        } else {
+            func_battle_01F1CBA0(env);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btknock", func_battle_01F389E0);
 
@@ -105,7 +148,7 @@ void func_battle_01F38B30(BtUnit *unit, BtUnit *unit2)
     }
 }
 
-void func_battle_01F38C78(BtUnit *unit, int b)
+void func_battle_01F38C78(BtUnit *unit)
 {
     BtPos *p = &unit->x60;
     BtEnv *e = unit->xAC;
@@ -246,7 +289,6 @@ void func_battle_01F39488(BtEnv *env)
     func_battle_01F1B8B8();
 }
 
-static inline int btIsId(BtUnit *u, int id) { return u->x4 == id; }
 void func_battle_01F394B8(BtUnit *arg0, BtUnit *arg1, int arg2)
 {
     struct Kn { BtUnit *x0; struct { int a[8]; } x4; } *a = NULL, *b = NULL, *c;

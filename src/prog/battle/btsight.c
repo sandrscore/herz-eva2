@@ -1,7 +1,39 @@
 #include "common.h"
 #include "battle.h"
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btsight", func_battle_01F4BBA8);
+void func_battle_01F4BBA8(HHObject **obj, int b2, float f)
+{
+    struct Sg { HHObject *a, *b, *c; void *fa, *fb, *fc; } *s = (struct Sg *) obj;
+    s->a = hhPrimCreate(b2);
+    func_001229B8(s->a, 2, 2);
+    func_00122A40(s->a, 0);
+    func_0012B7A0(s->a);
+    func_battle_01F57990(s->a, 0x64, 0x80808080);
+    func_0012B4A8(s->a);
+    f /= 100.0f;
+    btObjScaleSet(s->a, f, f, f);
+    s->b = hhPrimCreate(b2);
+    func_0012B7A0(s->b);
+    hhPrimAddFRect(s->b, (short *) D_battle_01F63E78, 0x80808080);
+    func_0012B4A8(s->b);
+    func_00133E08(*(HHMaterial **) s->b->work, 3);
+    s->c = hhPrimCreate(b2);
+    func_001229B8(s->c, 2, 2);
+    func_00122A40(s->c, 0);
+    func_0012B7A0(s->c);
+    func_battle_01F57818(s->c, 0x64, 0x80808080, 0x5A, 0);
+    func_0012B4A8(s->c);
+    func_00133E08(*(HHMaterial **) s->c->work, 3);
+    func_001214E0(s->c, s->a);
+    s->fa = s->a->draw_func;
+    func_00122820(s->a, (void (*)(HHObject *, void *)) func_battle_01F4BDE0);
+    s->a->userparam = s;
+    s->fb = s->b->draw_func;
+    func_00122820(s->b, NULL);
+    s->fc = s->c->draw_func;
+    func_00122820(s->c, NULL);
+    func_battle_01F4BF48(obj, 0x70);
+}
 
 void func_battle_01F4BDA8(BtEnv *env)
 {
@@ -11,8 +43,14 @@ void func_battle_01F4BDA8(BtEnv *env)
 }
 
 struct GsC { long mask; int x8; int fb; long f[7]; long test; };
-static inline void gsMask(struct GsC *g, long a) { g->mask |= a; }
-static inline void gsTest(struct GsC *g, long a, long b) { g->mask |= 0x100; g->test |= a; g->test |= b; }
+static inline void gsMask(struct GsC *g, long a)
+{
+    g->mask |= a;
+}
+static inline void gsTest(struct GsC *g, long a, long b)
+{
+    g->mask |= 0x100; g->test |= a; g->test |= b;
+}
 void func_battle_01F4BDE0(BtSightInfo *arg0, int arg1)
 {
     struct { int o; HHObject *a; HHObject *b; void (*f)(int, int); void (*g)(HHObject *, void *); void (*h)(HHObject *, void *); } *s = (void *) arg0->xE8;

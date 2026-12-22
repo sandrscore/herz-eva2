@@ -364,13 +364,51 @@ INCLUDE_RODATA("asm/prog/battle/nonmatchings/btstat", D_battle_01F75070);
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btstat", D_battle_01F75078);
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btstat", D_battle_01F75080);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btstat", func_battle_01F4B4F0);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btstat", D_battle_01F75098);
-
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btstat", D_battle_01F750A0);
+void func_battle_01F4B4F0(void)
+{
+    int cur = 0;
+    int m, n;
+    func_battle_01F4BAD8(D_battle_01FDE4B0);
+    D_battle_01FDE4B0->x4 = 6;
+    n = func_battle_01F44958();
+    D_battle_01FDE4B0->x4 = func_battle_01F449A0();
+    m = func_0014DAB0(0x4000, 0x20, 0xA, 4, -1);
+loop:
+        func_0014E3C0(m);
+        func_0014DD50(m, "●表示");
+        func_0014DD50(m, "　第%d使徒", n + 2);
+        func_0014DD50(m, "　%s", func_battle_01F566B0(D_battle_01FDE4B0->x4));
+        func_0014DD50(m, "  %d", D_battle_01FDE4B0->x2F);
+        cur = func_0014DDF8(m, cur);
+        switch (cur) {
+        case 0:
+            func_00138758(0x80, 0xFF, 0x800000FF);
+            func_0014E4A0(m);
+            func_battle_01F4B8A0(D_battle_01FDE4B0);
+            func_0014E438(m);
+            func_00138838(0x80);
+            break;
+        case 1:
+            if (++n >= 18) {
+                n = 1;
+            }
+            func_battle_01F44A18(n);
+            break;
+        case 2:
+            func_battle_01F426C8(D_battle_01F63E38, &D_battle_01FDE4B0->x4, 0x4000, 0x100);
+            break;
+        case 3:
+            if (++D_battle_01FDE4B0->x2F >= 10) {
+                D_battle_01FDE4B0->x2F = 0;
+            }
+            break;
+        default:
+            goto end;
+        }
+        goto loop;
+end:
+    func_0014DC50(m);
+}
 
 void func_battle_01F4B6E8(void)
 {
@@ -383,9 +421,9 @@ void func_battle_01F4B6E8(void)
     m = func_0014DAB0(0x4000, 0x20, 0xA, 3, -1);
 loop:
         func_0014E3C0(m);
-        func_0014DD50(m, D_battle_01F75080);
-        func_0014DD50(m, D_battle_01F75098, func_battle_01F566B0(((struct St *) D_battle_01FDE560)->id));
-        func_0014DD50(m, D_battle_01F75098, func_battle_01F566B0(((struct St *) D_battle_01FDE560)->id2));
+        func_0014DD50(m, "●表示");
+        func_0014DD50(m, "　%s", func_battle_01F566B0(((struct St *) D_battle_01FDE560)->id));
+        func_0014DD50(m, "　%s", func_battle_01F566B0(((struct St *) D_battle_01FDE560)->id2));
         cur = func_0014DDF8(m, cur);
         switch (cur) {
         case 0:

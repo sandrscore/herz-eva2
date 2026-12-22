@@ -139,7 +139,32 @@ float func_battle_01F51060(BtPos *pos)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btcable", func_battle_01F51090);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btcable", func_battle_01F511A8);
+void func_battle_01F511A8(int a, int b, int c)
+{
+    BtPos *p = (BtPos *) a;
+    struct Sp { float x[4], y[4], cx[4], cy[4]; struct So { short x, y; float ang; } *out; } *s = (struct Sp *) b;
+    int i;
+    float t;
+    s->x[0] = p[0].x;
+    s->y[0] = p[0].z;
+    s->x[1] = p[1].x;
+    s->y[1] = p[1].z;
+    s->x[2] = p[2].x;
+    s->y[2] = p[2].z;
+    sceVu0ApplyMatrix(s->cx, (float (*)[4]) D_battle_01FE56A0, s->x);
+    sceVu0ApplyMatrix(s->cy, (float (*)[4]) D_battle_01FE56A0, s->y);
+    s->out->x = s->x[0] * 196.9231f;
+    s->out->y = s->y[0] * 196.9231f;
+    s->out->ang = atan2f(s->cy[1], s->cx[1]);
+    s->out++;
+    for (i = 1; i < c; i++) {
+        t = i * 0.25f;
+        s->out->x = (s->cx[0] + s->cx[1] * t + s->cx[2] * t * t) * 196.9231f;
+        s->out->y = (s->cy[0] + s->cy[1] * t + s->cy[2] * t * t) * 196.9231f;
+        s->out->ang = atan2f(s->cy[1] + 2.0f * s->cy[2] * t, s->cx[1] + 2.0f * s->cx[2] * t);
+        s->out++;
+    }
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btcable", func_battle_01F51370);
 

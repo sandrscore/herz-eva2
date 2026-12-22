@@ -164,9 +164,46 @@ retry:
     btFlagOn(u->flag, 26);
 }
 
-INCLUDE_RODATA("asm/prog/battle/nonmatchings/btgeofro", D_battle_01F655B0);
-
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F07418);
+static inline BtPos btUnitPos(BtUnit *u)
+{
+    return u->x60;
+}
+void func_battle_01F07418(BtEnv *arg0)
+{
+    BtUnit *list[12];
+    int idx[12];
+    int i, n;
+    n = func_battle_01F3AFD0(arg0->x118, (int) D_battle_01F5AB60, (int) list, 12);
+    if (n < (int) arg0->xAC) {
+        func_001051D0("btgeofro.c", 0x114, "pow_size>=env->evacnt");
+    }
+    func_00152A90(idx, n);
+    for (i = 0; i < (int) arg0->xAC; i++) {
+        BtUnit *u = (&arg0->xB0)[i];
+        BtUnit *b = list[idx[i]];
+        struct Dt { char pad[0x2C]; float x2C, x30; char p2[0x90]; void *xC4; } *d;
+        BtPos p;
+        void *w;
+        float f;
+        p = btUnitPos(b);
+        func_battle_01F075F8(&arg0->x60, &p);
+        func_battle_01F36ED8(u, &p);
+        if (!btFlagGet(u->flag, 11) && !btFlagGet(u->flag, 9) && !btFlagGet(u->flag, 8)) {
+            func_battle_01F3BD68(u, (int) b);
+        }
+        func_battle_01F36F28(u, -0x4000);
+        d = (struct Dt *) u->xA8;
+        f = d->x2C;
+        w = d->xC4;
+        func_battle_01F32358((BtUnitData *) d);
+        func_battle_01F322B0((BtUnitData *) d, u);
+        d->x2C = f;
+        d->xC4 = w;
+        d->x30 = f * 0.9f;
+        func_battle_01F3C188(u, (int) arg0);
+        func_battle_01F3C770(u);
+    }
+}
 
 struct Xy { short x, y; };
 void func_battle_01F075F8(BtCmap *arg0, BtPos *arg1)
@@ -184,17 +221,48 @@ void func_battle_01F075F8(BtCmap *arg0, BtPos *arg1)
             return;
         }
     }
-    func_001051D0(D_battle_01F655B0, 0x156, "0");
+    func_001051D0("btgeofro.c", 0x156, "0");
 }
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F07718);
+void func_battle_01F07718(BtEnv *env)
+{
+    BtUnit *eva = env->xC0;
+    BtUnit **list;
+    int *idx;
+    int i, n, k;
+    n = func_battle_01F3B520(env->x118, NULL);
+    if (n == 0) {
+        return;
+    }
+    list = (BtUnit **) func_0014A420(n * 4);
+    func_battle_01F3B520(env->x118, (void *) list);
+    idx = (int *) func_0014A420(n * 4);
+    func_00152A90(idx, n);
+    k = 0;
+    for (i = 0; i < n; i++) {
+        if (func_battle_01F07918(list[i], eva) != 0) {
+            k++;
+        }
+    }
+    k = k * (func_0010CC00(50) + 50) / 100;
+    for (i = 0; i < n && k != 0; i++) {
+        BtUnit *u = list[idx[i]];
+        if (func_battle_01F07918(u, eva) != 0) {
+            k--;
+            func_battle_01F0D128(env, u->x60.x / 0.1f, u->x60.z / 0.1f);
+            func_battle_01F0DAD0(env, u);
+        }
+    }
+    func_0014A530(list);
+    func_0014A530(idx);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btgeofro", func_battle_01F07918);
 
 void func_battle_01F079B8(BtEnv *env2, BtWork *work)
 {
     if (env2->xA4 != NULL) {
-        func_001051D0(D_battle_01F655B0, 0x1B4, "env->nerv==NULL");
+        func_001051D0("btgeofro.c", 0x1B4, "env->nerv==NULL");
     }
     func_battle_01F07A10(env2, &work->x104);
 }

@@ -250,7 +250,60 @@ int func_battle_01F12280(BtUnit *unit)
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bttabenv", func_battle_01F122F8);
 
-INCLUDE_ASM("asm/prog/battle/nonmatchings/bttabenv", func_battle_01F12548);
+typedef enum TabSt { TAB_IDLE, TAB_MOVE, TAB_TURN } TabSt;
+static inline void btVecSub(BtPos *d, BtPos *a, BtPos *b)
+{
+    d->x = a->x - b->x;
+    d->y = a->y - b->y;
+    d->z = a->z - b->z;
+}
+static inline void btVecAdd(BtPos *d, BtPos *a)
+{
+    d->x += a->x;
+    d->y += a->y;
+    d->z += a->z;
+    d->w += a->w;
+}
+static inline float btVecDist(BtPos *a, BtPos *b)
+{
+    BtPos d;
+    btVecSub(&d, a, b);
+    return sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+}
+void func_battle_01F12548(void)
+{
+    struct Tb { char pad[0x10]; TabSt x10; int x14, x18; BtUnit *u; } *t = (struct Tb *) D_battle_01F5AE70;
+    BtUnit *u = t->u;
+    switch (t->x10) {
+    case 0:
+        break;
+    case 1: {
+        BtPos p;
+        BtPos d;
+        p = u->x60;
+        d.x = (((BtPos *) D_battle_01F5AE00)->x - ((BtPos *) D_battle_01F5ADD0)->x) / 300.0f;
+        d.y = (((BtPos *) D_battle_01F5AE00)->y - ((BtPos *) D_battle_01F5ADD0)->y) / 300.0f;
+        d.z = (((BtPos *) D_battle_01F5AE00)->z - ((BtPos *) D_battle_01F5ADD0)->z) / 300.0f;
+        btVecAdd(&p, &d);
+        if (btVecDist(&p, (BtPos *) D_battle_01F5AE00) <= 0.00390625f) {
+            func_battle_01F36ED8(u, (BtPos *) D_battle_01F5AE00);
+            t->x10 = 2;
+        } else {
+            func_battle_01F36ED8(u, &p);
+        }
+        break;
+    }
+    case 2:
+        func_battle_01F37288(u, 0x8000);
+        switch (u->x70) {
+        case 0x8000:
+            t->x10 = 0;
+            break;
+        }
+        break;
+    }
+    func_battle_01F48D78((BtUobj *) &u->x80->x30, u->x70);
+}
 
 INCLUDE_ASM("asm/prog/battle/nonmatchings/bttabenv", func_battle_01F12728);
 
