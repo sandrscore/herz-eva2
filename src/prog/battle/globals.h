@@ -567,6 +567,7 @@ extern int D_battle_01F5ACC0[];
 extern int D_battle_01F5B028[];
 extern BtPos D_battle_01F640F0[];
 extern BtPos D_battle_01F64100[];
+extern char D_battle_01F6448F;
 
 /* functions not converted yet */
 extern void func_battle_01F26C30(BtDemotInfo *arg0);

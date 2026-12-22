@@ -4586,7 +4586,7 @@ their y and w components remain unsuitable for native use.
 
 ## BATTLE overlay
 
-2425 of 2435 functions match (99.59%), 357000 of 366032 bytes (2026-12-22).
+2431 of 2435 functions match (99.84%), 359684 of 366032 bytes (2026-12-22).
 No permuter results were used. The total rose from 2431 to 2435 when
 `tools/prog_split.py` stopped losing functions at aligned boundaries. Struct
 names and field offsets in `types.h` are inferred; many are provisional, and
@@ -4599,6 +4599,12 @@ raw offset casts remain.
 - `func_battle_01F3F8E0` (btmmdl.c) is counted as matched and has an unused
   `char buf[16];`. Its debug body is compiled out, so the buffer probably
   belonged to it. FREE has the same case in `func_free_01F55640`.
+- `func_battle_01F355D8` matches in C only when `p = arg0->x3C;` is written in
+  both far branches (the compiler merges them and leaves a jump). It is guarded
+  because the rules exclude duplicated code.
+- `func_battle_01F29358` is counted as matched. The original keeps the constant
+  0x21 in the second parameter's register, so the C code reuses that parameter
+  for it.
 - `func_battle_01F57E80` multiplies colours with MMI instructions, which
   gcc 2.96 only emits from inline assembly.
 
@@ -4607,9 +4613,12 @@ raw offset casts remain.
 gcc's cse hash depends on the address of each symbol's name, so the order in
 which globals are first declared can change a function's code. `battle.h`
 includes `globals.h` before `protos.h`, so a new prototype no longer shifts the
-globals. If a build fails in a function that matched before, first look for a
-spelling that does not depend on the order: in bt104 `func_battle_01F492A8`,
-swapping two local declarations made it match under every order tried.
+globals. If a function that matched before fails in the full build, the headers
+probably moved it. Look for a spelling that holds in every state:
+`tools/battle/stress.sh` appends 0 to 55 dummy prototypes and tests each
+spelling. In bt104 `func_battle_01F492A8` reordering the local declarations only
+helped in some states. Passing the turn angle through the inline `objTurn`
+held in all 17.
 
 ### Reading the loop pass
 
@@ -4629,8 +4638,18 @@ pass and at most 58 in the second. Small inline helpers (a flag read returning
   `func_battle_01F30B50` passed arguments that were only leftover registers.
 - Test a draft inside its real file. A callee defined earlier in the file
   changes the caller (`func_battle_01F1C990` matched there and nowhere else).
-- One local used for two jobs: `func_battle_01F3A688` keeps the unit, then the
-  lookup results, in the same variable.
+- One variable used for two jobs: `func_battle_01F3A688` keeps the unit, then
+  the lookup results, in the same local. `func_battle_01F4C868` reuses its
+  second parameter as the last loop's counter. Two values sharing a register
+  that the allocator had no reason to share are the sign.
+- Parameter order: `func_battle_01F44460` takes `(city, float, int)`. The
+  registers are the same as for `(city, int, float)`, but the parameters are
+  copied in a different order.
+- A leftover jump to a shared last call means two paths did the same thing and
+  the compiler merged them (`func_battle_01F355D8`).
+- `func_battle_01F53D50` stalled on a two-register swap until the angle was
+  wrapped after the radius tests instead of before them. Move whole statements
+  before trying register tricks.
 - Column pointers and byte offsets: `px = table; pz = table + 1;` set inside
   the loop, read at a separate offset counter (`func_battle_01F09F10`,
   `func_battle_01F36148`).
@@ -4658,15 +4677,9 @@ pass and at most 58 in the second. Small inline helpers (a flag read returning
 | Function | Instructions | What differs |
 | --- | --- | --- |
 | 1F57E80 | 20 | MMI instructions (see above) |
-| 1F29358 | 30 | the constant 0x21 is in `a1`; ours uses `v0` |
-| 1F355D8 | 34 | the last call is a separate block after the `5, 0` call |
-| 1F21850 | 44 | order of two register saves in the prologue |
-| 1F53608 | 52 | order of two halfword stores |
-| 1F44460 | 154 | `s5` and `s6` swapped (arg1 and the map pointer) |
-| 1F53D50 | 182 | `a1` and `a2` swapped for the two pad key tests |
-| 1F4C868 | 212 | `s0`/`s2` and `s2`/`s3` swapped |
-| 1F26C30 | 1482 | needs an unused local (see above) |
-| 1F58770 | | the old assembler bug; first function of btse.c |
+| 1F355D8 | 34 | matches with a duplicated statement (see above) |
+| 1F58770 | 52 | same code; the old assembler emits `lw` for one `lui`. It is the only function in btse.c, and `.align 3` does not help |
+| 1F26C30 | 1482 | matches with an unused local (see above) |
 
 `tools/battle` is a snapshot of the scripts that drafted and tested these
 functions. They have a scratch directory path written in and need its generated

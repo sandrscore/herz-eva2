@@ -59,7 +59,28 @@ void func_battle_01F355B8(int a)
     func_battle_01F35790(a);
 }
 
+#ifdef NON_MATCHING
+/* Matches, but only with the pointer load written in both far cases. */
+void func_battle_01F355D8(BtNpc *npc)
+{
+    BtPos *p;
+
+    if (func_battle_01F51028(npc->x0->x9C) > 0.1f) {
+        p = (BtPos *) npc->x3C;
+    } else {
+        *(int *) &npc->x44 = *(unsigned short *) &npc->x44;
+        if (*(int *) &npc->x44 < 0x98E4 || *(int *) &npc->x44 > 0xE71C) {
+            p = (BtPos *) npc->x3C;
+        } else {
+            func_battle_01F32438(npc, 5, NULL);
+            return;
+        }
+    }
+    func_battle_01F32438(npc, 6, p);
+}
+#else
 INCLUDE_ASM("asm/prog/battle/nonmatchings/btnpcmis", func_battle_01F355D8);
+#endif
 
 int func_battle_01F35660(BtUnitstInfo *self, BtNpcevaInfo *info)
 {

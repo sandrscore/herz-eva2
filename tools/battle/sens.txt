@@ -7,5 +7,4 @@ btstat.c 49AA0
 btgauge.c 49540
 btdemo.c 25408
 btunitwk.c 317C8
-btmap.c 4D9B0
 btkira.c 59C20
