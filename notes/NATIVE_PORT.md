@@ -339,6 +339,31 @@ What differed between the compilers and systems:
 - **Used before declared.** clang rejects five functions gcc allows, so they have declarations
   under `EVA2_DESKTOP`.
 
+### English (2026-12-22)
+
+```sh
+python3 tools/english.py                            # writes build/native/eva2/english, 40 s
+build/native/eva2/eva2 --language japanese          # or english; kept for the next starts
+```
+
+With the folder `english` next to it the game is English. `--frames` tests are Japanese unless
+they say `--language english`. The translation is `mods/translation-en`, its tools are
+`tools/translation`.
+
+- **Disc files.** `disc.c` serves the folder's files in place of the disc's. For a disc image
+  it gives them sectors after the image's end and changes the directory records it reads.
+- **Program text.** The data tables come from the player's program and are patched when loaded.
+  For the C source, `japanese_texts` in `gamecc.py` moves each literal with Japanese to a
+  writable place with room for twice its length and lists it, and `english.c` replaces 1707 of the 2994.
+  `__builtin_strcpy` is a real call (`builtin.h`), or short texts would be part of the code.
+- **Word wrap.** The game breaks lines at any character. `desktop_wrap` in `hhtext.c` starts a
+  new line before a word that does not fit. The two typewriters tell it the text that follows.
+- **Numbers.** `desktop_ascii_numbers` makes the full-width digits the game fills into event
+  text ASCII.
+
+Checked: 163 Japanese pictures are the same as before, bit for bit, and Linux and Wine draw the same
+English pictures. Escape now asks before quitting; the game and its sound wait.
+
 ### Next steps
 
 1. Exercise the build on real Windows and with physical controllers.

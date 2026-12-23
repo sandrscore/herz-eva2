@@ -20,7 +20,10 @@ static int file_count, file_room;
 static SDL_IOStream *image, *open_file;
 static int open_index = -1;
 static unsigned char *tables;           /* sectors 16 to FIRST_FILE - 1 */
-static char *folder;
+static char *folder, *replacements;
+typedef struct { unsigned sector, at, lsn, size; } Moved;       /* a directory record in the image */
+static Moved *moved;
+static unsigned moved_first, moved_last;
 
 static void le32(unsigned char *p, unsigned v) { p[0] = v, p[1] = v >> 8, p[2] = v >> 16, p[3] = v >> 24; }
 static unsigned rd32(const unsigned char *p) { return p[0] | p[1] << 8 | p[2] << 16 | (unsigned)p[3] << 24; }
@@ -41,6 +44,15 @@ static unsigned char *put_record(unsigned char *base, unsigned *at, const char *
     *at += bytes;
     return p;
 }
+
+static void add_file(char *path, unsigned lsn, unsigned size)
+{
+    if (file_count == file_room)
+        files = realloc(files, (file_room = file_room * 2 + 256) * sizeof(*files));
+    files[file_count++] = (File){path, lsn, size};
+}
+
+void disc_replace(const char *path) { replacements = SDL_strdup(path); }
 
 static int by_name(const void *a, const void *b) { return strcmp(*(char *const *)a, *(char *const *)b); }
 
@@ -87,12 +99,17 @@ static bool open_folder(const char *path)
                 }
                 SDL_snprintf(upper, sizeof(upper), "%s;1", names[i]);
                 SDL_strupr(upper);
+                char *other = NULL;
+                SDL_asprintf(&other, "%s/%.8s/%.*s", replacements ? replacements : "", (char *)p + 8, (int)strlen(names[i]), upper);
+                SDL_PathInfo instead;
+                if (replacements && SDL_GetPathInfo(other, &instead) && instead.type == SDL_PATHTYPE_FILE)
+                    SDL_free(full), full = other, info = instead;
+                else
+                    SDL_free(other);
                 if (at + SECTOR >= (FIRST_FILE - next) * SECTOR)
                     platform_fail(__FILE__, __LINE__, "disc directory size");
                 put_record(base, &at, upper, strlen(upper), lsn, info.size, false);
-                if (file_count == file_room)
-                    files = realloc(files, (file_room = file_room * 2 + 256) * sizeof(*files));
-                files[file_count++] = (File){full, lsn, info.size};
+                add_file(full, lsn, info.size);
                 lsn += (info.size + SECTOR - 1) / SECTOR;
             }
             unsigned sectors = at / SECTOR + 1;
@@ -110,6 +127,38 @@ static bool open_folder(const char *path)
     le32(volume + 0x84, path_bytes);
     le32(volume + 0x8C, TABLE_LSN);
     return file_count > 0;
+}
+
+static bool find(const char *path, unsigned *lsn, unsigned *size, Moved *record);
+
+/* Give the replaced files of a disc image a place after its end. */
+static void move_files(void)
+{
+    int count = 0, n = 0;
+    char **names = replacements ? SDL_GlobDirectory(replacements, "*/*", 0, &count) : NULL;
+    unsigned next = SDL_GetIOSize(image) / SECTOR + 1;
+    Moved *all = malloc((count + 1) * sizeof(*all));
+    for (int i = 0; i < count; i++) {
+        unsigned lsn, size;
+        char *full = NULL, *name = SDL_strdup(names[i]);
+        SDL_PathInfo info;
+        SDL_asprintf(&full, "%s/%s", replacements, name);
+        for (char *p = name; *p; p++)
+            *p = *p == '/' ? '\\' : SDL_toupper(*p);
+        if (SDL_GetPathInfo(full, &info) && info.type == SDL_PATHTYPE_FILE && find(name, &lsn, &size, &all[n])) {
+            all[n].lsn = next, all[n].size = info.size;
+            add_file(full, next, info.size);
+            next += (info.size + SECTOR - 1) / SECTOR;
+            moved_first = n ? SDL_min(moved_first, all[n].sector) : all[n].sector;
+            moved_last = SDL_max(moved_last, all[n].sector);
+            n++;
+        } else {
+            SDL_free(full);
+        }
+        SDL_free(name);
+    }
+    SDL_free(names);
+    moved = all;                                /* disc_read uses it from here on */
 }
 
 bool disc_open(const char *path)
@@ -130,6 +179,8 @@ bool disc_open(const char *path)
         return opened;
     }
     image = SDL_IOFromFile(path, "rb");
+    if (image)
+        move_files();
     return image != NULL;
 }
 
@@ -141,6 +192,8 @@ void disc_close(void)
         SDL_free(files[i].path);
     free(files);
     free(tables);
+    free(moved);
+    moved = NULL, moved_last = 0;
     SDL_free(folder);
     image = open_file = NULL, files = NULL, tables = NULL, folder = NULL;
     file_count = file_room = 0, open_index = -1;
@@ -156,12 +209,18 @@ static bool read_at(SDL_IOStream *f, Sint64 at, void *out, size_t size)
 void disc_read(unsigned lsn, unsigned sectors, void *buffer)
 {
     char *out = buffer;
-    if (image) {
+    if (image && (!file_count || lsn < files[0].lsn)) {
         read_at(image, (Sint64)lsn * SECTOR, out, (size_t)sectors * SECTOR);
+        for (int i = 0; moved && lsn <= moved_last && lsn + sectors > moved_first && i < file_count; i++)
+            if (moved[i].sector - lsn < sectors) {
+                unsigned char *record = (unsigned char *)out + (moved[i].sector - lsn) * SECTOR + moved[i].at;
+                le32(record + 2, moved[i].lsn);
+                le32(record + 10, moved[i].size);
+            }
         return;
     }
     while (sectors) {
-        if (lsn < FIRST_FILE) {
+        if (!image && lsn < FIRST_FILE) {
             if (lsn >= 16)
                 memcpy(out, tables + (lsn - 16) * SECTOR, SECTOR);
             else
@@ -196,7 +255,7 @@ void disc_read(unsigned lsn, unsigned sectors, void *buffer)
 }
 
 /* Find a file by its path, as "MOVIE\OPENING.PSS;1". The version does not matter. */
-static bool find(const char *path, unsigned *lsn, unsigned *size)
+static bool find(const char *path, unsigned *lsn, unsigned *size, Moved *record)
 {
     unsigned char sector[SECTOR];
     disc_read(16, 1, sector);
@@ -215,7 +274,7 @@ static bool find(const char *path, unsigned *lsn, unsigned *size)
                 const unsigned char *name = sector + at + 33;
                 unsigned n = sector[at + 32];
                 if (n >= length && !memcmp(name, path, length) && (n == length || name[length] == ';'))
-                    *lsn = rd32(sector + at + 2), *size = rd32(sector + at + 10), found = true;
+                    *lsn = rd32(sector + at + 2), *size = rd32(sector + at + 10), *record = (Moved){from - 1, at, 0, 0}, found = true;
             }
         }
         if (!found)
@@ -237,7 +296,8 @@ void *disc_executable(size_t *size)
         SDL_free(path);
         return data;
     }
-    if (!find("SLPS_252.99", &lsn, &bytes))
+    Moved record;
+    if (!find("SLPS_252.99", &lsn, &bytes, &record))
         return NULL;
     char *data = SDL_malloc(bytes + SECTOR);
     disc_read(lsn, (bytes + SECTOR - 1) / SECTOR, data);
@@ -263,7 +323,11 @@ CROSS int sceCdRead(unsigned lsn, unsigned sectors, void *buffer, const void *mo
 
 static unsigned stream;
 typedef struct { unsigned lsn, size; char name[16]; unsigned char date[8]; unsigned flag; } CdFile;
-CROSS int sceCdSearchFile(CdFile *file, const char *path) { return find(path, &file->lsn, &file->size); }
+CROSS int sceCdSearchFile(CdFile *file, const char *path)
+{
+    Moved record;
+    return find(path, &file->lsn, &file->size, &record);
+}
 CROSS int sceCdStInit(unsigned size, unsigned banks, void *buffer) { (void)size; (void)banks; (void)buffer; return 1; }
 CROSS int sceCdStStart(unsigned lsn, const void *mode) { (void)mode; stream = lsn; return 1; }
 CROSS int sceCdStStop(void) { return 1; }

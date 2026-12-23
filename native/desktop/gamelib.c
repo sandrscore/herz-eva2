@@ -67,6 +67,8 @@ char *func_001BED68(char *d, const char *s, int n)  /* strncpy */
     return d;
 }
 
+char *strcpy(char *d, const char *s) { return func_001BE6D8(d, s); }
+
 int strcmp(const char *a, const char *b)
 {
     while (*a && *a == *b)

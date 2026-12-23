@@ -1252,6 +1252,11 @@ INCLUDE_RODATA("asm/nonmatchings/evseq", D_0020DC80);
 
 INCLUDE_RODATA("asm/nonmatchings/evseq", D_0020DC88);
 
+#ifdef EVA2_DESKTOP
+extern void desktop_ascii_numbers(char *text);                  /* for a translation */
+extern char D_00314F08[];                                       /* what func_001527C8 returns */
+#endif
+
 /* Copies text from s to end into d (size bytes), expanding the $ codes. */
 void func_0016F318(const char *s, const char *end, char *d, int size)
 {
@@ -1353,6 +1358,10 @@ void func_0016F318(const char *s, const char *end, char *d, int size)
         }
         if (p) {
             s++;
+#ifdef EVA2_DESKTOP
+            if (p == buf || p == D_00314F08)
+                desktop_ascii_numbers((char *)p);
+#endif
             n = func_001BE7EC(p);
             n = n < left ? n : left - 1;
             func_001BED68(d, p, n);

@@ -474,6 +474,48 @@ void hhTextLinkTexAdd(HHObject *self, int id)
 INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", D_00202250);
 
 
+#ifdef EVA2_DESKTOP
+/* A translation asks for lines broken between words. The game breaks them at any character. */
+extern int desktop_word_wrap;
+const unsigned char *desktop_text_ahead;                        /* the text after the next character, if known */
+
+/* Start a new line before a word that does not fit. True: drop c, a space at a line's end. */
+static int desktop_wrap(HHObject *self, HHTextWork *td, int c)
+{
+    const unsigned char *s = desktop_text_ahead;
+    HHTextChar *last = &td->chr[td->fput_idx - 1];
+    int cell = td->font->info[6], half = td->font->info[4] == 0 ? cell / 2 : cell;
+    int limit = td->cols * cell, w = c < 0x100 ? half : cell;
+
+    desktop_text_ahead = 0;
+    if (!desktop_word_wrap || td->cur_x <= 0 || ((HHTextFontInfo *)td->font->info)->prop)
+        return 0;
+    if (c == ' ' || c == 0x8140) {
+        if (td->cur_x + w <= limit)
+            return 0;
+        if (s == 0 || *s != '\n')
+            hhTextAddCR(self);
+        return 1;
+    }
+    if (s == 0 || (td->fput_idx > 0 && last->y == td->cur_y && last->x + (last->pad6 ? half : cell) == td->cur_x))
+        return 0;                                               /* not a word's first character */
+    while (*s > ' ' && *s != '%' && w <= limit) {
+        if ((*s >= 0x81 && *s < 0xA0) || *s >= 0xE0) {
+            if (s[0] == 0x81 && s[1] == 0x40)
+                break;
+            w += cell;
+            s += 2;
+        } else {
+            w += half;
+            s++;
+        }
+    }
+    if (td->cur_x + w > limit && w <= limit)
+        hhTextAddCR(self);
+    return 0;
+}
+#endif
+
 /* Print one character (Shift-JIS codes above 0xFF). Proportional fonts (info[5] & 2) measure
  * the glyph; single-byte codes are half width unless the font is a fixed digit or ASCII font
  * (info[4] != 0). Spaces only advance the cursor. */
@@ -483,6 +525,10 @@ void hhTextPutc(HHObject *self, unsigned short c)
     HHTextChar *ch;
     int w, cell;
 
+#ifdef EVA2_DESKTOP
+    if (desktop_wrap(self, td, c))
+        return;
+#endif
     if (func_00116D00(td->font) == 0 || !((HHTextFontInfo *)td->font->info)->prop) {
         w = td->font->info[6];
     } else if (c == ' ') {
@@ -558,6 +604,9 @@ next:
                     c = c << 8 | *s++;
                 }
             }
+#ifdef EVA2_DESKTOP
+            desktop_text_ahead = s;
+#endif
             hhTextPutc(self, c);
             break;
         }

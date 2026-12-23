@@ -140,7 +140,6 @@ int func_001C0FA0(const char *f, va_list ap)                /* vprintf */
 
 int abs(int x) { return x < 0 ? -x : x; }
 unsigned strlen(const char *s) { return func_001BE7EC(s); }
-char *strcpy(char *d, const char *s) { return func_001BE6D8(d, s); }
 unsigned long long func_001B9A70(float x) { return (unsigned long long)x; }   /* __fixunssfdi */
 
 void *func_001BCF94(void *d, const void *s, int n) { return __builtin_memcpy(d, s, n); }

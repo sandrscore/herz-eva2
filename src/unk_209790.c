@@ -332,6 +332,12 @@ void func_00161E88(const unsigned char *s, int voice, int talk)
                     s++;
                     shown++;
                 }
+#ifdef EVA2_DESKTOP
+                if (ch != '\n') {
+                    extern const unsigned char *desktop_text_ahead;
+                    desktop_text_ahead = s;
+                }
+#endif
                 func_0014D690(msg.text, ch);
                 if (open) {
                     if (msg.talk != NULL && talk)

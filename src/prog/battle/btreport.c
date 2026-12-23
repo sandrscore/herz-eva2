@@ -285,6 +285,12 @@ void func_battle_01F4F0C8(BtReportInfo2 *self, int b)
         if (func_00142B08((unsigned char) c) != 0) {
             c = (c << 8) + ((unsigned char *) self->x68)[i++];
         }
+#ifdef EVA2_DESKTOP
+        if (c != '\n') {
+            extern const unsigned char *desktop_text_ahead;
+            desktop_text_ahead = (unsigned char *) self->x68 + i;
+        }
+#endif
         func_0014D690(self->x18, c);
     }
     self->x70 = i;

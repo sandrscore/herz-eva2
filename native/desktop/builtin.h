@@ -6,3 +6,6 @@ float sqrtf(float x);
 float fabsf(float x);
 double fabs(double x);
 int abs(int x);
+/* A call, so a longer translated text is copied whole. */
+char *strcpy(char *d, const char *s);
+#define __builtin_strcpy strcpy

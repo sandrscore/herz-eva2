@@ -1,6 +1,7 @@
 /* The desktop game: loads the player's files, then runs the original main(). */
 #include "card.h"
 #include "disc.h"
+#include "english.h"
 #include "input.h"
 #include "movie.h"
 #include "platform.h"
@@ -31,6 +32,7 @@ static bool show_log, hidden;
 static int frames_left = -1, shot_every, shot_count, period, draw_from, draw_last;
 static bool not_drawing;
 static const char *shot_path, *keys, *then;
+static char *english;                       /* the translation's folder, if it is used */
 static u64 next_period;
 
 static _Noreturn void quit(const char *problem)
@@ -111,6 +113,9 @@ static const char *load_image(const char *path)
     }
     memcpy(desktop_ram + IMAGE, file + FILE_OFFSET, DATA_END - IMAGE);
     SDL_free(file);
+    const char *problem = english ? english_patch(english, desktop_ram) : NULL;
+    if (problem)
+        return problem;
     fix_pointers(image_pointers, image_functions);
     fix_largest("image");
     if (show_log)
@@ -126,12 +131,12 @@ static const char *open_game(const char *files, const char *exe)
     return problem;
 }
 
-/* The player's choice of game files, kept for the next start. */
-static char *choice_file(void)
+/* The player's choice of game files or language, kept for the next start. */
+static char *choice_file(const char *name)
 {
     char *file = NULL, *dir = SDL_GetPrefPath("eva2-desktop", "settings");
     if (dir)
-        SDL_asprintf(&file, "%sgame.txt", dir);
+        SDL_asprintf(&file, "%s%s", dir, name);
     SDL_free(dir);
     return file;
 }
@@ -173,7 +178,7 @@ static char *pick_game(const char *last)
 /* Open the game files chosen last time, or let the player choose. */
 static void choose_game(const char *exe, bool again)
 {
-    char *file = choice_file(), *path = file ? SDL_LoadFile(file, NULL) : NULL;
+    char *file = choice_file("game.txt"), *path = file ? SDL_LoadFile(file, NULL) : NULL;
     if (path && !again && !open_game(path, exe)) {
         SDL_free(path), SDL_free(file);
         return;
@@ -190,6 +195,30 @@ static void choose_game(const char *exe, bool again)
     if (!file || !SDL_SaveFile(file, path, strlen(path)))
         fprintf(stderr, "The choice could not be saved: %s\n", SDL_GetError());
     SDL_free(path), SDL_free(file);
+}
+
+/* The game is English if the translation is there, until the player asks for Japanese.
+ * Tests are Japanese unless they ask. */
+static void choose_language(const char *language)
+{
+    char *file = choice_file("language.txt"), *last = NULL, *folder = NULL;
+    SDL_PathInfo info;
+    if (frames_left < 0 && language && file)
+        SDL_SaveFile(file, language, strlen(language));
+    else if (frames_left < 0 && file)
+        last = SDL_LoadFile(file, NULL);
+    SDL_asprintf(&folder, "%senglish", SDL_GetBasePath());
+    bool built = SDL_GetPathInfo(folder, &info);
+    if (language ? !strcmp(language, "english") : built && frames_left < 0 && (!last || strcmp(last, "japanese"))) {
+        english = folder;
+        const char *problem = english_strings(english);
+        if (problem)
+            quit(problem);
+        disc_replace(english);
+    } else {
+        SDL_free(folder);
+    }
+    SDL_free(last), SDL_free(file);
 }
 
 /* The variables of the compiled overlays start over at each load. Tables that are
@@ -281,6 +310,44 @@ static void scripted_keys(void)
     }
 }
 
+/* Escape: the game waits for an answer. */
+static void ask_quit(void)
+{
+    static const char *const lines[] = {"Quit the game?", "Unsaved progress will be lost.", "Enter: quit   Escape: keep playing"};
+    if (!renderer)
+        quit(NULL);
+    sound_pause(true);
+    for (bool asking = true; asking; SDL_Delay(16)) {
+        SDL_Event e;
+        while (SDL_PollEvent(&e)) {
+            if (e.type == SDL_EVENT_QUIT)
+                quit(NULL);
+            if (e.type != SDL_EVENT_KEY_DOWN)
+                desktop_input_event(&e);        /* keys let go meanwhile, controllers */
+            else if (!e.key.repeat && (e.key.scancode == SDL_SCANCODE_RETURN || e.key.scancode == SDL_SCANCODE_KP_ENTER))
+                quit(NULL);
+            else if (!e.key.repeat && e.key.scancode == SDL_SCANCODE_ESCAPE)
+                asking = false;
+        }
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+        SDL_RenderClear(renderer);
+        if (screen)
+            SDL_RenderTexture(renderer, screen, NULL, NULL);
+        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 176);
+        SDL_RenderFillRect(renderer, NULL);
+        SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+        SDL_SetRenderScale(renderer, 2, 2);
+        for (int i = 0; i < 3; i++)
+            SDL_RenderDebugText(renderer, 160 - 4 * (int)strlen(lines[i]), 96 + 20 * i, lines[i]);
+        SDL_SetRenderScale(renderer, 1, 1);
+        SDL_RenderPresent(renderer);
+    }
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    sound_pause(false);
+    next_period = SDL_GetTicksNS();
+}
+
 /* The end of a display period: show the picture, read the PC's events and wait. */
 CROSS int desktop_vblank_wait(void)
 {
@@ -292,9 +359,11 @@ CROSS int desktop_vblank_wait(void)
     if (frames_left >= 0 && frames_left-- == 0)
         quit(NULL);
     while (SDL_PollEvent(&e)) {
-        if (e.type == SDL_EVENT_QUIT || (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_ESCAPE))
+        if (e.type == SDL_EVENT_QUIT)
             quit(NULL);
-        if (!keys)
+        if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_ESCAPE)
+            ask_quit();
+        else if (!keys)
             desktop_input_event(&e);
     }
     period++;
@@ -324,6 +393,7 @@ static void usage(void)
           "program uses the ones chosen last time, or asks.\n"
           "  --choose       ask for the game files again\n"
           "  --exe FILE     SLPS_252.99, if it is not with the game files\n"
+          "  --language L   english or japanese, also for the next starts\n"
           "  --saves DIR    memory card folder\n"
           "  --log          print the game's messages\n"
           "Testing:\n"
@@ -340,7 +410,7 @@ static void usage(void)
 
 int main(int argc, char **argv)
 {
-    const char *files = NULL, *exe = NULL, *saves = NULL, *wav = NULL, *problem;
+    const char *files = NULL, *exe = NULL, *saves = NULL, *wav = NULL, *language = NULL, *problem;
     bool again = false;
     platform_map_hardware();                    /* before anything else can take the place */
     for (int i = 1; i < argc; i++) {
@@ -350,6 +420,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--hidden")) hidden = true;
         else if (!strcmp(a, "--choose")) again = true;
         else if (!strcmp(a, "--exe") && left) exe = argv[++i];
+        else if (!strcmp(a, "--language") && left && (!strcmp(argv[i + 1], "english") || !strcmp(argv[i + 1], "japanese"))) language = argv[++i];
         else if (!strcmp(a, "--saves") && left) saves = argv[++i];
         else if (!strcmp(a, "--frames") && left) frames_left = atoi(argv[++i]), disc_fixed_clock = true;
         else if (!strcmp(a, "--wav") && left) wav = argv[++i];
@@ -369,6 +440,7 @@ int main(int argc, char **argv)
                     !SDL_SetRenderLogicalPresentation(renderer, 640, 480, SDL_LOGICAL_PRESENTATION_LETTERBOX)))
         quit(SDL_GetError());
     sound_init(!hidden && frames_left < 0, wav);
+    choose_language(language);
     if (!files)
         choose_game(exe, again);
     else if ((problem = open_game(files, exe)))

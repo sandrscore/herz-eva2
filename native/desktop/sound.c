@@ -711,6 +711,14 @@ void sound_run(int periods)
         mix(out);
 }
 
+static SDL_AudioStream *to;
+
+void sound_pause(bool on)
+{
+    if (to)
+        on ? SDL_PauseAudioStreamDevice(to) : SDL_ResumeAudioStreamDevice(to);
+}
+
 void sound_init(bool device, const char *wav)
 {
     lock = SDL_CreateMutex();
@@ -721,7 +729,7 @@ void sound_init(bool device, const char *wav)
         fseek(recording, 44, SEEK_SET);
     if (device) {
         const SDL_AudioSpec spec = {SDL_AUDIO_S16, 2, 48000};
-        SDL_AudioStream *to = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, supply, NULL);
+        to = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, supply, NULL);
         if (to)
             SDL_ResumeAudioStreamDevice(to);
         else

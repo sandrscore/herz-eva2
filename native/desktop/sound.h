@@ -6,6 +6,7 @@
  * records everything if it is not NULL. */
 void sound_init(bool device, const char *wav);
 void sound_run(int periods);            /* one display period of sound, without a device */
+void sound_pause(bool on);
 void sound_close(void);
 
 /* The sound of a movie: 48 kHz, left and right. It is kept until play. */

@@ -6,6 +6,7 @@ then assembled as normal x86-64 code, so the object links with SDL and libc.
 See "Pointer size" in notes/NATIVE_PORT.md.
 """
 import argparse
+import base64
 from fractions import Fraction
 from pathlib import Path
 import re
@@ -113,6 +114,7 @@ def cap_alignment(ir):
                    for line in ir.splitlines(keepends=True))
 
 
+ESCAPES = {b"n": 10, b"t": 9, b"r": 13, b"f": 12, b"b": 8, b'"': 34, b"\\": 92}
 SECTION = re.compile(r'\s*\.section\s+"?([^",\s]+)')
 KINDS = (".rodata", '.rdata,"dr"'), (".text", '.text,"xr"'), (".bss", '.bss,"bw"')
 
@@ -163,7 +165,41 @@ def overlay_sections(asm, name, windows=False):
     return re.sub(r"^\s*\.(?:section\s+\.(?:data|bss)[^\n]*|data|bss)$", section, asm, flags=re.M)
 
 
-def compile_unit(cc, src, obj, flags=(), windows=False, exports=None, overlay=None, checks=()):
+def japanese_texts(asm, where, windows):
+    """List the texts with Japanese and give them spare room, so a translation can replace
+    them at the start (english.c)."""
+    out, listed, section, label = [], [], "\t.text", None
+    lines = iter(asm.splitlines())
+    for line in lines:
+        if re.match(r"\s*\.(section|text|data|bss)\b", line):
+            section = line
+        m = re.match(r"\s*\.(string|asciz|ascii|base64)\s+\"(.*)\"$", line)
+        if not m or ".debug" in section:
+            if m := re.match(r"([.\w$]+):$", line):
+                label = m[1]
+            elif not re.match(r"\s*\.(align|p2align|balign)\b", line):
+                label = None
+            out.append(line)
+            continue
+        data = base64.b64decode(m[2]) if m[1] == "base64" else re.sub(
+            rb"\\([0-7]{1,3}|.)", lambda e: bytes([int(e[1], 8) if e[1].isdigit() else ESCAPES[e[1]]]), m[2].encode("latin-1"))
+        if m[1] in ("string", "asciz"):
+            data += b"\0"
+        if label and max(data) >= 0x80 and data.find(b"\0") == len(data) - 1:
+            assert out.pop() == label + ":"
+            room = (2 * len(data) + 23) & ~7
+            out += ["\t.section\t.data.japanese,\"aw\",@progbits", "\t.balign 8", label + ":", line, f"\t.zero\t{room - len(data)}", section]
+            listed.append(f"\t.long\t{label}, {room}, .Lwhere, 0")
+        else:
+            out.append(line)
+        label = None
+    if listed:
+        out += ["\t.section\t.data.japanese,\"aw\",@progbits", f'.Lwhere:\t.asciz\t"{where}"',
+                "\t.section\ttexts_" + ("d$m" if windows else 'data,"aw",@progbits'), "\t.balign 16", *listed]
+    return "\n".join(out) + "\n"
+
+
+def compile_unit(cc, src, obj, flags=(), windows=False, exports=None, overlay=None, checks=(), texts=None):
     clang = b"clang" in subprocess.run([cc, "--version"], capture_output=True, check=True).stdout
     if windows and not clang:
         raise SystemExit("the Windows build needs clang")
@@ -197,12 +233,16 @@ def compile_unit(cc, src, obj, flags=(), windows=False, exports=None, overlay=No
     else:
         ir = run(cc, *mode, *rest, *(["-Xclang", "-disable-llvm-passes"] if exports is None else []),
                  "-x", "cpp-output", "-S", "-emit-llvm", "-", "-o", "-", text=source)
+        if texts:       # or the compiler may use a text's characters as constants
+            ir = re.sub(r'^(@.* )constant( \[\d+ x i8\] c".*\\[89A-F])', r"\1global\2", ir, flags=re.M)
         ir = cap_alignment(ir) if exports is None else keep_only(ir, exports)
         # Sections keep static variables out of common storage, which would merge those of the same name.
         asm = run(cc, *mode, "-O2", "-mno-red-zone", "-fno-pic", "-fdata-sections", "-x", "ir", "-S", "-", "-o", "-", text=ir)
     asm = rename_library(asm)
     if overlay:
         asm = overlay_sections(asm, overlay, windows)
+    if texts:
+        asm = japanese_texts(asm, texts, windows)
     listing = obj.with_suffix(".s")
     listing.write_text(to_coff(asm) if windows else asm, encoding="utf-8", errors="surrogateescape")
     target = ["--target=x86_64-w64-mingw32"] if windows else ["--target=x86_64-linux-gnu"] if clang else []
