@@ -204,11 +204,20 @@ CROSS int scePadSetActDirect(int port, int slot, const unsigned char *data)
     return 0;
 }
 
-static unsigned char axis(SDL_Gamepad *pad, SDL_GamepadAxis which, bool negative, bool positive)
+/* The game expects a DualShock 2, whose stick reaches further on the diagonals: it
+ * shortens them (D_001D39B0), so a round stick pushed all the way would only walk.
+ * PCSX2's scale makes up for that. The limit is square and keeps the direction. */
+static void stick(SDL_Gamepad *pad, SDL_GamepadAxis first, const bool key[4], unsigned char *data)
 {
-    if (negative != positive)
-        return negative ? 0 : 255;
-    return pad ? (SDL_GetGamepadAxis(pad, which) + 32768) >> 8 : 128;
+    float at[2] = {0};
+    for (int i = 0; i < 2; i++)
+        if (key[i * 2] != key[i * 2 + 1])
+            at[i] = key[i * 2] ? -1 : 1;
+        else if (pad)
+            at[i] = SDL_GetGamepadAxis(pad, first + i) / 32767.0f * 1.33f;
+    float far = fmaxf(1, fmaxf(fabsf(at[0]), fabsf(at[1])));
+    for (int i = 0; i < 2; i++)
+        data[i] = 128 + (int)floorf(at[i] / far * 127.5f);
 }
 
 CROSS int scePadRead(int port, int slot, unsigned char *data)
@@ -237,9 +246,9 @@ CROSS int scePadRead(int port, int slot, unsigned char *data)
     data[1] = 0x73;
     data[2] = ~(held >> 8);
     data[3] = ~held;
-    data[4] = axis(pad, SDL_GAMEPAD_AXIS_RIGHTX, kb && keys[SDL_SCANCODE_KP_4], kb && keys[SDL_SCANCODE_KP_6]);
-    data[5] = axis(pad, SDL_GAMEPAD_AXIS_RIGHTY, kb && keys[SDL_SCANCODE_KP_8], kb && keys[SDL_SCANCODE_KP_2]);
-    data[6] = axis(pad, SDL_GAMEPAD_AXIS_LEFTX, kb && keys[SDL_SCANCODE_A], kb && keys[SDL_SCANCODE_D]);
-    data[7] = axis(pad, SDL_GAMEPAD_AXIS_LEFTY, kb && keys[SDL_SCANCODE_W], kb && keys[SDL_SCANCODE_S]);
+    const bool right[4] = {kb && keys[SDL_SCANCODE_KP_4], kb && keys[SDL_SCANCODE_KP_6], kb && keys[SDL_SCANCODE_KP_8], kb && keys[SDL_SCANCODE_KP_2]};
+    const bool left[4] = {kb && keys[SDL_SCANCODE_A], kb && keys[SDL_SCANCODE_D], kb && keys[SDL_SCANCODE_W], kb && keys[SDL_SCANCODE_S]};
+    stick(pad, SDL_GAMEPAD_AXIS_RIGHTX, right, data + 4);
+    stick(pad, SDL_GAMEPAD_AXIS_LEFTX, left, data + 6);
     return 1;
 }

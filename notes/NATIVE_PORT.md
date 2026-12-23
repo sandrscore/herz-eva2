@@ -324,6 +324,18 @@ What differed between the compilers and systems:
   written in C becomes infinity, which compares correctly.
 - **Song volume.** The game fades a song to 0 and never raises the volume for the next one:
   MODMIDI sets it to full when a track gets a new song (`bind` in `sound.c`).
+  It passes volume changes on only while the song plays. After a fade the game stops the song
+  and sets the volume back to full, and the notes still ending must not hear that (`heard`).
+- **Arguments passed on by accident of registers.** Three functions called another without its
+  argument, which was still in the right register on the PS2: the tune number of an event's
+  music command (0x94), the text buffer to release and a list's arrow setting. The events were
+  silent on the PC. The sources now pass them, with the same PS2 code. All direct calls were
+  compared with their definitions in clang's output; the other mismatches are unused arguments.
+- **Stick range.** The game shortens the stick's distance on the diagonals (`D_001D39B0`) for the
+  DualShock 2 and runs from 115. `input.c` scales by 1.33 like PCSX2, so a round stick runs in
+  every direction.
+- **Title screen speed.** "PUSH ANY BUTTON" shows for 24 frames of every 32. A PCSX2 recording at
+  normal speed ran 1896 frames of the title loop in 31.6 s, 60 a second, as the desktop does.
 - **Used before declared.** clang rejects five functions gcc allows, so they have declarations
   under `EVA2_DESKTOP`.
 

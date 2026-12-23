@@ -197,7 +197,7 @@ extern void func_001109B0(int vol);
 extern int func_0017A2B8();
 extern void func_0017A300();
 extern void func_0017A418();
-extern void func_0017A488();
+extern void func_0017A488(int no);
 extern void func_0017A4B0();
 extern void func_0017A4D8();
 extern void func_0017A968();
@@ -2791,9 +2791,10 @@ int func_00176808(int v, int unused)
     return 1;
 }
 
-int func_00176850(int unused)
+/* Plays BGM number no. */
+int func_00176850(int no)
 {
-    func_0017A488();
+    func_0017A488(no);
     D_001DE41C->pc++;
     return 1;
 }

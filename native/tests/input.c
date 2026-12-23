@@ -2,6 +2,7 @@
 #include "tasks.h"
 #include "menu.h"
 #include <assert.h>
+#include <math.h>
 #include <stdio.h>
 
 extern CROSS int func_0015C5D0(void);
@@ -146,12 +147,21 @@ static void controllers(void)
     assert(SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_LEFTX, -32768));
     frame();
     assert(p->r.y == 255 && p->r.ay == 7 && p->l.x == 0 && p->l.ax == -7);
-    for (int x = 0; x < 256; x++) {
-        assert(SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_LEFTX, (x - 128) * 256));
-        frame();
-        assert(p->l.x == x);
-        assert((p->l.ax == 0) == (x >= 88 && x < 168));
+    /* A round stick all the way out runs (115 or more) in every direction, and half way walks. */
+    for (int i = 0; i < 360; i++) {
+        float x = cosf(i * 0.0174533f), y = sinf(i * 0.0174533f);
+        for (int half = 0; half < 2; half++) {
+            assert(SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_LEFTX, x * (half ? 16000 : 31500)));
+            assert(SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_LEFTY, y * (half ? 16000 : 31500)));
+            frame();
+            assert(half ? p->l.dist >= 50 && p->l.dist < 115 : p->l.dist >= 115);
+            assert(cosf(p->l.angle - i * 0.0174533f) > 0.9995f);
+        }
     }
+    assert(SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_LEFTX, 0));
+    assert(SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_LEFTY, 0));
+    frame();
+    assert(p->l.x == 128 && p->l.y == 128 && p->l.dist == 0);
     assert(SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 32767));
     assert(SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 32767));
     frame();

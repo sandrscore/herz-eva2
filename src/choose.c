@@ -76,7 +76,7 @@ extern void func_0014C868(int win);                             /* window show *
 extern void func_0014C8C0(int win);                             /* window hide */
 extern void func_0014C918(int win, int prio);
 extern void func_0014CC58(int win, int fade);
-extern void func_0014CCD0(int win);
+extern void func_0014CCD0(int win, int right);
 extern void func_0014CEB8(int text, int x, int y);              /* text move */
 extern int func_0014CFB0(int x, int y, int cols, int rows, int color);  /* text create */
 extern void func_0014D0A0(int text);                            /* text delete */
@@ -591,10 +591,10 @@ void func_0014E900(int sno, int x, int y)
     }
 }
 
-void func_0014E9D8(int sno)
+void func_0014E9D8(int sno, int right)
 {
     if (sno != -1)
-        func_0014CCD0(my.slot[sno]->win);
+        func_0014CCD0(my.slot[sno]->win, right);
 }
 
 /* Redraw without the highlight. */

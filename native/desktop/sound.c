@@ -168,7 +168,7 @@ static Voice voices[VOICES];
 typedef struct { int program, volume, expression, pan, bend, wheel; bool hold; } Channel;   /* 128 is full */
 typedef struct {
     int bank;                           /* -1: none */
-    int volume;                         /* 128 is full */
+    int volume, heard;                  /* 128 is full. A stopped song's notes keep the volume last heard */
     int sequence;                       /* -1: none */
     bool playing;
     u32 at, loop_at;                    /* reading place */
@@ -234,7 +234,7 @@ static void update(Voice *v)
     const Track *t = &tracks[v->track];
     const Channel *c = v->id >= 0 ? &plain : &t->channel[v->channel];
     float bend = c->bend / 8192.0f, pitch = v->pitch + bend * (bend < 0 ? v->bend_down : v->bend_up);
-    float volume = v->volume * (c->volume / 128.0f) * (c->expression / 128.0f) * (t->volume / 128.0f);
+    float volume = v->volume * (c->volume / 128.0f) * (c->expression / 128.0f) * (t->heard / 128.0f);
     float lfo_age = v->age_ms - v->delay_ms, strength = lfo_age < 0 ? 0 : lfo_age < v->fade_ms ? lfo_age / v->fade_ms : 1;
     if (v->vibrato_wave && strength > 0)
         pitch += wave(v->vibrato_wave, lfo_age / v->vibrato_ms) * strength * (v->vibrato + v->vibrato_wheel * c->wheel / 128);
@@ -379,7 +379,7 @@ static void start(Track *t)
     t->wait = 0, t->status = 0, t->no_delta = t->looping = false, t->loop_at = 0;
     for (int i = 0; i < 16; i++)
         t->channel[i] = plain;
-    t->playing = true;
+    t->playing = true, t->heard = t->volume;
     read_delta(t);
 }
 
@@ -716,7 +716,7 @@ void sound_init(bool device, const char *wav)
     lock = SDL_CreateMutex();
     make_bell();
     for (int i = 0; i < TRACKS; i++)
-        tracks[i].bank = tracks[i].sequence = -1, tracks[i].volume = 128;
+        tracks[i].bank = tracks[i].sequence = -1, tracks[i].volume = tracks[i].heard = 128;
     if (wav && (recording = fopen(wav, "wb")))
         fseek(recording, 44, SEEK_SET);
     if (device) {
@@ -829,7 +829,11 @@ CROSS int func_001AC050(int track, int what, int unused, int value)
     switch (what) {
     case 0: start(t); break;
     case 2: case 3: t->playing = false, silence(track, false); break;
-    case 0x30: t->volume = value * 128 / 127; break;
+    case 0x30:
+        t->volume = value * 128 / 127;
+        if (t->playing)
+            t->heard = t->volume;
+        break;
     }
     SDL_UnlockMutex(lock);
     return 0;

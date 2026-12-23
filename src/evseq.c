@@ -248,7 +248,7 @@ extern void func_0017F840(int n);
 extern int func_00139138();
 extern void func_001391E0(int cam, float v);
 extern char *func_00150308(void);
-extern void func_00150350(void);
+extern void func_00150350(char *p);
 extern void hhTaskTrans(void);
 extern int func_0012A390(int port);                             /* pad held bits */
 extern int func_0015C928(void);
@@ -337,9 +337,9 @@ char *func_0016DA78(void)
     return func_00150308();
 }
 
-void func_0016DA90(void)
+void func_0016DA90(char *buf)
 {
-    func_00150350();
+    func_00150350(buf);
 }
 
 EvCmd *func_0016DAA8(void)

@@ -14,7 +14,7 @@ extern void func_001101D0(int bank);
 extern void func_001783B0(int sid, int handle);
 extern void func_001783F8(int sid);
 extern void func_00178478(void);
-extern void func_00110600(void);
+extern int func_00110600(int no);
 extern void func_00110708(void);
 extern void func_00110780(void);
 extern void func_00110848(void);
@@ -949,9 +949,9 @@ void func_0017A448(void)
         func_001101D0(D_0031E750.bank);
 }
 
-void func_0017A488(void)
+void func_0017A488(int no)
 {
-    func_00110600();
+    func_00110600(no);
     func_001109B0(0x7F);
     func_00110780();
 }
