@@ -12,6 +12,9 @@ are drawn narrow inside the full cell, so after the squeeze they are about 8 px 
 which shows as thin, grey, widely spaced letters. Here each letter is drawn at half width (11x22 or 8x16)
 with a monospace font and every column is doubled, so the squeeze gives back solid, full-width letters.
 
+The game leaves out the last column of a cell (10 of 11 pixels, or 7 of 8), which keeps neighbours apart.
+A letter that needs it moves left if it can and is drawn narrower if not. HAND has the ones that blur then.
+
 The mod ships only these letters (fonts/*.json); the build patches them into the game's own font file.
 
   eva2_font.py build     draw the letters and write mods/translation-en/fonts/*.json
@@ -42,6 +45,42 @@ TARGETS = {
                        "size": 18, "baseline": 17, "threshold": 110},
     "SYS/GOTHIC.HFT": {"out": "fonts/gothic-ascii.json", "font": "IBM Plex Mono", "weight": "bold",
                        "size": 13, "baseline": 13, "threshold": 110},
+}
+
+HAND = {
+    "SYS/MINCHO.HFT": {
+        "W": (4, """##......##
+                    ##......##
+                    ##..##..##
+                    ##..##..##
+                    ##..##..##
+                    ##..##..##
+                    ##.####.##
+                    .########.
+                    .########.
+                    .###..###.
+                    .###..###.
+                    .###..###.
+                    .###..###."""),
+        "w": (8, """##..##..##
+                    ##..##..##
+                    ##..##..##
+                    ##.####.##
+                    .########.
+                    .########.
+                    .###..###.
+                    .###..###.
+                    .###..###."""),
+    },
+    "SYS/GOTHIC.HFT": {
+        "w": (6, """##.#.##
+                    ##.#.##
+                    #######
+                    #######
+                    .##.##.
+                    .##.##.
+                    .##.##."""),
+    },
 }
 
 
@@ -80,15 +119,14 @@ class Hft:
         return bytes(self.data)
 
 
-def draw(spec, cell_width, cell_height):
-    """{code: rows of 0/1} at half width (cell_width // 2) for CODES."""
-    half = cell_width // 2
-    chars = [chr(c) for c in CODES]
+def draw_cells(spec, half, cell_height, scale):
+    """{code: rows of 0/1}, each letter in the middle of the columns the game draws, or of the whole cell at scale 1."""
+    middle = half / 2 if scale == 1 else (half - 1) / 2
     texts = "".join(
-        f'<text x="{half * i + half / 2}" y="{spec["baseline"]}" text-anchor="middle" '
-        f'font-family="{spec["font"]}" font-weight="{spec["weight"]}" font-size="{spec["size"]}" '
-        f'fill="#fff">{html.escape(c)}</text>' for i, c in enumerate(chars))
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{half * len(chars)}" height="{cell_height}">'
+        f'<text transform="translate({half * i + middle} 0) scale({scale} 1)" y="{spec["baseline"]}" '
+        f'text-anchor="middle" font-family="{spec["font"]}" font-weight="{spec["weight"]}" '
+        f'font-size="{spec["size"]}" fill="#fff">{html.escape(chr(c))}</text>' for i, c in enumerate(CODES))
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{half * len(CODES)}" height="{cell_height}">'
            f'<rect width="100%" height="100%" fill="#000"/>{texts}</svg>')
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / "f.svg").write_text(svg)
@@ -98,6 +136,24 @@ def draw(spec, cell_width, cell_height):
     px = b"".join(rows)
     return {code: [[1 if px[(y * width + half * i + x) * 4] >= spec["threshold"] else 0 for x in range(half)]
                    for y in range(cell_height)] for i, code in enumerate(CODES)}
+
+
+def draw(spec, cell_width, cell_height, hand=()):
+    """{code: rows of 0/1} at half width (cell_width // 2) for CODES, with the last column empty."""
+    half = cell_width // 2
+    letters = draw_cells(spec, half, cell_height, 1)
+    narrow = draw_cells(spec, half, cell_height, (half - 1) / half)
+    for code, rows in letters.items():
+        if chr(code) in hand:
+            top, picture = hand[chr(code)]
+            picture = [[int(c == "#") for c in line.strip()] + [0] for line in picture.split()]
+            blank = [[0] * half]
+            letters[code] = blank * top + picture + blank * (cell_height - top - len(picture))
+        elif any(r[-1] for r in rows):
+            letters[code] = narrow[code] if any(r[0] for r in rows) else [r[1:] + [0] for r in rows]
+        if any(r[-1] for r in letters[code]):
+            raise ValueError(f"{chr(code)!r} needs the column the game leaves out")
+    return letters
 
 
 def widen(rows):
@@ -111,7 +167,7 @@ def build():
     fonts = []
     for path, spec in TARGETS.items():
         hft = Hft((DISC_ROOT / path).read_bytes())
-        letters = draw(spec, hft.width, hft.height)
+        letters = draw(spec, hft.width, hft.height, HAND.get(path, ()))
         out = {"file": path, "cell": [hft.width, hft.height], "half": True,
                "source": f'{spec["font"]} {spec["weight"]} {spec["size"]}px, baseline {spec["baseline"]}',
                "glyphs": {f"0x{code:02X}": ["".join(str(v) for v in r) for r in rows]
@@ -140,7 +196,8 @@ def apply(data, glyph_file):
 
 
 def preview(out, text, path="SYS/MINCHO.HFT", scale=3):
-    """Mock line as the game draws it (cells squeezed 2:1): the original letters on top, the new below."""
+    """Mock line as the game draws it: the original letters on top, the new below. The game squeezes all but the
+    last column of a cell into one pixel less than half its width and leaves one pixel free."""
     original = Hft((DISC_ROOT / path).read_bytes())
     spec = json.loads((MOD / TARGETS[path]["out"]).read_text())
     patched = Hft(apply(original.to_bytes(), spec))
@@ -149,7 +206,11 @@ def preview(out, text, path="SYS/MINCHO.HFT", scale=3):
         cols = []
         for ch in text:
             g = font.glyph(ord(ch) - 0x20)
-            cols += [[(g[y][2 * x] + g[y][2 * x + 1]) * 127 for y in range(font.height)] for x in range(font.width // 2)]
+            drawn = font.width // 2 - 1
+            for x in range(drawn):
+                at, part = divmod(x * (font.width - 1), drawn)
+                cols.append([(r[at] * (drawn - part) + r[at + 1] * part) * 255 // drawn for r in g])
+            cols.append([0] * font.height)
         lines.append(cols)
     W, H = max(len(c) for c in lines), original.height
     img = bytearray()

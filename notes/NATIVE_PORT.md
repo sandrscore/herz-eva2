@@ -358,6 +358,9 @@ they say `--language english`. The translation is `mods/translation-en`, its too
   `__builtin_strcpy` is a real call (`builtin.h`), or short texts would be part of the code.
 - **Word wrap.** The game breaks lines at any character. `desktop_wrap` in `hhtext.c` starts a
   new line before a word that does not fit. The two typewriters tell it the text that follows.
+- **Letters.** The game draws a half-width cell one pixel narrower than its step (`hhfont.c` sets
+  cells to width - 1), on PS2 too. Letters must leave their last column empty: `eva2_font.py`
+  moves or narrows those that need it and stops if one is left.
 - **Numbers.** `desktop_ascii_numbers` makes the full-width digits the game fills into event
   text ASCII.
 
