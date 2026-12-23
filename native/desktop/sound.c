@@ -795,6 +795,7 @@ static int bind(int target, int a, u32 b, u32 size)
             sequences[r] = (Sequence){b, size, true};
     } else {
         tracks[a & (TRACKS - 1)].sequence = b;
+        tracks[a & (TRACKS - 1)].volume = 128;  /* the game fades a song to 0 and relies on this */
     }
     SDL_UnlockMutex(lock);
     return r;

@@ -77,6 +77,27 @@ static void fix_pointers(const u32 *pointers, const Function *functions)
         *(u32 *)(desktop_ram + functions->at) = functions->function;
 }
 
+/* Float constants of 0x7FFFFFFF: the largest number on the PS2, where searches for the
+ * nearest thing start, but not a number on a PC. */
+static const struct { const char *file; u32 at; } largest[] = {
+    {"image", 0x200608},
+    {"free", 0x1FAFB20}, {"free", 0x1FAFCF4}, {"free", 0x1FB0240}, {"free", 0x1FB03E8},
+    {"battle", 0x1F66FCC}, {"battle", 0x1F70644}, {"battle", 0x1F71710},
+    {"battle", 0x1F74630}, {"battle", 0x1F74634}, {"battle", 0x1F74994},
+};
+
+static void fix_largest(const char *file)
+{
+    for (unsigned i = 0; i < SDL_arraysize(largest); i++) {
+        u32 *word = (u32 *)(desktop_ram + largest[i].at);
+        if (strcmp(largest[i].file, file))
+            continue;
+        if (*word != 0x7FFFFFFF)
+            quit("These are not the expected game files.");
+        *word = 0x7F7FFFFF;
+    }
+}
+
 /* Load the data tables. Returns what is wrong, if anything. */
 static const char *load_image(const char *path)
 {
@@ -91,6 +112,7 @@ static const char *load_image(const char *path)
     memcpy(desktop_ram + IMAGE, file + FILE_OFFSET, DATA_END - IMAGE);
     SDL_free(file);
     fix_pointers(image_pointers, image_functions);
+    fix_largest("image");
     if (show_log)
         *(u32 *)(desktop_ram + 0x1D3910) |= 0x4000;    /* the debug switch for messages */
     return NULL;
@@ -192,6 +214,7 @@ CROSS int desktop_overlay_reset(const char *name)
         memcpy(overlays[i].data, overlays[i].first, size);
         memset(overlays[i].bss, 0, overlays[i].bss_end - overlays[i].bss);
         fix_pointers(overlays[i].pointers, overlays[i].functions);
+        fix_largest(overlays[i].file);
         return i + 1;
     }
     return 0;

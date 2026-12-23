@@ -317,6 +317,13 @@ What differed between the compilers and systems:
   interpreter `func_001713D8` stops the game when one leaves 0 in the return register. The
   PS2 and gcc left something else there, clang did not. On the desktop they always
   succeed. No other caller uses the value of a function that returns none.
+- **The largest float.** 0x7FFFFFFF is the PS2's largest number but NaN on a PC, where every
+  comparison with it is false. Eleven float constants in the data have it, all but one the
+  starting value of a search for the nearest thing. In the store no entrance was chosen and the player
+  stood in the shelves. `fix_largest` in `game.c` replaces them at load. The same number
+  written in C becomes infinity, which compares correctly.
+- **Song volume.** The game fades a song to 0 and never raises the volume for the next one:
+  MODMIDI sets it to full when a track gets a new song (`bind` in `sound.c`).
 - **Used before declared.** clang rejects five functions gcc allows, so they have declarations
   under `EVA2_DESKTOP`.
 
