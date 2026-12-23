@@ -11,6 +11,10 @@ extern void *func_001BCF94(void *d, const void *s, int n);      /* memcpy */
 extern void *func_001BD148(void *p, int c, int n);              /* memset */
 extern char *func_001BE6D8(char *d, const char *s);             /* strcpy */
 
+#ifdef EVA2_DESKTOP
+extern int desktop_ascii_digits(void);                          /* for a translation */
+#endif
+
 #define isdigit(c) ((D_00215280 + 1)[(int)(c)] & 4)
 
 /* Number of decimal digits. */
@@ -174,6 +178,13 @@ char *func_001507C8(char *d, const unsigned char *fmt, ...)
                 fmt++;
                 break;
             case 'D':
+#ifdef EVA2_DESKTOP
+                if (desktop_ascii_digits()) {
+                    d = func_001504C0(d, __builtin_va_arg(ap, int), flags, width);
+                    fmt++;
+                    break;
+                }
+#endif
                 d = func_00150650(d, __builtin_va_arg(ap, int), flags, width);
                 fmt++;
                 break;

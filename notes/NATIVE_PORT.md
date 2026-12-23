@@ -227,6 +227,8 @@ endings 1, 2 and 4 (`ending:151` is variant 15 of ending 1), and playing as some
   give NaN. `func_001264E8` relied on this when it misplaced a one-shot animation
   key, which left arm bones without a scale. Look for this first when a model has
   spikes.
+- **Fixed addresses.** `f2status.c` had the ELF's ctype table as a number, which crashed the
+  status page. It was the only one: search `src` for casts of 0x00xxxxxx before adding more.
 - **Missing functions.** The script makes a stub that stops with the function's
   name for anything not written yet. `--list` prints them.
 - `kernel.c`, `libc.c`, `vector.c`, `hig.c` (game side) replace Sony's libraries.
@@ -362,7 +364,7 @@ they say `--language english`. The translation is `mods/translation-en`, its too
   cells to width - 1), on PS2 too. Letters must leave their last column empty: `eva2_font.py`
   moves or narrows those that need it and stops if one is left.
 - **Numbers.** `desktop_ascii_numbers` makes the full-width digits the game fills into event
-  text ASCII.
+  text ASCII. `desktop_ascii_digits` does it for `%D` in the game's own sprintf.
 
 Checked: 163 Japanese pictures are the same as before, bit for bit, and Linux and Wine draw the same
 English pictures. Escape now asks before quitting; the game and its sound wait.

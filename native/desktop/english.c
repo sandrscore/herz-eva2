@@ -110,6 +110,8 @@ const char *english_patch(const char *folder, u8 *ram)
 }
 
 /* A number or area the game made for a text, in full-width characters: "Ｂ－１０" becomes "B-10". */
+CROSS int desktop_ascii_digits(void) { return ascii_numbers; }
+
 CROSS void desktop_ascii_numbers(char *text)
 {
     const u8 *s = (u8 *)text;

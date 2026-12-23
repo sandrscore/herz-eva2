@@ -7,7 +7,12 @@ struct StatusXY {
 };
 
 /* Main ELF newlib character class table, indexed from the first byte after EOF. */
+#ifdef EVA2_DESKTOP
+extern const unsigned char D_00215280[];
+#define STATUS_CTYPE (D_00215280 + 1)
+#else
 #define STATUS_CTYPE ((const unsigned char *)0x00215281)
+#endif
 extern struct StatusXY D_free_01F8E8D8[];
 extern int D_free_01F8E9E0[][2], D_free_01F8E968[];
 extern int D_free_01FE9ED4[];
