@@ -229,6 +229,11 @@ endings 1, 2 and 4 (`ending:151` is variant 15 of ending 1), and playing as some
   spikes.
 - **Fixed addresses.** `f2status.c` had the ELF's ctype table as a number, which crashed the
   status page. It was the only one: search `src` for casts of 0x00xxxxxx before adding more.
+- **Compiler assumptions.** `func_battle_01F0DA20` counts down in a pointer. gcc and clang
+  assume that never reaches 0 and made an endless loop, which froze battles outside the story.
+  `gamecc.py` now turns off this and similar assumptions (overflow, null checks, array ends).
+  To look for such loops, list the `jmp` instructions that jump to themselves: the ones left
+  are deliberate halts after an error.
 - **Missing functions.** The script makes a stub that stops with the function's
   name for anything not written yet. `--list` prints them.
 - `kernel.c`, `libc.c`, `vector.c`, `hig.c` (game side) replace Sony's libraries.

@@ -13,8 +13,10 @@ import re
 import subprocess
 import sys
 
+# The game counts down in pointers, overflows and reads past declared array ends. With the usual
+# assumptions gcc turned a battle loop into an endless one.
 FLAGS = """-std=gnu11 -O2 -g -ffreestanding -fno-builtin -fno-pic -fno-strict-aliasing -fno-stack-protector
--mno-red-zone -DM2CTX -DEVA2_DESKTOP -Iinclude -Inative/desktop
+-fno-strict-overflow -fno-delete-null-pointer-checks -mno-red-zone -DM2CTX -DEVA2_DESKTOP -Iinclude -Inative/desktop
 -D__builtin_stdarg_start=__builtin_va_start""".split()
 TOKEN = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'|\blong\s+double\b|\blong\b(?:\s+long\b)?'
                    r"|\b(?:0[xX][\da-fA-F]+|\d+)(?:[uU]?[lL]|[lL][uU])\b")
@@ -207,6 +209,8 @@ def compile_unit(cc, src, obj, flags=(), windows=False, exports=None, overlay=No
     mode = ["--target=x86_64-linux-gnux32"] if clang else ["-mx32", "-gno-as-loc-support"]
     sanitize = [f for f in flags if f.startswith("-fsanitize=")]
     flags = [f for f in flags if "sanitize" not in f]
+    if not clang:
+        flags.append("-fno-aggressive-loop-optimizations")
     if sanitize:    # the sanitizer's report structures hold 8-byte pointers
         flags += sanitize + ["-fsanitize-trap=all"]
     obj = Path(obj)
