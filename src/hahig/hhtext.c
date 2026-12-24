@@ -81,6 +81,9 @@ void func_00131818(HHObject *self);
 void func_00131AF8(HHObject *self, struct HHTextWork *w);
 void func_00131B70(HHObject *self, struct HHTextWork *w);
 int func_00131AF0(void);
+#ifdef EVA2_DESKTOP
+extern int desktop_word_wrap;                                   /* playing a translation */
+#endif
 void hhTextAddCR(HHObject *self);
 extern unsigned char *func_00148ED0(int idx);
 extern void *func_00116D00(void *font);                        /* current font texture */
@@ -460,6 +463,10 @@ void hhTextLinkTexAdd(HHObject *self, int id)
     c->pad6 = 0;
     *(int *)&c->r = *(int *)&td->col;
     c->tex = 1;
+#ifdef EVA2_DESKTOP
+    if (desktop_word_wrap)
+        td->slot[td->cur_y / td->size] = td->cur_x;
+#endif
     td->slot[td->cur_y / td->size] += w;
     o = hhPrimCreate(self->drawprio);
     func_001214E0(o, self);
@@ -475,8 +482,7 @@ INCLUDE_RODATA("asm/nonmatchings/hahig/hhtext", D_00202250);
 
 
 #ifdef EVA2_DESKTOP
-/* A translation asks for lines broken between words. The game breaks them at any character. */
-extern int desktop_word_wrap;
+/* For a translation: break lines between words. The game breaks them at any character. */
 const unsigned char *desktop_text_ahead;                        /* the text after the next character, if known */
 
 /* Start a new line before a word that does not fit. True: drop c, a space at a line's end. */
@@ -556,6 +562,10 @@ void hhTextPutc(HHObject *self, unsigned short c)
         *(int *)&ch->r = td->col.i14;
         ch->cell = cell;
         ch->tex = 0;
+#ifdef EVA2_DESKTOP
+        if (desktop_word_wrap)                                  /* centred lines: count the spaces too */
+            td->slot[td->cur_y / td->size] = td->cur_x;
+#endif
         td->slot[td->cur_y / td->size] += w;
         td->fput_idx++;
     }

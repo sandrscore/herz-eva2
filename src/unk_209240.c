@@ -579,11 +579,51 @@ void func_00160990(void) {
 void func_00160998(void) {
 }
 
+#ifdef EVA2_DESKTOP
+extern int desktop_word_wrap;
+
+/* The lines a translated choice takes, broken between words as in hhtext.c. */
+static int desktop_choice_lines(const char *s)
+{
+    int lines = 1, x = 0, w;
+
+    while (*s != 0) {
+        if (*s == '%') {                                        /* %8p: a colour */
+            do
+                s++;
+            while (*s >= '0' && *s <= '9');
+            if (*s != 0)
+                s++;
+        } else if (*s == '\n') {
+            if (*++s != 0)
+                lines++;
+            x = 0;
+        } else if (*s == ' ') {
+            x++;
+            s++;
+        } else {
+            for (w = 0; *s != 0 && *s != '\n' && *s != ' ' && *s != '%'; s++)
+                w++;
+            if (x > 0 && x + w > 16) {
+                lines++;
+                x = 0;
+            }
+            x += w;
+        }
+    }
+    return lines;
+}
+#endif
+
 /* A one-line choice text is moved down half a cell. */
 int func_001609A0(const char *s)
 {
     char *nl = func_001BE404(s, '\n');
 
+#ifdef EVA2_DESKTOP
+    if (desktop_word_wrap)
+        return desktop_choice_lines(s) == 1 ? func_00147C90() / 2 : 0;
+#endif
     if (nl == NULL) {
         if (func_001BE7EC(s) <= 16)
             goto half;

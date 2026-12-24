@@ -360,6 +360,9 @@ they say `--language english`. The translation is `mods/translation-en`, its too
   `__builtin_strcpy` is a real call (`builtin.h`), or short texts would be part of the code.
 - **Word wrap.** The game breaks lines at any character. `desktop_wrap` in `hhtext.c` starts a
   new line before a word that does not fit. The two typewriters tell it the text that follows.
+  Centred lines count their spaces, which the game leaves out. A choice (`unk_209240.c`) has
+  two rows of 16 letters: `desktop_choice_lines` counts them, and a third row would write past
+  the line widths. All event labels fit with every name; the longest is Fuyutsuki.
 - **Letters.** The game draws a half-width cell one pixel narrower than its step (`hhfont.c` sets
   cells to width - 1), on PS2 too. Letters must leave their last column empty: `eva2_font.py`
   moves or narrows those that need it and stops if one is left.
