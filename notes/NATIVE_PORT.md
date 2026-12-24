@@ -234,6 +234,10 @@ endings 1, 2 and 4 (`ending:151` is variant 15 of ending 1), and playing as some
   `gamecc.py` now turns off this and similar assumptions (overflow, null checks, array ends).
   To look for such loops, list the `jmp` instructions that jump to themselves: the ones left
   are deliberate halts after an error.
+- **Unset texture settings.** Line particles (sparks, `hh_particle_line_packet_create`) send
+  texture registers the game never fills in, so they hold whatever was in memory. Lines use
+  no texture, so `gs.c` must accept any value there. It used to stop on an unknown palette
+  format, which crashed fights at random.
 - **Missing functions.** The script makes a stub that stops with the function's
   name for anything not written yet. `--list` prints them.
 - `kernel.c`, `libc.c`, `vector.c`, `hig.c` (game side) replace Sony's libraries.

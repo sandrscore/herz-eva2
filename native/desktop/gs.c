@@ -195,6 +195,8 @@ static void clut_load(GsWord tex)
         clut_from[load & 1] = cbp;
     if (tpsm != T8 && tpsm != T4 && tpsm != T8H && tpsm != T4HL && tpsm != T4HH)
         return;
+    if (!layouts[psm].at)       /* the game's sparks use no texture and leave these settings unset */
+        return;
     const Layout *l = layout(psm);
     int count = tpsm == T8 || tpsm == T8H ? 256 : 16, second = bits(tex, 55, 1);
     u32 bw = second ? bits(reg[0x1C], 0, 6) : 1, left = second ? bits(reg[0x1C], 6, 6) * 16 : 0, top = second ? bits(reg[0x1C], 12, 10) : 0;
