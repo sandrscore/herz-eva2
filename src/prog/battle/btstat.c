@@ -39,6 +39,17 @@ void func_battle_01F49A00(void)
     D_battle_01FDEEF0 = 0;
     ret_2 = func_00130BF8((char *) D_battle_01F64250, 0);
     D_battle_01FDE610 = ret_2;
+#ifdef EVA2_DESKTOP
+    {
+        /* The disc cuts Arael's name out 10 pixels too high, half on Iruel's. */
+        extern void func_00130DC8(HHTex *t, int i, int x, int y, int w, int h);
+        struct { short x, y, w, h; } r;
+        func_00130FC0(ret_2, (HHTexCell *) &r, 0x34);
+        if (r.x == 298 && r.y == 270) {
+            func_00130DC8(ret_2, 0x34, r.x, 280, r.w, r.h);
+        }
+    }
+#endif
     ret_5 = func_00130BF8("status.hpt", 0);
     D_battle_01FDE614 = ret_5;
     ret_3 = func_battle_01F407F0((int) D_battle_01F64250);
