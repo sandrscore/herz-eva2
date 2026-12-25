@@ -166,6 +166,11 @@ HHLight *func_00117E70(void)
     l->work = w;
     w->i36 = 0;
     w->power = 0;
+#ifdef EVA2_DESKTOP
+    /* The game leaves the colour unset. Junk x power 0 is 0 on the PS2 but can be NaN here,
+     * which turned people bright green. */
+    w->col[0] = w->col[1] = w->col[2] = w->col[3] = 0;
+#endif
     func_00122A40(l, 0);
     return l;
 }

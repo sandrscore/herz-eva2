@@ -230,7 +230,8 @@ endings 1, 2 and 4 (`ending:151` is variant 15 of ending 1), and playing as some
 - **Junk times zero.** The PS2 has no NaN or infinity, so junk * 0 is 0 there. A PC can
   give NaN. `func_001264E8` relied on this when it misplaced a one-shot animation
   key, which left arm bones without a scale. Look for this first when a model has
-  spikes.
+  spikes. New lights (`func_00117E70`) had the same problem: the colour is never set, so a
+  person's unused lamp slot could turn them bright green, or any other colour, at random.
 - **Fixed addresses.** `f2status.c` had the ELF's ctype table as a number, which crashed the
   status page. It was the only one: search `src` for casts of 0x00xxxxxx before adding more.
 - **Fixed on purpose.** The disc cuts Arael's name in the battle status bar out 10 pixels too high, so
