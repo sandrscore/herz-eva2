@@ -111,7 +111,7 @@ translation replaces each in place.
   "Scold 受動者", "受動者:⏎hug", "受動者's tense⏎talk: cut in".
 - A half used in several pairs must read right with each partner: 受動者に
   is "受動者:" for 13 different second lines, ちょっと is "A bit" (+ "busy.
-  Go away!", "harsh, was I?", "full of myself").
+  Go away!", "hard, I guess", "full of myself").
 - NPC/system rows (ＮＰＣ…専用, システム：, …のＡＴ１, 補完処理：) are internal
   and marked skip.
 - Translating the BATTLE copy fills the FREE copy through `put`'s repeats.
