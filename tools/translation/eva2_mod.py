@@ -38,7 +38,7 @@ DISC_ROOT = REPO / "disc"
 BUILD_ROOT = REPO / "build" / "mods"
 FORMAT = 1
 KEEP_BUILDS = 4
-PASTE_MODES = ("over", "replace", "opaque", "patch")
+PASTE_MODES = ("over", "replace", "opaque", "patch", "sprite")
 
 # Features of the desktop game a mod can ask for:
 #   word-wrap  break text lines between words (hhtext.c); the English text needs it
@@ -229,6 +229,10 @@ def overlay_dir(mods, build_root=BUILD_ROOT, options=None):
 
 def paint(base, texture, edit, mod, original=None):
     """Apply one edit's image to the RGBA bytearray `base` of `texture` (not yet encoded)."""
+    if edit.get("mode") == "sprite":
+        # Not pixels: the rectangle the game cuts out as piece number "sprite".
+        texture.set_sprite(edit["sprite"], [*edit["at"], *edit["size"]])
+        return
     if edit.get("mode") == "patch":
         # Painted-out rectangle: the fill comes from the texture itself, the mod only has the text layer.
         layer = None
@@ -296,7 +300,7 @@ def apply_textures(archives, mod):
             by_member.setdefault(edit["member"], []).append(edit)
         for name, member_edits in by_member.items():
             member = archive.find(name)
-            key = bytes(member.data), json.dumps([{k: e.get(k) for k in ("image", "at", "mode", "size", "fill", "poly")}
+            key = bytes(member.data), json.dumps([{k: e.get(k) for k in ("image", "at", "mode", "size", "fill", "poly", "sprite")}
                                                   for e in member_edits])
             todo[key] = member_edits
             places.append((archive, member, key))
@@ -496,8 +500,13 @@ def validate(mod, settings=None, disc_root=DISC_ROOT, elf=None):
             if not image.is_file():
                 raise ModError(f"{mod.id}: image {edit['image']} not found")
             size = png_size(image)
-        if mode == "patch":
+        if mode in ("patch", "sprite"):
             size = tuple(edit["size"])
+        if mode == "sprite":
+            try:
+                texture.sprite(edit["sprite"])
+            except ValueError as error:
+                raise ModError(f"{mod.id}: {path} {edit['member']}: {error}")
         at = edit.get("at")
         if at is None:
             if size != (texture.width, texture.height):

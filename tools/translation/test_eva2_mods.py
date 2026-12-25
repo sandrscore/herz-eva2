@@ -2,6 +2,7 @@
 """Offline checks for the EVA2 mod tools (needs disc/)."""
 
 import json
+import struct
 import sys
 import tempfile
 import unittest
@@ -193,6 +194,19 @@ class ConflictTests(unittest.TestCase):
 
 
 class ValidateTests(unittest.TestCase):
+    def test_sprite_edit_moves_only_the_rectangle(self):
+        data = Archive.load(DISC / "BTL/BTL2D.HAR").find("b_f00.hpt").data
+        edit = {"member": "b_f00.hpt", "mode": "sprite", "sprite": 52, "at": [298, 280], "size": [62, 20]}
+        edited = eva2_mod.edited_texture(data, [edit], None)
+        at = Texture(data).sprite(52)
+        self.assertEqual(struct.unpack_from("<4H", data, at), (298, 270, 62, 20))
+        self.assertEqual(struct.unpack_from("<4H", edited, at), (298, 280, 62, 20))
+        pixels = Texture(data).pixel_offset
+        self.assertEqual(edited[:at] + edited[at + 8:pixels], bytes(data[:at] + data[at + 8:pixels]))
+        self.assertEqual(Texture(edited).rgba(), Texture(data).rgba())
+        with self.assertRaises(ValueError):
+            Texture(data).sprite(69)
+
     def test_fast_check_catches_what_a_build_would(self):
         with tempfile.TemporaryDirectory() as root:
             folder = Path(root) / "m"

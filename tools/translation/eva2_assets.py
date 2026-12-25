@@ -499,6 +499,16 @@ class Texture:
             entry = palette[i] if i < len(palette) else (0, 0, 0, 0)
             self.data[self._entry(i):self._entry(i) + 4] = bytes(entry)
 
+    def sprite(self, index):
+        """File offset of a sprite rectangle: x, y, width, height (u16), what the game cuts out as piece `index`."""
+        info, count = struct.unpack_from("<H", self.data, 4)[0], struct.unpack_from("<H", self.data, 0x10)[0]
+        if self.data[:4] != b"HGPT" or 0x1C + 8 * count > info or not 0 <= index < count:
+            raise ValueError(f"no sprite rectangle {index}")
+        return 0x1C + 8 * index
+
+    def set_sprite(self, index, rect):
+        struct.pack_into("<4H", self.data, self.sprite(index), *rect)
+
     def to_bytes(self):
         return bytes(self.data)
 

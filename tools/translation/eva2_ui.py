@@ -14,7 +14,8 @@ ui.json: {"textures": [{"members": ["GAME/OPTION.HAR:option.zpt", ...], "patches
   "color": "#rrggbb", "stroke": "#rrggbb" (optional), "stroke_width": 1, "font": "Noto Serif",
   "weight": "bold", "size": 12 (largest size; shrunk to fit), "align": "center" | "left" | "right",
   "pad": 1, "dy": 0, "squeeze": 0.8 (optional horizontal scale),
-  "text_rect": [x, y, w, h] (optional: draw the English only in this part of rect)}]}]}
+  "text_rect": [x, y, w, h] (optional: draw the English only in this part of rect)}],
+  "sprites": {"52": [x, y, w, h]} (optional: corrects the rectangle the game cuts out as that piece)}]}
 """
 
 import argparse
@@ -351,6 +352,11 @@ def render(spec_path=SPEC, only=None):
                 if patch.get("poly"):
                     edit["poly"] = patch["poly"]
                 edits.append(edit)
+        for index, (x, y, w, h) in entry.get("sprites", {}).items():
+            for where in entry["members"]:
+                archive_name, member = where.split(":", 1)
+                edits.append({"archive": archive_name, "member": member, "at": [x, y], "size": [w, h],
+                              "mode": "sprite", "sprite": int(index), "note": f"UI English: sprite {index}"})
     manifest_path = MOD / "mod.json"
     manifest = json.loads(manifest_path.read_text())
 
