@@ -223,6 +223,10 @@ endings 1, 2 and 4 (`ending:151` is variant 15 of ending 1), and playing as some
   `CHECK` with the place and the array's name whenever game code leaves a local array
   (`check.c`). Run new parts of the game in it. The one report left, in `func_001176C0`,
   reads 16 bytes of a 12-byte vector and is harmless.
+  The same mistake with a single variable: `func_battle_01F07AE0` passed the address of a pointer where
+  the callee fills two fields, which crashed after every won battle the player's character does not
+  fight in. It now has the whole struct. To look for more, compile with
+  `-Wincompatible-pointer-types` and compare sizes where a call passes `&local`.
 - **Junk times zero.** The PS2 has no NaN or infinity, so junk * 0 is 0 there. A PC can
   give NaN. `func_001264E8` relied on this when it misplaced a one-shot animation
   key, which left arm bones without a scale. Look for this first when a model has
