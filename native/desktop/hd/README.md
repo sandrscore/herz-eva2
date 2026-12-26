@@ -250,6 +250,22 @@ only crop the finished pictures for review. Compare the sideways glance,
 the angles of the brows, the ends of both smiles and the jawlines.
 test_pair_contours.py checks stroke placement and crop alignment.
 
+#### Twelve more stills
+
+Run `"$py" "$tool/contour_batch.py"` to apply the same 4× trace to
+twelve stills without tuning. In `build/native/hd/contour-batch/`,
+open `details.html` for aligned crops or `index.html` for whole frames.
+Both pages embed all their images. Use the arrows to change frames,
+click to zoom, and press 1 (trace), 2 (browser smoothing) or 3 (disc
+pixels) to compare the same spot. Use `--gallery-only` to rebuild the
+pages from existing PNGs. The coordinates in CASES only select crops
+after rendering. These RGB previews stay outside the pack.
+
+Check the profile lashes and cat whiskers for cleaner lines, the small
+press conference face for changes to the eyes, and the alert lettering
+for merged strokes. The shoreline and glowing armor show how close
+the trace can look to ordinary smoothing.
+
 #### Earlier hand drawing
 
 For the hand-drawn version run `"$py" "$tool/pair_layers.py"` and open

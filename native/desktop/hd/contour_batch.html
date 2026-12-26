@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EVA2 · Contour study</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111315;color:#efefec;font:15px system-ui,sans-serif}
+body.ready{height:100dvh;display:flex;flex-direction:column}
+header,footer,nav,.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer{padding:14px 22px;background:#202225;justify-content:space-between}
+strong{font-size:16px;letter-spacing:.05em}
+small,footer,code{color:#b9bdbf;font-size:13px}
+button,select{font:inherit;background:#292d30;color:inherit;border:1px solid #4b5054;border-radius:5px;padding:7px 11px;cursor:pointer}
+button:hover,select:hover{border-color:#ccc}
+button[aria-pressed=true]{background:#f3c678;color:#201807;border-color:#f3c678}
+main{padding:12px;min-height:0;flex:1;display:flex;flex-direction:column}
+figure{margin:auto;position:relative}
+img{display:block;width:100%;height:100%}
+.ready article{display:none}
+.ready article.current{display:flex;min-height:0;flex:1;flex-direction:column}
+h2{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;font-size:17px;font-weight:550;margin:0 0 12px 10px}
+h2 span{font-weight:400;color:#c3c8cd;font-size:14px}
+.ready .viewport{overflow:auto;min-height:0;flex:1;display:flex;cursor:zoom-in}
+.ready figure{flex:none}
+.ready img{position:absolute;inset:0;opacity:0}
+body[data-mode="0"] .art,body[data-mode="1"] .disc,body[data-mode="2"] .disc{opacity:1}
+body[data-mode="2"] .disc{image-rendering:pixelated}
+.ready.zoom .viewport{cursor:zoom-out}
+@media(max-width:800px){header,footer{padding:7px 10px}header strong,footer small{display:none}button,select{padding:5px 7px}h2{font-size:15px;gap:6px;margin:0 0 6px}.tools,nav{gap:5px}main{padding:6px}}
+</style>
+<header>
+<strong>EVA2 <small> / CONTOUR STUDY</small></strong>
+<nav aria-label="Stills"><button id="prev" aria-label="Previous still">←</button>
+<select id="list" aria-label="Choose a still"></select><button id="next" aria-label="Next still">→</button></nav>
+<div class="tools" aria-label="View">
+<button data-id="0">1 · Trace</button><button data-id="1">2 · Smooth disc</button><button data-id="2">3 · Disc pixels</button>
+<button id="zoom" aria-pressed="false">Full size</button>
+</div>
+</header>
+<main>
+<!--STILLS-->
+</main>
+<footer><span id="info">Each pair shows the 4× trace followed by its disc original.</span>
+<small>← → change still · 1 2 3 switch view · Click an image to zoom there</small></footer>
+<script>
+const all = Array.from(document.querySelectorAll("article"));
+const buttons = Array.from(document.querySelectorAll("[data-id]"));
+const list = document.getElementById("list"), zoom = document.getElementById("zoom");
+let current = 0, full = false;
+all.forEach((el,i)=> list.add(new Option(String(i+1).padStart(2,'0')+" · "+el.dataset.title)));
+function resize(x=.5,y=.5){
+  const viewport=all[current].querySelector(".viewport"), frame=viewport.firstElementChild;
+  const height=Number(all[current].dataset.height), width=2048;
+  const factor=full ? 1 : Math.min(1,viewport.clientWidth/width,viewport.clientHeight/height);
+  frame.style.width=width*factor+'px';
+  frame.style.height=height*factor+'px';
+  viewport.scrollLeft=x*frame.offsetWidth-viewport.clientWidth/2;
+  viewport.scrollTop=y*frame.offsetHeight-viewport.clientHeight/2;
+  document.getElementById("info").textContent="512 × "+height/4+"  →  2048 × "+height+"   ·   "+(full?"Full size":"Fit")+"  ·  "+(current+1)+" / "+all.length;
+}
+function change(i){
+  all[current].classList.remove("current");
+  current=(i+all.length)%all.length;
+  list.selectedIndex=current;
+  all[current].classList.add("current");
+  resize();
+}
+function mode(i){
+  document.body.dataset.mode=i;
+  buttons.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));
+}
+function toggle(x,y){
+  full=!full;
+  document.body.classList.toggle("zoom",full);
+  zoom.setAttribute("aria-pressed",String(full));
+  resize(x,y);
+}
+document.querySelector("main").onclick=e=>{
+  const frame=e.target.closest("figure");
+  if(!frame)return;
+  const r=frame.getBoundingClientRect();
+  toggle((e.clientX-r.x)/r.width,(e.clientY-r.y)/r.height);
+};
+zoom.onclick=()=>toggle();
+list.onchange=()=>change(list.selectedIndex);
+document.getElementById("prev").onclick=()=>change(current-1);
+document.getElementById("next").onclick=()=>change(current+1);
+buttons.forEach((b,i)=>b.onclick=()=>mode(i));
+window.onkeydown=e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey)return;
+  if(["1","2","3"].includes(e.key)){e.preventDefault();mode(Number(e.key)-1)}
+  if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();change(current+(e.key==="ArrowRight"?1:-1))}
+  if(e.key==="Escape"&&full)toggle();
+};
+window.onresize=()=>resize();
+document.body.classList.add("ready");
+mode(0);
+change(0);
+</script>
+</html>
