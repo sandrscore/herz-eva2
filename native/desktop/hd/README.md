@@ -2,7 +2,9 @@
 
 Run from the repository root. The tools use Python 3.11 or newer, Pillow, NumPy and fontTools.
 Rendering the HUD requires rsvg-convert, fontconfig, DejaVu Sans Condensed Bold, Noto Serif CJK JP
-Bold and Black, Noto Sans CJK JP Medium and Bold, Noto Sans Regular and Black, and Noto Serif Bold and Black. All generated art, references, packs and
+Bold and Black, Noto Sans CJK JP Medium and Bold, Noto Sans Regular and Black, and Noto Serif
+Bold and Black. The portraits also need the two upscalers listed under Portraits and a Vulkan
+graphics card. All generated art, references, packs and
 reports belong under build/native/hd. The game needs only a compiled pack.
 
 ```sh
@@ -105,20 +107,57 @@ straight lines that meet in sharp corners, or curves in the lettering. The lette
 traced by their dark rims, since many of their lines are thinner than a pixel. 新世紀 is
 type, because its thin strokes are lost on the disc.
 
-The scenario plates (they hold faces), portraits, map
-pictures, glows and the loading strip keep the original art.
+The scenario plates (they hold faces), map pictures, glows and the loading strip keep the original art.
 
 Seen in the game: everything except sash22 (saving), scena01
-(scenario selection, for a cleared game), the need labels, and the status pages of
-characters other than Shinji. The store was only seen in English. The store, the maps and the state screen were opened from
+(scenario selection, for a cleared game) and the need labels. The status pages of characters
+other than Shinji were opened by setting the character with a debugger. The store was only
+seen in English. The store, the maps and the state screen were opened from
 a room with a debugger.
-
-Portraits are cel art, which neither type nor tracing suits. A line-following sharpening
-filter was tried on Shinji's status portrait and rejected: thin ink lines became thick and
-gray, broke where they meet, and left a halo on black. Portraits keep the original art.
 
 Clear pixels in a pack have the disc's color, not the black that SVG rendering leaves,
 because filtering can mix it into an edge.
+
+## Portraits
+
+portraits.py enlarges the sixteen status portraits with upscalers trained on anime line art.
+hud.py then adds them to preview.hd.
+
+```sh
+"$py" "$tool/portraits.py"
+"$py" "$tool/hud.py" --glyphs "$out/glyphs.bin"
+```
+
+Unpack these releases into `build/native/hd/upscalers/esr` and `upscalers/w2x`. They run
+locally and are not part of the game.
+
+- Real-ESRGAN v0.2.5.0, `realesrgan-ncnn-vulkan-20220424-ubuntu.zip` from
+  github.com/xinntao/Real-ESRGAN, SHA-256
+  `e5aa6eb131234b87c0c51f82b89390f5e3e642b7b70f2b9bbe95b6a285a40c96`
+- waifu2x 20250915, `waifu2x-ncnn-vulkan-20250915-linux.zip` from
+  github.com/nihui/waifu2x-ncnn-vulkan, SHA-256
+  `848e0fba55657d34da90b775b8139e9806dc754798b029f95e106ba8850a731f`
+
+Three models draw every portrait:
+
+- `sharp`, Real-ESRGAN's anime model, has the cleanest lines and is the base. It guesses at
+  details of a few pixels, drops very faint lines and brightens thin light ones.
+- `soft`, Real-ESRGAN's anime video model, invents less.
+- `close`, waifu2x without noise removal, keeps the most, with the disc's rough edges.
+
+The tool puts the disc's colors back, and FIXES names the boxes that come from `soft` or
+`close`: eyes, buckles, zippers, seams. The outlines are drawn over a near-black ground and
+cut by a separately enlarged alpha. Filling the clear pixels from their neighbors instead
+breaks the outline into dashes.
+
+The owner approved this look on Shinji's portrait. For new art, compare the eyes, small
+metal parts, dark seams and the outline on black with the disc, and add a box where the
+sharp model is wrong. Thin lines look darker than on the disc because the same ink covers
+less width, and that is right. The small print on Pen Pen's name plate is three pixels high
+on the disc and stays unreadable.
+
+A sharpening filter was tried first and rejected: thin ink lines became thick and gray, broke
+where they meet, and left a halo on black.
 
 ## Runtime
 

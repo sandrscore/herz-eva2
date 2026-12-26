@@ -17,6 +17,7 @@ from lettering import lettering
 from menus import SHEETS, gradient, ink, patched, sheet
 from pack import compile_pack, keep_clear_color, pixels
 from PIL import Image
+from portraits import FIXES, GROUND, MARGIN, MODELS, SCALE, fixed, match_colors, prepare, shrink
 from tracing import area, contours, curves, polygon
 from validate import describe
 
@@ -166,6 +167,34 @@ class TestReview(unittest.TestCase):
         pair = np.array([[0.8, 0.1], [0.1, 0.8]])
         self.assertEqual(len(contours(pair)), 2)
         self.assertEqual(len(contours(pair + 0.15)), 1)
+
+    def test_portraits(self):
+        native = Image.new("RGBA", (24, 24))
+        native.paste((250, 220, 190, 255), (4, 4, 20, 20))
+        native.putpixel((3, 10), (0, 0, 0, 128))
+        color, alpha = prepare(native)
+        self.assertEqual(color.size, (24 + 2 * MARGIN,) * 2)
+        self.assertEqual(color.getpixel((0, 0)), GROUND)
+        self.assertEqual(color.getpixel((MARGIN + 10, MARGIN + 10)), (250, 220, 190))
+        self.assertEqual(alpha.getpixel((MARGIN + 3, MARGIN + 10))[0], 128)
+        # A color shift goes away in flat areas, and no edge gets worse than it was.
+        source = np.asarray(color).astype(float)
+        art = source.repeat(SCALE, 0).repeat(SCALE, 1)
+        shifted = (art + np.where(art > 100, (-9, -6, 5), 0)).clip(0, 255)
+        repaired = match_colors(shifted, source)
+        self.assertLess(np.abs(shrink(repaired) - source)[MARGIN + 6 : MARGIN + 18, MARGIN + 6 : MARGIN + 18].max(), 1)
+        self.assertLess(np.abs(repaired - art).max(), np.abs(shifted - art).max())
+
+    def test_portrait_fixes(self):
+        size = 180 * SCALE, 340 * SCALE
+        art = {"sharp": Image.new("RGBA", size, "red"), "soft": Image.new("RGBA", size, "blue")}
+        result = fixed(art, [("soft", (10, 10, 30, 30))])
+        self.assertEqual(result.getpixel((20 * SCALE, 20 * SCALE)), (0, 0, 255, 255))
+        self.assertEqual(result.getpixel((40 * SCALE, 20 * SCALE)), (255, 0, 0, 255))
+        for name, fixes in FIXES.items():
+            for model, (x0, y0, x1, y1) in fixes:
+                self.assertIn(model, MODELS, name)
+                self.assertTrue(0 <= x0 < x1 <= 180 and 0 <= y0 < y1 <= 340, name)
 
     def test_clear_color(self):
         native = Image.new("RGBA", (2, 1), (252, 227, 125, 0))

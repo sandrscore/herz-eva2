@@ -11,6 +11,7 @@ import controls
 import gauge
 import logo
 import menus
+import portraits
 from pack import compile_pack, load_catalog
 from PIL import Image
 
@@ -208,6 +209,10 @@ def render(folder, glyphs=None):
         compile_pack(folder, [], symbols, folder / "controls-test.hd")
     if duel:
         compile_pack(folder, [], duel, folder / "duel-test.hd")
+    faces = portraits.finished(folder)
+    if not faces:
+        print("No portraits. Run portraits.py first to include them.")
+    custom += faces
     compile_pack(folder, [], custom, folder / "preview.hd", glyphs)
     masters = {key: file.stem for key, file in custom}
     (folder / "masters.js").write_text("const masters=" + json.dumps(masters) + ";\n")

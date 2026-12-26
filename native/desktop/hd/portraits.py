@@ -1,0 +1,212 @@
+"""Enlarge the status portraits to 4x with upscalers trained on anime line art.
+
+Real-ESRGAN's anime model draws the cleanest lines but guesses at tiny details and shifts
+colors. The colors are put back from the disc, and FIXES names the places where a more
+faithful model, or a corrected source pixel, is used instead.
+"""
+
+import argparse
+import subprocess
+import tempfile
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+import numpy as np
+from pack import load_catalog
+from PIL import Image, ImageDraw, ImageFilter
+
+ARCHIVE = "FREE/STATUS.HAR"
+SCALE = 4
+# Native pixels added on every side, so that the models see past the edge of the sheet.
+MARGIN = 16
+# The outlines are close to black. On this ground they simply run on, and alpha cuts them.
+GROUND = (16, 12, 10)
+
+WAIFU2X = "w2x/waifu2x-ncnn-vulkan-20250915-linux"
+MODELS = {
+    "sharp": ("esr/realesrgan-ncnn-vulkan", "-n", "realesrgan-x4plus-anime", "-m", "esr/models"),
+    "soft": ("esr/realesrgan-ncnn-vulkan", "-n", "realesr-animevideov3", "-m", "esr/models"),
+    "close": (f"{WAIFU2X}/waifu2x-ncnn-vulkan", "-n", "0", "-m", f"{WAIFU2X}/models-cunet"),
+}
+
+# Places where the sharp model lost or invented something, as (model, box in native pixels).
+FIXES = {
+    "stface01": [  # Shinji: eyes, buckle, nick in the wrist, trouser seams
+        ("soft", (67, 60, 91, 74)),
+        ("soft", (91, 60, 119, 74)),
+        ("soft", (84, 232, 101, 243)),
+        ("soft", (149, 302, 165, 318)),
+        ("close", (85, 268, 97, 304)),
+    ],
+    "stface02": [("close", (67, 62, 83, 75)), ("close", (100, 62, 117, 75))],  # Asuka: eyes
+    "stface03": [("close", (68, 64, 83, 76)), ("close", (98, 64, 115, 76))],  # Rei: eyes
+    "stface04": [  # Misato: eyes, zipper, seam
+        ("close", (68, 62, 83, 73)),
+        ("close", (99, 62, 115, 73)),
+        ("soft", (88, 132, 95, 153)),
+        ("soft", (89, 178, 94, 187)),
+        ("close", (89, 196, 94, 231)),
+    ],
+    "stface05": [  # Gendo: glasses, silver zipper, belt
+        ("soft", (62, 54, 118, 73)),
+        ("soft", (54, 128, 88, 273)),
+        ("soft", (52, 270, 73, 340)),
+        ("close", (73, 274, 108, 340)),
+    ],
+    "stface06": [("close", (71, 60, 87, 69)), ("close", (102, 60, 115, 69))],  # Fuyutsuki: eyes
+    "stface07": [("close", (69, 61, 85, 73)), ("close", (101, 61, 116, 76))],  # Ritsuko: eyes, mole
+    "stface08": [("close", (68, 61, 83, 73)), ("close", (100, 61, 115, 73))],  # Maya: eyes
+    "stface09": [("close", (67, 58, 82, 70)), ("close", (95, 58, 110, 70))],  # Hyuga: eyes
+    "stface10": [("soft", (64, 54, 114, 68))],  # Aoba: eyes
+    "stface11": [  # Kaji: eyes, stubble
+        ("soft", (67, 55, 83, 67)),
+        ("soft", (96, 55, 113, 67)),
+        ("close", (74, 90, 108, 106)),
+    ],
+    "stface12": [("close", (68, 62, 83, 75)), ("close", (100, 62, 115, 75))],  # Hikari: eyes
+    "stface13": [  # Toji: eyes, zipper, trouser seams
+        ("soft", (72, 61, 87, 70)),
+        ("soft", (101, 61, 117, 70)),
+        ("soft", (90, 134, 102, 149)),
+        ("soft", (86, 234, 102, 256)),
+        ("soft", (82, 312, 104, 340)),
+    ],
+    "stface14": [("close", (62, 57, 122, 84))],  # Kensuke: glasses and eyes
+    "stface15": [  # Kaworu: eyes, buckle, trouser seams
+        ("close", (66, 62, 81, 73)),
+        ("close", (98, 62, 114, 73)),
+        ("soft", (82, 234, 98, 247)),
+        ("close", (83, 252, 97, 302)),
+    ],
+    "stface16": [  # Pen Pen: name plate, claws
+        ("close", (70, 92, 116, 122)),
+        ("soft", (4, 248, 26, 284)),
+        ("soft", (159, 250, 180, 284)),
+    ],
+}
+
+
+def prepare(image):
+    """The colors on the dark ground, and the alpha, as two opaque pictures."""
+    pixels = np.asarray(image.convert("RGBA")).astype(float)
+    alpha = pixels[..., 3:] / 255
+    color = pixels[..., :3] * alpha + np.array(GROUND) * (1 - alpha)
+    pad = [(MARGIN, MARGIN), (MARGIN, MARGIN), (0, 0)]
+    both = color, pixels[..., 3:].repeat(3, 2)
+    return [Image.fromarray(np.pad(p, pad, mode="edge").round().astype("uint8")) for p in both]
+
+
+def shrink(a):
+    h, w = a.shape[0] // SCALE, a.shape[1] // SCALE
+    return a.reshape(h, SCALE, w, SCALE, -1).mean((1, 3))
+
+
+def match_colors(art, source):
+    """Take out the model's color shift.
+
+    The difference from the disc is averaged only among neighbors of a similar color, so
+    ink does not bleed into flat areas and the disc's pixel steps do not come back.
+    """
+    small = shrink(art)
+    error = source - small
+    total, weight = np.zeros_like(error), np.zeros(error.shape[:2])
+    for dy in range(-4, 5):
+        for dx in range(-4, 5):
+            near = np.roll(small, (dy, dx), (0, 1))
+            alike = np.exp(-((near - small) ** 2).sum(2) / (2 * 18**2) - (dy * dy + dx * dx) / 12.5)
+            total += np.roll(error, (dy, dx), (0, 1)) * alike[..., None]
+            weight += alike
+    shift = (total / weight[..., None]).astype("float32")
+    size = art.shape[1], art.shape[0]
+    planes = [Image.fromarray(p).resize(size, Image.Resampling.BILINEAR) for p in shift.transpose(2, 0, 1)]
+    return (art + np.stack([np.asarray(p) for p in planes], 2)).clip(0, 255)
+
+
+def join(files):
+    """The models' color and alpha pictures as one portrait, with the disc's colors."""
+    color, alpha, source = (np.asarray(Image.open(f).convert("RGB")).astype(float) for f in files)
+    alpha = alpha[..., 0]
+    # The models leave values just off clear and solid.
+    alpha = ((alpha - 6) * 255 / 243).clip(0, 255)
+    art = np.dstack([match_colors(color, source), alpha]).round().astype("uint8")
+    edge = MARGIN * SCALE
+    return Image.fromarray(art[edge:-edge, edge:-edge], "RGBA")
+
+
+def fixed(art, fixes):
+    """The sharp picture with the boxes in fixes taken from other models."""
+    result = art["sharp"].copy()
+    for model, box in fixes:
+        mask = Image.new("L", result.size)
+        x0, y0, x1, y1 = (v * SCALE for v in box)
+        ImageDraw.Draw(mask).rectangle((x0, y0, x1 - 1, y1 - 1), fill=255)
+        result = Image.composite(art[model], result, mask.filter(ImageFilter.GaussianBlur(3)))
+    return result
+
+
+def upscale(images, tools, models=MODELS):
+    """Run each model once over a folder that holds every portrait."""
+    with tempfile.TemporaryDirectory() as temp:
+        temp = Path(temp)
+        (temp / "in").mkdir()
+        for name, image in images.items():
+            for kind, picture in zip(("color", "alpha"), prepare(image), strict=True):
+                picture.save(temp / "in" / f"{name}-{kind}.png")
+        for model in models:
+            program, *options = MODELS[model]
+            options = [str(tools / o) if "/" in o else o for o in options]
+            out = temp / model
+            out.mkdir()
+            command = [tools / program, "-i", temp / "in", "-o", out, "-s", str(SCALE), "-f", "png", *options]
+            subprocess.run(command, check=True, stderr=subprocess.DEVNULL)
+        jobs = {
+            (name, model): (
+                temp / model / f"{name}-color.png",
+                temp / model / f"{name}-alpha.png",
+                temp / "in" / f"{name}-color.png",
+            )
+            for name in images
+            for model in models
+        }
+        with ProcessPoolExecutor(6) as pool:
+            art = dict(zip(jobs, pool.map(join, jobs.values()), strict=True))
+    return {name: {model: art[name, model] for model in models} for name in images}
+
+
+def references(folder):
+    """The reference key of each status portrait. Both languages share them."""
+    keys = {}
+    for row in load_catalog(folder):
+        name = Path(row["member"]).stem
+        if row["archive"] == ARCHIVE and name.startswith("stface"):
+            if keys.setdefault(name, row["rgba"]) != row["rgba"]:
+                raise ValueError(f"{name}: differs between languages")
+    return keys
+
+
+def finished(folder):
+    """(reference, file) pairs for a pack, for the portraits that render has written."""
+    files = {key: folder / "portraits" / f"{name}.png" for name, key in references(folder).items()}
+    return [(key, file) for key, file in files.items() if file.exists()]
+
+
+def render(folder, tools):
+    images = {}
+    for name, key in references(folder).items():
+        (file,) = (folder / "original").glob(f"{key}-*.png")
+        with Image.open(file) as image:
+            images[name] = image.convert("RGBA")
+    out = folder / "portraits"
+    out.mkdir(exist_ok=True)
+    for name, art in upscale(images, tools).items():
+        for model, image in art.items():
+            image.save(out / f"{name}-{model}.png")
+        fixed(art, FIXES.get(name, ())).save(out / f"{name}.png")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--folder", type=Path, default=Path("build/native/hd"))
+    parser.add_argument("--tools", type=Path, help="folder with the upscalers (default: FOLDER/upscalers)")
+    a = parser.parse_args()
+    render(a.folder, a.tools or a.folder / "upscalers")
