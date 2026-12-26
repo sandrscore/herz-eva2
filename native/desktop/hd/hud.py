@@ -13,7 +13,7 @@ import faces
 import gauge
 import logo
 import menus
-import models
+import redraws
 import signs
 from pack import compile_pack, load_catalog
 from PIL import Image
@@ -226,26 +226,23 @@ def render(folder, glyphs=None):
         compile_pack(folder, [], symbols, folder / "controls-test.hd")
     if duel:
         compile_pack(folder, [], duel, folder / "duel-test.hd")
-    surrounding = None
-    # The experimental EVENT and IM stills stay in the review library only.
-    for tool in (faces, copies, models):
+    # The enlarged stills and skins stay in the review library only.
+    for tool in (faces, copies):
         art = tool.finished(folder)
         if not art:
             print(f"No pictures from {tool.__name__}.py. Run it first to include them.")
-        for key, png in art:
-            if key == signs.SHOP:
-                with Image.open(png) as sheet:
-                    surrounding = sheet.convert("RGBA")
-            else:
-                custom.append((key, png))
-    # This hand-set sheet also works without a generated map folder.
+        custom += art
     if any(row.get("rgba") == signs.SHOP for row in rows):
         with Image.open(folder / "original" / f"{signs.SHOP}-128.png") as image:
-            custom.append((signs.SHOP, save_master(folder, "shop-window", signs.shop(image, surrounding))))
+            custom.append((signs.SHOP, save_master(folder, "shop-window", signs.shop(image))))
     # The loader keys on pixels, so a shared map background can also
     # override a scene even when no stills directory is included.
     native = story_references(rows)
     custom = [(key, png) for key, png in custom if key not in native]
+    drawings = redraws.finished(folder)
+    if not drawings:
+        print("No pictures from redraws.py. Run it first to include them.")
+    custom += drawings
     compile_pack(folder, [], custom, folder / "preview.hd", glyphs)
     masters = {key: file.relative_to(folder).with_suffix("").as_posix() for key, file in custom}
     (folder / "masters.js").write_text("const masters=" + json.dumps(masters) + ";\n")

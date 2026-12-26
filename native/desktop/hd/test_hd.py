@@ -10,9 +10,11 @@ from xml.etree import ElementTree as ET
 
 import copies
 import faces
+import fitting
 import grid
 import models
 import numpy as np
+import redraws
 import stills
 from catalog import cells, digest, members_of, read_image
 from controls import arrow, button, window
@@ -271,6 +273,44 @@ class TestReview(unittest.TestCase):
         self.assertEqual(grid.best(lined, [opacity / 2, opacity], found), 1)
         self.assertIsNone(grid.best(plain, [opacity / 2, opacity], found))
         self.assertLess(np.abs(grid.opacity_of(grid.picture(opacity)) - opacity).max(), 0.01)
+
+    def test_fitting(self):
+        # A letter that starts a little off finds its place and keeps upright stems upright.
+        true = fitting.moved(fitting.glyph("R", "Bold"), 30, 40, 8.3, 50.6)
+        target = fitting.coverage(true, (64, 64))
+        found, miss = fitting.close_up(fitting.moved(fitting.glyph("R", "Bold"), 31, 39, 9, 50), target)
+        self.assertLess(miss, 0.03)
+        self.assertLess(np.abs(np.subtract(fitting.bounds(found), fitting.bounds(true))).max(), 0.1)
+        points = found[0].contours[0]
+        at = [i for i, p in enumerate(points) if p[2] == points[i - 1][2] == "line"]
+        still = [abs(points[i][0] - points[i - 1][0]) for i in at if abs(points[i][1] - points[i - 1][1]) > 20]
+        self.assertTrue(still)
+        self.assertLess(max(still), 0.05)
+
+        # A round-ended stroke finds its width too, and parts may overlap.
+        true = fitting.drawn("M10 20 L50 20\nM30 8 C30 20 26 40 12 50", 7)
+        found, miss = fitting.refine(
+            fitting.drawn("M11 21 L49 21\nM30 9 C31 20 26 40 13 50", 6), fitting.coverage(true, (64, 64))
+        )
+        self.assertLess(miss, 0.03)
+        for part in found:
+            self.assertAlmostEqual(part.width, 7, delta=0.1)
+
+        hole = fitting.drawn("M2 2 L22 2 L22 22 L2 22 Z M8 8 L8 16 L16 16 L16 8 Z")
+        self.assertEqual(len(hole), 1)
+        inside = fitting.depth(hole, np.array([5.0, 12, 30]), np.array([12.0, 12, 12]))
+        np.testing.assert_allclose(inside, [3, -4, -8])
+
+    def test_glow(self):
+        # The solved light gives back a picture made of the same layers, without going green.
+        inside = fitting.depths(fitting.drawn("M20 32 L44 32", 8), (64, 64), redraws.SCALE, reach=40)
+        mask = np.clip(inside * redraws.SCALE + 0.5, 0, 1)
+        light = redraws.gaussian_filter(mask, 0.9 * redraws.SCALE)
+        disc = np.stack([redraws.shrink(light * v) for v in (250, 100, 0)], -1)
+        art = redraws.glow(disc, inside)
+        small = np.stack([redraws.shrink(art[..., i]) for i in range(3)], -1)
+        self.assertLess(np.abs(small - disc).mean(), 2)
+        self.assertTrue((art[..., 0] >= art[..., 1]).all())
 
     def test_specks(self):
         art = Image.new("RGBA", (3, 1), (200, 100, 50, 255))

@@ -22,12 +22,12 @@ def rect(g, x, y, w, h, fill, rx=0):
     )
 
 
-def fragment(svg, image, box, scale=1):
+def fragment(svg, image, box):
     # Preserve the reference itself in the SVG, without guessing the copy
     # on the smaller notices or inventing strokes in the orange logotype.
     x, y, right, bottom = box
     buf = io.BytesIO()
-    image.crop(tuple(x * scale for x in box)).save(buf, format="PNG")
+    image.crop(box).save(buf, format="PNG")
     href = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
     ET.SubElement(
         svg,
@@ -43,7 +43,7 @@ def fragment(svg, image, box, scale=1):
     )
 
 
-def shop(image, surrounding=None):
+def shop(image):
     if image.size != (128, 128):
         raise ValueError("unexpected window signs")
     svg = ET.Element(
@@ -95,14 +95,9 @@ def shop(image, surrounding=None):
     lettering(svg, "800", (26, 84, 21, 7), cream, "DejaVu Sans", "Bold", tracking=30)
     fragment(svg, image, (48, 83, 59, 92))
     rect(svg, 9, 93, 44, 4, cream)
-    # Retain adjacent panels without resampling when a map pass exists.
-    if surrounding is not None and surrounding.size != (512, 512):
-        raise ValueError("unexpected surrounding sheet dimensions")
+    # The adjacent panels keep the disc's pixels.
     for box in [(62, 37, 128, 102), (0, 102, 128, 128)]:
-        if surrounding is None:
-            fragment(svg, image, box)
-        else:
-            fragment(svg, surrounding, box, 4)
+        fragment(svg, image, box)
     g = ET.SubElement(svg, "g", transform="translate(10 103) rotate(90)")
     rect(g, 0, 0, 24, 9, sample(1, 112))
     ET.SubElement(

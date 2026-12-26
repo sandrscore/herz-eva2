@@ -79,16 +79,16 @@ class ReviewTests(unittest.TestCase):
 
     def test_shop_boundary(self):
         window = Image.new("RGBA", (128, 128), (90, 166, 217, 255))
-        other = Image.new("RGBA", (512, 512), (218, 111, 47, 255))
-        other.putpixel((333, 314), (12, 34, 56, 255))
-        svg = signs.shop(window, other)
+        window.putpixel((83, 78), (12, 34, 56, 255))
+        other = window.resize((512, 512), Image.Resampling.NEAREST)
+        svg = signs.shop(window)
         png = subprocess.check_output(["rsvg-convert"], input=ET.tostring(svg))
         result = Image.open(io.BytesIO(png)).convert("RGBA")
         box = (248, 148, 512, 408)
         self.assertEqual(result.crop(box).tobytes(), other.crop(box).tobytes())
         self.assertEqual(result.getpixel((0, 0))[3], 0)
         with self.assertRaises(ValueError):
-            signs.shop(window, window)
+            signs.shop(other)
 
     def test_programmatic_masters(self):
         original = Image.new("RGBA", (180, 340), (6, 9, 10, 255))

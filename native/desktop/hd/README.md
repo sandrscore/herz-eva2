@@ -1,6 +1,6 @@
 # Reviewing HD artwork
 
-Run from the repository root. The tools use Python 3.11 or newer, Pillow, NumPy and fontTools.
+Run from the repository root. The tools use Python 3.11 or newer, Pillow, NumPy, SciPy and fontTools.
 Rendering the HUD requires rsvg-convert, fontconfig, DejaVu Sans Condensed Bold, Noto Serif CJK JP
 Bold and Black, Noto Sans CJK JP Medium and Bold, Noto Sans Regular and Black, and Noto Serif
 Bold and Black. The portraits also need the two upscalers listed under Portraits and a Vulkan
@@ -12,7 +12,7 @@ out=build/native/hd
 tool=native/desktop/hd
 uv venv "$out/venv"
 py="$out/venv/bin/python"
-uv pip install --python "$py" pillow numpy fonttools
+uv pip install --python "$py" pillow numpy scipy fonttools
 "$py" "$tool/test_hd.py"
 "$py" "$tool/catalog.py" --disc disc
 ```
@@ -120,22 +120,55 @@ a room with a debugger.
 Clear pixels in a pack have the disc's color, not the black that SVG rendering leaves,
 because filtering can mix it into an edge.
 
+## Redrawn stills
+
+The owner decided against upscaling models and image generators for this pack. They smooth lines on
+purpose, distort small lettering and leave a waxy look, and touching up only fixes what someone
+notices. A picture is drawn again from scratch or it keeps the disc's pixels.
+
+redraws.py holds the story stills drawn so far, all flat graphics:
+
+- F013, DANGER (four pictures that blink its parts on and off)
+- BS094, the password screen, in Japanese and English
+- BS006, the EMERGENCY honeycomb (alert_art.py)
+
+```sh
+"$py" "$tool/redraws.py"               # or only some, by member: f013_11a
+```
+
+How a picture is made:
+
+1. Look at it close up and decide what it consists of: typeface, strokes, corners, light. DANGER
+   and PASSWORD are Helvetica, squeezed. No typeface matches 危険, 希望 and ALERT, so those are drawn
+   stroke by stroke in the disc's coordinates (`fitting.drawn`).
+2. fitting.py moves these outlines until they cover the disc's pixels as on the disc. Straight
+   edges stay straight and curves smooth. It cannot add a shape. A wrong typeface or a missing
+   stroke shows as a difference that does not go away. A start more than about three pixels off
+   collapses the letter, so look at the result.
+3. Colors are read from flat places on the disc. For light, `glow` solves how strong each width of
+   blur is.
+4. render prints how far the result, reduced to the disc's size, is from the disc. DANGER is at
+   0.05 of 255. The lit pictures are at 2 to 3, because their edges are meant to be sharper than on the
+   disc. The number does not replace looking at both pictures side by side.
+
+The fonts are Ghostscript's Nimbus Sans (`/usr/share/ghostscript/Resource/Font`) and DejaVu Sans.
+EMERGENCY repeats one tile through a perspective, crisp in front and out of focus at the far end.
+
+Seen in the game: two of the four DANGER pictures, the English password screen and EMERGENCY,
+placed over a room with a debugger, not in their own scenes.
+
 ## Characters
 
-faces.py prepares conversation portraits. copies.py draws smaller pictures from
-them. models.py prepares the skins of 3D characters.
+faces.py prepares conversation portraits. copies.py draws smaller pictures from them. They still
+come from upscaling models, and stay until drawn ones can replace them.
 
-Story and mini-event stills use the game's original images, including the
-active translation. hud.py ignores the experimental stills.py output and
-excludes full-screen EVENT and IM references shared with other families.
-The loader identifies textures by their pixels, so a shared background
-also stays native when used on a map. Keep experimental images separate
-for comparison. A new authored scene needs individual visual review.
+Everything else enlarged that way stays out of preview.hd: the story stills (stills.py) and the skins
+of 3D characters (models.py). Their tools are kept for comparison only. The loader identifies textures by their
+pixels, so hud.py also leaves out full-screen EVENT and IM references that other families share.
 
 ```sh
 "$py" "$tool/faces.py"
 "$py" "$tool/copies.py"
-"$py" "$tool/models.py"
 "$py" "$tool/hud.py" --glyphs "$out/glyphs.bin"
 ```
 
@@ -172,6 +205,8 @@ places each small picture on its drawing.
   Two cards also have other clothes (CLOTHES).
 - The battle portraits (BTFACE, FACEPLT) are other drawings and are enlarged directly, like the
   cards of people without a large drawing. `close` keeps the lettering behind the cards.
+
+The tools for skins and scenes, kept for comparison only, work like this:
 
 - The skins (CHARA, with copies in the maps) are soft paintings. `soft` draws them, since `sharp`
   adds ink lines, with the average of both around the eyes.
