@@ -209,6 +209,29 @@ shows absolute RGB error multiplied by six after rendering at 1x with
 that blur. Inspect the 4x result separately. Earlier drawings,
 when available, are used only in the comparison.
 
+### Full-frame cel study
+
+Run `"$py" "$tool/cel_study.py"` after cataloging the disc, then open
+`build/native/hd/cel-study/index.html`. The page embeds the disc, the
+4x trace, a 1x error view and, if available, the earlier IM033111 drawing.
+Select a view and use the arrow keys to compare the same spot at full size.
+This study leaves the preview pack and drawings folder alone.
+
+The palette, stacking order and broad limits on each paint were chosen
+for this still. The tool estimates colors under the glow, then uses the
+surrounding paint to estimate ink coverage. Restricting the background
+blues to the sides keeps them from breaking the thin mouth line.
+The SVG holds filled curves and two gradients. One short hand-drawn
+path joins the ear and cheek on the left. Check hair tips, the right
+ear and the ends of thin strokes against the earlier drawing.
+
+Keep a copy of `face.svg` before editing. A fresh trace overwrites it.
+The SVG shows the underlying paint. To see the finished picture with
+the original glow, render an edited copy with
+`"$py" "$tool/cel_study.py" --render path/to/edited.svg`. This updates
+the gallery, face.png and error.png. The tests in test_cel_study.py
+use synthetic colors and require rsvg-convert.
+
 ## Characters
 
 faces.py prepares conversation portraits. copies.py draws smaller pictures from them. They still
