@@ -122,16 +122,20 @@ because filtering can mix it into an edge.
 
 ## Characters
 
-faces.py enlarges the conversation portraits. copies.py then draws every smaller picture of the
-characters. models.py enlarges the skins of the 3D people. stills.py enlarges the
-pictures of the story scenes. hud.py adds them all to preview.hd. Give names, such as `f01_01`,
-`fs_01_01` or `s002_10a`, to redo only those.
+faces.py prepares conversation portraits. copies.py draws smaller pictures from
+them. models.py prepares the skins of 3D characters.
+
+Story and mini-event stills use the game's original images, including the
+active translation. hud.py ignores the experimental stills.py output and
+excludes full-screen EVENT and IM references shared with other families.
+The loader identifies textures by their pixels, so a shared background
+also stays native when used on a map. Keep experimental images separate
+for comparison. A new authored scene needs individual visual review.
 
 ```sh
 "$py" "$tool/faces.py"
 "$py" "$tool/copies.py"
 "$py" "$tool/models.py"
-"$py" "$tool/stills.py"
 "$py" "$tool/hud.py" --glyphs "$out/glyphs.bin"
 ```
 

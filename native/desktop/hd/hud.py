@@ -15,7 +15,6 @@ import logo
 import menus
 import models
 import signs
-import stills
 from pack import compile_pack, load_catalog
 from PIL import Image
 
@@ -156,6 +155,15 @@ def save_master(folder, name, svg):
     return png
 
 
+def story_references(rows):
+    """Also catch full-screen scene art filed under a different texture family."""
+    return {
+        r["rgba"] for r in rows
+        if r.get("rgba") and r["archive"].startswith(("EVENT/", "IM/"))
+        and r["size"][0] >= 512 and r["size"][1] >= 256
+    }
+
+
 def render(folder, glyphs=None):
     rows = load_catalog(folder)
     clock.render(folder)
@@ -219,7 +227,8 @@ def render(folder, glyphs=None):
     if duel:
         compile_pack(folder, [], duel, folder / "duel-test.hd")
     surrounding = None
-    for tool in (faces, copies, models, stills):
+    # The experimental EVENT and IM stills stay in the review library only.
+    for tool in (faces, copies, models):
         art = tool.finished(folder)
         if not art:
             print(f"No pictures from {tool.__name__}.py. Run it first to include them.")
@@ -233,6 +242,10 @@ def render(folder, glyphs=None):
     if any(row.get("rgba") == signs.SHOP for row in rows):
         with Image.open(folder / "original" / f"{signs.SHOP}-128.png") as image:
             custom.append((signs.SHOP, save_master(folder, "shop-window", signs.shop(image, surrounding))))
+    # The loader keys on pixels, so a shared map background can also
+    # override a scene even when no stills directory is included.
+    native = story_references(rows)
+    custom = [(key, png) for key, png in custom if key not in native]
     compile_pack(folder, [], custom, folder / "preview.hd", glyphs)
     masters = {key: file.relative_to(folder).with_suffix("").as_posix() for key, file in custom}
     (folder / "masters.js").write_text("const masters=" + json.dumps(masters) + ";\n")

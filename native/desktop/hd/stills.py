@@ -1,4 +1,4 @@
-"""Enlarge the pictures of the story scenes and mini events to 3x.
+"""Comparison only. Enlarge the pictures of the story scenes and mini events to 3x.
 
 `soft` follows drawings, paintings and screen lettering alike. It takes out film grain, so
 pictures that have some on the disc get finer grain of the same strength. grid.py takes the

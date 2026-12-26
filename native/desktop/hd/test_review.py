@@ -12,11 +12,23 @@ from xml.etree import ElementTree as ET
 import signs
 import status_art
 from audit_pack import audit, differences
+from hud import story_references
 from PIL import Image
 from validate import describe
 
 
 class ReviewTests(unittest.TestCase):
+    def test_shared_background(self):
+        rows = [
+            {"archive": "MAP/MAP08.HAR", "rgba": "shared", "size": [512, 448]},
+            {"archive": "EVENT/A.HAR", "rgba": "shared", "size": [512, 448]},
+            {"archive": "IM/B.HAR", "rgba": "scene", "size": [512, 256]},
+            {"archive": "EVENT/A.HAR", "rgba": "card", "size": [80, 100]},
+            {"archive": "MAP/MAP09.HAR", "rgba": "map", "size": [512, 448]},
+            {"archive": "IM/C.HAR", "error": "no image"},
+        ]
+        self.assertEqual(story_references(rows), {"shared", "scene"})
+
     def test_transparency(self):
         hidden = bytes([255, 0, 0, 0])
         clear = bytes(4)
