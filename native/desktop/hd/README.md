@@ -234,6 +234,24 @@ use synthetic colors and require rsvg-convert.
 
 ### Two characters in color and sepia
 
+The hand-drawn version changed the expressions and proportions. For a
+direct trace run `"$py" "$tool/pair_contours.py"`. Open
+`build/native/hd/pair-contours/faces/index.html` to check the two faces
+at fixed positions and magnification. The full scene is in
+`build/native/hd/pair-contours/index.html`. Color and Sepia are the new
+studies. Disc shows the originals. Redraw shows the earlier hand drawing
+if available. The pack stays unchanged.
+
+Trace each picture independently. Estimate the paint beneath the glow,
+then follow brightness contours with quadratic curves. Use the disc's
+local colors and retain soft gradients away from the ink. No feature
+coordinates are supplied to the tracer. The two rectangles in faces()
+only crop the finished pictures for review. Compare the sideways glance,
+the angles of the brows, the ends of both smiles and the jawlines.
+test_pair_contours.py checks stroke placement and crop alignment.
+
+#### Earlier hand drawing
+
 For the hand-drawn version run `"$py" "$tool/pair_layers.py"` and open
 `build/native/hd/pair-layers/index.html`. The viewer includes the two
 disc stills and the previous trace if it exists in pair-study. Both
