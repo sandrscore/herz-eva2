@@ -234,6 +234,23 @@ use synthetic colors and require rsvg-convert.
 
 ### Two characters in color and sepia
 
+For the hand-drawn version run `"$py" "$tool/pair_layers.py"` and open
+`build/native/hd/pair-layers/index.html`. The viewer includes the two
+disc stills and the previous trace if it exists in pair-study. Both
+studies stay out of the pack.
+
+Edit drawings/pair.paths in disc coordinates, back to front. Each row
+has a paint name, stroke width (zero fills the shape) and SVG path data.
+An @ region samples the visible interior separately in each still.
+The seams follow local lighting. Other colors are pairs in COLORS.
+The renderer adds the glow and transfers broad shading from the disc.
+Putting the full pixel difference back made the eyes and seams look
+rough even though it improved the error at 1x. Inspect the eyelids,
+chin marks, hair tips and lapels at full size. Run test_pair_layers.py
+to check for color bleeding and dither.
+
+#### Earlier automatic trace
+
 Run `"$py" "$tool/pair_study.py"` and open `build/native/hd/pair-study/index.html`.
 The standalone page includes both originals, the 4x studies and the earlier
 color study if present in pilot/pair-new.png. For before-and-after review,
