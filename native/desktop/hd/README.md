@@ -25,6 +25,9 @@ For English, generate the translation with `python3 tools/english.py` and add
 `--english build/native/eva2/english` to catalog.py. English rows cover members of
 overridden files, including unchanged members. Unchanged archives use the base rows.
 
+Start each restoration from the disc artwork. Previous HD work is for comparison only.
+Use the Compare archived pack filter to see it. Keep the old title logo out of previews.
+
 The optional `--pack DIR` imports a prior review directory with art-handoff.json,
 selection.json and art/*.png. Use `--audit PATH` for its historical findings.json.
 Pass both language trees to check both variants. An entry is verified when the
@@ -41,19 +44,14 @@ metadata. A sheet without records may still be cropped by code at draw time.
 
 ```sh
 id=$("$py" "$tool/clock.py")
-"$py" "$tool/pack.py" --replace "$id" "$out/digits.png" "$out/digits.hd"
+"$py" "$tool/pack.py" --replace "$id" "$out/digits.png" "$out/preview.hd"
 distrobox enter ps2dev -- python3 tools/desktop_game.py
-distrobox enter ps2dev -- build/native/eva2/eva2 --hd "$out/digits.hd" --exe eva2.elf disc
+distrobox enter ps2dev -- build/native/eva2/eva2 --hd "$out/preview.hd" --exe eva2.elf disc
 ```
 
 For other PNGs copy the full RGBA hash from the browser. Supply one `--replace HASH PNG`
-per texture. To include imported candidates, add registration names after the output path.
-For example, with the previous UI pack imported, the four-texture preview is built with
-
-```sh
-"$py" "$tool/pack.py" --replace "$id" "$out/digits.png" "$out/preview.hd" \
-    clock-frame-shared title-logo-shared title-labels-shared
-```
+per texture. The preview above contains only the newly drawn clock numerals.
+It leaves the title, menu labels and clock frame unchanged.
 
 The compiler accepts uniform 2×, 3× and 4× images. It writes a JSON review sheet beside
 the pack. Check the dominant opaque colors, changed empty cells, shifted ink bounds

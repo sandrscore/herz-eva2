@@ -31,7 +31,7 @@ figcaption{padding-bottom:6px;color:#aec0d4}
 <div id="stats"></div>
 <input type="search" id="search" placeholder="Archive, name, registration or hash" aria-label="Search">
 <select id="filter" aria-label="Filter">
-<option value="all">All entries</option><option value="hd" selected>Pack candidates</option>
+<option value="all" selected>All entries</option><option value="hd">Compare archived pack</option>
 <option value="flagged">Reference mismatches</option><option value="audit">Historical review notes</option><option value="en">English archive entries</option><option value="cells">Sprite sheets with cells</option>
 <option value="duplicates">Repeated originals</option><option value="missing">Decode issues</option>
 </select>
@@ -95,15 +95,16 @@ function select(r){
  $('color').textContent=''
  draw()
  if(!r)return
- const ref=refs(r)[0]
+ const archived=['hd','flagged','audit'].includes($('filter').value)?refs(r):[]
+ const ref=archived[0]
  $('meta').textContent=label(r)+' · '+r.kind+' · '+(r.layout||'')+(r.size?' · '+r.size.join(' × ')+' · '+r.bits+' bit · '+r.copies+' base copies':'')
- $('warning').textContent=r.error||[...new Set(refs(r).flatMap(x=>[x.issue,x.history]).filter(Boolean))].join(' · ')
+ $('warning').textContent=r.error||[...new Set(archived.flatMap(x=>[x.issue,x.history]).filter(Boolean))].join(' · ')
  if(!r.rgba)return
  $('hash').textContent='RGBA · '+r.rgba
  $('cell').add(new Option('Full texture ('+r.cells.length+' cells)',-1))
  r.cells.forEach(([id,n,i,x,y,w,h],k)=>$('cell').add(new Option((n||id)+' / '+i+'   '+w+'×'+h+' @ '+x+','+y,k)))
- $('source').textContent=ref?ref.reg+' · '+ref.origin+' · review only':'No registered candidate'
- $('caption').textContent=ref?'Pack candidate · 4×':''
+ $('source').textContent=ref?ref.reg+' · '+ref.origin+' · archived':'Original artwork'
+ $('caption').textContent=ref?'Archived pack · 4×':''
  const info=r.palette.length+' palette entries · PS2 alpha · PNG alpha range '+r.alpha.join('–')
  $('color').textContent=info
  r.palette.forEach(([R,G,B,A],i)=>{
@@ -158,14 +159,13 @@ $('preview').onchange=()=>{
    $('warning').textContent='Preview requires uniform 2×, 3× or 4× dimensions';return
   }
   images[1]=candidate;$('caption').textContent=file.name+' · '+scale+'×'
-  $('source').textContent='Local preview only';draw()
+  $('source').textContent='Local parchived';draw()
  }
  candidate.onerror=()=>{URL.revokeObjectURL(url);$('warning').textContent='Could not open preview'}
  candidate.src=url
 }
 $('overlay').oninput=draw
 window.onresize=draw
-if(!s.references)$('filter').value='all'
 if(location.hash){$('filter').value='all';$('search').value=decodeURIComponent(location.hash.slice(1))}
 filter()
 </script>
