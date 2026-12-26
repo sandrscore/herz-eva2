@@ -6,12 +6,14 @@
  * Textures are drawn from decoded copies, so only using memory that is still to
  * be drawn on has to wait. */
 #include "platform.h"
+#include "gpu.h"
 #include "gs.h"
 #include <SDL3/SDL.h>
 #include <emmintrin.h>
 #include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -98,6 +100,7 @@ static const Layout *layout(unsigned psm)
 
 static GsWord reg[128];
 static bool changed = true;             /* a register used by drawing */
+static bool card;                       /* the graphics card draws */
 
 static unsigned bits(GsWord w, int at, int n) { return w >> at & ((1ull << n) - 1); }
 
@@ -153,6 +156,7 @@ typedef struct Texture {
     GsWord tex0, texa, palette, content;    /* what it was decoded from */
     u32 stamp, used;                    /* when it was last known to match memory, and last asked for */
     int w, h;
+    SDL_GPUTexture *on_card;
     u32 pixels[];
 } Texture;
 
@@ -794,25 +798,84 @@ static void queue_send(void)
     changed = true;
 }
 
-void gs_finish(void)
+static void textures_trim(void)
 {
-    queue_send();
-    drawing_wait();
     for (u32 age = 100000; texture_bytes > 256 << 20; age = age > 1 ? age / 4 : 0)
         for (int i = 0; i < 256; i++)
             for (Texture **slot = &textures[i], *t; (t = *slot);)
                 if (clock_now - t->used >= age) {
                     *slot = t->next, texture_bytes -= (size_t)t->w * t->h * 4;
+                    if (t->on_card)
+                        gpu_texture_free(t->on_card);
                     free(t);
                 } else {
                     slot = &t->next;
                 }
 }
 
+void gs_finish(void)
+{
+    queue_send();
+    drawing_wait();
+    if (!card)
+        textures_trim();
+}
+
 /* Primitives */
 
 static Vertex now, corner[3];           /* the vertex being set, and the last ones */
 static int corners;
+
+/* The game does not do this in any scene seen so far. */
+static void unusual(const char *what)
+{
+    static const char *said[16];
+    for (int i = 0; i < 16; i++) {
+        if (said[i] == what)
+            return;
+        if (!said[i]) {
+            said[i] = what;
+            fprintf(stderr, "Graphics card: %s is not drawn exactly\n", what);
+            return;
+        }
+    }
+}
+
+static void card_state(const State *s, int from, GsWord texa, GsWord frame, GsWord z)
+{
+    const Texture *t = s->texture;
+    int blend = !s->blend ? BLEND_NONE : s->a == 0 && s->b == 1 ? BLEND_MIX : s->a == 0 ? BLEND_ADD : BLEND_SUBTRACT;
+    GpuState g = {
+        .target = bits(frame, 0, 9), .depth = bits(z, 0, 9), .z_test = s->z_test, .z_write = s->z_write,
+        .color_write = (s->frame_mask & 0xFFFFFF) == 0, .left = s->left, .top = s->top, .right = s->right, .bottom = s->bottom,
+        .texture_target = from, .alpha_fail = s->alpha_fail,
+        .shader = {.width = t ? t->w : 1, .height = t ? t->h : 1, .wrap_u = s->wrap_u, .wrap_v = s->wrap_v,
+                   .min_u = s->min_u, .max_u = s->max_u, .min_v = s->min_v, .max_v = s->max_v,
+                   .alpha_test = s->alpha_test, .alpha_ref = s->alpha_ref, .blend = blend,
+                   .textured = t != NULL, .function = s->tfx, .has_alpha = s->tcc, .linear = s->linear,
+                   .fog = {_mm_extract_epi16(s->fog_color, 0), _mm_extract_epi16(s->fog_color, 1), _mm_extract_epi16(s->fog_color, 2), s->fog},
+                   .fixed_alpha = s->c == 2 ? s->fix : -1, .picture_alpha = -1}};
+    if (from >= 0)
+        g.shader.picture_alpha = bits(texa, 0, 8), g.shader.black_clear = bits(texa, 15, 1);
+    else if (t) {
+        if (!t->on_card)
+            ((Texture *)t)->on_card = gpu_texture(t->w, t->h, t->pixels);
+        g.texture = t->on_card;
+    }
+    if (s->blend && !(s->d == 1 && ((s->a == 0 && s->b >= 1) || (s->a >= 2 && s->b == 0)) && s->c != 1 && s->clamp && !s->pabe))
+        unusual("a blend mode");
+    if (s->date)
+        unusual("a test of the picture's alpha");
+    if (s->alpha_test != 1 && s->alpha_fail == 2)
+        unusual("an alpha test");
+    if (s->frame_psm > CT24 || s->width64 != 8)
+        unusual("a picture format");
+    if ((s->frame_mask & 0xFFFFFF) != 0 && (s->frame_mask & 0xFFFFFF) != 0xFFFFFF)
+        unusual("a partly masked picture");
+    if (from == g.target)
+        unusual("a picture onto itself");
+    gpu_state(&g);
+}
 
 static void make_state(void)
 {
@@ -823,11 +886,21 @@ static void make_state(void)
     static GsWord last_frame, last_z;
     const Texture *texture = NULL;
 
-    if (frame != last_frame || (z ^ last_z) & 0xFFFFFFFF || filling->state_count == MAX_STATES)
+    static Texture drawn;               /* only the size, for a texture the card has drawn itself */
+    int from = -1;
+
+    if (card)
+        filling->state_count = 0;
+    else if (frame != last_frame || (z ^ last_z) & 0xFFFFFFFF || filling->state_count == MAX_STATES)
         queue_send();
     last_frame = frame, last_z = z;
-    if (bits(prim, 4, 1))
+    if (bits(prim, 4, 1) && card && bits(tex0, 20, 6) <= CT24 && !bits(tex0, 0, 5) && gpu_is_target(bits(tex0, 5, 9))) {
+        from = bits(tex0, 5, 9);
+        drawn.w = 1 << bits(tex0, 26, 4), drawn.h = 1 << bits(tex0, 30, 4);
+        texture = &drawn;
+    } else if (bits(prim, 4, 1)) {
         texture = texture_find(tex0, reg[0x3B]);
+    }
     State *s = &filling->states[filling->state_count++];
     memset(s, 0, sizeof(*s));
     s->texture = texture;
@@ -858,6 +931,8 @@ static void make_state(void)
     s->simple = simple(s);
     state = s;
     changed = false;
+    if (card)
+        card_state(s, from, reg[0x3B], frame, z);
 }
 
 static __m128 place_of(const State *s, const Vertex *v)     /* texture position in 1/16 texels */
@@ -870,6 +945,78 @@ static __m128 place_of(const State *s, const Vertex *v)     /* texture position 
 }
 
 static int up16(int v) { return (v + 15) >> 4; }            /* first pixel at or after */
+
+static GpuVertex card_vertex(const Vertex *v, const Vertex *color, float x16, float y16)
+{
+    GpuVertex g = {.x = x16 / 16, .y = y16 / 16, .z = v->z, .color = {color->c[0], color->c[1], color->c[2], color->c[3]}};
+    _mm_storeu_ps(g.at, place_of(state, v));
+    return g;
+}
+
+/* A line covers the pixels nearest to it: one in every column, or in every row if it is steep. */
+static void card_line(const Vertex *a, const Vertex *b)
+{
+    bool wide = abs(b->x - a->x) >= abs(b->y - a->y);
+    const Vertex *from = (wide ? a->x > b->x : a->y > b->y) ? b : a, *to = from == a ? b : a;
+    double low = wide ? from->x : from->y, high = wide ? to->x : to->y, length = high - low;
+    double side0 = wide ? from->y : from->x, side1 = wide ? to->y : to->x;
+    GpuVertex ends[2] = {card_vertex(from, state->flat ? b : from, 0, 0), card_vertex(to, state->flat ? b : to, 0, 0)}, corners4[4];
+    for (int i = 0; i < 4; i++) {
+        double along = i < 2 ? low - 8 : high + 16, k = length ? (along - low) / length : 0;
+        double side = side0 + (side1 - side0) * k + (i & 1 ? 8 : -8) + 0.1;   /* a half goes up */
+        double z = from->z + ((double)to->z - from->z) * k;
+        GpuVertex g = {.x = (wide ? along : side) / 16, .y = (wide ? side : along) / 16, .z = z < 0 ? 0 : z > 4294967295.0 ? 0xFFFFFFFF : (u32)z};
+        for (int n = 0; n < 4; n++) {
+            double c = ends[0].color[n] + (ends[1].color[n] - ends[0].color[n]) * k;
+            g.color[n] = c < 0 ? 0 : c > 255 ? 255 : c;
+            g.at[n] = ends[0].at[n] + (ends[1].at[n] - ends[0].at[n]) * k;
+        }
+        corners4[i] = g;
+    }
+    gpu_triangle(&corners4[0], &corners4[1], &corners4[2]);
+    gpu_triangle(&corners4[2], &corners4[1], &corners4[3]);
+}
+
+static void card_draw(int kind, const Vertex *a, const Vertex *b, const Vertex *c)
+{
+    if (kind == LINE) {
+        card_line(a, b);
+    } else if (kind == TRIANGLE) {
+        bool flat = state->flat;
+        GpuVertex g[3] = {card_vertex(a, flat ? c : a, a->x, a->y), card_vertex(b, flat ? c : b, b->x, b->y), card_vertex(c, c, c->x, c->y)};
+        gpu_triangle(&g[0], &g[1], &g[2]);
+    } else {                            /* fog, Q, color and depth come from the second corner */
+        GpuVertex first = card_vertex(a, b, a->x, a->y), g[4];
+        for (int i = 0; i < 4; i++) {
+            g[i] = card_vertex(b, b, i & 1 ? b->x : a->x, i & 2 ? b->y : a->y);
+            if (!(i & 1)) g[i].at[0] = first.at[0];
+            if (!(i & 2)) g[i].at[1] = first.at[1];
+        }
+        gpu_triangle(&g[0], &g[1], &g[2]);
+        gpu_triangle(&g[2], &g[1], &g[3]);
+    }
+}
+
+void gs_use_card(bool on)
+{
+    if (on == card)
+        return;
+    gs_finish();
+    card = on;
+}
+
+void gs_card_field(int field)
+{
+    gpu_field(0, field);
+    changed = true;
+}
+
+void gs_card_frame(void)
+{
+    gpu_submit();
+    textures_trim();
+    changed = true;
+}
 
 bool gs_skip;
 static void queue(int kind, const Vertex *a, const Vertex *b, const Vertex *c)
@@ -892,6 +1039,10 @@ static void queue(int kind, const Vertex *a, const Vertex *b, const Vertex *c)
     p->y0 = p->y0 < s->top ? s->top : p->y0, p->y1 = p->y1 > s->bottom ? s->bottom : p->y1;
     if (p->x0 > p->x1 || p->y0 > p->y1)
         return;
+    if (card) {
+        card_draw(kind, a, b, c);
+        return;
+    }
     p->kind = kind, p->state = s;
     p->px = a->x / 16.0f, p->py = a->y / 16.0f;
     p->c0 = _mm_loadu_ps(s->flat || kind == SPRITE ? last->c : a->c);

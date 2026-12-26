@@ -9,6 +9,11 @@ void render_init(void);
  * first one. */
 const unsigned *render_picture(int *width, int *height);
 
+/* Draw on the graphics card from the next picture on, if gpu_init succeeded. Then
+ * render_picture gives NULL and sets on_card, and the picture is gpu_picture(). */
+void render_use_card(bool on);
+extern bool render_on_card;
+
 /* From now on, take the game's textures but draw nothing. For tests. */
 void render_skip(bool skip);
 

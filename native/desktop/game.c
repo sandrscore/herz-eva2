@@ -2,6 +2,7 @@
 #include "card.h"
 #include "disc.h"
 #include "english.h"
+#include "gpu.h"
 #include "input.h"
 #include "movie.h"
 #include "options.h"
@@ -29,7 +30,8 @@ enum { IMAGE = 0x100000, DATA = 0x1D2780, DATA_END = 0x215784, FILE_OFFSET = 0x1
 
 static SDL_Window *window;
 static SDL_Renderer *renderer;
-static SDL_Texture *screen;
+static SDL_Texture *screen, *card_screen, *last_screen;     /* from the processor, from the graphics card, shown last */
+static bool test_card;
 static bool show_log, hidden;
 static int frames_left = -1, shot_every, shot_count, period, draw_from, draw_last;
 static bool not_drawing;
@@ -48,6 +50,7 @@ static _Noreturn void quit(const char *problem)
         fprintf(stderr, "%s\n", problem);
     sound_close();
     desktop_input_close();
+    gpu_close();
     SDL_Quit();
     exit(problem != NULL);
 }
@@ -275,6 +278,7 @@ static void apply_options(void)
         fprintf(stderr, "Fullscreen could not be changed: %s\n", SDL_GetError());
     options.fullscreen ? SDL_HideCursor() : SDL_ShowCursor();
     SDL_SetRenderVSync(renderer, options.vsync);
+    render_use_card(options.card && gpu_device());
     SDL_GetRenderVSync(renderer, &vsync);
     sound_volume(options.volume);
     /* A 60 Hz screen shows 1 picture in 1000 twice if the game keeps to 59.94. Follow the
@@ -291,6 +295,21 @@ static void keep_options(void)
         fprintf(stderr, "The settings could not be saved: %s\n", SDL_GetError());
 }
 
+static SDL_Texture *wrap_picture(void)
+{
+    SDL_PropertiesID p = SDL_CreateProperties();
+    SDL_SetPointerProperty(p, SDL_PROP_TEXTURE_CREATE_GPU_TEXTURE_POINTER, gpu_picture());
+    SDL_SetNumberProperty(p, SDL_PROP_TEXTURE_CREATE_FORMAT_NUMBER, SDL_PIXELFORMAT_RGBA32);
+    SDL_SetNumberProperty(p, SDL_PROP_TEXTURE_CREATE_WIDTH_NUMBER, PICTURE_WIDTH);
+    SDL_SetNumberProperty(p, SDL_PROP_TEXTURE_CREATE_HEIGHT_NUMBER, PICTURE_HEIGHT);
+    SDL_Texture *t = SDL_CreateTextureWithProperties(renderer, p);
+    SDL_DestroyProperties(p);
+    if (!t)
+        quit(SDL_GetError());
+    SDL_SetTextureBlendMode(t, SDL_BLENDMODE_NONE);
+    return t;
+}
+
 static void show(void)
 {
     int width, height;
@@ -299,9 +318,15 @@ static void show(void)
     const u32 *pixels = movie_picture(&width, &height);
     if (!pixels)
         pixels = render_picture(&width, &height);
-    if (!pixels)
+    bool on_card = !pixels && render_on_card;
+    if (on_card && shot_every && period % shot_every == 0 && period >= draw_from) {
+        static u32 copy[PICTURE_WIDTH * PICTURE_HEIGHT];
+        if (gpu_read(copy))
+            pixels = copy;
+    }
+    if (!pixels && !on_card)
         return;
-    if (shot_every && period % shot_every == 0 && period >= draw_from) {
+    if (pixels && shot_every && period % shot_every == 0 && period >= draw_from) {
         char name[512];
         SDL_Surface *s = SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_XBGR8888, (void *)pixels, width * 4);
         SDL_snprintf(name, sizeof(name), "%s%04d.bmp", shot_path, shot_count++);
@@ -310,14 +335,19 @@ static void show(void)
     }
     if (!renderer)
         return;
-    if (!screen) {
+    if (on_card) {
+        if (!card_screen)
+            card_screen = wrap_picture();
+        last_screen = card_screen;
+    } else if (!screen) {
         screen = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XBGR8888, SDL_TEXTUREACCESS_STREAMING, width, height);
         SDL_SetTextureBlendMode(screen, SDL_BLENDMODE_NONE);
     }
-    SDL_UpdateTexture(screen, NULL, pixels, width * 4);
-    SDL_SetTextureScaleMode(screen, options.sharp ? SDL_SCALEMODE_PIXELART : SDL_SCALEMODE_LINEAR);
+    if (!on_card)
+        SDL_UpdateTexture(screen, NULL, pixels, width * 4), last_screen = screen;
+    SDL_SetTextureScaleMode(last_screen, options.sharp ? SDL_SCALEMODE_PIXELART : SDL_SCALEMODE_LINEAR);
     SDL_RenderClear(renderer);
-    SDL_RenderTexture(renderer, screen, NULL, NULL);
+    SDL_RenderTexture(renderer, last_screen, NULL, NULL);
     if (fast) {
         SDL_SetRenderDrawColor(renderer, 255, 144, 0, 255);
         SDL_SetRenderScale(renderer, 2, 2);
@@ -384,9 +414,9 @@ static void menu(void)
         }
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
         SDL_RenderClear(renderer);
-        if (screen) {
-            SDL_SetTextureScaleMode(screen, options.sharp ? SDL_SCALEMODE_PIXELART : SDL_SCALEMODE_LINEAR);
-            SDL_RenderTexture(renderer, screen, NULL, NULL);
+        if (last_screen) {
+            SDL_SetTextureScaleMode(last_screen, options.sharp ? SDL_SCALEMODE_PIXELART : SDL_SCALEMODE_LINEAR);
+            SDL_RenderTexture(renderer, last_screen, NULL, NULL);
         }
         overlay_draw(renderer);
         SDL_RenderPresent(renderer);
@@ -495,6 +525,7 @@ static void usage(void)
           "  --keys LIST    press or hold buttons: \"120:start 200:walkup-60\"\n"
           "  --then MODE    after the title screen, go to minigame or ending:N\n"
           "  --wav FILE     record the sound\n"
+          "  --card         draw on the graphics card, with --frames\n"
           "  --hidden       no window\n", stderr);
     exit(2);
 }
@@ -510,6 +541,7 @@ int main(int argc, char **argv)
         if (!strcmp(a, "--log")) show_log = true;
         else if (!strcmp(a, "--hidden")) hidden = true;
         else if (!strcmp(a, "--choose")) again = true;
+        else if (!strcmp(a, "--card")) test_card = true;
         else if (!strcmp(a, "--exe") && left) exe = argv[++i];
         else if (!strcmp(a, "--language") && left && (!strcmp(argv[i + 1], "english") || !strcmp(argv[i + 1], "japanese"))) language = argv[++i];
         else if (!strcmp(a, "--saves") && left) saves = argv[++i];
@@ -525,11 +557,18 @@ int main(int argc, char **argv)
     }
     if (!files && hidden)
         usage();
-    if (!SDL_Init(hidden ? SDL_INIT_EVENTS : SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_AUDIO))
+    if (hidden && test_card)            /* SDL's graphics card support wants a video driver */
+        SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
+    if (!SDL_Init(hidden ? SDL_INIT_EVENTS | (test_card ? SDL_INIT_VIDEO : 0) : SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_AUDIO))
         quit(SDL_GetError());
-    if (!hidden && (!SDL_CreateWindowAndRenderer("Evangelion 2", 1280, 960, SDL_WINDOW_RESIZABLE, &window, &renderer) ||
-                    !SDL_SetRenderLogicalPresentation(renderer, 640, 480, SDL_LOGICAL_PRESENTATION_LETTERBOX)))
-        quit(SDL_GetError());
+    if ((frames_left < 0 || test_card) && !gpu_init())
+        fprintf(stderr, "The graphics card can't be used: %s\n", SDL_GetError());
+    if (!hidden) {
+        window = SDL_CreateWindow("Evangelion 2", 1280, 960, SDL_WINDOW_RESIZABLE);
+        renderer = !window ? NULL : gpu_device() ? SDL_CreateGPURenderer(gpu_device(), window) : SDL_CreateRenderer(window, NULL);
+        if (!renderer || !SDL_SetRenderLogicalPresentation(renderer, 640, 480, SDL_LOGICAL_PRESENTATION_LETTERBOX))
+            quit(SDL_GetError());
+    }
     sound_init(!hidden && frames_left < 0, wav);
     choose_language(language);
     if (!files)
@@ -543,6 +582,8 @@ int main(int argc, char **argv)
     if (frames_left < 0) {
         options_load(options_file = choice_file("options.txt"));
         apply_options();
+    } else {
+        render_use_card(test_card && gpu_device());
     }
     render_init();
     desktop_input_init(true);

@@ -6,6 +6,10 @@
 typedef unsigned long long GsWord;
 
 void gs_init(void);
+/* Draw on the graphics card (gpu.h) or, as always, in memory. Between two frames. */
+void gs_use_card(bool on);
+void gs_card_field(int field);          /* the shown lines are done */
+void gs_card_frame(void);               /* and both fields are */
 extern bool gs_skip;                    /* take uploads but draw nothing */
 void gs_register(int address, GsWord value);
 /* The packed forms of vertex registers. */

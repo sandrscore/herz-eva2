@@ -29,7 +29,7 @@ CLANG = ["-w", "-std=gnu89", "-DEVA2_GAME", *(f"-Wno-{w}" for w in """int-conver
          incompatible-function-pointer-types implicit-function-declaration return-mismatch""".split())]
 OVERLAYS = ["title", "free", "battle", "ending", "mini"]
 GAME = ["gamelib", "libc", "kernel", "vector", "hig", "tasks"]
-PC = ["platform", "game", "input", "disc", "card", "render", "vu", "gs", "sound", "movie", "math", "english", "options", "overlay"]
+PC = ["platform", "game", "input", "disc", "card", "render", "vu", "gs", "sound", "movie", "math", "english", "options", "overlay", "gpu"]
 
 
 def symbols(nm, objects):
@@ -128,12 +128,23 @@ def main():
             clang if windows else args.cc, src, obj, flags + args.flags, windows, overlay=overlay, checks=checks,
             texts=f"{overlay or 'elf'}/{Path(src).stem}" if src.startswith("src/") else None)
 
+    def shaders():              # as numbers for gpu.c
+        glslc = shutil.which("glslc") or parser.error("glslc is missing (the shaderc package)")
+        made = False
+        for src in Path("native/desktop/shaders").glob("*"):
+            inc = OUT / f"{src.name}.inc"
+            if not current(inc, src):
+                subprocess.run([glslc, "-O", "-mfmt=num", src, "-o", inc], check=True)
+                made = True
+        if made:
+            (OUT / "gpu.o").unlink(missing_ok=True)
+
     def pc(name):
         obj = OUT / (name + ".o")
         if current(obj, f"native/desktop/{name}.c"):
             return obj
         command = [args.cc, "-std=gnu11", "-O2", "-g", "-Wall", "-Wextra", "-Wno-unused-parameter", "-Werror",
-                   "-Iinclude", "-Inative/desktop", "-DEVA2_DESKTOP", "-DEVA2_GAME", *args.flags,
+                   "-Iinclude", "-Inative/desktop", "-I", OUT, "-DEVA2_DESKTOP", "-DEVA2_GAME", *args.flags,
                    *(["-I", sdl / "include"] if windows else ["-fno-pie"]), f"native/desktop/{name}.c", "-o"]
         if windows:
             subprocess.run([*command, obj.with_suffix(".ll"), "-S", "-emit-llvm"], check=True)
@@ -141,6 +152,7 @@ def main():
         return obj
     sources = [str(p) for d in ["src", "src/hahig", *(f"src/prog/{o}" for o in OVERLAYS)] for p in sorted(Path(d).glob("*.c"))]
     sources = [s for s in sources if s not in SKIP] + [f"native/desktop/{n}.c" for n in GAME]
+    shaders()
     pcs = [pool.submit(pc, n) for n in PC]
     objects = list(pool.map(game, sources))
     pcs = [p.result() for p in pcs]

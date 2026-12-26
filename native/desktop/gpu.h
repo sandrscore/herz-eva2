@@ -1,0 +1,45 @@
+#ifndef EVA2_DESKTOP_GPU_H
+#define EVA2_DESKTOP_GPU_H
+#include <SDL3/SDL.h>
+#include <stdbool.h>
+
+/* Drawing on the graphics card. gs.c feeds it, on the drawing thread. */
+
+enum { PICTURE_WIDTH = 512, PICTURE_HEIGHT = 448 };
+
+/* On the main thread. The device is NULL if the card can't be used. */
+bool gpu_init(void);
+SDL_GPUDevice *gpu_device(void);
+SDL_GPUTexture *gpu_picture(void);          /* what gpu_submit drew last */
+bool gpu_read(unsigned *pixels);            /* the same, for tests */
+void gpu_close(void);                       /* stops the drawing thread at its next call */
+
+typedef struct {
+    int target;                             /* the picture's first page in the PS2's memory */
+    int depth;                              /* the same for its depths */
+    int z_test, z_write, color_write;
+    int left, top, right, bottom;           /* inclusive */
+    SDL_GPUTexture *texture;
+    int texture_target;                     /* or draw from this picture, -1 for neither */
+    struct {                                /* as in prim.frag */
+        int width, height, wrap_u, wrap_v, min_u, max_u, min_v, max_v;
+        int alpha_test, alpha_ref, failed, blend;
+        int textured, function, has_alpha, linear;
+        int fog[4];
+        int fixed_alpha, picture_alpha, black_clear, unused;
+    } shader;
+    int alpha_fail;
+} GpuState;
+enum { BLEND_NONE, BLEND_MIX, BLEND_ADD, BLEND_SUBTRACT };
+
+typedef struct { float x, y; unsigned z; unsigned char color[4]; float at[4]; } GpuVertex;
+
+SDL_GPUTexture *gpu_texture(int width, int height, const unsigned *pixels);
+void gpu_texture_free(SDL_GPUTexture *texture);
+bool gpu_is_target(int page);
+void gpu_state(const GpuState *state);
+void gpu_triangle(const GpuVertex *a, const GpuVertex *b, const GpuVertex *c);
+void gpu_field(int page, int field);        /* the target becomes every other line of the picture */
+void gpu_submit(void);
+
+#endif

@@ -11,6 +11,7 @@ typedef struct { Kind kind; const char *label; int *value, page; const char *con
 
 static const char *const off_on[] = {"Off", "On"};
 static const char *const smooth_sharp[] = {"Smooth", "Sharp"};
+static const char *const card[] = {"Processor", "Graphics card"};
 static const char *const confirm[] = {"Circle", "Cross"};
 static const char *const hold_press[] = {"Hold", "Press once"};
 
@@ -26,6 +27,7 @@ static const Row picture_rows[] = {
     {.kind = CHOICE, .label = "Fullscreen", .value = &options.fullscreen, .choices = off_on, .max = 1, .hint = "F11 also switches."},
     {.kind = CHOICE, .label = "Vsync", .value = &options.vsync, .choices = off_on, .max = 1, .hint = "Even motion, without torn pictures."},
     {.kind = CHOICE, .label = "Scaling", .value = &options.sharp, .choices = smooth_sharp, .max = 1, .hint = "Sharp keeps the pixels' edges."},
+    {.kind = CHOICE, .label = "Drawn by", .value = &options.card, .choices = card, .max = 1, .hint = "Processor is the older, slower way."},
     {.kind = BACK, .label = "Back"},
 };
 static const Row sound_rows[] = {

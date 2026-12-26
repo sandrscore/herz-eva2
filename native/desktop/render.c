@@ -501,6 +501,10 @@ CROSS void desktop_vu0(int address, float *out, float (*in)[4], int count)
 /* The picture. The PS2 copies the finished frame to the screen's 224 lines, one
  * field at a time. Here both fields are copied and their lines put together. */
 static unsigned picture[WIDTH * HEIGHT];
+static SDL_AtomicInt use_card;
+static bool drawing_card;               /* the drawing thread's */
+bool render_on_card;
+void render_use_card(bool on) { SDL_SetAtomicInt(&use_card, on); }
 
 static void present(const unsigned char *fields, unsigned qwc)
 {
@@ -508,9 +512,18 @@ static void present(const unsigned char *fields, unsigned qwc)
         return;
     for (int i = 0; i < 2; i++) {
         gif_stream(&paths[2], fields + i * qwc * 16, qwc, false, 0);
+        if (drawing_card) {
+            gs_card_field(i);
+            continue;
+        }
         gs_finish();
         gs_read32(0, WIDTH / 64, WIDTH, HEIGHT / 2, picture + i * WIDTH, WIDTH * 2);
     }
+    if (drawing_card)
+        gs_card_frame();
+    render_on_card = drawing_card;
+    drawing_card = SDL_GetAtomicInt(&use_card);
+    gs_use_card(drawing_card);
 }
 
 CROSS void desktop_present(const void *even, const void *odd, int qwc)
@@ -526,7 +539,7 @@ const unsigned *render_picture(int *width, int *height)
     *width = WIDTH, *height = HEIGHT;
     while ((unsigned)SDL_GetAtomicInt(&pictures) != shown)
         SDL_WaitSemaphore(picture_done);
-    return shown ? picture : NULL;
+    return shown && !render_on_card ? picture : NULL;
 }
 
 static void no_kick(Vu *vu, unsigned address) { (void)vu; (void)address; }

@@ -415,9 +415,40 @@ scripted run are the same as before. In a hidden 60 Hz display the game ran at 6
 a second at normal, 2x and 4x speed. The owner then
 tried it all in play, with a real controller, and it works.
 
+### Drawing on the graphics card (2026-12-25)
+
+The game now draws on the graphics card by default ("Drawn by" on the menu's Picture page).
+`gs.c` still reads the registers, takes uploads and decodes textures. `gpu.c` gets its states and
+primitives and draws them with SDL's GPU interface (Vulkan, on Windows too). Without a usable card the
+game says so and the processor draws, as before. The choice can change at any frame.
+
+- **Only what the game uses.** Counted over 107000 display periods of menus, story, battle, minigame and
+  an ending: pictures at pages 0 (shown), 0x38 (scene) and 0x118 (cutscenes), one depth buffer at 0xA8,
+  three blend modes, no destination alpha, and two copies between pictures (0x118 to 0x38, 0x38 to 0).
+  `gs.c` prints `Graphics card: ... is not drawn exactly` once if a scene asks for anything else. Look for
+  that line when a picture is wrong.
+- **Rounding.** The PS2 rounds blends down and the card to the nearest, so `prim.frag` takes 0.42 off
+  first. 0.498 made exact results one too low, because of the card's own small errors.
+- **Alpha test.** Pixels that fail but still draw without depth take a second round, unless they
+  are fully clear. Within one run of primitives they therefore come after all the others.
+- **Lines** become slanted boxes one pixel thick.
+- **Textures** drawn from the scene are the card's own pictures; everything else is uploaded once.
+- **Building** needs `glslc` (shaderc). The shaders become numbers in the build folder.
+- **Testing.** `--card` with `--frames` draws on the card, also with `--hidden`. Compare with the same run
+  without it. Copy saves with `cp -a`: the game goes by their dates, and other dates change where the
+  keys lead. Card pictures can differ by 1 between two runs.
+
+Compared with the processor in 14 scripted runs (menus, rooms with people, city map, items, story,
+launch, battle map, minigame, endings 1 to 4): most pictures are within 2 of 255 everywhere. The rest differ
+in a few pixels on outlines and map lines, seen only when amplified. Runs took 2 to 11 times less time. On
+the battle map the "vertices" thread (`vu.c`) is now the limit, at about 4 ms a period; elsewhere a
+period takes about 1 ms or less. Not compared: the 3D attack scenes, other battles, and Windows other
+than under Wine, where it drew the same as on Linux.
+
 ### Next steps
 
-1. Exercise the build on real Windows and with physical controllers.
+1. Draw at higher resolutions on the graphics card.
+2. Exercise the build on real Windows.
 
 The save browser (`make desktop`) stays as a test fixture.
 
