@@ -1,7 +1,7 @@
 # Reviewing HD artwork
 
-Run from the repository root. The tools use Python 3.11 or newer, Pillow and NumPy.
-Rendering the HUD requires rsvg-convert. All generated art, references, packs and
+Run from the repository root. The tools use Python 3.11 or newer, Pillow, NumPy and fontTools.
+Rendering the HUD requires rsvg-convert, fontconfig, Noto Serif CJK JP Bold and DejaVu Sans Condensed Bold. All generated art, references, packs and
 reports belong under build/native/hd. The game needs only a compiled pack.
 
 ```sh
@@ -9,7 +9,7 @@ out=build/native/hd
 tool=native/desktop/hd
 uv venv "$out/venv"
 py="$out/venv/bin/python"
-uv pip install --python "$py" pillow numpy
+uv pip install --python "$py" pillow numpy fonttools
 "$py" "$tool/test_hd.py"
 "$py" "$tool/catalog.py" --disc disc
 ```
@@ -48,7 +48,7 @@ distrobox enter ps2dev -- python3 tools/desktop_game.py
 distrobox enter ps2dev -- build/native/eva2/eva2 --hd "$out/preview.hd" --exe eva2.elf disc
 ```
 
-The build reads the six originals from GAME/SCREEN.HAR in the catalog. It does
+The build reads GAME/SCREEN.HAR from the catalog. It does
 not need an archived pack. It writes SVG masters, 4× PNGs, masters.js and
 preview.hd. Select New HD artwork in the browser or open
 `index.html#new/time_bar.zpt` to compare the clock. Each language entry uses the
@@ -59,6 +59,13 @@ The clock frame uses 33 visible rows in a 34-row texture. Its fill has native
 alpha 100. The four action windows share a 193 × 57 frame with alpha 77.
 The symbols rotate independently of their housings so they remain upright.
 The game still supplies the descriptions inside the windows.
+
+The A.T. gauge has separate Japanese and English nameplates. Generate the
+catalog with the English tree to include the translated sheet. Labels on the
+English sheet use the translations from mods/translation-en/textures/ui.json.
+Their placement follows the source ink extents. Font outlines are embedded in
+the local SVGs, so the viewer does not need to resolve fonts. The separate
+duel-test.hd contains only the opponent sheets awaiting visual verification.
 
 For a single replacement, copy the full RGBA hash from the browser and supply
 one `--replace HASH PNG` per texture. For example, to try only the digits, run

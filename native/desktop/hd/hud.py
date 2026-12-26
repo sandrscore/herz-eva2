@@ -7,6 +7,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 import clock
+import gauge
 from pack import compile_pack, load_catalog
 from PIL import Image
 
@@ -138,24 +139,44 @@ def prompt(image, i):
     return svg
 
 
+def save_master(folder, name, svg):
+    ET.indent(svg)
+    master = folder / (name + ".svg")
+    png = folder / (name + ".png")
+    ET.ElementTree(svg).write(master)
+    subprocess.run(["rsvg-convert", master, "-o", png], check=True)
+    return png
+
+
 def render(folder):
-    rows = {
-        r["member"]: r
-        for r in load_catalog(folder)
-        if r["archive"] == "GAME/SCREEN.HAR" and r["lang"] == "base"
-    }
+    rows = [r for r in load_catalog(folder) if r["archive"] == "GAME/SCREEN.HAR"]
     clock.render(folder)
-    custom = [(rows["time_num.zpt"]["rgba"], folder / "digits.png")]
-    for i, name in enumerate(["imwin_00", "imwin_01", "imwin_02", "imwin_03", "time_bar"]):
-        row = rows[name + ".zpt"]
+    custom = []
+    duel = []
+    prompts = ["imwin_00", "imwin_01", "imwin_02", "imwin_03"]
+    for row in rows:
+        name = Path(row["member"]).stem
+        if name not in ("atbar_ft", "atbar_bt"):
+            if row["lang"] != "base":
+                continue
+            if name == "time_num":
+                custom.append((row["rgba"], folder / "digits.png"))
+                continue
+            if name not in prompts and name != "time_bar":
+                continue
         with Image.open(folder / "original" / f"{row['rgba']}-{row['size'][0]}.png") as image:
-            svg = frame(image) if name == "time_bar" else prompt(image, i)
-        ET.indent(svg)
-        master = folder / (name + ".svg")
-        png = folder / (name + ".png")
-        ET.ElementTree(svg).write(master)
-        subprocess.run(["rsvg-convert", master, "-o", png], check=True)
-        custom.append((row["rgba"], png))
+            if name in prompts:
+                svg = prompt(image, prompts.index(name))
+            elif name == "time_bar":
+                svg = frame(image)
+            else:
+                svg = gauge.sheet(image, row)
+                name += "-" + row["lang"]
+        png = save_master(folder, name, svg)
+        target = duel if row["member"] == "atbar_bt.zpt" else custom
+        target.append((row["rgba"], png))
+    if duel:
+        compile_pack(folder, [], duel, folder / "duel-test.hd")
     compile_pack(folder, [], custom, folder / "preview.hd")
     masters = {key: file.stem for key, file in custom}
     (folder / "masters.js").write_text("const masters=" + json.dumps(masters) + ";\n")
