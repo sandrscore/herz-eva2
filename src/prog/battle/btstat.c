@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_place.h"
 #include "battle.h"
 
 INCLUDE_RODATA("asm/prog/battle/nonmatchings/btstat", D_battle_01F74E68);
@@ -264,10 +265,13 @@ void func_battle_01F4A0F0(BtStat *arg0, BtUnit *arg1, BtUnitData *arg2)
     struct Np p;
     int k;
     HHObject *o;
+    PLACE(BAR);
     o = (HHObject *) func_battle_01F573A0(0x3E, "b_a00.hpt", 0);
     btObjPosSet(o, 0.0f, -2.0f);
     arg0->x4 = o;
+    PLACE(BAR_LEFT);
     arg0->xC = (HHObject *) func_battle_01F573A0(0x3D, (int) *(char **) &arg2->x8, 0);
+    PLACE(MIDDLE);
     func_battle_01F59368(arg0->xC, arg0->x4);
     btObjPosSet(arg0->xC, 0.0f, 0.0f);
     if (bitOn((unsigned char *) arg2 + 6, 0)) {
@@ -342,7 +346,9 @@ void func_battle_01F4A5E0(BtStat *arg0, BtUnit *arg1, BtUnitData *arg2)
     }
     e = NULL;
 found:
+    PLACE(BAR);
     arg0->x4 = (HHObject *) func_battle_01F573A0(0x3E, "b_e.hpt", 0);
+    PLACE(BAR_RIGHT);
     btObjPosSet(arg0->x4, 0.0f, 0x1C2 - func_battle_01F57538(arg0->x4));
     if (e != NULL) {
         arg0->xC = (HHObject *) func_battle_01F573A0(0x3D, (int) e->x8, 0);
@@ -356,6 +362,7 @@ found:
         func_battle_01F59368(arg0->xC, arg0->x4);
         btObjPosSet(arg0->xC, func_battle_01F57518(arg0->x4) - func_battle_01F57518(arg0->xC), 0.0f);
     }
+    PLACE(MIDDLE);
     arg0->x14 = (HHObject *) func_battle_01F573A0(0x3C, "b_status", 1);
     func_001214E0(arg0->x14, arg0->x4);
     btObjPosSet(arg0->x14, 0.0f, 0.0f);

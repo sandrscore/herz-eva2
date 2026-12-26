@@ -471,25 +471,52 @@ map a period takes about 4.7 ms from 1x to 5x and 7 ms at 8x.
 
 ### Widescreen (2026-12-26)
 
-"Widescreen" on the Picture page (on by default) lets the picture follow the window between 4:3 and about
-21:9. It needs the graphics card. The game's camera and projection are untouched: it already clips at 1512
-pixels, far outside the screen, so the card only has to keep `margin` more PS2 pixels left and right of the
-512 (`gpu_size`; 86 for 16:9). `view_width` in `game.c` turns the window's shape into that margin.
+"Widescreen" on the Picture page (on by default) lets the picture follow the window between 4:3 and 32:9. It
+needs the graphics card. The game's camera and projection are untouched: the card keeps `margin` more PS2
+pixels left and right of the 512 (`gpu_size`; 86 for 16:9, 204 for 21:9, 428 for 32:9). `view_width` in
+`game.c` turns the window's shape into that margin.
 
-- **"Is it on screen" tests.** `HahiGModelDraw` and `func_0012A8B8` skip what is beside the 512 pixels.
-  `BESIDE_SCREEN` widens that by `desktop_margin()` under `EVA2_DESKTOP`.
-- **Fades, bars and copies.** `widen` in `gs.c` stretches what fills the whole width to the new edges. A flat
-  bar that starts exactly at one edge is continued with its last color (menu and battle bars).
-- **Flat screens stay 4:3** with black sides: drawn dialogues, menus without a room behind, the minigame,
-  movies. The mark is that nothing came from the vertex programs (`gs_world`) since the last full black
-  cover. The title screen counts as flat, because its 3D background ends just past the 4:3 edge.
-- **Parked pictures.** The game keeps some flat pictures beside the screen (the A.T. gauge at x = 640).
-  `parked` leaves out those wholly beyond 16:9.
+**Flat pictures** go where the game's source says. `include/desktop_place.h` has the places: an edge, the HUD's
+edge, a bar whose ends go on, stretched, repeated, or an enlarged still. New objects take the last `PLACE(...)`;
+`hhprim.c` sends it to the renderer as register 0x7E, which the PS2 does not have, and `gs.c` (`card_draw`)
+moves the picture. Without a mark a picture stays in the middle. An earlier version guessed from the
+coordinates, and pictures that touched the 4:3 edge while sliding were smeared to the side for a frame.
 
-`--card --margin N` tests this. With margin 0 all 305 test pictures are the same as before, pixel for pixel. Looked at in
-16:9 and 21:9: two rooms, the item menu, the battle map, the 3D attack scenes of the first battle, story,
-minigame and one ending; a window and fullscreen; and Windows under Wine, the same as Linux.
-In 21:9 the edge of the round overlay on the briefing map shows. Not looked at: other rooms and battles.
+- HUD (A.T. bars, clock, notices, pilot portraits, small map, LIVE and area signs): the edges of the picture, or
+  the 4:3 area with "HUD in widescreen" on the Picture page.
+- Menus: the background and the gold bars fill the width, the panels stay in the middle. The NERV emblem's
+  black surroundings go on, so the emblem keeps its shape. Dialogue keeps its width, in the middle.
+- Stills: 512 wide and 200 to 447 high, enlarged until they meet the sides or the top, never stretched.
+  Full-size 4:3 pictures, movies and title cards have black sides.
+- The title's backdrop is a mesh that ends beside 4:3; `backdrop.c` continues it.
+
+**Rooms** end just past the 4:3 picture, in four ways:
+
+- The game hides pieces a camera cannot see, and rooms behind doors that are out of sight. The wider picture
+  can. `HHObject.beside` marks a hidden object to draw only then; the game's own flags stay as they are.
+  `fvarea.c` runs the doorway test again with the wider angle, `fvmapcam.c` has a short table of pieces.
+- The "is it on screen" tests skip what is beside 512 pixels. `BESIDE_SCREEN` widens them.
+- The vertex program drops a triangle with a corner over 1000 pixels from the middle or behind the camera. With
+  a margin the native one keeps them all (`vu.keep_all`), and `world_draw` in `gs.c` sorts them: what the PS2
+  drops as an effect stays out of the 4:3 part, and walls are cut at the camera.
+- The program also decides from the screen which side of a triangle is seen. A corner behind the camera turns
+  the triangle around, and the answer with it, so `gs.c` turns it back.
+
+What is left: corners the disc has no model for. In 16:9 a sliver in the dining room and the bathroom and the
+end of the floor in the school hallway; more in 21:9 and 32:9.
+
+**Random numbers.** The first version (c8b679e) let `HahiGModelDraw` draw models that only the wider picture
+shows, and such a model could take a number from the game's generator. So what happened by chance could differ
+from 4:3. Those models now use their own generator (`beside_rand`). Checked in two rooms' play (117000
+numbers) and the first battle (72000): the same count at the same frame every 50 numbers, in 4:3 and 16:9.
+
+`--card --margin N` and `--hud-middle` test this. In 4:3, 235 pictures of two rooms and the first battle are
+the same as before. In 16:9 the middle is the 4:3 picture except in its outer columns, where a wall the
+PS2 leaves out can reach in: 1 pixel in most views, 34 at worst (dining room). Looked at in 16:9: all apartment rooms and the school from
+several places each, each frame of the menus and HUD sliding in and out, the load, option, scenario, item, status,
+secrets and state pages, the Tokyo-3 map, the battle map and attack scenes. In 21:9 and 32:9 some of
+these. Windows under Wine draws the same as Linux. Not looked at: the shop, the mission result pages, other
+places and battles.
 
 ### Next steps
 

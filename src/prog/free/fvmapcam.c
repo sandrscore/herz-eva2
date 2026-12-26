@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_place.h"
 #include "fvmap.h"
 
 struct CameraParams {
@@ -281,6 +282,28 @@ void func_free_01F5A4E0(HHObject *camera, void *param, int mask, int arg)
     return;
 }
 
+#ifdef EVA2_DESKTOP
+extern void desktop_map_part_beside(int id);                       /* fvmap.c */
+
+/* Pieces of a map that a camera hides because 4:3 does not show the hole. */
+static void show_beside(const char *camera, CameraParams *data)
+{
+    static const struct { char camera[24], part[8]; } parts[] = {
+        { "x_02_camera_02", "M002" }, { "x_02_camera_02", "M00E" }, { "x_07_camera_01_bath_c", "M026" },
+        { "x_21_camera_02_class_e", "M007" }, { "x_21_camera_07_class_e", "M006" },
+    };
+    int i, j;
+
+    for (i = 0; camera && i < sizeof(parts) / sizeof(parts[0]); i++) {
+        if (func_001BE594(camera, parts[i].camera))
+            continue;
+        for (j = 0; j < data->hidden_count; j++)
+            if (data->hidden[j] == *(const int *)parts[i].part)
+                desktop_map_part_beside(data->hidden[j]);
+    }
+}
+#endif
+
 static inline void activate_camera(HHObject *camera)
 {
     int i, special = 0;
@@ -304,6 +327,9 @@ static inline void activate_camera(HHObject *camera)
         if (data) {
             for (i = 0; i < data->hidden_count; i++)
                 func_free_01F597C0(data->hidden[i], 0);
+#ifdef EVA2_DESKTOP
+            show_beside(name, data);
+#endif
         }
         if (camera != D_free_01FD9450.manual)
             func_free_01F72CA8(0);

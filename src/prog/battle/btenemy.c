@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_place.h"
 #include "battle.h"
 
 void func_battle_01F4E110(BtWork *work)
@@ -129,7 +130,9 @@ HHObject *func_battle_01F4E600(void)
 {
     HHObject *n;
 
+    PLACE(HUD_RIGHT);
     n = func_battle_01F573A0(0x78, (int) "yosou.hpt", 0);
+    PLACE(MIDDLE);
     func_001229B8(n, 2, 2);
     n->pos[0] = 514.0f;
     n->pos[1] = 384.0f;

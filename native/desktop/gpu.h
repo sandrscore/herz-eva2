@@ -12,7 +12,7 @@ bool gpu_init(void);
 SDL_GPUDevice *gpu_device(void);
 /* The size of the picture: pixels across and down for each of the PS2's, and how many more
  * PS2 pixels it shows left and right. True if the picture is a new texture. */
-enum { SCALE_MAX = 8, MARGIN_MAX = 204 };
+enum { SCALE_MAX = 8, MARGIN_MAX = 428 };
 bool gpu_size(int scale, int margin);
 int gpu_margin(void);
 SDL_GPUTexture *gpu_picture(int *width, int *height);       /* what gpu_submit drew last */
@@ -47,6 +47,5 @@ void gpu_state(const GpuState *state);
 void gpu_triangle(const GpuVertex *a, const GpuVertex *b, const GpuVertex *c);
 void gpu_field(int page, int field);        /* the target becomes every other line of the picture */
 void gpu_submit(bool sides);                /* or black where the PS2 shows nothing */
-extern bool gpu_no_sides;                   /* never show them */
 
 #endif

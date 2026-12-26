@@ -11,6 +11,8 @@ void gs_use_card(bool on);
 void gs_card_field(int field);          /* the shown lines are done */
 void gs_card_frame(void);               /* and both fields are */
 extern bool gs_skip;                    /* take uploads but draw nothing */
+extern bool gs_hud_middle;              /* PLACE_HUD_LEFT and _RIGHT stay in the 4:3 middle */
+extern bool gs_far;                     /* the 3D world comes with corners beyond the PS2's 4096 pixels */
 extern bool gs_world;                   /* what comes now is the 3D world, not a flat picture */
 void gs_register(int address, GsWord value);
 /* The packed forms of vertex registers. */

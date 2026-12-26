@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_place.h"
 #include "fmmap.h"
 #include "f2info.h"
 
@@ -58,7 +59,9 @@ void func_free_01F770A0(void)
 
     D_free_01FE9F00.archive = func_001509E0("free/status.har");
     D_free_01FE9F00.sash = func_0014B898("sash17", 0, 0, 128);
+    PLACE(BAR);
     D_free_01FE9F00.background = func_0014B898("nervback", 0x4000, 0x4000, 52);
+    PLACE(MIDDLE);
     func_0016A3D8(D_free_01FE9F00.sash, 1, 2, D_free_01FE9F00.background, 48);
     func_0016A9D8();
     D_free_01FE9F00.sheet = func_0014B898("stinfo01", 0, 0, 128);

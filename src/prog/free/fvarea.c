@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_place.h"
 #include "fmmap.h"
 #include "fvdemo.h"
 /* An object of the map that is hidden while no visible area shows it. */
@@ -202,6 +203,31 @@ static inline float deg2rad(int deg)
     return deg * PI / 180.0f;
 }
 
+#ifdef EVA2_DESKTOP
+/* func_free_01F72178 goes through the doorways a second time with the angle of the wider
+ * picture. What it finds then is only drawn: the game's own result is put back. */
+static int beside_pass;
+
+static void show_beside(void)
+{
+    char active[64];
+    int i;
+    for (i = 0; i < D_free_01FE9BC8.part_count; i++)
+        desktop_show_beside(D_free_01FE9BC8.part[i].object, 0);
+    if (!desktop_margin() || D_free_01FE9BC8.area_count > sizeof(active))
+        return;
+    for (i = 0; i < D_free_01FE9BC8.area_count; i++)
+        active[i] = D_free_01FE9BC8.data[i].active;
+    beside_pass = 1;
+    func_free_01F72178();
+    beside_pass = 0;
+    for (i = 0; i < D_free_01FE9BC8.part_count; i++)
+        desktop_show_beside(D_free_01FE9BC8.part[i].object, D_free_01FE9BC8.part[i].active);
+    for (i = 0; i < D_free_01FE9BC8.area_count; i++)
+        D_free_01FE9BC8.data[i].active = active[i];
+}
+#endif
+
 void func_free_01F72178(void)
 {
     float quat[4];
@@ -221,10 +247,19 @@ void func_free_01F72178(void)
     camera = func_free_01F5A680();
     if (!camera)
         return;
+#ifdef EVA2_DESKTOP
+    if (!beside_pass)
+#endif
     func_00111B08((HHCamera *)camera);
     hhObjectQuatGet(camera, quat);
     func_00133318(&euler.x, quat);
     half = rad2ang(func_00112CA8((HHCamera *)camera) * 0.5f + deg2rad(5));
+#ifdef EVA2_DESKTOP
+    if (beside_pass) {
+        float edge = func_00112CA8((HHCamera *)camera) * 0.5f;
+        half = rad2ang(func_001B5378(func_001B51E8(edge) * (256 + desktop_margin()), cosf(edge) * 256.0f) + deg2rad(5));
+    }
+#endif
     yaw = rad2ang(euler.y);
     left = ang2rad(yaw - half + 0x4000);
     right = ang2rad(yaw + half + 0x4000);
@@ -278,6 +313,10 @@ void func_free_01F72178(void)
             break;
         }
     }
+#ifdef EVA2_DESKTOP
+    if (beside_pass)
+        return;
+#endif
     row = 2;
     hhDbgPrintBegin("Portal");
     func_001137C8(1, 1, " Portal");
@@ -302,6 +341,9 @@ void func_free_01F72178(void)
         func_001213D8(D_free_01FE9BEC, 0);
     }
     func_00113620();
+#ifdef EVA2_DESKTOP
+    show_beside();
+#endif
 }
 
 void func_free_01F72770(void)

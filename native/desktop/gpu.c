@@ -378,10 +378,8 @@ static void show(SDL_GPUCommandBuffer *commands, int page, int field, bool whole
     SDL_EndGPURenderPass(pass);
 }
 
-bool gpu_no_sides;
 void gpu_submit(bool sides)
 {
-    sides &= !gpu_no_sides;
     SDL_LockMutex(busy);
     SDL_GPUCommandBuffer *commands = SDL_AcquireGPUCommandBuffer(device);
     if (!commands)

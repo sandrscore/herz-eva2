@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_place.h"
 #include "battle.h"
 
 void func_battle_01F4FF60(int a, int b, int c)
@@ -58,7 +59,9 @@ int func_battle_01F50140(void)
 {
     HHObject *obj;
 
+    PLACE(HUD_LEFT);
     obj = func_battle_01F573C0(0x72, "demo_liv", 0, 0x80808080);
+    PLACE(MIDDLE);
     obj->pos[0] = 15.0f;
     obj->pos[1] = 24.0f;
     obj->flags |= 0x440000;
@@ -70,6 +73,7 @@ HHObject *func_battle_01F501A0(void)
     HHObject *o = func_battle_01F573C0(0x72, "demo_p00", 0, 0x80808080);
     int x = 0x1F6 - func_battle_01F57518(o);
     int y = 0x1AC - func_battle_01F57538(o);
+    PLACE_OBJECT(o, HUD_RIGHT);
     btObjPosSet(o, x, y);
     return o;
 }
@@ -107,15 +111,20 @@ HHObject *func_battle_01F50368(void)
     HHObject *o = hhPrimCreate(0x73);
     int x, y;
     int w;
+#ifdef EVA2_DESKTOP
+    int more = (desktop_margin() + 49) / 50 * 50;               /* the same grid further out */
+#else
+    enum { more = 0 };
+#endif
     func_0012B7A0(o);
     for (w = 0, y = -75; y < 448; w += 50, y += 100) {
-        hhPrimAddFLine(o, 0, y, 512, y, 0x20808080);
-        hhPrimAddFLine(o, 0, y + 1, 512, y + 1, 0x20808080);
+        hhPrimAddFLine(o, 0 - more, y, 512 + more, y, 0x20808080);
+        hhPrimAddFLine(o, 0 - more, y + 1, 512 + more, y + 1, 0x20808080);
     }
     y -= 100;
     w -= 50;
-    for (x = 13 - w; x < 512 + w; x += 50) {
-        if (x >= 13 && x < 512) {
+    for (x = 13 - w - more; x < 512 + w + more; x += 50) {
+        if (x >= 13 - more && x < 512 + more) {
             hhPrimAddFLine(o, x, 0, x, 448, 0x20808080);
             hhPrimAddFLine(o, x + 1, 0, x + 1, 448, 0x20808080);
         }

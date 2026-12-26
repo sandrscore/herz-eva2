@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_place.h"
 #include "free.h"
 
 extern int D_free_01F8EA10[5];
@@ -73,7 +74,9 @@ void func_free_01F7A5A0(void)
     archive = func_001509E0("game/state.har");
     sheet = func_0014B898("state01", 0, 0, 100);
     frames = func_0014B898("state02", 0, 0, 100);
+    PLACE(BAR);
     backdrop = func_0014B898("nervback", 0, 0, 50);
+    PLACE(MIDDLE);
     units = func_0014BB88(frames, 1, 0, 0, 48);
     city = func_0014BB88(frames, 2, 0, 0, 48);
     func_0016A3D8(sheet, 1, 2, -1, 48);

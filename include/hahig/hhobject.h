@@ -38,6 +38,10 @@ typedef struct HHObject {
     int flags;                  /* +0x104 0x80 inherit layer, 0x7C0 layer, 0x440000 transform dirty */
     int i108, i10C;             /* +0x108 */
     char name[0x20];            /* +0x110 */
+#ifdef EVA2_DESKTOP
+    int beside;                 /* hidden on the PS2, but the wider picture shows it */
+    int place;                  /* desktop_place.h */
+#endif
 } HHObject;
 
 typedef struct HHMotionClip {

@@ -8,6 +8,7 @@
 #include "platform.h"
 #include "gpu.h"
 #include "gs.h"
+#include "desktop_place.h"
 #include <SDL3/SDL.h>
 #include <emmintrin.h>
 #include <math.h>
@@ -101,7 +102,8 @@ static const Layout *layout(unsigned psm)
 static GsWord reg[128];
 static bool changed = true;             /* a register used by drawing */
 static bool card;                       /* the graphics card draws */
-bool gs_world;
+bool gs_world, gs_hud_middle, gs_far;
+static int gs_place;                    /* desktop_place.h */
 static bool world;                      /* this picture has some of the 3D world */
 static bool from_drawn;                 /* the state's texture is a picture it has drawn */
 static int margin;                      /* and this many pixels more on both sides */
@@ -117,6 +119,7 @@ typedef struct {
     size_t area;
     u8 pending[PAGES];                  /* the pages it draws to */
 } Batch;
+static int placed(void);
 static Batch batches[2], *filling = &batches[0], *drawing;
 static void drawing_wait(void);
 
@@ -934,6 +937,10 @@ static void make_state(void)
         s->right = s->width64 * 64 - 1;
     if (card && s->left == 0 && s->right == 511)
         s->left -= margin, s->right += margin;
+    else if (card && gs_place) {
+        int by = placed() == PLACE_LEFT ? -margin : placed() == PLACE_RIGHT ? margin : 0;
+        s->left += by, s->right += by;
+    }
     s->simple = simple(s);
     state = s;
     changed = false;
@@ -1019,54 +1026,52 @@ static void half_within(const Vertex *const v[3], GpuVertex g[3])
         g[i].within[0] = low[0], g[i].within[1] = low[1], g[i].within[2] = high[0], g[i].within[3] = high[1];
 }
 
-/* The game parks flat pictures beside the screen, where one wider than 16:9 (86 pixels more
- * on each side) would show them. */
-static bool parked(int kind, const Vertex *const v[3])
+static int placed(void)
 {
-    const int third = v[kind == TRIANGLE ? 2 : 1]->x;
-    const int low = SDL_min(SDL_min(v[0]->x, v[1]->x), third), high = SDL_max(SDL_max(v[0]->x, v[1]->x), third);
-    return !gs_world && (high < -86 * 16 || low > (512 + 86) * 16);
+    int place = gs_place & 15;
+    if (place == PLACE_HUD_LEFT || place == PLACE_HUD_RIGHT)
+        return gs_hud_middle ? PLACE_MIDDLE : place - PLACE_HUD_LEFT + PLACE_LEFT;
+    return place;
 }
 
-/* The wider picture. What fills the PS2's whole width fills the new one: fades, bars and copies of
- * the scene. A bar that only touches one side is continued with the color it has there. */
+/* The wider picture. What fills the PS2's whole width fills the new one: fades, covers and copies
+ * of the scene. PLACE_BAR's ends are continued with the color they have there. */
 enum { KEEP, FILL, CONTINUE };
-static int widen(int kind, const Vertex *const v[3], Vertex to[3])
+static int widen(int kind, int place, const Vertex *const v[3], Vertex to[3])
 {
-    int count = kind == TRIANGLE ? 3 : 2, all = (1 << count) - 1, left = 0, right = 0, high = 0;
-    int low_x = v[0]->x, high_x = v[0]->x;
+    int count = kind == TRIANGLE ? 3 : 2, all = (1 << count) - 1, left = 0, right = 0, by = margin * 16;
+    int low = v[0]->x, high = v[0]->x;
     for (int i = 0; i < count; i++) {
         to[i] = *v[i];
         left |= (v[i]->x <= 0) << i, right |= (v[i]->x >= 511 * 16) << i;
-        low_x = SDL_min(low_x, v[i]->x), high_x = SDL_max(high_x, v[i]->x);
-        high = SDL_max(high, abs(v[i]->y - v[0]->y));
+        low = SDL_min(low, v[i]->x), high = SDL_max(high, v[i]->x);
     }
     bool fill = left && right && (left | right) == all && (!state->texture || from_drawn);
-    if (!margin || !(left | right) || (!fill && (gs_world || !state->texture || from_drawn || kind == LINE || high > 112 * 16)))
+    if (!margin || low == high || (!fill && (place < PLACE_BAR || place > PLACE_BAR_RIGHT)))
         return KEEP;
-    if (!fill) {                        /* an upright rectangle, exactly at the side */
-        left = low_x == 0 && low_x < high_x ? left : 0, right = high_x == 512 * 16 && low_x < high_x ? right : 0;
+    if (!fill) {                        /* 64 more: the battle's bars slide in from that far */
+        left = right = 0, by += 64 * 16;
         for (int i = 0; i < count; i++)
-            if ((v[i]->x != low_x && v[i]->x != high_x) || (left >> i & 1 && v[i]->x != low_x) || (right >> i & 1 && v[i]->x != high_x))
-                return KEEP;
-        if (!left && !right)
-            return KEEP;
+            left |= (v[i]->x == low && (place != PLACE_BAR_RIGHT || low <= 0)) << i,
+            right |= (v[i]->x == high && (place != PLACE_BAR_LEFT || high >= 511 * 16)) << i;
     }
     for (int i = 0; i < count; i++) {
         if (!((left | right) >> i & 1))
             continue;
-        int x = left >> i & 1 ? SDL_min(v[i]->x, -margin * 16) : SDL_max(v[i]->x, (512 + margin) * 16);
+        int x = left >> i & 1 ? (fill ? SDL_min(low, -by) : low - by) : fill ? SDL_max(high, 512 * 16 + by) : high + by;
+        int other = left >> i & 1 ? high : low;
         const Vertex *across = v[0];
         for (int k = 0; k < count; k++)
-            across = abs(v[k]->x - v[i]->x) > abs(across->x - v[i]->x) ? v[k] : across;
-        float k = (float)(x - v[i]->x) / (across->x - v[i]->x);
+            across = v[k]->x == other ? v[k] : across;
+        float k = (float)(x - v[i]->x) / (other - v[i]->x);
         to[i].x = x;
         if (state->texture)
             to[i].u += (across->u - v[i]->u) * k, to[i].s += (across->s - v[i]->s) * k;
     }
-    return fill ? FILL : CONTINUE;
+    return fill || !state->texture ? FILL : CONTINUE;
 }
 
+static void card_piece(const GpuVertex *a, const GpuVertex *b, const GpuVertex *c);
 static void corners3(GpuVertex g[3], const Vertex *a, const Vertex *b, const Vertex *c)
 {
     bool flat = state->flat;
@@ -1083,16 +1088,13 @@ static void corners2(GpuVertex g[4], const Vertex *a, const Vertex *b)
     }
 }
 
-static void card_draw(int kind, const Vertex *a, const Vertex *b, const Vertex *c)
+static void card_draw_at(int kind, int place, const Vertex *a, const Vertex *b, const Vertex *c)
 {
     const Vertex *v[3] = {a, b, c};
     Vertex wide[3];
     GpuVertex g[4];
     float limits[4];
-    if (parked(kind, v))
-        return;
-    int how = widen(kind, v, wide);
-    world |= gs_world;
+    int how = widen(kind, place, v, wide);
     /* What comes after a black cover is flat again. */
     if (how == FILL && !state->texture && !state->frame_mask && state->top <= 0 && state->bottom >= 447 &&
         SDL_min(a->y, b->y) <= 0 && SDL_max(a->y, b->y) >= 447 * 16 && b->c[0] + b->c[1] + b->c[2] == 0 &&
@@ -1126,9 +1128,99 @@ static void card_draw(int kind, const Vertex *a, const Vertex *b, const Vertex *
         for (int k = 0; k < (kind == TRIANGLE ? 3 : 4); k++)
             memcpy(g[k].within, limits, sizeof(limits));
     }
-    gpu_triangle(&g[0], &g[1], &g[2]);
+    card_piece(&g[0], &g[1], &g[2]);
     if (kind != TRIANGLE)
-        gpu_triangle(&g[2], &g[1], &g[3]);
+        card_piece(&g[2], &g[1], &g[3]);
+}
+
+static GpuVertex between(const GpuVertex *a, const GpuVertex *b, float x)
+{
+    GpuVertex g = *a;
+    float k = (x - a->x) / (b->x - a->x);
+    g.x = x, g.y += (b->y - a->y) * k;
+    for (int i = 0; i < 4; i++)
+        g.at[i] += (b->at[i] - a->at[i]) * k, g.color[i] += (b->color[i] - a->color[i]) * k;
+    return g;
+}
+
+/* The part of a triangle in low <= x <= high, with this much of its alpha at both ends */
+static void card_slice(const GpuVertex *const t[3], float low, float high, float alpha_low, float alpha_high)
+{
+    GpuVertex list[2][8];
+    int n = 3;
+    for (int i = 0; i < 3; i++)
+        list[0][i] = *t[i];
+    for (int side = 0; side < 2; side++) {
+        const GpuVertex *from = list[side];
+        GpuVertex *to = list[!side];
+        int count = 0;
+        float at = side ? high : low;
+        for (int i = 0; i < n; i++) {
+            const GpuVertex *a = &from[i], *b = &from[(i + 1) % n];
+            bool in = side ? a->x <= at : a->x >= at, next = side ? b->x <= at : b->x >= at;
+            if (in)
+                to[count++] = *a;
+            if (in != next)
+                to[count++] = between(a, b, at);
+        }
+        n = count;
+    }
+    for (int i = 0; i < n; i++)
+        list[0][i].color[3] *= high > low ? alpha_low + (alpha_high - alpha_low) * (list[0][i].x - low) / (high - low) : 1;
+    for (int i = 2; i < n; i++)
+        gpu_triangle(&list[0][0], &list[0][i - 1], &list[0][i]);
+}
+
+/* PLACE_WIPE */
+static void card_piece(const GpuVertex *a, const GpuVertex *b, const GpuVertex *c)
+{
+    const GpuVertex *const t[3] = {a, b, c};
+    int front = (gs_place >> 8) - 2048;
+    if (gs_place < 256)
+        gpu_triangle(a, b, c);
+    else if ((gs_place & 15) == PLACE_BAR_RIGHT)
+        card_slice(t, front, 2048, 1, 1), card_slice(t, front - 64, front, 0, 1);
+    else
+        card_slice(t, -2048, front, 1, 1), card_slice(t, front, front + 64, 1, 0);
+}
+
+/* Where the game wants a flat picture (desktop_place.h). */
+static void card_draw(int kind, const Vertex *a, const Vertex *b, const Vertex *c)
+{
+    Vertex v[3] = {*a, *b, c ? *c : *b};
+    int place = placed(), count = kind == TRIANGLE ? 3 : 2, low = v[0].x, high = v[0].x, top = v[0].y, bottom = v[0].y;
+    for (int i = 1; i < count; i++) {
+        low = SDL_min(low, v[i].x), high = SDL_max(high, v[i].x);
+        top = SDL_min(top, v[i].y), bottom = SDL_max(bottom, v[i].y);
+    }
+    /* The game parks flat pictures beside the screen, where one wider than 16:9 (86 pixels more
+     * on each side) would show them. */
+    if (!gs_world && place == PLACE_MIDDLE && (high < -86 * 16 || low > (512 + 86) * 16))
+        return;
+    world |= gs_world || place;
+    int first = 0, last = 0;
+    if (place == PLACE_LEFT || place == PLACE_RIGHT)
+        first = last = place == PLACE_LEFT ? -margin * 16 : margin * 16;
+    if (place == PLACE_REPEAT && high > low) {
+        first = -((high + margin * 16 - 1) / (high - low)) * (high - low);
+        last = ((512 + margin) * 16 - low) / (high - low) * (high - low);
+    }
+    if (place == PLACE_STRETCH)
+        for (int i = 0; i < count; i++)
+            v[i].x = 256 * 16 + (v[i].x - 256 * 16) * (256 + margin) / 256;
+    if (place == PLACE_STILL && margin && bottom > top) {
+        float times = SDL_min((512 + 2 * margin) / 512.0f, 448 * 16.0f / (bottom - top));
+        int middle = (top + bottom) / 2, half = (bottom - top) * times / 2;
+        middle = SDL_clamp(middle, half, SDL_max(448 * 16 - half, half));
+        for (int i = 0; i < count; i++)
+            v[i].x = 256 * 16 + (v[i].x - 256 * 16) * times, v[i].y = v[i].y == top ? middle - half : middle + half;
+    }
+    for (int by = first; by <= last; by += SDL_max(high - low, 1)) {
+        Vertex to[3] = {v[0], v[1], v[2]};
+        for (int i = 0; i < 3; i++)
+            to[i].x += by;
+        card_draw_at(kind, place, &to[0], &to[1], &to[2]);
+    }
 }
 
 void gs_use_card(bool on)
@@ -1148,9 +1240,61 @@ void gs_card_field(int field)
 void gs_card_frame(void)
 {
     gpu_submit(world);
-    margin = gpu_margin(), world = false;
+    margin = gpu_margin(), gs_far = margin > 0, world = false;
     textures_trim();
     changed = true;
+}
+
+/* The world in a wider picture. On the PS2 the vertex unit drops a triangle when a corner is more
+ * than 1000 pixels (1175 down) from the middle or behind the camera. A wall beside the camera
+ * would miss a part then, so here it lets them all through (gs_far) and this sorts them out.
+ * False if the PS2 would have drawn it as it is. */
+static Vertex before_camera(const Vertex *a, const Vertex *b)   /* where the edge from a to b leaves the front */
+{
+    Vertex v = *a;
+    float wa = 1 / a->q, wb = 1 / b->q, w = wa / 256, k = (wa - w) / (wa - wb), q = 1 / w;
+    const float middle_x = 256 * 16, middle_y = 224 * 16;
+    float x = (a->x - middle_x) * wa, y = (a->y - middle_y) * wa;
+    v.x = middle_x + (x + ((b->x - middle_x) * wb - x) * k) * q;
+    v.y = middle_y + (y + ((b->y - middle_y) * wb - y) * k) * q;
+    v.s = (a->s * wa + (b->s * wb - a->s * wa) * k) * q, v.t = (a->t * wa + (b->t * wb - a->t * wa) * k) * q;
+    v.q = q, v.f = a->f + (b->f - a->f) * k;
+    v.z = SDL_min(a->z * 256.0, 4294967000.0);
+    for (int i = 0; i < 4; i++)
+        v.c[i] = a->c[i] + (b->c[i] - a->c[i]) * k;
+    return v;
+}
+
+static bool world_draw(int kind, const Vertex *const v[3], int left, int right)
+{
+    const State *s = state;
+    bool far = false, solid = !s->blend || (s->a == 0 && s->b == 1 && s->c == 0 && s->d == 1);
+    int count = kind == TRIANGLE ? 3 : 2, behind = 0, n = 0;
+    for (int i = 0; i < count; i++) {
+        behind += (int)v[i]->z < 0;
+        far |= abs(v[i]->x - 256 * 16) > 1000 * 16 || abs(v[i]->y - 224 * 16) > 1175 * 16;
+        solid &= !s->blend || v[i]->c[3] >= 127;
+    }
+    if (!behind)        /* effects the PS2 drops still have no place in its part of the picture */
+        return far && (kind != TRIANGLE || (!solid && right > 0 && left < 512 * 16));
+    if (behind == count || kind != TRIANGLE || !solid || !s->texture || s->uv)
+        return true;
+    Vertex to[4];
+    for (int i = 0; i < 3; i++) {
+        const Vertex *a = v[i], *b = v[(i + 1) % 3];
+        bool in = (int)a->z >= 0, next = (int)b->z >= 0;
+        if ((in ? a->q : -a->q) <= 0)
+            return true;
+        if (in)
+            to[n++] = *a;
+        if (in != next)
+            to[n++] = in ? before_camera(a, b) : before_camera(b, a);
+    }
+    for (int i = 0; i < n && s->flat; i++)
+        memcpy(to[i].c, v[2]->c, sizeof(to[i].c));
+    for (int i = 2; i < n; i++)
+        card_draw(TRIANGLE, &to[0], &to[i - 1], &to[i]);
+    return true;
 }
 
 bool gs_skip;
@@ -1172,6 +1316,12 @@ static void queue(int kind, const Vertex *a, const Vertex *b, const Vertex *c)
     p->x0 = up16(left - 8 * end), p->x1 = up16(right) - 1 + end, p->y0 = up16(top - 8 * end), p->y1 = up16(bottom) - 1 + end;
     p->x0 = p->x0 < s->left ? s->left : p->x0, p->x1 = p->x1 > s->right ? s->right : p->x1;
     p->y0 = p->y0 < s->top ? s->top : p->y0, p->y1 = p->y1 > s->bottom ? s->bottom : p->y1;
+    if (card && gs_place) {
+        card_draw(kind, a, b, c);
+        return;
+    }
+    if (card && gs_world && margin && world_draw(kind, v, left, right))
+        return;
     /* A triangle between the PS2's pixels can still cover some at a higher resolution. */
     if (card && kind == TRIANGLE ? right <= s->left * 16 || left >= s->right * 16 + 16 || bottom <= s->top * 16 || top >= s->bottom * 16 + 16 :
         p->x0 > p->x1 || p->y0 > p->y1)
@@ -1249,6 +1399,11 @@ void gs_vertex(float x16, float y16, unsigned z, int fog, int draw_it)
     corner[corners++] = now;
     if (corners < needs[kind])
         return;
+    if (gs_world && gs_far && kind >= 3 && kind <= 5)
+        /* The vertex program leaves out what it sees from the back. A corner behind the camera
+         * turns the triangle around on the screen, and its answer with it. */
+        for (int i = 0; i < 3; i++)
+            draw_it ^= (int)corner[i].z < 0;
     if (draw_it && !gs_skip)
         switch (kind) {
         case 0: queue(LINE, &corner[0], &corner[0], NULL); break;
@@ -1441,6 +1596,7 @@ void gs_register(int address, GsWord value)
         changed = true;
         clut_load(value);
         return;
+    case 0x7E: gs_place = value, changed = true; return; /* not one of the GS's: from hhprim.c */
     case 0x3F: changed = true; return;  /* TEXFLUSH */
     case 0x53:
         reg[address] = value;

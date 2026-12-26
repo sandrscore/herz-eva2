@@ -1,5 +1,6 @@
 /* The battle status bars ("atbar"): one per character, with a face, a gauge and a number. */
 #include "common.h"
+#include "desktop_place.h"
 
 #ifndef NULL
 #define NULL ((void *)0)
@@ -240,6 +241,10 @@ void func_00180BD8(int id, int sheet, int part, int face, int val)
     AtBar *b = func_00180670(id);
 
     if (b != NULL) {
+        if (face == 0)
+            PLACE(HUD_LEFT);
+        else
+            PLACE(HUD_RIGHT);
         b->spr[0] = func_0014BB88(sheet, part, 0, 0, 0x40);
         b->spr[1] = func_0014BB88(D_0031F168.sheet, 0x10, 0, 0, 0x40);
         b->spr[2] = func_0014BB88(D_0031F168.sheet, 0xE, 0, 0, 0x40);
@@ -253,6 +258,7 @@ void func_00180BD8(int id, int sheet, int part, int face, int val)
         b->spr[10] = func_0014BB88(D_0031F168.sheet, 0xC, 0, 0, 0x40);
         b->spr[11] = func_0014BB88(D_0031F168.sheet, 0xC, 0, 0, 0x40);
         b->spr[12] = func_0014BB88(D_0031F168.sheet, 0xC, 0, 0, 0x40);
+        PLACE(MIDDLE);
         b->face = face;
         b->on = 1;
         b->val = val;
@@ -449,6 +455,16 @@ void func_00181410(int id, int a)
             func_0014B6C8(b->spr[i], a);
 }
 
+#ifdef EVA2_DESKTOP
+static void place_bar(AtBar *b, int place)
+{
+    int i;
+
+    for (i = 0; i < 13; i++)
+        desktop_place_sprite(b->spr[i], place);
+}
+#endif
+
 void func_00181470(int id, int x, int y, int prio)
 {
     AtBar *b = func_00180670(id);
@@ -459,6 +475,9 @@ void func_00181470(int id, int x, int y, int prio)
         func_0014B458(b->spr[1]);
         func_00181390(id, prio);
         func_00181058(id, x, y);
+#ifdef EVA2_DESKTOP
+        place_bar(b, PLACE_MIDDLE);     /* on the status page */
+#endif
     }
 }
 
@@ -473,6 +492,9 @@ void func_00181520(int id)
         func_00181390(id, 0x40);
         func_00181058(id, D_001E6020[b->face].x, D_001E6020[b->face].y);
         func_00181410(id, 0x80);
+#ifdef EVA2_DESKTOP
+        place_bar(b, b->face == 0 ? PLACE_HUD_LEFT : PLACE_HUD_RIGHT);
+#endif
     }
 }
 

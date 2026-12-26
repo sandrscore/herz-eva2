@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_place.h"
 #include "fmmap.h"
 #include "fvmenu.h"
 
@@ -89,8 +90,13 @@ void func_free_01F75688(MenuNotice *notice)
             notice->state = 2;
             notice->id = id;
             notice->frame = 0;
+            if (notice == D_free_01FE9E08.notice)
+                PLACE(HUD_LEFT);
+            else
+                PLACE(HUD_RIGHT);
             notice->sprite = func_0014B898(func_00161788(id), 0, 0, 64);
             notice->window = func_0014C5F8(0, 0, 17, 1, 3, 65);
+            PLACE(MIDDLE);
             notice->last_im = -1;
             func_0014B410(notice->sprite);
             func_0014CC58(notice->window, 0);

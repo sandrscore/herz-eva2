@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_place.h"
 #include "battle.h"
 
 void func_battle_01F01698(BtOpera1Info *self, int b)
@@ -564,7 +565,9 @@ void func_battle_01F029A8(BtOpera1Info3 *self)
     func_battle_01F017D8((BtOpera1Info *) &self->x74);
     func_battle_01F01A00(&self->x84, self->x4);
     self->xD8 = func_0014B898(D_battle_01F64140, 0, 0, 0x34);
+    PLACE(BAR);
     self->xDC = func_0014B898("rslt_bg.hpt", 0, 0, 0x3E);
+    PLACE(MIDDLE);
     func_0016A3D8(self->xD8, 1, 2, self->xDC, 0x34);
     func_battle_01F58B18();
     func_0016A9D8();

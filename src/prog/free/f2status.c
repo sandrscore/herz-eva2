@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_place.h"
 #include "fmmap.h"
 #include "dbgprim.h"
 
@@ -153,7 +154,9 @@ void func_free_01F76838(void)
 {
     D_free_01FE9E40.archive = func_001509E0("free/status.har");
     D_free_01FE9E40.sprites[1] = func_0014B898("status01", 0, 0, 48);
+    PLACE(BAR);
     D_free_01FE9E40.sprites[0] = func_0014B898("nervback", 0x4000, 0x4000, 52);
+    PLACE(MIDDLE);
     func_free_01F76380(1, 24, 2);
     func_free_01F76380(1, 24, 3);
     func_free_01F76380(1, 24, 4);

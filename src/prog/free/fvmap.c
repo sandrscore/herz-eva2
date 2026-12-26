@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_place.h"
 #include "fvmap.h"
 
 typedef struct MapInfo {
@@ -509,6 +510,16 @@ void func_free_01F597C0(int id, int enabled)
     HHObject *object;
     enable_map_part(&object, id, enabled);
 }
+
+#ifdef EVA2_DESKTOP
+void desktop_map_part_beside(int id)
+{
+    HHObject *object = func_001214A8(D_free_01FD8850, id);
+
+    if (object)
+        desktop_show_beside(object, 1);
+}
+#endif
 
 void func_free_01F59828(int enabled)
 {

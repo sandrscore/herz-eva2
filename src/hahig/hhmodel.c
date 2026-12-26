@@ -1,13 +1,6 @@
 #define EVA2_NO_HHMODEL /* header block is the warning only */
 #include "common.h"
-
-/* Whether a circle is left or right of the picture, which the desktop build can make wider */
-#ifdef EVA2_DESKTOP
-extern int desktop_margin(void);
-#define BESIDE_SCREEN(x, r) ((x) < -(r) - desktop_margin() || (r) + 512.0f + desktop_margin() < (x))
-#else
-#define BESIDE_SCREEN(x, r) ((x) < -(r) || (r) + 512.0f < (x))
-#endif
+#include "desktop_place.h"
 
 extern int D_001D7FD4;
 int func_0011A0C0(void)
@@ -1060,6 +1053,17 @@ extern char D_00333980[];
 /* Draw callback: cull by bounding sphere, fill this frame's packet header (VU mem[0..31]: matrices,
  * lights, fog, microprogram reference), set block textures, then kick the DMA chains (plus extra
  * passes for md->i400). */
+#ifdef EVA2_DESKTOP
+/* Models the PS2 does not draw must not use up the game's random numbers. */
+static int beside_rand(void)
+{
+    static unsigned int seed = 1;
+
+    seed = seed * 1103515245 + 12345;
+    return seed >> 16;
+}
+#endif
+
 void HahiGModelDraw(HHModel *self, HHModelWork *md)
 {
     HHMesh *mh;
@@ -1076,6 +1080,9 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
     TexInfo **last;
     unsigned char *hdr;
     int i, k, f, j;
+#ifdef EVA2_DESKTOP
+    int beside = (self->flags & 0x30) != 0x10;      /* only drawn for the wider picture */
+#endif
 
 #line 2850
     HH_CHECK(md != NULL);
@@ -1122,6 +1129,10 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
         if (BESIDE_SCREEN(c[0], rad) || c[1] < -rad * 512.0f / 448.0f ||
             rad * 512.0f / 448.0f + 448.0f < c[1] || c[3] < -mh->scale * 32768.0f * r)
             return;
+#ifdef EVA2_DESKTOP
+        if (c[0] < -rad || rad + 512.0f < c[0])
+            beside = 1;
+#endif
     }
     func_0012E410("HahiGModelDraw");
     textures = mh->tbl + mh->n6;
@@ -1346,7 +1357,11 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
             ((float *)q)[0] = (i + 1) * (md->f404 / md->i400);
             {
                 unsigned int a = func_00134040(md->mat[0]) >> 24;
+#ifdef EVA2_DESKTOP
+                r = beside ? beside_rand() : func_001BDCE0();
+#else
                 r = func_001BDCE0();
+#endif
                 ((float *)q)[3] = ((float)md->i408 / md->i400) * a * (1.0f / 128.0f) * (1.0f / 128.0f) *
                                   ((r % 256) * (1.0f / 256.0f) + 0.5f);
             }

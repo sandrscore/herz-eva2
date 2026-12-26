@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_place.h"
 #include "fmmap.h"
 #include "f2info.h"
 
@@ -223,7 +224,9 @@ Shop *func_free_01F79020(int cid)
     shop->sash = func_0014BF30("sash23");
     shop->sheet = func_0014BF30("con00");
     shop->buttons = func_0014BF30("con01");
+    PLACE(BAR);
     shop->backdrop = func_0014B898("nervback", 0, 0, 50);
+    PLACE(MIDDLE);
     shop->frame = func_0014B898("conframe", 0, 0, 49);
     func_0014BDF0(shop->frame, color);
     shop->parts[0] = func_0014BB88(shop->sheet, 3, 0, 0, 48);

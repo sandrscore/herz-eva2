@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_place.h"
 #include "im.h"
 #include "npc.h"
 #include "shell.h"
@@ -313,7 +314,9 @@ void func_free_01F44B40(const char *sheet, const char *titles)
 
 void func_free_01F44B90(const char *name)
 {
+    PLACE(STRETCH);
     data->bg = func_0014B898(name, 0, 0, 0x40);
+    PLACE(MIDDLE);
 }
 
 int func_free_01F44BC0(int i)

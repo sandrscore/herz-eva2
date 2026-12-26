@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_place.h"
 #include "fmmap.h"
 
 extern struct {
@@ -33,6 +34,7 @@ void func_free_01F74260(void)
 void func_free_01F74298(void)
 {
     D_free_01FE9D58.active = 1;
+    PLACE(HUD_RIGHT);
     D_free_01FE9D58.sprite[0] = func_0014B898("time_bar", D_free_01F8E3F8[0].x, D_free_01F8E3F8[0].y, 64);
     D_free_01FE9D58.sprite[1] = func_0014B898("time_num", D_free_01F8E3F8[1].x, D_free_01F8E3F8[1].y, 64);
     D_free_01FE9D58.sprite[2] = func_0014BB88(D_free_01FE9D58.sprite[1], 2, D_free_01F8E3F8[2].x, D_free_01F8E3F8[2].y, 64);
@@ -40,6 +42,7 @@ void func_free_01F74298(void)
     D_free_01FE9D58.sprite[4] = func_0014BB88(D_free_01FE9D58.sprite[1], 10, D_free_01F8E3F8[4].x, D_free_01F8E3F8[4].y, 64);
     D_free_01FE9D58.sprite[5] = func_0014BB88(D_free_01FE9D58.sprite[1], 5, D_free_01F8E3F8[5].x, D_free_01F8E3F8[5].y, 64);
     D_free_01FE9D58.sprite[6] = func_0014BB88(D_free_01FE9D58.sprite[1], 9, D_free_01F8E3F8[6].x, D_free_01F8E3F8[6].y, 64);
+    PLACE(MIDDLE);
     func_free_01F744D8(585);
     func_free_01F74428();
     D_free_01FE9D58.update = func_00145498(func_free_01F741A0, NULL);

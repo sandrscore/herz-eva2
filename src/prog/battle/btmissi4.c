@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_place.h"
 #include "battle.h"
 
 void func_battle_01F05510(int a, BtWork *work)
@@ -78,7 +79,9 @@ void func_battle_01F05710(BtMissi4Info *self)
         s->o[i] = o;
     }
     s->x4 = func_0014B898(D_battle_01F64170, 0, 0, 0x34);
+    PLACE(BAR);
     s->x8 = func_0014B898("rslt_bg.hpt", 0, 0, 0x3E);
+    PLACE(MIDDLE);
     func_0016A3D8(s->x4, 1, 2, s->x8, 0x34);
     func_battle_01F58B18();
     func_0016A9D8();

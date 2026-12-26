@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_place.h"
 #include "battle.h"
 
 int func_battle_01F549D0(int a)
@@ -354,7 +355,9 @@ void func_battle_01F555B8(BtSmap *smap)
     HHObject *obj;
     int n;
 
+    PLACE(HUD_LEFT);
     obj = func_battle_01F573A0(0x67, (int) D_battle_01F64210, 0);
+    PLACE(MIDDLE);
     smap->x4 = obj;
     smap->x8 = func_battle_01F57518(obj);
     n = func_battle_01F57538(obj);

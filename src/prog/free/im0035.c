@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_place.h"
 #include "im.h"
 #include "im_trace.h"
 
@@ -291,10 +292,14 @@ int func_free_01F09F28(void)
 {
     D_free_01FB60D8.x = 0.0f;
     D_free_01FB60D8.speed = 0.291f;
+    PLACE(REPEAT);
     D_free_01FB60D8.no[0] = func_0014B898("im/im003501.zpt", 0, CENTER, 0x4A);
     D_free_01FB60D8.no[1] = func_0014B898("im/im003501.zpt", 512, CENTER, 0x4A);
     func_0014B410(D_free_01FB60D8.no[0]);
+    PLACE(MIDDLE);
+#ifndef EVA2_DESKTOP                /* the other half, which no[0] now has too */
     func_0014B410(D_free_01FB60D8.no[1]);
+#endif
     return func_00145498((void (*)(void *))func_free_01F09EB8, &D_free_01FB60D8);
 }
 

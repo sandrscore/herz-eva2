@@ -2,8 +2,33 @@
 #include "hh_assert.h"
 #include "hahig/hhmem.h"
 #include "hahig/hhobject.h"
+#include "desktop_place.h"
 
 #define NULL ((void *)0)
+
+#ifdef EVA2_DESKTOP
+int desktop_place;
+
+void desktop_place_object(HHObject *obj, int place)
+{
+    obj->place = place;
+    if (obj->objtype == 0x5053)     /* a sprite, drawn by its primitive */
+        obj->child->place = place;
+}
+
+/* Show something in the wider picture although the game hides it, until the game shows or
+ * hides it the next time. The game's own state stays as it is. */
+void desktop_show_beside(HHObject *self, int on)
+{
+    HHObject *o = self;
+
+    do {
+        o->beside = on;
+        o = o->group;
+    } while (((self->flags >> 11) & 1) && o != self);
+}
+#endif
+
 extern void func_001051D0(const char *file, int line, const char *expr);
 extern int D_001D8138;
 extern HHObject *D_002BF2E8;                                   /* root object */
@@ -770,6 +795,10 @@ HHObject *hhObjectCreate(void)
     obj->updateprio = 0x40;
     obj->group = obj;
     obj->ringCC = obj;
+#ifdef EVA2_DESKTOP
+    obj->place = desktop_place;
+    obj->beside = 0;
+#endif
     func_00129A68(obj);
     func_001214E0(obj, D_002BF2E0.root);
     obj->next = D_002BF2E0.root->next;
@@ -798,6 +827,9 @@ void func_001213D8(HHObject *self, int on)
     HHObject *o;
     int b = on != 0;
 
+#ifdef EVA2_DESKTOP
+    desktop_show_beside(self, 0);
+#endif
     self->flags = (self->flags & ~0x10) | (b << 4);
     if (self->objtype == HHOB_OBJTYPE_LM)
         func_00135B78(self, b);
@@ -1243,7 +1275,11 @@ void func_001225F8(void)
         func_0011F858(prio);
     func_0012E5E0("AlphaSort");
     for (obj = D_002BF2E8->dnext; obj->dnext != NULL; obj = obj->dnext) {
+#ifdef EVA2_DESKTOP
+        if (hh_object_can_draw(obj) || (obj->beside && desktop_margin()))
+#else
         if (hh_object_can_draw(obj))
+#endif
             obj->draw_func(obj, obj->work);
     }
     func_0012E5E0("HahiGDrawAll");
@@ -1554,6 +1590,9 @@ void func_00123280(HHObject *self, int on)
 {
     HHObject *o;
 
+#ifdef EVA2_DESKTOP
+    desktop_show_beside(self, 0);
+#endif
     if (on)
         self->flags &= ~0x20;
     else

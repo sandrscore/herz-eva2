@@ -17,6 +17,9 @@ typedef struct { unsigned left, regs_at, format, count; GsWord regs; float q; } 
 
 static unsigned gif_bits(GsWord w, int at, int n) { return w >> at & ((1u << n) - 1); }
 
+/* The PS2 only takes 16 bits of a place. The vertex program writes 32. */
+static float coordinate(unsigned v) { return gs_world && gs_far ? (int)v : (int)(v & 0xFFFF); }
+
 static void gif_packed(Gif *g, int reg, const unsigned *d)
 {
     GsWord w0 = d[0] | (GsWord)d[1] << 32, w1 = d[2] | (GsWord)d[3] << 32;
@@ -29,8 +32,8 @@ static void gif_packed(Gif *g, int reg, const unsigned *d)
     }
     case 2: memcpy(&g->q, &d[2], 4); gs_register(2, w0); break;
     case 3: gs_register(3, (d[0] & 0x3FFF) | (d[1] & 0x3FFF) << 16); break;
-    case 4: gs_vertex(d[0] & 0xFFFF, d[1] & 0xFFFF, d[2] >> 4 & 0xFFFFFF, d[3] >> 4 & 255, !(d[3] >> 15 & 1)); break;
-    case 5: gs_vertex(d[0] & 0xFFFF, d[1] & 0xFFFF, d[2], -1, !(d[3] >> 15 & 1)); break;
+    case 4: gs_vertex(coordinate(d[0]), coordinate(d[1]), gs_world && gs_far && (int)d[2] < 0 ? d[2] : d[2] >> 4 & 0xFFFFFF, d[3] >> 4 & 255, !(d[3] >> 15 & 1)); break;
+    case 5: gs_vertex(coordinate(d[0]), coordinate(d[1]), d[2], -1, !(d[3] >> 15 & 1)); break;
     case 12: case 13: gs_vertex(0, 0, 0, -1, 0); break;
     case 10: gs_register(10, (GsWord)(d[3] >> 4 & 255) << 56); break;
     case 14: gs_register(w1 & 0x7F, w0); break;
@@ -317,6 +320,7 @@ static void vif_run(Vif *v, int at)
     v->vu.top = v->tops, v->vu.itop = v->itops;
     v->second = !v->second;
     v->tops = v->base + (v->second ? v->offset : 0);
+    v->vu.keep_all = gs_far;
     if (v == &vifs[0] || !pieces->skip)
         vu_run(&v->vu, at < 0 ? v->vu.pc : (unsigned)at);
 }

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_place.h"
 #include "fmmap.h"
 
 typedef struct StatusIcon {
@@ -349,6 +350,7 @@ void func_free_01F73B18(void)
 void func_free_01F73B60(void)
 {
     int i;
+    PLACE(HUD_LEFT);
     D_free_01FE9BF8.icon[0] = &D_free_01FE9BF8.icons[0];
     D_free_01FE9BF8.icon[0]->sprite = func_0014B898("jusokudo", 0, 0, 64);
     for (i = 1; i <= 5; i++) {
@@ -357,6 +359,7 @@ void func_free_01F73B60(void)
         func_0014B410(D_free_01FE9BF8.icon[i]->sprite);
         func_0014B6C8(D_free_01FE9BF8.icon[i]->sprite, 0);
     }
+    PLACE(MIDDLE);
     D_free_01FE9BF8.task = func_00145498(func_free_01F73A08, NULL);
 }
 

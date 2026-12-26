@@ -2,6 +2,7 @@
 
 
 #include "hahig/hhobject.h"
+#include "desktop_place.h"
 
 #ifndef NULL
 #define NULL 0
@@ -84,6 +85,14 @@ void func_0014B988(int no);
 int func_0014B898(const char *name, int x, int y, int prio);
 
 #define tbl D_002CAAD8
+
+#ifdef EVA2_DESKTOP
+void desktop_place_sprite(int no, int place)
+{
+    if (no != -1)
+        desktop_place_object(tbl[no]->obj, place);
+}
+#endif
 
 int func_0014B218(void)
 {
@@ -270,6 +279,11 @@ int func_0014B898(const char *name, int x, int y, int prio)
         tbl[no]->ox = 0;
         tbl[no]->w = func_0012FE70(tbl[no]->obj);
         tbl[no]->h = func_0012FEB8(tbl[no]->obj);
+#ifdef EVA2_DESKTOP
+        /* pictures of the story, wider than 4:3 */
+        if (tbl[no]->obj->place == PLACE_MIDDLE && tbl[no]->w == 512 && tbl[no]->h >= 200 && tbl[no]->h < 448)
+            desktop_place_object(tbl[no]->obj, PLACE_STILL);
+#endif
         func_0014B5A0(no, x, y);
         func_0014B668(no, prio);
     }

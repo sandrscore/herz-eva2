@@ -45,6 +45,11 @@ extern void func_title_01F036B0(void);
 extern int func_title_01F03898(void);
 extern int func_title_01F02708(void);
 
+#ifdef EVA2_DESKTOP
+extern void desktop_backdrop_open(const char *name);            /* makes it wide enough */
+extern void desktop_backdrop_close(void);
+#endif
+
 void func_title_01F01058(TitleSpr *s, int *item);
 void func_title_01F01148(TitleSpr *s);
 void func_title_01F012B8(int no, int t);
@@ -167,8 +172,21 @@ void func_title_01F007D0(HHObject *self, void *work)
 
     func_0012B458(w->prim);
     func_0012B7A0(w->prim);
+#ifdef EVA2_DESKTOP
+    if (w->r > 416) {               /* it stops growing beside the 4:3 picture: fade it there */
+        int left = 512 - w->r;
+
+        if (left > 0) {
+            func_title_01F00620(w->prim, w->r + 8, (left * 2) << 24 | 0xF0A040, w->r + 7, (left * 4 / 3) << 24 | 0xF0A040);
+            func_title_01F00620(w->prim, w->r + 6, (left * 4 / 3) << 24 | 0xF0A040, w->r, 0x00F0A040);
+        }
+    } else {
+#endif
     func_title_01F00620(w->prim, w->r + 8, 0xC0F0A040, w->r + 7, 0x80F0A040);
     func_title_01F00620(w->prim, w->r + 6, 0x80F0A040, w->r, 0x00F0A040);
+#ifdef EVA2_DESKTOP
+    }
+#endif
     func_0012B4A8(w->prim);
     w->draw(w->prim, w->prim->work);
 }
@@ -271,6 +289,9 @@ int func_title_01F00B40(int sel)
     s.item[1] = -1;
     s.item[2] = -1;
     func_title_01F009E0();
+#ifdef EVA2_DESKTOP
+    desktop_backdrop_open("game/title01.har");
+#endif
     viewer_open("game/title01.har", 0x265000);
     viewer_ambient_set(0.2f, 0.45f, 1.1f);
     func_0014B410(s.logo);
@@ -339,6 +360,9 @@ end:
     func_00169C48(4, 0x30);
     func_title_01F00A40();
     viewer_close();
+#ifdef EVA2_DESKTOP
+    desktop_backdrop_close();
+#endif
     func_0014BCF8(s.start);
     if (s.item[0] != -1)
         func_0014BCF8(s.item[0]);

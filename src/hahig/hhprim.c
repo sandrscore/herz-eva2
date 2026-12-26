@@ -3,16 +3,9 @@
  * packet writers are the hl* inlines of ../hahig/ps2/hlprim.h and friends. */
 #include "common.h"
 #include "hahig/hhobject.h"
+#include "desktop_place.h"
 
 #define HHPR_OBJTYPE 0x5250
-
-/* Whether a circle is left or right of the picture, which the desktop build can make wider */
-#ifdef EVA2_DESKTOP
-extern int desktop_margin(void);
-#define BESIDE_SCREEN(x, r) ((x) < -(r) - desktop_margin() || (r) + 512.0f + desktop_margin() < (x))
-#else
-#define BESIDE_SCREEN(x, r) ((x) < -(r) || (r) + 512.0f < (x))
-#endif
 
 #ifndef NULL
 #define NULL 0
@@ -595,6 +588,20 @@ static inline void hhVu0ApplyMatrix(float *v0, sceVu0FMATRIX m, float *v1) { sce
 static inline void hhVu0MulMatrix(sceVu0FMATRIX m0, sceVu0FMATRIX m1, sceVu0FMATRIX m2) { sceVu0MulMatrix(m0, m1, m2); }
 static inline void hhVu0MulVector(float *v0, float *v1, float *v2) { sceVu0MulVector(v0, v1, v2); }
 
+#ifdef EVA2_DESKTOP
+/* Tells gs.c the place of the flat picture that comes next. */
+static void place_send(int place)
+{
+    u_long *p = (u_long *)func_0010A070(32);
+
+    p[0] = 0x1000000000008001;
+    p[1] = 0xE;
+    p[2] = place;
+    p[3] = 0x7E;
+    func_001095A8((u_int *)p, 2);
+}
+#endif
+
 /* Draw callback: copy the packet out, move its vertices to the screen (screen-space, 2D or
  * projected through the camera, with bounding-circle culling), scale the colours by the
  * material colour, then kick it (with the additive passes). */
@@ -757,6 +764,24 @@ void func_0012A8B8(HHObject *self, HHPrim *pd)
         func_0013F9C8(D_00333870, 2, 0, 0, 1, 0);
         func_00109130();
     }
+#ifdef EVA2_DESKTOP
+    if ((func_00122AA0(self) & 0x140) == 0x100) {
+        int place = self->place;
+        HHObject *o;
+
+        /* What hangs on something that is moved goes with it. */
+        for (o = self->parent; o != NULL && place == PLACE_MIDDLE; o = o->parent)
+            if (o->place <= PLACE_HUD_RIGHT)
+                place = o->place;
+        if (place != PLACE_MIDDLE) {
+            place_send(place);
+            func_001095A8(buf, size >> 4);
+            place_send(PLACE_MIDDLE);
+            size = 0;
+        }
+    }
+    if (size != 0)
+#endif
     func_001095A8(buf, size >> 4);
     if (((HHPrimMat *)pd->mat)->blend == 2)
         goto add;

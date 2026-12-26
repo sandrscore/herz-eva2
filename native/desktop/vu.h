@@ -7,6 +7,7 @@ typedef struct Vu {
     unsigned short vi[16];
     float q, i;
     int top, itop;
+    int keep_all;                       /* CLIP finds everything inside */
     unsigned words, pairs;              /* sizes of data (16 bytes) and code (8 bytes) */
     float (*data)[4];
     unsigned (*code)[2];

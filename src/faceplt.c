@@ -1,5 +1,6 @@
 #include "common.h"
 #include "game_assert.h"
+#include "desktop_place.h"
 
 #define NULL 0
 
@@ -399,6 +400,10 @@ int func_001643D8(FacePlt *self, FacePltParam *lpparam)
         if (hhFileSizeGetByName(name) > 0) {
             self->obj[i] = func_0012FB68(72);
             func_0012FBE8(self->obj[i], name, 0);
+            if (self->pos == FP_LEFT)
+                PLACE_OBJECT(self->obj[i], HUD_LEFT);
+            if (self->pos == FP_RIGHT)
+                PLACE_OBJECT(self->obj[i], HUD_RIGHT);
         }
     }
     if (self->arc != -1) {

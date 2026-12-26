@@ -1,6 +1,7 @@
 /* The "now loading" screen (nested open/close), the stage table of the current game
  * stage, and small accessors for the stage flag tables. */
 #include "common.h"
+#include "desktop_place.h"
 
 typedef struct Banner {
     int spr;                        /* +0x00 "nowload1" */
@@ -50,10 +51,14 @@ extern int func_001655D8(int c);
 void func_0017ABA0(void)
 {
     if (D_0031E788.depth == 0) {
+        PLACE(REPEAT);
         D_0031E788.scroll[0] = func_0014B898("nowload2", 0, 0x1E, 1);
         D_0031E788.scroll[1] = func_0014B898("nowload2", 0, 0x1A2, 1);
+        PLACE(LEFT);
         D_0031E788.prim[0] = func_00146000(D_001DE438[0]);
+        PLACE(RIGHT);
         D_0031E788.prim[1] = func_00146000(D_001DE438[1]);
+        PLACE(MIDDLE);
         D_0031E788.spr = func_0014B898("nowload1", 0x104, 0x134, 1);
         func_0014B410(D_0031E788.spr);
         func_0014B410(D_0031E788.scroll[0]);

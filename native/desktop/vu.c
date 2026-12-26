@@ -594,6 +594,10 @@ void vu_run(Vu *vu, unsigned at)
                 continue;
             }
             case STEP_CLIP: {
+                if (vu->keep_all) {
+                    clip_now = clip_now << 6 & 0xFFFFFF, clip[clips++ & 7] = clip_now;
+                    continue;
+                }
                 float w = fabsf(s->b[3]);
                 int p = _mm_movemask_ps(_mm_cmpgt_ps(A, _mm_set1_ps(w))), n = _mm_movemask_ps(_mm_cmplt_ps(A, _mm_set1_ps(-w)));
                 clip_now = (clip_now << 6 & 0xFFFFFF) | (p & 1) | (n & 1) << 1 | (p & 2) << 1 | (n & 2) << 2 | (p & 4) << 2 | (n & 4) << 3;

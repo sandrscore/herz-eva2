@@ -1,6 +1,7 @@
 /* unk_20d4a0: the slide-in background (two sheet parts that wipe in over a tiled, scrolling
  * backdrop) and the window-colour rectangles. */
 #include "common.h"
+#include "desktop_place.h"
 
 #define NULL 0
 
@@ -107,13 +108,16 @@ void func_0016A000(void)
     int i;
 
     bg->on = 1;
+    PLACE(REPEAT);
     bg->tex = func_0014B898("tile01", 0, 0, 100);
+    PLACE(STRETCH);
     func_001490B8(&r, 0, 0, 0x200, 0x1C0);
     func_0014BD80(bg->tex, &r);
     for (i = 0; i < 7; i++) {
         D_0031D0A8.spr[i] = func_00146000(D_001DE3C0[i]);
         func_001461C8(D_0031D0A8.spr[i]);
     }
+    PLACE(MIDDLE);
 }
 
 void func_0016A0B8(void)
@@ -213,15 +217,18 @@ void func_0016A3D8(int sheet, int part0, int part1, int title, int prio)
     D_0031D0A8.title = title;
     D_0031D0A8.sheet = sheet;
     D_0031D0A8.prio = prio;
+    PLACE(BAR_LEFT);
     if (part0 != -1) {
         D_0031D0A8.s[0].img = func_0014BB88(sheet, part0, 0, 0, prio);
         func_0014BD10(D_0031D0A8.s[0].img, &D_0031D0A8.s[0].r);
     }
+    PLACE(BAR_RIGHT);
     if (part1 != -1) {
         func_0014BE90(D_0031D0A8.sheet, part1, &r);
         D_0031D0A8.s[1].img = func_0014BB88(D_0031D0A8.sheet, part1, 0, 0x1C0 - r.h, prio);
         func_0014BD10(D_0031D0A8.s[1].img, &D_0031D0A8.s[1].r);
     }
+    PLACE(MIDDLE);
 }
 
 void func_0016A4C8(void)
@@ -237,6 +244,36 @@ void func_0016A4C8(void)
     func_0016A3B0();
 }
 
+#ifdef EVA2_DESKTOP
+/* The same wipes from the edges of a wider picture (0 left, 1 right). */
+static int slide_wide(int side, int t)
+{
+    Slide *s = &D_0031D0A8.s[side];
+    int m = desktop_margin();
+    int end = s->r.w >= 511 ? 512 + m : s->r.w;     /* its thin end goes on too */
+    int front = (end + m + 64) * t / 36 - m - 64;
+    WinRect r = s->r;
+
+    if (m == 0)
+        return 0;
+    if (s->prim != -1) {
+        func_00169F10(s->prim);
+        s->prim = -1;
+    }
+    if (side)
+        r.x = 0x200 - r.w;
+    func_0014BD80(s->img, &r);
+    if (side)
+        func_0014B5A0(s->img, r.x, 0x8000);
+    desktop_place_sprite(s->img, t < 36 ? PLACE_WIPE(PLACE_BAR_LEFT + side, side ? 512 - front : front) : PLACE_BAR_LEFT + side);
+    if (t > 0)
+        func_0014B410(s->img);
+    else
+        func_0014B458(s->img);
+    return 1;
+}
+#endif
+
 /* Wipes the left part in at step t: its width grows from step 5, with a soft edge. */
 void func_0016A548(int t)
 {
@@ -244,6 +281,10 @@ void func_0016A548(int t)
     WinRect r;
     int x, y, h, e, k;
 
+#ifdef EVA2_DESKTOP
+    if (slide_wide(0, t))
+        return;
+#endif
     if (t >= 5) {
         r = s->r;
         r.w = r.w * (t - 4) / 32;
@@ -280,6 +321,10 @@ void func_0016A708(int t)
     WinRect r;
     int x, y, ry;
 
+#ifdef EVA2_DESKTOP
+    if (slide_wide(1, t))
+        return;
+#endif
     if (t >= 5) {
         r = s->r;
         r.w = r.w * (t - 4) / 32;
@@ -382,7 +427,9 @@ void func_0016AB18(int part)
     if (D_0031D0A8.s[1].img != -1) {
         func_0014B988(D_0031D0A8.s[1].img);
         func_0014BE90(D_0031D0A8.sheet, part, &r);
+        PLACE(BAR_RIGHT);
         D_0031D0A8.s[1].img = func_0014BB88(D_0031D0A8.sheet, part, 0, 0x1C0 - r.h, D_0031D0A8.prio);
+        PLACE(MIDDLE);
         func_0014BD10(D_0031D0A8.s[1].img, &D_0031D0A8.s[1].r);
         func_0014B410(D_0031D0A8.s[1].img);
     }
