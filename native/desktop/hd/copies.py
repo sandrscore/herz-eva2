@@ -11,6 +11,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import faces
+import status_art
 import numpy as np
 from menus import FACE
 from pack import load_catalog
@@ -302,6 +303,7 @@ def draw(job):
             art = card
     else:
         art = enlarged(direct, name, kind, small.size)
+    art = status_art.complete(name, small, art)
     art.save(file, compress_level=1)
 
 
@@ -312,7 +314,7 @@ def render(folder, tools, names=()):
         raise ValueError(f"unknown pictures: {sorted(set(names) - {name for name, _ in known.values()})}")
     small = {key: original(folder, key) for key, (name, _) in known.items() if not names or name in names}
     cards = {key: image for key, image in small.items() if known[key][1] in ("card", "battle")}
-    direct = upscale(cards, tools)
+    direct = upscale(cards, tools) if cards else {}
     jobs = []
     for key, image in small.items():
         name, kind = known[key]

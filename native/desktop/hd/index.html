@@ -59,7 +59,13 @@ figcaption{padding-bottom:6px;color:#aec0d4}
 <script src="masters.js"></script>
 <script>
 const $=id=>document.getElementById(id), {rows,summary:s,gaps}=library
-for(const r of rows)r.palette=library.palettes[r.palette]
+for(const r of rows){
+ r.palette=library.palettes[r.palette]
+ // Match the inclusive eye and mouth rectangles used by faces.parts.
+ if(r.archive.startsWith('FACE/') && r.member?.endsWith('_2.zpt') && r.cells?.length===8){
+  r.cells=r.cells.slice(0,7).map((c,i)=>i?[...c.slice(0,5),c[5]+1,c[6]+1]:c)
+ }
+}
 const panes=[...document.querySelectorAll('.pane')]
 let current, images=[], matches=[], limit
 const refs=r=>Object.values(r.refs||{})
@@ -109,9 +115,11 @@ function select(r){
  $('caption').textContent=ref?'Archived pack · 4×':''
  if(master){
   const link=document.createElement('a')
-  link.href=master+'.svg';link.textContent='Open SVG master'
+  const raster=master.includes('/')
+  link.href=master+(raster?'.png':'.svg')
+  link.textContent=raster?'Open replacement PNG':'Open SVG master'
   $('source').replaceChildren(link)
-  $('caption').textContent='New HD artwork · 4×'
+  $('caption').textContent='New HD artwork'
  }
  const info=r.palette.length+' palette entries · PS2 alpha · PNG alpha range '+r.alpha.join('–')
  $('color').textContent=info
@@ -138,6 +146,8 @@ function draw(){
   if(w<=0||h<=0)return
   const z=+$('zoom').value||Math.min((p.clientWidth-4)/w,(p.clientHeight-4)/h,16)
   const scale=img.naturalWidth/r.size[0]
+  if(i===1 && !$('preview').value && $('filter').value==='new')
+   $('caption').textContent='New HD artwork · '+scale+'×'
   c.width=Math.round(w*z);c.height=Math.round(h*z)
   const ctx=c.getContext('2d');ctx.imageSmoothingEnabled=i===1
   ctx.drawImage(img,x*scale,y*scale,w*scale,h*scale,0,0,c.width,c.height)
@@ -167,7 +177,7 @@ $('preview').onchange=()=>{
    $('warning').textContent='Preview requires uniform 2×, 3× or 4× dimensions';return
   }
   images[1]=candidate;$('caption').textContent=file.name+' · '+scale+'×'
-  $('source').textContent='Local parchived';draw()
+  $('source').textContent='Local preview';draw()
  }
  candidate.onerror=()=>{URL.revokeObjectURL(url);$('warning').textContent='Could not open preview'}
  candidate.src=url

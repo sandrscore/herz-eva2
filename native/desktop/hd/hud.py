@@ -14,6 +14,7 @@ import gauge
 import logo
 import menus
 import models
+import signs
 import stills
 from pack import compile_pack, load_catalog
 from PIL import Image
@@ -217,13 +218,23 @@ def render(folder, glyphs=None):
         compile_pack(folder, [], symbols, folder / "controls-test.hd")
     if duel:
         compile_pack(folder, [], duel, folder / "duel-test.hd")
+    surrounding = None
     for tool in (faces, copies, models, stills):
         art = tool.finished(folder)
         if not art:
             print(f"No pictures from {tool.__name__}.py. Run it first to include them.")
-        custom += art
+        for key, png in art:
+            if key == signs.SHOP:
+                with Image.open(png) as sheet:
+                    surrounding = sheet.convert("RGBA")
+            else:
+                custom.append((key, png))
+    # This hand-set sheet also works without a generated map folder.
+    if any(row.get("rgba") == signs.SHOP for row in rows):
+        with Image.open(folder / "original" / f"{signs.SHOP}-128.png") as image:
+            custom.append((signs.SHOP, save_master(folder, "shop-window", signs.shop(image, surrounding))))
     compile_pack(folder, [], custom, folder / "preview.hd", glyphs)
-    masters = {key: file.stem for key, file in custom}
+    masters = {key: file.relative_to(folder).with_suffix("").as_posix() for key, file in custom}
     (folder / "masters.js").write_text("const masters=" + json.dumps(masters) + ";\n")
     (folder / "index.html").write_bytes(Path(__file__).with_name("index.html").read_bytes())
 

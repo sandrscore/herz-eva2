@@ -41,7 +41,13 @@ def describe(row, original, hd):
     hd = hd.convert("RGBA")
     a, b = original.getchannel("A"), hd.getchannel("A")
     checks = []
-    for number, name, i, x, y, cw, ch in row["cells"] or [[-1, "full", 0, 0, 0, w, h]]:
+    # On conversation sheets the final tuple is two placement points,
+    # not a texture region. Mouth and eye widths and heights are inclusive.
+    cells = row["cells"]
+    facial = row.get("archive", "").startswith("FACE/") and row.get("member", "").endswith("_2.zpt") and len(cells) == 8
+    if facial:
+        cells = [cells[0]] + [[*c[:5], c[5]+1, c[6]+1] for c in cells[1:7]]
+    for number, name, i, x, y, cw, ch in cells or [[-1, "full", 0, 0, 0, w, h]]:
         box = x, y, x + cw, y + ch
         if cw <= 0 or ch <= 0 or x < 0 or y < 0 or x + cw > w or y + ch > h:
             checks.append({"cell": [number, name, i], "warning": "outside source image"})
