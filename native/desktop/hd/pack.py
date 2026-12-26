@@ -17,6 +17,17 @@ def pixels(image):
     return data
 
 
+def reference(image, bits):
+    """The pixels as the game decodes them. A 24-bit picture has no alpha: the game sets the GS to
+    draw its pure black as clear (AEM in TEXA)."""
+    data = pixels(image)
+    if bits == 24:
+        for i in range(0, len(data), 4):
+            if not any(data[i : i + 3]):
+                data[i + 3] = 0
+    return data
+
+
 def keep_clear_color(original, hd):
     """Clear pixels still have a color, which filtering can mix into an edge. Use the disc's."""
     color = original.convert("RGB").resize(hd.size, Image.Resampling.NEAREST)
@@ -80,7 +91,7 @@ def compile_pack(folder, selections, custom, output, glyphs=None):
                 for cell in check["cells"]:
                     if cell.get("flags") or cell.get("warning"):
                         print("Review", name, cell["cell"], cell.get("flags", cell.get("warning")))
-                source, art = pixels(original), pixels(keep_clear_color(original, hd))
+                source, art = reference(original, row.get("bits")), pixels(keep_clear_color(original, hd))
                 f.write(struct.pack("<5I", w, h, scale, zlib.crc32(source), zlib.crc32(art)))
                 f.write(source)
                 f.write(art)

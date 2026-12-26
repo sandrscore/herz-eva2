@@ -1,4 +1,4 @@
-"""Enlarge the status portraits to 4x with upscalers trained on anime line art.
+"""Enlarge the status portraits and the faces on the scenario plates to 4x with upscalers trained on anime line art.
 
 Real-ESRGAN's anime model draws the cleanest lines but guesses at tiny details and shifts
 colors. The colors are put back from the disc, and FIXES names the places where a more
@@ -14,8 +14,12 @@ from pathlib import Path
 import numpy as np
 from pack import load_catalog
 from PIL import Image, ImageDraw, ImageFilter
+from retouch import retouch
 
 ARCHIVE = "FREE/STATUS.HAR"
+PLATES = "GAME/TITLE.HAR"
+# The part of a scenario plate that holds the face, inside the plate's lit rim.
+FACE = 285, 2, 413, 48
 SCALE = 4
 # Native pixels added on every side, so that the models see past the edge of the sheet.
 MARGIN = 16
@@ -77,6 +81,12 @@ FIXES = {
         ("close", (98, 62, 114, 73)),
         ("soft", (82, 234, 98, 247)),
         ("close", (83, 252, 97, 302)),
+    ],
+    # Scenario plates, measured inside FACE
+    "plate01": [  # Shinji: eyes, mouth
+        ("soft", (41, 10, 57, 23)),
+        ("soft", (75, 10, 91, 23)),
+        ("soft", (56, 39, 77, 46)),
     ],
     "stface16": [  # Pen Pen: name plate, claws
         ("close", (70, 92, 116, 122)),
@@ -190,23 +200,55 @@ def finished(folder):
     return [(key, file) for key, file in files.items() if file.exists()]
 
 
-def render(folder, tools):
-    images = {}
-    for name, key in references(folder).items():
-        (file,) = (folder / "original").glob(f"{key}-*.png")
+def ground(pixels):
+    """The color of a scenario plate along its length, from the clear row under the face.
+    Some hair reaches that row, so the part behind the face is filled in."""
+    row = pixels[48, :, :3].astype(float)
+    x = np.arange(len(row))
+    clear = (x < FACE[0]) | (x >= FACE[2])
+    return np.stack([np.interp(x, x[clear], row[clear, k]) for k in range(3)], 1)
+
+
+def cut_out(face, row):
+    """Clear the plate around an enlarged face. Its edge keeps the plate's color mixed in."""
+    art = np.asarray(face.convert("RGB")).astype(float)
+    at = (np.arange(art.shape[1]) + 0.5) / SCALE - 0.5 + FACE[0]
+    behind = np.stack([np.interp(at, np.arange(len(row)), row[:, k]) for k in range(3)], 1)
+    alpha = ((np.abs(art - behind).max(2) - 10) / 14).clip(0, 1) * 255
+    return Image.fromarray(np.dstack([art, alpha]).round().astype("uint8"), "RGBA")
+
+
+def render(folder, tools, names=()):
+    keys = references(folder)
+    for row in load_catalog(folder):
+        name = Path(row["member"]).stem
+        if row["archive"] == PLATES and row["lang"] == "base" and name in FIXES:
+            keys[name] = row["rgba"]
+    if set(names) - set(keys):
+        raise ValueError(f"unknown portraits: {sorted(set(names) - set(keys))}")
+    images, rows = {}, {}
+    for name in names or keys:
+        (file,) = (folder / "original").glob(f"{keys[name]}-*.png")
         with Image.open(file) as image:
             images[name] = image.convert("RGBA")
+        if name.startswith("plate"):
+            rows[name] = ground(np.asarray(images[name]))
+            images[name] = images[name].crop(FACE)
     out = folder / "portraits"
     out.mkdir(exist_ok=True)
     for name, art in upscale(images, tools).items():
         for model, image in art.items():
             image.save(out / f"{name}-{model}.png")
-        fixed(art, FIXES.get(name, ())).save(out / f"{name}.png")
+        result = retouch(fixed(art, FIXES.get(name, ())), name, SCALE)
+        if name in rows:
+            result = cut_out(result, rows[name])
+        result.save(out / f"{name}.png")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--folder", type=Path, default=Path("build/native/hd"))
     parser.add_argument("--tools", type=Path, help="folder with the upscalers (default: FOLDER/upscalers)")
+    parser.add_argument("names", nargs="*", help="only these, for example stface01 plate01")
     a = parser.parse_args()
-    render(a.folder, a.tools or a.folder / "upscalers")
+    render(a.folder, a.tools or a.folder / "upscalers", a.names)

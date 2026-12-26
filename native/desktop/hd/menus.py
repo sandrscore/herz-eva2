@@ -5,12 +5,14 @@ a heavy Latin serif. Words come from the tables here or from the translation. Th
 image gives each word's place, and the colors.
 """
 
+import base64
 import json
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
 import numpy as np
 from lettering import lettering
+from portraits import FACE, ground
 
 MINCHO = "Noto Serif CJK JP", "Black"
 LATIN = "Noto Serif", "Black"
@@ -26,6 +28,8 @@ SCENARIOS = [
     "使徒、襲来", "アスカ、来日", "レイ、心のむこうに", "最後のシ者", "女の戦い", "アナザー・ワールド",
     "エンジェルバスター", "トウジふたたび", "ＶＳ．ゼーレ", "シバムラティックバランス", "人類補完計画", "補完される心",
 ]
+# Title and player of each scenario plate
+PLATES = {"plate01": ("使徒、襲来", "PLAYER − SHINJI IKARI")}
 TITLE = [
     ("シナリオ選択", "SCENARIO SELECTION"),
     ("データロード", "DATA LOAD"),
@@ -314,6 +318,41 @@ def plate(svg, pixels, box, text, english=(), words=None, mark=None, clean=None)
         ET.SubElement(svg, "path", d=mark, fill=color(whole[whole[:, :3].sum(1).argmax()]))
 
 
+def scenario_plate(svg, pixels, name, english, face):
+    """A gold strip with a lit rim and clear corners. The face is a finished picture from portraits.py."""
+    h, w = pixels.shape[:2]
+    row = np.concatenate([ground(pixels), np.full((w, 1), 255.0)], 1)
+    clip = ET.SubElement(svg, "clipPath", id="strip")
+    ET.SubElement(clip, "rect", width=str(w), height=str(h), rx="6")
+    group = ET.SubElement(svg, "g", **{"clip-path": "url(#strip)"})
+    ET.SubElement(group, "rect", width=str(w), height=str(h), fill=gradient(svg, "rim", pixels[0], 6, w - 6))
+    ET.SubElement(group, "rect", x="2", y="2", width=str(w), height=str(h), rx="4", fill=gradient(svg, "strip-fill", row, 6, w - 6))
+    data = base64.b64encode(Path(face).read_bytes()).decode()
+    x0, y0, x1, y1 = FACE
+    ET.SubElement(
+        group,
+        "image",
+        x=str(x0),
+        y=str(y0),
+        width=str(x1 - x0),
+        height=str(y1 - y0),
+        href="data:image/png;base64," + data,
+    )
+    heading, player = PLATES[name]
+    fill = pixels[33:47, 15:FACE[0]].reshape(-1, 4)
+    fill = fill[fill.sum(1).argmax()]
+    behind = row[:, :3].sum(1)
+    coverage = ((pixels[..., :3].sum(2) - behind) / (fill[:3].sum() - behind)).clip(0, 1)
+    coverage[:3] = 0
+    patch = patched(english, (0, 0, w, 33))
+    if patch:
+        stroke = patch["stroke"], patch["stroke_width"]
+        lettering(svg, patch["text"], ink(coverage, patch["rect"], 0.5), patch["color"], *patch_face(patch), outlined=stroke)
+    else:
+        lettering(svg, heading, ink(coverage, (10, 3, 270, 30)), color(fill), *MINCHO)
+    lettering(svg, player, ink(coverage, (10, 33, 270, 14)), color(fill), *INITIALS, pitch=PITCH)
+
+
 def soften(svg):
     soft = ET.SubElement(svg, "filter", id="soft", x="-10%", y="-30%", width="120%", height="160%")
     ET.SubElement(soft, "feGaussianBlur", stdDeviation="0.55")
@@ -531,7 +570,7 @@ def honeycomb(svg, pixels):
             )
 
 
-def sheet(name, image, row):
+def sheet(name, image, row, face=None):
     w, h = image.size
     pixels = np.asarray(image.convert("RGBA")).astype(int)
     alpha = pixels[..., 3] / 255
@@ -544,6 +583,8 @@ def sheet(name, image, row):
         person(svg, pixels, name)
     elif name in MAPS:
         map_sash(svg, pixels, name)
+    elif name in PLATES:
+        scenario_plate(svg, pixels, name, english, face)
     elif name == "title01":
         title(svg, pixels, alpha)
     elif name == "option":

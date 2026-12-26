@@ -163,7 +163,12 @@ def render(folder, glyphs=None):
     for row in rows:
         name = Path(row["member"]).stem
         title = row["archive"] == "GAME/TITLE.HAR" and logo.SHEETS.get(name)
-        if title or name in menus.SHEETS.get(row["archive"], ()):
+        plate = row["archive"] == portraits.PLATES and name in menus.PLATES
+        face = folder / "portraits" / f"{name}.png" if plate else None
+        if plate and not face.exists():
+            print(f"No face for {name}. Run portraits.py first to include it.")
+            continue
+        if title or plate or name in menus.SHEETS.get(row["archive"], ()):
             # Many translated sheets have no text to translate and equal the base ones.
             if row["rgba"] not in drawn:
                 drawn.add(row["rgba"])
@@ -172,7 +177,7 @@ def render(folder, glyphs=None):
                     if master in used:
                         master += "-" + Path(row["archive"]).stem
                     used.add(master)
-                    svg = title(image) if title else menus.sheet(name, image, row)
+                    svg = title(image) if title else menus.sheet(name, image, row, face)
                     png = save_master(folder, master, svg)
                 custom.append((row["rgba"], png))
             continue

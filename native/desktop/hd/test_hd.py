@@ -15,9 +15,23 @@ from glyphs import COMBINED, Hft, bitmap, codes, mismatch, same_form
 from hud import frame, prompt
 from lettering import lettering
 from menus import SHEETS, gradient, ink, patched, sheet
-from pack import compile_pack, keep_clear_color, pixels
+from pack import compile_pack, keep_clear_color, pixels, reference
 from PIL import Image
-from portraits import FIXES, GROUND, MARGIN, MODELS, SCALE, fixed, match_colors, prepare, shrink
+from portraits import (
+    FACE,
+    FIXES,
+    GROUND,
+    MARGIN,
+    MODELS,
+    SCALE,
+    cut_out,
+    fixed,
+    ground,
+    match_colors,
+    prepare,
+    shrink,
+)
+from retouch import NOSTRIL, SHAPES, outline, retouch
 from tracing import area, contours, curves, polygon
 from validate import describe
 
@@ -192,9 +206,11 @@ class TestReview(unittest.TestCase):
         self.assertEqual(result.getpixel((20 * SCALE, 20 * SCALE)), (0, 0, 255, 255))
         self.assertEqual(result.getpixel((40 * SCALE, 20 * SCALE)), (255, 0, 0, 255))
         for name, fixes in FIXES.items():
+            x0, y0, x1, y1 = FACE if name.startswith("plate") else (0, 0, 180, 340)
+            w, h = x1 - x0, y1 - y0
             for model, (x0, y0, x1, y1) in fixes:
                 self.assertIn(model, MODELS, name)
-                self.assertTrue(0 <= x0 < x1 <= 180 and 0 <= y0 < y1 <= 340, name)
+                self.assertTrue(0 <= x0 < x1 <= w and 0 <= y0 < y1 <= h, name)
 
     def test_clear_color(self):
         native = Image.new("RGBA", (2, 1), (252, 227, 125, 0))
@@ -203,6 +219,43 @@ class TestReview(unittest.TestCase):
         kept = keep_clear_color(native, art)
         self.assertEqual(kept.getpixel((0, 0)), (1, 2, 3, 9))
         self.assertEqual(kept.getpixel((3, 1)), (252, 227, 125, 0))
+
+    def test_black_is_clear(self):
+        image = Image.new("RGBA", (2, 1), (0, 0, 0, 255))
+        image.putpixel((1, 0), (0, 0, 1, 255))
+        self.assertEqual(reference(image, 24), bytes([0, 0, 0, 0, 0, 0, 1, 128]))
+        self.assertEqual(reference(image, 8), pixels(image))
+
+    def test_plate_face(self):
+        # A face on a plate that brightens to the right: only the face stays.
+        x = np.arange(432)
+        plate = np.zeros((50, 432, 4), "uint8")
+        plate[..., 0], plate[..., 1], plate[..., 3] = x // 4 + 60, x // 5 + 40, 255
+        clean = plate.copy()
+        plate[48, 300:390, :3] = 20
+        row = ground(plate)
+        self.assertLess(np.abs(row - clean[48, :, :3]).max(), 1.5)
+        face = Image.fromarray(clean).crop(FACE).resize((512, 184), Image.Resampling.BILINEAR)
+        face.paste((255, 220, 190, 255), (200, 40, 300, 140))
+        alpha = np.asarray(cut_out(face, row))[..., 3]
+        self.assertTrue((alpha[40:140, 200:300] == 255).all())
+        alpha = alpha.copy()
+        alpha[40:140, 200:300] = 0
+        self.assertEqual(alpha.max(), 0)
+
+    def test_retouch(self):
+        square = outline("1,1! 3,1! 3,3! 1,3!")
+        self.assertEqual((square.min(), square.max()), (1, 3))
+        art = Image.new("RGBA", (128 * SCALE, 46 * SCALE), (254, 223, 198, 90))
+        self.assertIs(retouch(art, "stface01", SCALE), art)
+        result = retouch(art, "plate01", SCALE)
+        self.assertEqual(result.getpixel((65 * SCALE, 34 * SCALE)), (*NOSTRIL, 90))
+        self.assertEqual(result.getpixel((20 * SCALE, 20 * SCALE)), (254, 223, 198, 90))
+        x0, y0, x1, y1 = FACE
+        for name, (shapes, lids) in SHAPES.items():
+            for text in [t for _, t in shapes] + lids:
+                points = outline(text)
+                self.assertTrue((points >= 0).all() and (points <= (x1 - x0, y1 - y0)).all(), name)
 
     def test_pack(self):
         with TemporaryDirectory() as tmp:

@@ -107,7 +107,8 @@ straight lines that meet in sharp corners, or curves in the lettering. The lette
 traced by their dark rims, since many of their lines are thinner than a pixel. 新世紀 is
 type, because its thin strokes are lost on the disc.
 
-The scenario plates (they hold faces), map pictures, glows and the loading strip keep the original art.
+The scenario plates are redrawn as they are approved (PLATES in menus.py; see Portraits for
+their faces). Map pictures, glows and the loading strip keep the original art.
 
 Seen in the game: everything except sash22 (saving), scena01
 (scenario selection, for a cleared game) and the need labels. The status pages of characters
@@ -120,8 +121,9 @@ because filtering can mix it into an edge.
 
 ## Portraits
 
-portraits.py enlarges the sixteen status portraits with upscalers trained on anime line art.
-hud.py then adds them to preview.hd.
+portraits.py enlarges the sixteen status portraits, and the faces on the scenario plates, with
+upscalers trained on anime line art. hud.py then adds them to preview.hd. Give names, such as
+`plate01`, to redo only those.
 
 ```sh
 "$py" "$tool/portraits.py"
@@ -156,8 +158,16 @@ sharp model is wrong. Thin lines look darker than on the disc because the same i
 less width, and that is right. The small print on Pen Pen's name plate is three pixels high
 on the disc and stays unreadable.
 
+The owner found a plain upscale of the first plate wrong at the shadows under the eyebrows, the
+nose and an eyebrow's end: the models add red edges, spikes and stray lines there. retouch.py
+draws those parts by hand as outlines measured in disc pixels. Check brows, eyelid creases,
+noses and line ends on every new face.
+
 A sharpening filter was tried first and rejected: thin ink lines became thick and gray, broke
 where they meet, and left a halo on black.
+
+The game draws pure black in a 24-bit picture as clear, so pack.py stores such references that
+way and the plates have clear corners.
 
 ## Runtime
 
