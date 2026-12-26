@@ -157,7 +157,7 @@ def render(folder, glyphs=None):
     duel = []
     symbols = []
     prompts = ["imwin_00", "imwin_01", "imwin_02", "imwin_03"]
-    drawn = set()
+    drawn, used = set(), set()
     for row in rows:
         name = Path(row["member"]).stem
         if name in menus.SHEETS.get(row["archive"], ()):
@@ -165,7 +165,11 @@ def render(folder, glyphs=None):
             if row["rgba"] not in drawn:
                 drawn.add(row["rgba"])
                 with Image.open(folder / "original" / f"{row['rgba']}-{row['size'][0]}.png") as image:
-                    png = save_master(folder, f"{name}-{row['lang']}", menus.sheet(name, image, row))
+                    master = f"{name}-{row['lang']}"
+                    if master in used:
+                        master += "-" + Path(row["archive"]).stem
+                    used.add(master)
+                    png = save_master(folder, master, menus.sheet(name, image, row))
                 custom.append((row["rgba"], png))
             continue
         if row["archive"] == "SYS/SYSTEM.HAR" and row["lang"] == "base" and name.startswith(

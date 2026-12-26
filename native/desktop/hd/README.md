@@ -84,19 +84,28 @@ including selected and dimmed states. Keep editable masters for corrections.
 
 ## Menus
 
-menus.py draws the title menu's words, the load, save, options and scenario sashes,
-the options sheet, the save files' labels and scenario names, the need labels in free
-roam and the honeycomb behind the menus. hud.py adds them to preview.hd. The words
-are tables in menus.py, or come from the translation. Each one is fitted to the bounds
-of its ink on the disc sheet, with the partly covered outer pixels counted as fractions.
-Gradients follow the disc's colors without its 256-color bands. The English options and
-need sheets are drawn whole, so the specks of Japanese that the translation's patches
-leave at their edges are gone.
+menus.py draws the lettering, sashes and buttons of these screens, and hud.py adds them
+to preview.hd:
 
-The logo, the copyright lines, the scenario plates (they hold faces), the glow around
-the selected setting and the loading strip keep the original art. sash22 (saving) and
-scena01 (scenario selection, for a cleared game) have not been seen in the game yet. The need labels loaded in a room, but no capture
-shows them.
+- title menu, loading, saving, options, scenario selection and the honeycomb behind them
+- status page of all sixteen characters, items and secrets
+- store, state of the Evas and the city, need labels in free roam
+- maps of Tokyo-3 and NERV, with their KEEP OUT signs
+
+The words are tables in menus.py, or come from the translation. Each one is fitted to the
+bounds of its ink on the disc sheet, with the partly covered outer pixels counted as
+fractions. Gradients follow the disc's colors and transparency without its 256-color
+bands. No font has the proportions of KEEP OUT, so those letters are traced. The English
+sheets are drawn whole, so the specks of Japanese and the seams that the translation's
+patches leave are gone. A sheet with a patch that has no place in the drawing is an error.
+
+The logo, the copyright lines, the scenario plates (they hold faces), portraits, map
+pictures, glows and the loading strip keep the original art.
+
+Seen in the game: everything except sash22 (saving), scena01
+(scenario selection, for a cleared game), the need labels, and the status pages of
+characters other than Shinji. The store was only seen in English. The store, the maps and the state screen were opened from
+a room with a debugger.
 
 Clear pixels in a pack have the disc's color, not the black that SVG rendering leaves,
 because filtering can mix it into an edge.

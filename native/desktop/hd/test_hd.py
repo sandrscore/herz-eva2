@@ -14,7 +14,7 @@ from controls import arrow, button, window
 from glyphs import COMBINED, Hft, bitmap, codes, mismatch, same_form
 from hud import frame, prompt
 from lettering import lettering
-from menus import ink, sheet
+from menus import SHEETS, gradient, ink, patched, sheet
 from pack import compile_pack, keep_clear_color, pixels
 from PIL import Image
 from validate import describe
@@ -124,6 +124,26 @@ class TestReview(unittest.TestCase):
         self.assertIn("scale", wide)
         self.assertNotIn("scale", narrow)
         self.assertEqual(line.get("paint-order"), "stroke")
+
+    def test_menu_colors(self):
+        row = np.zeros((40, 4))
+        row[:, 0] = np.arange(40) + 0.5
+        row[:, 3] = 100
+        svg = ET.Element("svg")
+        self.assertEqual(gradient(svg, "x", row, at=5), "url(#x)")
+        stops = list(svg.iter("stop"))
+        self.assertEqual((stops[0].get("stop-color"), stops[-1].get("stop-color")), ("#000000", "#280000"))
+        self.assertEqual(stops[8].get("stop-opacity"), "0.3922")
+        self.assertEqual(svg[0].get("x2"), "45")
+
+    def test_menu_translation(self):
+        # Patches can start just outside the cell they replace.
+        english = [{"rect": [9, 0, 10, 10], "text": "A"}, {"rect": [30, 0, 10, 10], "text": "B"}]
+        self.assertEqual(patched(english, (10, 0, 12, 12))["text"], "A")
+        self.assertIsNone(patched(english, (0, 0, 9, 12)))
+        self.assertNotIn("used", english[1])
+        names = [n for sheets in SHEETS.values() for n in sheets]
+        self.assertEqual({n for n in names if names.count(n) > 1}, {"status01", "keepout"})
 
     def test_clear_color(self):
         native = Image.new("RGBA", (2, 1), (252, 227, 125, 0))
