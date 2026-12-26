@@ -2,7 +2,7 @@
 
 Run from the repository root. The tools use Python 3.11 or newer, Pillow, NumPy and fontTools.
 Rendering the HUD requires rsvg-convert, fontconfig, DejaVu Sans Condensed Bold, Noto Serif CJK JP
-Bold and Black, Noto Sans CJK JP Medium, and Noto Serif Bold and Black. All generated art, references, packs and
+Bold and Black, Noto Sans CJK JP Medium and Bold, Noto Sans Regular and Black, and Noto Serif Bold and Black. All generated art, references, packs and
 reports belong under build/native/hd. The game needs only a compiled pack.
 
 ```sh
@@ -99,13 +99,34 @@ bands. No font has the proportions of KEEP OUT, so those letters are traced. The
 sheets are drawn whole, so the specks of Japanese and the seams that the translation's
 patches leave are gone. A sheet with a patch that has no place in the drawing is an error.
 
-The logo, the copyright lines, the scenario plates (they hold faces), portraits, map
+logo.py draws the title logo and the copyright lines. The logo is flat, so tracing.py finds
+the outlines of its strokes and Latin letters in the disc image at build time. Edges become
+straight lines that meet in sharp corners, or curves in the lettering. The letters are
+traced by their dark rims, since many of their lines are thinner than a pixel. 新世紀 is
+type, because its thin strokes are lost on the disc.
+
+The scenario plates (they hold faces), portraits, map
 pictures, glows and the loading strip keep the original art.
 
 Seen in the game: everything except sash22 (saving), scena01
 (scenario selection, for a cleared game), the need labels, and the status pages of
 characters other than Shinji. The store was only seen in English. The store, the maps and the state screen were opened from
 a room with a debugger.
+
+## Portraits (trial)
+
+```sh
+"$py" "$tool/portrait.py" "$out/portrait-test.hd" stface01.zpt
+```
+
+Portraits are cel art, which neither type nor tracing suits. portrait.py enlarges them by
+smoothing along their lines and sharpening across them, and keeps correcting the result
+towards the disc's pixels, so no detail is invented. It builds a pack of its own. Only
+Shinji's status portrait has been tried, and it is not in preview.hd until the style is
+approved. Weak points: outer lines get a little gray and thick, seen on black, and thin
+lines fade where they meet.
+
+## Clear pixels
 
 Clear pixels in a pack have the disc's color, not the black that SVG rendering leaves,
 because filtering can mix it into an edge.

@@ -17,6 +17,8 @@ from lettering import lettering
 from menus import SHEETS, gradient, ink, patched, sheet
 from pack import compile_pack, keep_clear_color, pixels
 from PIL import Image
+from portrait import portrait
+from tracing import area, contours, curves, polygon
 from validate import describe
 
 
@@ -144,6 +146,39 @@ class TestReview(unittest.TestCase):
         self.assertNotIn("used", english[1])
         names = [n for sheets in SHEETS.values() for n in sheets]
         self.assertEqual({n for n in names if names.count(n) > 1}, {"status01", "keepout"})
+
+    def test_tracing(self):
+        y, x = np.indices((40, 60))
+        # A slanted bar with a hole, as antialiased coverage
+        edge = 10.25 + 0.4 * y
+        bar = (x + 1 - edge).clip(0, 1) * (edge + 25 - x).clip(0, 1) * ((y >= 5) & (y < 35))
+        bar[15:25, 25:32] = 0
+        outer, hole = sorted(contours(bar), key=area, reverse=True)
+        self.assertAlmostEqual(area(hole), 70, delta=2)
+        corners = polygon(outer)
+        self.assertEqual(len(corners), 4)
+        self.assertAlmostEqual(area(corners), bar.sum() + 70, delta=15)
+        self.assertAlmostEqual(corners[:, 1].min(), 5, delta=0.1)
+        self.assertNotIn("C", curves(outer))
+        disc = (12.5 - np.hypot(x - 30, y - 20)).clip(0, 1)
+        (ring,) = contours(disc)
+        self.assertNotIn("L", curves(ring))
+        # Two pixels that touch at a corner stay two outlines, or one if the middle is covered.
+        pair = np.array([[0.8, 0.1], [0.1, 0.8]])
+        self.assertEqual(len(contours(pair)), 2)
+        self.assertEqual(len(contours(pair + 0.15)), 1)
+
+    def test_portrait(self):
+        native = Image.new("RGBA", (24, 24))
+        native.paste((250, 220, 190, 255), (4, 4, 20, 20))
+        native.paste((20, 20, 30, 255), (11, 4, 13, 20))
+        art = portrait(native)
+        self.assertEqual(art.size, (96, 96))
+        self.assertEqual(art.getpixel((2, 2))[3], 0)
+        self.assertEqual(art.getpixel((30, 48)), (250, 220, 190, 255))
+        self.assertLess(art.getpixel((48, 48))[0], 40)
+        small = np.asarray(art.resize((24, 24), Image.Resampling.BOX)).astype(int)
+        self.assertLess(np.abs(small - np.asarray(native))[6:18, 6:18].mean(), 6)
 
     def test_clear_color(self):
         native = Image.new("RGBA", (2, 1), (252, 227, 125, 0))
