@@ -232,6 +232,22 @@ the original glow, render an edited copy with
 the gallery, face.png and error.png. The tests in test_cel_study.py
 use synthetic colors and require rsvg-convert.
 
+### Two characters in color and sepia
+
+Run `"$py" "$tool/pair_study.py"` and open `build/native/hd/pair-study/index.html`.
+The standalone page includes both originals, the 4x studies and the earlier
+color study if present in pilot/pair-new.png. It leaves the pack unchanged.
+
+The two disc pictures e001_05a and f048_02a line up. Trace eight nested
+contours from their combined brightness and sample each picture's own paint
+within the resulting bands. This keeps the bright sky and sepia falloff
+separate. Thin seams and facial features need more guidance. DETAILS gives
+starting strokes for six regions. Fit them to the color picture, then solve
+the paint again for sepia with those coordinates fixed. Compare the eyes,
+mouths, coat seams and fine grain at full size. Some of the grain is lost.
+The method assumes the same composition in both pictures. Tests in
+test_pair_study.py cover contours touching the frame and paint separation.
+
 ## Characters
 
 faces.py prepares conversation portraits. copies.py draws smaller pictures from them. They still

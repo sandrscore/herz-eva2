@@ -160,22 +160,33 @@ def comparison(out, disc, earlier):
     views.extend(
         [("Disc", data.getvalue()), ("Fit error ×6", (out / "error.png").read_bytes())]
     )
+    gallery(out, "IM033111", views, "Error shows the difference from the disc at 1×.")
+
+
+def gallery(out, heading, views, note):
+    """Embed registered views and keep the zoomed scroll position when comparing."""
+    with Image.open(io.BytesIO(views[0][1])) as first:
+        width, height = first.size
     page = [
-        """<!doctype html><meta charset="utf-8"><title>IM033111 · Full frame</title>
+        f'<!doctype html><meta charset="utf-8"><title>{heading} · Full frame</title>',
+        """
 <style>
 body{margin:0;background:#131720;color:#eef;font:16px system-ui;text-align:center}
 header{padding:12px}strong{margin-right:24px}label{display:inline-block;cursor:pointer;padding:8px}
 input{accent-color:#8ed5ff}input:checked+label{color:#8ed5ff}
 main{overflow:auto;margin:12px auto;height:calc(100vh - 155px);max-width:100vw}
-figure{margin:auto;position:relative;width:min(100%,calc((100vh - 170px)*512/352));aspect-ratio:512/352}
+figure{margin:auto;position:relative}
 img{position:absolute;inset:0;width:100%;height:100%;opacity:0;image-rendering:pixelated}
-#zoom:checked~main figure{width:2048px}
 p{font-size:14px;color:#bdcadb;margin:6px}
-"""
+""",
     ]
+    page.append(
+        f"figure{{width:min(100%,calc((100vh - 170px)*{width}/{height}));aspect-ratio:{width}/{height}}}"
+        f"#zoom:checked~main figure{{width:{width}px}}"
+    )
     for i in range(len(views)):
         page.append(f"#v{i}:checked~main #img{i}{{opacity:1}}")
-    page.append("</style><header><strong>IM033111</strong>Full frame</header>")
+    page.append(f"</style><header><strong>{heading}</strong>Full frame</header>")
     for i, (title, _) in enumerate(views):
         page.append(
             f'<input id="v{i}" type="radio" name="view" {"checked" if not i else ""}>'
@@ -183,11 +194,12 @@ p{font-size:14px;color:#bdcadb;margin:6px}
         )
     page.append(
         '<input id="zoom" type="checkbox"><label for="zoom">Full size</label>'
-        "<p>Use the arrow keys after selecting a view. Error shows the difference from the disc at 1×.</p>"
+        f"<p>Use the arrow keys after selecting a view. {note}</p>"
         "<main><figure>"
     )
     for i, (title, png) in enumerate(views):
-        sampling = "auto" if title in ("Trace", "Earlier drawing") else "pixelated"
+        with Image.open(io.BytesIO(png)) as frame:
+            sampling = "auto" if frame.width == width else "pixelated"
         page.append(
             f'<img id="img{i}" alt="{title}" style="image-rendering:{sampling}" '
             f'src="data:image/png;base64,{b64encode(png).decode("ascii")}">'
