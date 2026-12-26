@@ -1,8 +1,8 @@
-"""Story stills drawn again from scratch at 4x: signs, screens and other flat graphics.
+"""Story stills drawn again at 4x: signs, screens, faces and scenes.
 
 Each picture is built from typefaces, strokes and corners chosen by a person looking at the disc's
 picture. fitting.py finds their exact places from its pixels, and glow() the strength of the light
-around them. Nothing here is enlarged from the disc.
+around them. Faces and scenes are drawings in the folder drawings, see painting.py.
 """
 
 import os
@@ -14,7 +14,10 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import alert_art
+import grid
 import numpy as np
+import painting
+import stills
 from copies import original
 from fitting import bounds, close_up, coverage, depths, drawn, glyph, letter, moved
 from pack import load_catalog
@@ -22,6 +25,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter
 
 SCALE = 4
+PLACE = Path(__file__).parent / "drawings"
 
 
 def fit(jobs):
@@ -216,6 +220,40 @@ def emergency(disc):
     return {"b006_03a": alert_art.render(disc["b006_03a"], SCALE)}
 
 
+def grids(folder):
+    """The strengths of the white grid, and {member: number of its strength}. Takes a while, once."""
+    file = folder / "redraws" / "grids.npz"
+    if not file.exists():
+        members = {n: k for k, n in stills.catalog(folder).items() if n not in stills.LEFT_ALONE}
+        strengths, chosen = grid.measure({n: original(folder, k) for n, k in members.items()})
+        np.savez(file, strengths=strengths, names=list(chosen), numbers=list(chosen.values()))
+    found = np.load(file)
+    return found["strengths"], dict(zip(found["names"].tolist(), found["numbers"].tolist(), strict=True))
+
+
+def painted(folder, disc):
+    """The pictures of one drawing. Its file has the name of the first member."""
+    text = (PLACE / f"{next(iter(disc))}.txt").read_text()
+    log = lambda _: None  # noqa: E731
+    if "grid" not in painting.read(text)[0]:
+        return painting.paint(text, disc, SCALE, log=log)
+    strengths, chosen = grids(folder)
+    under = {n: strengths[chosen[n]] for n in disc}
+    behind = {n: np.asarray(grid.lift(Image.fromarray(a.astype("uint8")), under[n]).convert("RGB")).astype(float) for n, a in disc.items()}
+    clear = np.all([o <= 0.02 for o in under.values()], 0)
+    pictures = painting.paint(text, behind, SCALE, clear, log)
+    for name, picture in pictures.items():
+        lines = grid.drawn(grid.place_of(under[name]), SCALE)[..., None]
+        pictures[name] = picture.clip(0, 255) * (1 - lines) + 255 * lines
+    return pictures
+
+
+# The drawings in the folder drawings, by their first member, with other members of the same scene.
+PAINTED = {
+    "IM033111": (),
+    "a002_01a": ("a002_01e", "a002_01n"),
+}
+
 # The members that each function draws. The English version of one has -en at the end.
 DRAWINGS = {
     danger: ("f013_11a", "f013_11b", "f013_11c", "f013_11d"),
@@ -232,6 +270,8 @@ def catalog(folder):
         name = Path(row["member"] or "").stem + ("" if row["lang"] == "base" else "-en")
         if row["archive"].startswith("EVENT/") and row.get("rgba") and name in known:
             found.setdefault(row["rgba"], name)  # Untranslated members have the base picture.
+    scenes = {name for first, rest in PAINTED.items() for name in (first, *rest)}
+    found |= {key: name for key, name in stills.catalog(folder).items() if name in scenes}
     return found
 
 
@@ -242,7 +282,9 @@ def file_of(folder, key, name):
 def render(folder, names=()):
     keys = {name: key for key, name in catalog(folder).items()}
     (folder / "redraws").mkdir(exist_ok=True)
-    for draw, members in DRAWINGS.items():
+    jobs = list(DRAWINGS.items())
+    jobs += [(lambda disc: painted(folder, disc), (first, *rest)) for first, rest in PAINTED.items()]
+    for draw, members in jobs:
         members = [m for m in members if m in keys]
         if not members or names and not set(names) & set(members):
             continue

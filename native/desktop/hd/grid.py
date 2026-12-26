@@ -11,6 +11,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 from PIL import Image
+from scipy.optimize import least_squares
 
 SIZE = 512, 256
 PAIRS = [f"f009_0{n}" for n in (1, 3, 4, 5, 6, 7, 8)]
@@ -124,3 +125,23 @@ def picture(opacity):
 
 def opacity_of(image):
     return np.asarray(image.convert("L")).astype(float) / 255 / BRIGHT
+
+
+def drawn(place, scale):
+    """The opacity of the grid as sharp lines. place: first x, distance, first y, distance, width, strength."""
+    x0, dx, y0, dy, width, strength = place
+    y, x = (np.mgrid[0 : SIZE[1] * scale, 0 : SIZE[0] * scale] + 0.5) / scale
+    u, v = (x - x0) / dx, (y - y0) / dy
+    slant = dx * dy / np.hypot(dx, dy)
+    result = np.zeros(x.shape)
+    for lines, apart in ((u, dx), (v, dy), (u - v, slant), (u + v, slant)):
+        off = np.abs(lines - np.round(lines)) * apart
+        result = np.maximum(result, np.minimum(0.5, (width / 2 - off) * scale) + np.minimum(0.5, (width / 2 + off) * scale))
+    return result.clip(0) * strength
+
+
+def place_of(opacity):
+    """Where the lines of a measured grid are, for drawn."""
+    start = [62.6, 75.45, 55.3, 77.4, 1.3, 0.6]
+    off = lambda place: (drawn(place, 1) - opacity).ravel()  # noqa: E731
+    return least_squares(off, start, diff_step=1e-3, x_scale=[1, 0.1, 1, 0.1, 1, 1]).x

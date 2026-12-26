@@ -124,19 +124,23 @@ because filtering can mix it into an edge.
 
 The owner decided against upscaling models and image generators for this pack. They smooth lines on
 purpose, distort small lettering and leave a waxy look, and touching up only fixes what someone
-notices. A picture is drawn again from scratch or it keeps the disc's pixels.
+notices. Every edge, line and letter is drawn. What is only soft paint on the disc, such as clouds and
+shading, may be the disc's own, enlarged evenly between the drawn edges. The owner approved this mix on
+the blue Angel (a002_01a). A picture that is not better that way keeps the disc's pixels.
 
-redraws.py holds the story stills drawn so far, all flat graphics:
+redraws.py holds the story stills drawn so far:
 
 - F013, DANGER (four pictures that blink its parts on and off)
 - BS094, the password screen, in Japanese and English
 - BS006, the EMERGENCY honeycomb (alert_art.py)
+- IM033111, Shinji's face with closed eyes
+- a002_01a, e and n, the blue Angel by day, in the evening and at night
 
 ```sh
 "$py" "$tool/redraws.py"               # or only some, by member: f013_11a
 ```
 
-How a picture is made:
+How the graphics are made:
 
 1. Look at it close up and decide what it consists of: typeface, strokes, corners, light. DANGER
    and PASSWORD are Helvetica, squeezed. No typeface matches 危険, 希望 and ALERT, so those are drawn
@@ -154,8 +158,21 @@ How a picture is made:
 The fonts are Ghostscript's Nimbus Sans (`/usr/share/ghostscript/Resource/Font`) and DejaVu Sans.
 EMERGENCY repeats one tile through a perspective, crisp in front and out of focus at the far end.
 
-Seen in the game: two of the four DANGER pictures, the English password screen and EMERGENCY,
-placed over a room with a debugger, not in their own scenes.
+**Faces and scenes** are drawings in the folder drawings, one text file each, and painting.py
+explains the format. PAINTED in redraws.py lists them. What matters:
+
+- Trace the disc under rulers at 8x to 14x, to about half a pixel. The solver corrects that much. It
+  slides small lines elsewhere if they start far off, so compare eyes and mouths first and hold points with =.
+- Get the disc's glow right before judging lines. IM033111 is 30% crisp drawing under 70% of a glow
+  2.6 pixels wide. Taken for evenly blurred, its ink came out 60% too heavy. The Angel has no glow.
+- `@` areas keep the disc's paint. Straight things made by hand need `set stiff 0.3`, or they lean.
+- `set texture` lays back what the drawing leaves out. Without it wood grain and the marks on books are lost.
+- A fold or shadow that is soft on the disc stays undrawn. With an edge it gets a light rim.
+- Scenes under the white grid are drawn without it. grid.py then draws its lines, sharp.
+- The day, evening and night versions of a scene share one drawing. Only the colors are found again.
+
+Seen in the game: two of the four DANGER pictures, the English password screen, EMERGENCY, Shinji's face
+and the three Angels, placed over a room with a debugger, not in their own scenes.
 
 ## Characters
 

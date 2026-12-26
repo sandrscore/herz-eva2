@@ -14,6 +14,7 @@ import fitting
 import grid
 import models
 import numpy as np
+import painting
 import redraws
 import stills
 from catalog import cells, digest, members_of, read_image
@@ -311,6 +312,45 @@ class TestReview(unittest.TestCase):
         small = np.stack([redraws.shrink(art[..., i]) for i in range(3)], -1)
         self.assertLess(np.abs(small - disc).mean(), 2)
         self.assertTrue((art[..., 0] >= art[..., 1]).all())
+
+    def test_painting(self):
+        """A drawing that starts a little off finds its place, and each version its own colors."""
+        shapes = """set base ground
+set glow 0.4:1
+set rounds 8
+area box {}! {}! {}! {}!
+line ink {} {}"""
+        right = shapes.format("12,10", "40,10", "40,30", "12,30", "8,40,3", "56,44,3")
+        start = shapes.format("13,11", "39,9", "41,31", "11,29", "8,41,2", "56,43,2")
+        _, layers = painting.read(right)
+        colors = lambda *v: {(p, 0): np.array(c, float) for p, c in zip(("ground", "box", "ink"), v, strict=True)}  # noqa: E731
+        discs = {
+            name: painting.render(layers, palette, (64, 56), 1, "ground", [(0.4, 1)])
+            for name, palette in {
+                "day": colors((200, 210, 220), (90, 40, 30), (10, 10, 10)),
+                "night": colors((20, 20, 60), (60, 60, 160), (0, 0, 0)),
+            }.items()
+        }
+        for name, picture in painting.paint(start, discs, 4, log=lambda _: None).items():
+            self.assertEqual(picture.shape, (224, 256, 3))
+            small = np.stack([redraws.shrink(picture[..., i]) for i in range(3)], 2)
+            self.assertLess(np.abs(small - discs[name]).mean(), 1.5, name)
+
+    def test_own_paint(self):
+        """Paint inside an area is the disc's, and does not take on what lies beside the edge."""
+        disc = np.zeros((40, 60, 3))
+        disc[:, 30:] = np.linspace(100, 200, 40)[:, None, None]
+        where = np.zeros((40, 60))
+        where[:, 30:] = 1
+        own = painting.own_paint(disc, where, np.ones((40, 60), bool), 0.6)
+        self.assertLess(np.abs(own - disc)[2:-2, 30:].max(), 4)
+        self.assertGreater(own[20, 27].min(), 130)
+
+    def test_sharp_grid(self):
+        place = 62.6, 75.5, 55.3, 77.4, 1.4, 0.59
+        found = grid.place_of(grid.drawn((62.9, 75.48, 55.1, 77.42, 1.4, 0.59), 1))
+        self.assertLess(np.abs(found[:4] - (62.9, 75.48, 55.1, 77.42)).max(), 0.05)
+        self.assertAlmostEqual(grid.drawn(place, 4).max(), 0.59, 2)
 
     def test_specks(self):
         art = Image.new("RGBA", (3, 1), (200, 100, 50, 255))
