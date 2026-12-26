@@ -1,7 +1,8 @@
 # Reviewing HD artwork
 
 Run from the repository root. The tools use Python 3.11 or newer, Pillow, NumPy and fontTools.
-Rendering the HUD requires rsvg-convert, fontconfig, Noto Serif CJK JP Bold and DejaVu Sans Condensed Bold. All generated art, references, packs and
+Rendering the HUD requires rsvg-convert, fontconfig, DejaVu Sans Condensed Bold, Noto Serif CJK JP
+Bold and Black, Noto Sans CJK JP Medium, and Noto Serif Bold and Black. All generated art, references, packs and
 reports belong under build/native/hd. The game needs only a compiled pack.
 
 ```sh
@@ -81,6 +82,25 @@ and isolated edges. Dominant color is omitted for high-color images and images w
 opaque pixels. These are diagnostics. Inspect the actual picture at display size,
 including selected and dimmed states. Keep editable masters for corrections.
 
+## Menus
+
+menus.py draws the title menu's words, the load, save, options and scenario sashes,
+the options sheet, the save files' labels and scenario names, the need labels in free
+roam and the honeycomb behind the menus. hud.py adds them to preview.hd. The words
+are tables in menus.py, or come from the translation. Each one is fitted to the bounds
+of its ink on the disc sheet, with the partly covered outer pixels counted as fractions.
+Gradients follow the disc's colors without its 256-color bands. The English options and
+need sheets are drawn whole, so the specks of Japanese that the translation's patches
+leave at their edges are gone.
+
+The logo, the copyright lines, the scenario plates (they hold faces), the glow around
+the selected setting and the loading strip keep the original art. sash22 (saving) and
+scena01 (scenario selection, for a cleared game) have not been seen in the game yet. The need labels loaded in a room, but no capture
+shows them.
+
+Clear pixels in a pack have the disc's color, not the black that SVG rendering leaves,
+because filtering can mix it into an edge.
+
 ## Runtime
 
 `--hd FILE` opts in for that launch on the graphics card. Restart after replacing a
@@ -116,6 +136,13 @@ identity. The game controls advance, color, wrapping and animation. Different
 codes that use the very same letterform can share a key. Ambiguous patterns and
 unrecognized cells keep the original drawing. The local glyphs.json lists the
 characters represented by each size.
+
+The 22px font does not always draw what a code says. Eight Greek and Cyrillic places
+hold the game's own signs: A. and T. (as in A.T. Field), J. (as in J.A.), N² and S². They
+are listed in COMBINED in glyphs.py. Every other glyph is compared with its bitmap, and
+one with more than 40% of its ink out of place keeps the original drawing, as does a
+character the typeface lacks. The builder prints those. They should only be rare signs
+and box lines.
 
 EVA2HD02 uses the same texture records as EVA2HD01 and appends glyphs.bin.
 Three little-endian u32 fields give record count, payload size and payload

@@ -12,7 +12,9 @@ import zlib
 from pathlib import Path
 
 import catalog
+import numpy as np
 from eva2_font import Hft
+from fontTools.ttLib import TTFont
 from PIL import Image, ImageFont
 
 # D_001D7DB0, used by func_00116068. Half-width kana are remapped before
@@ -24,6 +26,16 @@ RANGES = [
     (0x8880, 0x9880, 30),
 ]
 SCALE = 4
+
+# The Mincho font keeps its own combined signs in eight Greek and Cyrillic
+# places: A.T. is two of them, and N² mines and the S² engine one each. The
+# Greek ones are heavier than the Cyrillic ones.
+COMBINED = {
+    "Α": "A.", "Θ": "J.", "Ν": "N²", "Σ": "S²", "Τ": "T.",
+    "А": "S²", "Б": "A.", "В": "T.",
+}
+MISMATCH = 0.4
+MATH_SIGMA = 0x8794  # a second Σ, which is really one
 
 
 def codes(font):
@@ -41,7 +53,7 @@ def codes(font):
         except UnicodeDecodeError:
             continue
         if text.isprintable() and not text.isspace() and code != 0x5C:
-            yield index, text
+            yield index, text if code != MATH_SIGMA else "∑"
 
 
 def bitmap(font, index):
@@ -71,6 +83,29 @@ def face(size, translated):
     return font
 
 
+def native_cell(source, size):
+    """Rows are bit packed continuously in HGFT, including the 22px font."""
+    bits = Image.frombytes("1", (len(source) * 8, 1), source)
+    native = Image.new("1", (size, size))
+    for row in range(size):
+        native.paste(bits.crop((row * size, 0, (row + 1) * size, 1)), (0, row))
+    return native
+
+
+def mismatch(source, size, alpha):
+    """The larger share of ink, in either drawing, that is over a pixel away from the other."""
+    native = np.asarray(native_cell(source, size), dtype=float)
+    drawn = np.frombuffer(alpha, np.uint8).reshape(size, SCALE, size, SCALE).mean((1, 3)) / 128
+
+    def spread(a):
+        a = np.pad(a, 1)
+        return np.max([a[1 + y : size + 1 + y, 1 + x : size + 1 + x] for y in (-1, 0, 1) for x in (-1, 0, 1)], 0)
+
+    missing = native[spread(drawn) < 0.15].sum() / native.sum()
+    extra = drawn[spread(native) < 0.5].sum() / max(drawn.sum(), 0.01)
+    return max(missing, extra)
+
+
 def coverage(font, char, size, source, translated):
     glyph = font.getmask(char, mode="L")
     ink = Image.frombytes("L", glyph.size, bytes(glyph))
@@ -88,13 +123,9 @@ def coverage(font, char, size, source, translated):
         )
         x = (limit - ink.width) // 2
     else:
-        # Rows are bit packed continuously in HGFT, including the 22px font.
-        bits = Image.frombytes("1", (len(source) * 8, 1), source)
-        native = Image.new("1", (size, size))
-        for row in range(size):
-            native.paste(bits.crop((row * size, 0, (row + 1) * size, 1)), (0, row))
+        native = native_cell(source, size)
         left, top, right, bottom = native.getbbox()
-        if char.isascii() or "！" <= char <= "～":
+        if len(char) > 1 or char.isascii() or "！" <= char <= "～":
             # The disc uses shorter capitals and numerals on the Gothic sheet.
             ink = ink.resize(
                 ((right - left) * SCALE, (bottom - top) * SCALE),
@@ -117,6 +148,8 @@ def same_form(a, b):
     def latin(c):
         return chr(ord(c) - 0xFEE0) if "！" <= c <= "～" else c
 
+    if len(a) > 1 or len(b) > 1:
+        return a == b
     a, b = latin(a), latin(b)
     return a == b or any(
         a in group and b in group
@@ -145,6 +178,7 @@ def same_form(a, b):
 def collect(disc, english):
     records = {}
     ambiguous = set()
+    differing = {}
     for name in ["MINCHO.HFT", "GOTHIC.HFT"]:
         base = Hft((disc / "SYS" / name).read_bytes())
         if base.width != base.height or base.width not in (16, 22):
@@ -154,25 +188,36 @@ def collect(disc, english):
             variants.append((Hft((english / "SYS" / name).read_bytes()), True))
         for font, translated in variants:
             renderer = face(font.width, translated)
+            known = TTFont(renderer.path, fontNumber=renderer.index, lazy=True).getBestCmap()
             for index, char in codes(font):
                 if translated and not char.isascii():
                     continue
                 source = bitmap(font, index)
                 if not any(source) or (translated and source == bitmap(base, index)):
                     continue
+                if font.width == 22:
+                    char = COMBINED.get(char, char)
                 key = font.width, source
+                if key in differing:
+                    continue
                 if key in records:
                     if not same_form(records[key][0], char):
                         ambiguous.add(key)
                     continue
-                records[key] = (
-                    char,
-                    coverage(renderer, char, font.width, source, translated),
-                )
+                if any(ord(c) not in known for c in char):
+                    differing[key] = char
+                    continue
+                alpha = coverage(renderer, char, font.width, source, translated)
+                # Another shape under the same code, or a sign the typeface sets elsewhere.
+                if not translated and mismatch(source, font.width, alpha) > MISMATCH:
+                    differing[key] = char
+                    continue
+                records[key] = char, alpha
     for key in ambiguous:
         del records[key]
     print(
-        f"{len(records)} exact bitmap keys, {len(ambiguous)} ambiguous keys left native"
+        f"{len(records)} exact bitmap keys, {len(ambiguous)} ambiguous keys left native, "
+        f"{len(differing)} with other shapes left native: {' '.join(differing.values())}"
     )
     return records
 

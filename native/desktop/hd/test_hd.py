@@ -6,12 +6,16 @@ import unittest
 import zlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from xml.etree import ElementTree as ET
 
+import numpy as np
 from catalog import cells, digest, members_of, read_image
 from controls import arrow, button, window
-from glyphs import Hft, bitmap, codes, same_form
+from glyphs import COMBINED, Hft, bitmap, codes, mismatch, same_form
 from hud import frame, prompt
-from pack import compile_pack, pixels
+from lettering import lettering
+from menus import ink, sheet
+from pack import compile_pack, keep_clear_color, pixels
 from PIL import Image
 from validate import describe
 
@@ -88,6 +92,46 @@ class TestReview(unittest.TestCase):
         self.assertEqual(mapping["あ"], 5 * 32 + (0x82A0 - 0x8140) - 64)
         with self.assertRaises(ValueError):
             bitmap(font, 1)
+
+    def test_combined_signs(self):
+        # The disc's Mincho draws A. and N² in Greek places, so these are not letters.
+        self.assertEqual((COMBINED["Α"], COMBINED["Ν"]), ("A.", "N²"))
+        self.assertFalse(same_form("A.", "A"))
+        self.assertFalse(same_form("A.", "S²"))
+        # One pixel in a corner of a 16px cell, drawn there and drawn elsewhere.
+        source = bytes([128]) + bytes(31)
+        near, far = bytearray(4096), bytearray(4096)
+        for y in range(4):
+            near[y * 64 : y * 64 + 4] = bytes([128]) * 4
+            far[(y + 40) * 64 + 40 : (y + 40) * 64 + 44] = bytes([128]) * 4
+        self.assertEqual(mismatch(source, 16, bytes(near)), 0)
+        self.assertEqual(mismatch(source, 16, bytes(far)), 1)
+
+    def test_menus(self):
+        coverage = np.zeros((20, 30))
+        coverage[5:10, 8:20] = 1
+        coverage[5:10, 20] = 0.5
+        self.assertEqual(ink(coverage, (4, 2, 24, 16)), (8, 5, 12.5, 5))
+        with self.assertRaises(ValueError):
+            ink(coverage, (0, 12, 30, 8))
+        tile = Image.new("RGBA", (64, 64), (82, 105, 125, 255))
+        self.assertEqual(sheet("tile01", tile, {"lang": "base"}).find("rect").get("fill"), "#52697d")
+        with self.assertRaises(ValueError):
+            sheet("title00", tile, {"lang": "base"})
+        svg = ET.Element("svg")
+        line = lettering(svg, "MI", (0, 0, 20, 10), "#fff", pitch=500, outlined=("#000", 1))
+        wide, narrow = (p.get("transform") for p in line.iter("path"))
+        self.assertIn("scale", wide)
+        self.assertNotIn("scale", narrow)
+        self.assertEqual(line.get("paint-order"), "stroke")
+
+    def test_clear_color(self):
+        native = Image.new("RGBA", (2, 1), (252, 227, 125, 0))
+        art = Image.new("RGBA", (4, 2))
+        art.putpixel((0, 0), (1, 2, 3, 9))
+        kept = keep_clear_color(native, art)
+        self.assertEqual(kept.getpixel((0, 0)), (1, 2, 3, 9))
+        self.assertEqual(kept.getpixel((3, 1)), (252, 227, 125, 0))
 
     def test_pack(self):
         with TemporaryDirectory() as tmp:

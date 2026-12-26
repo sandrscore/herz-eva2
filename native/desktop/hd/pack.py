@@ -17,6 +17,16 @@ def pixels(image):
     return data
 
 
+def keep_clear_color(original, hd):
+    """Clear pixels still have a color, which filtering can mix into an edge. Use the disc's."""
+    color = original.convert("RGB").resize(hd.size, Image.Resampling.NEAREST)
+    hd = hd.convert("RGBA")
+    clear = hd.getchannel("A").point(lambda a: 255 if a == 0 else 0)
+    color.putalpha(0)
+    hd.paste(color, mask=clear)
+    return hd
+
+
 def load_catalog(folder):
     text = (folder / "catalog.js").read_text()
     return json.loads(text.removeprefix("const library=").removesuffix(";\n"))["rows"]
@@ -70,7 +80,7 @@ def compile_pack(folder, selections, custom, output, glyphs=None):
                 for cell in check["cells"]:
                     if cell.get("flags") or cell.get("warning"):
                         print("Review", name, cell["cell"], cell.get("flags", cell.get("warning")))
-                source, art = pixels(original), pixels(hd)
+                source, art = pixels(original), pixels(keep_clear_color(original, hd))
                 f.write(struct.pack("<5I", w, h, scale, zlib.crc32(source), zlib.crc32(art)))
                 f.write(source)
                 f.write(art)

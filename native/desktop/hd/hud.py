@@ -1,4 +1,4 @@
-"""Build the clock and action prompts directly from the player's texture catalog."""
+"""Build the clock, action prompts and menu sheets directly from the player's texture catalog."""
 
 import argparse
 import json
@@ -9,6 +9,7 @@ from xml.etree import ElementTree as ET
 import clock
 import controls
 import gauge
+import menus
 from pack import compile_pack, load_catalog
 from PIL import Image
 
@@ -156,8 +157,17 @@ def render(folder, glyphs=None):
     duel = []
     symbols = []
     prompts = ["imwin_00", "imwin_01", "imwin_02", "imwin_03"]
+    drawn = set()
     for row in rows:
         name = Path(row["member"]).stem
+        if name in menus.SHEETS.get(row["archive"], ()):
+            # Many translated sheets have no text to translate and equal the base ones.
+            if row["rgba"] not in drawn:
+                drawn.add(row["rgba"])
+                with Image.open(folder / "original" / f"{row['rgba']}-{row['size'][0]}.png") as image:
+                    png = save_master(folder, f"{name}-{row['lang']}", menus.sheet(name, image, row))
+                custom.append((row["rgba"], png))
+            continue
         if row["archive"] == "SYS/SYSTEM.HAR" and row["lang"] == "base" and name.startswith(
             ("window01", "button", "arrow")
         ):
