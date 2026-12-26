@@ -174,6 +174,38 @@ explains the format. PAINTED in redraws.py lists them. What matters:
 Seen in the game: two of the four DANGER pictures, the English password screen, EMERGENCY, Shinji's face
 and the three Angels, placed over a room with a debugger, not in their own scenes.
 
+### Trying an automatic trace on a crop
+
+Run `"$py" "$tool/trace_study.py"` after cataloging the disc. Open
+`build/native/hd/trace-study/index.html` for six comparisons. Each link opens
+a painting.py drawing in crop coordinates. Copy it elsewhere before editing
+because the next run writes the same files. No pack is built.
+
+To try another crop, select a preset and supply the left, top, right and
+bottom coordinates in disc pixels. Right and bottom are exclusive.
+
+```sh
+"$py" "$tool/trace_study.py" --case lid --members IM033111 --box 224 205 306 306
+"$py" "$tool/test_trace_study.py"
+```
+
+Open `trace-study/custom.html`. The first member supplies the geometry.
+Additional members reuse it and fit their own colors. Check alignment first.
+
+- `lid` finds isolated dark shapes on a flat light background. It skips
+  shapes touching the crop boundary and shapes with holes. It can turn
+  rounded edges into points, as on the nose. Check the tips at 4x.
+- `coat` follows thin dark strokes that cross the crop from left to right.
+  Keep junctions outside the selection. The two shoulder seams in e001_05a
+  and f048_02a fit one drawing despite the change in lighting.
+- `door` expects a dark vertical post over a horizontal stripe. It fits
+  straight sides across the crossing. The stripe gets one flat color.
+
+The presets include assumptions about the original blur. The last panel
+shows absolute RGB error multiplied by six after rendering at 1x with
+that blur. Inspect the sharper 4x result separately. Earlier drawings,
+when available, are used only in the comparison.
+
 ## Characters
 
 faces.py prepares conversation portraits. copies.py draws smaller pictures from them. They still
