@@ -1406,19 +1406,23 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
 /* Walls and floors that go on for a wider picture. Some cameras stand outside a room and look in
  * past a wall that is left out. The room ends where that wall would be, just beside the 4:3 picture.
  * This continues the edges of a model that lie in the plane of the missing wall, straight on with
- * their own textures, colours and lights. `closer` under 1 moves the new part towards the camera,
- * where it looks the same but covers what is in its way. */
+ * their own textures, colours and lights. With `camera` it is a photo behind windows: the new part is
+ * moved towards that camera, where it looks the same but covers what is in its way. A photo's two sides
+ * do not fit together, so where it ends it goes on mirrored. */
 #define CONTINUE_STEPS 6
 #define CONTINUE_EDGES 64      /* as many as a packet has blocks */
 typedef struct Continued {
     HHModel *model;
     int axis, on;
-    float at, length, closer;
+    float at, length, closer;        /* `closer` is under 1 for a photo */
+    void *camera;
     HHModelWork work;                /* the model's own, but with the new mesh, made when first drawn */
 } Continued;
 typedef struct ContinuedEdge {
     int a, b, inside, mat;          /* vertices; `inside` is the triangle's third */
     float step[3], uv[2];           /* the way on, per step */
+    float along;                    /* where between a and b the inner corner is */
+    float back, fold;               /* steps before the edge: the inner corner, a photo's end */
 } ContinuedEdge;
 static Continued continued[24];
 
@@ -1475,15 +1479,53 @@ static void continued_step(HHModelWork *w, ContinuedEdge *e, float length)
         wide += side * side;
     }
     along /= wide;
+    e->along = along;
     for (j = 0; j < 3; j++) {
         e->step[j] = (ver[e->a][j] + (ver[e->b][j] - ver[e->a][j]) * along - ver[e->inside][j]) * w->mesh->scale;
         far += e->step[j] * e->step[j];
     }
     far = length / sqrtf(far);
+    e->back = 1.0f / far;
     for (j = 0; j < 3; j++)
         e->step[j] *= far;
     for (j = 0; j < 2; j++)
         e->uv[j] = (uv[e->a][j] + (uv[e->b][j] - uv[e->a][j]) * along - uv[e->inside][j]) * far;
+
+    /* 4096 is the photo's width. It ends half a texel early, or the other side would blend in. */
+    e->fold = 0;
+    if (e->uv[0] != 0) {
+        int on = e->uv[0] > 0, end = uv[e->a][0] & ~4095;
+
+        wide = (uv[e->a][0] - (on ? end - 8 : end + 4096 + 8)) / e->uv[0];
+        if (wide < e->back)
+            e->fold = wide;
+    }
+}
+
+/* Where a row of the new part is, in steps from the edge */
+static float continued_row(Continued *c, ContinuedEdge *e, int row)
+{
+    float over = 0.6f / (c->length / CONTINUE_STEPS);  /* the edge can be hidden behind something */
+
+    if (c->closer == 1.0f)
+        return row ? row : -0.005f / (c->length / CONTINUE_STEPS);  /* over the model, so no gap shows */
+    if (!row)
+        return e->fold > over ? -e->fold : -over;
+    return (CONTINUE_STEPS + e->fold) * (row - 1) / (CONTINUE_STEPS - 1) - e->fold;
+}
+
+/* Four bytes, a normal or a colour, at a place back in the model. `sign` is 0x80 for signed ones. */
+static void continued_shade(void *shade, void *all, int sign, ContinuedEdge *e, float along)
+{
+    unsigned char *to = shade, (*from)[4] = all;
+    float back = along < -e->back ? 1.0f : -along / e->back;
+    int j;
+
+    for (j = 0; j < 4; j++) {
+        int a = from[e->a][j] ^ sign, b = from[e->b][j] ^ sign, in = from[e->inside][j] ^ sign;
+
+        to[j] = (int)((to[j] ^ sign) + (in - (a + (b - a) * e->along)) * back + 0.5f) ^ sign;
+    }
 }
 
 static HHMesh *continued_mesh(Continued *c)
@@ -1493,9 +1535,8 @@ static HHMesh *continued_mesh(Continued *c)
     ContinuedEdge edge[CONTINUE_EDGES];
     short (*ver)[4] = w->ver, (*uv)[4] = w->uv, (*to_ver)[4], (*to_uv)[4];
     int *nor = w->nor, *col = w->col, *to_nor, *to_col;
-    float (*world)[4] = func_00121C00(c->model), *camera = func_00121C00(func_00139138()->camera)[3];
+    float (*world)[4] = func_00121C00(c->model);
     float size = 0, low[3], high[3], eye[3], one = c->length / CONTINUE_STEPS;
-    float start = (c->closer < 1.0f ? -0.6f : -0.005f) / one;      /* over the model, so no gap shows */
     int count = continued_edges(c->model, c->axis, c->at, edge), total = count * (CONTINUE_STEPS + 1) * 2;
     int head = (char *)&m->tbl[count] - (char *)m, tail, data, i, j, k, n;
 
@@ -1519,8 +1560,8 @@ static HHMesh *continued_mesh(Continued *c)
 
     for (j = 0; j < 3; j++) {
         eye[j] = 0;
-        for (k = 0; k < 3; k++)
-            eye[j] += (camera[k] - world[3][k]) * world[j][k];
+        for (k = 0; k < 3 && c->camera; k++)
+            eye[j] += (func_00121C00(c->camera)[3][k] - world[3][k]) * world[j][k];
         low[j] = 1e9f;
         high[j] = -1e9f;
     }
@@ -1529,7 +1570,7 @@ static HHMesh *continued_mesh(Continued *c)
         for (n = 0; n < 4; n++)
             for (j = 0; j < 3; j++) {
                 float p = ver[n & 1 ? edge[i].b : edge[i].a][j] * m->scale + m->ofs[j] +
-                          edge[i].step[j] * (n & 2 ? CONTINUE_STEPS : start);
+                          edge[i].step[j] * continued_row(c, &edge[i], n & 2 ? CONTINUE_STEPS : 0);
 
                 p = eye[j] + (p - eye[j]) * c->closer;
                 low[j] = p < low[j] ? p : low[j];
@@ -1556,7 +1597,8 @@ static HHMesh *continued_mesh(Continued *c)
             whole[j] = (int)(uv[e->a][j] + e->uv[j] * CONTINUE_STEPS / 2) & ~4095;
         for (n = 0; n < (CONTINUE_STEPS + 1) * 2; n++) {
             int from = n & 1 ? e->a : e->b, to = first + n;
-            float step = n < 2 ? start : n / 2;
+            float step = continued_row(c, e, n / 2);
+            float along = c->closer < 1.0f && step > -e->fold ? -2 * e->fold - step : step;
 
             for (j = 0; j < 3; j++) {
                 float p = ver[from][j] * m->scale + m->ofs[j] + e->step[j] * step;
@@ -1564,16 +1606,20 @@ static HHMesh *continued_mesh(Continued *c)
                 to_ver[to][j] = (eye[j] + (p - eye[j]) * c->closer - made->ofs[j]) / made->scale;
             }
             for (j = 0; j < 2; j++)
-                to_uv[to][j] = uv[from][j] + e->uv[j] * step - whole[j];
+                to_uv[to][j] = uv[from][j] + e->uv[j] * along - whole[j];
             to_nor[to] = nor[from];
             to_col[to] = col[from];
+            if (c->closer < 1.0f) {     /* lit as at that place in the photo */
+                continued_shade(&to_nor[to], nor, 0x80, e, along);
+                continued_shade(&to_col[to], col, 0, e, along);
+            }
         }
     }
     return made;
 }
 
 /* Continue a model past the plane where world axis `axis` is `at`, until the camera changes. */
-void desktop_model_continue(void *model, int axis, float at, float length, float closer)
+void desktop_model_continue(void *model, int axis, float at, float length, void *camera)
 {
     Continued *c, *unused = NULL;
 
@@ -1592,7 +1638,8 @@ void desktop_model_continue(void *model, int axis, float at, float length, float
     c->axis = axis;
     c->at = at;
     c->length = length;
-    c->closer = closer;
+    c->closer = camera ? 0.65f : 1.0f;
+    c->camera = camera;
     c->on = 1;
     c->work.mesh = NULL;
 }
@@ -1642,6 +1689,13 @@ void desktop_model_continue_draw(void *model)
 
         if (c->model != self || !c->on)
             continue;
+        if (c->camera) {            /* the first picture after a cut is still the last camera's */
+            float *to = func_00121C00(c->camera)[3], *now = func_00121C00(func_00139138()->camera)[3];
+            float x = to[0] - now[0], y = to[1] - now[1], z = to[2] - now[2];
+
+            if (x * x + y * y + z * z > 0.0001f)
+                continue;
+        }
         if (!c->work.mesh)
             continued_make(c);
         if (!c->on)

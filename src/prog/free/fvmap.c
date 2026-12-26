@@ -520,12 +520,12 @@ void desktop_map_part_beside(int id)
         desktop_show_beside(object, 1);
 }
 
-void desktop_map_part_continue(const char *id, int axis, float at, float length, float closer)
+void desktop_map_part_continue(const char *id, int axis, float at, float length, HHObject *camera)
 {
     HHObject *object = D_free_01FD8850 ? func_001214A8(D_free_01FD8850, *(const int *)id) : NULL;
 
     if (object)
-        desktop_model_continue(object, axis, at, length, closer);
+        desktop_model_continue(object, axis, at, length, camera);
 }
 #endif
 
@@ -717,6 +717,9 @@ void func_free_01F59D58(void)
 
 void func_free_01F59DF8(void)
 {
+#ifdef EVA2_DESKTOP
+    desktop_model_continue_none();      /* it reads the cameras' places */
+#endif
     if (D_free_01FD9450.callback) {
         func_001172A0(D_free_01FD9450.callback);
         D_free_01FD9450.callback = NULL;

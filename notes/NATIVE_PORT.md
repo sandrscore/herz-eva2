@@ -511,7 +511,10 @@ coordinates, and pictures that touched the 4:3 edge while sliding were smeared t
   cameras, planes and pieces. Edges must follow the plane's direction: Shinji's closet (M014) has slanted small
   parts that turn into stripes, so it is not in the list.
 - The classroom's windows have two photos behind them, town and trees, which meet just beside the 4:3 picture.
-  There the photo the camera looks at goes on in front of the other (`closer` 0.65 moves it towards the camera).
+  There the photo the camera looks at goes on in front of the other, moved towards the camera (`closer`). Its
+  two sides do not fit together (the disc's own tree photo starts again 8 pixels beside 4:3), so where it ends
+  it goes on mirrored, lit as at the mirrored place. This needs the camera's place, and the first picture after
+  a cut is still the last camera's, so the new part waits until the picture is taken from its own camera.
 
 What is left: corners the disc has no model for, mostly in 21:9 and 32:9. Two things look like holes and are the
 original's: the dark area beside the closet in Misato's room is the inside of an open closet, coloured nearly
