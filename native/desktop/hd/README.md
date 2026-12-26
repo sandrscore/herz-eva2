@@ -153,7 +153,7 @@ The tool puts the disc's colors back, and FIXES names the boxes that come from `
 cut by a separately enlarged alpha. Filling the clear pixels from their neighbors instead
 breaks the outline into dashes.
 
-The owner approved this look on Shinji's portrait. For new art, compare the eyes, small
+The owner approved this look on Shinji's portrait. For new art, compare the face, small
 metal parts, dark seams and the outline on black with the disc, and add a box where the
 sharp model is wrong. Thin lines look darker than on the disc because the same ink covers
 less width, and that is right. The small print on Pen Pen's name plate is three pixels high
@@ -166,7 +166,14 @@ noses, freckles and line ends on every new face.
 
 The 27 plates show 16 characters. SAME in portraits.py names the plates that repeat a face pixel for
 pixel. Toji, Kaji, Kaworu and Gendo each have a second plate with the face one or two pixels to the
-side, so its boxes (`moved`) and outlines (SHIFTED in retouch.py) move with it.
+side, so its boxes (`moved`) and outlines (PLACED in retouch.py) move with it.
+
+The status portraits show the same drawings at about 90% of that size, so PLACED also carries the
+outlines over to them. Inside a face, `soft` is the best start (INNER) and `close` draws the nose
+without the red edges of the other two. Zippers and pendants also come from those models: `sharp`
+turns their brown lines black and gray metal white. Rei's nose has a white halo on the disc, which
+every model takes for a shape, so it is drawn by hand. The disc's eyelid creases on Kaji's portrait
+are a smudge. Their lines come from the larger plate.
 
 A sharpening filter was tried first and rejected: thin ink lines became thick and gray, broke
 where they meet, and left a halo on black.

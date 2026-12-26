@@ -32,7 +32,7 @@ from portraits import (
     prepare,
     shrink,
 )
-from retouch import NOSTRIL, SHAPES, SHIFTED, TOJI_SKIN, outline, retouch
+from retouch import NOSTRIL, PLACED, SHAPES, TOJI_SKIN, outline, retouch
 from tracing import area, contours, curves, polygon
 from validate import describe
 
@@ -252,21 +252,27 @@ class TestReview(unittest.TestCase):
         result = retouch(art, "plate01", SCALE)
         self.assertEqual(result.getpixel((65 * SCALE, 34 * SCALE)), (*NOSTRIL, 90))
         self.assertEqual(result.getpixel((20 * SCALE, 20 * SCALE)), (254, 223, 198, 90))
-        x0, y0, x1, y1 = FACE
-        for name, (shapes, lids) in SHAPES.items():
+        places = {name: (name, 1, 0, 0) for name in SHAPES} | PLACED
+        for name, (source, size, x, y) in places.items():
+            x0, y0, x1, y1 = FACE if name.startswith("plate") else (0, 0, 180, 340)
+            shapes, lids = SHAPES[source]
             for text in [t for _, t in shapes] + lids:
-                points = outline(text)
+                points = outline(text) * size + (x, y)
                 self.assertTrue((points >= 0).all() and (points <= (x1 - x0, y1 - y0)).all(), name)
 
     def test_shared_faces(self):
         self.assertEqual(set(PLATES), {f"plate{i:02}" for i in range(1, 28)})
         for name in PLATES:
             self.assertIn(SAME.get(name, name), FIXES)
-        for name, (first, right) in SHIFTED.items():
-            art = Image.new("RGBA", (128 * SCALE, 46 * SCALE), (*TOJI_SKIN, 255))
-            a, b = (np.asarray(retouch(art, n, SCALE)) for n in (first, name))
-            self.assertTrue((np.roll(a, right * SCALE, 1) == b).all(), name)
-            self.assertFalse((a == b).all(), name)
+        art = Image.new("RGBA", (180 * SCALE, 340 * SCALE), (*TOJI_SKIN, 255))
+        first, second, status = (retouch(art, n, SCALE) for n in ("plate07", "plate24", "stface13"))
+        self.assertTrue((np.roll(np.asarray(first), -SCALE, 1) == np.asarray(second)).all())
+        source, size, x, y = PLACED["stface13"]
+        self.assertEqual(source, "plate07")
+        nostril = 65.5, 33
+        self.assertEqual(first.getpixel(tuple(round(v * SCALE) for v in nostril)), (*NOSTRIL, 255))
+        spot = (nostril[0] * size + x) * SCALE, (nostril[1] * size + y) * SCALE
+        self.assertEqual(status.getpixel(tuple(map(round, spot))), (*NOSTRIL, 255))
 
     def test_pack(self):
         with TemporaryDirectory() as tmp:

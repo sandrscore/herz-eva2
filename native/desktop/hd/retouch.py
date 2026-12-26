@@ -16,6 +16,8 @@ BROW = 28, 25, 28
 NOSTRIL = 16, 14, 18
 REI_SKIN = 254, 244, 222
 REI_MOUTH = 92, 70, 63
+REI_LIGHT = 253, 246, 229  # Status portrait
+REI_SHADOW = 203, 182, 157
 MISATO_SHADOW = 228, 163, 117
 TOJI_SKIN = 220, 183, 154
 TOJI_SHADOW = 172, 113, 83
@@ -24,7 +26,8 @@ MAYA_LINE = 38, 22, 20
 HIKARI_SKIN = 254, 233, 214
 KENSUKE_SKIN = 254, 222, 200
 FRECKLE = 150, 125, 110
-CLEARED = SKIN, REI_SKIN, MISATO_SHADOW, TOJI_SKIN, MAYA_SHADOW, HIKARI_SKIN, KENSUKE_SKIN  # Laid over the upscaler's shapes with a soft edge
+KAJI_SHADOW = 229, 160, 119
+CLEARED = SKIN, REI_SKIN, REI_LIGHT, KAJI_SHADOW, MISATO_SHADOW, TOJI_SKIN, MAYA_SHADOW, HIKARI_SKIN, KENSUKE_SKIN  # Laid over the upscaler's shapes with a soft edge
 
 
 def freckles(*centers):
@@ -32,8 +35,15 @@ def freckles(*centers):
     return [(FRECKLE, " ".join(f"{x + a:.3f},{y + b:.3f}" for a, b in ring)) for x, y in centers]
 
 
-# Plates that show another plate's face, and how many pixels further right.
-SHIFTED = {"plate24": ("plate07", -1)}
+# Pictures that show a face drawn below at another size and place: its name, scale, x and y.
+PLACED = {
+    "plate24": ("plate07", 1, -1, 0),
+    "stface12": ("plate23", 0.902, 32, 53.05),
+    "stface13": ("plate07", 0.893, 34.81, 50.85),
+    "stface14": ("plate25", 0.898, 31.1, 52.1),
+}
+# The skin of the status portraits, less that of the plates
+TINT = -3, 1, -3
 # Each face: (color, outline) from back to front, then the eyelids that stay in front of them all.
 # An outline runs smoothly through its points; "!" marks a corner.
 SHAPES = {
@@ -66,6 +76,25 @@ SHAPES = {
             (REI_SKIN, "61,38.8! 76,38.8! 76,44! 61,44!"),
             (REI_MOUTH, "62.3,41.4! 64,41.05 66,41.05 68.3,41.35! 68.3,41.6! 66,41.9 64,41.9 62.3,41.65!"),
             (REI_MOUTH, "68.7,41.35! 71,41.05 73,41.05 74.8,41.4! 74.8,41.65! 73,41.9 71,41.9 68.7,41.6!"),
+        ],
+        [],
+    ),
+    "stface03": (  # Rei: below the right eye, and the nose. The disc has white halos around them.
+        [
+            (REI_LIGHT, "96.8,69.8! 99.3,70.3 101.4,72.6 103.5,74.2! 103.5,76.5! 96.8,76.5!"),
+            (REI_LIGHT, "84.8,76.6! 95.6,76.6! 95.6,91.3! 84.8,91.3!"),
+            (REI_SHADOW, "90.6,77.2! 90.95,80! 91,87.9! 94,87.5! 92.8,89.2 91.5,90.1! 86.1,85.9! 88.2,81.6"),
+            (NOSTRIL, "90.7,80! 91.05,87.9! 89.6,86.7 88.6,85.2 89.2,83.2 90,81.6"),
+        ],
+        [],
+    ),
+    "stface11": (  # Kaji: the creases above the eyes, traced from the larger plate, and a loose strand
+        [
+            (KAJI_SHADOW, "73.4,56.9! 74.2,55.6 77,55.1 80.5,55.3 82.3,56.6 82,58.4! 80.2,57.5 78.8,56.8 77.3,56.9 75.8,57.5 73.6,57.8!"),
+            (CREASE, "73.6,56.6! 76,56.3 78.5,55.75 80,56 81.3,56.75! 80,56.4 78.5,56.25 76,56.75 73.6,57!"),
+            (KAJI_SHADOW, "97.3,56.5! 98.5,55 100.5,54.5 102.6,54.5! 103.2,55.6 104,56.4 105.6,57.3 106.4,58! 104,57.4 102,56.8 100.2,56.6 98.6,57 97.6,57.6!"),
+            (BROW, "102.8,53.8! 104,53.8! 104.7,55.3 106.6,57.2! 104.6,56.4 103.4,55.2"),
+            (CREASE, "97.4,56.6! 98.6,55.6 100.2,54.95 101.6,55.15 103,55.7 105,56.5! 103,56.1 101.5,55.6 100.2,55.4 98.8,55.9"),
         ],
         [],
     ),
@@ -136,30 +165,32 @@ def outline(text):
     return np.concatenate(result)
 
 
-def coverage(text, size, scale, right=0):
+def coverage(text, size, scale, place=(1, 0, 0)):
     mask = Image.new("L", (size[0] * FINE, size[1] * FINE))
-    points = (outline(text) + (right, 0)) * scale * FINE - 0.5
+    points = (outline(text) * place[0] + place[1:]) * scale * FINE - 0.5
     ImageDraw.Draw(mask).polygon([tuple(p) for p in points], fill=255)
     return mask.reduce(FINE)
 
 
 def retouch(art, name, scale):
-    name, right = SHIFTED.get(name, (name, 0))
+    tint = TINT if name.startswith("stface") and name in PLACED else (0, 0, 0)
+    name, *place = PLACED.get(name, (name, 1, 0, 0))
     if name not in SHAPES:
         return art
     shapes, lids = SHAPES[name]
     result = art.convert("RGB")
     for color, text in shapes:
-        mask = coverage(text, art.size, scale, right)
+        mask = coverage(text, art.size, scale, place)
         if color in CLEARED:
             mask = mask.filter(ImageFilter.GaussianBlur(1))
+            color = tuple(c + t for c, t in zip(color, tint, strict=True))
         result.paste(color, mask=mask)
     # The eyelids go back in front. Their soft edge darkens what is behind it, and the whole eye
     # returns below the first solid dark.
     source = np.asarray(art.convert("RGB")).astype(float)
     solid = ((90 - source.mean(2)) / 50).clip(0, 1)
     for text in lids:
-        inside = np.asarray(coverage(text, art.size, scale, right))[..., None] / 255
+        inside = np.asarray(coverage(text, art.size, scale, place))[..., None] / 255
         eye = np.maximum.accumulate(solid[..., None] * inside, axis=0) * inside
         behind = np.asarray(result).astype(float)
         edge = behind * (1 + inside * ((source / SKIN).clip(0, 1) - 1))

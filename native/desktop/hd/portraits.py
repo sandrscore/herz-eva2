@@ -47,6 +47,8 @@ SAME = {
     "plate15": "plate04",
 }
 WHOLE = 0, 0, 128, 46
+# The faces of the status portraits, from the brows to the chin
+INNER = 60, 50, 121, 100
 
 
 def moved(fixes, x):
@@ -73,48 +75,112 @@ KAWORU = [
     ("close", (56, 25, 72, 45)),  # Nose, mouth
 ]
 FIXES = {
-    "stface01": [  # Shinji: eyes, buckle, nick in the wrist, trouser seams
-        ("soft", (67, 60, 91, 74)),
-        ("soft", (91, 60, 119, 74)),
+    "stface01": [  # Shinji: face, eyes, nose, buckle, nick in the wrist, trouser seams
+        ("soft", INNER),
+        ("close", (84, 74, 97, 89)),
         ("soft", (84, 232, 101, 243)),
         ("soft", (149, 302, 165, 318)),
         ("close", (85, 268, 97, 304)),
     ],
-    "stface02": [("close", (67, 62, 83, 75)), ("close", (100, 62, 117, 75))],  # Asuka: eyes
-    "stface03": [("close", (68, 64, 83, 76)), ("close", (98, 64, 115, 76))],  # Rei: eyes
-    "stface04": [  # Misato: eyes, zipper, seam
+    "stface02": [  # Asuka: face, nose, eyes
+        ("soft", INNER),
+        ("close", (84, 74, 97, 89)),
+        ("close", (67, 62, 83, 75)),
+        ("close", (100, 62, 117, 75)),
+        ("soft", (77, 62, 83, 67)),
+    ],
+    "stface03": [  # Rei: face, eyes
+        ("soft", INNER),
+        ("close", (68, 64, 83, 76)),
+        ("close", (98, 64, 115, 76)),
+    ],
+    "stface04": [  # Misato: face, nose, eyes, zipper, seam
+        ("soft", INNER),
+        ("close", (84, 74, 97, 89)),
         ("close", (68, 62, 83, 73)),
         ("close", (99, 62, 115, 73)),
         ("soft", (88, 132, 95, 153)),
         ("soft", (89, 178, 94, 187)),
         ("close", (89, 196, 94, 231)),
     ],
-    "stface05": [  # Gendo: glasses, silver zipper, belt
-        ("soft", (62, 54, 118, 73)),
+    "stface05": [  # Gendo: face, glasses, silver zipper, belt
+        ("soft", INNER),
         ("soft", (54, 128, 88, 273)),
         ("soft", (52, 270, 73, 340)),
         ("close", (73, 274, 108, 340)),
     ],
-    "stface06": [("close", (71, 60, 87, 69)), ("close", (102, 60, 115, 69))],  # Fuyutsuki: eyes
-    "stface07": [("close", (69, 61, 85, 73)), ("close", (101, 61, 116, 76))],  # Ritsuko: eyes, mole
-    "stface08": [("close", (68, 61, 83, 73)), ("close", (100, 61, 115, 73))],  # Maya: eyes
-    "stface09": [("close", (67, 58, 82, 70)), ("close", (95, 58, 110, 70))],  # Hyuga: eyes
-    "stface10": [("soft", (64, 54, 114, 68))],  # Aoba: eyes
-    "stface11": [  # Kaji: eyes, stubble
-        ("soft", (67, 55, 83, 67)),
-        ("soft", (96, 55, 113, 67)),
+    "stface06": [  # Fuyutsuki: face, eyes, zipper
+        ("soft", INNER),
+        ("close", (71, 60, 87, 69)),
+        ("close", (102, 60, 115, 69)),
+        ("close", (88, 161, 94, 340)),
+    ],
+    "stface07": [  # Ritsuko: face, nose, eyes, mole, zipper, buckle
+        ("soft", INNER),
+        ("close", (84, 74, 97, 89)),
+        ("close", (69, 61, 85, 73)),
+        ("close", (101, 61, 116, 76)),
+        ("soft", (86, 126, 96, 233)),
+        ("soft", (82, 232, 102, 248)),
+    ],
+    "stface08": [  # Maya: face, nose, eyes, crease, pendant, zipper
+        ("soft", INNER),
+        ("close", (84, 74, 97, 89)),
+        ("close", (68, 61, 83, 73)),
+        ("close", (100, 61, 115, 73)),
+        ("close", (79, 56, 90, 68)),
+        ("soft", (82, 128, 99, 150)),
+        ("soft", (87, 149, 94, 229)),
+        ("soft", (87, 244, 94, 336)),
+    ],
+    "stface09": [  # Hyuga: face, nose, eyes, pendant, zipper
+        ("soft", INNER),
+        ("close", (82, 71, 94, 86)),
+        ("close", (67, 58, 82, 70)),
+        ("close", (95, 58, 110, 70)),
+        ("soft", (80, 128, 98, 152)),
+        ("close", (85, 151, 93, 256)),
+    ],
+    "stface10": [  # Aoba: face, nose, eyes, pendant, zipper
+        ("soft", INNER),
+        ("close", (82, 64, 95, 83)),
+        ("soft", (81, 124, 99, 151)),
+        ("close", (86, 150, 94, 256)),
+    ],
+    "stface11": [  # Kaji: face, nose, eyes, stubble
+        ("soft", INNER),
+        ("close", (82, 64, 95, 84)),
+        ("close", (64, 53, 88, 66)),
+        ("close", (95, 53, 112, 66)),
         ("close", (74, 90, 108, 106)),
     ],
-    "stface12": [("close", (68, 62, 83, 75)), ("close", (100, 62, 115, 75))],  # Hikari: eyes
-    "stface13": [  # Toji: eyes, zipper, trouser seams
-        ("soft", (72, 61, 87, 70)),
-        ("soft", (101, 61, 117, 70)),
+    "stface12": [  # Hikari: face, nose, eyes
+        ("soft", INNER),
+        ("close", (84, 75, 97, 89)),
+        ("close", (68, 62, 83, 75)),
+        ("close", (100, 62, 115, 75)),
+    ],
+    "stface13": [  # Toji: face, nose, eyes, creases, zipper, trouser seams, pockets, chest seam
+        ("soft", INNER),
+        ("close", (88, 71, 99, 87)),
+        ("close", (75, 60, 85, 62)),
+        ("close", (103, 60, 113, 62)),
         ("soft", (90, 134, 102, 149)),
         ("soft", (86, 234, 102, 256)),
         ("soft", (82, 312, 104, 340)),
+        ("soft", (58, 199, 82, 216)),
+        ("soft", (112, 199, 136, 216)),
+        ("soft", (118, 233, 136, 247)),
+        ("soft", (70, 183, 92, 194)),
+        ("soft", (96, 183, 121, 194)),
     ],
-    "stface14": [("close", (62, 57, 122, 84))],  # Kensuke: glasses and eyes
-    "stface15": [  # Kaworu: eyes, buckle, trouser seams
+    "stface14": [  # Kensuke: face, glasses, eyes and nose
+        ("soft", INNER),
+        ("close", (62, 57, 122, 88)),
+    ],
+    "stface15": [  # Kaworu: face, nose, eyes, buckle, trouser seams
+        ("soft", INNER),
+        ("close", (84, 75, 96, 88)),
         ("close", (66, 62, 81, 73)),
         ("close", (98, 62, 114, 73)),
         ("soft", (82, 234, 98, 247)),
