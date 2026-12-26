@@ -47,6 +47,10 @@ static void walk(void)
     assert(options.fullscreen);
     down(2), key(SDL_SCANCODE_RIGHT);
     assert(options.sharp);
+    down(1), key(SDL_SCANCODE_LEFT);
+    assert(options.resolution == 4);
+    key(SDL_SCANCODE_RETURN), key(SDL_SCANCODE_RIGHT), key(SDL_SCANCODE_RIGHT);
+    assert(options.resolution == 2);
     picture("picture");
     key(SDL_SCANCODE_ESCAPE);
     down(1), key(SDL_SCANCODE_RETURN);              /* Sound */

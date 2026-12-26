@@ -2,6 +2,7 @@
 /* The arithmetic of span() in gs.c up to the blending, which the card does. */
 layout(location = 0) noperspective in vec4 color_in;
 layout(location = 1) noperspective in vec4 at;
+layout(location = 2) flat in vec4 within;   /* least and greatest place in the texture */
 layout(location = 0) out vec4 result;
 layout(set = 2, binding = 0) uniform sampler2D image;
 layout(set = 3, binding = 0) uniform State {
@@ -10,11 +11,19 @@ layout(set = 3, binding = 0) uniform State {
     ivec4 test;         /* alpha test, reference, 1 to draw what fails it, blend mode */
     ivec4 texture_mode; /* textured, function, has alpha, linear */
     ivec4 fog;          /* color, on */
-    ivec4 extra;        /* fixed alpha or -1, alpha of a drawn picture or -1, whether its black is clear */
+    ivec4 extra;        /* fixed alpha or -1, alpha of a drawn picture or -1, whether its black is clear, resolution */
 };
+bool drawn() { return extra.y >= 0 && extra.w > 1; }    /* reads a drawn picture, as large as this one */
 
 int wrap(int v, int mode, int low, int high, int n)
 {
+    int scale = extra.w;
+    if (drawn()) {
+        if (mode == 1) return clamp(v, 0, n * scale - 1);
+        if (mode == 2) return clamp(v, low * scale, high * scale + scale - 1);
+        int cell = int(floor((float(v) + 0.5) / scale));
+        return (mode == 0 ? cell & (n - 1) : ((cell & low) | high) & (n - 1)) * scale + v - cell * scale;
+    }
     if (mode == 0) return v & (n - 1);
     if (mode == 1) return clamp(v, 0, n - 1);
     if (mode == 2) return clamp(v, low, high) & (n - 1);
@@ -28,6 +37,17 @@ ivec4 texel(int u, int v)
     if (extra.y >= 0)
         c.a = extra.z != 0 && c.rgb == ivec3(0) ? 0 : extra.y;
     return c;
+}
+
+/* The game blurs the scene behind its menus by mixing shifted copies of it, each read between
+ * its pixels. Here those are too small to hide the shift, so take in as much as they did. */
+ivec4 blurred(vec2 place)
+{
+    vec3 sum = vec3(0);
+    for (int i = 0; i < 16; i++)
+        sum += textureLod(image, (place + (vec2(i & 3, i >> 2) - 1.5) * 0.625) * extra.w / textureSize(image, 0), 0).rgb;
+    ivec3 c = ivec3(sum / 16 * 255 + 0.5);
+    return ivec4(c, extra.z != 0 && c == ivec3(0) ? 0 : extra.y);
 }
 
 bool passes(int alpha)
@@ -48,13 +68,30 @@ void main()
 {
     ivec4 color = ivec4(color_in + 0.01);
     if (texture_mode.x != 0) {
-        ivec2 p = ivec2(floor(at.xy / at.z + 0.02));
+        vec2 place = at.xy / at.z;
+        if (drawn())
+            place *= extra.w;
+        else
+            place = clamp(place, within.xy, within.zw);
+        ivec2 p = ivec2(floor(place + 0.02));
         ivec4 tex;
-        if (texture_mode.w != 0) {
+        if (texture_mode.w != 0 && drawn()) {
+            tex = blurred(at.xy / at.z / 16);
+        } else if (texture_mode.w != 0) {
             p -= 8;
             ivec2 f = p & 15;
             p >>= 4;
             ivec4 a = texel(p.x, p.y), b = texel(p.x + 1, p.y), c = texel(p.x, p.y + 1), d = texel(p.x + 1, p.y + 1);
+            /* The PS2 reads most 2D pictures exactly on their pixels, so the color of clear ones
+             * does not show. Between them it would, as a rim. */
+            if (extra.w > 1 && test.w != 0 && extra.x < 0 && texture_mode.z != 0) {
+                ivec4 on = ivec4(a.a, b.a, c.a, d.a);
+                if (on != ivec4(0) && any(equal(on, ivec4(0)))) {
+                    vec4 part = vec4(greaterThan(on, ivec4(0))) * (vec4(16 - f.x, f.x, 16 - f.x, f.x) * vec4(16 - f.yy, f.yy) + 0.001);
+                    ivec3 color = ivec3((a.rgb * part.x + b.rgb * part.y + c.rgb * part.z + d.rgb * part.w) / dot(part, vec4(1)) + 0.5);
+                    a.rgb = b.rgb = c.rgb = d.rgb = color;
+                }
+            }
             a += (b - a) * f.x >> 4;
             c += (d - c) * f.x >> 4;
             tex = a + ((c - a) * f.y >> 4);

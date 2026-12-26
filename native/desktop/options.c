@@ -33,6 +33,7 @@ static const struct { const char *name; int *value, min, max; } numbers[] = {
     {"vsync", &options.vsync, 0, 1},
     {"sharp picture", &options.sharp, 0, 1},
     {"graphics card", &options.card, 0, 1},
+    {"resolution", &options.resolution, 0, 4},
     {"volume", &options.volume, 0, 100},
     {"cross confirms", &options.cross_confirms, 0, 1},
     {"stick dead zone", &options.dead_zone, 0, 40},

@@ -445,10 +445,33 @@ the battle map the "vertices" thread (`vu.c`) is now the limit, at about 4 ms a 
 period takes about 1 ms or less. Not compared: the 3D attack scenes, other battles, and Windows other
 than under Wine, where it drew the same as on Linux.
 
+### Higher resolutions (2026-12-25)
+
+"Resolution" on the Picture page: Original, 2x, 3x, 4x, or Match screen (the default), which takes the
+first whole number that is not smaller than the window, up to 8. `gpu_scale` in `gpu.c` makes the pictures
+larger; `gs.c` still gives all places in PS2 pixels. Original draws the same as before, pixel for pixel.
+Above Original these things are different on purpose:
+
+- **The last copy is skipped.** The PS2 halves the 448 lines into two fields and mixes neighbouring lines
+  and columns against flicker (`func_00142158`; its other two versions are only chosen in the debug menu).
+  `find_scene` finds the picture it reads and shows that, with the same black lines above and below.
+- **Edges of 2D pictures.** The new pixels past a rectangle's last PS2 pixel would read what lies next to it
+  in the texture: thin lines around windows. `read_within` in `gs.c` limits sprites and upright
+  rectangles made of triangles to what the PS2 reads.
+- **Rims.** Clear texture pixels have colors of their own. The PS2 reads most 2D pictures exactly on
+  their pixels and never shows them; `prim.frag` leaves them out when it reads in between.
+- **The blur** behind menus and dialogues (`func_00142430`) mixes two copies of the scene up to 2.4 pixels
+  apart. Drawn sharp that is a double image, so `blurred` in `prim.frag` averages as large an area as on
+  the PS2.
+- **Small triangles** that miss every PS2 pixel are kept, as they can cover some of the new ones.
+
+Letters and drawn portraits stay as coarse as their textures. `--scale N` with `--card` tests this. Checked at 3x
+on five routes and two rooms: 62 pictures, made smaller again, show the same as Original. On the battle
+map a period takes about 4.7 ms from 1x to 5x and 7 ms at 8x. Not looked at: the 3D attack scenes.
+
 ### Next steps
 
-1. Draw at higher resolutions on the graphics card.
-2. Exercise the build on real Windows.
+1. Exercise the build on real Windows.
 
 The save browser (`make desktop`) stays as a test fixture.
 

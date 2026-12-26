@@ -10,7 +10,10 @@ enum { PICTURE_WIDTH = 512, PICTURE_HEIGHT = 448 };
 /* On the main thread. The device is NULL if the card can't be used. */
 bool gpu_init(void);
 SDL_GPUDevice *gpu_device(void);
-SDL_GPUTexture *gpu_picture(void);          /* what gpu_submit drew last */
+/* Pixels across and down for each of the PS2's. True if the picture is a new texture. */
+enum { SCALE_MAX = 8 };
+bool gpu_scale(int scale);
+SDL_GPUTexture *gpu_picture(int *width, int *height);       /* what gpu_submit drew last */
 bool gpu_read(unsigned *pixels);            /* the same, for tests */
 void gpu_close(void);                       /* stops the drawing thread at its next call */
 
@@ -26,13 +29,14 @@ typedef struct {
         int alpha_test, alpha_ref, failed, blend;
         int textured, function, has_alpha, linear;
         int fog[4];
-        int fixed_alpha, picture_alpha, black_clear, unused;
+        int fixed_alpha, picture_alpha, black_clear, scale;     /* scale: gpu.c's */
     } shader;
     int alpha_fail;
 } GpuState;
 enum { BLEND_NONE, BLEND_MIX, BLEND_ADD, BLEND_SUBTRACT };
 
-typedef struct { float x, y; unsigned z; unsigned char color[4]; float at[4]; } GpuVertex;
+/* within: the least and greatest texture position, the same for a whole primitive */
+typedef struct { float x, y; unsigned z; unsigned char color[4]; float at[4], within[4]; } GpuVertex;
 
 SDL_GPUTexture *gpu_texture(int width, int height, const unsigned *pixels);
 void gpu_texture_free(SDL_GPUTexture *texture);

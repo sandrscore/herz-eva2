@@ -1,13 +1,19 @@
 #version 450
-/* A field: every other line of the picture */
+/* A field, every other line of the picture, or the whole picture at once */
 layout(location = 0) out vec4 result;
 layout(set = 2, binding = 0) uniform sampler2D image;
-layout(set = 3, binding = 0) uniform Field { ivec4 field; };
+layout(set = 3, binding = 0) uniform Field { ivec4 field; };    /* which one, scale, 1 for the whole */
 
 void main()
 {
     ivec2 p = ivec2(gl_FragCoord.xy);
-    if ((p.y & 1) != field.x)
-        discard;
-    result = vec4(texelFetch(image, ivec2(p.x, p.y >> 1), 0).rgb, 1);
+    int line = p.y / field.y;
+    bool border = line < 2 || line >= 446;      /* the fields' first and last lines are black */
+    if (field.z == 0) {
+        if ((line & 1) != field.x)
+            discard;
+        border = false;
+        p.y = (line >> 1) * field.y + p.y % field.y;
+    }
+    result = vec4(border ? vec3(0) : texelFetch(image, p, 0).rgb, 1);
 }

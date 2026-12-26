@@ -12,12 +12,13 @@ typedef struct { Kind kind; const char *label; int *value, page; const char *con
 static const char *const off_on[] = {"Off", "On"};
 static const char *const smooth_sharp[] = {"Smooth", "Sharp"};
 static const char *const card[] = {"Processor", "Graphics card"};
+static const char *const resolution[] = {"Match screen", "Original", "2x", "3x", "4x"};
 static const char *const confirm[] = {"Circle", "Cross"};
 static const char *const hold_press[] = {"Hold", "Press once"};
 
 static const Row main_rows[] = {
     {.kind = BACK, .label = "Continue", .hint = "Back to the game."},
-    {.kind = GO, .label = "Picture", .page = PICTURE, .hint = "Fullscreen, vsync and scaling."},
+    {.kind = GO, .label = "Picture", .page = PICTURE, .hint = "Fullscreen, vsync and resolution."},
     {.kind = GO, .label = "Sound", .page = SOUND, .hint = "Volume."},
     {.kind = GO, .label = "Controls", .page = CONTROLS, .hint = "Buttons, keys, sticks and vibration."},
     {.kind = GO, .label = "Fast-forward", .page = FAST, .hint = "Speed, and how its button works."},
@@ -27,7 +28,8 @@ static const Row picture_rows[] = {
     {.kind = CHOICE, .label = "Fullscreen", .value = &options.fullscreen, .choices = off_on, .max = 1, .hint = "F11 also switches."},
     {.kind = CHOICE, .label = "Vsync", .value = &options.vsync, .choices = off_on, .max = 1, .hint = "Even motion, without torn pictures."},
     {.kind = CHOICE, .label = "Scaling", .value = &options.sharp, .choices = smooth_sharp, .max = 1, .hint = "Sharp keeps the pixels' edges."},
-    {.kind = CHOICE, .label = "Drawn by", .value = &options.card, .choices = card, .max = 1, .hint = "Processor is the older, slower way."},
+    {.kind = CHOICE, .label = "Resolution", .value = &options.resolution, .choices = resolution, .max = 4, .hint = "You see it once you go back to the game."},
+    {.kind = CHOICE, .label = "Drawn by", .value = &options.card, .choices = card, .max = 1, .hint = "The processor only draws the original size."},
     {.kind = BACK, .label = "Back"},
 };
 static const Row sound_rows[] = {
@@ -96,7 +98,7 @@ static void change(int by)
 {
     Row r = row_at(rows[page]);
     if (r.kind == CHOICE)
-        *r.value = !*r.value;
+        *r.value = (*r.value + by + r.max + 1) % (r.max + 1);
     if (r.kind == PERCENT)
         *r.value = SDL_clamp(*r.value + by * 5, 0, r.max);
     if (r.kind == TIMES)

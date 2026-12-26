@@ -948,7 +948,8 @@ static int up16(int v) { return (v + 15) >> 4; }            /* first pixel at or
 
 static GpuVertex card_vertex(const Vertex *v, const Vertex *color, float x16, float y16)
 {
-    GpuVertex g = {.x = x16 / 16, .y = y16 / 16, .z = v->z, .color = {color->c[0], color->c[1], color->c[2], color->c[3]}};
+    GpuVertex g = {.x = x16 / 16, .y = y16 / 16, .z = v->z, .color = {color->c[0], color->c[1], color->c[2], color->c[3]},
+                   .within = {-1e9f, -1e9f, 1e9f, 1e9f}};
     _mm_storeu_ps(g.at, place_of(state, v));
     return g;
 }
@@ -977,6 +978,39 @@ static void card_line(const Vertex *a, const Vertex *b)
     gpu_triangle(&corners4[2], &corners4[1], &corners4[3]);
 }
 
+/* Where the first and the last PS2 pixel of a rectangle read its texture. The pixels between and
+ * around them at a higher resolution must not reach further, or they show what is next to it. */
+static void read_within(int from, int to, float at0, float at1, float *low, float *high)
+{
+    float step = (at1 - at0) / (to - from);
+    int left = from < to ? from : to, right = from < to ? to : from;
+    if (up16(left) >= up16(right))
+        return;
+    float first = at0 + (up16(left) * 16 - from) * step, last = at0 + (up16(right) * 16 - 16 - from) * step;
+    *low = first < last ? first : last, *high = first < last ? last : first;
+}
+
+/* Half of an upright rectangle, as in the menus */
+static void half_within(const Vertex *const v[3], GpuVertex g[3])
+{
+    const int at[2][3] = {{v[0]->x, v[1]->x, v[2]->x}, {v[0]->y, v[1]->y, v[2]->y}};
+    float low[2] = {-1e9f, -1e9f}, high[2] = {1e9f, 1e9f};
+    if (g[0].at[2] != g[1].at[2] || g[0].at[2] != g[2].at[2])
+        return;
+    for (int i = 0; i < 2; i++) {
+        /* Two corners share a side and with it their texture position, the third is across. */
+        int one = at[i][0] == at[i][1] ? 0 : at[i][1] == at[i][2] ? 1 : at[i][2] == at[i][0] ? 2 : -1;
+        if (one < 0)
+            return;
+        int other = (one + 1) % 3, across = (one + 2) % 3;
+        if (at[i][one] == at[i][across] || g[one].at[i] != g[other].at[i])
+            return;
+        read_within(at[i][one], at[i][across], g[one].at[i] / g[one].at[2], g[across].at[i] / g[one].at[2], &low[i], &high[i]);
+    }
+    for (int i = 0; i < 3; i++)
+        g[i].within[0] = low[0], g[i].within[1] = low[1], g[i].within[2] = high[0], g[i].within[3] = high[1];
+}
+
 static void card_draw(int kind, const Vertex *a, const Vertex *b, const Vertex *c)
 {
     if (kind == LINE) {
@@ -984,11 +1018,16 @@ static void card_draw(int kind, const Vertex *a, const Vertex *b, const Vertex *
     } else if (kind == TRIANGLE) {
         bool flat = state->flat;
         GpuVertex g[3] = {card_vertex(a, flat ? c : a, a->x, a->y), card_vertex(b, flat ? c : b, b->x, b->y), card_vertex(c, c, c->x, c->y)};
+        if (state->texture)
+            half_within((const Vertex *const[]){a, b, c}, g);
         gpu_triangle(&g[0], &g[1], &g[2]);
     } else {                            /* fog, Q, color and depth come from the second corner */
-        GpuVertex first = card_vertex(a, b, a->x, a->y), g[4];
+        GpuVertex first = card_vertex(a, b, a->x, a->y), last = card_vertex(b, b, b->x, b->y), g[4];
+        for (int i = 0; i < 2; i++)
+            read_within(i ? a->y : a->x, i ? b->y : b->x, first.at[i] / last.at[2], last.at[i] / last.at[2], &last.within[i], &last.within[i + 2]);
         for (int i = 0; i < 4; i++) {
-            g[i] = card_vertex(b, b, i & 1 ? b->x : a->x, i & 2 ? b->y : a->y);
+            g[i] = last;
+            g[i].x = (i & 1 ? b->x : a->x) / 16.0f, g[i].y = (i & 2 ? b->y : a->y) / 16.0f;
             if (!(i & 1)) g[i].at[0] = first.at[0];
             if (!(i & 2)) g[i].at[1] = first.at[1];
         }
@@ -1037,7 +1076,9 @@ static void queue(int kind, const Vertex *a, const Vertex *b, const Vertex *c)
     p->x0 = up16(left - 8 * end), p->x1 = up16(right) - 1 + end, p->y0 = up16(top - 8 * end), p->y1 = up16(bottom) - 1 + end;
     p->x0 = p->x0 < s->left ? s->left : p->x0, p->x1 = p->x1 > s->right ? s->right : p->x1;
     p->y0 = p->y0 < s->top ? s->top : p->y0, p->y1 = p->y1 > s->bottom ? s->bottom : p->y1;
-    if (p->x0 > p->x1 || p->y0 > p->y1)
+    /* A triangle between the PS2's pixels can still cover some at a higher resolution. */
+    if (card && kind == TRIANGLE ? right <= s->left * 16 || left >= s->right * 16 + 16 || bottom <= s->top * 16 || top >= s->bottom * 16 + 16 :
+        p->x0 > p->x1 || p->y0 > p->y1)
         return;
     if (card) {
         card_draw(kind, a, b, c);

@@ -32,6 +32,7 @@ static SDL_Window *window;
 static SDL_Renderer *renderer;
 static SDL_Texture *screen, *card_screen, *last_screen;     /* from the processor, from the graphics card, shown last */
 static bool test_card;
+static int test_scale = 1;
 static bool show_log, hidden;
 static int frames_left = -1, shot_every, shot_count, period, draw_from, draw_last;
 static bool not_drawing;
@@ -295,13 +296,27 @@ static void keep_options(void)
         fprintf(stderr, "The settings could not be saved: %s\n", SDL_GetError());
 }
 
+/* Whole numbers keep the 2D pictures even. To match the screen, take the first one that is
+ * not smaller. */
+static int wanted_scale(void)
+{
+    int width, height;
+    if (!renderer || frames_left >= 0)
+        return test_scale;
+    if (options.resolution || !SDL_GetRenderOutputSize(renderer, &width, &height))
+        return SDL_max(options.resolution, 1);
+    height = SDL_min(height, width * 3 / 4);
+    return SDL_clamp(SDL_max((height + PICTURE_HEIGHT - 1) / PICTURE_HEIGHT, (height * 4 / 3 + PICTURE_WIDTH - 1) / PICTURE_WIDTH), 1, SCALE_MAX);
+}
+
 static SDL_Texture *wrap_picture(void)
 {
+    int width, height;
     SDL_PropertiesID p = SDL_CreateProperties();
-    SDL_SetPointerProperty(p, SDL_PROP_TEXTURE_CREATE_GPU_TEXTURE_POINTER, gpu_picture());
+    SDL_SetPointerProperty(p, SDL_PROP_TEXTURE_CREATE_GPU_TEXTURE_POINTER, gpu_picture(&width, &height));
     SDL_SetNumberProperty(p, SDL_PROP_TEXTURE_CREATE_FORMAT_NUMBER, SDL_PIXELFORMAT_RGBA32);
-    SDL_SetNumberProperty(p, SDL_PROP_TEXTURE_CREATE_WIDTH_NUMBER, PICTURE_WIDTH);
-    SDL_SetNumberProperty(p, SDL_PROP_TEXTURE_CREATE_HEIGHT_NUMBER, PICTURE_HEIGHT);
+    SDL_SetNumberProperty(p, SDL_PROP_TEXTURE_CREATE_WIDTH_NUMBER, width);
+    SDL_SetNumberProperty(p, SDL_PROP_TEXTURE_CREATE_HEIGHT_NUMBER, height);
     SDL_Texture *t = SDL_CreateTextureWithProperties(renderer, p);
     SDL_DestroyProperties(p);
     if (!t)
@@ -320,10 +335,14 @@ static void show(void)
         pixels = render_picture(&width, &height);
     bool on_card = !pixels && render_on_card;
     if (on_card && shot_every && period % shot_every == 0 && period >= draw_from) {
-        static u32 copy[PICTURE_WIDTH * PICTURE_HEIGHT];
+        static u32 copy[PICTURE_WIDTH * PICTURE_HEIGHT * SCALE_MAX * SCALE_MAX];
+        gpu_picture(&width, &height);
         if (gpu_read(copy))
             pixels = copy;
     }
+    /* The next picture is drawn at the new size. This one is shown enlarged. */
+    if (on_card && gpu_scale(wanted_scale()) && card_screen)
+        SDL_DestroyTexture(card_screen), card_screen = NULL;
     if (!pixels && !on_card)
         return;
     if (pixels && shot_every && period % shot_every == 0 && period >= draw_from) {
@@ -526,6 +545,7 @@ static void usage(void)
           "  --then MODE    after the title screen, go to minigame or ending:N\n"
           "  --wav FILE     record the sound\n"
           "  --card         draw on the graphics card, with --frames\n"
+          "  --scale N      and N times as large\n"
           "  --hidden       no window\n", stderr);
     exit(2);
 }
@@ -542,6 +562,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--hidden")) hidden = true;
         else if (!strcmp(a, "--choose")) again = true;
         else if (!strcmp(a, "--card")) test_card = true;
+        else if (!strcmp(a, "--scale") && left) i++, test_scale = SDL_clamp(atoi(argv[i]), 1, SCALE_MAX);
         else if (!strcmp(a, "--exe") && left) exe = argv[++i];
         else if (!strcmp(a, "--language") && left && (!strcmp(argv[i + 1], "english") || !strcmp(argv[i + 1], "japanese"))) language = argv[++i];
         else if (!strcmp(a, "--saves") && left) saves = argv[++i];
