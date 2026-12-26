@@ -172,10 +172,15 @@ places each small picture on its drawing.
 - The skins (CHARA, with copies in the maps) are soft paintings. `soft` draws them, since `sharp`
   adds ink lines, with the average of both around the eyes.
 - The scenes (EVENT, IM) are 3x and drawn by `soft` alone, which suits line art, paintings and
-  screen lettering. It removes the film grain of the brown flashbacks, so they get finer grain
-  of the strength measured on the disc. LEFT_ALONE lists scenes of bathing and undressed
-  characters, which stay as they are. The 512 by 448 text cards and the lettering of
-  IM033101 are not included yet.
+  screen lettering. CLOSE lists six scenes that mix in `close`, for worn metal, cloth and small
+  writing. LEFT_ALONE lists scenes of bathing and undressed characters, which stay as they are.
+  The 512 by 448 text cards and the lettering of IM033101 are not included yet.
+- Many scenes lie under a white grid, whose lines the upscaler thins and breaks. grid.py takes it
+  off by its exact opacity, so the drawing is enlarged whole, and lays it back on top. A few
+  scenes have a grid that does not match (b094_02a, e and n, f071_01a, n004_01a, n010_02a). They
+  are enlarged with it.
+- `soft` removes the film grain of the brown flashbacks. They get finer grain back, as strong as
+  the disc's in each part of the picture: it is weak on the faces and strong toward the edges.
 
 The shader averages HD artwork that is drawn at less than its size, such as a face across the
 room or any 4x picture at the PS2's resolution. Otherwise thin lines would break and shimmer.

@@ -10,6 +10,7 @@ from xml.etree import ElementTree as ET
 
 import copies
 import faces
+import grid
 import models
 import numpy as np
 import stills
@@ -236,13 +237,47 @@ class TestReview(unittest.TestCase):
         self.assertIsNone(stills.grain(Image.fromarray(smooth.astype("uint8"))))
         noise = np.random.default_rng(2).normal(0, 6, (128, 256, 1))
         old = Image.fromarray((smooth + noise).clip(0, 255).astype("uint8"))
-        places, amounts = stills.grain(old)
-        self.assertTrue(all(4 < a < 7 for a in amounts[1:-1]))
+        amounts = stills.grain(old)
+        self.assertTrue(4 < np.median(amounts) < 7)
+        # Grain in the left half only stays in the left half.
+        half = np.where(np.arange(256)[None, :, None] < 128, noise, 0) + 120
+        amounts = stills.grain(Image.fromarray(half.repeat(3, 2).round().astype("uint8")))
+        self.assertGreater(amounts[4][:, :12].min(), 3)
+        self.assertLess(amounts[4][:, 20:].max(), 1)
+        # Lines of a grid that stays in the picture are not grain.
+        lines = np.zeros((256, 256))
+        lines[::16] = 0.3
+        lined = Image.fromarray((40 + 200 * lines).astype("uint8"))
+        self.assertIsNotNone(stills.grain(lined))
+        self.assertIsNone(stills.grain(lined, lines))
         art = Image.new("RGBA", (300, 300), (120, 90, 60, 255))
-        result = np.asarray(stills.with_grain(art, (places, amounts), 1)).astype(float)
+        result = np.asarray(stills.with_grain(art, np.full((8, 4, 4), 6.0), 1)).astype(float)
         self.assertLess(np.abs(result.mean((0, 1)) - (120, 90, 60, 255)).max(), 0.5)
         self.assertAlmostEqual(result[..., 0].std() / 6, stills.STRENGTH, delta=0.15)
         self.assertEqual(result[..., 3].min(), 255)
+
+    def test_grid(self):
+        opacity = np.zeros((256, 512))
+        opacity[::40] = opacity[:, ::40] = 0.4
+        x = np.linspace(20, 120, 512)[None, :, None].repeat(256, 0).repeat(3, 2)
+        plain = Image.fromarray(x.astype("uint8")).convert("RGBA")
+        lined = grid.lay(plain, opacity)
+        self.assertEqual(lined.getpixel((3, 0))[0], round(20 + 235 * 0.4))
+        found = grid.from_pairs([(plain, lined)])
+        self.assertLess(np.abs(found - opacity).max(), 0.01)
+        self.assertAlmostEqual(grid.strength(lined, found), 1, delta=0.05)
+        clean = np.asarray(grid.lift(lined, found)).astype(int)
+        self.assertLessEqual(np.abs(clean - np.asarray(plain)).max(), 2)
+        self.assertEqual(grid.best(lined, [opacity / 2, opacity], found), 1)
+        self.assertIsNone(grid.best(plain, [opacity / 2, opacity], found))
+        self.assertLess(np.abs(grid.opacity_of(grid.picture(opacity)) - opacity).max(), 0.01)
+
+    def test_specks(self):
+        art = Image.new("RGBA", (3, 1), (200, 100, 50, 255))
+        art.putpixel((1, 0), (200, 100, 50, 4))
+        art = stills.without_specks(art)
+        self.assertEqual(art.getpixel((0, 0)), (200, 100, 50, 255))
+        self.assertLess(max(art.getpixel((1, 0))[:3]), 16)
 
     def test_recolor(self):
         noise = np.random.default_rng(1).integers(40, 200, (8, 8, 3)).repeat(4, 0).repeat(4, 1).astype("uint8")
