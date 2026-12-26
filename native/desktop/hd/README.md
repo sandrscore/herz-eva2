@@ -17,7 +17,14 @@ uv pip install --python "$py" pillow numpy scipy fonttools
 "$py" "$tool/catalog.py" --disc disc
 ```
 
-Open `build/native/hd/index.html` locally. No web server is required. Use the search
+Open `build/native/hd/index.html` locally. No web server is required.
+When HD artwork is available the gallery opens first. Pick a category
+and click a thumbnail to open the HD image. Use the arrow keys to browse,
+Space to switch between HD and disc, and Escape to return to the grid.
+Click a picture to zoom. Thumbnails use disc pixels to keep browsing light.
+Side by side opens the inspector for that picture.
+
+In the texture inspector, use the search
 field for a member, archive, registration or RGBA hash. Find copies shows identical
 pixels across archives. The count on each entry refers to the base disc. Choose a
 cell, zoom, drag the overlay slider or preview a PNG without changing the library.
