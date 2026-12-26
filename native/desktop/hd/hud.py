@@ -164,7 +164,7 @@ def render(folder, glyphs=None):
         name = Path(row["member"]).stem
         title = row["archive"] == "GAME/TITLE.HAR" and logo.SHEETS.get(name)
         plate = row["archive"] == portraits.PLATES and name in menus.PLATES
-        face = folder / "portraits" / f"{name}.png" if plate else None
+        face = folder / "portraits" / f"{portraits.SAME.get(name, name)}.png" if plate else None
         if plate and not face.exists():
             print(f"No face for {name}. Run portraits.py first to include it.")
             continue

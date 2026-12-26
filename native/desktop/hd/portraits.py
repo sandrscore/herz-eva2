@@ -36,6 +36,42 @@ MODELS = {
 }
 
 # Places where the sharp model lost or invented something, as (model, box in native pixels).
+# Plates that repeat a face exactly
+SAME = {
+    "plate05": "plate01",
+    "plate06": "plate01",
+    "plate10": "plate01",
+    "plate12": "plate01",
+    "plate13": "plate02",
+    "plate14": "plate03",
+    "plate15": "plate04",
+}
+WHOLE = 0, 0, 128, 46
+
+
+def moved(fixes, x):
+    """The boxes for a second plate that has the same face a few pixels to the side."""
+    return [(m, box if box == WHOLE else (box[0] + x, box[1], box[2] + x, box[3])) for m, box in fixes]
+
+
+TOJI = [
+    ("soft", WHOLE),
+    ("close", (45, 10, 56, 13)),  # Lines above the eyes
+    ("close", (76, 10, 88, 13)),
+    ("close", (58, 22, 72, 41)),  # Nose
+]
+KAJI = [
+    ("soft", WHOLE),
+    ("close", (37, 3, 64, 17)),  # Brows and eyes
+    ("close", (73, 3, 92, 17)),
+    ("close", (58, 16, 73, 37)),  # Nose
+]
+KAWORU = [
+    ("soft", WHOLE),
+    ("close", (38, 12, 55, 22)),  # Eyes
+    ("close", (72, 12, 91, 22)),
+    ("close", (56, 25, 72, 45)),  # Nose, mouth
+]
 FIXES = {
     "stface01": [  # Shinji: eyes, buckle, nick in the wrist, trouser seams
         ("soft", (67, 60, 91, 74)),
@@ -90,13 +126,34 @@ FIXES = {
         ("soft", (75, 10, 91, 23)),
         ("soft", (56, 39, 77, 46)),
     ],
-    "plate02": [("close", (0, 0, 128, 46)), ("soft", (59, 37, 80, 43))],  # Asuka: all, mouth
-    "plate03": [("close", (0, 0, 128, 46))],  # Rei
+    "plate02": [("close", WHOLE), ("soft", (59, 37, 80, 43))],  # Asuka: all, mouth
+    "plate03": [("close", WHOLE)],  # Rei
     "plate04": [  # Misato: all but the hair's edge, the gap beside a loose strand, mouth
         ("close", (27, 0, 104, 46)),
         ("close", (17, 2, 28, 15)),
         ("soft", (57, 39, 75, 46)),
     ],
+    "plate07": TOJI,
+    "plate08": KAJI,
+    "plate09": KAWORU,
+    "plate11": [("soft", WHOLE)],  # Gendo
+    "plate16": [("soft", WHOLE)],
+    "plate17": [("soft", WHOLE)],  # Fuyutsuki
+    "plate18": [("soft", WHOLE), ("close", (57, 22, 73, 38))],  # Ritsuko: nose
+    "plate19": [("soft", WHOLE), ("close", (57, 23, 73, 39))],  # Maya: nose
+    "plate20": [("soft", WHOLE), ("close", (57, 18, 73, 38))],  # Hyuga: nose
+    "plate21": [("soft", WHOLE), ("close", (57, 18, 73, 38))],  # Aoba: nose
+    "plate22": moved(KAJI, -2),
+    "plate23": [  # Hikari: freckles, nose and mouth
+        ("soft", WHOLE),
+        ("close", (42, 25, 57, 35)),
+        ("close", (76, 24, 89, 35)),
+        ("close", (57, 25, 75, 45)),
+    ],
+    "plate24": moved(TOJI, -1),
+    "plate25": [("soft", WHOLE), ("close", (27, 0, 98, 40))],  # Kensuke: glasses, eyes, nose
+    "plate26": moved(KAWORU, 1),
+    "plate27": [("soft", WHOLE)],  # Pen Pen
     "stface16": [  # Pen Pen: name plate, claws
         ("close", (70, 92, 116, 122)),
         ("soft", (4, 248, 26, 284)),

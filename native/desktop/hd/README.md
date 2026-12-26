@@ -107,11 +107,12 @@ straight lines that meet in sharp corners, or curves in the lettering. The lette
 traced by their dark rims, since many of their lines are thinner than a pixel. 新世紀 is
 type, because its thin strokes are lost on the disc.
 
-The scenario plates are redrawn as they are approved (PLATES in menus.py; see Portraits for
-their faces). Map pictures, glows and the loading strip keep the original art.
+All 27 scenario plates are redrawn (PLATES in menus.py; see Portraits for their faces). The
+translated plates keep specks of the Japanese titles, which the redrawn ones leave out. Map
+pictures, glows and the loading strip keep the original art.
 
-Seen in the game: everything except sash22 (saving), scena01
-(scenario selection, for a cleared game) and the need labels. The status pages of characters
+Seen in the game: everything except sash22 (saving) and the need labels. Scenario selection
+was opened with a debugger marking all 27 scenarios as cleared. The status pages of characters
 other than Shinji were opened by setting the character with a debugger. The store was only
 seen in English. The store, the maps and the state screen were opened from
 a room with a debugger.
@@ -161,7 +162,11 @@ on the disc and stays unreadable.
 The owner found a plain upscale of the first plate wrong at the shadows under the eyebrows, the
 nose and an eyebrow's end: the models add red edges, spikes and stray lines there. retouch.py
 draws those parts by hand as outlines measured in disc pixels. Check brows, eyelid creases,
-noses and line ends on every new face.
+noses, freckles and line ends on every new face.
+
+The 27 plates show 16 characters. SAME in portraits.py names the plates that repeat a face pixel for
+pixel. Toji, Kaji, Kaworu and Gendo each have a second plate with the face one or two pixels to the
+side, so its boxes (`moved`) and outlines (SHIFTED in retouch.py) move with it.
 
 A sharpening filter was tried first and rejected: thin ink lines became thick and gray, broke
 where they meet, and left a halo on black.

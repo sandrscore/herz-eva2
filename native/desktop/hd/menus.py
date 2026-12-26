@@ -34,6 +34,29 @@ PLATES = {
     "plate02": ("アスカ、来日", "PLAYER − SORYU.ASUKA.LANGLEY"),
     "plate03": ("レイ、心のむこうに", "PLAYER − REI AYANAMI"),
     "plate04": ("女の戦い", "PLAYER − MISATO KATSURAGI"),
+    "plate05": ("最後のシ者", "PLAYER − SHINJI IKARI"),
+    "plate06": ("アナザー・ワールド", "PLAYER − SHINJI IKARI"),
+    "plate07": ("トウジふたたび", "PLAYER − TOJI SUZUHARA"),
+    "plate08": ("VS.ゼーレ", "PLAYER − RYOJI KAJI"),
+    "plate09": ("エンジェルバスター", "PLAYER − KAWORU NAGISA"),
+    "plate10": ("シバムラティックバランス", "PLAYER − SHINJI IKARI"),
+    "plate11": ("人類補完計画", "PLAYER − GENDO IKARI"),
+    "plate12": ("補完される心", "PLAYER − SHINJI IKARI"),
+    "plate13": ("補完される心", "PLAYER − SORYU.ASUKA.LANGLEY"),
+    "plate14": ("補完される心", "PLAYER − REI AYANAMI"),
+    "plate15": ("補完される心", "PLAYER − MISATO KATSURAGI"),
+    "plate16": ("補完される心", "PLAYER − GENDO IKARI"),
+    "plate17": ("補完される心", "PLAYER − KOZO FUYUTSUKI"),
+    "plate18": ("補完される心", "PLAYER − RITSUKO AKAGI"),
+    "plate19": ("補完される心", "PLAYER − MAYA IBUKI"),
+    "plate20": ("補完される心", "PLAYER − MAKOTO HYUGA"),
+    "plate21": ("補完される心", "PLAYER − SHIGERU AOBA"),
+    "plate22": ("補完される心", "PLAYER − RYOJI KAJI"),
+    "plate23": ("補完される心", "PLAYER − HIKARI HORAKI"),
+    "plate24": ("補完される心", "PLAYER − TOJI SUZUHARA"),
+    "plate25": ("補完される心", "PLAYER − KENSUKE AIDA"),
+    "plate26": ("補完される心", "PLAYER − KAWORU NAGISA"),
+    "plate27": ("補完される心", "PLAYER − PEN²"),
 }
 TITLE = [
     ("シナリオ選択", "SCENARIO SELECTION"),
@@ -355,7 +378,12 @@ def scenario_plate(svg, pixels, name, english, face):
         lettering(svg, patch["text"], ink(coverage, patch["rect"], 0.5), patch["color"], *patch_face(patch), outlined=stroke)
     else:
         lettering(svg, heading, ink(coverage, (10, 3, 270, 30)), color(fill), *MINCHO)
-    lettering(svg, player, ink(coverage, (10, 33, 270, 14)), color(fill), *INITIALS, pitch=PITCH)
+    # The font's raised 2 stands above the capitals, the disc's does not. It is fitted by itself.
+    name, raised, _ = player.partition("²")
+    end = 97 if raised else 280
+    lettering(svg, name, ink(coverage, (10, 33, end - 10, 14)), color(fill), *INITIALS, pitch=PITCH)
+    if raised:
+        lettering(svg, raised, ink(coverage, (end, 33, 10, 14)), color(fill), *INITIALS)
 
 
 def soften(svg):

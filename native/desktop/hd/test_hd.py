@@ -14,7 +14,7 @@ from controls import arrow, button, window
 from glyphs import COMBINED, Hft, bitmap, codes, mismatch, same_form
 from hud import frame, prompt
 from lettering import lettering
-from menus import SHEETS, gradient, ink, patched, sheet
+from menus import PLATES, SHEETS, gradient, ink, patched, sheet
 from pack import compile_pack, keep_clear_color, pixels, reference
 from PIL import Image
 from portraits import (
@@ -23,6 +23,7 @@ from portraits import (
     GROUND,
     MARGIN,
     MODELS,
+    SAME,
     SCALE,
     cut_out,
     fixed,
@@ -31,7 +32,7 @@ from portraits import (
     prepare,
     shrink,
 )
-from retouch import NOSTRIL, SHAPES, outline, retouch
+from retouch import NOSTRIL, SHAPES, SHIFTED, TOJI_SKIN, outline, retouch
 from tracing import area, contours, curves, polygon
 from validate import describe
 
@@ -256,6 +257,16 @@ class TestReview(unittest.TestCase):
             for text in [t for _, t in shapes] + lids:
                 points = outline(text)
                 self.assertTrue((points >= 0).all() and (points <= (x1 - x0, y1 - y0)).all(), name)
+
+    def test_shared_faces(self):
+        self.assertEqual(set(PLATES), {f"plate{i:02}" for i in range(1, 28)})
+        for name in PLATES:
+            self.assertIn(SAME.get(name, name), FIXES)
+        for name, (first, right) in SHIFTED.items():
+            art = Image.new("RGBA", (128 * SCALE, 46 * SCALE), (*TOJI_SKIN, 255))
+            a, b = (np.asarray(retouch(art, n, SCALE)) for n in (first, name))
+            self.assertTrue((np.roll(a, right * SCALE, 1) == b).all(), name)
+            self.assertFalse((a == b).all(), name)
 
     def test_pack(self):
         with TemporaryDirectory() as tmp:

@@ -3,6 +3,8 @@
 The outlines are drawn by hand over the disc's pixels and measured in them, so they stay editable.
 """
 
+import math
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -15,8 +17,23 @@ NOSTRIL = 16, 14, 18
 REI_SKIN = 254, 244, 222
 REI_MOUTH = 92, 70, 63
 MISATO_SHADOW = 228, 163, 117
-CLEARED = SKIN, REI_SKIN, MISATO_SHADOW  # Laid over the upscaler's shapes with a soft edge
+TOJI_SKIN = 220, 183, 154
+TOJI_SHADOW = 172, 113, 83
+MAYA_SHADOW = 244, 163, 114
+MAYA_LINE = 38, 22, 20
+HIKARI_SKIN = 254, 233, 214
+KENSUKE_SKIN = 254, 222, 200
+FRECKLE = 150, 125, 110
+CLEARED = SKIN, REI_SKIN, MISATO_SHADOW, TOJI_SKIN, MAYA_SHADOW, HIKARI_SKIN, KENSUKE_SKIN  # Laid over the upscaler's shapes with a soft edge
 
+
+def freckles(*centers):
+    ring = [(math.cos(i * math.pi / 4) / 2, math.sin(i * math.pi / 4) / 2) for i in range(8)]
+    return [(FRECKLE, " ".join(f"{x + a:.3f},{y + b:.3f}" for a, b in ring)) for x, y in centers]
+
+
+# Plates that show another plate's face, and how many pixels further right.
+SHIFTED = {"plate24": ("plate07", -1)}
 # Each face: (color, outline) from back to front, then the eyelids that stay in front of them all.
 # An outline runs smoothly through its points; "!" marks a corner.
 SHAPES = {
@@ -59,6 +76,42 @@ SHAPES = {
         ],
         [],
     ),
+    "plate07": (  # Toji: nose
+        [
+            (TOJI_SKIN, "59.5,22.5! 71,22.5! 71,41.2! 59.5,41.2!"),
+            (TOJI_SHADOW, "66.2,23.6! 66.45,26! 66.45,36.2! 69.7,36.1! 68.6,38.2 66.4,40! 60.9,35.9! 63.4,29.6"),
+            (NOSTRIL, "66.4,25.6! 66.45,36.9! 64.4,35.7 63.7,34.6 64.4,32.2 65.5,29.2"),
+        ],
+        [],
+    ),
+    "plate19": (  # Maya: the crease above the left eye, and the end of the brow
+        [
+            (MAYA_SHADOW, "56.2,8! 57.4,8.7 59.2,9.4 61,9.9 61.8,10.8 61.2,12.1 60.3,13.1 59,14.2 57.6,14.7! 57.2,13.2 56.4,11.8 55.4,10.8! 55.7,9.6"),
+            (MAYA_LINE, "56.4,7! 58.2,7.35 59.6,8.2 60.6,9.2 61.5,10.6! 60.1,9.45 58.8,8.7 57.6,8.2 56.4,7.8!"),
+            (MAYA_LINE, "54.6,8.4! 55.4,8.6! 56.2,9.75 57.5,10.9 58.7,12.6! 57.1,11.4 55.7,10.2 54.6,9.2!"),
+        ],
+        [],
+    ),
+    "plate23": (  # Hikari: freckles
+        [
+            (HIKARI_SKIN, "44,25! 56.2,25! 56.2,34.4! 48.4,34.4! 44,29!"),
+            (HIKARI_SKIN, "77,24.4! 88,24.4! 88,28! 84.4,35! 79.5,35! 77,29!"),
+            *freckles((46, 27), (54, 26.9), (50.5, 32.15), (79, 26.1), (86.2, 26.3), (81.9, 32.9)),
+        ],
+        [],
+    ),
+    "plate25": (  # Kensuke: freckles
+        [
+            (KENSUKE_SKIN, "45.4,24.8! 48.6,24.8! 48.6,26.9! 46.9,26.4! 45.4,25.6!"),
+            (KENSUKE_SKIN, "52,24.8! 55.4,24.8! 54.4,26! 53,26.8! 52,27!"),
+            (KENSUKE_SKIN, "77.2,24.8! 80.2,24.8! 80.2,27! 78.4,26.9! 77.2,26.2!"),
+            (KENSUKE_SKIN, "84,24.8! 86.4,24.8! 85.6,25.8! 84.4,26.7! 84,26.8!"),
+            (KENSUKE_SKIN, "46.8,31.5! 51,31.5! 51,35! 46.8,35!"),
+            (KENSUKE_SKIN, "81,31.5! 85.2,31.5! 85.2,35! 81,35!"),
+            *freckles((46.4, 25.7), (53.7, 25.9), (78.5, 26), (85.1, 25.8), (49, 33), (83.1, 33.1)),
+        ],
+        [],
+    ),
 }
 
 
@@ -83,20 +136,21 @@ def outline(text):
     return np.concatenate(result)
 
 
-def coverage(text, size, scale):
+def coverage(text, size, scale, right=0):
     mask = Image.new("L", (size[0] * FINE, size[1] * FINE))
-    points = outline(text) * scale * FINE - 0.5
+    points = (outline(text) + (right, 0)) * scale * FINE - 0.5
     ImageDraw.Draw(mask).polygon([tuple(p) for p in points], fill=255)
     return mask.reduce(FINE)
 
 
 def retouch(art, name, scale):
+    name, right = SHIFTED.get(name, (name, 0))
     if name not in SHAPES:
         return art
     shapes, lids = SHAPES[name]
     result = art.convert("RGB")
     for color, text in shapes:
-        mask = coverage(text, art.size, scale)
+        mask = coverage(text, art.size, scale, right)
         if color in CLEARED:
             mask = mask.filter(ImageFilter.GaussianBlur(1))
         result.paste(color, mask=mask)
@@ -105,7 +159,7 @@ def retouch(art, name, scale):
     source = np.asarray(art.convert("RGB")).astype(float)
     solid = ((90 - source.mean(2)) / 50).clip(0, 1)
     for text in lids:
-        inside = np.asarray(coverage(text, art.size, scale))[..., None] / 255
+        inside = np.asarray(coverage(text, art.size, scale, right))[..., None] / 255
         eye = np.maximum.accumulate(solid[..., None] * inside, axis=0) * inside
         behind = np.asarray(result).astype(float)
         edge = behind * (1 + inside * ((source / SKIN).clip(0, 1) - 1))
