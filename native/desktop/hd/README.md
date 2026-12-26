@@ -97,3 +97,30 @@ Each entry has five little-endian u32 values (width, height, scale, reference CR
 art CRC32), then packed RGBA reference and artwork rows with PS2 alpha. Bounds are
 4096 entries, 256 MiB total reference data and 1024×1024 per native texture.
 The GPU cache reads art on demand. There is no game data in the source tree.
+
+## Dynamic text
+
+Build the glyph dictionary after generating the translation. Install Noto Sans
+CJK JP Bold alongside the serif font. For a disc-only build omit --english.
+
+```sh
+"$py" "$tool/glyphs.py" --english build/native/eva2/english
+"$py" "$tool/hud.py" --glyphs "$out/glyphs.bin"
+```
+
+The 16px Gothic and 22px Mincho sheets change while the game runs. The builder
+reads the code mapping and exact bitmap keys from the two HGFT files. It sets
+Japanese text from the corresponding Noto faces and translated ASCII from the
+translation's IBM Plex Mono Bold. The original bitmaps supply placement and
+identity. The game controls advance, color, wrapping and animation. Different
+codes that use the very same letterform can share a key. Ambiguous patterns and
+unrecognized cells keep the original drawing. The local glyphs.json lists the
+characters represented by each size.
+
+EVA2HD02 uses the same texture records as EVA2HD01 and appends glyphs.bin.
+Three little-endian u32 fields give record count, payload size and payload
+CRC32. Each record starts with one byte for the native cell side (16 or 22),
+then its 1-bit square packed MSB first with only the last byte padded, then
+a 4× coverage square with one 0–128 byte per output pixel. The renderer checks
+the source cell before mapping a triangle onto a glyph page. It uploads each
+matching letter once on demand.

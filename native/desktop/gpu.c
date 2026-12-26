@@ -37,7 +37,7 @@ static Target targets[TARGETS], depths[TARGETS];
 
 /* The frame being put together */
 typedef struct { bool field; int page, number; GpuState state; Uint32 first, count; } Draw;
-typedef struct { SDL_GPUTexture *to; SDL_GPUTransferBuffer *from; int width, height; } Upload;
+typedef struct { SDL_GPUTexture *to; SDL_GPUTransferBuffer *from; int x, y, width, height; } Upload;
 static GpuVertex *vertices;
 static Draw *draws;
 static Upload *uploads;
@@ -212,10 +212,18 @@ void gpu_close(void)
         SDL_LockMutex(busy), SDL_WaitForGPUIdle(device);
 }
 
-SDL_GPUTexture *gpu_texture(int width, int height, const unsigned *pixels)
+static SDL_GPUTexture *upload_region(SDL_GPUTexture *t, int x, int y, int width, int height, const unsigned *pixels)
 {
     SDL_LockMutex(busy);
-    SDL_GPUTexture *t = make_texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL_GPU_TEXTUREUSAGE_SAMPLER, width, height);
+    if (!t)
+        t = make_texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL_GPU_TEXTUREUSAGE_SAMPLER,
+                         width, height);
+    if (!pixels) {
+        if (!t)
+            fail("font page");
+        SDL_UnlockMutex(busy);
+        return t;
+    }
     SDL_GPUTransferBuffer *from = SDL_CreateGPUTransferBuffer(device, &(SDL_GPUTransferBufferCreateInfo){SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, width * height * 4, 0});
     void *to = from ? SDL_MapGPUTransferBuffer(device, from, false) : NULL;
     if (!t || !to)
@@ -224,8 +232,18 @@ SDL_GPUTexture *gpu_texture(int width, int height, const unsigned *pixels)
     SDL_UnmapGPUTransferBuffer(device, from);
     SDL_UnlockMutex(busy);
     uploads = grow(uploads, upload_count, &upload_room, sizeof(*uploads));
-    uploads[upload_count++] = (Upload){t, from, width, height};
+    uploads[upload_count++] = (Upload){t, from, x, y, width, height};
     return t;
+}
+
+SDL_GPUTexture *gpu_texture(int width, int height, const unsigned *pixels)
+{
+    return upload_region(NULL, 0, 0, width, height, pixels);
+}
+
+void gpu_glyph(SDL_GPUTexture *page, int x, int y, int size, const unsigned *pixels)
+{
+    upload_region(page, x, y, size, size, pixels);
 }
 
 void gpu_texture_free(SDL_GPUTexture *texture) { SDL_ReleaseGPUTexture(device, texture); }
@@ -310,7 +328,7 @@ static void upload(SDL_GPUCommandBuffer *commands)
     }
     for (Upload *u = uploads; u < uploads + upload_count; u++) {
         SDL_UploadToGPUTexture(pass, &(SDL_GPUTextureTransferInfo){.transfer_buffer = u->from},
-                               &(SDL_GPUTextureRegion){.texture = u->to, .w = u->width, .h = u->height, .d = 1}, false);
+                               &(SDL_GPUTextureRegion){.texture = u->to, .x = u->x, .y = u->y, .w = u->width, .h = u->height, .d = 1}, false);
         SDL_ReleaseGPUTransferBuffer(device, u->from);
     }
     SDL_EndGPUCopyPass(pass);

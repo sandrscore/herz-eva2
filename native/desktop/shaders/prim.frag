@@ -12,7 +12,7 @@ layout(set = 3, binding = 0) uniform State {
     ivec4 texture_mode; /* textured, function, has alpha, linear */
     ivec4 fog;          /* color, on */
     ivec4 extra;        /* fixed alpha or -1, alpha of a drawn picture or -1, whether its black is clear, resolution */
-    ivec4 wide;         /* margin at the left and right */
+    ivec4 wide;         /* margin at the left and right, HD glyph */
 };
 bool drawn() { return extra.y >= 0 && extra.w > 1; }    /* reads a drawn picture, as large as this one */
 
@@ -88,7 +88,12 @@ void main()
         vec2 place = at.xy / at.z;
         if (drawn())
             place *= extra.w;
-        else if (artwork_scale() > 1) {
+        else if (wide.y != 0) {
+            // The letter boundaries are edges. Sample the centres of the
+            // output pixels even when text is squeezed horizontally.
+            place += 0.5 * (dFdx(place) + dFdy(place));
+            place = clamp(place, within.xy, within.zw) * artwork_scale();
+        } else if (artwork_scale() > 1) {
             // A 1:1 sprite's bounds are the centres of its first and last PS2
             // texels. Centre the new samples around each of those and use the
             // full HD cell, keeping the filter inside its half-texel inset.

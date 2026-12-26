@@ -148,7 +148,7 @@ def save_master(folder, name, svg):
     return png
 
 
-def render(folder):
+def render(folder, glyphs=None):
     rows = [r for r in load_catalog(folder) if r["archive"] == "GAME/SCREEN.HAR"]
     clock.render(folder)
     custom = []
@@ -177,7 +177,7 @@ def render(folder):
         target.append((row["rgba"], png))
     if duel:
         compile_pack(folder, [], duel, folder / "duel-test.hd")
-    compile_pack(folder, [], custom, folder / "preview.hd")
+    compile_pack(folder, [], custom, folder / "preview.hd", glyphs)
     masters = {key: file.stem for key, file in custom}
     (folder / "masters.js").write_text("const masters=" + json.dumps(masters) + ";\n")
     (folder / "index.html").write_bytes(Path(__file__).with_name("index.html").read_bytes())
@@ -186,4 +186,5 @@ def render(folder):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--folder", type=Path, default=Path("build/native/hd"))
-    render(parser.parse_args().folder)
+    parser.add_argument("--glyphs", type=Path)
+    render(**vars(parser.parse_args()))

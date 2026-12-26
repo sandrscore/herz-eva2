@@ -850,6 +850,9 @@ static void unusual(const char *what)
     }
 }
 
+static GpuState font_state;
+static bool font_sheet;
+
 static void card_state(const State *s, int from, GsWord texa, GsWord frame, GsWord z)
 {
     const Texture *t = s->texture;
@@ -891,6 +894,10 @@ static void card_state(const State *s, int from, GsWord texa, GsWord frame, GsWo
         unusual("a partly masked picture");
     if (from == g.target)
         unusual("a picture onto itself");
+    font_sheet = t && from < 0 && !t->hd_bytes && t->w == 256 && t->h == 512 &&
+                 bits(t->tex0, 20, 6) == T4 && hd_fonts_enabled();
+    if (font_sheet)
+        font_state = g;
     gpu_state(&g);
 }
 
@@ -1137,6 +1144,16 @@ static void card_draw_at(int kind, int place, const Vertex *a, const Vertex *b, 
             corners2(g, &wide[0], &wide[1]);
         for (int k = 0; k < (kind == TRIANGLE ? 3 : 4); k++)
             memcpy(g[k].within, limits, sizeof(limits));
+    }
+    if (font_sheet) {
+        GpuState s = font_state;
+        SDL_GPUTexture *page = kind == TRIANGLE ? hd_glyph(state->texture->pixels, g) : NULL;
+        if (page) {
+            s.texture = page;
+            s.shader.glyph = 1;
+            s.shader.wrap_u = s.shader.wrap_v = 1;  /* The new page has its own layout. */
+        }
+        gpu_state(&s);
     }
     card_piece(&g[0], &g[1], &g[2]);
     if (kind != TRIANGLE)

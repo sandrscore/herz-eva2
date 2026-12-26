@@ -8,6 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from catalog import cells, digest, members_of, read_image
+from glyphs import Hft, bitmap, codes, same_form
 from hud import frame, prompt
 from pack import compile_pack, pixels
 from PIL import Image
@@ -61,6 +62,21 @@ class TestReview(unittest.TestCase):
             with self.assertRaises(ValueError):
                 prompt(clock, i)
 
+    def test_font_cells(self):
+        # In a 22x22 glyph only four bits of the last byte are visible.
+        info = struct.pack("<4sBBBBHHH", b"HGFT", 0, 1, 22, 22, 1, 0x889F, 7)
+        font = Hft(info + bytes(60) + bytes([255]))
+        self.assertEqual(bitmap(font, 0), bytes(60) + b"\xf0")
+        mapping = {ch: idx for idx, ch in codes(font)}
+        self.assertTrue(same_form("Ａ", "A"))
+        self.assertTrue(same_form("T", "Τ"))
+        self.assertFalse(same_form(":", ";"))
+        self.assertEqual(mapping["A"], 33)
+        self.assertEqual(mapping["亜"], 7)
+        self.assertEqual(mapping["あ"], 5 * 32 + (0x82A0 - 0x8140) - 64)
+        with self.assertRaises(ValueError):
+            bitmap(font, 1)
+
     def test_pack(self):
         with TemporaryDirectory() as tmp:
             folder = Path(tmp)
@@ -77,7 +93,9 @@ class TestReview(unittest.TestCase):
                 "rgba": key,
                 "refs": {"base": {"reg": "bad", "issue": "mismatch"}},
             }
-            (folder / "catalog.js").write_text("const library=" + json.dumps({"rows": [row]}) + ";\n")
+            (folder / "catalog.js").write_text(
+                "const library=" + json.dumps({"rows": [row]}) + ";\n"
+            )
             output = folder / "test.hd"
             compile_pack(folder, [], [(key, file)], output)
             data = output.read_bytes()
@@ -85,11 +103,28 @@ class TestReview(unittest.TestCase):
             self.assertEqual(data[68:], bytes([6, 7, 8, 64]) * 81)
             self.assertEqual(
                 struct.unpack("<8s6I", data[:32]),
-                (b"EVA2HD01", 1, 3, 3, 3, zlib.crc32(pixels(original)), zlib.crc32(pixels(art))),
+                (
+                    b"EVA2HD01",
+                    1,
+                    3,
+                    3,
+                    3,
+                    zlib.crc32(pixels(original)),
+                    zlib.crc32(pixels(art)),
+                ),
             )
             with self.assertRaises(ValueError):
                 compile_pack(folder, ["bad"], [], output)
             self.assertEqual(output.read_bytes(), data)
+            glyphs = folder / "glyphs.bin"
+            payload = bytes([16]) + bytes([255]) * 32 + bytes([128]) * 4096
+            glyphs.write_bytes(
+                struct.pack("<III", 1, len(payload), zlib.crc32(payload)) + payload
+            )
+            compile_pack(folder, [], [(key, file)], output, glyphs)
+            self.assertEqual(
+                output.read_bytes(), b"EVA2HD02" + data[8:] + glyphs.read_bytes()
+            )
 
 
 if __name__ == "__main__":
