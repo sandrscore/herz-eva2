@@ -7,6 +7,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 import clock
+import contour_stills
 import controls
 import copies
 import faces
@@ -226,7 +227,7 @@ def render(folder, glyphs=None):
         compile_pack(folder, [], symbols, folder / "controls-test.hd")
     if duel:
         compile_pack(folder, [], duel, folder / "duel-test.hd")
-    # The enlarged stills and skins stay in the review library only.
+    # Model-enlarged stills and skins stay in the review library only.
     for tool in (faces, copies):
         art = tool.finished(folder)
         if not art:
@@ -239,10 +240,15 @@ def render(folder, glyphs=None):
     # override a scene even when no stills directory is included.
     native = story_references(rows)
     custom = [(key, png) for key, png in custom if key not in native]
-    drawings = redraws.finished(folder)
-    if not drawings:
-        print("No pictures from redraws.py. Run it first to include them.")
-    custom += drawings
+    for tool in (redraws, contour_stills):
+        art = tool.finished(folder)
+        if not art:
+            print(f"No pictures from {tool.__name__}.py. Run it first to include them.")
+        custom += art
+    write_preview(folder, custom, glyphs)
+
+
+def write_preview(folder, custom, glyphs):
     compile_pack(folder, [], custom, folder / "preview.hd", glyphs)
     masters = {key: file.relative_to(folder).with_suffix("").as_posix() for key, file in custom}
     (folder / "masters.js").write_text("const masters=" + json.dumps(masters) + ";\n")

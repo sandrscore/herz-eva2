@@ -120,6 +120,32 @@ a room with a debugger.
 Clear pixels in a pack have the disc's color, not the black that SVG rendering leaves,
 because filtering can mix it into an edge.
 
+## Story and mini-event stills
+
+Run the following from the repository root with the catalog and other artwork
+in place. The example uses the existing glyphs.bin for dynamic text.
+Omit `--glyphs "$out/glyphs.bin"` for a pack without those glyphs.
+
+```sh
+"$py" "$tool/contour_stills.py"
+"$py" "$tool/hud.py" --glyphs "$out/glyphs.bin"
+"$py" "$tool/audit_pack.py" "$out/preview.hd"
+```
+
+contour_stills.py runs the same 4× trace as the twelve-still study.
+It takes the EVENT and IM entries from stills.catalog, including distinct
+translations, and leaves that catalog's exclusions and map backgrounds
+alone. It reserves the members in redraws.catalog for the dedicated
+drawings below. Generate those separately with redraws.py.
+
+The tracer reads RGB directly from each disc image and repeats the
+original alpha mask exactly across each 4×4 block. Files in `contours/`
+are named by member and reference hash. Rerun to resume, or use
+`--rebuild` after changing the tracer. Set `--workers N` to limit memory
+use. hud.py includes completed files only. Check the render has finished
+before compiling a full pack. In the audit CSV, look for `contours/`
+and check lost, gained and alpha are zero.
+
 ## Redrawn stills
 
 The owner decided against upscaling models and image generators for this pack. They smooth lines on
