@@ -10,9 +10,11 @@ enum { PICTURE_WIDTH = 512, PICTURE_HEIGHT = 448 };
 /* On the main thread. The device is NULL if the card can't be used. */
 bool gpu_init(void);
 SDL_GPUDevice *gpu_device(void);
-/* Pixels across and down for each of the PS2's. True if the picture is a new texture. */
-enum { SCALE_MAX = 8 };
-bool gpu_scale(int scale);
+/* The size of the picture: pixels across and down for each of the PS2's, and how many more
+ * PS2 pixels it shows left and right. True if the picture is a new texture. */
+enum { SCALE_MAX = 8, MARGIN_MAX = 204 };
+bool gpu_size(int scale, int margin);
+int gpu_margin(void);
 SDL_GPUTexture *gpu_picture(int *width, int *height);       /* what gpu_submit drew last */
 bool gpu_read(unsigned *pixels);            /* the same, for tests */
 void gpu_close(void);                       /* stops the drawing thread at its next call */
@@ -29,7 +31,7 @@ typedef struct {
         int alpha_test, alpha_ref, failed, blend;
         int textured, function, has_alpha, linear;
         int fog[4];
-        int fixed_alpha, picture_alpha, black_clear, scale;     /* scale: gpu.c's */
+        int fixed_alpha, picture_alpha, black_clear, scale, margin, unused[3];     /* from scale: gpu.c's */
     } shader;
     int alpha_fail;
 } GpuState;
@@ -44,6 +46,7 @@ bool gpu_is_target(int page);
 void gpu_state(const GpuState *state);
 void gpu_triangle(const GpuVertex *a, const GpuVertex *b, const GpuVertex *c);
 void gpu_field(int page, int field);        /* the target becomes every other line of the picture */
-void gpu_submit(void);
+void gpu_submit(bool sides);                /* or black where the PS2 shows nothing */
+extern bool gpu_no_sides;                   /* never show them */
 
 #endif

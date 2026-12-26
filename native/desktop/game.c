@@ -32,7 +32,7 @@ static SDL_Window *window;
 static SDL_Renderer *renderer;
 static SDL_Texture *screen, *card_screen, *last_screen;     /* from the processor, from the graphics card, shown last */
 static bool test_card;
-static int test_scale = 1;
+static int test_scale = 1, test_margin;
 static bool show_log, hidden;
 static int frames_left = -1, shot_every, shot_count, period, draw_from, draw_last;
 static bool not_drawing;
@@ -247,6 +247,7 @@ CROSS int desktop_overlay_reset(const char *name)
         size_t size = overlays[i].data_end - overlays[i].data;
         if (!strstr(name, overlays[i].file))
             continue;
+        gpu_no_sides = i == 0;          /* the title's background is 3D, but ends there */
         if (!overlays[i].first)
             overlays[i].first = memcpy(malloc(size), overlays[i].data, size);
         memcpy(overlays[i].data, overlays[i].first, size);
@@ -268,6 +269,23 @@ CROSS int desktop_test_mode(int *ending)
     return mode;
 }
 
+/* A window as high as before, but 16:9 or 4:3 */
+static void shape_window(void)
+{
+    static int was;
+    int width, height;
+    SDL_Rect room;
+    if (options.widescreen == was || SDL_GetWindowFlags(window) & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MAXIMIZED))
+        return;
+    was = options.widescreen;
+    SDL_GetWindowSize(window, &width, &height);
+    width = was ? height * 16 / 9 : height * 4 / 3;
+    if (SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(window), &room) && width > room.w)
+        width = room.w, height = was ? width * 9 / 16 : width * 3 / 4;
+    SDL_SetWindowSize(window, width, height);
+    SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+}
+
 static void apply_options(void)
 {
     const double rate = 60000 / 1001.0;
@@ -275,6 +293,7 @@ static void apply_options(void)
     length = 1000000000ull * 1001 / 60000, in_step = false;
     if (!renderer)
         return;
+    shape_window();
     if (!SDL_SetWindowFullscreen(window, options.fullscreen))
         fprintf(stderr, "Fullscreen could not be changed: %s\n", SDL_GetError());
     options.fullscreen ? SDL_HideCursor() : SDL_ShowCursor();
@@ -296,6 +315,20 @@ static void keep_options(void)
         fprintf(stderr, "The settings could not be saved: %s\n", SDL_GetError());
 }
 
+/* How much the window shows across, when it shows 480 down: 640 is the PS2's 4:3. */
+static int view_width(void)
+{
+    int width, height;
+    if (!renderer || frames_left >= 0)
+        return 640 + test_margin * 5 / 2;
+    if (!options.widescreen || !render_on_card || !SDL_GetRenderOutputSize(renderer, &width, &height) || !height)
+        return 640;
+    return SDL_clamp(480 * width / height, 640, 640 + MARGIN_MAX * 5 / 2);
+}
+
+/* 512 of the PS2's pixels are 640 across. */
+static int wanted_margin(void) { return ((view_width() - 640) * 2 + 4) / 5; }
+
 /* Whole numbers keep the 2D pictures even. To match the screen, take the first one that is
  * not smaller. */
 static int wanted_scale(void)
@@ -305,7 +338,7 @@ static int wanted_scale(void)
         return test_scale;
     if (options.resolution || !SDL_GetRenderOutputSize(renderer, &width, &height))
         return SDL_max(options.resolution, 1);
-    height = SDL_min(height, width * 3 / 4);
+    height = SDL_min(height, width * 480 / view_width());
     return SDL_clamp(SDL_max((height + PICTURE_HEIGHT - 1) / PICTURE_HEIGHT, (height * 4 / 3 + PICTURE_WIDTH - 1) / PICTURE_WIDTH), 1, SCALE_MAX);
 }
 
@@ -325,6 +358,22 @@ static SDL_Texture *wrap_picture(void)
     return t;
 }
 
+/* The last picture, in the middle */
+static void draw_screen(void)
+{
+    float width, height;
+    const float view = view_width();
+    if (!SDL_SetRenderLogicalPresentation(renderer, view, 480, SDL_LOGICAL_PRESENTATION_LETTERBOX))
+        quit(SDL_GetError());
+    SDL_RenderClear(renderer);
+    if (!last_screen)
+        return;
+    SDL_GetTextureSize(last_screen, &width, &height);
+    width = last_screen == card_screen ? width / height * PICTURE_HEIGHT * 640 / PICTURE_WIDTH : 640;
+    SDL_SetTextureScaleMode(last_screen, options.sharp ? SDL_SCALEMODE_PIXELART : SDL_SCALEMODE_LINEAR);
+    SDL_RenderTexture(renderer, last_screen, NULL, &(SDL_FRect){(view - width) / 2, 0, width, 480});
+}
+
 static void show(void)
 {
     int width, height;
@@ -335,13 +384,13 @@ static void show(void)
         pixels = render_picture(&width, &height);
     bool on_card = !pixels && render_on_card;
     if (on_card && shot_every && period % shot_every == 0 && period >= draw_from) {
-        static u32 copy[PICTURE_WIDTH * PICTURE_HEIGHT * SCALE_MAX * SCALE_MAX];
+        static u32 copy[(PICTURE_WIDTH + 2 * MARGIN_MAX) * PICTURE_HEIGHT * SCALE_MAX * SCALE_MAX];
         gpu_picture(&width, &height);
         if (gpu_read(copy))
             pixels = copy;
     }
     /* The next picture is drawn at the new size. This one is shown enlarged. */
-    if (on_card && gpu_scale(wanted_scale()) && card_screen)
+    if (on_card && gpu_size(wanted_scale(), wanted_margin()) && card_screen)
         SDL_DestroyTexture(card_screen), card_screen = NULL;
     if (!pixels && !on_card)
         return;
@@ -364,13 +413,11 @@ static void show(void)
     }
     if (!on_card)
         SDL_UpdateTexture(screen, NULL, pixels, width * 4), last_screen = screen;
-    SDL_SetTextureScaleMode(last_screen, options.sharp ? SDL_SCALEMODE_PIXELART : SDL_SCALEMODE_LINEAR);
-    SDL_RenderClear(renderer);
-    SDL_RenderTexture(renderer, last_screen, NULL, NULL);
+    draw_screen();
     if (fast) {
         SDL_SetRenderDrawColor(renderer, 255, 144, 0, 255);
         SDL_SetRenderScale(renderer, 2, 2);
-        SDL_RenderDebugTextFormat(renderer, 292, 12, ">>%d", options.fast_speed);
+        SDL_RenderDebugTextFormat(renderer, view_width() / 2 - 28, 12, ">>%d", options.fast_speed);
         SDL_SetRenderScale(renderer, 1, 1);
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     }
@@ -398,6 +445,9 @@ static void scripted_keys(void)
             }
     }
 }
+
+/* How far left and right of the PS2's picture things are seen */
+CROSS int desktop_margin(void) { return render_on_card ? gpu_margin() : 0; }
 
 static bool fullscreen_key(const SDL_Event *e)
 {
@@ -432,11 +482,7 @@ static void menu(void)
                 apply_options();
         }
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-        SDL_RenderClear(renderer);
-        if (last_screen) {
-            SDL_SetTextureScaleMode(last_screen, options.sharp ? SDL_SCALEMODE_PIXELART : SDL_SCALEMODE_LINEAR);
-            SDL_RenderTexture(renderer, last_screen, NULL, NULL);
-        }
+        draw_screen();
         overlay_draw(renderer);
         SDL_RenderPresent(renderer);
         if (state != OVERLAY_OPEN)
@@ -546,6 +592,7 @@ static void usage(void)
           "  --wav FILE     record the sound\n"
           "  --card         draw on the graphics card, with --frames\n"
           "  --scale N      and N times as large\n"
+          "  --margin N     and N PS2 pixels wider on both sides\n"
           "  --hidden       no window\n", stderr);
     exit(2);
 }
@@ -562,6 +609,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--hidden")) hidden = true;
         else if (!strcmp(a, "--choose")) again = true;
         else if (!strcmp(a, "--card")) test_card = true;
+        else if (!strcmp(a, "--margin") && left) i++, test_margin = SDL_clamp(atoi(argv[i]), 0, MARGIN_MAX);
         else if (!strcmp(a, "--scale") && left) i++, test_scale = SDL_clamp(atoi(argv[i]), 1, SCALE_MAX);
         else if (!strcmp(a, "--exe") && left) exe = argv[++i];
         else if (!strcmp(a, "--language") && left && (!strcmp(argv[i + 1], "english") || !strcmp(argv[i + 1], "japanese"))) language = argv[++i];
@@ -587,7 +635,7 @@ int main(int argc, char **argv)
     if (!hidden) {
         window = SDL_CreateWindow("Evangelion 2", 1280, 960, SDL_WINDOW_RESIZABLE);
         renderer = !window ? NULL : gpu_device() ? SDL_CreateGPURenderer(gpu_device(), window) : SDL_CreateRenderer(window, NULL);
-        if (!renderer || !SDL_SetRenderLogicalPresentation(renderer, 640, 480, SDL_LOGICAL_PRESENTATION_LETTERBOX))
+        if (!renderer)
             quit(SDL_GetError());
     }
     sound_init(!hidden && frames_left < 0, wav);

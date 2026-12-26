@@ -8,12 +8,12 @@ layout(location = 4) in vec4 within;
 layout(location = 0) noperspective out vec4 color_out;
 layout(location = 1) noperspective out vec4 at_out;
 layout(location = 2) flat out vec4 within_out;
-layout(set = 1, binding = 0) uniform Target { vec4 size; };     /* width, height, 0.5 / scale */
+layout(set = 1, binding = 0) uniform Target { vec4 size; };     /* width, height, 0.5 / scale, margin */
 
 void main()
 {
     /* The PS2 takes a pixel's value at its corner, the card at its middle. */
-    vec2 to = (place + size.z) / size.xy * 2 - 1;
+    vec2 to = (place + size.z + vec2(size.w, 0)) / size.xy * 2 - 1;
     gl_Position = vec4(to.x, -to.y, float(depth) / 4294967296.0, 1);
     color_out = vec4(color);
     at_out = at;

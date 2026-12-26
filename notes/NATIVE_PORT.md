@@ -467,7 +467,29 @@ Above Original these things are different on purpose:
 
 Letters and drawn portraits stay as coarse as their textures. `--scale N` with `--card` tests this. Checked at 3x
 on five routes and two rooms: 62 pictures, made smaller again, show the same as Original. On the battle
-map a period takes about 4.7 ms from 1x to 5x and 7 ms at 8x. Not looked at: the 3D attack scenes.
+map a period takes about 4.7 ms from 1x to 5x and 7 ms at 8x.
+
+### Widescreen (2026-12-26)
+
+"Widescreen" on the Picture page (on by default) lets the picture follow the window between 4:3 and about
+21:9. It needs the graphics card. The game's camera and projection are untouched: it already clips at 1512
+pixels, far outside the screen, so the card only has to keep `margin` more PS2 pixels left and right of the
+512 (`gpu_size`; 86 for 16:9). `view_width` in `game.c` turns the window's shape into that margin.
+
+- **"Is it on screen" tests.** `HahiGModelDraw` and `func_0012A8B8` skip what is beside the 512 pixels.
+  `BESIDE_SCREEN` widens that by `desktop_margin()` under `EVA2_DESKTOP`.
+- **Fades, bars and copies.** `widen` in `gs.c` stretches what fills the whole width to the new edges. A flat
+  bar that starts exactly at one edge is continued with its last color (menu and battle bars).
+- **Flat screens stay 4:3** with black sides: drawn dialogues, menus without a room behind, the minigame,
+  movies. The mark is that nothing came from the vertex programs (`gs_world`) since the last full black
+  cover. The title screen counts as flat, because its 3D background ends just past the 4:3 edge.
+- **Parked pictures.** The game keeps some flat pictures beside the screen (the A.T. gauge at x = 640).
+  `parked` leaves out those wholly beyond 16:9.
+
+`--card --margin N` tests this. With margin 0 all 305 test pictures are the same as before, pixel for pixel. Looked at in
+16:9 and 21:9: two rooms, the item menu, the battle map, the 3D attack scenes of the first battle, story,
+minigame and one ending; a window and fullscreen; and Windows under Wine, the same as Linux.
+In 21:9 the edge of the round overlay on the briefing map shows. Not looked at: other rooms and battles.
 
 ### Next steps
 

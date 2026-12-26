@@ -18,7 +18,7 @@ static const char *const hold_press[] = {"Hold", "Press once"};
 
 static const Row main_rows[] = {
     {.kind = BACK, .label = "Continue", .hint = "Back to the game."},
-    {.kind = GO, .label = "Picture", .page = PICTURE, .hint = "Fullscreen, vsync and resolution."},
+    {.kind = GO, .label = "Picture", .page = PICTURE, .hint = "Fullscreen, widescreen and resolution."},
     {.kind = GO, .label = "Sound", .page = SOUND, .hint = "Volume."},
     {.kind = GO, .label = "Controls", .page = CONTROLS, .hint = "Buttons, keys, sticks and vibration."},
     {.kind = GO, .label = "Fast-forward", .page = FAST, .hint = "Speed, and how its button works."},
@@ -26,10 +26,11 @@ static const Row main_rows[] = {
 };
 static const Row picture_rows[] = {
     {.kind = CHOICE, .label = "Fullscreen", .value = &options.fullscreen, .choices = off_on, .max = 1, .hint = "F11 also switches."},
+    {.kind = CHOICE, .label = "Widescreen", .value = &options.widescreen, .choices = off_on, .max = 1, .hint = "3D scenes fill a wide window. Others stay 4:3."},
     {.kind = CHOICE, .label = "Vsync", .value = &options.vsync, .choices = off_on, .max = 1, .hint = "Even motion, without torn pictures."},
     {.kind = CHOICE, .label = "Scaling", .value = &options.sharp, .choices = smooth_sharp, .max = 1, .hint = "Sharp keeps the pixels' edges."},
     {.kind = CHOICE, .label = "Resolution", .value = &options.resolution, .choices = resolution, .max = 4, .hint = "You see it once you go back to the game."},
-    {.kind = CHOICE, .label = "Drawn by", .value = &options.card, .choices = card, .max = 1, .hint = "The processor only draws the original size."},
+    {.kind = CHOICE, .label = "Drawn by", .value = &options.card, .choices = card, .max = 1, .hint = "Processor: only the original size, in 4:3."},
     {.kind = BACK, .label = "Back"},
 };
 static const Row sound_rows[] = {
@@ -225,7 +226,10 @@ static void orange(SDL_Renderer *r) { SDL_SetRenderDrawColor(r, 255, 144, 0, 255
 
 void overlay_draw(SDL_Renderer *r)
 {
-    enum { LEFT = 40, WIDTH = 560, TOP = 96, STEP = 24, SHOWN = 12 };
+    enum { WIDTH = 560, TOP = 96, STEP = 24, SHOWN = 12 };
+    int view = 640;
+    SDL_GetRenderLogicalPresentation(r, &view, NULL, NULL);
+    const float LEFT = (view - WIDTH) / 2;
     int count = pages[page].count, chosen = rows[page];
     int first = SDL_clamp(chosen - SHOWN / 2, 0, SDL_max(count - SHOWN, 0));
     char value[64];

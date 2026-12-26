@@ -12,6 +12,7 @@ layout(set = 3, binding = 0) uniform State {
     ivec4 texture_mode; /* textured, function, has alpha, linear */
     ivec4 fog;          /* color, on */
     ivec4 extra;        /* fixed alpha or -1, alpha of a drawn picture or -1, whether its black is clear, resolution */
+    ivec4 wide;         /* margin at the left and right */
 };
 bool drawn() { return extra.y >= 0 && extra.w > 1; }    /* reads a drawn picture, as large as this one */
 
@@ -33,6 +34,8 @@ int wrap(int v, int mode, int low, int high, int n)
 ivec4 texel(int u, int v)
 {
     ivec2 p = ivec2(wrap(u, size.z, region.x, region.y, size.x), wrap(v, size.w, region.z, region.w, size.y));
+    if (extra.y >= 0 && wide.x > 0)
+        p.x = clamp(u + wide.x * extra.w, 0, textureSize(image, 0).x - 1);
     ivec4 c = ivec4(texelFetch(image, p, 0) * 255 + 0.5);
     if (extra.y >= 0)
         c.a = extra.z != 0 && c.rgb == ivec3(0) ? 0 : extra.y;
@@ -44,6 +47,7 @@ ivec4 texel(int u, int v)
 ivec4 blurred(vec2 place)
 {
     vec3 sum = vec3(0);
+    place.x += wide.x;
     for (int i = 0; i < 16; i++)
         sum += textureLod(image, (place + (vec2(i & 3, i >> 2) - 1.5) * 0.625) * extra.w / textureSize(image, 0), 0).rgb;
     ivec3 c = ivec3(sum / 16 * 255 + 0.5);

@@ -6,7 +6,8 @@
  * so this is not a general GS: gs.c complains if the game asks for something else.
  * Everything between two calls of gpu_submit goes to the card at once.
  *
- * All places are in PS2 pixels until the card draws them, `scale` times larger. */
+ * All places are in PS2 pixels until the card draws them, `scale` times larger and
+ * `margin` PS2 pixels further to the right. */
 #include "gpu.h"
 #include <stddef.h>
 #include <stdio.h>
@@ -30,7 +31,7 @@ static SDL_GPUShader *vertex_shader, *fragment_shader;
 static SDL_GPUGraphicsPipeline *pipelines[4][4][2][2], *field_pipeline;     /* blend, depth test, depth write, color write */
 static SDL_GPUSampler *sampler;
 static SDL_GPUTexture *picture, *blank;
-static int scale = 1;                       /* this, the picture and the targets' textures belong to `busy` */
+static int scale = 1, margin;               /* these, the picture and the targets' textures belong to `busy` */
 typedef struct { bool known; int page; SDL_GPUTexture *texture; bool used; } Target;
 static Target targets[TARGETS], depths[TARGETS];
 
@@ -149,37 +150,41 @@ SDL_GPUDevice *gpu_device(void) { return device; }
 
 SDL_GPUTexture *gpu_picture(int *width, int *height)
 {
-    *width = PICTURE_WIDTH * scale, *height = PICTURE_HEIGHT * scale;
+    *width = (PICTURE_WIDTH + 2 * margin) * scale, *height = PICTURE_HEIGHT * scale;
     return picture;
 }
 
-static void resize(SDL_GPUCommandBuffer *commands, SDL_GPUTexture **old, SDL_GPUTexture *new, int width, int height, int to)
+int gpu_margin(void) { return margin; }
+
+static void resize(SDL_GPUCommandBuffer *commands, SDL_GPUTexture **old, SDL_GPUTexture *new, int height, int to, int sides)
 {
+    int both = SDL_min(margin, sides), width = WIDTH + 2 * both;
     SDL_BlitGPUTexture(commands, &(SDL_GPUBlitInfo){
-        .source = {.texture = *old, .w = width * scale, .h = height * scale}, .destination = {.texture = new, .w = width * to, .h = height * to},
-        .load_op = SDL_GPU_LOADOP_DONT_CARE, .filter = SDL_GPU_FILTER_LINEAR});
+        .source = {.texture = *old, .x = (margin - both) * scale, .w = width * scale, .h = height * scale},
+        .destination = {.texture = new, .x = (sides - both) * to, .w = width * to, .h = height * to},
+        .load_op = SDL_GPU_LOADOP_CLEAR, .filter = SDL_GPU_FILTER_LINEAR});
     SDL_ReleaseGPUTexture(device, *old);
     *old = new;
 }
 
-bool gpu_scale(int to)
+bool gpu_size(int to, int sides)
 {
-    static int refused;
+    static int refused, refused_sides;
     SDL_GPUTexture *shown, *color[TARGETS] = {NULL}, *depth[TARGETS] = {NULL};
-    if (to == scale || to == refused)
+    if ((to == scale && sides == margin) || (to == refused && sides == refused_sides))
         return false;
     SDL_LockMutex(busy);
-    bool good = (shown = make_target(false, PICTURE_WIDTH, PICTURE_HEIGHT, to)) != NULL;
+    bool good = (shown = make_target(false, PICTURE_WIDTH + 2 * sides, PICTURE_HEIGHT, to)) != NULL;
     for (int i = 0; i < TARGETS; i++) {
         if (targets[i].texture)
-            good &= (color[i] = make_target(false, WIDTH, HEIGHT, to)) != NULL;
+            good &= (color[i] = make_target(false, WIDTH + 2 * sides, HEIGHT, to)) != NULL;
         if (depths[i].texture)
-            good &= (depth[i] = make_target(true, WIDTH, HEIGHT, to)) != NULL;
+            good &= (depth[i] = make_target(true, WIDTH + 2 * sides, HEIGHT, to)) != NULL;
     }
     SDL_GPUCommandBuffer *commands = good ? SDL_AcquireGPUCommandBuffer(device) : NULL;
     if (!commands) {                    /* most likely out of memory: stay as it is */
         fprintf(stderr, "Graphics card: no %dx resolution: %s\n", to, SDL_GetError());
-        refused = to;
+        refused = to, refused_sides = sides;
         SDL_ReleaseGPUTexture(device, shown);
         for (int i = 0; i < TARGETS; i++)
             SDL_ReleaseGPUTexture(device, color[i]), SDL_ReleaseGPUTexture(device, depth[i]);
@@ -187,16 +192,16 @@ bool gpu_scale(int to)
         return false;
     }
     /* The game may go on drawing over its last picture. It clears the depths every time. */
-    resize(commands, &picture, shown, PICTURE_WIDTH, PICTURE_HEIGHT, to);
+    resize(commands, &picture, shown, PICTURE_HEIGHT, to, sides);
     for (int i = 0; i < TARGETS; i++) {
         if (color[i])
-            resize(commands, &targets[i].texture, color[i], WIDTH, HEIGHT, to);
+            resize(commands, &targets[i].texture, color[i], HEIGHT, to, sides);
         if (depth[i])
             SDL_ReleaseGPUTexture(device, depths[i].texture), depths[i].texture = depth[i], depths[i].used = false;
     }
     if (!SDL_SubmitGPUCommandBuffer(commands))
         fail("resolution");
-    scale = to;
+    scale = to, margin = sides;
     SDL_UnlockMutex(busy);
     return true;
 }
@@ -236,11 +241,11 @@ static Target *find(Target *list, int page)
     fail("too many pictures");
 }
 
-/* Only while drawing the frame, so that gpu_scale sees either all of it or nothing */
+/* Only while drawing the frame, so that gpu_size sees either all of it or nothing */
 static Target *ready(Target *list, int page)
 {
     Target *t = find(list, page);
-    if (!t->texture && !(t->texture = make_target(list == depths, WIDTH, HEIGHT, scale)))
+    if (!t->texture && !(t->texture = make_target(list == depths, WIDTH + 2 * margin, HEIGHT, scale)))
         fail("picture");
     return t;
 }
@@ -336,8 +341,8 @@ static void draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const 
     if (s.shader.blend && s.shader.fixed_alpha < 0 &&
         ((s.shader.alpha_test == 5 && s.shader.alpha_ref <= 1) || (s.shader.alpha_test == 6 && s.shader.alpha_ref == 0)))
         failing = false;
-    s.shader.scale = scale;
-    SDL_SetGPUScissor(pass, &(SDL_Rect){s.left * scale, s.top * scale, (s.right - s.left + 1) * scale, (s.bottom - s.top + 1) * scale});
+    s.shader.scale = scale, s.shader.margin = margin;
+    SDL_SetGPUScissor(pass, &(SDL_Rect){(s.left + margin) * scale, s.top * scale, (s.right - s.left + 1) * scale, (s.bottom - s.top + 1) * scale});
     SDL_BindGPUFragmentSamplers(pass, 0, &(SDL_GPUTextureSamplerBinding){texture, sampler}, 1);
     for (int i = 0; i <= failing; i++) {
         s.shader.failed = i;
@@ -362,25 +367,27 @@ static int find_scene(void)
     return -1;
 }
 
-static void show(SDL_GPUCommandBuffer *commands, int page, int field, bool whole)
+static void show(SDL_GPUCommandBuffer *commands, int page, int field, bool whole, bool sides)
 {
     SDL_GPUTexture *from = ready(targets, page)->texture;
     SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(commands, &(SDL_GPUColorTargetInfo){.texture = picture, .load_op = SDL_GPU_LOADOP_LOAD, .store_op = SDL_GPU_STOREOP_STORE}, 1, NULL);
     SDL_BindGPUGraphicsPipeline(pass, field_pipeline);
     SDL_BindGPUFragmentSamplers(pass, 0, &(SDL_GPUTextureSamplerBinding){from, sampler}, 1);
-    SDL_PushGPUFragmentUniformData(commands, 0, (int[4]){field, scale, whole}, 16);
+    SDL_PushGPUFragmentUniformData(commands, 0, (int[4]){field, scale, whole, sides ? 0 : margin * scale}, 16);
     SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
     SDL_EndGPURenderPass(pass);
 }
 
-void gpu_submit(void)
+bool gpu_no_sides;
+void gpu_submit(bool sides)
 {
+    sides &= !gpu_no_sides;
     SDL_LockMutex(busy);
     SDL_GPUCommandBuffer *commands = SDL_AcquireGPUCommandBuffer(device);
     if (!commands)
         fail("commands");
     upload(commands);
-    SDL_PushGPUVertexUniformData(commands, 0, (float[4]){WIDTH, HEIGHT, 0.5f / scale}, 16);
+    SDL_PushGPUVertexUniformData(commands, 0, (float[4]){WIDTH + 2 * margin, HEIGHT, 0.5f / scale, margin}, 16);
     SDL_GPURenderPass *pass = NULL;
     int target = -1, depth = -1, scene = find_scene(), shown = draw_count ? draws[draw_count - 1].page : 0;
     for (const Draw *d = draws; d < draws + draw_count; d++) {
@@ -390,9 +397,9 @@ void gpu_submit(void)
             SDL_EndGPURenderPass(pass), pass = NULL;
         if (d->field) {
             if (scene < 0)
-                show(commands, d->page, d->number, false);
+                show(commands, d->page, d->number, false, sides);
             else if (d->number == 0)
-                show(commands, scene, 0, true);
+                show(commands, scene, 0, true, sides);
             continue;
         }
         if (!pass)
@@ -416,7 +423,7 @@ void gpu_submit(void)
 
 bool gpu_read(unsigned *pixels)
 {
-    const Uint32 width = PICTURE_WIDTH * scale, height = PICTURE_HEIGHT * scale, size = width * height * 4;
+    const Uint32 width = (PICTURE_WIDTH + 2 * margin) * scale, height = PICTURE_HEIGHT * scale, size = width * height * 4;
     SDL_GPUTransferBuffer *to = SDL_CreateGPUTransferBuffer(device, &(SDL_GPUTransferBufferCreateInfo){SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD, size, 0});
     SDL_GPUCommandBuffer *commands = SDL_AcquireGPUCommandBuffer(device);
     SDL_GPUCopyPass *pass = SDL_BeginGPUCopyPass(commands);

@@ -186,7 +186,9 @@ static void run_pieces(const Command *c)
         case PATH1:
             memset(&paths[0], 0, sizeof(paths[0]));
             _mm_setcsr(0x7F80 | 0x8040);        /* rounds like the vertex programs */
+            gs_world = true;
             gif_stream(&paths[0], c->data + at, p.qwc, true, 0);
+            gs_world = false;
             _mm_setcsr(0x1F80);
             break;
         case PATH2: gif_stream(&paths[1], c->data + at, p.qwc, false, 0); break;

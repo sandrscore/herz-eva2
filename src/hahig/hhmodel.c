@@ -1,6 +1,14 @@
 #define EVA2_NO_HHMODEL /* header block is the warning only */
 #include "common.h"
 
+/* Whether a circle is left or right of the picture, which the desktop build can make wider */
+#ifdef EVA2_DESKTOP
+extern int desktop_margin(void);
+#define BESIDE_SCREEN(x, r) ((x) < -(r) - desktop_margin() || (r) + 512.0f + desktop_margin() < (x))
+#else
+#define BESIDE_SCREEN(x, r) ((x) < -(r) || (r) + 512.0f < (x))
+#endif
+
 extern int D_001D7FD4;
 int func_0011A0C0(void)
 {
@@ -1111,7 +1119,7 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
         if (w < 0.0f)
             w = -w;
         rad = mh->scale * 32768.0f * r * w * func_00112FF8(func_00139138()->camera) * 1.06f;
-        if (c[0] < -rad || rad + 512.0f < c[0] || c[1] < -rad * 512.0f / 448.0f ||
+        if (BESIDE_SCREEN(c[0], rad) || c[1] < -rad * 512.0f / 448.0f ||
             rad * 512.0f / 448.0f + 448.0f < c[1] || c[3] < -mh->scale * 32768.0f * r)
             return;
     }

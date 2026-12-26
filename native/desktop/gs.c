@@ -101,6 +101,10 @@ static const Layout *layout(unsigned psm)
 static GsWord reg[128];
 static bool changed = true;             /* a register used by drawing */
 static bool card;                       /* the graphics card draws */
+bool gs_world;
+static bool world;                      /* this picture has some of the 3D world */
+static bool from_drawn;                 /* the state's texture is a picture it has drawn */
+static int margin;                      /* and this many pixels more on both sides */
 
 static unsigned bits(GsWord w, int at, int n) { return w >> at & ((1ull << n) - 1); }
 
@@ -928,9 +932,12 @@ static void make_state(void)
     s->left = bits(scissor, 0, 11), s->right = bits(scissor, 16, 11), s->top = bits(scissor, 32, 11), s->bottom = bits(scissor, 48, 11);
     if (s->right >= s->width64 * 64)
         s->right = s->width64 * 64 - 1;
+    if (card && s->left == 0 && s->right == 511)
+        s->left -= margin, s->right += margin;
     s->simple = simple(s);
     state = s;
     changed = false;
+    from_drawn = from >= 0;
     if (card)
         card_state(s, from, reg[0x3B], frame, z);
 }
@@ -984,6 +991,7 @@ static void read_within(int from, int to, float at0, float at1, float *low, floa
 {
     float step = (at1 - at0) / (to - from);
     int left = from < to ? from : to, right = from < to ? to : from;
+    *low = -1e9f, *high = 1e9f;
     if (up16(left) >= up16(right))
         return;
     float first = at0 + (up16(left) * 16 - from) * step, last = at0 + (up16(right) * 16 - 16 - from) * step;
@@ -1011,29 +1019,116 @@ static void half_within(const Vertex *const v[3], GpuVertex g[3])
         g[i].within[0] = low[0], g[i].within[1] = low[1], g[i].within[2] = high[0], g[i].within[3] = high[1];
 }
 
+/* The game parks flat pictures beside the screen, where one wider than 16:9 (86 pixels more
+ * on each side) would show them. */
+static bool parked(int kind, const Vertex *const v[3])
+{
+    const int third = v[kind == TRIANGLE ? 2 : 1]->x;
+    const int low = SDL_min(SDL_min(v[0]->x, v[1]->x), third), high = SDL_max(SDL_max(v[0]->x, v[1]->x), third);
+    return !gs_world && (high < -86 * 16 || low > (512 + 86) * 16);
+}
+
+/* The wider picture. What fills the PS2's whole width fills the new one: fades, bars and copies of
+ * the scene. A bar that only touches one side is continued with the color it has there. */
+enum { KEEP, FILL, CONTINUE };
+static int widen(int kind, const Vertex *const v[3], Vertex to[3])
+{
+    int count = kind == TRIANGLE ? 3 : 2, all = (1 << count) - 1, left = 0, right = 0, high = 0;
+    int low_x = v[0]->x, high_x = v[0]->x;
+    for (int i = 0; i < count; i++) {
+        to[i] = *v[i];
+        left |= (v[i]->x <= 0) << i, right |= (v[i]->x >= 511 * 16) << i;
+        low_x = SDL_min(low_x, v[i]->x), high_x = SDL_max(high_x, v[i]->x);
+        high = SDL_max(high, abs(v[i]->y - v[0]->y));
+    }
+    bool fill = left && right && (left | right) == all && (!state->texture || from_drawn);
+    if (!margin || !(left | right) || (!fill && (gs_world || !state->texture || from_drawn || kind == LINE || high > 112 * 16)))
+        return KEEP;
+    if (!fill) {                        /* an upright rectangle, exactly at the side */
+        left = low_x == 0 && low_x < high_x ? left : 0, right = high_x == 512 * 16 && low_x < high_x ? right : 0;
+        for (int i = 0; i < count; i++)
+            if ((v[i]->x != low_x && v[i]->x != high_x) || (left >> i & 1 && v[i]->x != low_x) || (right >> i & 1 && v[i]->x != high_x))
+                return KEEP;
+        if (!left && !right)
+            return KEEP;
+    }
+    for (int i = 0; i < count; i++) {
+        if (!((left | right) >> i & 1))
+            continue;
+        int x = left >> i & 1 ? SDL_min(v[i]->x, -margin * 16) : SDL_max(v[i]->x, (512 + margin) * 16);
+        const Vertex *across = v[0];
+        for (int k = 0; k < count; k++)
+            across = abs(v[k]->x - v[i]->x) > abs(across->x - v[i]->x) ? v[k] : across;
+        float k = (float)(x - v[i]->x) / (across->x - v[i]->x);
+        to[i].x = x;
+        if (state->texture)
+            to[i].u += (across->u - v[i]->u) * k, to[i].s += (across->s - v[i]->s) * k;
+    }
+    return fill ? FILL : CONTINUE;
+}
+
+static void corners3(GpuVertex g[3], const Vertex *a, const Vertex *b, const Vertex *c)
+{
+    bool flat = state->flat;
+    g[0] = card_vertex(a, flat ? c : a, a->x, a->y), g[1] = card_vertex(b, flat ? c : b, b->x, b->y), g[2] = card_vertex(c, c, c->x, c->y);
+}
+
+static void corners2(GpuVertex g[4], const Vertex *a, const Vertex *b)
+{
+    GpuVertex first = card_vertex(a, b, a->x, a->y);
+    for (int i = 0; i < 4; i++) {       /* fog, Q, color and depth come from the second corner */
+        g[i] = card_vertex(b, b, i & 1 ? b->x : a->x, i & 2 ? b->y : a->y);
+        if (!(i & 1)) g[i].at[0] = first.at[0];
+        if (!(i & 2)) g[i].at[1] = first.at[1];
+    }
+}
+
 static void card_draw(int kind, const Vertex *a, const Vertex *b, const Vertex *c)
 {
+    const Vertex *v[3] = {a, b, c};
+    Vertex wide[3];
+    GpuVertex g[4];
+    float limits[4];
+    if (parked(kind, v))
+        return;
+    int how = widen(kind, v, wide);
+    world |= gs_world;
+    /* What comes after a black cover is flat again. */
+    if (how == FILL && !state->texture && !state->frame_mask && state->top <= 0 && state->bottom >= 447 &&
+        SDL_min(a->y, b->y) <= 0 && SDL_max(a->y, b->y) >= 447 * 16 && b->c[0] + b->c[1] + b->c[2] == 0 &&
+        (!state->blend || (state->a == 0 && state->b == 1 && (state->c == 2 ? state->fix : b->c[3]) >= 128)))
+        world = false;
+    if (how == FILL)
+        a = v[0] = &wide[0], b = v[1] = &wide[1], c = v[2] = &wide[2];
     if (kind == LINE) {
         card_line(a, b);
-    } else if (kind == TRIANGLE) {
-        bool flat = state->flat;
-        GpuVertex g[3] = {card_vertex(a, flat ? c : a, a->x, a->y), card_vertex(b, flat ? c : b, b->x, b->y), card_vertex(c, c, c->x, c->y)};
-        if (state->texture)
-            half_within((const Vertex *const[]){a, b, c}, g);
-        gpu_triangle(&g[0], &g[1], &g[2]);
-    } else {                            /* fog, Q, color and depth come from the second corner */
-        GpuVertex first = card_vertex(a, b, a->x, a->y), last = card_vertex(b, b, b->x, b->y), g[4];
-        for (int i = 0; i < 2; i++)
-            read_within(i ? a->y : a->x, i ? b->y : b->x, first.at[i] / last.at[2], last.at[i] / last.at[2], &last.within[i], &last.within[i + 2]);
-        for (int i = 0; i < 4; i++) {
-            g[i] = last;
-            g[i].x = (i & 1 ? b->x : a->x) / 16.0f, g[i].y = (i & 2 ? b->y : a->y) / 16.0f;
-            if (!(i & 1)) g[i].at[0] = first.at[0];
-            if (!(i & 2)) g[i].at[1] = first.at[1];
-        }
-        gpu_triangle(&g[0], &g[1], &g[2]);
-        gpu_triangle(&g[2], &g[1], &g[3]);
+        return;
     }
+    if (kind == TRIANGLE)
+        corners3(g, a, b, c);
+    else
+        corners2(g, a, b);
+    if (state->texture && kind == TRIANGLE)
+        half_within(v, g);
+    else if (state->texture)
+        for (int i = 0; i < 2; i++) {
+            float low, high;
+            read_within(i ? a->y : a->x, i ? b->y : b->x, g[0].at[i] / g[3].at[2], g[3].at[i] / g[3].at[2], &low, &high);
+            for (int k = 0; k < 4; k++)
+                g[k].within[i] = low, g[k].within[i + 2] = high;
+        }
+    if (how == CONTINUE) {              /* the same limits, so the last color is repeated */
+        memcpy(limits, g[0].within, sizeof(limits));
+        if (kind == TRIANGLE)
+            corners3(g, &wide[0], &wide[1], &wide[2]);
+        else
+            corners2(g, &wide[0], &wide[1]);
+        for (int k = 0; k < (kind == TRIANGLE ? 3 : 4); k++)
+            memcpy(g[k].within, limits, sizeof(limits));
+    }
+    gpu_triangle(&g[0], &g[1], &g[2]);
+    if (kind != TRIANGLE)
+        gpu_triangle(&g[2], &g[1], &g[3]);
 }
 
 void gs_use_card(bool on)
@@ -1052,7 +1147,8 @@ void gs_card_field(int field)
 
 void gs_card_frame(void)
 {
-    gpu_submit();
+    gpu_submit(world);
+    margin = gpu_margin(), world = false;
     textures_trim();
     changed = true;
 }

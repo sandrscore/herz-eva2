@@ -5,6 +5,15 @@
 #include "hahig/hhobject.h"
 
 #define HHPR_OBJTYPE 0x5250
+
+/* Whether a circle is left or right of the picture, which the desktop build can make wider */
+#ifdef EVA2_DESKTOP
+extern int desktop_margin(void);
+#define BESIDE_SCREEN(x, r) ((x) < -(r) - desktop_margin() || (r) + 512.0f + desktop_margin() < (x))
+#else
+#define BESIDE_SCREEN(x, r) ((x) < -(r) || (r) + 512.0f < (x))
+#endif
+
 #ifndef NULL
 #define NULL 0
 #endif
@@ -636,7 +645,7 @@ void func_0012A8B8(HHObject *self, HHPrim *pd)
             if ((self->flags >> 1) & 1) {
                 float rr = pd->r;
 
-                if (out[0] < -rr || rr + 512.0f < out[0] || out[1] < -rr * 512.0f / 448.0f ||
+                if (BESIDE_SCREEN(out[0], rr) || out[1] < -rr * 512.0f / 448.0f ||
                     rr * 512.0f / 448.0f + 448.0f < out[1])
                     return;
             }
@@ -692,7 +701,7 @@ void func_0012A8B8(HHObject *self, HHPrim *pd)
             if (w < 0.0f)
                 w = -w;
             rad = pd->r * r * w * func_00112FF8(*func_00139138());
-            if (out[0] < -rad || rad + 512.0f < out[0] || out[1] < -rad * 448.0f * (1.0f / 512.0f) ||
+            if (BESIDE_SCREEN(out[0], rad) || out[1] < -rad * 448.0f * (1.0f / 512.0f) ||
                 rad * 448.0f * (1.0f / 512.0f) + 448.0f < out[1] || out[3] < -pd->r * r)
                 return;
         }

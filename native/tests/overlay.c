@@ -45,6 +45,8 @@ static void walk(void)
     down(1), key(SDL_SCANCODE_RETURN);              /* Picture */
     key(SDL_SCANCODE_RETURN);
     assert(options.fullscreen);
+    down(1), key(SDL_SCANCODE_RIGHT);
+    assert(!options.widescreen);
     down(2), key(SDL_SCANCODE_RIGHT);
     assert(options.sharp);
     down(1), key(SDL_SCANCODE_LEFT);

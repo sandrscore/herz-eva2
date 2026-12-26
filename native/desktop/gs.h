@@ -11,6 +11,7 @@ void gs_use_card(bool on);
 void gs_card_field(int field);          /* the shown lines are done */
 void gs_card_frame(void);               /* and both fields are */
 extern bool gs_skip;                    /* take uploads but draw nothing */
+extern bool gs_world;                   /* what comes now is the 3D world, not a flat picture */
 void gs_register(int address, GsWord value);
 /* The packed forms of vertex registers. */
 void gs_vertex(float x16, float y16, unsigned z, int fog, int draw);    /* x16, y16: 1/16 pixels */
