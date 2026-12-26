@@ -1,0 +1,171 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>EVA2 · Texture review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#15191f;color:#e7ebef;font:14px/1.5 system-ui}
+body{height:100vh;display:grid;grid-template-columns:322px 1fr;overflow:hidden}
+aside,section{display:flex;flex-direction:column;min-width:0;min-height:0;padding:20px;gap:12px}
+aside{background:#20262e;border-right:1px solid #333c47}
+h1,h2,p{margin:0}h1{font-size:19px;letter-spacing:1px}h2{font-size:21px}
+small,#meta,#count{color:#a8bccf}b,summary,a{color:#75ded2}
+input,select,button{color:inherit;font:inherit;background:#12171e;border:1px solid #495967;border-radius:5px;padding:7px;max-width:100%}
+button,select,summary{cursor:pointer}
+#list{overflow:auto;flex:1}
+#list button{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #35404c;border-radius:0}
+#list button:hover,#list button.active{background:#304b54}
+#list button.active{box-shadow:inset 3px 0 #75ded2}
+#views{display:flex;gap:12px;flex:1;min-height:130px}
+figure{margin:0;min-width:0;flex:1;display:flex;flex-direction:column}
+.pane{flex:1;overflow:auto;background:repeating-conic-gradient(#333b43 0 25%,#27303a 0 50%) 0/20px 20px;display:flex}
+canvas{margin:auto;flex:none}
+nav,#palette{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+#palette{gap:2px;max-height:82px;overflow:auto}
+#palette span{width:16px;height:16px;border:1px solid #ffffff38}
+#gaplist{max-height:25vh;overflow:auto;font-size:12px}
+#warning{color:#ffbb84;overflow:auto;max-height:105px}
+figcaption{padding-bottom:6px;color:#aec0d4}
+</style>
+<aside>
+<h1><b>EVA2</b> / Texture review</h1>
+<div id="stats"></div>
+<input type="search" id="search" placeholder="Archive, name, registration or hash" aria-label="Search">
+<select id="filter" aria-label="Filter">
+<option value="all">All entries</option><option value="hd" selected>Pack candidates</option>
+<option value="flagged">Reference mismatches</option><option value="audit">Historical review notes</option><option value="en">English archive entries</option><option value="cells">Sprite sheets with cells</option>
+<option value="duplicates">Repeated originals</option><option value="missing">Decode issues</option>
+</select>
+<div id="count"></div><div id="list"></div>
+<details><summary id="gaps"></summary><div id="gaplist"></div></details>
+</aside>
+<section>
+<header><h2 id="title"></h2><div id="meta"></div></header>
+<nav>
+<select id="cell" aria-label="Cell"></select>
+<select id="zoom" aria-label="Zoom"><option value="0">Fit</option><option>1</option><option>2</option><option>4</option><option>8</option><option>16</option></select>×
+<select id="matte" aria-label="Background"><option value="">Checker</option><option value="#fff">White</option><option value="#10151a">Ink</option></select>
+<label><input type="checkbox" id="bounds"> Cell bounds</label>
+<label>Overlay <input id="overlay" type="range" min="0" max="100" value="0" style="width:78px;vertical-align:middle"></label>
+<button id="copies">Find copies</button>
+</nav>
+<div id="views">
+<figure><figcaption>Original · nearest pixel</figcaption><div class="pane"><canvas></canvas></div></figure>
+<figure><figcaption id="caption"></figcaption><div class="pane"><canvas></canvas></div></figure>
+</div>
+<div id="warning"></div>
+<div><span id="source"></span> · <label>Preview another PNG <input type="file" id="preview" accept="image/png"></label></div><small id="hash" style="overflow-wrap:anywhere"></small><small id="color"></small><div id="palette"></div>
+</section>
+<script src="catalog.js"></script>
+<script>
+const $=id=>document.getElementById(id), {rows,summary:s,gaps}=library
+for(const r of rows)r.palette=library.palettes[r.palette]
+const panes=[...document.querySelectorAll('.pane')]
+let current, images=[], matches=[], limit
+const refs=r=>Object.values(r.refs||{})
+const label=r=>r.archive+' #'+r.index+' · '+r.lang
+const nameOf=r=>r.member||r.archive.split('/').pop()
+$('stats').textContent=s.originals+' originals · '+s.decoded_unique+' distinct images · '+s.verified+'/'+s.references+' references verified'
+$('gaps').textContent=gaps.length+' archive or reference gaps'
+for(const gap of gaps){let p=document.createElement('p');p.textContent=gap.join(' · ');$('gaplist').append(p)}
+function filter(){
+ const query=$('search').value.toLowerCase().trim().split(/\s+/), type=$('filter').value
+ matches=rows.filter(r=>({all:true,hd:r.refs,flagged:refs(r).some(x=>x.issue),audit:refs(r).some(x=>x.history),en:r.lang==='en',cells:r.cells?.length,duplicates:r.copies>1,missing:r.error})[type] &&
+ query.every(q=>[label(r),r.member,r.rgba,...refs(r).map(x=>x.reg)].join(' ').toLowerCase().includes(q)))
+ $('count').textContent=matches.length+' entries'
+ $('list').replaceChildren()
+ limit=0;more();select(matches[0])
+}
+function more(){
+ const end=Math.min(limit+100,matches.length)
+ for(;limit<end;limit++){
+  const r=matches[limit], b=document.createElement('button'), sub=document.createElement('small')
+  sub.textContent=label(r)
+  b.append(nameOf(r),r.refs?'  ◆':'',document.createElement('br'),sub)
+  b.onclick=()=>select(r);$('list').append(b)
+ }
+}
+$('list').onscroll=e=>{const l=e.target;if(l.scrollTop+l.clientHeight>l.scrollHeight-150)more()}
+function select(r){
+ current=r;images=[]
+ $('preview').value='';$('preview').disabled=!r?.rgba
+ for(const [i,b] of [...$('list').children].entries())b.classList.toggle('active',matches[i]===r)
+ $('title').textContent=r?nameOf(r):'No matches'
+ for(const id of ['meta','source','warning','caption','hash','palette','cell'])$(id).replaceChildren()
+ $('copies').disabled=!r?.rgba
+ $('color').textContent=''
+ draw()
+ if(!r)return
+ const ref=refs(r)[0]
+ $('meta').textContent=label(r)+' · '+r.kind+' · '+(r.layout||'')+(r.size?' · '+r.size.join(' × ')+' · '+r.bits+' bit · '+r.copies+' base copies':'')
+ $('warning').textContent=r.error||[...new Set(refs(r).flatMap(x=>[x.issue,x.history]).filter(Boolean))].join(' · ')
+ if(!r.rgba)return
+ $('hash').textContent='RGBA · '+r.rgba
+ $('cell').add(new Option('Full texture ('+r.cells.length+' cells)',-1))
+ r.cells.forEach(([id,n,i,x,y,w,h],k)=>$('cell').add(new Option((n||id)+' / '+i+'   '+w+'×'+h+' @ '+x+','+y,k)))
+ $('source').textContent=ref?ref.reg+' · '+ref.origin+' · review only':'No registered candidate'
+ $('caption').textContent=ref?'Pack candidate · 4×':''
+ const info=r.palette.length+' palette entries · PS2 alpha · PNG alpha range '+r.alpha.join('–')
+ $('color').textContent=info
+ r.palette.forEach(([R,G,B,A],i)=>{
+  const sw=document.createElement('span')
+  sw.style.background='rgb('+[R,G,B]+')';sw.title=i+' · RGBA '+[R,G,B,A]
+  sw.onmouseenter=()=>$('color').textContent=sw.title;sw.onmouseleave=()=>$('color').textContent=info
+  $('palette').append(sw)
+ })
+ for(const url of ['original/'+r.rgba+'-'+r.size[0]+'.png',ref&&'art/'+ref.art+'.png']){
+  if(!url)continue
+  const img=new Image();images.push(img);img.onload=draw;img.onerror=()=>{if(current===r)$('warning').textContent='Image unavailable · '+url};img.src=url
+ }
+ draw()
+}
+function draw(){
+ const r=current
+ panes.forEach((p,i)=>{
+  p.style.background=$('matte').value
+  const c=p.firstChild,img=images[i]
+  c.width=c.height=0
+  if(!img?.naturalWidth)return
+  const [x,y,w,h]=r.cells[+$('cell').value]?.slice(3)||[0,0,...r.size]
+  if(w<=0||h<=0)return
+  const z=+$('zoom').value||Math.min((p.clientWidth-4)/w,(p.clientHeight-4)/h,16)
+  const scale=img.naturalWidth/r.size[0]
+  c.width=Math.round(w*z);c.height=Math.round(h*z)
+  const ctx=c.getContext('2d');ctx.imageSmoothingEnabled=i===1
+  ctx.drawImage(img,x*scale,y*scale,w*scale,h*scale,0,0,c.width,c.height)
+  if(i===1&&images[0]?.naturalWidth&&+$('overlay').value){
+   ctx.globalAlpha=+$('overlay').value/100
+   ctx.imageSmoothingEnabled=false
+   ctx.drawImage(images[0],x,y,w,h,0,0,c.width,c.height)
+   ctx.globalAlpha=1
+  }
+  ctx.strokeStyle='#21ffcc'
+  if($('bounds').checked)for(const [,,,a,b,u,v] of r.cells)ctx.strokeRect((a-x)*z,(b-y)*z,u*z,v*z)
+ })
+}
+panes.forEach((p,i)=>p.onscroll=()=>panes[1-i].scrollTo(p.scrollLeft,p.scrollTop))
+$('search').oninput=$('filter').onchange=filter
+$('copies').onclick=()=>{$('filter').value='all';$('search').value=current.rgba;filter()}
+for(const id of ['cell','zoom','bounds','matte'])$(id).onchange=draw
+$('preview').onchange=()=>{
+ const file=$('preview').files[0],r=current
+ if(!file||!r)return
+ const candidate=new Image(),url=URL.createObjectURL(file)
+ candidate.onload=()=>{
+  URL.revokeObjectURL(url)
+  if(current!==r)return
+  const scale=candidate.naturalWidth/r.size[0]
+  if(![2,3,4].includes(scale)||candidate.naturalHeight!==scale*r.size[1]){
+   $('warning').textContent='Preview requires uniform 2×, 3× or 4× dimensions';return
+  }
+  images[1]=candidate;$('caption').textContent=file.name+' · '+scale+'×'
+  $('source').textContent='Local preview only';draw()
+ }
+ candidate.onerror=()=>{URL.revokeObjectURL(url);$('warning').textContent='Could not open preview'}
+ candidate.src=url
+}
+$('overlay').oninput=draw
+window.onresize=draw
+if(!s.references)$('filter').value='all'
+if(location.hash){$('filter').value='all';$('search').value=decodeURIComponent(location.hash.slice(1))}
+filter()
+</script>

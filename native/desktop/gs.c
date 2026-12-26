@@ -8,6 +8,7 @@
 #include "platform.h"
 #include "gpu.h"
 #include "gs.h"
+#include "hd.h"
 #include "desktop_place.h"
 #include <SDL3/SDL.h>
 #include <emmintrin.h>
@@ -164,6 +165,7 @@ typedef struct Texture {
     u32 stamp, used;                    /* when it was last known to match memory, and last asked for */
     int w, h;
     SDL_GPUTexture *on_card;
+    size_t hd_bytes;
     u32 pixels[];
 } Texture;
 
@@ -811,7 +813,7 @@ static void textures_trim(void)
         for (int i = 0; i < 256; i++)
             for (Texture **slot = &textures[i], *t; (t = *slot);)
                 if (clock_now - t->used >= age) {
-                    *slot = t->next, texture_bytes -= (size_t)t->w * t->h * 4;
+                    *slot = t->next, texture_bytes -= (size_t)t->w * t->h * 4 + t->hd_bytes;
                     if (t->on_card)
                         gpu_texture_free(t->on_card);
                     free(t);
@@ -865,8 +867,16 @@ static void card_state(const State *s, int from, GsWord texa, GsWord frame, GsWo
     if (from >= 0)
         g.shader.picture_alpha = bits(texa, 0, 8), g.shader.black_clear = bits(texa, 15, 1);
     else if (t) {
-        if (!t->on_card)
-            ((Texture *)t)->on_card = gpu_texture(t->w, t->h, t->pixels);
+        if (!t->on_card) {
+            int scale = 1;
+            unsigned *hd = hd_lookup(t->w, t->h, t->pixels, &scale);
+            ((Texture *)t)->on_card = gpu_texture(t->w * scale, t->h * scale, hd ? hd : t->pixels);
+            if (hd) {
+                ((Texture *)t)->hd_bytes = (size_t)t->w * t->h * scale * scale * 4;
+                texture_bytes += t->hd_bytes;
+                free(hd);
+            }
+        }
         g.texture = t->on_card;
     }
     if (s->blend && !(s->d == 1 && ((s->a == 0 && s->b >= 1) || (s->a >= 2 && s->b == 0)) && s->c != 1 && s->clamp && !s->pabe))

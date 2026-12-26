@@ -16,9 +16,22 @@ layout(set = 3, binding = 0) uniform State {
 };
 bool drawn() { return extra.y >= 0 && extra.w > 1; }    /* reads a drawn picture, as large as this one */
 
+// TEX0 and sprite bounds are always expressed in original pixels.
+int artwork_scale() {
+    return extra.y < 0 ? textureSize(image, 0).x / size.x : 1;
+}
+
 int wrap(int v, int mode, int low, int high, int n)
 {
-    int scale = extra.w;
+    int scale = artwork_scale();
+    if (scale > 1) {
+        int cell = int(floor(float(v) / scale));
+        int offset = v - cell * scale;
+        if (mode == 1) return clamp(v, 0, n * scale - 1);
+        if (mode == 2) return clamp(v, low * scale, high * scale + scale - 1) % (n * scale);
+        return (mode == 0 ? cell & (n - 1) : ((cell & low) | high) & (n - 1)) * scale + offset;
+    }
+    scale = extra.w;
     if (drawn()) {
         if (mode == 1) return clamp(v, 0, n * scale - 1);
         if (mode == 2) return clamp(v, low * scale, high * scale + scale - 1);
@@ -76,7 +89,7 @@ void main()
         if (drawn())
             place *= extra.w;
         else
-            place = clamp(place, within.xy, within.zw);
+            place = clamp(place, within.xy, within.zw) * artwork_scale();
         ivec2 p = ivec2(floor(place + 0.02));
         ivec4 tex;
         if (texture_mode.w != 0 && drawn()) {

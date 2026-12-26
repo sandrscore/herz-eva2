@@ -1,0 +1,79 @@
+# Reviewing HD artwork
+
+Run from the repository root. The tools use Python 3.11 or newer, Pillow and NumPy.
+The clock example also needs rsvg-convert. All generated art, references, packs and
+reports belong under build/native/hd. The game needs only a compiled pack.
+
+```sh
+out=build/native/hd
+tool=native/desktop/hd
+uv venv "$out/venv"
+py="$out/venv/bin/python"
+uv pip install --python "$py" pillow numpy
+"$py" "$tool/test_hd.py"
+"$py" "$tool/catalog.py" --disc disc
+```
+
+Open `build/native/hd/index.html` locally. No web server is required. Use the search
+field for a member, archive, registration or RGBA hash. Find copies shows identical
+pixels across archives. The count on each entry refers to the base disc. Choose a
+cell, zoom, drag the overlay slider or preview a PNG without changing the library.
+A URL ending in `#time_num.zpt` starts on the clock. The swatches show RGB with the
+original 0–128 alpha in the tooltip. The displayed image uses 0–255 alpha.
+
+For English, generate the translation with `python3 tools/english.py` and add
+`--english build/native/eva2/english` to catalog.py. English rows cover members of
+overridden files, including unchanged members. Unchanged archives use the base rows.
+
+The optional `--pack DIR` imports a prior review directory with art-handoff.json,
+selection.json and art/*.png. Use `--audit PATH` for its historical findings.json.
+Pass both language trees to check both variants. An entry is verified when the
+reference pixels, member, size and candidate file agree with the manifest. It still
+needs visual review. A withdrawal in an earlier audit is attached to the artwork
+revision when the file is available. Keep previous selections and source files intact.
+
+The scan covers HGPT and HGMT members of HAR archives and loose ZPT files. It shows
+the top mip level. It does not discover procedurally generated textures, font files,
+video, or arbitrary images embedded in other formats. Cell records are explicit game
+metadata. A sheet without records may still be cropped by code at draw time.
+
+## Trying a replacement
+
+```sh
+id=$("$py" "$tool/clock.py")
+"$py" "$tool/pack.py" --replace "$id" "$out/digits.png" "$out/digits.hd"
+distrobox enter ps2dev -- python3 tools/desktop_game.py
+distrobox enter ps2dev -- build/native/eva2/eva2 --hd "$out/digits.hd" --exe eva2.elf disc
+```
+
+For other PNGs copy the full RGBA hash from the browser. Supply one `--replace HASH PNG`
+per texture. To include imported candidates, add registration names after the output path.
+For example, with the previous UI pack imported, the four-texture preview is built with
+
+```sh
+"$py" "$tool/pack.py" --replace "$id" "$out/digits.png" "$out/preview.hd" \
+    clock-frame-shared title-logo-shared title-labels-shared
+```
+
+The compiler accepts uniform 2×, 3× and 4× images. It writes a JSON review sheet beside
+the pack. Check the dominant opaque colors, changed empty cells, shifted ink bounds
+and isolated edges. Dominant color is omitted for high-color images and images without
+opaque pixels. These are diagnostics. Inspect the actual picture at display size,
+including selected and dimmed states. Keep editable masters for corrections.
+
+## Runtime
+
+`--hd FILE` opts in for that launch on the graphics card. Restart after replacing a
+pack. The CPU renderer continues to draw the originals. The loader checks the full
+visible rectangle against the decoded GS texture, including colors under transparent
+pixels. It expects power-of-two padding to the right and below. It leaves picture
+buffers alone. Ambiguous matches, different palettes, bad checksums or missing packs
+fall back to original pixels. Identical visible references share artwork across uses.
+A dynamically altered atlas or an upload with a different layout can miss. Verify
+the match messages on stderr and inspect captures before counting coverage.
+
+EVA2HD01 starts with those eight ASCII bytes and a little-endian u32 entry count.
+Each entry has five little-endian u32 values (width, height, scale, reference CRC32,
+art CRC32), then packed RGBA reference and artwork rows with PS2 alpha. Bounds are
+4096 entries, 256 MiB total reference data and 1024×1024 per native texture.
+The GPU cache reads art on demand. There is no game data in the source tree.

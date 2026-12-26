@@ -4,6 +4,7 @@
 #include "english.h"
 #include "gpu.h"
 #include "gs.h"
+#include "hd.h"
 #include "input.h"
 #include "movie.h"
 #include "options.h"
@@ -582,6 +583,7 @@ static void usage(void)
           "  --exe FILE     SLPS_252.99, if it is not with the game files\n"
           "  --language L   english or japanese, also for the next starts\n"
           "  --saves DIR    memory card folder\n"
+          "  --hd FILE      optional HD texture pack for the graphics card\n"
           "  --log          print the game's messages\n"
           "Testing:\n"
           "  --frames N     stop after N display periods, without waiting, on a fixed date\n"
@@ -614,6 +616,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--hud-middle")) options.hud_middle = gs_hud_middle = true;
         else if (!strcmp(a, "--margin") && left) i++, test_margin = SDL_clamp(atoi(argv[i]), 0, MARGIN_MAX);
         else if (!strcmp(a, "--scale") && left) i++, test_scale = SDL_clamp(atoi(argv[i]), 1, SCALE_MAX);
+        else if (!strcmp(a, "--hd") && left) hd_open(argv[++i]);
         else if (!strcmp(a, "--exe") && left) exe = argv[++i];
         else if (!strcmp(a, "--language") && left && (!strcmp(argv[i + 1], "english") || !strcmp(argv[i + 1], "japanese"))) language = argv[++i];
         else if (!strcmp(a, "--saves") && left) saves = argv[++i];
