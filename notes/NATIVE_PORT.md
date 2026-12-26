@@ -387,7 +387,32 @@ they say `--language english`. The translation is `mods/translation-en`, its too
   text ASCII. `desktop_ascii_digits` does it for `%D` in the game's own sprintf.
 
 Checked: 163 Japanese pictures are the same as before, bit for bit, and Linux and Wine draw the same
-English pictures. Escape now asks before quitting; the game and its sound wait.
+English pictures.
+
+### Settings menu (2026-12-25)
+
+Escape, or both sticks clicked, pauses the game and opens the menu (`overlay.c`): fullscreen (also F11
+or Alt+Enter), vsync, scaling, volume, confirm button, stick dead zone, vibration, controller and
+keyboard bindings, fast-forward and quitting. `options.c` keeps the choices in
+`settings/options.txt`, which can be edited by hand. `--frames` tests use the defaults.
+
+- **Vsync.** When the screen's rate is within 0.3 Hz of a multiple of 59.94, a display period follows
+  the screen (`in_step` in `game.c`), so a 60 Hz screen does not show a picture twice now and then.
+  Other screens keep to 59.94.
+- **Fast-forward.** F, or the first right paddle. The game takes the same steps, never two periods at
+  once, and draws every picture, because some effects reuse the one before. The sound steps with the
+  game and is silent, so a voice ends after as many periods as at normal speed.
+- **Confirm with Cross** swaps Circle and Cross on controllers only. The choice bubbles go by position, so
+  `scePadRead` also changes their button table (`D_001DCCC8`) to suit the device last used. The
+  prompts drawn by the game still show the original buttons.
+- **Vibration.** `scePadInfoAct` now reports two motors, so the original set-up step runs and a
+  controller is ready one tick later, as on PS2. Byte 0 is the small motor, byte 1 the large one.
+- **Bindings.** Binding a button that is in use swaps the two. The game never reads L3 and reads R3 in
+  one place (`fcim.c`), which is why the two together open the menu.
+
+`test-overlay` checks the menu and the file and leaves pictures in `build/native`. 40 pictures of a
+scripted run are the same as before. In a hidden 60 Hz display the game ran at 60, 120 and 240 periods
+a second at normal, 2x and 4x speed. Not tried: vibration and the swapped bubbles with a real controller.
 
 ### Next steps
 
@@ -458,7 +483,8 @@ SDL gamepads use physical button positions. The keyboard shares port 1
 with the first gamepad and keeps it connected when that pad is removed.
 The monitor enables left stick as D-pad. The adapter latches digital
 presses between ticks, clears keyboard state on focus loss and maps the
-full signed axis range to 0–255. Rumble is disabled.
+full signed axis range to 0–255. The table shows the default keys. In the game,
+F is fast-forward and the [settings menu](#settings-menu-2026-12-25) changes them.
 
 After SDL initialization call `desktop_input_init(true)`, forward SDL
 events to `desktop_input_event` and call `desktop_input_step` once before

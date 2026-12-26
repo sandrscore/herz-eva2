@@ -4,6 +4,8 @@
 #include "english.h"
 #include "input.h"
 #include "movie.h"
+#include "options.h"
+#include "overlay.h"
 #include "platform.h"
 #include "render.h"
 #include "sound.h"
@@ -33,7 +35,10 @@ static int frames_left = -1, shot_every, shot_count, period, draw_from, draw_las
 static bool not_drawing;
 static const char *shot_path, *keys, *then;
 static char *english;                       /* the translation's folder, if it is used */
-static u64 next_period;
+static char *options_file;                  /* NULL in tests: they use the defaults */
+static u64 next_period, length = 1000000000ull * 1001 / 60000;
+static bool in_step;                        /* the screen shows a whole number of refreshes each period */
+static bool fast, fast_pressed;
 
 static _Noreturn void quit(const char *problem)
 {
@@ -259,6 +264,33 @@ CROSS int desktop_test_mode(int *ending)
     return mode;
 }
 
+static void apply_options(void)
+{
+    const double rate = 60000 / 1001.0;
+    int vsync = 0;
+    length = 1000000000ull * 1001 / 60000, in_step = false;
+    if (!renderer)
+        return;
+    if (!SDL_SetWindowFullscreen(window, options.fullscreen))
+        fprintf(stderr, "Fullscreen could not be changed: %s\n", SDL_GetError());
+    options.fullscreen ? SDL_HideCursor() : SDL_ShowCursor();
+    SDL_SetRenderVSync(renderer, options.vsync);
+    SDL_GetRenderVSync(renderer, &vsync);
+    sound_volume(options.volume);
+    /* A 60 Hz screen shows 1 picture in 1000 twice if the game keeps to 59.94. Follow the
+     * screen instead when it is that close. */
+    const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
+    int each = mode ? (int)(mode->refresh_rate / rate + 0.5) : 0;
+    if (vsync && each && fabs(mode->refresh_rate / each - rate) < 0.3)
+        length = (u64)(1e9 * each / mode->refresh_rate), in_step = true;
+}
+
+static void keep_options(void)
+{
+    if (options_file && !options_save(options_file))
+        fprintf(stderr, "The settings could not be saved: %s\n", SDL_GetError());
+}
+
 static void show(void)
 {
     int width, height;
@@ -283,8 +315,16 @@ static void show(void)
         SDL_SetTextureBlendMode(screen, SDL_BLENDMODE_NONE);
     }
     SDL_UpdateTexture(screen, NULL, pixels, width * 4);
+    SDL_SetTextureScaleMode(screen, options.sharp ? SDL_SCALEMODE_PIXELART : SDL_SCALEMODE_LINEAR);
     SDL_RenderClear(renderer);
     SDL_RenderTexture(renderer, screen, NULL, NULL);
+    if (fast) {
+        SDL_SetRenderDrawColor(renderer, 255, 144, 0, 255);
+        SDL_SetRenderScale(renderer, 2, 2);
+        SDL_RenderDebugTextFormat(renderer, 292, 12, ">>%d", options.fast_speed);
+        SDL_SetRenderScale(renderer, 1, 1);
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    }
     SDL_RenderPresent(renderer);
 }
 
@@ -310,59 +350,98 @@ static void scripted_keys(void)
     }
 }
 
-/* Escape: the game waits for an answer. */
-static void ask_quit(void)
+static bool fullscreen_key(const SDL_Event *e)
 {
-    static const char *const lines[] = {"Quit the game?", "Unsaved progress will be lost.", "Enter: quit   Escape: keep playing"};
+    if (e->type != SDL_EVENT_KEY_DOWN || e->key.repeat ||
+        (e->key.scancode != SDL_SCANCODE_F11 && !(e->key.scancode == SDL_SCANCODE_RETURN && e->key.mod & SDL_KMOD_ALT)))
+        return false;
+    options.fullscreen = !options.fullscreen;
+    apply_options();
+    keep_options();
+    return true;
+}
+
+/* The settings menu. The game and its sound wait. */
+static void menu(void)
+{
     if (!renderer)
         quit(NULL);
     sound_pause(true);
-    for (bool asking = true; asking; SDL_Delay(16)) {
+    desktop_input_pause();
+    overlay_open();
+    for (OverlayState state = OVERLAY_OPEN; state == OVERLAY_OPEN; SDL_Delay(8)) {
         SDL_Event e;
-        while (SDL_PollEvent(&e)) {
+        while (state == OVERLAY_OPEN && SDL_PollEvent(&e)) {
+            Options before = options;
             if (e.type == SDL_EVENT_QUIT)
-                quit(NULL);
-            if (e.type != SDL_EVENT_KEY_DOWN)
+                state = OVERLAY_QUIT;
+            if (e.type != SDL_EVENT_KEY_DOWN && e.type != SDL_EVENT_GAMEPAD_BUTTON_DOWN)
                 desktop_input_event(&e);        /* keys let go meanwhile, controllers */
-            else if (!e.key.repeat && (e.key.scancode == SDL_SCANCODE_RETURN || e.key.scancode == SDL_SCANCODE_KP_ENTER))
-                quit(NULL);
-            else if (!e.key.repeat && e.key.scancode == SDL_SCANCODE_ESCAPE)
-                asking = false;
+            if (!fullscreen_key(&e) && state == OVERLAY_OPEN)
+                state = overlay_event(&e);
+            if (memcmp(&before, &options, sizeof(options)))
+                apply_options();
         }
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
         SDL_RenderClear(renderer);
-        if (screen)
+        if (screen) {
+            SDL_SetTextureScaleMode(screen, options.sharp ? SDL_SCALEMODE_PIXELART : SDL_SCALEMODE_LINEAR);
             SDL_RenderTexture(renderer, screen, NULL, NULL);
-        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
-        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 176);
-        SDL_RenderFillRect(renderer, NULL);
-        SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
-        SDL_SetRenderScale(renderer, 2, 2);
-        for (int i = 0; i < 3; i++)
-            SDL_RenderDebugText(renderer, 160 - 4 * (int)strlen(lines[i]), 96 + 20 * i, lines[i]);
-        SDL_SetRenderScale(renderer, 1, 1);
+        }
+        overlay_draw(renderer);
         SDL_RenderPresent(renderer);
+        if (state != OVERLAY_OPEN)
+            keep_options();
+        if (state == OVERLAY_QUIT)
+            quit(NULL);
     }
-    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    desktop_input_resume();
     sound_pause(false);
     next_period = SDL_GetTicksNS();
+}
+
+/* Both sticks clicked. The game never uses the left one. */
+static bool menu_buttons(const SDL_Event *e)
+{
+    SDL_Gamepad *pad = e->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN ? SDL_GetGamepadFromID(e->gbutton.which) : NULL;
+    return pad && ((e->gbutton.button == SDL_GAMEPAD_BUTTON_LEFT_STICK && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_STICK)) ||
+                   (e->gbutton.button == SDL_GAMEPAD_BUTTON_RIGHT_STICK && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_STICK)));
+}
+
+static void fast_forward(void)
+{
+    bool pressed = desktop_input_fast(), was = fast;
+    if (!options.fast_toggle)
+        fast = pressed;
+    else if (pressed && !fast_pressed)
+        fast = !fast;
+    fast_pressed = pressed;
+    if (fast != was)
+        sound_fast(fast), next_period = SDL_GetTicksNS();
 }
 
 /* The end of a display period: show the picture, read the PC's events and wait. */
 CROSS int desktop_vblank_wait(void)
 {
-    const u64 length = 1000000000ull * 1001 / 60000;
+    static u64 shown_at;
     SDL_Event e;
     int passed = 1;
 
-    show();
+    if (!fast || SDL_GetTicksNS() - shown_at > 20000000) {      /* seldom enough not to wait for the screen */
+        show();
+        shown_at = SDL_GetTicksNS();
+    }
     if (frames_left >= 0 && frames_left-- == 0)
         quit(NULL);
     while (SDL_PollEvent(&e)) {
         if (e.type == SDL_EVENT_QUIT)
             quit(NULL);
-        if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_ESCAPE)
-            ask_quit();
+        if (e.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED)
+            apply_options();
+        if (fullscreen_key(&e))
+            continue;
+        if ((e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_ESCAPE) || menu_buttons(&e))
+            menu();
         else if (!keys)
             desktop_input_event(&e);
     }
@@ -375,8 +454,20 @@ CROSS int desktop_vblank_wait(void)
         sound_run(1);
         return 1;
     }
+    fast_forward();
     u64 now = SDL_GetTicksNS();
-    if (now < next_period)
+    if (fast) {     /* never more than one period at once: the game takes the same steps as ever */
+        sound_run(1);
+        if (now < next_period)
+            SDL_DelayPrecise(next_period - now);
+        else
+            next_period = now;
+        next_period += length / options.fast_speed;
+        return 1;
+    }
+    if (in_step && now + length / 16 >= next_period && now < next_period + length / 2)
+        next_period = now;                      /* the screen has already done the waiting */
+    else if (now < next_period)
         SDL_DelayPrecise(next_period - now);
     else if (now - next_period > 8 * length)    /* paused, or far too slow */
         next_period = now;
@@ -449,6 +540,10 @@ int main(int argc, char **argv)
     if (!folder || !card_open(folder))
         quit("The save folder could not be opened.");
     SDL_free(folder);
+    if (frames_left < 0) {
+        options_load(options_file = choice_file("options.txt"));
+        apply_options();
+    }
     render_init();
     desktop_input_init(true);
     next_period = SDL_GetTicksNS();

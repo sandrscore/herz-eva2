@@ -1,6 +1,8 @@
 #include "input.h"
 #include "tasks.h"
 #include "menu.h"
+#include "options.h"
+#include "game/pad.h"
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
@@ -70,9 +72,8 @@ static void keyboard(void)
     desktop_input_init(true);
     PadState *p = D_00215BC0;
     hhTaskMake(check, 0);
-    frame();
-    frame();
-    frame();
+    for (int i = 0; i < 4; i++)         /* one is for setting up the motors */
+        frame();
     assert(connected && p->id == 7 && p->l.ax == 0);
     hhTaskMake(navigate, 1);
     key(SDL_SCANCODE_DOWN, true);
@@ -106,6 +107,13 @@ static void keyboard(void)
     desktop_input_close();
 }
 
+static int rumbles, rumble_low, rumble_high;
+static bool SDLCALL on_rumble(void *user, Uint16 low, Uint16 high)
+{
+    rumbles++, rumble_low = low, rumble_high = high;
+    return true;
+}
+
 static SDL_JoystickID plug(void)
 {
     SDL_VirtualJoystickDesc desc;
@@ -115,6 +123,7 @@ static SDL_JoystickID plug(void)
     desc.product_id = 0x5678;
     desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
     desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+    desc.Rumble = on_rumble;
     SDL_JoystickID id = SDL_AttachVirtualJoystick(&desc);
     assert(id && SDL_IsGamepad(id));
     return id;
@@ -128,9 +137,8 @@ static void controllers(void)
     frame();
     assert(!connected && !p->state);
     SDL_JoystickID a = plug(), b = plug();
-    frame();
-    frame();
-    frame();
+    for (int i = 0; i < 4; i++)
+        frame();
     hhTaskMake(check, 0);
     frame();
     assert(connected && p->id == 7 && p[1].id == 7);
@@ -171,13 +179,97 @@ static void controllers(void)
     assert(!p->state && !p->held && !p->rep && p->l.x == 128);
     assert(p[1].held == 0x10);
     a = plug();
-    frame();
-    frame();
-    frame();
+    for (int i = 0; i < 4; i++)
+        frame();
     assert(p->state == 6 && !p->held && !p->old);
     assert(SDL_DetachVirtualJoystick(a));
     assert(SDL_DetachVirtualJoystick(b));
     frame();
+    desktop_input_close();
+}
+
+extern CROSS void PadActSet(int padno, int actno, int data);
+
+static void settings(void)
+{
+    desktop_input_init(true);
+    PadState *p = D_00215BC0;
+    SDL_JoystickID a = plug();
+    for (int i = 0; i < 4; i++)
+        frame();
+    SDL_Joystick *joy = SDL_GetJoystickFromID(a);
+    /* The motors */
+    rumbles = 0;
+    PadActSet(0, 1, 200), PadActSet(0, 0, 1);
+    frame();
+    assert(rumbles && rumble_low == 200 * 257 && rumble_high == 0xFFFF);
+    desktop_input_pause();
+    assert(!rumble_low && !rumble_high);
+    desktop_input_resume();
+    frame();
+    assert(rumble_low == 200 * 257);            /* goes on after a pause */
+    options.vibration = 50;
+    PadActSet(0, 1, 100);
+    frame();
+    assert(rumble_low == 100 * 257 / 2);
+    PadActSet(0, 1, 0), PadActSet(0, 0, 0);
+    frame();
+    assert(!rumble_low && !rumble_high);
+    /* Confirm with Cross: controllers only */
+    options.cross_confirms = 1;
+    SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_SOUTH, true);
+    frame();
+    assert(p->held == 0x20);
+    SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_SOUTH, false);
+    key(SDL_SCANCODE_RETURN, true);
+    frame();
+    assert(p->held == 0x20);
+    key(SDL_SCANCODE_RETURN, false);
+    options.cross_confirms = 0;
+    /* A button still held from the menu does nothing until it is pressed again. */
+    SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_EAST, true);
+    SDL_UpdateJoysticks();
+    desktop_input_resume();
+    SDL_FlushEvents(SDL_EVENT_GAMEPAD_AXIS_MOTION, SDL_EVENT_GAMEPAD_BUTTON_UP);
+    frame();
+    frame();
+    assert(!p->held);
+    SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_EAST, false);
+    frame();
+    SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_EAST, true);
+    frame();
+    assert(p->trig == 0x20);
+    SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_EAST, false);
+    /* Rebinding, and fast-forward, which the game must not notice */
+    options_bind(options.pad, PAD_PRESSES, PRESS_FAST, SDL_GAMEPAD_BUTTON_LEFT_STICK);
+    frame();
+    assert(!desktop_input_fast());
+    SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_LEFT_STICK, true);
+    frame();
+    assert(!p->held && desktop_input_fast());
+    SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_LEFT_STICK, false);
+    frame();
+    desktop_input_fast();
+    assert(!desktop_input_fast());
+    key(SDL_SCANCODE_F, true), key(SDL_SCANCODE_F, false);
+    frame();
+    assert(!p->held && desktop_input_fast() && !desktop_input_fast());   /* a short tap counts once */
+    options_bind(options.key, PRESSES, PRESS_CIRCLE, SDL_SCANCODE_X);
+    key(SDL_SCANCODE_X, true);
+    frame();
+    assert(p->held == 0x20);
+    key(SDL_SCANCODE_X, false);
+    /* The dead zone: nothing inside, everything still reached outside */
+    options.dead_zone = 20;
+    SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_LEFTX, 6000);
+    frame();
+    assert(p->l.x == 128 && p->l.y == 128);
+    SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_LEFTX, 32767);
+    frame();
+    assert(p->l.x == 255 && p->l.dist >= 115);
+    SDL_DetachVirtualJoystick(a);
+    frame();
+    options = options_default;
     desktop_input_close();
 }
 
@@ -189,6 +281,7 @@ int main(int argc, char **argv)
     desktop_tasks_init();
     keyboard();
     controllers();
+    settings();
     desktop_tasks_shutdown();
     SDL_Quit();
     puts("Standalone desktop input tests passed");

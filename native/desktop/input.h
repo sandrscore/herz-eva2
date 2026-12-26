@@ -11,5 +11,13 @@ void desktop_input_event(const SDL_Event *event);
 void desktop_input_step(void);
 void desktop_input_close(void);
 const char *desktop_gamepad_name(int port);
+SDL_Gamepad *desktop_gamepad(int port);         /* NULL if none */
+
+/* Whether fast-forward is pressed, or was since the last call. */
+bool desktop_input_fast(void);
+
+/* Around a pause: stop the motors, and then ignore what is still held. */
+void desktop_input_pause(void);
+void desktop_input_resume(void);
 
 #endif

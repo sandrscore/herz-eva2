@@ -1,0 +1,135 @@
+/* The settings menu and the settings file. Leaves pictures to look at in build/native. */
+#include "input.h"
+#include "options.h"
+#include "overlay.h"
+#include "platform.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+static SDL_Renderer *renderer;
+static SDL_Surface *surface;
+
+static OverlayState key(SDL_Scancode code)
+{
+    SDL_Event e = {.key = {.type = SDL_EVENT_KEY_DOWN, .scancode = code}};
+    return overlay_event(&e);
+}
+
+static OverlayState pad(SDL_GamepadButton button)
+{
+    SDL_Event e = {.gbutton = {.type = SDL_EVENT_GAMEPAD_BUTTON_DOWN, .button = button}};
+    OverlayState state = overlay_event(&e);
+    e.type = SDL_EVENT_GAMEPAD_BUTTON_UP;
+    overlay_event(&e);
+    return state;
+}
+
+static void picture(const char *name)
+{
+    char path[100];
+    SDL_SetRenderDrawColor(renderer, 60, 90, 120, 255);
+    SDL_RenderClear(renderer);
+    overlay_draw(renderer);
+    SDL_RenderPresent(renderer);
+    snprintf(path, sizeof(path), "build/native/overlay-%s.bmp", name);
+    assert(SDL_SaveBMP(surface, path));
+}
+
+static void down(int n) { while (n--) key(SDL_SCANCODE_DOWN); }
+
+static void walk(void)
+{
+    overlay_open();
+    picture("main");
+    down(1), key(SDL_SCANCODE_RETURN);              /* Picture */
+    key(SDL_SCANCODE_RETURN);
+    assert(options.fullscreen);
+    down(2), key(SDL_SCANCODE_RIGHT);
+    assert(options.sharp);
+    picture("picture");
+    key(SDL_SCANCODE_ESCAPE);
+    down(1), key(SDL_SCANCODE_RETURN);              /* Sound */
+    for (int i = 0; i < 30; i++)
+        key(SDL_SCANCODE_LEFT);
+    assert(options.volume == 0);
+    key(SDL_SCANCODE_RIGHT);
+    assert(options.volume == 5);
+    key(SDL_SCANCODE_ESCAPE);
+    down(1), key(SDL_SCANCODE_RETURN);              /* Controls */
+    key(SDL_SCANCODE_LEFT);
+    assert(options.cross_confirms);
+    picture("controls");
+    /* Now the bottom button chooses and the right one goes back. */
+    pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN), pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN), pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+    pad(SDL_GAMEPAD_BUTTON_SOUTH);                  /* Controller buttons */
+    for (int i = 0; i < PRESS_FAST; i++)
+        pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+    pad(SDL_GAMEPAD_BUTTON_SOUTH);
+    picture("catching");
+    key(SDL_SCANCODE_ESCAPE);
+    assert(options.pad[PRESS_FAST] == SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1);
+    pad(SDL_GAMEPAD_BUTTON_SOUTH), pad(SDL_GAMEPAD_BUTTON_LEFT_STICK);
+    assert(options.pad[PRESS_FAST] == SDL_GAMEPAD_BUTTON_LEFT_STICK && options.pad[PRESS_L3] == SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1);
+    picture("buttons");
+    pad(SDL_GAMEPAD_BUTTON_DPAD_UP), pad(SDL_GAMEPAD_BUTTON_SOUTH);
+    SDL_Event trigger = {.gaxis = {.type = SDL_EVENT_GAMEPAD_AXIS_MOTION, .axis = SDL_GAMEPAD_AXIS_LEFT_TRIGGER, .value = 30000}};
+    overlay_event(&trigger);
+    assert(options.pad[PRESS_LEFT] == PAD_TRIGGER + SDL_GAMEPAD_AXIS_LEFT_TRIGGER && options.pad[PRESS_L2] == SDL_GAMEPAD_BUTTON_DPAD_LEFT);
+    pad(SDL_GAMEPAD_BUTTON_EAST);
+    down(1), key(SDL_SCANCODE_RETURN);              /* Keyboard keys */
+    down(PRESS_CIRCLE), key(SDL_SCANCODE_RETURN), key(SDL_SCANCODE_F11), key(SDL_SCANCODE_BACKSPACE);
+    assert(options.key[PRESS_CIRCLE] == SDL_SCANCODE_BACKSPACE && options.key[PRESS_CROSS] == SDL_SCANCODE_RETURN);
+    down(STICK2_DOWN - PRESS_CIRCLE);
+    picture("keys");
+}
+
+static void file(void)
+{
+    const char *path = "build/native/options-test.txt";
+    Options changed = options;
+    assert(options_save(path));
+    options = options_default;
+    options_load(path);
+    assert(!memcmp(&options, &changed, sizeof(options)));
+    const char *bad = "volume = 900\r\nvsync = \nfast-forward speed = 4\r\nkey Circle = No such key\nkey Cross = X\nnonsense\n = \npad L2 = leftx\npad R2 = a";
+    assert(SDL_SaveFile(path, bad, strlen(bad)));
+    options_load(path);
+    Options want = options_default;
+    want.fast_speed = 4, want.key[PRESS_CROSS] = SDL_SCANCODE_X, want.pad[PRESS_R2] = SDL_GAMEPAD_BUTTON_SOUTH;
+    assert(!memcmp(&options, &want, sizeof(options)));
+    options_load("build/native/no-such-file.txt");
+    assert(!memcmp(&options, &options_default, sizeof(options)));
+    SDL_RemovePath(path);
+}
+
+static void leave(void)
+{
+    overlay_open();
+    assert(key(SDL_SCANCODE_ESCAPE) == OVERLAY_CLOSED);
+    overlay_open();
+    assert(pad(SDL_GAMEPAD_BUTTON_START) == OVERLAY_CLOSED);
+    overlay_open();
+    assert(pad(SDL_GAMEPAD_BUTTON_SOUTH) == OVERLAY_CLOSED);
+    overlay_open();
+    key(SDL_SCANCODE_UP);
+    assert(key(SDL_SCANCODE_RETURN) == OVERLAY_OPEN);
+    picture("quit");
+    assert(key(SDL_SCANCODE_RETURN) == OVERLAY_OPEN);        /* Keep playing: back to the first page */
+    key(SDL_SCANCODE_RETURN), key(SDL_SCANCODE_DOWN);
+    assert(key(SDL_SCANCODE_RETURN) == OVERLAY_QUIT);
+}
+
+int main(int argc, char **argv)
+{
+    assert(SDL_Init(SDL_INIT_VIDEO));
+    surface = SDL_CreateSurface(1280, 960, SDL_PIXELFORMAT_XRGB8888);
+    renderer = SDL_CreateSoftwareRenderer(surface);
+    assert(renderer && SDL_SetRenderLogicalPresentation(renderer, 640, 480, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    walk();
+    file();
+    leave();
+    SDL_Quit();
+    puts("Settings menu tests passed");
+    return 0;
+}

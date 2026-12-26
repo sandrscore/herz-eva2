@@ -690,13 +690,18 @@ static void mix(short *out)
         recorded += fwrite(out, 4, CHUNK, recording);
 }
 
+static bool fast;
+
 static void SDLCALL supply(void *user, SDL_AudioStream *to, int more, int total)
 {
     (void)user, (void)total;
     while (more > 0) {
         short out[CHUNK * 2];
         SDL_LockMutex(lock);
-        mix(out);
+        if (fast)
+            memset(out, 0, sizeof(out));
+        else
+            mix(out);
         SDL_UnlockMutex(lock);
         SDL_PutAudioStreamData(to, out, sizeof(out));
         more -= sizeof(out);
@@ -707,11 +712,26 @@ void sound_run(int periods)
 {
     static double due;
     short out[CHUNK * 2];
+    SDL_LockMutex(lock);
     for (due += periods * 1001 / 60.0; due >= 1; due -= 1)
         mix(out);
+    SDL_UnlockMutex(lock);
+}
+
+void sound_fast(bool on)
+{
+    SDL_LockMutex(lock);
+    fast = on;
+    SDL_UnlockMutex(lock);
 }
 
 static SDL_AudioStream *to;
+
+void sound_volume(int percent)
+{
+    if (to)
+        SDL_SetAudioStreamGain(to, percent / 100.0f);
+}
 
 void sound_pause(bool on)
 {

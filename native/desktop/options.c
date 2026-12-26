@@ -1,0 +1,98 @@
+/* The player's settings and their file. */
+#include "options.h"
+#include <SDL3/SDL.h>
+#include <stdio.h>
+#include <string.h>
+
+#define DEFAULTS { \
+    .vsync = 1, .volume = 100, .vibration = 100, .fast_speed = 2, \
+    .key = {SDL_SCANCODE_1, SDL_SCANCODE_3, SDL_SCANCODE_Q, SDL_SCANCODE_E, SDL_SCANCODE_I, SDL_SCANCODE_RETURN, \
+            SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_J, SDL_SCANCODE_TAB, SDL_SCANCODE_LSHIFT, SDL_SCANCODE_RSHIFT, \
+            SDL_SCANCODE_SPACE, SDL_SCANCODE_UP, SDL_SCANCODE_RIGHT, SDL_SCANCODE_DOWN, SDL_SCANCODE_LEFT, SDL_SCANCODE_F, \
+            SDL_SCANCODE_A, SDL_SCANCODE_D, SDL_SCANCODE_W, SDL_SCANCODE_S, \
+            SDL_SCANCODE_KP_4, SDL_SCANCODE_KP_6, SDL_SCANCODE_KP_8, SDL_SCANCODE_KP_2}, \
+    .pad = {PAD_TRIGGER + SDL_GAMEPAD_AXIS_LEFT_TRIGGER, PAD_TRIGGER + SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, \
+            SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, SDL_GAMEPAD_BUTTON_NORTH, \
+            SDL_GAMEPAD_BUTTON_EAST, SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_BACK, \
+            SDL_GAMEPAD_BUTTON_LEFT_STICK, SDL_GAMEPAD_BUTTON_RIGHT_STICK, SDL_GAMEPAD_BUTTON_START, \
+            SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_RIGHT, SDL_GAMEPAD_BUTTON_DPAD_DOWN, \
+            SDL_GAMEPAD_BUTTON_DPAD_LEFT, SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1}, \
+}
+Options options = DEFAULTS;
+const Options options_default = DEFAULTS;
+
+const char *const press_names[PRESSES] = {
+    "L2", "R2", "L1", "R1", "Triangle", "Circle", "Cross", "Square", "Select", "L3", "R3", "Start",
+    "Up", "Right", "Down", "Left", "Fast-forward",
+    "Left stick left", "Left stick right", "Left stick up", "Left stick down",
+    "Right stick left", "Right stick right", "Right stick up", "Right stick down",
+};
+
+static const struct { const char *name; int *value, min, max; } numbers[] = {
+    {"fullscreen", &options.fullscreen, 0, 1},
+    {"vsync", &options.vsync, 0, 1},
+    {"sharp picture", &options.sharp, 0, 1},
+    {"volume", &options.volume, 0, 100},
+    {"cross confirms", &options.cross_confirms, 0, 1},
+    {"stick dead zone", &options.dead_zone, 0, 40},
+    {"vibration", &options.vibration, 0, 100},
+    {"fast-forward speed", &options.fast_speed, 2, 4},
+    {"fast-forward toggles", &options.fast_toggle, 0, 1},
+};
+
+static void set(const char *name, const char *value)
+{
+    char *end;
+    long n = SDL_strtol(value, &end, 10);
+    for (unsigned i = 0; i < SDL_arraysize(numbers); i++)
+        if (!strcmp(name, numbers[i].name) && end != value && n >= numbers[i].min && n <= numbers[i].max)
+            *numbers[i].value = n;
+    for (int i = 0; i < PRESSES; i++) {
+        SDL_Scancode key = SDL_GetScancodeFromName(value);
+        if (!strncmp(name, "key ", 4) && !strcmp(name + 4, press_names[i]) && key != SDL_SCANCODE_UNKNOWN)
+            options.key[i] = key;
+        if (i >= PAD_PRESSES || strncmp(name, "pad ", 4) || strcmp(name + 4, press_names[i]))
+            continue;
+        SDL_GamepadButton button = SDL_GetGamepadButtonFromString(value);
+        SDL_GamepadAxis axis = SDL_GetGamepadAxisFromString(value);
+        if (button != SDL_GAMEPAD_BUTTON_INVALID)
+            options.pad[i] = button;
+        else if (axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)
+            options.pad[i] = PAD_TRIGGER + axis;
+    }
+}
+
+void options_load(const char *path)
+{
+    char *text = path ? SDL_LoadFile(path, NULL) : NULL, *rest = text;
+    options = options_default;
+    for (char *line; rest && (line = SDL_strtok_r(rest, "\r\n", &rest));) {
+        char *value = strstr(line, " = ");
+        if (value)
+            *value = 0, set(line, value + 3);
+    }
+    SDL_free(text);
+}
+
+bool options_save(const char *path)
+{
+    SDL_IOStream *to = path ? SDL_IOFromFile(path, "wb") : NULL;
+    if (!to)
+        return false;
+    for (unsigned i = 0; i < SDL_arraysize(numbers); i++)
+        SDL_IOprintf(to, "%s = %d\n", numbers[i].name, *numbers[i].value);
+    for (int i = 0; i < PRESSES; i++)
+        SDL_IOprintf(to, "key %s = %s\n", press_names[i], SDL_GetScancodeName(options.key[i]));
+    for (int i = 0; i < PAD_PRESSES; i++)
+        SDL_IOprintf(to, "pad %s = %s\n", press_names[i], options.pad[i] >= PAD_TRIGGER ?
+                     SDL_GetGamepadStringForAxis(options.pad[i] - PAD_TRIGGER) : SDL_GetGamepadStringForButton(options.pad[i]));
+    return SDL_CloseIO(to);
+}
+
+void options_bind(int *list, int count, int press, int input)
+{
+    for (int i = 0; i < count; i++)
+        if (list[i] == input)
+            list[i] = list[press];
+    list[press] = input;
+}

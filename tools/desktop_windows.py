@@ -102,7 +102,7 @@ def main():
     def tinfl():
         run(cc, "-O2", "-w", "-I", mini, "-c", mini / "miniz_tinfl.c", "-o", OUT / "miniz_tinfl.o")
         return OUT / "miniz_tinfl.o"
-    sources = ["platform", "input", "session", "archive", "main", "monitor"]
+    sources = ["platform", "input", "options", "session", "archive", "main", "monitor"]
     tests = ["cpmoney", "tasks", "input", "session", "archive", "pointers"]
     pcs = {n: pool.submit(pc, f"native/desktop/{n}.c") for n in sources}
     checks = {n: pool.submit(pc, f"native/tests/{n}.c") for n in tests}
@@ -124,11 +124,11 @@ def main():
     links = [
         ("test-money", checks["cpmoney"], "cpmoney"),
         ("test-tasks", checks["tasks"], "tasks pad_wait"),
-        ("test-input", checks["input"], pad + " pad_wait", pcs["input"].result()),
-        ("test-session", checks["session"], session, pcs["input"].result(), pcs["session"].result()),
+        ("test-input", checks["input"], pad + " pad_wait", pcs["input"].result(), pcs["options"].result()),
+        ("test-session", checks["session"], session, pcs["input"].result(), pcs["options"].result(), pcs["session"].result()),
         ("test-archive", checks["archive"], "hhdprint", *archive),
-        ("input-monitor", pcs["monitor"], pad + " pad_wait", pcs["input"].result()),
-        ("eva2-desktop", pcs["main"], session + " hhdprint", pcs["input"].result(), pcs["session"].result(), *archive),
+        ("input-monitor", pcs["monitor"], pad + " pad_wait", pcs["input"].result(), pcs["options"].result()),
+        ("eva2-desktop", pcs["main"], session + " hhdprint", pcs["input"].result(), pcs["options"].result(), pcs["session"].result(), *archive),
     ]
     # Needs the local game image and the split assembly.
     if (ROOT / "asm/data/cod/data.data.s").exists():

@@ -1,0 +1,277 @@
+/* The settings menu: Escape, or both sticks clicked. */
+#include "overlay.h"
+#include "input.h"
+#include "options.h"
+#include <stdio.h>
+#include <string.h>
+
+typedef enum { MAIN, PICTURE, SOUND, CONTROLS, FAST, BUTTONS, KEYS, LEAVE, PAGES } Page;
+typedef enum { GO, CHOICE, PERCENT, TIMES, BIND, RESET, BACK, QUIT } Kind;
+typedef struct { Kind kind; const char *label; int *value, page; const char *const *choices; const char *hint; int max; } Row;
+
+static const char *const off_on[] = {"Off", "On"};
+static const char *const smooth_sharp[] = {"Smooth", "Sharp"};
+static const char *const confirm[] = {"Circle", "Cross"};
+static const char *const hold_press[] = {"Hold", "Press once"};
+
+static const Row main_rows[] = {
+    {.kind = BACK, .label = "Continue", .hint = "Back to the game."},
+    {.kind = GO, .label = "Picture", .page = PICTURE, .hint = "Fullscreen, vsync and scaling."},
+    {.kind = GO, .label = "Sound", .page = SOUND, .hint = "Volume."},
+    {.kind = GO, .label = "Controls", .page = CONTROLS, .hint = "Buttons, keys, sticks and vibration."},
+    {.kind = GO, .label = "Fast-forward", .page = FAST, .hint = "Speed, and how its button works."},
+    {.kind = GO, .label = "Quit the game", .page = LEAVE, .hint = "Unsaved progress will be lost."},
+};
+static const Row picture_rows[] = {
+    {.kind = CHOICE, .label = "Fullscreen", .value = &options.fullscreen, .choices = off_on, .max = 1, .hint = "F11 also switches."},
+    {.kind = CHOICE, .label = "Vsync", .value = &options.vsync, .choices = off_on, .max = 1, .hint = "Even motion, without torn pictures."},
+    {.kind = CHOICE, .label = "Scaling", .value = &options.sharp, .choices = smooth_sharp, .max = 1, .hint = "Sharp keeps the pixels' edges."},
+    {.kind = BACK, .label = "Back"},
+};
+static const Row sound_rows[] = {
+    {.kind = PERCENT, .label = "Volume", .value = &options.volume, .max = 100},
+    {.kind = BACK, .label = "Back"},
+};
+static const Row control_rows[] = {
+    {.kind = CHOICE, .label = "Confirm with", .value = &options.cross_confirms, .choices = confirm, .max = 1,
+     .hint = "On a controller. The other one cancels."},
+    {.kind = PERCENT, .label = "Stick dead zone", .value = &options.dead_zone, .max = 40, .hint = "Raise it if you walk by yourself."},
+    {.kind = PERCENT, .label = "Vibration", .value = &options.vibration, .max = 100},
+    {.kind = GO, .label = "Controller buttons", .page = BUTTONS},
+    {.kind = GO, .label = "Keyboard keys", .page = KEYS},
+    {.kind = BACK, .label = "Back"},
+};
+static const Row fast_rows[] = {
+    {.kind = TIMES, .label = "Speed", .value = &options.fast_speed, .max = 4, .hint = "Busy scenes may not reach the higher ones."},
+    {.kind = CHOICE, .label = "Button", .value = &options.fast_toggle, .choices = hold_press, .max = 1, .hint = "Choose the button under Controls."},
+    {.kind = BACK, .label = "Back"},
+};
+static const Row leave_rows[] = {
+    {.kind = BACK, .label = "Keep playing", .hint = "Unsaved progress will be lost if you quit."},
+    {.kind = QUIT, .label = "Quit", .hint = "Unsaved progress will be lost."},
+};
+static const struct { const char *title; const Row *rows; int count; } pages[PAGES] = {
+#define ROWS(r) r, SDL_arraysize(r)
+    [MAIN] = {"PAUSED", ROWS(main_rows)}, [PICTURE] = {"PICTURE", ROWS(picture_rows)}, [SOUND] = {"SOUND", ROWS(sound_rows)},
+    [CONTROLS] = {"CONTROLS", ROWS(control_rows)}, [FAST] = {"FAST-FORWARD", ROWS(fast_rows)}, [LEAVE] = {"QUIT THE GAME?", ROWS(leave_rows)},
+    [BUTTONS] = {"CONTROLLER BUTTONS", NULL, PAD_PRESSES + 2}, [KEYS] = {"KEYBOARD KEYS", NULL, PRESSES + 2},
+};
+static const Page parents[PAGES] = {[BUTTONS] = CONTROLS, [KEYS] = CONTROLS};
+
+static Page page;
+static int rows[PAGES];                 /* the chosen row of each page */
+static bool catching;                   /* the next key or button is bound */
+static bool stick_out;                  /* the stick has moved the choice */
+static SDL_GamepadButton held;          /* repeats */
+static Uint64 repeat_at;
+static OverlayState state;
+
+static Row row_at(int i)
+{
+    if (pages[page].rows)
+        return pages[page].rows[i];
+    if (i < pages[page].count - 2)
+        return (Row){.kind = BIND, .label = press_names[i], .hint = "Taken buttons and keys change places."};
+    return i == pages[page].count - 1 ? (Row){.kind = BACK, .label = "Back"} :
+        (Row){.kind = RESET, .label = "Reset all", .hint = page == KEYS ? "The keys from the start." : "The buttons from the start."};
+}
+
+void overlay_open(void)
+{
+    page = MAIN, state = OVERLAY_OPEN;
+    memset(rows, 0, sizeof(rows));
+    catching = stick_out = false, held = SDL_GAMEPAD_BUTTON_INVALID;
+}
+
+static void back(void)
+{
+    if (page == MAIN)
+        state = OVERLAY_CLOSED;
+    page = parents[page];
+}
+
+static void change(int by)
+{
+    Row r = row_at(rows[page]);
+    if (r.kind == CHOICE)
+        *r.value = !*r.value;
+    if (r.kind == PERCENT)
+        *r.value = SDL_clamp(*r.value + by * 5, 0, r.max);
+    if (r.kind == TIMES)
+        *r.value = SDL_clamp(*r.value + by, 2, r.max);
+}
+
+static void choose(void)
+{
+    Row r = row_at(rows[page]);
+    switch (r.kind) {
+    case GO: page = r.page, rows[page] = 0; break;
+    case CHOICE: change(1); break;
+    case BIND: catching = true; break;
+    case RESET:
+        if (page == KEYS)
+            memcpy(options.key, options_default.key, sizeof(options.key));
+        else
+            memcpy(options.pad, options_default.pad, sizeof(options.pad));
+        break;
+    case BACK: back(); break;
+    case QUIT: state = OVERLAY_QUIT; break;
+    default: break;
+    }
+}
+
+static void move(int by) { rows[page] = (rows[page] + by + pages[page].count) % pages[page].count; }
+
+static void button(SDL_GamepadButton b)
+{
+    /* The buttons that confirm and cancel in the game's own menus, before any rebinding */
+    SDL_GamepadButton yes = options.cross_confirms ? SDL_GAMEPAD_BUTTON_SOUTH : SDL_GAMEPAD_BUTTON_EAST;
+    SDL_GamepadButton no = options.cross_confirms ? SDL_GAMEPAD_BUTTON_EAST : SDL_GAMEPAD_BUTTON_SOUTH;
+    switch (b) {
+    case SDL_GAMEPAD_BUTTON_DPAD_UP: move(-1); break;
+    case SDL_GAMEPAD_BUTTON_DPAD_DOWN: move(1); break;
+    case SDL_GAMEPAD_BUTTON_DPAD_LEFT: change(-1); break;
+    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: change(1); break;
+    case SDL_GAMEPAD_BUTTON_START: state = OVERLAY_CLOSED; break;
+    default:
+        if (b == yes)
+            choose();
+        else if (b == no)
+            back();
+    }
+}
+
+static void press(SDL_GamepadButton b)
+{
+    bool arrow = b >= SDL_GAMEPAD_BUTTON_DPAD_UP && b <= SDL_GAMEPAD_BUTTON_DPAD_RIGHT;
+    held = arrow ? b : SDL_GAMEPAD_BUTTON_INVALID;
+    repeat_at = SDL_GetTicks() + 400;
+    button(b);
+}
+
+static void bind_pad(int input)
+{
+    options_bind(options.pad, PAD_PRESSES, rows[page], input);
+    catching = false;
+}
+
+OverlayState overlay_event(const SDL_Event *e)
+{
+    SDL_Scancode key = e->type == SDL_EVENT_KEY_DOWN ? e->key.scancode : SDL_SCANCODE_UNKNOWN;
+    if (e->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
+        if (catching && page == BUTTONS)
+            bind_pad(e->gbutton.button);
+        else if (!catching)
+            press(e->gbutton.button);
+    } else if (e->type == SDL_EVENT_GAMEPAD_BUTTON_UP) {
+        if (e->gbutton.button == held)
+            held = SDL_GAMEPAD_BUTTON_INVALID;
+    } else if (e->type == SDL_EVENT_GAMEPAD_AXIS_MOTION) {
+        bool trigger = e->gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || e->gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
+        if (trigger && catching && page == BUTTONS && e->gaxis.value >= 16384)
+            bind_pad(PAD_TRIGGER + e->gaxis.axis);
+        if (e->gaxis.axis == SDL_GAMEPAD_AXIS_LEFTY && SDL_abs(e->gaxis.value) < 8000)
+            stick_out = false, held = SDL_GAMEPAD_BUTTON_INVALID;
+        else if (e->gaxis.axis == SDL_GAMEPAD_AXIS_LEFTY && SDL_abs(e->gaxis.value) > 20000 && !stick_out && !catching)
+            stick_out = true, press(e->gaxis.value < 0 ? SDL_GAMEPAD_BUTTON_DPAD_UP : SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+    } else if (catching && key) {
+        if (e->key.repeat)
+            return state;
+        if (key != SDL_SCANCODE_ESCAPE && (page != KEYS || key == SDL_SCANCODE_F11))
+            return state;
+        if (key != SDL_SCANCODE_ESCAPE)
+            options_bind(options.key, PRESSES, rows[page], key);
+        catching = false;
+    } else if (key == SDL_SCANCODE_UP || key == SDL_SCANCODE_DOWN) {
+        move(key == SDL_SCANCODE_UP ? -1 : 1);
+    } else if (key == SDL_SCANCODE_LEFT || key == SDL_SCANCODE_RIGHT) {
+        change(key == SDL_SCANCODE_LEFT ? -1 : 1);
+    } else if (!e->key.repeat && (key == SDL_SCANCODE_RETURN || key == SDL_SCANCODE_KP_ENTER)) {
+        choose();
+    } else if (!e->key.repeat && (key == SDL_SCANCODE_ESCAPE || key == SDL_SCANCODE_BACKSPACE)) {
+        back();
+    }
+    return state;
+}
+
+static const char *pad_name(int input)
+{
+    static const char *const names[SDL_GAMEPAD_BUTTON_COUNT] = {
+        "Bottom button", "Right button", "Left button", "Top button", "Back", "Guide", "Start", "Left stick click", "Right stick click",
+        "Left bumper", "Right bumper", "D-pad up", "D-pad down", "D-pad left", "D-pad right", "Extra button",
+        "Right paddle 1", "Left paddle 1", "Right paddle 2", "Left paddle 2", "Touchpad"};
+    static const char *const labels[] = {NULL, "A", "B", "X", "Y", "Cross", "Circle", "Square", "Triangle"};
+    SDL_Gamepad *pad = desktop_gamepad(0);
+    if (input >= PAD_TRIGGER)
+        return input - PAD_TRIGGER == SDL_GAMEPAD_AXIS_LEFT_TRIGGER ? "Left trigger" : "Right trigger";
+    if (input < 0 || input >= SDL_GAMEPAD_BUTTON_COUNT)
+        return "-";
+    unsigned label = pad ? SDL_GetGamepadButtonLabel(pad, input) : 0;
+    return label && label < SDL_arraysize(labels) ? labels[label] : names[input] ? names[input] : "Extra button";
+}
+
+static void text(SDL_Renderer *r, float size, float x, float y, const char *s)
+{
+    SDL_SetRenderScale(r, size, size);
+    SDL_RenderDebugText(r, x / size, y / size, s);
+    SDL_SetRenderScale(r, 1, 1);
+}
+
+static void orange(SDL_Renderer *r) { SDL_SetRenderDrawColor(r, 255, 144, 0, 255); }
+
+void overlay_draw(SDL_Renderer *r)
+{
+    enum { LEFT = 40, WIDTH = 560, TOP = 96, STEP = 24, SHOWN = 12 };
+    int count = pages[page].count, chosen = rows[page];
+    int first = SDL_clamp(chosen - SHOWN / 2, 0, SDL_max(count - SHOWN, 0));
+    char value[64];
+    if (held != SDL_GAMEPAD_BUTTON_INVALID && SDL_GetTicks() >= repeat_at)
+        repeat_at = SDL_GetTicks() + 80, button(held);
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(r, 0, 0, 0, 200);
+    SDL_RenderFillRect(r, NULL);
+    orange(r);
+    SDL_RenderFillRect(r, &(SDL_FRect){LEFT, 72, WIDTH, 3});
+    SDL_RenderFillRect(r, &(SDL_FRect){LEFT, 400, WIDTH, 3});
+    text(r, 3, LEFT, 40, pages[page].title);
+    if (first > 0)
+        text(r, 1, LEFT + WIDTH / 2 - 16, TOP - 12, "more");
+    if (first + SHOWN < count)
+        text(r, 1, LEFT + WIDTH / 2 - 16, TOP + SHOWN * STEP + 2, "more");
+    for (int i = first; i < count && i < first + SHOWN; i++) {
+        Row row = row_at(i);
+        float y = TOP + (i - first) * STEP;
+        value[0] = 0;
+        if (row.kind == CHOICE)
+            snprintf(value, sizeof(value), "%s", row.choices[*row.value]);
+        if (row.kind == PERCENT)
+            snprintf(value, sizeof(value), "%d%%", *row.value);
+        if (row.kind == TIMES)
+            snprintf(value, sizeof(value), "%dx", *row.value);
+        if (row.kind == BIND)
+            snprintf(value, sizeof(value), "%s", catching && i == chosen ? "press now..." :
+                     page == KEYS ? SDL_GetScancodeName(options.key[i]) : pad_name(options.pad[i]));
+        orange(r);
+        if (i == chosen) {
+            SDL_RenderFillRect(r, &(SDL_FRect){LEFT, y, WIDTH, STEP - 2});
+            SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
+        } else {
+            SDL_SetRenderDrawColor(r, 255, 255, 255, 255);
+        }
+        text(r, 2, LEFT + 8, y + 3, row.label);
+        text(r, 2, LEFT + WIDTH - 8 - 16 * (float)strlen(value), y + 3, value);
+    }
+    SDL_SetRenderDrawColor(r, 255, 255, 255, 255);
+    const char *hint = catching ? page == KEYS ? "Press a key. Escape cancels." : "Press a button. Escape on the keyboard cancels." : row_at(chosen).hint;
+    if (hint)
+        text(r, 1.5f, LEFT, 414, hint);
+    SDL_SetRenderDrawColor(r, 160, 160, 160, 255);
+    if (desktop_gamepad(0))
+        snprintf(value, sizeof(value), "%s: choose   %s: back   Start: play",
+                 pad_name(options.cross_confirms ? SDL_GAMEPAD_BUTTON_SOUTH : SDL_GAMEPAD_BUTTON_EAST),
+                 pad_name(options.cross_confirms ? SDL_GAMEPAD_BUTTON_EAST : SDL_GAMEPAD_BUTTON_SOUTH));
+    else
+        snprintf(value, sizeof(value), "Enter: choose   Escape: back   Arrows: change");
+    text(r, strlen(value) > 46 ? 1 : 1.5f, LEFT, 438, value);
+    SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
+}

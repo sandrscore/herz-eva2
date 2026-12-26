@@ -11,8 +11,8 @@ GAMECC := python3 tools/gamecc.py --cc $(CC) -Wall -Werror $(CFLAGS)
 LINK := -no-pie -Wl,--gc-sections
 SDL_FLAGS = $(shell pkg-config --cflags --libs sdl3)
 
-.PHONY: test test-tasks test-money test-input test-session test-archive test-pointers input-monitor desktop FORCE
-test: test-tasks test-money test-input test-session test-archive test-pointers
+.PHONY: test test-tasks test-money test-input test-overlay test-session test-archive test-pointers input-monitor desktop FORCE
+test: test-tasks test-money test-input test-overlay test-session test-archive test-pointers
 
 # The game source is old C. These warnings do not point at pointer problems.
 $(G)/hhdprint.o: WARN := -Wno-unused
@@ -39,7 +39,7 @@ $(G)/%.o: native/tests/%.c FORCE
 
 BASE := $(G)/gamelib.o native/desktop/platform.c
 TASKS := $(G)/tasks.o $(G)/gmmain.o $(BASE)
-INPUT := $(G)/menu.o $(G)/pad.o $(G)/debug.o $(TASKS) native/desktop/input.c
+INPUT := $(G)/menu.o $(G)/pad.o $(G)/debug.o $(TASKS) native/desktop/input.c native/desktop/options.c
 SESSION := $(G)/cdfile.o $(G)/clock.o $(G)/saveload.o $(INPUT) native/desktop/session.c
 ARCHIVE := $(G)/hhdprint.o native/desktop/archive.c
 
@@ -54,6 +54,11 @@ test-tasks: native/tests/tasks.c $(TASKS)
 test-input: native/tests/input.c $(INPUT)
 	$(CC) $(HOST_FLAGS) $^ $(LINK) $(SDL_FLAGS) -lm -o $(OUT)/test-input
 	SDL_VIDEODRIVER=dummy $(OUT)/test-input
+
+# Leaves pictures of the settings menu in build/native.
+test-overlay: native/tests/overlay.c native/desktop/overlay.c $(INPUT)
+	$(CC) $(HOST_FLAGS) $^ $(LINK) $(SDL_FLAGS) -lm -o $(OUT)/test-overlay
+	SDL_VIDEODRIVER=dummy $(OUT)/test-overlay
 
 test-session: native/tests/session.c $(SESSION)
 	$(CC) $(HOST_FLAGS) $^ $(LINK) $(SDL_FLAGS) -lm -o $(OUT)/test-session
