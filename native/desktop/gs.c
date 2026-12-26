@@ -1246,50 +1246,83 @@ void gs_card_frame(void)
 }
 
 /* The world in a wider picture. On the PS2 the vertex unit drops a triangle when a corner is more
- * than 1000 pixels (1175 down) from the middle or behind the camera. A wall beside the camera
- * would miss a part then, so here it lets them all through (gs_far) and this sorts them out.
- * False if the PS2 would have drawn it as it is. */
-static Vertex before_camera(const Vertex *a, const Vertex *b)   /* where the edge from a to b leaves the front */
+ * than 1000 pixels (1175 down) from the middle, nearer than 0.1 or behind the camera. A wall beside
+ * the camera would miss a part then, so here it lets them all through (gs_far) and this sorts them
+ * out. Q is 1 / distance. */
+static const float NEAREST = 10;
+static bool in_front(const Vertex *v) { return (int)v->z >= 0 && v->q > 0 && v->q <= NEAREST; }
+
+static Vertex cut_near(const Vertex *a, const Vertex *b)    /* where the edge from a comes too near */
 {
     Vertex v = *a;
-    float wa = 1 / a->q, wb = 1 / b->q, w = wa / 256, k = (wa - w) / (wa - wb), q = 1 / w;
+    float wa = 1 / a->q, wb = 1 / b->q, w = 1 / NEAREST, k = (wa - w) / (wa - wb), q = NEAREST;
     const float middle_x = 256 * 16, middle_y = 224 * 16;
     float x = (a->x - middle_x) * wa, y = (a->y - middle_y) * wa;
     v.x = middle_x + (x + ((b->x - middle_x) * wb - x) * k) * q;
     v.y = middle_y + (y + ((b->y - middle_y) * wb - y) * k) * q;
     v.s = (a->s * wa + (b->s * wb - a->s * wa) * k) * q, v.t = (a->t * wa + (b->t * wb - a->t * wa) * k) * q;
     v.q = q, v.f = a->f + (b->f - a->f) * k;
-    v.z = SDL_min(a->z * 256.0, 4294967000.0);
+    v.z = SDL_min(a->z * wa * q, 16777215.0);
     for (int i = 0; i < 4; i++)
         v.c[i] = a->c[i] + (b->c[i] - a->c[i]) * k;
     return v;
 }
 
+/* How far a shape reaches into the PS2's part of the picture from the nearer side, in pixels */
+static float reaches_in(const Vertex *v, int count)
+{
+    float low = 1e9f, high = -1e9f;
+    for (int i = 0; i < count; i++) {
+        const Vertex *a = &v[i], *b = &v[(i + 1) % count];
+        float ends[2] = {0, 1}, down = (float)b->y - a->y;
+        for (int side = 0; side < 2; side++) {      /* the part of the edge from line 0 to 448 */
+            float at = side ? 448 * 16 : 0;
+            bool out = side ? a->y > at : a->y < at, next = side ? b->y > at : b->y < at;
+            if (out && next)
+                ends[0] = 2;
+            else if (out != next)
+                ends[!out] = out ? SDL_max(ends[0], (at - a->y) / down) : SDL_min(ends[1], (at - a->y) / down);
+        }
+        for (int k = 0; k < 2 && ends[0] <= ends[1]; k++) {
+            float x = a->x + ((float)b->x - a->x) * ends[k];
+            low = SDL_min(low, x), high = SDL_max(high, x);
+        }
+    }
+    return high < low ? 0 : SDL_min(high, 512 * 16 - low) / 16;
+}
+
+/* False if the PS2 would have drawn it as it is */
 static bool world_draw(int kind, const Vertex *const v[3], int left, int right)
 {
     const State *s = state;
     bool far = false, solid = !s->blend || (s->a == 0 && s->b == 1 && s->c == 0 && s->d == 1);
-    int count = kind == TRIANGLE ? 3 : 2, behind = 0, n = 0;
+    int count = kind == TRIANGLE ? 3 : 2, near = 0, n = 0;
     for (int i = 0; i < count; i++) {
-        behind += (int)v[i]->z < 0;
+        near += !in_front(v[i]);
         far |= abs(v[i]->x - 256 * 16) > 1000 * 16 || abs(v[i]->y - 224 * 16) > 1175 * 16;
         solid &= !s->blend || v[i]->c[3] >= 127;
     }
-    if (!behind)        /* effects the PS2 drops still have no place in its part of the picture */
-        return far && (kind != TRIANGLE || (!solid && right > 0 && left < 512 * 16));
-    if (behind == count || kind != TRIANGLE || !solid || !s->texture || s->uv)
+    if (!near && !far)
+        return false;
+    if (near == count || kind != TRIANGLE)
+        return true;
+    if (!solid)         /* effects the PS2 drops still have no place in its part of the picture */
+        return near || (right > 0 && left < 512 * 16);
+    if (near && (!s->texture || s->uv))
         return true;
     Vertex to[4];
     for (int i = 0; i < 3; i++) {
         const Vertex *a = v[i], *b = v[(i + 1) % 3];
-        bool in = (int)a->z >= 0, next = (int)b->z >= 0;
-        if ((in ? a->q : -a->q) <= 0)
+        bool in = in_front(a), next = in_front(b);
+        if (!a->q || abs(a->x) > 1 << 30 || abs(a->y) > 1 << 30)
             return true;
         if (in)
             to[n++] = *a;
         if (in != next)
-            to[n++] = in ? before_camera(a, b) : before_camera(b, a);
+            to[n++] = in ? cut_near(a, b) : cut_near(b, a);
     }
+    if (reaches_in(to, n) > 40)
+        return true;
     for (int i = 0; i < n && s->flat; i++)
         memcpy(to[i].c, v[2]->c, sizeof(to[i].c));
     for (int i = 2; i < n; i++)

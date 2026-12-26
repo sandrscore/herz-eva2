@@ -496,9 +496,12 @@ coordinates, and pictures that touched the 4:3 edge while sliding were smeared t
   can. `HHObject.beside` marks a hidden object to draw only then; the game's own flags stay as they are.
   `fvarea.c` runs the doorway test again with the wider angle, `fvmapcam.c` has a short table of pieces.
 - The "is it on screen" tests skip what is beside 512 pixels. `BESIDE_SCREEN` widens them.
-- The vertex program drops a triangle with a corner over 1000 pixels from the middle or behind the camera. With
-  a margin the native one keeps them all (`vu.keep_all`), and `world_draw` in `gs.c` sorts them: what the PS2
-  drops as an effect stays out of the 4:3 part, and walls are cut at the camera.
+- The vertex program drops a triangle with a corner over 1000 pixels from the middle, nearer than 0.1 (Q over
+  10, where the depth no longer fits 24 bits) or behind the camera. With a margin the native one keeps them all
+  (`vu.keep_all`), and `world_draw` in `gs.c` sorts them: what the PS2 drops as an effect stays out of the 4:3
+  part, and walls are cut at 0.1. A wall that would then reach more than 40 pixels into the 4:3 part stays
+  dropped. Before that rule, a wall almost touching the camera covered the whole picture for a frame now and
+  then: 30 times in 5600 frames of moving through the kitchen, and never since. No void came back.
 - The program also decides from the screen which side of a triangle is seen. A corner behind the camera turns
   the triangle around, and the answer with it, so `gs.c` turns it back.
 
