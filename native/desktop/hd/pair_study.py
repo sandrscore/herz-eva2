@@ -15,12 +15,52 @@ from scipy.ndimage import gaussian_filter, gaussian_filter1d, zoom
 from trace_study import rgb
 
 SOFT = ((0.4, 0.5), (1.6, 0.5))
+DRAW = ((0.28, 0.5), (1.6, 0.5))
 NAMES = ("e001_05a", "f048_02a")
 
 
 # Sparse stroke starts for details where tone alone joins the iris to the lid,
 # or splits a long faint seam into separate marks. Coordinates are disc pixels.
 DETAILS = [
+    (
+        (174, 100, 216, 128),
+        """area lip 188,105! 199,105! 193,107!
+line stubble 189.5,120,0.7 189.7,121.5,1
+line stubble 193.5,121.5,1.1 193.6,123,0.9
+line stubble 199.8,119.5,0.9 200.4,121,1
+line stubble 204.2,115.6,0.9 204.3,116.5,1""",
+    ),
+    (
+        (176, 65, 207, 97),
+        """line bridge 186,67,0.5 190,74,1 190,89,1.7
+line rim 185.5,88,1 193,93,1
+line rim 195,93,1 200,89,1.5 198,86,1""",
+    ),
+    (
+        (350, 132, 416, 154),
+        """line eyebrow 357,141,1 364,140.5,1.6 370,146,0.6
+line eyebrow 385,144,1 393,144.5,1.5 399,146,1.8 408,151,0.6""",
+    ),
+    (
+        (357, 157, 388, 183),
+        """line nose 373,163,0.5 372,167,2 369,172,2.5 375,177,0.6""",
+    ),
+    (
+        (353, 78, 435, 126),
+        """line part 374,86,0.5 387,84,1 401,85,1 407,94,1 425,116,0.6
+area gleam 363,110! 367,100 372,98! 369,104
+area gleam 380,98! 383,104! 383,110! 380,105
+area gleam 387,100! 391,105 393,111! 389,107
+area gleam 397,100! 406,108! 404,102! 411,109 415,117! 408,111! 408,115! 403,111!""",
+    ),
+    (
+        (151, 0, 229, 19),
+        """area gleam 159,9! 162,0 169,-2! 168,3
+area gleam 172,10! 175,3 179,-1!
+area gleam 184,11! 188,3! 188,6! 195,3! 189,9
+area gleam 198,13! 201,5! 202,8
+area gleam 219,12! 216,5! 218,6""",
+    ),
     (
         (151, 50, 231, 80),
         """area brow 154,68! 161,61! 170,61 184,63! 185,59! 186,65! 176,64 164,64!
@@ -30,7 +70,12 @@ line lid 163,69,1 169,71,1 175,71,1
 area brow 193,53! 197,60! 216,56! 228,59! 218,59! 205,63 200,65! 195,62!
 area iris 214,61! 217,60! 218,65! 215,66!
 line lid 219,59,1 222,62,1
-line lid 205,66,1 210,67,1 216,67,1""",
+line lid 205,66,1 210,67,1 216,67,1
+line crease 203,67,0.7 207,69,0.7
+line crease 177,73,0.5 181,70,0.9
+line crease 185,61,0.8 187,67,0.9
+line crease 166,57,0.5 179,58,0.5
+line crease 202,57,0.6 215,53,0.5""",
     ),
     (
         (352, 142, 413, 168),
@@ -67,6 +112,8 @@ def retouch(discs, images, scale):
         _, layers = painting.read(text)
         for layer in layers:
             layer.points[:, :2] -= [x, y]
+            if layer.paint in ("stubble", "crease", "part", "gleam", "tip"):
+                layer.held[:] = True
         for i, (disc, image) in enumerate(zip(discs, images, strict=True)):
             layers, colors = painting.solve(
                 layers,
@@ -78,7 +125,7 @@ def retouch(discs, images, scale):
                 log=lambda _: None,
             )
             size = (r - x, b - y)
-            patch = painting.render(layers, colors, size, scale, "@base", SOFT)
+            patch = painting.render(layers, colors, size, scale, "@base", DRAW)
             opacity = painting.stack(layers, size, scale, "@base")[1][0]
             mix = np.clip(gaussian_filter(1 - opacity, 0.8 * scale) * 3, 0, 1)[
                 ..., None
@@ -94,6 +141,9 @@ def retouch(discs, images, scale):
             if any(k.paint == "brow" for k in layers):
                 # Keep the faint shading that separates the brows from the upper eyelids.
                 mix *= 0.75
+            # Avoid replacing the neighboring shadows with a uniform color.
+            if any(k.paint in ("gleam", "stubble", "nose", "bridge") for k in layers):
+                mix *= 0.5
             dest += mix * (patch - dest)
 
 
@@ -145,6 +195,39 @@ def pigment(estimate, weights):
     return result + (1 - done[:, :, None]) * estimate
 
 
+def restore(disc, image, scale):
+    """Match the disc's samples after area averaging, without magnifying color dither.
+
+    The measured glow and interpolation both spread a small feature. Project the
+    remaining discrepancy back onto the drawing twice, including clipping between
+    passes. Only the missing detail is interpolated. Keep the subpixel contours.
+    """
+    h, w = disc.shape[:2]
+
+    def reduce(a):
+        return a.reshape(h, scale, w, scale, 3).mean((1, 3))
+
+    base = reduce(image)
+    residual = disc - base
+    light = residual @ [0.299, 0.587, 0.114]
+    chroma = residual - light[:, :, None]
+    # Suppress periodic color quantization.
+    pad = 8
+    a = np.pad(light, pad, mode="reflect")
+    y, x = np.fft.fftfreq(len(a))[:, None], np.fft.rfftfreq(a.shape[1])
+    filt = 1 - np.clip((np.hypot(x, y) - 0.43) / 0.17, 0, 1)
+    detail = np.fft.irfft2(np.fft.rfft2(a) * filt, s=a.shape)[pad:-pad, pad:-pad]
+    target = base + gaussian_filter(chroma, (0.8, 0.8, 0)) + detail[..., None]
+    for _ in range(2):
+        delta = target - reduce(image)
+        for c in range(3):
+            image[:, :, c] += zoom(
+                delta[:, :, c], scale, order=3, mode="nearest", grid_mode=True
+            )
+        np.clip(image, 0, 255, out=image)
+    return image
+
+
 def build(folder, scale=4):
     out = folder / "pair-study"
     out.mkdir(exist_ok=True)
@@ -170,10 +253,10 @@ def build(folder, scale=4):
                 * (mask - prev)[:, :, None]
             )
         lower, prev = upper, mask
-    images = [painting.glow3(image, scale, SOFT) for image in images]
+    images = [painting.glow3(image, scale, DRAW) for image in images]
     retouch(discs, images, scale)
-    for name, image in zip(NAMES, images, strict=True):
-        result = rgb(image)
+    for name, image, disc in zip(NAMES, images, discs, strict=True):
+        result = rgb(restore(disc, image, scale))
         result.save(out / (name + ".png"))
     views = []
     for name, title, disc in zip(NAMES, ("Color", "Sepia"), discs, strict=True):
@@ -181,6 +264,9 @@ def build(folder, scale=4):
         rgb(disc).save(data, "PNG")
         views.append((title, (out / (name + ".png")).read_bytes()))
         views.append((title + " disc", data.getvalue()))
+        previous = out / "previous" / (name + ".png")
+        if previous.exists():
+            views.append((title + " previous", previous.read_bytes()))
     prior = folder / "pilot" / "pair-new.png"
     if prior.exists():
         views.append(("Earlier color study", prior.read_bytes()))
