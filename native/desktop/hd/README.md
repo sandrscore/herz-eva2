@@ -113,20 +113,9 @@ Seen in the game: everything except sash22 (saving), scena01
 characters other than Shinji. The store was only seen in English. The store, the maps and the state screen were opened from
 a room with a debugger.
 
-## Portraits (trial)
-
-```sh
-"$py" "$tool/portrait.py" "$out/portrait-test.hd" stface01.zpt
-```
-
-Portraits are cel art, which neither type nor tracing suits. portrait.py enlarges them by
-smoothing along their lines and sharpening across them, and keeps correcting the result
-towards the disc's pixels, so no detail is invented. It builds a pack of its own. Only
-Shinji's status portrait has been tried, and it is not in preview.hd until the style is
-approved. Weak points: outer lines get a little gray and thick, seen on black, and thin
-lines fade where they meet.
-
-## Clear pixels
+Portraits are cel art, which neither type nor tracing suits. A line-following sharpening
+filter was tried on Shinji's status portrait and rejected: thin ink lines became thick and
+gray, broke where they meet, and left a halo on black. Portraits keep the original art.
 
 Clear pixels in a pack have the disc's color, not the black that SVG rendering leaves,
 because filtering can mix it into an edge.

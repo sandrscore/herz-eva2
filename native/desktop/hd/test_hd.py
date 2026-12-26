@@ -17,7 +17,6 @@ from lettering import lettering
 from menus import SHEETS, gradient, ink, patched, sheet
 from pack import compile_pack, keep_clear_color, pixels
 from PIL import Image
-from portrait import portrait
 from tracing import area, contours, curves, polygon
 from validate import describe
 
@@ -167,18 +166,6 @@ class TestReview(unittest.TestCase):
         pair = np.array([[0.8, 0.1], [0.1, 0.8]])
         self.assertEqual(len(contours(pair)), 2)
         self.assertEqual(len(contours(pair + 0.15)), 1)
-
-    def test_portrait(self):
-        native = Image.new("RGBA", (24, 24))
-        native.paste((250, 220, 190, 255), (4, 4, 20, 20))
-        native.paste((20, 20, 30, 255), (11, 4, 13, 20))
-        art = portrait(native)
-        self.assertEqual(art.size, (96, 96))
-        self.assertEqual(art.getpixel((2, 2))[3], 0)
-        self.assertEqual(art.getpixel((30, 48)), (250, 220, 190, 255))
-        self.assertLess(art.getpixel((48, 48))[0], 40)
-        small = np.asarray(art.resize((24, 24), Image.Resampling.BOX)).astype(int)
-        self.assertLess(np.abs(small - np.asarray(native))[6:18, 6:18].mean(), 6)
 
     def test_clear_color(self):
         native = Image.new("RGBA", (2, 1), (252, 227, 125, 0))
