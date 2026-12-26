@@ -8,10 +8,11 @@ from xml.etree import ElementTree as ET
 
 import clock
 import controls
+import copies
+import faces
 import gauge
 import logo
 import menus
-import portraits
 from pack import compile_pack, load_catalog
 from PIL import Image
 
@@ -163,10 +164,10 @@ def render(folder, glyphs=None):
     for row in rows:
         name = Path(row["member"]).stem
         title = row["archive"] == "GAME/TITLE.HAR" and logo.SHEETS.get(name)
-        plate = row["archive"] == portraits.PLATES and name in menus.PLATES
-        face = folder / "portraits" / f"{portraits.SAME.get(name, name)}.png" if plate else None
+        plate = row["archive"] == "GAME/TITLE.HAR" and name in menus.PLATES
+        face = folder / "copies" / f"{copies.SAME.get(name, name)}.png" if plate else None
         if plate and not face.exists():
-            print(f"No face for {name}. Run portraits.py first to include it.")
+            print(f"No face for {name}. Run copies.py first to include it.")
             continue
         if title or plate or name in menus.SHEETS.get(row["archive"], ()):
             # Many translated sheets have no text to translate and equal the base ones.
@@ -214,10 +215,11 @@ def render(folder, glyphs=None):
         compile_pack(folder, [], symbols, folder / "controls-test.hd")
     if duel:
         compile_pack(folder, [], duel, folder / "duel-test.hd")
-    faces = portraits.finished(folder)
-    if not faces:
-        print("No portraits. Run portraits.py first to include them.")
-    custom += faces
+    for tool in (faces, copies):
+        art = tool.finished(folder)
+        if not art:
+            print(f"No pictures from {tool.__name__}.py. Run it first to include them.")
+        custom += art
     compile_pack(folder, [], custom, folder / "preview.hd", glyphs)
     masters = {key: file.stem for key, file in custom}
     (folder / "masters.js").write_text("const masters=" + json.dumps(masters) + ";\n")

@@ -120,14 +120,15 @@ a room with a debugger.
 Clear pixels in a pack have the disc's color, not the black that SVG rendering leaves,
 because filtering can mix it into an edge.
 
-## Portraits
+## Characters
 
-portraits.py enlarges the sixteen status portraits, and the faces on the scenario plates, with
-upscalers trained on anime line art. hud.py then adds them to preview.hd. Give names, such as
-`plate01`, to redo only those.
+faces.py enlarges the conversation portraits. copies.py then draws every smaller picture of the
+characters. hud.py adds both to preview.hd. Give names, such as `f01_01` or `fs_01_01`, to redo
+only those.
 
 ```sh
-"$py" "$tool/portraits.py"
+"$py" "$tool/faces.py"
+"$py" "$tool/copies.py"
 "$py" "$tool/hud.py" --glyphs "$out/glyphs.bin"
 ```
 
@@ -141,41 +142,33 @@ locally and are not part of the game.
   github.com/nihui/waifu2x-ncnn-vulkan, SHA-256
   `848e0fba55657d34da90b775b8139e9806dc754798b029f95e106ba8850a731f`
 
-Three models draw every portrait:
+upscale.py runs three models and puts the disc's colors back:
 
-- `sharp`, Real-ESRGAN's anime model, has the cleanest lines and is the base. It guesses at
-  details of a few pixels, drops very faint lines and brightens thin light ones.
-- `soft`, Real-ESRGAN's anime video model, invents less.
+- `soft`, Real-ESRGAN's anime video model, follows the disc best.
+- `sharp`, Real-ESRGAN's anime model, has the cleanest lines but guesses at details of a few
+  pixels, turns thin brown lines black and adds red edges around noses.
 - `close`, waifu2x without noise removal, keeps the most, with the disc's rough edges.
 
-The tool puts the disc's colors back, and FIXES names the boxes that come from `soft` or
-`close`: eyes, buckles, zippers, seams. The outlines are drawn over a near-black ground and
-cut by a separately enlarged alpha. Filling the clear pixels from their neighbors instead
-breaks the outline into dashes.
+The outlines are drawn over a near-black ground and cut by a separately enlarged alpha. Filling
+the clear pixels from their neighbors instead breaks the outline into dashes.
 
-The owner approved this look on Shinji's portrait. For new art, compare the face, small
-metal parts, dark seams and the outline on black with the disc, and add a box where the
-sharp model is wrong. Thin lines look darker than on the disc because the same ink covers
-less width, and that is right. The small print on Pen Pen's name plate is three pixels high
-on the disc and stays unreadable.
+**Start from the largest drawing.** `FACE/fNN_EE_1` (384 by 672) holds the drawings that the
+status portraits, scenario plates, save files and menu cards were reduced from. Enlarging the
+small ones needed hand-drawn noses and eyelids. The large ones need none. SOURCES in copies.py
+places each small picture on its drawing.
 
-The owner found a plain upscale of the first plate wrong at the shadows under the eyebrows, the
-nose and an eyebrow's end: the models add red edges, spikes and stray lines there. retouch.py
-draws those parts by hand as outlines measured in disc pixels. Check brows, eyelid creases,
-noses, freckles and line ends on every new face.
+- Conversation portraits are 3x, since the game shows them at up to 1.33 times their size. `soft`
+  draws them. It narrows round pupils to a V, so the eyes are its average with `sharp`.
+- `fNN_EE_2` holds three mouths and three pairs of eyes. The game draws them over the body at the
+  place in the last cell. They are enlarged in place on the body, so no seam shows.
+- Most menu cards have a straight mouth that no large drawing has. Theirs comes from the card.
+  Two cards also have other clothes (CLOTHES).
+- The battle portraits (BTFACE, FACEPLT) are other drawings and are enlarged directly, like the
+  cards of people without a large drawing. `close` keeps the lettering behind the cards.
 
-The 27 plates show 16 characters. SAME in portraits.py names the plates that repeat a face pixel for
-pixel. Toji, Kaji, Kaworu and Gendo each have a second plate with the face one or two pixels to the
-side, so its boxes (`moved`) and outlines (PLACED in retouch.py) move with it.
-
-The status portraits show the same drawings at about 90% of that size, so PLACED also carries the
-outlines over to them. Inside a face, `soft` is the best start (INNER) and `close` draws the nose
-without the red edges of the other two. Zippers and pendants also come from those models: `sharp`
-turns their brown lines black and gray metal white. Rei's nose has a white halo on the disc, which
-every model takes for a shape, so it is drawn by hand. The disc's eyelid creases on Kaji's portrait
-are a smudge. Their lines come from the larger plate.
-
-A sharpening filter was tried first and rejected: thin ink lines became thick and gray, broke
+For new art, compare brows, eyelids, pupils, noses, mouths and line ends with the disc up close,
+also with the art reduced to the disc's size. The owner rejects small inventions there. A
+sharpening filter was tried first and rejected: thin ink lines became thick and gray, broke
 where they meet, and left a halo on black.
 
 The game draws pure black in a 24-bit picture as clear, so pack.py stores such references that
@@ -187,7 +180,7 @@ way and the plates have clear corners.
 pack. The CPU renderer continues to draw the originals. The loader checks the full
 visible rectangle against the decoded GS texture, including colors under transparent
 pixels. It expects power-of-two padding to the right and below. It leaves picture
-buffers alone. Ambiguous matches, different palettes, bad checksums or missing packs
+buffers alone. Ambiguous matches, different palettes or missing packs
 fall back to original pixels. Identical visible references share artwork across uses.
 A dynamically altered atlas or an upload with a different layout can miss. Verify
 the match messages on stderr and inspect captures before counting coverage.
@@ -195,8 +188,11 @@ the match messages on stderr and inspect captures before counting coverage.
 EVA2HD01 starts with those eight ASCII bytes and a little-endian u32 entry count.
 Each entry has five little-endian u32 values (width, height, scale, reference CRC32,
 art CRC32), then packed RGBA reference and artwork rows with PS2 alpha. Bounds are
-4096 entries, 256 MiB total reference data and 1024×1024 per native texture.
-The GPU cache reads art on demand. There is no game data in the source tree.
+16384 entries and 1024×1024 per native texture. The game keeps three rows of each
+reference in memory. When they match an upload it compares the whole reference
+from the file, so a large pack costs little memory. It does not check the two
+CRC32s, since that would stall it for 0.1 s at a large portrait. The GPU cache reads art on
+demand. There is no game data in the source tree.
 
 ## Dynamic text
 

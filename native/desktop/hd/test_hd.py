@@ -8,31 +8,18 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree as ET
 
+import copies
+import faces
 import numpy as np
 from catalog import cells, digest, members_of, read_image
 from controls import arrow, button, window
 from glyphs import COMBINED, Hft, bitmap, codes, mismatch, same_form
 from hud import frame, prompt
 from lettering import lettering
-from menus import PLATES, SHEETS, gradient, ink, patched, sheet
+from menus import FACE, PLATES, SHEETS, gradient, ground, ink, patched, sheet
 from pack import compile_pack, keep_clear_color, pixels, reference
 from PIL import Image
-from portraits import (
-    FACE,
-    FIXES,
-    GROUND,
-    MARGIN,
-    MODELS,
-    SAME,
-    SCALE,
-    cut_out,
-    fixed,
-    ground,
-    match_colors,
-    prepare,
-    shrink,
-)
-from retouch import NOSTRIL, PLACED, SHAPES, TOJI_SKIN, outline, retouch
+from upscale import GROUND, MARGIN, SCALE, match_colors, prepare, shrink
 from tracing import area, contours, curves, polygon
 from validate import describe
 
@@ -183,7 +170,7 @@ class TestReview(unittest.TestCase):
         self.assertEqual(len(contours(pair)), 2)
         self.assertEqual(len(contours(pair + 0.15)), 1)
 
-    def test_portraits(self):
+    def test_upscale(self):
         native = Image.new("RGBA", (24, 24))
         native.paste((250, 220, 190, 255), (4, 4, 20, 20))
         native.putpixel((3, 10), (0, 0, 0, 128))
@@ -200,18 +187,47 @@ class TestReview(unittest.TestCase):
         self.assertLess(np.abs(shrink(repaired) - source)[MARGIN + 6 : MARGIN + 18, MARGIN + 6 : MARGIN + 18].max(), 1)
         self.assertLess(np.abs(repaired - art).max(), np.abs(shifted - art).max())
 
-    def test_portrait_fixes(self):
-        size = 180 * SCALE, 340 * SCALE
-        art = {"sharp": Image.new("RGBA", size, "red"), "soft": Image.new("RGBA", size, "blue")}
-        result = fixed(art, [("soft", (10, 10, 30, 30))])
-        self.assertEqual(result.getpixel((20 * SCALE, 20 * SCALE)), (0, 0, 255, 255))
-        self.assertEqual(result.getpixel((40 * SCALE, 20 * SCALE)), (255, 0, 0, 255))
-        for name, fixes in FIXES.items():
-            x0, y0, x1, y1 = FACE if name.startswith("plate") else (0, 0, 180, 340)
-            w, h = x1 - x0, y1 - y0
-            for model, (x0, y0, x1, y1) in fixes:
-                self.assertIn(model, MODELS, name)
-                self.assertTrue(0 <= x0 < x1 <= w and 0 <= y0 < y1 <= h, name)
+    def test_faces(self):
+        # A mouth and eyes go onto the body, and come back out of its enlargement in their own cells.
+        boxes = [(0, 0, 3, 1), (0, 10, 3, 1), (0, 20, 3, 1), (10, 0, 5, 3), (10, 10, 5, 3), (10, 20, 5, 3)]
+        row = {"cells": [[-1, "f", k, *box] for k, box in enumerate([(0, 0, 20, 30), *boxes, (44, 60, 40, 50)])]}
+        self.assertEqual(faces.parts(row)[1], ((0, 10, 4, 12), (44, 60)))
+        self.assertEqual(faces.parts(row)[3], ((10, 0, 16, 4), (40, 50)))
+        body, sheet = Image.new("RGBA", (100, 120), "white"), Image.new("RGBA", (20, 30))
+        colors = ["red", "green", "blue", "cyan", "magenta", "yellow"]
+        for color, (box, _) in zip(colors, faces.parts(row), strict=True):
+            sheet.paste(color, box)
+        sheet.putpixel((10, 0), (0, 0, 0, 0))
+        shown = [faces.onto_body(body, sheet, row, n) for n in range(3)]
+        self.assertEqual(shown[1].getpixel((44, 60)), (0, 128, 0, 255))
+        box = faces.region(row, body.size)
+        self.assertEqual(box, (40 - faces.AROUND, 50 - faces.AROUND, 48 + faces.AROUND, 62 + faces.AROUND))
+        large = [i.crop(box).resize([v * 3 for v in (box[2] - box[0], box[3] - box[1])], 0) for i in shown]
+        art = faces.cut_sheet(sheet, row, large, box)
+        self.assertEqual(art.convert("RGBa").tobytes(), sheet.resize((60, 90), 0).convert("RGBa").tobytes())
+
+    def test_copies(self):
+        for name, (source, across, down, _, _) in copies.SOURCES.items():
+            self.assertRegex(source, r"^f\d\d_\d\d$", name)
+            self.assertLess(abs(across / down - 1), 0.2, name)
+        self.assertEqual(set(PLATES), {f"plate{i:02}" for i in range(1, 28)})
+        for name in PLATES:
+            self.assertIn(copies.SAME.get(name, name), copies.SOURCES)
+        # A square drawn at (40, 60) to (80, 100) lands where the numbers say.
+        image = Image.new("RGBA", (300, 300))
+        image.paste("red", (120, 180, 240, 300))
+        art = np.asarray(copies.placed(image, 3, (2, 1, -50, -40), (150, 100)))[..., 3]
+        self.assertTrue((art[25:55, 35:105] == 255).all())
+        art = art.copy()
+        art[19:61, 29:111] = 0
+        self.assertEqual(art.max(), 0)
+
+    def test_recolor(self):
+        noise = np.random.default_rng(1).integers(40, 200, (8, 8, 3)).repeat(4, 0).repeat(4, 1).astype("uint8")
+        small = Image.fromarray(noise)
+        art = Image.fromarray((noise * 0.5 + 60).astype("uint8")).resize((32 * SCALE, 32 * SCALE), 0).convert("RGBA")
+        result = np.asarray(copies.recolor(art, small, np.ones((32, 32), bool)).convert("RGB")).astype(float)
+        self.assertLess(np.abs(shrink(result) - noise).mean(), 3)
 
     def test_clear_color(self):
         native = Image.new("RGBA", (2, 1), (252, 227, 125, 0))
@@ -227,52 +243,14 @@ class TestReview(unittest.TestCase):
         self.assertEqual(reference(image, 24), bytes([0, 0, 0, 0, 0, 0, 1, 128]))
         self.assertEqual(reference(image, 8), pixels(image))
 
-    def test_plate_face(self):
-        # A face on a plate that brightens to the right: only the face stays.
+    def test_plate_ground(self):
+        # The plate brightens to the right. Hair that reaches the row under the face is filled in.
         x = np.arange(432)
         plate = np.zeros((50, 432, 4), "uint8")
         plate[..., 0], plate[..., 1], plate[..., 3] = x // 4 + 60, x // 5 + 40, 255
-        clean = plate.copy()
-        plate[48, 300:390, :3] = 20
-        row = ground(plate)
-        self.assertLess(np.abs(row - clean[48, :, :3]).max(), 1.5)
-        face = Image.fromarray(clean).crop(FACE).resize((512, 184), Image.Resampling.BILINEAR)
-        face.paste((255, 220, 190, 255), (200, 40, 300, 140))
-        alpha = np.asarray(cut_out(face, row))[..., 3]
-        self.assertTrue((alpha[40:140, 200:300] == 255).all())
-        alpha = alpha.copy()
-        alpha[40:140, 200:300] = 0
-        self.assertEqual(alpha.max(), 0)
-
-    def test_retouch(self):
-        square = outline("1,1! 3,1! 3,3! 1,3!")
-        self.assertEqual((square.min(), square.max()), (1, 3))
-        art = Image.new("RGBA", (128 * SCALE, 46 * SCALE), (254, 223, 198, 90))
-        self.assertIs(retouch(art, "stface01", SCALE), art)
-        result = retouch(art, "plate01", SCALE)
-        self.assertEqual(result.getpixel((65 * SCALE, 34 * SCALE)), (*NOSTRIL, 90))
-        self.assertEqual(result.getpixel((20 * SCALE, 20 * SCALE)), (254, 223, 198, 90))
-        places = {name: (name, 1, 0, 0) for name in SHAPES} | PLACED
-        for name, (source, size, x, y) in places.items():
-            x0, y0, x1, y1 = FACE if name.startswith("plate") else (0, 0, 180, 340)
-            shapes, lids = SHAPES[source]
-            for text in [t for _, t in shapes] + lids:
-                points = outline(text) * size + (x, y)
-                self.assertTrue((points >= 0).all() and (points <= (x1 - x0, y1 - y0)).all(), name)
-
-    def test_shared_faces(self):
-        self.assertEqual(set(PLATES), {f"plate{i:02}" for i in range(1, 28)})
-        for name in PLATES:
-            self.assertIn(SAME.get(name, name), FIXES)
-        art = Image.new("RGBA", (180 * SCALE, 340 * SCALE), (*TOJI_SKIN, 255))
-        first, second, status = (retouch(art, n, SCALE) for n in ("plate07", "plate24", "stface13"))
-        self.assertTrue((np.roll(np.asarray(first), -SCALE, 1) == np.asarray(second)).all())
-        source, size, x, y = PLACED["stface13"]
-        self.assertEqual(source, "plate07")
-        nostril = 65.5, 33
-        self.assertEqual(first.getpixel(tuple(round(v * SCALE) for v in nostril)), (*NOSTRIL, 255))
-        spot = (nostril[0] * size + x) * SCALE, (nostril[1] * size + y) * SCALE
-        self.assertEqual(status.getpixel(tuple(map(round, spot))), (*NOSTRIL, 255))
+        clean = plate[48, :, :3].copy()
+        plate[48, FACE[0] + 10 : FACE[2] - 10, :3] = 20
+        self.assertLess(np.abs(ground(plate) - clean).max(), 1.5)
 
     def test_pack(self):
         with TemporaryDirectory() as tmp:

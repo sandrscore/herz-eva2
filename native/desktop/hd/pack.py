@@ -70,11 +70,8 @@ def compile_pack(folder, selections, custom, output, glyphs=None):
         if key in overrides:
             missing.discard(key)
             entries[key] = (row, Path(overrides[key]), key)
-    if (
-        len(entries) > 4096
-        or sum(r["size"][0] * r["size"][1] * 4 for r, _, _ in entries.values()) > 256 << 20
-    ):
-        raise ValueError("pack exceeds runtime reference limits")
+    if len(entries) > 16384:
+        raise ValueError("too many textures for the game to load")
     if pending or missing or not entries:
         raise ValueError(f"no verified selection for {sorted(pending | missing)}")
     temp = output.with_suffix(output.suffix + ".tmp")

@@ -12,7 +12,6 @@ from xml.etree import ElementTree as ET
 
 import numpy as np
 from lettering import lettering
-from portraits import FACE, ground
 
 MINCHO = "Noto Serif CJK JP", "Black"
 LATIN = "Noto Serif", "Black"
@@ -346,8 +345,21 @@ def plate(svg, pixels, box, text, english=(), words=None, mark=None, clean=None)
         ET.SubElement(svg, "path", d=mark, fill=color(whole[whole[:, :3].sum(1).argmax()]))
 
 
+# The part of a scenario plate that holds the face, inside the plate's lit rim.
+FACE = 285, 2, 413, 48
+
+
+def ground(pixels):
+    """The color of a scenario plate along its length, from the clear row under the face.
+    Some hair reaches that row, so the part behind the face is filled in."""
+    row = pixels[48, :, :3].astype(float)
+    x = np.arange(len(row))
+    clear = (x < FACE[0]) | (x >= FACE[2])
+    return np.stack([np.interp(x, x[clear], row[clear, k]) for k in range(3)], 1)
+
+
 def scenario_plate(svg, pixels, name, english, face):
-    """A gold strip with a lit rim and clear corners. The face is a finished picture from portraits.py."""
+    """A gold strip with a lit rim and clear corners. The face is a finished picture from copies.py."""
     h, w = pixels.shape[:2]
     row = np.concatenate([ground(pixels), np.full((w, 1), 255.0)], 1)
     clip = ET.SubElement(svg, "clipPath", id="strip")

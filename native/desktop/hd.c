@@ -1,15 +1,17 @@
-/* Read the review pack from hd/pack.py. Keep only the references in memory.
- * The drawing thread reads the corresponding artwork on a GPU cache miss. */
+/* Read the review pack from hd/pack.py. Keep only a few rows of each reference in memory.
+ * The drawing thread reads the whole reference and its artwork on a GPU cache miss. */
 #include "hd.h"
 #include <SDL3/SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+enum { SAMPLES = 3 };
+
 typedef struct {
     unsigned w, h, scale, checksum;
-    Sint64 offset;
-    unsigned *pixels;
+    Sint64 offset;      /* the reference, with the artwork after it */
+    unsigned *sample;   /* rows at 1/4, 2/4 and 3/4 of the height */
     bool shown;
 } Entry;
 
@@ -158,6 +160,8 @@ SDL_GPUTexture *hd_glyph(const unsigned *sheet, GpuVertex vertices[3])
     return g->page;
 }
 
+static unsigned sample_row(const Entry *e, int i) { return e->h * (i + 1) / (SAMPLES + 1); }
+
 void hd_open(const char *path)
 {
     char tag[8];
@@ -167,30 +171,31 @@ void hd_open(const char *path)
     pack = SDL_IOFromFile(path, "rb");
     if (!pack || SDL_ReadIO(pack, tag, 8) != 8 ||
         (memcmp(tag, "EVA2HD01", 8) && memcmp(tag, "EVA2HD02", 8)) ||
-        !SDL_ReadU32LE(pack, &n) || !n || n > 4096)
+        !SDL_ReadU32LE(pack, &n) || !n || n > 16384)
         goto bad;
     entries = calloc(n, sizeof(*entries));
     if (!entries)
         goto bad;
-    size_t total = 0;
     for (unsigned i = 0; i < n; i++) {
         Entry *e = &entries[i];
-        unsigned crc;
+        unsigned crc;   /* of the reference, which is compared in full anyway. Checking the
+                         * artwork's too would stall the game for 0.1 s at a large portrait. */
         if (!SDL_ReadU32LE(pack, &e->w) || !SDL_ReadU32LE(pack, &e->h) ||
             !SDL_ReadU32LE(pack, &e->scale) || !SDL_ReadU32LE(pack, &crc) ||
             !SDL_ReadU32LE(pack, &e->checksum) || e->w < 1 || e->h < 1 ||
             e->w > 1024 || e->h > 1024 || e->scale < 2 || e->scale > 4)
             goto bad;
-        size_t size = e->w * e->h * 4;
-        total += size;
-        if (total > 256 << 20)
-            goto bad;
-        e->pixels = malloc(size);
+        size_t row = e->w * 4;
+        e->sample = malloc(row * SAMPLES);
         count++;
-        if (!e->pixels || SDL_ReadIO(pack, e->pixels, size) != size || SDL_crc32(0, e->pixels, size) != crc)
-            goto bad;
         e->offset = SDL_TellIO(pack);
-        if (e->offset < 0 || SDL_SeekIO(pack, size * e->scale * e->scale, SDL_IO_SEEK_CUR) < 0)
+        if (!e->sample || e->offset < 0)
+            goto bad;
+        for (int j = 0; j < SAMPLES; j++)
+            if (SDL_SeekIO(pack, e->offset + sample_row(e, j) * row, SDL_IO_SEEK_SET) < 0 ||
+                SDL_ReadIO(pack, e->sample + j * e->w, row) != row)
+                goto bad;
+        if (SDL_SeekIO(pack, e->offset + row * e->h * (1 + e->scale * e->scale), SDL_IO_SEEK_SET) < 0)
             goto bad;
     }
     if (tag[7] == '2' && !read_fonts())
@@ -207,7 +212,7 @@ bad:
     letters = NULL;
     memset(buckets, 0, sizeof(buckets));
     while (count)
-        free(entries[--count].pixels);
+        free(entries[--count].sample);
     free(entries);
     entries = NULL;
     if (pack)
@@ -221,10 +226,17 @@ static bool matches(const Entry *e, unsigned w, unsigned h, const unsigned *pixe
      * may contain unrelated uploads, so compare every visible row only. */
     if (e->w > w || e->h > h || e->w <= w/2 || e->h <= h/2)
         return false;
-    for (unsigned y = 0; y < e->h; y++)
-        if (memcmp(pixels + y*w, e->pixels + y*e->w, e->w*4))
+    for (int i = 0; i < SAMPLES; i++)
+        if (memcmp(pixels + sample_row(e, i)*w, e->sample + i*e->w, e->w*4))
             return false;
-    return true;
+    size_t size = e->w*e->h*4;
+    unsigned *reference = malloc(size);
+    bool same = reference && SDL_SeekIO(pack, e->offset, SDL_IO_SEEK_SET) >= 0 &&
+        SDL_ReadIO(pack, reference, size) == size;
+    for (unsigned y = 0; same && y < e->h; y++)
+        same = !memcmp(pixels + y*w, reference + y*e->w, e->w*4);
+    free(reference);
+    return same;
 }
 
 unsigned *hd_lookup(int width, int height, const unsigned *pixels, int *scale)
@@ -244,8 +256,7 @@ unsigned *hd_lookup(int width, int height, const unsigned *pixels, int *scale)
     unsigned *image = malloc((size_t)pitch*height*s*4);
     if (!image)
         return NULL;
-    if (SDL_SeekIO(pack, e->offset, SDL_IO_SEEK_SET) < 0 || SDL_ReadIO(pack, image, size) != size ||
-        SDL_crc32(0, image, size) != e->checksum) {
+    if (SDL_SeekIO(pack, e->offset + e->w*e->h*4, SDL_IO_SEEK_SET) < 0 || SDL_ReadIO(pack, image, size) != size) {
         free(image);
         return NULL;
     }
