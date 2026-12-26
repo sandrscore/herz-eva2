@@ -10,7 +10,7 @@ that fill and the English, applied with "mode": "replace".
   eva2_ui.py grid ARCHIVE:MEMBER OUT.png [scale]   a zoomed copy with a 10-pixel grid, for finding rects
 
 ui.json: {"textures": [{"members": ["GAME/OPTION.HAR:option.zpt", ...], "patches": [{
-  "rect": [x, y, w, h], "text": "English" ("\\n" between lines), "fill": "auto" | "#rrggbb" | "clear",
+  "rect": [x, y, w, h], "text": "English" ("\\n" between lines), "fill": "auto" | "#rrggbb" | "clear" (more in fill_rect),
   "color": "#rrggbb", "stroke": "#rrggbb" (optional), "stroke_width": 1, "font": "Noto Serif",
   "weight": "bold", "size": 12 (largest size; shrunk to fit), "align": "center" | "left" | "right",
   "pad": 1, "dy": 0, "squeeze": 0.8 (optional horizontal scale),
@@ -113,9 +113,84 @@ def inpaint(rgba, width, height, rect, threshold=30, window=7, grow=1, blue=0, i
     return b"".join(bytes(px[j][i]) for j in range(h) for i in range(w))
 
 
-def fill_rect(rgba, width, height, rect, mode):
+def blur(rows, radius, tilt=0):
+    """Three running means along the rows, each `radius` to both sides. With `tilt` the rows climb by that
+    much per pixel."""
+    h, w = len(rows), len(rows[0])
+    drop = [round(tilt * (x - w // 2)) for x in range(w)]
+    top = min(drop)
+    lines = [[0] * w for _ in range(h + max(drop) - top)]
+    for y, row in enumerate(rows):
+        for x, value in enumerate(row):
+            lines[y - drop[x] + max(drop)][x] = value
+    for _ in range(3):
+        for y, line in enumerate(lines):
+            total = [0]
+            for value in line:
+                total.append(total[-1] + value)
+            lines[y] = [total[min(w, x + radius + 1)] - total[max(0, x - radius)] for x in range(w)]
+    return [[lines[y - drop[x] + max(drop)][x] for x in range(w)] for y in range(h)]
+
+
+def paper(rgba, width, rect, poly, threshold, grow, radius, tilt=None):
+    """The rectangle with the writing taken off a sheet of paper. `poly` is the outline of the sheet.
+
+    A pixel darker than the smoothed paper around it by `threshold` is ink, and so are the `grow` pixels
+    around it. It takes the color of the smoothed paper, which does not see the ink. With `tilt` the paper
+    is ruled and the ink is blue: the test is on blue minus red, and the lines, which climb by `tilt` per
+    pixel, run on under the writing."""
+    x0, y0, w, h = rect
+    px = [[pixel(rgba, width, x0 + i, y0 + j) for i in range(w)] for j in range(h)]
+    sheet = [[not poly or inside(poly, x0 + i + 0.5, y0 + j + 0.5) for i in range(w)] for j in range(h)]
+
+    def around(values, known, radius):
+        def both(rows):
+            rows = blur(rows, radius)
+            return [list(row) for row in zip(*blur([list(col) for col in zip(*rows)], radius))]
+        total = both([[v if k else 0 for v, k in zip(*pair)] for pair in zip(values, known)])
+        count = both([[int(k) for k in row] for row in known])
+        return [[t / c if c else None for t, c in zip(*pair)] for pair in zip(total, count)]
+
+    ink_of = (lambda c: c[2] - c[0]) if tilt is not None else (lambda c: -(c[0] * 3 + c[1] * 6 + c[2]) // 10)
+    test = [[ink_of(c) for c in row] for row in px]
+    known = sheet
+    for _ in range(4):   # each round sees less of the ink
+        smooth = around(test, known, 16)
+        known = [[sheet[j][i] and (smooth[j][i] is None or test[j][i] < smooth[j][i] + threshold)
+                  for i in range(w)] for j in range(h)]
+    ink = [(i, j) for j in range(h) for i in range(w) if sheet[j][i] and not known[j][i]]
+    for i, j in ink:
+        for jj in range(max(0, j - grow), min(h, j + grow + 1)):
+            for ii in range(max(0, i - grow), min(w, i + grow + 1)):
+                known[jj][ii] = False
+    out = [[list(c) for c in row] for row in px]
+    for q in range(3):
+        values = [[c[q] for c in row] for row in px]
+        smooth = around(values, known, radius)
+        for wider in 3 * radius, 9 * radius:   # wide strokes have no paper that near
+            if any(None in row for row in smooth):
+                smooth = [[a if a is not None else b for a, b in zip(*pair)]
+                          for pair in zip(smooth, around(values, known, wider))]
+        rest = None
+        if tilt is not None:
+            rows = [[round((values[j][i] - smooth[j][i]) * 64) if known[j][i] else 0 for i in range(w)] for j in range(h)]
+            count = blur([[int(k) for k in row] for row in known], 3 * radius, tilt)
+            rest = [[t / c / 64 if c else 0 for t, c in zip(*pair)]
+                    for pair in zip(blur(rows, 3 * radius, tilt), count)]
+        for j in range(h):
+            for i in range(w):
+                if sheet[j][i] and not known[j][i] and smooth[j][i] is not None:
+                    out[j][i][q] = min(255, max(0, round(smooth[j][i] + (rest[j][i] if rest else 0))))
+    return b"".join(bytes(c) for row in out for c in row)
+
+
+def fill_rect(rgba, width, height, rect, mode, poly=None):
     """RGBA bytes for the rectangle with its contents painted out."""
     x0, y0, w, h = rect
+    if mode.startswith("paper:"):
+        # "paper:THRESHOLD,GROW,RADIUS[,TILT]", see paper(). `poly` says where the sheet is.
+        threshold, grow, radius, *tilt = mode[6:].split(",")
+        return paper(rgba, width, rect, poly, int(threshold), int(grow), int(radius), *map(float, tilt))
     if mode.startswith("shrink:"):
         # The rectangle's own art scaled down (by SCALE, centred, DY from the top) to make room for
         # English: the day-count tiles are cut tight around their kanji. Averaged with alpha weights;
@@ -378,7 +453,7 @@ def apply_patch(base, original, width, height, edit, layer=None):
     pixels), the English layer over it, and the polygon mask."""
     x, y = edit["at"]
     w, h = edit["size"]
-    image = fill_rect(original, width, height, [x, y, w, h], edit.get("fill", "auto"))
+    image = fill_rect(original, width, height, [x, y, w, h], edit.get("fill", "auto"), edit.get("poly"))
     if layer is not None:
         image = over(image, layer)
     if edit.get("poly"):
