@@ -67,6 +67,24 @@ ivec4 blurred(vec2 place)
     return ivec4(c, extra.z != 0 && c == ivec3(0) ? 0 : extra.y);
 }
 
+/* HD artwork drawn at less than its size, such as a face far away: the mean of the area under
+ * this pixel. Single samples would skip lines and shimmer. */
+ivec4 averaged(vec2 place, vec2 across, vec2 down, vec4 edges, int n)
+{
+    bool fades = extra.x < 0 && texture_mode.z != 0;    /* clear texels have no color to add */
+    vec4 sum = vec4(0);
+    float weight = 0;
+    for (int i = 0; i < n * n; i++) {
+        vec2 part = (vec2(i % n, i / n) + 0.5) / n - 0.5;
+        ivec2 p = ivec2(floor(clamp(place + across * part.x + down * part.y, edges.xy, edges.zw) / 16));
+        vec4 c = vec4(texel(p.x, p.y));
+        float k = fades ? c.a + 0.001 : 1;
+        sum += vec4(c.rgb * k, c.a);
+        weight += k;
+    }
+    return ivec4(vec4(sum.rgb / weight, sum.a / (n * n)) + 0.5);
+}
+
 bool passes(int alpha)
 {
     switch (test.x) {
@@ -86,6 +104,9 @@ void main()
     ivec4 color = ivec4(color_in + 0.01);
     if (texture_mode.x != 0) {
         vec2 place = at.xy / at.z;
+        vec2 across = dFdx(place) * artwork_scale(), down = dFdy(place) * artwork_scale();
+        vec4 edges = within;
+        float area = max(length(across), length(down)) / 16;    /* texels of the artwork per pixel */
         if (drawn())
             place *= extra.w;
         else if (wide.y != 0) {
@@ -107,13 +128,16 @@ void main()
                     pad[axis] = 8.0 - 8.0 / scale;
                 }
             }
-            place = clamp(place, within.xy - pad, within.zw + pad) * scale;
+            edges = vec4(within.xy - pad, within.zw + pad) * scale;
+            place = clamp(place * scale, edges.xy, edges.zw);
         } else
             place = clamp(place, within.xy, within.zw);
         ivec2 p = ivec2(floor(place + 0.02));
         ivec4 tex;
         if (texture_mode.w != 0 && drawn()) {
             tex = blurred(at.xy / at.z / 16);
+        } else if (area > 1.5 && artwork_scale() > 1 && wide.y == 0) {
+            tex = averaged(place, across, down, edges, int(clamp(ceil(area), 2, 4)));
         } else if (texture_mode.w != 0) {
             p -= 8;
             ivec2 f = p & 15;

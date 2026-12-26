@@ -123,12 +123,14 @@ because filtering can mix it into an edge.
 ## Characters
 
 faces.py enlarges the conversation portraits. copies.py then draws every smaller picture of the
-characters. hud.py adds both to preview.hd. Give names, such as `f01_01` or `fs_01_01`, to redo
+characters. models.py enlarges the skins of the 3D people. hud.py adds all three to preview.hd.
+Give names, such as `f01_01` or `fs_01_01`, to redo
 only those.
 
 ```sh
 "$py" "$tool/faces.py"
 "$py" "$tool/copies.py"
+"$py" "$tool/models.py"
 "$py" "$tool/hud.py" --glyphs "$out/glyphs.bin"
 ```
 
@@ -165,6 +167,12 @@ places each small picture on its drawing.
   Two cards also have other clothes (CLOTHES).
 - The battle portraits (BTFACE, FACEPLT) are other drawings and are enlarged directly, like the
   cards of people without a large drawing. `close` keeps the lettering behind the cards.
+
+- The skins (CHARA, with copies in the maps) are soft paintings. `soft` draws them, since `sharp`
+  adds ink lines, with the average of both around the eyes.
+
+The shader averages HD artwork that is drawn at less than its size, such as a face across the
+room or any 4x picture at the PS2's resolution. Otherwise thin lines would break and shimmer.
 
 For new art, compare brows, eyelids, pupils, noses, mouths and line ends with the disc up close,
 also with the art reduced to the disc's size. The owner rejects small inventions there. A

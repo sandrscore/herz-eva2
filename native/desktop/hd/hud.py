@@ -13,6 +13,7 @@ import faces
 import gauge
 import logo
 import menus
+import models
 from pack import compile_pack, load_catalog
 from PIL import Image
 
@@ -215,7 +216,7 @@ def render(folder, glyphs=None):
         compile_pack(folder, [], symbols, folder / "controls-test.hd")
     if duel:
         compile_pack(folder, [], duel, folder / "duel-test.hd")
-    for tool in (faces, copies):
+    for tool in (faces, copies, models):
         art = tool.finished(folder)
         if not art:
             print(f"No pictures from {tool.__name__}.py. Run it first to include them.")

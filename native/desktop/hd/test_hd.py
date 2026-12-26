@@ -10,6 +10,7 @@ from xml.etree import ElementTree as ET
 
 import copies
 import faces
+import models
 import numpy as np
 from catalog import cells, digest, members_of, read_image
 from controls import arrow, button, window
@@ -221,6 +222,13 @@ class TestReview(unittest.TestCase):
         art = art.copy()
         art[19:61, 29:111] = 0
         self.assertEqual(art.max(), 0)
+
+    def test_model_eyes(self):
+        size = 128 * SCALE, 128 * SCALE
+        art = {"soft": Image.new("RGBA", size, (0, 0, 0, 255)), "sharp": Image.new("RGBA", size, (200, 0, 0, 255))}
+        face = models.finish(art, "01_kao_a")
+        self.assertEqual([face.getpixel((9, y * SCALE))[0] for y in (5, 60, 120)], [0, 100, 0])
+        self.assertEqual(models.finish(art, "01_leg").getpixel((9, 240))[0], 0)
 
     def test_recolor(self):
         noise = np.random.default_rng(1).integers(40, 200, (8, 8, 3)).repeat(4, 0).repeat(4, 1).astype("uint8")
