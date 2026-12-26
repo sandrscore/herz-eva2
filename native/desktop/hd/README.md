@@ -1,7 +1,7 @@
 # Reviewing HD artwork
 
 Run from the repository root. The tools use Python 3.11 or newer, Pillow and NumPy.
-The clock example also needs rsvg-convert. All generated art, references, packs and
+Rendering the HUD requires rsvg-convert. All generated art, references, packs and
 reports belong under build/native/hd. The game needs only a compiled pack.
 
 ```sh
@@ -40,18 +40,33 @@ the top mip level. It does not discover procedurally generated textures, font fi
 video, or arbitrary images embedded in other formats. Cell records are explicit game
 metadata. A sheet without records may still be cropped by code at draw time.
 
-## Trying a replacement
+## Build the HUD preview
 
 ```sh
-id=$("$py" "$tool/clock.py")
-"$py" "$tool/pack.py" --replace "$id" "$out/digits.png" "$out/preview.hd"
+"$py" "$tool/hud.py"
 distrobox enter ps2dev -- python3 tools/desktop_game.py
 distrobox enter ps2dev -- build/native/eva2/eva2 --hd "$out/preview.hd" --exe eva2.elf disc
 ```
 
-For other PNGs copy the full RGBA hash from the browser. Supply one `--replace HASH PNG`
-per texture. The preview above contains only the newly drawn clock numerals.
-It leaves the title, menu labels and clock frame unchanged.
+The build reads the six originals from GAME/SCREEN.HAR in the catalog. It does
+not need an archived pack. It writes SVG masters, 4× PNGs, masters.js and
+preview.hd. Select New HD artwork in the browser or open
+`index.html#new/time_bar.zpt` to compare the clock. Each language entry uses the
+same art when the visible pixels agree. Edit the curves in clock.py and hud.py
+and rebuild. Generated SVG and PNG files are overwritten.
+
+The clock frame uses 33 visible rows in a 34-row texture. Its fill has native
+alpha 100. The four action windows share a 193 × 57 frame with alpha 77.
+The symbols rotate independently of their housings so they remain upright.
+The game still supplies the descriptions inside the windows.
+
+For a single replacement, copy the full RGBA hash from the browser and supply
+one `--replace HASH PNG` per texture. For example, to try only the digits, run
+
+```sh
+id=$("$py" "$tool/clock.py")
+"$py" "$tool/pack.py" --replace "$id" "$out/digits.png" "$out/digits.hd"
+```
 
 The compiler accepts uniform 2×, 3× and 4× images. It writes a JSON review sheet beside
 the pack. Check the dominant opaque colors, changed empty cells, shifted ink bounds

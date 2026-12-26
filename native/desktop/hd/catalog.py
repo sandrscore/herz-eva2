@@ -300,6 +300,8 @@ def build(disc, english, pack, out, audit):
             row["palette"] = palettes.setdefault(values, len(palettes))
     result = {"summary": summary, "gaps": gaps, "palettes": list(palettes), "rows": rows}
     (out / "catalog.js").write_text("const library=" + json.dumps(result, separators=(",", ":")) + ";\n")
+    if not (out / "masters.js").exists():
+        (out / "masters.js").write_text("const masters={};\n")
     (out / "index.html").write_bytes((HERE / "index.html").read_bytes())
 
 

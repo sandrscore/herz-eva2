@@ -31,7 +31,7 @@ figcaption{padding-bottom:6px;color:#aec0d4}
 <div id="stats"></div>
 <input type="search" id="search" placeholder="Archive, name, registration or hash" aria-label="Search">
 <select id="filter" aria-label="Filter">
-<option value="all" selected>All entries</option><option value="hd">Compare archived pack</option>
+<option value="all" selected>All entries</option><option value="new">New HD artwork</option><option value="hd">Compare archived pack</option>
 <option value="flagged">Reference mismatches</option><option value="audit">Historical review notes</option><option value="en">English archive entries</option><option value="cells">Sprite sheets with cells</option>
 <option value="duplicates">Repeated originals</option><option value="missing">Decode issues</option>
 </select>
@@ -56,6 +56,7 @@ figcaption{padding-bottom:6px;color:#aec0d4}
 <div><span id="source"></span> · <label>Preview another PNG <input type="file" id="preview" accept="image/png"></label></div><small id="hash" style="overflow-wrap:anywhere"></small><small id="color"></small><div id="palette"></div>
 </section>
 <script src="catalog.js"></script>
+<script src="masters.js"></script>
 <script>
 const $=id=>document.getElementById(id), {rows,summary:s,gaps}=library
 for(const r of rows)r.palette=library.palettes[r.palette]
@@ -69,7 +70,7 @@ $('gaps').textContent=gaps.length+' archive or reference gaps'
 for(const gap of gaps){let p=document.createElement('p');p.textContent=gap.join(' · ');$('gaplist').append(p)}
 function filter(){
  const query=$('search').value.toLowerCase().trim().split(/\s+/), type=$('filter').value
- matches=rows.filter(r=>({all:true,hd:r.refs,flagged:refs(r).some(x=>x.issue),audit:refs(r).some(x=>x.history),en:r.lang==='en',cells:r.cells?.length,duplicates:r.copies>1,missing:r.error})[type] &&
+ matches=rows.filter(r=>({all:true,new:masters[r.rgba],hd:r.refs,flagged:refs(r).some(x=>x.issue),audit:refs(r).some(x=>x.history),en:r.lang==='en',cells:r.cells?.length,duplicates:r.copies>1,missing:r.error})[type] &&
  query.every(q=>[label(r),r.member,r.rgba,...refs(r).map(x=>x.reg)].join(' ').toLowerCase().includes(q)))
  $('count').textContent=matches.length+' entries'
  $('list').replaceChildren()
@@ -80,7 +81,7 @@ function more(){
  for(;limit<end;limit++){
   const r=matches[limit], b=document.createElement('button'), sub=document.createElement('small')
   sub.textContent=label(r)
-  b.append(nameOf(r),r.refs?'  ◆':'',document.createElement('br'),sub)
+  b.append(nameOf(r),masters[r.rgba]?'  ◆':'',document.createElement('br'),sub)
   b.onclick=()=>select(r);$('list').append(b)
  }
 }
@@ -97,6 +98,7 @@ function select(r){
  if(!r)return
  const archived=['hd','flagged','audit'].includes($('filter').value)?refs(r):[]
  const ref=archived[0]
+ const master=$('filter').value==='new'?masters[r.rgba]:null
  $('meta').textContent=label(r)+' · '+r.kind+' · '+(r.layout||'')+(r.size?' · '+r.size.join(' × ')+' · '+r.bits+' bit · '+r.copies+' base copies':'')
  $('warning').textContent=r.error||[...new Set(archived.flatMap(x=>[x.issue,x.history]).filter(Boolean))].join(' · ')
  if(!r.rgba)return
@@ -105,6 +107,12 @@ function select(r){
  r.cells.forEach(([id,n,i,x,y,w,h],k)=>$('cell').add(new Option((n||id)+' / '+i+'   '+w+'×'+h+' @ '+x+','+y,k)))
  $('source').textContent=ref?ref.reg+' · '+ref.origin+' · archived':'Original artwork'
  $('caption').textContent=ref?'Archived pack · 4×':''
+ if(master){
+  const link=document.createElement('a')
+  link.href=master+'.svg';link.textContent='Open SVG master'
+  $('source').replaceChildren(link)
+  $('caption').textContent='New HD artwork · 4×'
+ }
  const info=r.palette.length+' palette entries · PS2 alpha · PNG alpha range '+r.alpha.join('–')
  $('color').textContent=info
  r.palette.forEach(([R,G,B,A],i)=>{
@@ -113,7 +121,7 @@ function select(r){
   sw.onmouseenter=()=>$('color').textContent=sw.title;sw.onmouseleave=()=>$('color').textContent=info
   $('palette').append(sw)
  })
- for(const url of ['original/'+r.rgba+'-'+r.size[0]+'.png',ref&&'art/'+ref.art+'.png']){
+ for(const url of ['original/'+r.rgba+'-'+r.size[0]+'.png',master?master+'.png':ref&&'art/'+ref.art+'.png']){
   if(!url)continue
   const img=new Image();images.push(img);img.onload=draw;img.onerror=()=>{if(current===r)$('warning').textContent='Image unavailable · '+url};img.src=url
  }
@@ -166,6 +174,10 @@ $('preview').onchange=()=>{
 }
 $('overlay').oninput=draw
 window.onresize=draw
-if(location.hash){$('filter').value='all';$('search').value=decodeURIComponent(location.hash.slice(1))}
+if(location.hash){
+ const query=decodeURIComponent(location.hash.slice(1))
+ if(query.startsWith('new/'))$('filter').value='new'
+ $('search').value=query.replace(/^new\//,'')
+}
 filter()
 </script>

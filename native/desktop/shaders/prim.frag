@@ -88,8 +88,23 @@ void main()
         vec2 place = at.xy / at.z;
         if (drawn())
             place *= extra.w;
-        else
-            place = clamp(place, within.xy, within.zw) * artwork_scale();
+        else if (artwork_scale() > 1) {
+            // A 1:1 sprite's bounds are the centres of its first and last PS2
+            // texels. Centre the new samples around each of those and use the
+            // full HD cell, keeping the filter inside its half-texel inset.
+            int scale = artwork_scale();
+            vec2 step16 = (dFdx(place) + dFdy(place)) * extra.w;
+            bvec2 aligned = lessThan(abs(abs(step16) - 16.0), vec2(0.02));
+            vec2 pad = vec2(0.0);
+            for (int axis = 0; axis < 2; axis++) {
+                if (aligned[axis] && mod(within[axis], 16.0) == 8.0 && mod(within[axis+2], 16.0) == 8.0) {
+                    place[axis] -= sign(step16[axis]) * (8.0 - 8.0 / extra.w);
+                    pad[axis] = 8.0 - 8.0 / scale;
+                }
+            }
+            place = clamp(place, within.xy - pad, within.zw + pad) * scale;
+        } else
+            place = clamp(place, within.xy, within.zw);
         ivec2 p = ivec2(floor(place + 0.02));
         ivec4 tex;
         if (texture_mode.w != 0 && drawn()) {

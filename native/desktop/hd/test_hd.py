@@ -8,6 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from catalog import cells, digest, members_of, read_image
+from hud import frame, prompt
 from pack import compile_pack, pixels
 from PIL import Image
 from validate import describe
@@ -40,6 +41,25 @@ class TestReview(unittest.TestCase):
         flags = describe(row, native, art)["cells"][0]["flags"]
         self.assertIn("empty cell changed", flags)
         self.assertIn("isolated bottom edge", flags)
+
+    def test_hud_geometry(self):
+        clock = Image.new("RGBA", (144, 34), (0, 0, 0, 199))
+        clock.putpixel((72, 0), (249, 210, 47, 255))
+        svg = frame(clock)
+        self.assertEqual(svg.get("fill"), "#f9d22f")
+        self.assertEqual(svg.get("height"), "136")
+        self.assertEqual(svg.find("rect").get("height"), "31")
+        self.assertAlmostEqual(float(svg.find("rect").get("opacity")) * 255, 199)
+        for i, size in enumerate([(236, 58), (194, 120)] * 2):
+            source = Image.new("RGBA", size, (249, 210, 47, 255))
+            source.paste((59, 85, 87, 255), (0, 0, 2, 2))
+            source.putpixel((1, 1), (247, 102, 98, 255))
+            panel = prompt(source, i)
+            self.assertEqual(panel.find("g/circle").get("fill"), "#3b5557")
+            self.assertEqual(panel.find("g/g").get("stroke"), "#f76662")
+            self.assertEqual(panel.get("width"), str(4 * size[0]))
+            with self.assertRaises(ValueError):
+                prompt(clock, i)
 
     def test_pack(self):
         with TemporaryDirectory() as tmp:
