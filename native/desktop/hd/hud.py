@@ -7,6 +7,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 import clock
+import controls
 import gauge
 from pack import compile_pack, load_catalog
 from PIL import Image
@@ -149,13 +150,24 @@ def save_master(folder, name, svg):
 
 
 def render(folder, glyphs=None):
-    rows = [r for r in load_catalog(folder) if r["archive"] == "GAME/SCREEN.HAR"]
+    rows = load_catalog(folder)
     clock.render(folder)
     custom = []
     duel = []
+    symbols = []
     prompts = ["imwin_00", "imwin_01", "imwin_02", "imwin_03"]
     for row in rows:
         name = Path(row["member"]).stem
+        if row["archive"] == "SYS/SYSTEM.HAR" and row["lang"] == "base" and name.startswith(
+            ("window01", "button", "arrow")
+        ):
+            with Image.open(folder / "original" / f"{row['rgba']}-{row['size'][0]}.png") as image:
+                png = save_master(folder, name, controls.render(name, image))
+            target = custom if name == "window01" else symbols
+            target.append((row["rgba"], png))
+            continue
+        if row["archive"] != "GAME/SCREEN.HAR":
+            continue
         if name not in ("atbar_ft", "atbar_bt"):
             if row["lang"] != "base":
                 continue
@@ -175,6 +187,8 @@ def render(folder, glyphs=None):
         png = save_master(folder, name, svg)
         target = duel if row["member"] == "atbar_bt.zpt" else custom
         target.append((row["rgba"], png))
+    if symbols:
+        compile_pack(folder, [], symbols, folder / "controls-test.hd")
     if duel:
         compile_pack(folder, [], duel, folder / "duel-test.hd")
     compile_pack(folder, [], custom, folder / "preview.hd", glyphs)

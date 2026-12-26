@@ -8,6 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from catalog import cells, digest, members_of, read_image
+from controls import arrow, button, window
 from glyphs import Hft, bitmap, codes, same_form
 from hud import frame, prompt
 from pack import compile_pack, pixels
@@ -61,6 +62,17 @@ class TestReview(unittest.TestCase):
             self.assertEqual(panel.get("width"), str(4 * size[0]))
             with self.assertRaises(ValueError):
                 prompt(clock, i)
+
+    def test_system_controls(self):
+        sheet = Image.new("RGBA", (64, 32), (249, 210, 47, 255))
+        sheet.putpixel((12, 12), (0, 0, 0, 219))
+        self.assertEqual(window(sheet).find("rect").get("fill-opacity"), str(219 / 255))
+        icon = Image.new("RGBA", (22, 22), (59, 85, 87, 255))
+        icon.putpixel((10, 10), (247, 102, 98, 255))
+        self.assertEqual(button(icon, 1).find("g").get("stroke"), "#f76662")
+        self.assertEqual(arrow(icon, 7).find("path").get("transform"), "rotate(180 10.52 10.52)")
+        with self.assertRaises(ValueError):
+            window(icon)
 
     def test_font_cells(self):
         # In a 22x22 glyph only four bits of the last byte are visible.

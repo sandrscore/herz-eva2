@@ -124,3 +124,8 @@ then its 1-bit square packed MSB first with only the last byte padded, then
 a 4× coverage square with one 0–128 byte per output pixel. The renderer checks
 the source cell before mapping a triangle onto a glyph page. It uploads each
 matching letter once on demand.
+
+The preview also includes the shared window01 sheet. Its nine frame pieces
+stretch separately. The page indicator and scroll markers occupy the remaining
+cells. The four button symbols and seven direction arrows in controls-test.hd
+are separate until reviewed during play.
