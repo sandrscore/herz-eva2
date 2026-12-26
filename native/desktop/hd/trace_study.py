@@ -1,6 +1,7 @@
 """Propose painting.py layers from small selected regions of a disc still."""
 
 import argparse
+from base64 import b64encode
 from html import escape
 from pathlib import Path
 
@@ -189,10 +190,16 @@ def study(folder, case, members, box, detect, base, soft):
             left = (4*w+4)*j
             ImageDraw.Draw(sheet).text((left+4, 4), title)
             sheet.paste(panel, (left, 24))
-        sheet.save(out / f"{prefix}-review.png")
+        review = out / f"{prefix}-review.png"
+        sheet.save(review)
         summary = f"{prefix}  {len(rows)} layers  mean error {error.mean():.2f}/255"
         print(summary)
-        yield f'<p><a href="{case}.txt">{escape(summary)}</a></p><img src="{escape(prefix)}-review.png">'
+        png = b64encode(review.read_bytes()).decode("ascii")
+        drawing = escape((out / f"{case}.txt").read_text())
+        yield (f'<section><p>{escape(summary)}</p>'
+               '<label><input type="checkbox"> Full size'
+               f'<span><img alt="{escape(prefix)} comparison" src="data:image/png;base64,{png}"></span></label>'
+               f'<details><summary>Drawing instructions</summary><pre>{drawing}</pre></details></section>')
 
 
 if __name__ == "__main__":
@@ -206,8 +213,11 @@ if __name__ == "__main__":
     if custom and not (args.case and args.box and args.members):
         parser.error("Provide --case, --box and --members together for a custom selection")
     page = ["<!doctype html><meta charset=utf-8><title>Trace study</title>",
-            "<style>body{background:#181821;color:white;font:16px system-ui}a{color:#acf}img{max-width:100%}</style>",
-            "<h1>Trace study</h1><p>Open an image at full size to inspect it. "
+            "<style>body{background:#181821;color:white;font:16px system-ui;margin:2vw}"
+            "section{border-top:1px solid #454558;padding-bottom:1em}label,summary{color:#acf;cursor:pointer}"
+            "span{display:block;overflow:auto;margin:1em 0}pre{white-space:pre-wrap}"
+            "img{max-width:100%;cursor:zoom-in}input:checked+span img{max-width:none;cursor:zoom-out}</style>",
+            "<h1>Trace study</h1><p>Click a comparison to toggle full size. "
             "Error compares the fitted drawing under the original blur with the disc.</p>"]
     for case, spec in CASES.items():
         if args.case in (None, case):

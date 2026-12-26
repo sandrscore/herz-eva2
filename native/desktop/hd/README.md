@@ -177,8 +177,9 @@ and the three Angels, placed over a room with a debugger, not in their own scene
 ### Trying an automatic trace on a crop
 
 Run `"$py" "$tool/trace_study.py"` after cataloging the disc. Open
-`build/native/hd/trace-study/index.html` for six comparisons. Each link opens
-a painting.py drawing in crop coordinates. Copy it elsewhere before editing
+`build/native/hd/trace-study/index.html` for six comparisons. The HTML embeds
+all images and drawing instructions. Click an image to toggle full size.
+The separate painting.py drawings use crop coordinates. Copy each elsewhere before editing
 because the next run writes the same files. No pack is built.
 
 To try another crop, select a preset and supply the left, top, right and
