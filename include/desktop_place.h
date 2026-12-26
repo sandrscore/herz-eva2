@@ -24,6 +24,9 @@ extern int desktop_margin(void);                                /* pixels added 
 extern void desktop_place_object(struct HHObject *obj, int place); /* a sprite or primitive */
 extern void desktop_place_sprite(int no, int place);            /* ezsprite.c */
 extern void desktop_show_beside(struct HHObject *obj, int on);   /* hhobject.c */
+extern void desktop_model_continue(void *obj, int axis, float at, float length, float closer); /* hhmodel.c */
+extern void desktop_model_continue_none(void);
+extern void desktop_model_continue_draw(void *obj);
 #define PLACE(place) (desktop_place = PLACE_##place)
 #define PLACE_OBJECT(obj, place) desktop_place_object(obj, PLACE_##place)
 #define PLACE_SPRITE(no, place) desktop_place_sprite(no, PLACE_##place)

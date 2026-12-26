@@ -284,12 +284,14 @@ void func_free_01F5A4E0(HHObject *camera, void *param, int mask, int arg)
 
 #ifdef EVA2_DESKTOP
 extern void desktop_map_part_beside(int id);                       /* fvmap.c */
+extern void desktop_map_part_continue(const char *id, int axis, float at, float length, float closer);
 
 /* Pieces of a map that a camera hides because 4:3 does not show the hole. */
 static void show_beside(const char *camera, CameraParams *data)
 {
     static const struct { char camera[24], part[8]; } parts[] = {
-        { "x_02_camera_02", "M002" }, { "x_02_camera_02", "M00E" }, { "x_07_camera_01_bath_c", "M026" },
+        { "x_02_camera_02", "M002" }, { "x_02_camera_02", "M00E" },
+        { "x_07_camera_01_bath_c", "M01E" },
         { "x_21_camera_02_class_e", "M007" }, { "x_21_camera_07_class_e", "M006" },
     };
     int i, j;
@@ -301,6 +303,38 @@ static void show_beside(const char *camera, CameraParams *data)
             if (data->hidden[j] == *(const int *)parts[i].part)
                 desktop_map_part_beside(data->hidden[j]);
     }
+}
+
+/* Cameras outside a room, whose walls and floor end at the plane of the wall that is left out. And
+ * the photos behind the classroom's windows: town on one side, trees on the other. They meet just
+ * beside the 4:3 picture, so there the one that the camera looks at goes on in front of the other. */
+static void show_continued(const char *camera)
+{
+    enum { X, Y, Z };
+    static const struct { char camera[24]; int axis; float at; char part[8]; float length, closer; } parts[] = {
+        { "x_02_camera_02", X, -1.76f, "M029", 1.0f },
+        { "x_04_camera_01_shinji_c", Z, 6.88f, "M012" },
+        { "x_05_camera_01_asuka_c", Z, 6.88f, "M015" }, { "x_05_camera_01_asuka_c", Z, 6.88f, "M00F" },
+        { "x_06_camera_01_misato_a", Z, -5.85f, "M019" }, { "x_06_camera_01_misato_a", Z, -5.85f, "M01B" },
+        { "x_06_camera_01_misato_a", Z, -5.85f, "M00E" }, { "x_06_camera_01_misato_a", Z, -5.85f, "M01F" },
+        { "x_07_camera_01_bath_c", Z, 3.52f, "M01C" }, { "x_07_camera_01_bath_c", Z, 3.52f, "M028" },
+        { "x_07_camera_01_bath_c", Z, 3.52f, "M00D" },
+        { "x_21_camera_01_class_e", X, -6.07f, "M000" }, { "x_21_camera_01_class_e", X, -6.07f, "M007" },
+        { "x_21_camera_02_class_e", X, -6.07f, "M000" }, { "x_21_camera_02_class_e", X, -6.07f, "M007" },
+        { "x_21_camera_03_class_e", X, -6.07f, "M000" }, { "x_21_camera_03_class_e", X, -6.07f, "M006" },
+        { "x_21_camera_03_class_e", X, -6.07f, "M005" },
+        { "x_21_camera_07_class_e", X, -6.07f, "M000" }, { "x_21_camera_07_class_e", X, -6.07f, "M006" },
+        { "x_21_camera_07_class_e", X, -6.07f, "M005" },
+        { "x_21_camera_06_class_a", Z, -1.97f, "M008", 6.0f, 0.65f },
+        { "x_21_camera_05_class_c", Z, -2.14f, "M008", 6.0f, 0.65f },
+    };
+    int i;
+
+    desktop_model_continue_none();
+    for (i = 0; camera && i < sizeof(parts) / sizeof(parts[0]); i++)
+        if (!func_001BE594(camera, parts[i].camera))
+            desktop_map_part_continue(parts[i].part, parts[i].axis, parts[i].at,
+                                      parts[i].length ? parts[i].length : 3.0f, parts[i].closer ? parts[i].closer : 1.0f);
 }
 #endif
 
@@ -320,6 +354,9 @@ static inline void activate_camera(HHObject *camera)
             }
         }
     }
+#ifdef EVA2_DESKTOP
+    show_continued(name);
+#endif
     if (special) {
         func_free_01F72CA8(1);
     } else {

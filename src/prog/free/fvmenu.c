@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_place.h"
 #include "fmmap.h"
 #include "fvmenu.h"
 
@@ -196,12 +197,14 @@ void func_free_01F74C20(void)
         D_free_01FE9DA0.width++;
         D_free_01FE9DA0.state = 2;
         D_free_01FE9DA0.frame = 0;
+        PLACE(HUD_RIGHT);
         D_free_01FE9DA0.window = func_0014C5F8(0, 0, D_free_01FE9DA0.width, 1, 3, 0x40);
         func_0014C6B0(D_free_01FE9DA0.window, " %s ", text);
         for (i = 0; i < D_free_01FE9DA0.icons; i++) {
             D_free_01FE9DA0.sprite[i] = func_0014B898("button04", 0, 0, 63);
             func_0014B410(D_free_01FE9DA0.sprite[i]);
         }
+        PLACE(MIDDLE);
         func_free_01F75118();
     } else {
         D_free_01FE9DA0.icons = 0;

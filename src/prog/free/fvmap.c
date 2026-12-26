@@ -519,6 +519,14 @@ void desktop_map_part_beside(int id)
     if (object)
         desktop_show_beside(object, 1);
 }
+
+void desktop_map_part_continue(const char *id, int axis, float at, float length, float closer)
+{
+    HHObject *object = D_free_01FD8850 ? func_001214A8(D_free_01FD8850, *(const int *)id) : NULL;
+
+    if (object)
+        desktop_model_continue(object, axis, at, length, closer);
+}
 #endif
 
 void func_free_01F59828(int enabled)

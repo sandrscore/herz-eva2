@@ -1276,11 +1276,15 @@ void func_001225F8(void)
     func_0012E5E0("AlphaSort");
     for (obj = D_002BF2E8->dnext; obj->dnext != NULL; obj = obj->dnext) {
 #ifdef EVA2_DESKTOP
-        if (hh_object_can_draw(obj) || (obj->beside && desktop_margin()))
+        if (hh_object_can_draw(obj) || (obj->beside && desktop_margin())) {
+            obj->draw_func(obj, obj->work);
+            if (desktop_margin())
+                desktop_model_continue_draw(obj);
+        }
 #else
         if (hh_object_can_draw(obj))
-#endif
             obj->draw_func(obj, obj->work);
+#endif
     }
     func_0012E5E0("HahiGDrawAll");
 }

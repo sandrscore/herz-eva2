@@ -846,6 +846,10 @@ extern void func_001051D0(const char *file, int line, const char *expr);
 extern void func_00133C78(HHMaterial *mat);                   /* material release */
 extern void hhMemFreePtr(void *pp);                            /* free *pp, clear it */
 
+#ifdef EVA2_DESKTOP
+static void continued_free(HHModel *self);
+#endif
+
 /* Free callback: release materials and mesh, free the work allocations. */
 void func_0011C2F8(HHModel *self, HHModelWork *work)
 {
@@ -857,6 +861,9 @@ void func_0011C2F8(HHModel *self, HHModelWork *work)
     HH_CHECK(self != NULL);
     HH_CHECK(self->objtype == HHMO_OBJTYPE);
     w = work;
+#ifdef EVA2_DESKTOP
+    continued_free(self);
+#endif
     m = w->mesh;
     if (m) {
         for (i = 0; i < m->materialcount; i++)
@@ -1081,7 +1088,7 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
     unsigned char *hdr;
     int i, k, f, j;
 #ifdef EVA2_DESKTOP
-    int beside = (self->flags & 0x30) != 0x10;      /* only drawn for the wider picture */
+    int beside = (self->flags & 0x30) != 0x10 || md != self->work;  /* only for the wider picture */
 #endif
 
 #line 2850
@@ -1394,6 +1401,284 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
     func_0012E5E0("HahiGModelDraw");
 }
 #undef HHMO_DRAW_LIGHT
+
+#ifdef EVA2_DESKTOP
+/* Walls and floors that go on for a wider picture. Some cameras stand outside a room and look in
+ * past a wall that is left out. The room ends where that wall would be, just beside the 4:3 picture.
+ * This continues the edges of a model that lie in the plane of the missing wall, straight on with
+ * their own textures, colours and lights. `closer` under 1 moves the new part towards the camera,
+ * where it looks the same but covers what is in its way. */
+#define CONTINUE_STEPS 6
+#define CONTINUE_EDGES 64      /* as many as a packet has blocks */
+typedef struct Continued {
+    HHModel *model;
+    int axis, on;
+    float at, length, closer;
+    HHModelWork work;                /* the model's own, but with the new mesh, made when first drawn */
+} Continued;
+typedef struct ContinuedEdge {
+    int a, b, inside, mat;          /* vertices; `inside` is the triangle's third */
+    float step[3], uv[2];           /* the way on, per step */
+} ContinuedEdge;
+static Continued continued[24];
+
+/* The triangles' edges in the plane, each with the direction its triangle is wound in */
+static int continued_edges(HHModel *self, int axis, float at, ContinuedEdge *edge)
+{
+    HHMesh *m = self->work->mesh;
+    short (*ver)[4] = self->work->ver;
+    float (*world)[4] = func_00121C00(self);
+    int b, i, k, j, count = 0;
+
+    for (b = 0; b < m->n6; b++) {
+        HHMeshBlock *block = (HHMeshBlock *)((char *)m + m->blk[b]);
+
+        for (i = 0; i + 2 < block->range.fields.count; i++) {
+            int v[3], in[3];
+
+            for (k = 0; k < 3; k++) {
+                float far = world[3][axis] - at;
+
+                v[k] = block->start + i + (i & 1 && k ? 3 - k : k);
+                for (j = 0; j < 3; j++)
+                    far += (ver[v[k]][j] * m->scale + m->ofs[j]) * world[j][axis];
+                in[k] = far < 0.02f && far > -0.02f;
+            }
+            if (in[0] + in[1] + in[2] != 2)
+                continue;
+            for (k = 0; in[k]; k++)
+                ;
+            edge[count].a = v[(k + 1) % 3];
+            edge[count].b = v[(k + 2) % 3];
+            edge[count].inside = v[k];
+            edge[count].mat = block->mat;
+            for (j = 0; j < 3 && ver[edge[count].a][j] == ver[edge[count].b][j]; j++)
+                ;
+            if (j < 3 && ++count == CONTINUE_EDGES)
+                return count;
+        }
+    }
+    return count;
+}
+
+/* The way from the triangle's inner corner to its edge, at a right angle to the edge */
+static void continued_step(HHModelWork *w, ContinuedEdge *e, float length)
+{
+    short (*ver)[4] = w->ver, (*uv)[4] = w->uv;
+    float along = 0, wide = 0, far = 0;
+    int j;
+
+    for (j = 0; j < 3; j++) {
+        float side = ver[e->b][j] - ver[e->a][j];
+
+        along += side * (ver[e->inside][j] - ver[e->a][j]);
+        wide += side * side;
+    }
+    along /= wide;
+    for (j = 0; j < 3; j++) {
+        e->step[j] = (ver[e->a][j] + (ver[e->b][j] - ver[e->a][j]) * along - ver[e->inside][j]) * w->mesh->scale;
+        far += e->step[j] * e->step[j];
+    }
+    far = length / sqrtf(far);
+    for (j = 0; j < 3; j++)
+        e->step[j] *= far;
+    for (j = 0; j < 2; j++)
+        e->uv[j] = (uv[e->a][j] + (uv[e->b][j] - uv[e->a][j]) * along - uv[e->inside][j]) * far;
+}
+
+static HHMesh *continued_mesh(Continued *c)
+{
+    HHModelWork *w = c->model->work;
+    HHMesh *m = w->mesh, *made;
+    ContinuedEdge edge[CONTINUE_EDGES];
+    short (*ver)[4] = w->ver, (*uv)[4] = w->uv, (*to_ver)[4], (*to_uv)[4];
+    int *nor = w->nor, *col = w->col, *to_nor, *to_col;
+    float (*world)[4] = func_00121C00(c->model), *camera = func_00121C00(func_00139138()->camera)[3];
+    float size = 0, low[3], high[3], eye[3], one = c->length / CONTINUE_STEPS;
+    float start = (c->closer < 1.0f ? -0.6f : -0.005f) / one;      /* over the model, so no gap shows */
+    int count = continued_edges(c->model, c->axis, c->at, edge), total = count * (CONTINUE_STEPS + 1) * 2;
+    int head = (char *)&m->tbl[count] - (char *)m, tail, data, i, j, k, n;
+
+    if (!count)
+        return NULL;
+    tail = m->texturecount * sizeof(int) + m->materialcount * sizeof(HHMeshMat);
+    data = (head + tail + 15) & ~15;
+    n = data + count * sizeof(HHMeshBlock) + total * 8 * 2 + ((total + 3) & ~3) * 4 * 2;
+    made = func_0014A420(n);
+    func_001BD148(made, 0, n);
+    func_001BCF94(made, m, (char *)m->blk - (char *)m);
+    made->n6 = count;
+    made->nver = total;
+    func_001BCF94((char *)made + head, m->tbl + m->n6, tail);
+    for (i = 0; i <= count; i++)
+        made->blk[i] = data + i * sizeof(HHMeshBlock);
+    to_ver = (short (*)[4])((char *)made + made->blk[count]);
+    to_nor = (int *)(to_ver + total);
+    to_uv = (short (*)[4])(to_nor + ((total + 3) & ~3));
+    to_col = (int *)(to_uv + total);
+
+    for (j = 0; j < 3; j++) {
+        eye[j] = 0;
+        for (k = 0; k < 3; k++)
+            eye[j] += (camera[k] - world[3][k]) * world[j][k];
+        low[j] = 1e9f;
+        high[j] = -1e9f;
+    }
+    for (i = 0; i < count; i++) {
+        continued_step(w, &edge[i], one);
+        for (n = 0; n < 4; n++)
+            for (j = 0; j < 3; j++) {
+                float p = ver[n & 1 ? edge[i].b : edge[i].a][j] * m->scale + m->ofs[j] +
+                          edge[i].step[j] * (n & 2 ? CONTINUE_STEPS : start);
+
+                p = eye[j] + (p - eye[j]) * c->closer;
+                low[j] = p < low[j] ? p : low[j];
+                high[j] = p > high[j] ? p : high[j];
+            }
+    }
+    for (j = 0; j < 3; j++) {
+        made->ofs[j] = (low[j] + high[j]) / 2;
+        size += (high[j] - low[j]) * (high[j] - low[j]);
+    }
+    made->scale = sqrtf(size) / 2 / 32000.0f;
+
+    for (i = 0; i < count; i++) {
+        ContinuedEdge *e = &edge[i];
+        HHMeshBlock *block = (HHMeshBlock *)((char *)made + made->blk[i]);
+        int first = i * (CONTINUE_STEPS + 1) * 2, whole[2];
+
+        block->mat = e->mat;
+        block->start = first;
+        block->range.fields.count = (CONTINUE_STEPS + 1) * 2;
+        for (j = 0; j < 8; j++)
+            block->bone[j] = 255;
+        for (j = 0; j < 2; j++)     /* whole repeats, to keep it in 16 bits */
+            whole[j] = (int)(uv[e->a][j] + e->uv[j] * CONTINUE_STEPS / 2) & ~4095;
+        for (n = 0; n < (CONTINUE_STEPS + 1) * 2; n++) {
+            int from = n & 1 ? e->a : e->b, to = first + n;
+            float step = n < 2 ? start : n / 2;
+
+            for (j = 0; j < 3; j++) {
+                float p = ver[from][j] * m->scale + m->ofs[j] + e->step[j] * step;
+
+                to_ver[to][j] = (eye[j] + (p - eye[j]) * c->closer - made->ofs[j]) / made->scale;
+            }
+            for (j = 0; j < 2; j++)
+                to_uv[to][j] = uv[from][j] + e->uv[j] * step - whole[j];
+            to_nor[to] = nor[from];
+            to_col[to] = col[from];
+        }
+    }
+    return made;
+}
+
+/* Continue a model past the plane where world axis `axis` is `at`, until the camera changes. */
+void desktop_model_continue(void *model, int axis, float at, float length, float closer)
+{
+    Continued *c, *unused = NULL;
+
+    for (c = continued; c < continued + sizeof(continued) / sizeof(continued[0]); c++) {
+        if (c->model == model && c->axis == axis && c->at == at) {
+            c->on = 1;
+            return;
+        }
+        if (!c->model)
+            unused = c;
+    }
+    if (!unused)
+        return;
+    c = unused;
+    c->model = model;
+    c->axis = axis;
+    c->at = at;
+    c->length = length;
+    c->closer = closer;
+    c->on = 1;
+    c->work.mesh = NULL;
+}
+
+void desktop_model_continue_none(void)
+{
+    int i;
+
+    for (i = 0; i < sizeof(continued) / sizeof(continued[0]); i++)
+        continued[i].on = 0;
+}
+
+static void continued_make(Continued *c)
+{
+    HHModelWork *w = c->model->work, *own = &c->work;
+    HHMesh *m = w->mesh;
+    int i;
+
+    c->on = 0;
+    if (!m || m->local || (m->flags & 0x50) != 0x10 ||
+        !(m = continued_mesh(c)))
+        return;
+    *own = *w;
+    own->mesh = m;
+    own->ver = (char *)m + m->blk[m->n6];
+    own->nor = (char *)own->ver + m->nver * 8;
+    own->uv = (char *)own->nor + ((m->nver + 3) & ~3) * 4;
+    own->col = (char *)own->uv + m->nver * 8;
+    for (i = 0; i < 4; i++)
+        own->pktbuf[i] = NULL;
+    c->model->work = own;
+    hh_model_mesh_packet_create(c->model);
+    c->model->work = w;
+    c->on = 1;
+}
+
+/* After the model itself was drawn */
+void desktop_model_continue_draw(void *model)
+{
+    HHModel *self = model;
+    Continued *c;
+
+    if (self->objtype != HHMO_OBJTYPE)
+        return;
+    for (c = continued; c < continued + sizeof(continued) / sizeof(continued[0]); c++) {
+        HHModelWork own;
+
+        if (c->model != self || !c->on)
+            continue;
+        if (!c->work.mesh)
+            continued_make(c);
+        if (!c->on)
+            continue;
+        own = c->work;
+        c->work = *self->work;      /* the game may have changed its lights and materials */
+        c->work.mesh = own.mesh;
+        c->work.ver = own.ver;
+        c->work.nor = own.nor;
+        c->work.uv = own.uv;
+        c->work.col = own.col;
+        c->work.ext = own.ext;
+        func_001BCF94(c->work.pktbuf, own.pktbuf, sizeof(own.pktbuf));
+        func_001BCF94(c->work.chainA, own.chainA, sizeof(own.chainA));
+        func_001BCF94(c->work.chainB, own.chainB, sizeof(own.chainB));
+        c->work.blkofs = own.blkofs;
+        c->work.texofs = own.texofs;
+        HahiGModelDraw(self, &c->work);
+    }
+}
+
+static void continued_free(HHModel *self)
+{
+    Continued *c;
+
+    for (c = continued; c < continued + sizeof(continued) / sizeof(continued[0]); c++) {
+        if (c->model != self)
+            continue;
+        if (c->work.mesh) {
+            func_0014A530(c->work.pktbuf[0]);
+            func_0014A530(c->work.mesh);
+        }
+        c->model = NULL;
+        c->on = 0;
+    }
+}
+#endif
 
 extern HHModel *hhObjectCreate(void);
 extern void func_00122820(void *obj, void *draw);              /* draw callback set */

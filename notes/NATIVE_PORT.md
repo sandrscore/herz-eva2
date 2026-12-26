@@ -482,7 +482,7 @@ edge, a bar whose ends go on, stretched, repeated, or an enlarged still. New obj
 moves the picture. Without a mark a picture stays in the middle. An earlier version guessed from the
 coordinates, and pictures that touched the 4:3 edge while sliding were smeared to the side for a frame.
 
-- HUD (A.T. bars, clock, notices, pilot portraits, small map, LIVE and area signs): the edges of the picture, or
+- HUD (A.T. bars, clock, notices, action prompts, pilot portraits, small map, LIVE and area signs): the edges of the picture, or
   the 4:3 area with "HUD in widescreen" on the Picture page.
 - Menus: the background and the gold bars fill the width, the panels stay in the middle. The NERV emblem's
   black surroundings go on, so the emblem keeps its shape. Dialogue keeps its width, in the middle.
@@ -490,7 +490,7 @@ coordinates, and pictures that touched the 4:3 edge while sliding were smeared t
   Full-size 4:3 pictures, movies and title cards have black sides.
 - The title's backdrop is a mesh that ends beside 4:3; `backdrop.c` continues it.
 
-**Rooms** end just past the 4:3 picture, in four ways:
+**Rooms** end just past the 4:3 picture, in six ways:
 
 - The game hides pieces a camera cannot see, and rooms behind doors that are out of sight. The wider picture
   can. `HHObject.beside` marks a hidden object to draw only then; the game's own flags stay as they are.
@@ -504,9 +504,20 @@ coordinates, and pictures that touched the 4:3 edge while sliding were smeared t
   then: 30 times in 5600 frames of moving through the kitchen, and never since. No void came back.
 - The program also decides from the screen which side of a triangle is seen. A corner behind the camera turns
   the triangle around, and the answer with it, so `gs.c` turns it back.
+- Some cameras stand outside a room and look in past a wall that is left out. The other walls, the floor and the
+  ceiling all stop in that wall's plane, and the lit room behind shows. `desktop_model_continue` (`hhmodel.c`)
+  makes a mesh that carries a model's edges in such a plane straight on, with their texture, colours and
+  lights. It is made at the first draw and drawn only with a margin. `show_continued` in `fvmapcam.c` lists the
+  cameras, planes and pieces. Edges must follow the plane's direction: Shinji's closet (M014) has slanted small
+  parts that turn into stripes, so it is not in the list.
+- The classroom's windows have two photos behind them, town and trees, which meet just beside the 4:3 picture.
+  There the photo the camera looks at goes on in front of the other (`closer` 0.65 moves it towards the camera).
 
-What is left: corners the disc has no model for. In 16:9 a sliver in the dining room and the bathroom and the
-end of the floor in the school hallway; more in 21:9 and 32:9.
+What is left: corners the disc has no model for, mostly in 21:9 and 32:9. Two things look like holes and are the
+original's: the dark area beside the closet in Misato's room is the inside of an open closet, coloured nearly
+black on the disc, and the white patch over the trees outside the classroom is in the photo (4:3 shows it too).
+When the bathroom's camera changes, the original draws one picture from the old camera with the new camera's
+pieces, which leaves a black area for that picture, in 4:3 as well.
 
 **Random numbers.** The first version (c8b679e) let `HahiGModelDraw` draw models that only the wider picture
 shows, and such a model could take a number from the game's generator. So what happened by chance could differ
