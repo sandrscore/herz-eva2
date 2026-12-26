@@ -160,7 +160,8 @@ def study(folder, case, members, box, detect, base, soft):
         raise ValueError(f"No shapes found in {case}")
     _, layers = painting.read("\n".join(rows))
     stiff = 0.18 if detect == rails else 0.05
-    draw = ((0.3, 0.6), (2.6, 0.4)) if detect == islands else ((0.35, 1),)
+    # The soft glow in IM033111 is part of the finished artwork.
+    draw = soft if detect == islands else ((0.35, 1),)
     layers, _ = painting.solve(layers, np.asarray(discs[0], float), base, rounds=8,
                                soft=soft, stiff=stiff, log=lambda _: None)
     header = [f"set base {base}", "set rounds 0", "set draw " + " ".join(f"{s}:{p}" for s, p in draw),

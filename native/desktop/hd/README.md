@@ -196,6 +196,8 @@ Additional members reuse it and fit their own colors. Check alignment first.
 - `lid` finds isolated dark shapes on a flat light background. It skips
   shapes touching the crop boundary and shapes with holes. It can turn
   rounded edges into points, as on the nose. Check the tips at 4x.
+  Both eyelids and the nose keep IM033111's original 70% wide glow
+  in the finished drawing. The soft edges are intentional.
 - `coat` follows thin dark strokes that cross the crop from left to right.
   Keep junctions outside the selection. The two shoulder seams in e001_05a
   and f048_02a fit one drawing despite the change in lighting.
@@ -204,7 +206,7 @@ Additional members reuse it and fit their own colors. Check alignment first.
 
 The presets include assumptions about the original blur. The last panel
 shows absolute RGB error multiplied by six after rendering at 1x with
-that blur. Inspect the sharper 4x result separately. Earlier drawings,
+that blur. Inspect the 4x result separately. Earlier drawings,
 when available, are used only in the comparison.
 
 ## Characters
