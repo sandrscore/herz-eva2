@@ -486,6 +486,8 @@ coordinates, and pictures that touched the 4:3 edge while sliding were smeared t
   the 4:3 area with "HUD in widescreen" on the Picture page.
 - Menus: the background and the gold bars fill the width, the panels stay in the middle. The NERV emblem's
   black surroundings go on, so the emblem keeps its shape. Dialogue keeps its width, in the middle.
+- The area screens (Tokyo-3 and NERV, `fmcatgor.c`) hold the names and the photo just outside the 4:3 picture
+  while the background fades in. `BESIDE_WIDTH` starts them outside the wider one, in the same number of frames.
 - Stills: 512 wide and 200 to 447 high, enlarged until they meet the sides or the top, never stretched.
   Full-size 4:3 pictures, movies and title cards have black sides.
 - The title's backdrop is a mesh that ends beside 4:3; `backdrop.c` continues it.

@@ -30,12 +30,15 @@ extern void desktop_model_continue_draw(void *obj);
 #define PLACE(place) (desktop_place = PLACE_##place)
 #define PLACE_OBJECT(obj, place) desktop_place_object(obj, PLACE_##place)
 #define PLACE_SPRITE(no, place) desktop_place_sprite(no, PLACE_##place)
+/* How far beyond the 512 pixels something must be to be out of sight */
+#define BESIDE_WIDTH desktop_margin()
 /* Whether a circle is left or right of the picture */
 #define BESIDE_SCREEN(x, r) ((x) < -(r) - desktop_margin() || (r) + 512.0f + desktop_margin() < (x))
 #else
 #define PLACE(place) ((void)0)
 #define PLACE_OBJECT(obj, place) ((void)0)
 #define PLACE_SPRITE(no, place) ((void)0)
+#define BESIDE_WIDTH 0
 #define BESIDE_SCREEN(x, r) ((x) < -(r) || (r) + 512.0f < (x))
 #endif
 

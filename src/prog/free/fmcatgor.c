@@ -276,13 +276,13 @@ void func_free_01F44908(int title0, int title1)
 
     for (i = 0; i < data->n; i++) {
         func_0014B410(data->spr[i]);
-        data->x[i] = XSLIDE - i * step * 4;
+        data->x[i] = XSLIDE - BESIDE_WIDTH - i * step * 4;
         func_0014B4A0(data->spr[i], data->x[i]);
     }
     frames = abs(step * ((i - 1) * 4) + 0xA0) / step + 1;
     if (data->pic != -1) {
         func_0014B410(data->pic);
-        func_0014B4A0(data->pic, 0x200);
+        func_0014B4A0(data->pic, 0x200 + BESIDE_WIDTH);
     }
     func_00169BC8(4);
     if (data->bg != -1) {
@@ -331,13 +331,13 @@ void func_free_01F44BD8(int t, int n, int step)
 
     for (i = 0; i < data->n; i++) {
         if (data->x[i] < 0x10) {
-            data->x[i] = func_0014FAF8(XSLIDE - i * step * 4, 0x10, t, n);
+            data->x[i] = func_0014FAF8(XSLIDE - BESIDE_WIDTH - i * step * 4, 0x10, t, n);
             func_0014B4A0(data->spr[i], data->x[i]);
         }
     }
     if (data->pic != -1)
     {
-        int x = func_0014FAF8(0x200, 0xD0, t, n);
+        int x = func_0014FAF8(0x200 + BESIDE_WIDTH, 0xD0, t, n);
 
         func_0014B4A0(data->pic, x);
     }
