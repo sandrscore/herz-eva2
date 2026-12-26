@@ -29,7 +29,12 @@ SCENARIOS = [
     "エンジェルバスター", "トウジふたたび", "ＶＳ．ゼーレ", "シバムラティックバランス", "人類補完計画", "補完される心",
 ]
 # Title and player of each scenario plate
-PLATES = {"plate01": ("使徒、襲来", "PLAYER − SHINJI IKARI")}
+PLATES = {
+    "plate01": ("使徒、襲来", "PLAYER − SHINJI IKARI"),
+    "plate02": ("アスカ、来日", "PLAYER − SORYU.ASUKA.LANGLEY"),
+    "plate03": ("レイ、心のむこうに", "PLAYER − REI AYANAMI"),
+    "plate04": ("女の戦い", "PLAYER − MISATO KATSURAGI"),
+}
 TITLE = [
     ("シナリオ選択", "SCENARIO SELECTION"),
     ("データロード", "DATA LOAD"),

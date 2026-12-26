@@ -20,6 +20,8 @@ ARCHIVE = "FREE/STATUS.HAR"
 PLATES = "GAME/TITLE.HAR"
 # The part of a scenario plate that holds the face, inside the plate's lit rim.
 FACE = 285, 2, 413, 48
+# The disc mixes the first row of these faces with the rim. The row below takes its place.
+MIXED = {"plate03"}
 SCALE = 4
 # Native pixels added on every side, so that the models see past the edge of the sheet.
 MARGIN = 16
@@ -87,6 +89,13 @@ FIXES = {
         ("soft", (41, 10, 57, 23)),
         ("soft", (75, 10, 91, 23)),
         ("soft", (56, 39, 77, 46)),
+    ],
+    "plate02": [("close", (0, 0, 128, 46)), ("soft", (59, 37, 80, 43))],  # Asuka: all, mouth
+    "plate03": [("close", (0, 0, 128, 46))],  # Rei
+    "plate04": [  # Misato: all but the hair's edge, the gap beside a loose strand, mouth
+        ("close", (27, 0, 104, 46)),
+        ("close", (17, 2, 28, 15)),
+        ("soft", (57, 39, 75, 46)),
     ],
     "stface16": [  # Pen Pen: name plate, claws
         ("close", (70, 92, 116, 122)),
@@ -233,6 +242,9 @@ def render(folder, tools, names=()):
             images[name] = image.convert("RGBA")
         if name.startswith("plate"):
             rows[name] = ground(np.asarray(images[name]))
+            x0, y0, x1, _ = FACE
+            if name in MIXED:
+                images[name].paste(images[name].crop((x0, y0 + 1, x1, y0 + 2)), (x0, y0))
             images[name] = images[name].crop(FACE)
     out = folder / "portraits"
     out.mkdir(exist_ok=True)

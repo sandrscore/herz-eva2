@@ -12,6 +12,10 @@ SHADOW = 229, 150, 111
 CREASE = 58, 42, 40
 BROW = 28, 25, 28
 NOSTRIL = 16, 14, 18
+REI_SKIN = 254, 244, 222
+REI_MOUTH = 92, 70, 63
+MISATO_SHADOW = 228, 163, 117
+CLEARED = SKIN, REI_SKIN, MISATO_SHADOW  # Laid over the upscaler's shapes with a soft edge
 
 # Each face: (color, outline) from back to front, then the eyelids that stay in front of them all.
 # An outline runs smoothly through its points; "!" marks a corner.
@@ -39,6 +43,21 @@ SHAPES = {
             "44,13.4! 46,11.5 49,10.9 52,10.8 54.4,11.4 55.6,12.8 56.4,14.9 56.4,16! 44,16!",
             "75.6,15! 76.4,12.4 77.4,10.8 81,10.1 85,10.6 88,12.4! 88,16! 75.6,16!",
         ],
+    ),
+    "plate03": (  # Rei: the mouth, with its gap
+        [
+            (REI_SKIN, "61,38.8! 76,38.8! 76,44! 61,44!"),
+            (REI_MOUTH, "62.3,41.4! 64,41.05 66,41.05 68.3,41.35! 68.3,41.6! 66,41.9 64,41.9 62.3,41.65!"),
+            (REI_MOUTH, "68.7,41.35! 71,41.05 73,41.05 74.8,41.4! 74.8,41.65! 73,41.9 71,41.9 68.7,41.6!"),
+        ],
+        [],
+    ),
+    "plate04": (  # Misato: the crease above the right eye
+        [
+            (MISATO_SHADOW, "72.8,12.6 72.9,11 74.8,9.5 76.6,9 78.6,9.3 78.5,10.5 76.4,11.4 74.2,13"),
+            (CREASE, "77.7,8.8! 76.1,9.6 74.6,10.9 73.4,12.6! 75,11.2 76.5,10.1"),
+        ],
+        [],
     ),
 }
 
@@ -78,7 +97,7 @@ def retouch(art, name, scale):
     result = art.convert("RGB")
     for color, text in shapes:
         mask = coverage(text, art.size, scale)
-        if color == SKIN:
+        if color in CLEARED:
             mask = mask.filter(ImageFilter.GaussianBlur(1))
         result.paste(color, mask=mask)
     # The eyelids go back in front. Their soft edge darkens what is behind it, and the whole eye
