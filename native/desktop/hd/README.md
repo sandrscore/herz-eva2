@@ -123,14 +123,15 @@ because filtering can mix it into an edge.
 ## Characters
 
 faces.py enlarges the conversation portraits. copies.py then draws every smaller picture of the
-characters. models.py enlarges the skins of the 3D people. hud.py adds all three to preview.hd.
-Give names, such as `f01_01` or `fs_01_01`, to redo
-only those.
+characters. models.py enlarges the skins of the 3D people. stills.py enlarges the
+pictures of the story scenes. hud.py adds them all to preview.hd. Give names, such as `f01_01`,
+`fs_01_01` or `s002_10a`, to redo only those.
 
 ```sh
 "$py" "$tool/faces.py"
 "$py" "$tool/copies.py"
 "$py" "$tool/models.py"
+"$py" "$tool/stills.py"
 "$py" "$tool/hud.py" --glyphs "$out/glyphs.bin"
 ```
 
@@ -170,6 +171,11 @@ places each small picture on its drawing.
 
 - The skins (CHARA, with copies in the maps) are soft paintings. `soft` draws them, since `sharp`
   adds ink lines, with the average of both around the eyes.
+- The scenes (EVENT, IM) are 3x and drawn by `soft` alone, which suits line art, paintings and
+  screen lettering. It removes the film grain of the brown flashbacks, so they get finer grain
+  of the strength measured on the disc. LEFT_ALONE lists scenes of bathing and undressed
+  characters, which stay as they are. The 512 by 448 text cards and the lettering of
+  IM033101 are not included yet.
 
 The shader averages HD artwork that is drawn at less than its size, such as a face across the
 room or any 4x picture at the PS2's resolution. Otherwise thin lines would break and shimmer.

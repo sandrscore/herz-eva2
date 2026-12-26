@@ -12,6 +12,7 @@ import copies
 import faces
 import models
 import numpy as np
+import stills
 from catalog import cells, digest, members_of, read_image
 from controls import arrow, button, window
 from glyphs import COMBINED, Hft, bitmap, codes, mismatch, same_form
@@ -229,6 +230,19 @@ class TestReview(unittest.TestCase):
         face = models.finish(art, "01_kao_a")
         self.assertEqual([face.getpixel((9, y * SCALE))[0] for y in (5, 60, 120)], [0, 100, 0])
         self.assertEqual(models.finish(art, "01_leg").getpixel((9, 240))[0], 0)
+
+    def test_grain(self):
+        smooth = np.linspace(20, 230, 256)[None, :, None].repeat(128, 0).repeat(3, 2)
+        self.assertIsNone(stills.grain(Image.fromarray(smooth.astype("uint8"))))
+        noise = np.random.default_rng(2).normal(0, 6, (128, 256, 1))
+        old = Image.fromarray((smooth + noise).clip(0, 255).astype("uint8"))
+        places, amounts = stills.grain(old)
+        self.assertTrue(all(4 < a < 7 for a in amounts[1:-1]))
+        art = Image.new("RGBA", (300, 300), (120, 90, 60, 255))
+        result = np.asarray(stills.with_grain(art, (places, amounts), 1)).astype(float)
+        self.assertLess(np.abs(result.mean((0, 1)) - (120, 90, 60, 255)).max(), 0.5)
+        self.assertAlmostEqual(result[..., 0].std() / 6, stills.STRENGTH, delta=0.15)
+        self.assertEqual(result[..., 3].min(), 255)
 
     def test_recolor(self):
         noise = np.random.default_rng(1).integers(40, 200, (8, 8, 3)).repeat(4, 0).repeat(4, 1).astype("uint8")
