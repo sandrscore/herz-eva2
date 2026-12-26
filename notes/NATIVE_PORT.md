@@ -412,7 +412,8 @@ keyboard bindings, fast-forward and quitting. `options.c` keeps the choices in
 
 `test-overlay` checks the menu and the file and leaves pictures in `build/native`. 40 pictures of a
 scripted run are the same as before. In a hidden 60 Hz display the game ran at 60, 120 and 240 periods
-a second at normal, 2x and 4x speed. Not tried: vibration and the swapped bubbles with a real controller.
+a second at normal, 2x and 4x speed. The owner then
+tried it all in play, with a real controller, and it works.
 
 ### Next steps
 
