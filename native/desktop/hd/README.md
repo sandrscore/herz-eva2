@@ -135,6 +135,7 @@ Omit `--glyphs "$out/glyphs.bin"` for a pack without those glyphs.
 
 ```sh
 "$py" "$tool/contour_stills.py"
+"$py" "$tool/cards.py"
 "$py" "$tool/hud.py" --glyphs "$out/glyphs.bin"
 "$py" "$tool/audit_pack.py" "$out/preview.hd"
 ```
@@ -152,6 +153,33 @@ are named by member and reference hash. Rerun to resume, or use
 use. hud.py includes completed files only. Check the render has finished
 before compiling a full pack. In the audit CSV, look for `contours/`
 and check lost, gained and alpha are zero.
+
+## Text cards
+
+cards.py draws the 654 text cards: Angel names, episode titles, battle reports, place names and the
+quotes of the heart labyrinth. The owner compared a trace of the disc's lettering with the closest free
+font (Noto Serif CJK Black) on six cards and chose the trace. The font changed the shapes of the letters.
+
+A card is flat ink on a flat ground, so a pixel's grey is the share that a letter covers. outlines.py
+uses that. It makes straight sides, corners and long curves and moves them until they cover the same share
+of every pixel, then drops the points that the pixels do not ask for. That keeps a straight stroke
+straight, which a plain contour does not. Gaps thinner than a pixel, as in 獲, get a step of their own,
+because the first outline loses them. The contour trace for stills would merge such strokes.
+Strokes thinner than a pixel, as in 覚, are put back the same way.
+
+Two kinds of card have their own settings. f013_14a and the MYTELOP test cards have no grey edges, so
+their steps are smoothed and they measure further from the disc than the rest. The stripes and large
+letters of the red ALERT screens (ev099) have noisy edges and are drawn with as few points as possible.
+
+Each different letter is traced once, into `cards/letters/`. The cards become `cards/NAME-KEY.svg` and
+`.png`. English lines are set in Noto Serif Bold, which drew the translation's layers, and must
+repeat the layer in mods/translation-en at the disc's size or the tool stops. The clear cards have a thin
+even black rim. On the disc that rim is a broken line of dark pixels, so the audit counts some lost and
+gained pixels for them.
+
+Rerun to resume, or use `--rebuild` after changing the tracer. `cards/report.csv` compares every card
+with the disc at the disc's size, the furthest off first. test_cards.py checks the tracer on shapes with
+known outlines.
 
 ## Redrawn stills
 
