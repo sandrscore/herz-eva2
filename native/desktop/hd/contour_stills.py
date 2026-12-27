@@ -23,10 +23,12 @@ SCALE = 4
 SCENES = {
     "fm033a", "im066000", "im057602", "im060502", "f006_01a", "e002_16a", "e002_18a", "s010_01a", "f067_01a",
     "IM003501", "IM033101", "IM033102", "IM035901", "IM035902", "IM035903", "IM048601", "IM050401", "IM066600",
-    "rslt_bg", "f013_13a",
+    "rslt_bg", "f013_13a", "eye4", "eye5", "eye6", "eye7", "myroom01", "myroom02", "titlebg",
 }  # fmt: skip
-# The shape is in the alpha of these. An emblem has a hard edge, and lit lettering a soft one.
-EMBLEMS, LIT = {"s010_01a", "f067_01a"}, {"IM033101"}
+# The shape is in the alpha of these. Emblems and views of a room have a hard edge, and lit lettering a soft one.
+HARD, LIT = {"s010_01a", "f067_01a", "myroom01", "myroom02"}, {"IM033101"}
+# These repeat in both directions.
+TILES = {"titlebg"}
 # The cards of the travel menus: a frame of rings two or three pixels wide around a painting.
 CARD = re.compile(r"[nw]map_b\d\d")
 BACKDROP = re.compile(r"[nw]map_a\d\d")
@@ -124,14 +126,24 @@ def cut_out(disc, soft):
     return art
 
 
+def tiled(disc):
+    """Trace a picture that repeats, with its neighbors around it."""
+    rim = 16
+    data = np.pad(np.asarray(disc.convert("RGB"), float), ((rim, rim), (rim, rim), (0, 0)), mode="wrap")
+    cut = slice(rim * SCALE, -rim * SCALE)
+    return rgb(draw(data, SCALE)[cut, cut])
+
+
 def render_one(folder, key, path):
     disc = original(folder, key)
     name = path.stem.rpartition("-")[0]
     alpha = disc.getchannel("A")
     if CARD.fullmatch(name):
         art = framed(disc, name)
-    elif name in EMBLEMS | LIT:
+    elif name in HARD | LIT:
         art = cut_out(disc, name in LIT)
+    elif name in TILES:
+        art = tiled(disc)
     else:
         art = rgb(draw(np.asarray(disc.convert("RGB"), float), SCALE))
         if alpha.getextrema() != (255, 255):

@@ -83,6 +83,16 @@ class ContourStills(unittest.TestCase):
         self.assertLess(np.abs(art[44:-44, 28:-28, :3].astype(int) - (40, 90, 160)).max(), 4)
         self.assertEqual([art[0, 0, 3], art[-1, -1, 3], art[0, 120, 3]], [0, 0, 255])
 
+    def test_tiles_still_meet(self):
+        y, x = np.mgrid[:48, :48] * 2 * np.pi / 48
+        wave = 120 + 50 * np.sin(x + 1) * np.cos(2 * y + 1)
+        disc = Image.fromarray(np.stack([wave, wave / 2, 200 - wave], 2).astype(np.uint8))
+        art = np.asarray(contour_stills.tiled(disc)).astype(int)
+        self.assertEqual(art.shape, (192, 192, 3))
+        for a in (art, art.swapaxes(0, 1)):
+            step = np.abs(np.diff(a, axis=0)).mean((1, 2)).max()
+            self.assertLessEqual(np.abs(a[0] - a[-1]).mean(), step * 1.2)
+
     def test_cut_out(self):
         disc = np.zeros((40, 40, 4), np.uint8)
         y, x = np.mgrid[:40, :40]

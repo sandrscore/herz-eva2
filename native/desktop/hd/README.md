@@ -149,7 +149,8 @@ drawings below. Generate those separately with redraws.py.
 Painted backgrounds that are no stills are traced as well: the pictures of Terminal Dogma, and those
 in `SCENES`, for events, the briefing and the menus. The bath, shower and undressed stills in
 stills.LEFT_ALONE stay as they are on the disc. Where the shape is in the alpha, `cut_out` traces that
-too: once for an emblem with a hard edge, at many levels for the lit lettering of the test plugs.
+too: once for a hard edge, as an emblem has, and at many levels for the lit lettering of the test plugs.
+The ripples behind the title and the credits repeat, so `tiled` traces them with their neighbors around.
 
 The places of the two travel menus (`nmap` and `wmap`) and the dim pictures behind them are
 traced too, at the owner's request. A place has a frame, which the trace would wash out and bleed
