@@ -498,6 +498,7 @@ coordinates, and pictures that touched the 4:3 edge while sliding were smeared t
 - Stills: 512 wide and 200 to 447 high, enlarged until they meet the sides or the top, never stretched.
   Full-size 4:3 pictures, movies and title cards have black sides.
 - The title's backdrop is a mesh that ends beside 4:3; `backdrop.c` continues it.
+- The Alfa System logo is a white picture with a line across it. Both go on to the sides (`PLACE_BAR`).
 
 **Rooms** end just past the 4:3 picture, in six ways:
 

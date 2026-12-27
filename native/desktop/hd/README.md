@@ -166,6 +166,16 @@ use. hud.py includes completed files only. Check the render has finished
 before compiling a full pack. In the audit CSV, look for `contours/`
 and check lost, gained and alpha are zero, except for frames and cut-out shapes.
 
+## The maker's logo and a spare ring
+
+`"$py" "$tool/maker.py"` draws the Alfa System logo of the game's start and a faint ring, `title02`, in
+2 seconds. The logo is flat, so its large letters are arcs, curves and straight sides, with numbers fitted
+to how much of every disc pixel they cover. The brushed あ is traced. The small print is DejaVu Sans
+Condensed, a relative of the disc's typeface, word by word at the disc's place, size and weight; its spelling
+("deveropment") is the disc's. The ring is drawn from its shade by distance from the middle. No code asks
+for it: the title draws its rings with lines. In widescreen
+the logo's white and its line go on to the sides (`PLACE_SPRITE` in opening.c).
+
 ## The street map of the Jet Alone minigame
 
 `"$py" "$tool/ja_map.py"` draws the eight tiles as one map, so nothing breaks where they meet. Only its
@@ -536,8 +546,10 @@ came out no sharper than the disc and turned print into dots. What rooms.py does
   drawings in other colors and the same repairs. Two faint lines across Eva-01's jaw are gone on purpose: they were the stair steps of the black
   eye socket beside it in the picture.
 - Fire, smoke, sparks and A.T. Fields fade out at the edge, and the models give them the edge of cut
-  paper. They are left to the disc. Muzzle flashes, impacts, beams and lightning have firm edges and
-  are enlarged. The small explosions on the green map are enlarged with the disc's soft edge (`SMOKE`).
+  paper. In `SMOKE` the models draw the paint only and the fade is the disc's, enlarged evenly. Letting them
+  draw the fade as well puts an outline around the smoke. The explosions on the green map are done this way,
+  and as a pilot three sheets of attack scenes: two of explosions and one of smoke. The rest are left to the
+  disc. Muzzle flashes, impacts, beams and lightning have firm edges and are enlarged.
 - The game has the developers' viewer for attack scenes, which shows any Eva, Angel, weapon and time of
   day. To film scenes, run the game under gdb with a new game's keys up to the first battle: stop in
   func_battle_01F28368 and set the first word of its argument to 0 (load everything), stop in

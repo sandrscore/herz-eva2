@@ -71,7 +71,7 @@ LEAVE |= {"3675dd", "5c0fa0", "25f716", "82402e"}
 LEAVE |= set("a645d6 19b25f e7d2ac e53438 26461b 3bdab5 869044 b8c294 5341e6 6ea619".split())
 LEAVE |= set("467798 20a8db 5661b4 96b48d a44874 bd1e78 095acb".split())
 # Fire, smoke, sparks, drops and A.T. Fields that fade out: the models give them the hard edge of cut paper.
-LEAVE |= set("de9d26 714fed 4cb2f3 f482a8 af8d5b b34163 db895b 06f823 d427bb 26fd8a f3fde3".split())
+LEAVE |= set("4cb2f3 f482a8 b34163 db895b 06f823 d427bb 26fd8a f3fde3".split())
 LEAVE |= set("c5ba3b 26e2ec f99e2e d6e0e7 c2d38c".split())
 # Two marks on the battle map that battle_hud.py draws.
 LEAVE |= {"c5e076", "91d199"}
@@ -139,7 +139,7 @@ FRAMES = set("94d5b8 1a089a e0d4b2 223390 4fdda8".split())
 # A railing and the strings of a guitar.
 FRAMES |= {"9637d8", "8b33de"}
 # Smoke has soft edges. Everything else with holes is there or not, pixel by pixel.
-SMOKE = {"aeb25b"}
+SMOKE = {"aeb25b", "de9d26", "714fed", "af8d5b"}
 # Holes, rivets and dots that `soft` joins or fades, and the broken ring around NERV's leaf.
 CLOSE = {
     "50771f": [(31, 111, 42, 122), (12, 104, 25, 123)],

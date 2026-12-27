@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_place.h"
 #include "hahig/hhobject.h"
 #include "prog.h"
 
@@ -80,6 +81,7 @@ void func_title_01F00510(void)
 {
     int no = func_0014B898("alfa", 0x4000, 0x4000, 0x40);
 
+    PLACE_SPRITE(no, BAR);          /* its white and its line go on */
     func_0014B738(no, 48);
     func_title_01F00440(120, 0);
     func_0014B7B8(no, 48);
