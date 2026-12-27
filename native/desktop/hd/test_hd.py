@@ -7,8 +7,10 @@ import unittest
 import zlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from xml.etree import ElementTree as ET
 
+import bodies
 import copies
 import faces
 import fitting
@@ -229,6 +231,22 @@ class TestReview(unittest.TestCase):
         art = art.copy()
         art[19:61, 29:111] = 0
         self.assertEqual(art.max(), 0)
+
+    def test_bodies(self):
+        rows = [
+            {"archive": "BODY/B02_06.ZPT", "member": "", "rgba": "aa"},
+            {"archive": "BODY/B07_07.ZPT", "member": "", "rgba": "bb"},
+            {"archive": "FACE/F01.HAR", "member": "f01_01_1.zpt", "rgba": "cc"},
+        ]
+        with TemporaryDirectory() as temp, patch("bodies.load_catalog", return_value=rows):
+            folder = Path(temp)
+            self.assertEqual(bodies.catalog(folder), {"B02_06": "aa", "B07_07": "bb"})
+            self.assertEqual(bodies.finished(folder), [])
+            (folder / "bodies").mkdir()
+            bodies.file_of(folder, "B07_07").touch()
+            self.assertEqual(bodies.finished(folder), [("bb", folder / "bodies" / "B07_07.png")])
+            with self.assertRaises(ValueError):
+                bodies.render(folder, folder, ["B99_01"])
 
     def test_model_eyes(self):
         size = 128 * SCALE, 128 * SCALE

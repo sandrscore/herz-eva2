@@ -396,8 +396,9 @@ test_pair_study.py cover contours touching the frame and paint separation.
 
 ## Characters
 
-faces.py prepares conversation portraits. copies.py draws smaller pictures from them. They still
-come from upscaling models, and stay until drawn ones can replace them.
+faces.py prepares conversation portraits. copies.py draws smaller pictures from them. bodies.py
+prepares the close-ups and standing figures that slide past in some scenes (BODY). All three use
+upscaling models. The owner looked at them and wants them kept: a redraw of the portraits was worse.
 
 Everything else enlarged that way stays out of preview.hd: the story stills (stills.py) and the skins
 of 3D characters (models.py). Their tools are kept for comparison only. The loader identifies textures by their
@@ -406,6 +407,7 @@ pixels, so hud.py also leaves out full-screen EVENT and IM references that other
 ```sh
 "$py" "$tool/faces.py"
 "$py" "$tool/copies.py"
+"$py" "$tool/bodies.py"
 "$py" "$tool/hud.py" --glyphs "$out/glyphs.bin"
 ```
 
@@ -440,6 +442,8 @@ places each small picture on its drawing.
   place in the last cell. They are enlarged in place on the body, so no seam shows.
 - Most menu cards have a straight mouth that no large drawing has. Theirs comes from the card.
   Two cards also have other clothes (CLOTHES).
+- The 65 drawings of BODY are 4x and drawn by `soft` alone. Their pupils are large enough to stay
+  round, and `sharp` adds lines to the whites of the eyes.
 - The battle portraits (BTFACE, FACEPLT) are other drawings and are enlarged directly, like the
   cards of people without a large drawing. `close` keeps the lettering behind the cards.
 

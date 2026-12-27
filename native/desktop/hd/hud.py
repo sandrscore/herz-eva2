@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+import bodies
 import cards
 import clock
 import contour_stills
@@ -222,7 +223,7 @@ def render(folder, glyphs=None):
         png = save_master(folder, name, svg)
         custom.append((row["rgba"], png))
     # Model-enlarged stills and skins stay in the review library only.
-    for tool in (faces, copies):
+    for tool in (faces, copies, bodies):
         art = tool.finished(folder)
         if not art:
             print(f"No pictures from {tool.__name__}.py. Run it first to include them.")
