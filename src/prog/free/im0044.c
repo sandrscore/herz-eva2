@@ -97,6 +97,10 @@ int func_free_01F0A568(Im *im, int *list)
     return func_free_01F0A350(im->act, im->pas, list);
 }
 
+#ifdef EVA2_DESKTOP
+extern int desktop_word_wrap;
+#endif
+
 int func_free_01F0A588(Im *im)
 {
     int list[4];
@@ -109,6 +113,10 @@ int func_free_01F0A588(Im *im)
         const char *name = func_00169A08(list[i]);
         int width = func_00169A20(list[i]);
 
+#ifdef EVA2_DESKTOP
+        if (desktop_word_wrap)          /* the widths are for the Japanese names */
+            width = 0;
+#endif
         if (width > 0) {
             int len = width * 2;
 
