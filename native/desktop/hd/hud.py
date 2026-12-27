@@ -19,7 +19,6 @@ import menus
 import panels
 import redraws
 import rooms
-import signs
 from pack import compile_pack, load_catalog
 from PIL import Image
 
@@ -229,9 +228,6 @@ def render(folder, glyphs=None):
         if not art:
             print(f"No pictures from {tool.__name__}.py. Run it first to include them.")
         custom += art
-    if any(row.get("rgba") == signs.SHOP for row in rows):
-        with Image.open(folder / "original" / f"{signs.SHOP}-128.png") as image:
-            custom.append((signs.SHOP, save_master(folder, "shop-window", signs.shop(image))))
     # The loader keys on pixels, so a shared map background can also
     # override a scene even when no stills directory is included.
     native = story_references(rows)

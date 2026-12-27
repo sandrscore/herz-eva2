@@ -30,7 +30,7 @@ Typesetting commonly moves many individual pixels even with a good fit.
   status-only repairs in status_art.py run after placement and recoloring.
 - Read text against the disc or translation before setting it. A sheet may
   include unrelated panels. Keep a copy of those areas and check their
-  boundaries when replacing one panel. signs.py handles the shop window.
+  boundaries when replacing one panel.
 - Test in a scene that uses the asset. For a temporary substitution, keep
   that test pack separate and record the slot used. Review the actual
   output again after putting the revised sheet into the full preview.

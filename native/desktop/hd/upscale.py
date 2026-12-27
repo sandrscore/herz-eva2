@@ -135,3 +135,25 @@ def mix(source, soft, close):
     weight = enlarge(lost(pixels(source), soft), 1).clip(0, 1)[..., None]
     soft[..., :3] += (pixels(close) - soft)[..., :3] * weight
     return picture(soft)
+
+
+def steady(images, tools, models=MODELS):
+    """Like `upscale`, but the average of the eight ways to turn and mirror each picture. It keeps
+    straight lines straight and rows of dots even, which one pass bends."""
+    flip = Image.Transpose
+    ways = {None: None, flip.ROTATE_90: flip.ROTATE_270, flip.ROTATE_270: flip.ROTATE_90}
+    ways |= {w: w for w in flip if w not in ways}
+    turned = {
+        f"{name}-{i}": image if way is None else image.transpose(way)
+        for name, image in images.items()
+        for i, way in enumerate(ways)
+    }
+    drawn = upscale(turned, tools, models)
+    art = {}
+    for name in images:
+        art[name] = {}
+        for model in models:
+            views = [drawn[f"{name}-{i}"][model] for i in range(len(ways))]
+            back = [v if way is None else v.transpose(way) for v, way in zip(views, ways.values(), strict=True)]
+            art[name][model] = picture(sum(pixels(v) for v in back) / len(back))
+    return art

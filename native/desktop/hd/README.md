@@ -402,9 +402,9 @@ upscaling models. The owner looked at them and wants them kept: a redraw of the 
 
 rooms.py prepares places, one at a time: the rooms, furniture and props, and the people who are seen
 there, whose skins models.py enlarges. The owner approved this after a pilot in Shinji's room. So far
-the pack has Misato's apartment and the school. A place is done when every picture has been looked at beside the
-disc's, because the models drop faint detail, bend straight frames and misspell small print. See
-"Rooms" below.
+the pack has Misato's apartment, the school and the store. A place is done when every picture has been
+looked at beside the disc's, because the models drop faint detail, bend straight frames and misspell
+small print. See "Rooms" below.
 
 Everything else enlarged that way stays out of preview.hd: the story stills (stills.py) and the skins
 of people who are not seen in a finished place. The loader identifies textures by their
@@ -417,6 +417,7 @@ pixels, so hud.py also leaves out full-screen EVENT and IM references that other
 "$py" "$tool/models.py"
 "$py" "$tool/rooms.py" apartment
 "$py" "$tool/rooms.py" school
+"$py" "$tool/rooms.py" store
 "$py" "$tool/hud.py" --glyphs "$out/glyphs.bin"
 ```
 
@@ -458,6 +459,11 @@ came out no sharper than the disc and turned print into dots. What rooms.py does
 - Letters that lie on their side on the sheet are enlarged upright and turned back (`TURNED`).
 - The subjects in the school's timetable are ten pixels wide. The models and tracing both garble them,
   so they stay the disc's, enlarged evenly, as do some straight parts a pixel or two wide (`PLAIN`).
+- From the store on, each model draws a picture turned and mirrored in all eight ways, and the average
+  is used (`steady` in upscale.py). One pass bends straight lines and makes rows of dots uneven. The
+  apartment and the school were approved before this and keep their single pass (`ONE_PASS`).
+- The store's packets, magazines and price labels have rows of dots for words. An even blend of the two
+  models keeps the dots apart without bending the packets (`PRINT`).
 - Two cans, plain colors and shadows are left to the disc (`LEAVE`).
 
 To add a place, name its archives in `PLACES`, render it, and compare every picture. MAPOBJ archives

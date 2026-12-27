@@ -1,14 +1,10 @@
 """Synthetic review tests. Run with test_hd.py via unittest discovery."""
 
-import io
-import subprocess
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from xml.etree import ElementTree as ET
 
 import packfile
-import signs
 import status_art
 from audit_pack import audit, differences
 from hud import story_references
@@ -73,19 +69,6 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(checked[1]["native"], [3, 3, 4, 4])
         self.assertEqual(row["cells"][1][-1], 3)
 
-    def test_shop_boundary(self):
-        window = Image.new("RGBA", (128, 128), (90, 166, 217, 255))
-        window.putpixel((83, 78), (12, 34, 56, 255))
-        other = window.resize((512, 512), Image.Resampling.NEAREST)
-        svg = signs.shop(window)
-        png = subprocess.check_output(["rsvg-convert"], input=ET.tostring(svg))
-        result = Image.open(io.BytesIO(png)).convert("RGBA")
-        box = (248, 148, 512, 408)
-        self.assertEqual(result.crop(box).tobytes(), other.crop(box).tobytes())
-        self.assertEqual(result.getpixel((0, 0))[3], 0)
-        with self.assertRaises(ValueError):
-            signs.shop(other)
-
     def test_programmatic_masters(self):
         original = Image.new("RGBA", (180, 340), (6, 9, 10, 255))
         empty = Image.new("RGBA", (720, 1360))
@@ -96,9 +79,6 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(pen.getpixel((0, 1359))[3], 0)
         jacket = status_art.complete("stface13", original, empty)
         self.assertEqual(jacket.getpixel((4 * 48, 4 * 290)), (6, 9, 10, 255))
-        svg = signs.shop(Image.new("RGBA", (128, 128)))
-        self.assertEqual(svg.get("width"), "512")
-        self.assertIn("年中無休", [node.text for node in svg.iter("title")])
 
 
 if __name__ == "__main__":

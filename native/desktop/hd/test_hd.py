@@ -265,6 +265,18 @@ class TestReview(unittest.TestCase):
         self.assertLess(art[64, 34, 0], 185)
         self.assertEqual([art[64, x, 0] for x in (70, 110)], [200, 20])
 
+    def test_steady(self):
+        """Each view is turned back before the average, whatever the picture's shape."""
+
+        def enlarged(images, _, models):
+            size = {n: (i.width * SCALE, i.height * SCALE) for n, i in images.items()}
+            return {n: {m: i.resize(size[n], Image.Resampling.NEAREST) for m in models} for n, i in images.items()}
+
+        image = Image.fromarray(np.random.default_rng(1).integers(0, 256, (5, 9, 4), dtype="uint8"), "RGBA")
+        with patch("upscale.upscale", enlarged):
+            art = upscale.steady({"sign": image}, None, ["soft"])["sign"]["soft"]
+        self.assertTrue(np.array_equal(np.asarray(art)[::SCALE, ::SCALE], np.asarray(image)))
+
     def test_room_repairs(self):
         speckle = np.random.default_rng(1).normal(120, 6, (64, 64, 1)).repeat(4, 2).clip(0, 255).astype("uint8")
         speckle[..., 3] = 255

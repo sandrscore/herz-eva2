@@ -2,8 +2,10 @@
 
 Two models draw the rooms. `soft` has the best edges and shading but wipes out whatever is faint,
 such as the holes of a socket or the speckle of wallpaper. `close` keeps that and spoils the edges.
-So `close` is used only where the disc has detail that `soft` lost (see `mix` in upscale.py). The rest are repairs
-for pictures that neither model draws well. Look at every picture of a new place beside the disc.
+So `close` is used only where the disc has detail that `soft` lost (see `mix` in upscale.py). Each
+model draws a picture eight ways and the average is used (`steady`), except in the first two places.
+The rest are repairs for pictures that neither model draws well. Look at every picture of a new place
+beside the disc.
 """
 
 import argparse
@@ -17,14 +19,17 @@ from copies import original
 from pack import load_catalog
 from PIL import Image, ImageDraw
 from scipy.ndimage import distance_transform_edt, gaussian_filter, median_filter
-from upscale import MARGIN, SCALE, enlarge, mix, picture, pixels, shrink, upscale
+from upscale import MARGIN, SCALE, enlarge, mix, picture, pixels, shrink, steady, upscale
 
 REPO = Path(__file__).resolve().parents[3]
 # MAPGMK00 has the changing parts of several places, such as lit walls and window frames.
 PLACES = {
     "apartment": ("MAP/MANSION.HAR", "MAP/MAPOBJ01.HAR", "MAP/MAPGMK00.HAR"),
     "school": ("MAP/X_21.HAR", "MAP/MAPOBJ21.HAR"),
+    "store": ("MAP/X_23.HAR", "MAP/MAPOBJ23.HAR"),
 }
+# These were drawn and approved before `steady`. They stay as they are.
+ONE_PASS = {"apartment", "school"}
 
 # Everything below is named by the first six digits of its reference.
 # Shadows, plain colors and glows: the disc's own are as good.
@@ -33,6 +38,7 @@ LEAVE = set("1b9a46 33829b 61a830 14d25c 691376 3deffd f2421a d31a4c c67f33 6552
 LEAVE |= {"67afc5", "45c940", "fad088"}
 # Pictures that repeat across a floor or wall, so the models must see past the edge.
 TILES = set("0ea7d5 f1eaf0 3775e0 1fe394 539ff5 3e606e bb81f9 f329c1 334ea4 89d64c e55150 4863e1 8cf94d".split())
+TILES |= set("fa226d 9ee754 8fa779 fdf763 7060ae".split())
 # Of those, the ones that are nothing but speckle: {name: (blur, strength)} of the finer speckle.
 SPECKLE = {
     "3775e0": (0.75, 1.0),
@@ -45,20 +51,26 @@ SPECKLE = {
     "1fe394": (0.8, 0.25),
     "89d64c": (0.8, 0.7),
     "4863e1": (0.8, 0.7),
+    "9ee754": (0.8, 0.7),
+    "7060ae": (0.8, 0.7),
 }
 # Paper doors and plaster beside other things.
 PAPER = set("565347 765543 1cfce9 dc36ca b584ba 2b0e89 0baea9 0e6325 add293 e12084 b8d3f9 4c5345".split())
-PAPER |= set("8cf94d 859a03 1a089a e55150".split())
-# Computer screens are made of plain blocks. The models outline them.
-SCREENS = set("b04b85 d275a0 2e2fa2 8b3ffc 06135b 413aa3 f043bc 56ecf2 0648f7 757e8f 00bb53".split())
+PAPER |= set("8cf94d 859a03 1a089a e55150 e4748c 8fa779 fa226d bfe4b3".split())
+# The store's floor and the street outside have the same speckle, but are darker than any paper.
+DARK = {"fa226d": 90, "bfe4b3": 80}
+# Computer screens and paving stones are made of plain blocks. The models outline or blur them.
+SCREENS = set("b04b85 d275a0 2e2fa2 8b3ffc 06135b 413aa3 f043bc 56ecf2 0648f7 757e8f 00bb53 fdf763".split())
 # The television's frame must not move while its picture changes. This box is the picture.
 TELEVISION = set("00fcd6 941011 74742a a480cd 17c3a0 166386 7963a2".split())
 PICTURE = 12, 8, 118, 50
 # Small print that `soft` runs together.
 PRINT = set("01d8f3 dd1167 556a7b 8a9516".split())
+# The store's packets, magazines and price labels have rows of dots for words.
+PRINT |= set("4fdda8 566940 77fa33 ae5bf6 122038 333ea6 52fd51 81161d 97d345 ab9a33 b85fc3 83fe93 f92551".split())
 BOOKSHELF = "9e48bd"
 # Windows and a desk seen from afar: straight bars around clear panes.
-FRAMES = set("94d5b8 1a089a e0d4b2 223390".split())
+FRAMES = set("94d5b8 1a089a e0d4b2 223390 4fdda8".split())
 # Holes and dots that `soft` joins.
 CLOSE = {"50771f": [(31, 111, 42, 122), (12, 104, 25, 123)]}
 # Lettering that lies on its side: (box, degrees that turn it upright, model). The models know letters upright.
@@ -67,10 +79,12 @@ TURNED = {
     "86abd3": [((1, 6, 24, 56), 90, "soft")],
     "b46d62": [((163, 4, 180, 51), 90, "soft")],
     "50771f": [((46, 88, 58, 122), 270, "close")],
+    "4fdda8": [((0, 50, 25, 184), 90, "soft")],
 }
 # Boxes that stay the disc's, enlarged evenly. The title and the subjects of the school's timetable
 # are too dense for the models and for tracing. The models bend the metal beside the toilet signs,
-# and a laptop's keys, a desk's hook and a bag's handle, which are a pixel or two wide.
+# and a laptop's keys, a desk's hook and a bag's handle, which are a pixel or two wide. In the store,
+# they bend the bars around the price board, grain a white line on the road and make "Curry" "Qurry".
 TIMETABLE = [(x, y, x + 9, y + 8) for x in range(19, 79, 10) for y in (153, 162, 171, 180, 189)]
 PLAIN = {
     "b8dc92": [(0, 150, 9, 205)] + [box for box in TIMETABLE if box[:2] != (69, 162)],
@@ -79,6 +93,10 @@ PLAIN = {
     "b43cc9": [(31, 43, 40, 54)],
     "d65d21": [(31, 43, 40, 54)],
     "d4d1d7": [(18, 38, 33, 67)],
+    "76f5b7": [(0, 114, 52, 121), (0, 190, 52, 196)],
+    "4fdda8": [(25, 50, 106, 68), (25, 117, 106, 148)],
+    "bfe4b3": [(0, 118, 64, 128)],
+    "122038": [(49, 97, 64, 112), (32, 98, 47, 111), (0, 64, 15, 97), (33, 64, 64, 97)],
 }
 
 
@@ -126,7 +144,7 @@ def papered(key, image, soft, art):
     flat = np.dstack([median_filter(source[..., c], 5) for c in range(3)])
     red, blue = flat[..., 0], flat[..., 2]
     stripe = (blue > red + 30) & (blue > 100) & (blue < 175)
-    paper = ((flat.min(2) > 135) | stripe) & (np.abs(source - flat).max(2) < 14)
+    paper = ((flat.min(2) > DARK.get(key[:6], 135)) | stripe) & (np.abs(source - flat).max(2) < 14)
     # Two pixels away from everything else.
     paper = distance_transform_edt(np.pad(paper, 3, mode="edge"))[3:-3, 3:-3] > 2
     if not paper.any():
@@ -246,8 +264,9 @@ def render(folder, tools, place, names=()):
         for i, (box, turn, _) in enumerate(TURNED.get(key[:6], ())):
             small[f"{key}-{i}"] = disc[key].crop(box).rotate(turn, expand=True)
     (folder / "rooms").mkdir(exist_ok=True)
-    cuts = upscale(clear, tools, ["soft"]) if clear else {}
-    drawn = upscale(small, tools, ["soft", "close"])
+    draw = upscale if place in ONE_PASS else steady
+    cuts = draw(clear, tools, ["soft"]) if clear else {}
+    drawn = draw(small, tools, ["soft", "close"])
     for key in keys:
         art = drawn[key]
         name, image, source = key[:6], small[key], disc[key]
