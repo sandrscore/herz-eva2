@@ -55,6 +55,9 @@ def nameplate(group, tile, lines, lang, ink, gold):
         if not box:
             raise ValueError(f"empty source line for {line}")
         left, upper, right, lower = box
+        if line == "使徒":
+            # The tail of 弐 above reaches into this line.
+            left, _, right, _ = region.crop((0, top + 4, 40, end)).getbbox()
         if lang == "base" and len(lines) > 1:
             # Some kana overhang the split between lines by a single pixel.
             upper = max(upper, 1)

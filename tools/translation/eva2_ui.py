@@ -297,8 +297,9 @@ def fill_rect(rgba, width, height, rect, mode, poly=None):
     return bytes(out)
 
 
-def render_text(patch, w, h):
-    """RGBA (w x h) with the patch's English, shrunk until it fits; ValueError if it can't."""
+def render_text(patch, w, h, scale=1):
+    """RGBA (w x h) with the patch's English, shrunk until it fits; ValueError if it can't. With a scale,
+    the same text drawn that much larger, for HD packs."""
     lines = patch["text"].split("\n")
     pad = patch.get("pad", 1)
     size = patch.get("size", h)
@@ -348,6 +349,14 @@ def render_text(patch, w, h):
         fits = ink_w <= w - 2 * pad and rws and rws[0] >= 0 and rws[-1] <= h - 1
         if patch.get("rotate") or patch.get("glow"):
             fits = ink_w <= (w - 2 * pad) * 1.15     # rotated or glowing text may overhang a little
+        if fits and scale != 1:
+            large = svg.replace(f'width="{w}" height="{h}"',
+                                f'width="{w * scale}" height="{h * scale}" viewBox="0 0 {w} {h}"', 1)
+            with tempfile.TemporaryDirectory() as tmp:
+                (Path(tmp) / "t.svg").write_text(large)
+                subprocess.run(["rsvg-convert", "-o", f"{tmp}/t.png", f"{tmp}/t.svg"], check=True,
+                               stderr=subprocess.DEVNULL, env=FONT_ENV)
+                _, _, rows = read_png(f"{tmp}/t.png")
         if fits:
             return b"".join(rows)
         size -= 0.5

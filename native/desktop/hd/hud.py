@@ -15,6 +15,7 @@ import faces
 import gauge
 import logo
 import menus
+import panels
 import redraws
 import signs
 from pack import compile_pack, load_catalog
@@ -170,8 +171,6 @@ def render(folder, glyphs=None):
     rows = load_catalog(folder)
     clock.render(folder)
     custom = []
-    duel = []
-    symbols = []
     prompts = ["imwin_00", "imwin_01", "imwin_02", "imwin_03"]
     drawn, used = set(), set()
     for row in rows:
@@ -200,8 +199,7 @@ def render(folder, glyphs=None):
         ):
             with Image.open(folder / "original" / f"{row['rgba']}-{row['size'][0]}.png") as image:
                 png = save_master(folder, name, controls.render(name, image))
-            target = custom if name == "window01" else symbols
-            target.append((row["rgba"], png))
+            custom.append((row["rgba"], png))
             continue
         if row["archive"] != "GAME/SCREEN.HAR":
             continue
@@ -222,12 +220,7 @@ def render(folder, glyphs=None):
                 svg = gauge.sheet(image, row)
                 name += "-" + row["lang"]
         png = save_master(folder, name, svg)
-        target = duel if row["member"] == "atbar_bt.zpt" else custom
-        target.append((row["rgba"], png))
-    if symbols:
-        compile_pack(folder, [], symbols, folder / "controls-test.hd")
-    if duel:
-        compile_pack(folder, [], duel, folder / "duel-test.hd")
+        custom.append((row["rgba"], png))
     # Model-enlarged stills and skins stay in the review library only.
     for tool in (faces, copies):
         art = tool.finished(folder)
@@ -241,7 +234,7 @@ def render(folder, glyphs=None):
     # override a scene even when no stills directory is included.
     native = story_references(rows)
     custom = [(key, png) for key, png in custom if key not in native]
-    for tool in (redraws, contour_stills, cards):
+    for tool in (redraws, contour_stills, cards, panels):
         art = tool.finished(folder)
         if not art:
             print(f"No pictures from {tool.__name__}.py. Run it first to include them.")

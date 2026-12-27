@@ -74,8 +74,7 @@ The A.T. gauge has separate Japanese and English nameplates. Generate the
 catalog with the English tree to include the translated sheet. Labels on the
 English sheet use the translations from mods/translation-en/textures/ui.json.
 Their placement follows the source ink extents. Font outlines are embedded in
-the local SVGs, so the viewer does not need to resolve fonts. The separate
-duel-test.hd contains only the opponent sheets awaiting visual verification.
+the local SVGs, so the viewer does not need to resolve fonts.
 
 For a single replacement, copy the full RGBA hash from the browser and supply
 one `--replace HASH PNG` per texture. For example, to try only the digits, run
@@ -180,6 +179,31 @@ gained pixels for them.
 Rerun to resume, or use `--rebuild` after changing the tracer. `cards/report.csv` compares every card
 with the disc at the disc's size, the furthest off first. test_cards.py checks the tracer on shapes with
 known outlines.
+
+## Lettering and panels
+
+`panels.py` draws the battle panels, pilot and result screens, lessons, credits, episode titles, day cards
+and eyecatches at 4x. `INKS` names every picture and its flat colors. Pictures that are not listed keep the
+disc's art.
+
+```sh
+"$py" "$tool/panels.py" --workers 10          # everything: several minutes the first time
+"$py" "$tool/panels.py" vunit1 pilot4         # only these
+```
+
+Each picture is split into the share of every pixel that an ink covers and the ground under the inks.
+
+- Letters and frames are traced with `outlines.py`, like the text cards. The shapes are kept in
+  `panels/letters`, so a second run only traces new ones. `--rebuild` traces all of them again.
+- Words up to 20 pixels high that no outline fits closely are too small to trace. Their edges are followed
+  at many tones instead, which keeps the disc's shapes and the narrow gaps inside a kanji.
+- The ground is enlarged along its own edges, without the bands of the 256-color palette.
+- The English was set in fonts by `tools/translation/eva2_ui.py`. The same code draws it again at 4x over
+  the panel without its words. Every run checks that the panel and the words at the disc's size make the
+  translation's picture.
+
+`panels/report.csv` lists how far each picture is from the disc when it is shrunk to the disc's size.
+Look at the pictures too, because a letter can be close in every pixel and still have a wrong corner.
 
 ## Redrawn stills
 
@@ -509,5 +533,4 @@ matching letter once on demand.
 
 The preview also includes the shared window01 sheet. Its nine frame pieces
 stretch separately. The page indicator and scroll markers occupy the remaining
-cells. The four button symbols and seven direction arrows in controls-test.hd
-are separate until reviewed during play.
+cells. The four button symbols and seven direction arrows are drawn as well.
