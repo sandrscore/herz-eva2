@@ -24,6 +24,7 @@ from PIL import Image
 
 MOD = Path(__file__).parents[3] / "mods/translation-en"
 SIZE = 512, 448
+FINE = {"s009_02a"}  # A card with more tones than the others, which have a palette of 16.
 SCALE = 4
 OVER = 2  # The vector picture is drawn this much larger and averaged, for smoother edges.
 RIM = 0.7  # Width of the black rim on the clear cards, in disc pixels.
@@ -41,7 +42,7 @@ def catalog(folder):
         for row in load_catalog(folder)
         if row.get("rgba")
         and tuple(row["size"]) == SIZE
-        and row["bits"] == 4
+        and (row["bits"] == 4 or Path(row["member"]).stem in FINE)
         and row["archive"].startswith(("EVENT/", "GAME/", "IM/"))
     ]
     japanese = {(r["archive"], r["index"]): r["rgba"] for r in rows if r["lang"] == "base"}

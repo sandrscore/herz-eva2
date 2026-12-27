@@ -1,4 +1,4 @@
-"""Render the approved 4x contour trace for story and mini-event stills and the travel menus' pictures."""
+"""Render the approved 4x contour trace for the stills, the painted backgrounds and the travel menus."""
 
 import argparse
 import re
@@ -10,7 +10,7 @@ import redraws
 import stills
 from copies import original
 from pack import load_catalog
-from pair_contours import draw
+from pair_contours import coverage, draw, paths
 from PIL import Image
 from scipy.ndimage import distance_transform_edt
 from trace_study import rgb
@@ -18,6 +18,15 @@ from trace_study import rgb
 # Gendo's office, an office ceiling and the empty bath: places that are one painting.
 MAPS = {"fm008a", "fm010a", "fm017a"}
 SCALE = 4
+# Other painted scenes: backgrounds of events, of the briefing and of the menus, and a still that the
+# minigame keeps to itself.
+SCENES = {
+    "fm033a", "im066000", "im057602", "im060502", "f006_01a", "e002_16a", "e002_18a", "s010_01a", "f067_01a",
+    "IM003501", "IM033101", "IM033102", "IM035901", "IM035902", "IM035903", "IM048601", "IM050401", "IM066600",
+    "rslt_bg", "f013_13a",
+}  # fmt: skip
+# The shape is in the alpha of these. An emblem has a hard edge, and lit lettering a soft one.
+EMBLEMS, LIT = {"s010_01a", "f067_01a"}, {"IM033101"}
 # The cards of the travel menus: a frame of rings two or three pixels wide around a painting.
 CARD = re.compile(r"[nw]map_b\d\d")
 BACKDROP = re.compile(r"[nw]map_a\d\d")
@@ -29,6 +38,16 @@ CORNER = 3.7
 def paintings(folder):
     rows = [r for r in load_catalog(folder) if r["archive"].startswith("MAP/")]
     return {r["rgba"]: name for r in rows if (name := Path(r["member"]).stem) in MAPS}
+
+
+def scenes(folder):
+    """Terminal Dogma and SCENES. Some have several names, or black and clear versions."""
+    found = {}
+    for row in load_catalog(folder):
+        name = Path(row["member"] or row["archive"]).stem
+        if name in SCENES or row["archive"] == "GAME/DOGMA.HAR" and tuple(row["size"]) == (512, 256):
+            found.setdefault(row["rgba"], name)
+    return found
 
 
 def travel(folder):
@@ -47,7 +66,7 @@ def targets(folder):
     drawn = redraws.catalog(folder)
     return {
         key: folder / "contours" / f"{name}-{key[:8]}.png"
-        for key, name in (stills.catalog(folder) | paintings(folder) | travel(folder)).items()
+        for key, name in (stills.catalog(folder) | paintings(folder) | scenes(folder) | travel(folder)).items()
         if key not in drawn
     }
 
@@ -92,12 +111,27 @@ def framed(disc, name):
     return art
 
 
+def cut_out(disc, soft):
+    """Trace a shape on nothing: the paint continued past its edge, and the edge itself."""
+    data = np.asarray(disc, float)
+    alpha = data[..., 3]
+    y, x = distance_transform_edt(alpha < alpha.max() / 2, return_distances=False, return_indices=True)
+    art = rgb(draw(data[y, x, :3], SCALE))
+    h, w = alpha.shape
+    levels = (np.arange(16) + 0.5) / 16 if soft else [0.5]
+    edge = alpha.max() * np.mean([1 - coverage(paths(alpha, alpha.max() * v), (w, h), SCALE) for v in levels], 0)
+    art.putalpha(Image.fromarray(np.rint(edge).clip(0, 255).astype(np.uint8)))
+    return art
+
+
 def render_one(folder, key, path):
     disc = original(folder, key)
     name = path.stem.rpartition("-")[0]
     alpha = disc.getchannel("A")
     if CARD.fullmatch(name):
         art = framed(disc, name)
+    elif name in EMBLEMS | LIT:
+        art = cut_out(disc, name in LIT)
     else:
         art = rgb(draw(np.asarray(disc.convert("RGB"), float), SCALE))
         if alpha.getextrema() != (255, 255):

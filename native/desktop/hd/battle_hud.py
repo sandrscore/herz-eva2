@@ -17,7 +17,7 @@ import battle_menus
 import cards
 import numpy as np
 from copies import original
-from fitting import Part, depths
+from fitting import Part, bounds, depths, moved
 from hud_letters import cached, word
 from hud_picture import BOLD, CREAM, GOLD, NARROW, NARROW_BOLD, REGULAR, ROMAN, SCALE, Picture, box, inset, path, ring
 from pack import load_catalog
@@ -327,11 +327,17 @@ def b_f01(p):
         text = f"{n}{'RD' if n == 3 else 'TH'} ANGEL"
         size = (5.6 if n < 10 else 5, 13, 1.9)
         p.word(text, "squared", (x + 1, y, 59, 16), blue, navy, size, rim=(cards.hexed(navy), 1.1), heavy=0.25)
+    if p.archive.endswith("JA.HAR"):
+        p.word("J.A.", "squared", (88, 140, 32, 16), blue, navy, (8, 13, 1.9), rim=(cards.hexed(navy), 1.1), heavy=0.25)
 
 
 def b_f02(p):
-    for text, x, w, until in (("J", 0, 27, 25), ("A", 38, 42, None)):
-        p.word(text, ROMAN, (x, 0, w, 38), upright=1.5, until=until)
+    p.word("J", ROMAN, (0, 0, 27, 38), upright=1.5, until=25)
+    # The fit widens the thick leg by making the letter taller, and its tip would leave the picture.
+    (letter,), heavy = p.fitted("A", ROMAN, (38, 0, 42, 38), CREAM, upright=1.5)
+    _, top, _, foot = bounds(letter)
+    share = (foot - 0.8) / (foot - top)
+    p.letters([moved(letter, 1, share, 0, foot * (1 - share))], CREAM, 38, 0, heavy, 1.5)
     for x in (32, 87):
         p.add(f'<circle cx="{x}" cy="31.5" r="4.9" fill="{CREAM}"/>')
 

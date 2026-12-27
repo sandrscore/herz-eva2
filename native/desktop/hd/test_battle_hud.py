@@ -92,7 +92,7 @@ class Letters(unittest.TestCase):
         self.assertAlmostEqual(bounds(leaning)[2] - bounds(plain)[2], 0.2, delta=0.01)
 
     def test_faces_have_every_letter_of_the_display(self):
-        for char in "EVAPRODUCTIONMLSYG0123456789HNGTR":
+        for char in "EVAPRODUCTIONMLSYG0123456789HNGTRJ.":
             shape, advance = squared(char, 5.6, 13, 1.9)
             self.assertTrue(shape)
             self.assertGreater(advance, 1)

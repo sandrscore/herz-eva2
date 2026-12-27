@@ -150,6 +150,7 @@ STROKES = {
     "D": ["o", (0, 0), (1, 0, 1), (1, 1, 1), (0, 1)],
     "G": [(1, 0), (0, 0, 1), (0, 1, 1), (1, 1), (1, 0.52), (0.6, 0.52)],
     "I": [(0, 0), (0, 1)],
+    "J": [(1, 0), (1, 1, 1), (0, 1)],
     "L": [(0, 0), (0, 1, 0.6), (1, 1)],
     "P": [(0, 0), (1, 0, 1), (1, 0.52, 1), (0, 0.52, 1), (0, 1)],
     "S": [(1, 0), (0, 0, 1), (0, 0.5, 1), (1, 0.5, 1), (1, 1, 1), (0, 1)],
@@ -220,6 +221,10 @@ def squared(char, width, height, weight):
     wide = width * WIDTHS.get(char, 1)
     if char == " ":
         return [], wide + weight
+    if char == ".":
+        # A little wider than a stroke.
+        side = weight * 1.15
+        return [Part(([(0, -side, "line"), (side, -side, "line"), (side, 0, "line"), (0, 0, "line")],))], side * 1.2
     if char in "I1":
         wide = max(wide, weight)
 

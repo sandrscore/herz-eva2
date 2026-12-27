@@ -35,6 +35,9 @@ class ContourStills(unittest.TestCase):
             row("nmap_b01", "card") | {"archive": "GAME/NERVMAP.HAR"},
             row("wmap_a01", "backdrop") | {"archive": "GAME/WORLDMAP.HAR"},
             row("wmap_et0", "lettering") | {"archive": "GAME/WORLDMAP.HAR"},
+            row("dogma_a1", "shaft") | {"archive": "GAME/DOGMA.HAR"},
+            row("dogma_key", "digits", height=64) | {"archive": "GAME/DOGMA.HAR"},
+            row("fm033a", "briefing", height=448) | {"archive": "BTL/BRIEF.HAR"},
         ]
         with TemporaryDirectory() as tmp:
             folder = Path(tmp)
@@ -42,7 +45,7 @@ class ContourStills(unittest.TestCase):
                 "const library=" + json.dumps({"rows": rows}) + ";\n"
             )
             paths = contour_stills.targets(folder)
-            self.assertEqual(set(paths), {"original", "translated", "bath", "card", "backdrop"})
+            self.assertEqual(set(paths), {"original", "translated", "bath", "card", "backdrop", "shaft", "briefing"})
             self.assertNotEqual(paths["original"], paths["translated"])
             (folder / "contours").mkdir()
             paths["original"].touch()
@@ -79,6 +82,18 @@ class ContourStills(unittest.TestCase):
             self.assertEqual(tuple(art[80, x]), (*paint, 255))
         self.assertLess(np.abs(art[44:-44, 28:-28, :3].astype(int) - (40, 90, 160)).max(), 4)
         self.assertEqual([art[0, 0, 3], art[-1, -1, 3], art[0, 120, 3]], [0, 0, 255])
+
+    def test_cut_out(self):
+        disc = np.zeros((40, 40, 4), np.uint8)
+        y, x = np.mgrid[:40, :40]
+        disc[np.hypot(x - 19.5, y - 19.5) < 12] = (200, 60, 40, 255)
+        art = np.asarray(contour_stills.cut_out(Image.fromarray(disc), False)).astype(int)
+        # The round edge is smooth and moves by less than a fifth of a disc pixel. No black gets into it.
+        grown = (art[..., 3] / 255).sum() / 16 - (disc[..., 3] > 0).sum()
+        self.assertLess(abs(grown) / (2 * np.pi * 12), 0.2)
+        edge = (art[..., 3] > 0) & (art[..., 3] < 255)
+        self.assertGreater(edge.sum(), 100)
+        self.assertLess(np.abs(art[edge][:, :3] - (200, 60, 40)).max(), 6)
 
 
 if __name__ == "__main__":
