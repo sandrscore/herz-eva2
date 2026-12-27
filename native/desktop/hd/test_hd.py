@@ -279,6 +279,44 @@ class TestReview(unittest.TestCase):
         leaf.paste((10, 200, 10, 255), (0, 0, 4, 8))
         self.assertEqual(rooms.opaque(leaf).getpixel((7, 4)), (10, 200, 10, 255))
 
+    def test_room_boxes(self):
+        # A window's bars stay straight and keep their color, whatever the models make of the panes.
+        window = Image.new("RGBA", (24, 24), (90, 120, 110, 255))
+        window.paste((0, 0, 0, 0), (6, 6, 18, 18))
+        art = rooms.framed(window, Image.new("RGBA", (96, 96), (255, 0, 0, 255)))
+        self.assertEqual(art.getchannel("A").crop((24, 24, 72, 72)).getextrema(), (0, 0))
+        self.assertEqual(art.getchannel("A").crop((0, 0, 96, 24)).getextrema(), (255, 255))
+        self.assertEqual([art.getpixel(p) for p in ((20, 48), (0, 0))], [(90, 120, 110, 255), (255, 0, 0, 255)])
+        red, blue = Image.new("RGBA", (32, 32), (255, 0, 0, 255)), Image.new("RGBA", (32, 32), (0, 0, 255, 255))
+        part = rooms.patched(red, blue, [(2, 2, 6, 6)])
+        self.assertEqual([part.getpixel(p)[:3] for p in ((16, 16), (2, 2))], [(0, 0, 255), (255, 0, 0)])
+        self.assertIs(rooms.patched(red, blue, []), red)
+
+    def test_room_letters(self):
+        # Letters that lie on their side go to the models upright and come back to their place.
+        key = "86abd3" + "0" * 58
+        noise = np.random.default_rng(3).integers(0, 255, (128, 128, 4), "uint8")
+        noise[..., 3] = 255
+        sheet, seen = Image.fromarray(noise), {}
+
+        def only_enlarge(images, tools, names):
+            seen.update(images)
+            big = {k: i.resize((i.width * 4, i.height * 4), Image.Resampling.NEAREST) for k, i in images.items()}
+            return {k: dict.fromkeys(names, i) for k, i in big.items()}
+
+        with (
+            TemporaryDirectory() as temp,
+            patch("rooms.catalog", return_value={key: "MAP/X_21.HAR:#24"}),
+            patch("rooms.original", return_value=sheet),
+            patch("rooms.signs", return_value={}),
+            patch("rooms.upscale", only_enlarge),
+            patch("rooms.PLAIN", {}),
+        ):
+            rooms.render(Path(temp), None, "school")
+            art = Image.open(rooms.file_of(Path(temp), key))
+            self.assertEqual(art.tobytes(), sheet.resize((512, 512), Image.Resampling.NEAREST).tobytes())
+        self.assertEqual(seen[f"{key}-0"].size, (50, 23))
+
     def test_room_catalog(self):
         rows = [
             {"archive": "MAP/MANSION.HAR", "member": "#59", "rgba": "aa" * 4, "lang": "base"},

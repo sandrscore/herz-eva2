@@ -21,7 +21,10 @@ from upscale import MARGIN, SCALE, enlarge, mix, picture, pixels, shrink, upscal
 
 REPO = Path(__file__).resolve().parents[3]
 # MAPGMK00 has the changing parts of several places, such as lit walls and window frames.
-PLACES = {"apartment": ("MAP/MANSION.HAR", "MAP/MAPOBJ01.HAR", "MAP/MAPGMK00.HAR")}
+PLACES = {
+    "apartment": ("MAP/MANSION.HAR", "MAP/MAPOBJ01.HAR", "MAP/MAPGMK00.HAR"),
+    "school": ("MAP/X_21.HAR", "MAP/MAPOBJ21.HAR"),
+}
 
 # Everything below is named by the first six digits of its reference.
 # Shadows, plain colors and glows: the disc's own are as good.
@@ -29,7 +32,7 @@ LEAVE = set("1b9a46 33829b 61a830 14d25c 691376 3deffd f2421a d31a4c c67f33 6552
 # Two cans with words of a few pixels, which the models garble, and the grain of chopsticks.
 LEAVE |= {"67afc5", "45c940", "fad088"}
 # Pictures that repeat across a floor or wall, so the models must see past the edge.
-TILES = set("0ea7d5 f1eaf0 3775e0 1fe394 539ff5 3e606e bb81f9 f329c1 334ea4".split())
+TILES = set("0ea7d5 f1eaf0 3775e0 1fe394 539ff5 3e606e bb81f9 f329c1 334ea4 89d64c e55150 4863e1 8cf94d".split())
 # Of those, the ones that are nothing but speckle: {name: (blur, strength)} of the finer speckle.
 SPECKLE = {
     "3775e0": (0.75, 1.0),
@@ -40,9 +43,12 @@ SPECKLE = {
     "539ff5": (0.8, 0.7),
     "3e606e": (0.8, 0.7),
     "1fe394": (0.8, 0.25),
+    "89d64c": (0.8, 0.7),
+    "4863e1": (0.8, 0.7),
 }
 # Paper doors and plaster beside other things.
 PAPER = set("565347 765543 1cfce9 dc36ca b584ba 2b0e89 0baea9 0e6325 add293 e12084 b8d3f9 4c5345".split())
+PAPER |= set("8cf94d 859a03 1a089a e55150".split())
 # Computer screens are made of plain blocks. The models outline them.
 SCREENS = set("b04b85 d275a0 2e2fa2 8b3ffc 06135b 413aa3 f043bc 56ecf2 0648f7 757e8f 00bb53".split())
 # The television's frame must not move while its picture changes. This box is the picture.
@@ -51,6 +57,29 @@ PICTURE = 12, 8, 118, 50
 # Small print that `soft` runs together.
 PRINT = set("01d8f3 dd1167 556a7b 8a9516".split())
 BOOKSHELF = "9e48bd"
+# Windows and a desk seen from afar: straight bars around clear panes.
+FRAMES = set("94d5b8 1a089a e0d4b2 223390".split())
+# Holes and dots that `soft` joins.
+CLOSE = {"50771f": [(31, 111, 42, 122), (12, 104, 25, 123)]}
+# Lettering that lies on its side: (box, degrees that turn it upright, model). The models know letters upright.
+TURNED = {
+    "b8dc92": [((0, 150, 80, 205), 270, "soft")],
+    "86abd3": [((1, 6, 24, 56), 90, "soft")],
+    "b46d62": [((163, 4, 180, 51), 90, "soft")],
+    "50771f": [((46, 88, 58, 122), 270, "close")],
+}
+# Boxes that stay the disc's, enlarged evenly. The title and the subjects of the school's timetable
+# are too dense for the models and for tracing. The models bend the metal beside the toilet signs,
+# and a laptop's keys, a desk's hook and a bag's handle, which are a pixel or two wide.
+TIMETABLE = [(x, y, x + 9, y + 8) for x in range(19, 79, 10) for y in (153, 162, 171, 180, 189)]
+PLAIN = {
+    "b8dc92": [(0, 150, 9, 205)] + [box for box in TIMETABLE if box[:2] != (69, 162)],
+    "86abd3": [(24, 0, 35, 50), (65, 0, 88, 50), (118, 0, 128, 50)],
+    "5fdbd3": [(1, 39, 60, 61)],
+    "b43cc9": [(31, 43, 40, 54)],
+    "d65d21": [(31, 43, 40, 54)],
+    "d4d1d7": [(18, 38, 33, 67)],
+}
 
 
 def catalog(folder, place):
@@ -138,6 +167,27 @@ def doll(image, art):
     return art
 
 
+def framed(image, art):
+    """Straight bars. Beside a clear pane the models see invented colors, and bend the corners."""
+    alpha = pixels(image)[..., 3]
+    near = distance_transform_edt(np.pad(alpha > 0, 3, constant_values=True))[3:-3, 3:-3] <= 3
+    where = enlarge(near.astype(float), 1).clip(0, 1)[..., None]
+    done = pixels(art) * (1 - where) + enlarge(pixels(opaque(image)), 1) * where
+    done[..., 3] = alpha.repeat(SCALE, 0).repeat(SCALE, 1)
+    return picture(done)
+
+
+def patched(art, other, boxes):
+    """`other` in these boxes, with a soft edge."""
+    if not boxes:
+        return art
+    where = np.zeros((art.height // SCALE, art.width // SCALE))
+    for x0, y0, x1, y1 in boxes:
+        where[y0:y1, x0:x1] = 1
+    where = enlarge(where, 1).clip(0, 1)[..., None]
+    return picture(pixels(art) * (1 - where) + pixels(other) * where)
+
+
 def opaque(image):
     """Clear pixels take the nearest color, or the models would give leaves a dark rim."""
     a = np.asarray(image.convert("RGBA")).copy()
@@ -192,9 +242,14 @@ def render(folder, tools, place, names=()):
         if key[:6] in TILES:
             image = Image.fromarray(np.pad(np.asarray(image), ((MARGIN,) * 2, (MARGIN,) * 2, (0, 0)), mode="wrap"))
         small[key] = image
+    for key in keys:
+        for i, (box, turn, _) in enumerate(TURNED.get(key[:6], ())):
+            small[f"{key}-{i}"] = disc[key].crop(box).rotate(turn, expand=True)
     (folder / "rooms").mkdir(exist_ok=True)
     cuts = upscale(clear, tools, ["soft"]) if clear else {}
-    for key, art in upscale(small, tools, ["soft", "close"]).items():
+    drawn = upscale(small, tools, ["soft", "close"])
+    for key in keys:
+        art = drawn[key]
         name, image, source = key[:6], small[key], disc[key]
         done = mix(image, art["soft"], art["close"])
         if name in PRINT:
@@ -202,7 +257,7 @@ def render(folder, tools, place, names=()):
         soft = art["soft"]
         if name in TILES:
             edge = MARGIN * SCALE
-            done = done.crop((edge, edge, done.width - edge, done.height - edge))
+            done, soft = (i.crop((edge, edge, i.width - edge, i.height - edge)) for i in (done, soft))
         if name in SPECKLE:
             done = speckled(key, source)
         elif name in PAPER:
@@ -213,11 +268,17 @@ def render(folder, tools, place, names=()):
             done = television(source, done)
         elif name == BOOKSHELF:
             done = doll(source, done)
+        done = patched(done, art["close"], CLOSE.get(name, ()))
+        for i, (box, turn, model) in enumerate(TURNED.get(name, ())):
+            done.paste(drawn[f"{key}-{i}"][model].rotate(-turn, expand=True), tuple(v * SCALE for v in box[:2]))
+        done = patched(done, picture(enlarge(pixels(source))), PLAIN.get(name, ()))
         if key in written:
             for patch in written[key][1]:
                 data, size = panels.words(patch, SCALE)
                 done.alpha_composite(Image.frombytes("RGBA", size, data), tuple(v * SCALE for v in patch["rect"][:2]))
-        if key in cuts:
+        if name in FRAMES:
+            done = framed(source, done)
+        elif key in cuts:
             done = cut(done, cuts[key]["soft"])
         done.save(file_of(folder, key), compress_level=1)
 

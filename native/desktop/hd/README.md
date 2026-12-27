@@ -402,7 +402,7 @@ upscaling models. The owner looked at them and wants them kept: a redraw of the 
 
 rooms.py prepares places, one at a time: the rooms, furniture and props, and the people who are seen
 there, whose skins models.py enlarges. The owner approved this after a pilot in Shinji's room. So far
-the pack has Misato's apartment. A place is done when every picture has been looked at beside the
+the pack has Misato's apartment and the school. A place is done when every picture has been looked at beside the
 disc's, because the models drop faint detail, bend straight frames and misspell small print. See
 "Rooms" below.
 
@@ -416,6 +416,7 @@ pixels, so hud.py also leaves out full-screen EVENT and IM references that other
 "$py" "$tool/bodies.py"
 "$py" "$tool/models.py"
 "$py" "$tool/rooms.py" apartment
+"$py" "$tool/rooms.py" school
 "$py" "$tool/hud.py" --glyphs "$out/glyphs.bin"
 ```
 
@@ -452,6 +453,11 @@ came out no sharper than the disc and turned print into dots. What rooms.py does
 - The television keeps the disc's straight frame, so that it does not move between states. Computer
   screens keep their plain blocks.
 - Leaves and food have clear pixels filled from the nearest color, or they get a dark rim.
+- Windows keep the disc's straight outlines. The models see invented colors in the clear panes, and
+  bent the bars at every corner (`FRAMES`).
+- Letters that lie on their side on the sheet are enlarged upright and turned back (`TURNED`).
+- The subjects in the school's timetable are ten pixels wide. The models and tracing both garble them,
+  so they stay the disc's, enlarged evenly, as do some straight parts a pixel or two wide (`PLAIN`).
 - Two cans, plain colors and shadows are left to the disc (`LEAVE`).
 
 To add a place, name its archives in `PLACES`, render it, and compare every picture. MAPOBJ archives
