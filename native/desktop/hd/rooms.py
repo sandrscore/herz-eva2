@@ -15,6 +15,7 @@ from pathlib import Path
 import models
 import numpy as np
 import panels
+import prints
 from copies import original
 from pack import load_catalog
 from PIL import Image, ImageDraw
@@ -464,6 +465,8 @@ def render(folder, tools, place, names=()):
             done.putalpha((inside(fade) if name in BANDS else fade).getchannel("A"))
         elif key in cuts:
             done = cut(done, cuts[key]["soft"])
+        if name in prints.PRINTS:
+            done = prints.drawn(name, source, done)
         done.save(file_of(folder, key), compress_level=1)
 
 

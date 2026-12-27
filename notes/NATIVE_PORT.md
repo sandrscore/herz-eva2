@@ -519,7 +519,9 @@ coordinates, and pictures that touched the 4:3 edge while sliding were smeared t
   makes a mesh that carries a model's edges in such a plane straight on, with their texture, colours and
   lights. It is made at the first draw and drawn only with a margin. `show_continued` in `fvmapcam.c` lists the
   cameras, planes and pieces. Edges must follow the plane's direction: Shinji's closet (M014) has slanted small
-  parts that turn into stripes, so it is not in the list.
+  parts that turn into stripes, so it is not in the list. The clothesline in the bathroom (M028) ends a little
+  before the missing wall, at z 3.396. A line that thin goes on in its own direction (`continued_wire`), or its
+  three sides would spread. Its plane in the list is 3.383, so that the laundry basket's corners stay out.
 - The classroom's windows have two photos behind them, town and trees, which meet just beside the 4:3 picture.
   There the photo the camera looks at goes on in front of the other, moved towards the camera (`closer`). Its
   two sides do not fit together (the disc's own tree photo starts again 8 pixels beside 4:3), so where it ends

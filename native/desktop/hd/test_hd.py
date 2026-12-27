@@ -30,7 +30,7 @@ from hud import frame, prompt
 from lettering import lettering
 from menus import FACE, PLATES, SHEETS, gradient, ground, ink, patched, sheet
 from pack import compile_pack, keep_clear_color, pixels, reference
-from PIL import Image
+from PIL import Image, ImageColor
 from upscale import GROUND, MARGIN, SCALE, match_colors, prepare, shrink
 from tracing import area, contours, curves, polygon
 from validate import describe
@@ -233,6 +233,18 @@ class TestReview(unittest.TestCase):
         art = art.copy()
         art[19:61, 29:111] = 0
         self.assertEqual(art.max(), 0)
+
+    def test_card_frame(self):
+        for size, (gold, *_) in copies.FRAMES.items():
+            seed = np.random.default_rng(1).integers(0, 256, (size[1] * 4, size[0] * 4, 3), "uint8")
+            card = np.asarray(copies.framed(Image.fromarray(seed), size))
+            alpha = card[..., 3]
+            for turned in (alpha[::-1], alpha[:, ::-1]):
+                self.assertTrue((turned == alpha).all())
+            self.assertEqual(alpha[0, 0], 0)
+            self.assertTrue(((alpha > 0) & (alpha < 255)).any())  # smooth, not in steps
+            self.assertTrue((card[:8, 40:60] == (*ImageColor.getrgb(gold), 255)).all())
+            self.assertTrue((card[16:-16, 16:-16, :3] == seed[16:-16, 16:-16]).all())
 
     def test_bodies(self):
         rows = [

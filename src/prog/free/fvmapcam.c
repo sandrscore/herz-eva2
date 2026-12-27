@@ -318,7 +318,7 @@ static void show_continued(HHObject *camera, const char *name)
         { "x_06_camera_01_misato_a", Z, -5.85f, "M019" }, { "x_06_camera_01_misato_a", Z, -5.85f, "M01B" },
         { "x_06_camera_01_misato_a", Z, -5.85f, "M00E" }, { "x_06_camera_01_misato_a", Z, -5.85f, "M01F" },
         { "x_07_camera_01_bath_c", Z, 3.52f, "M01C" }, { "x_07_camera_01_bath_c", Z, 3.52f, "M028" },
-        { "x_07_camera_01_bath_c", Z, 3.52f, "M00D" },
+        { "x_07_camera_01_bath_c", Z, 3.52f, "M00D" }, { "x_07_camera_01_bath_c", Z, 3.383f, "M028" },
         { "x_21_camera_01_class_e", X, -6.07f, "M000" }, { "x_21_camera_01_class_e", X, -6.07f, "M007" },
         { "x_21_camera_02_class_e", X, -6.07f, "M000" }, { "x_21_camera_02_class_e", X, -6.07f, "M007" },
         { "x_21_camera_03_class_e", X, -6.07f, "M000" }, { "x_21_camera_03_class_e", X, -6.07f, "M006" },

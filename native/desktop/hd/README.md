@@ -533,6 +533,9 @@ came out no sharper than the disc and turned print into dots. What rooms.py does
 - Carpets, wallpaper and paper doors keep the disc's own speckle, with finer speckle of the same color
   and strength over it. It averages to nothing at the disc's size.
 - English signs are drawn again from the translation's font. The models made "Coms" of "Come".
+- The kitchen's calendar and the store's ice cream sign fill much of the screen when the light switch or the
+  freezer is used. prints.py draws them again in the disc's typeface, a wide and heavy Helvetica, with the
+  same digits in every number.
 - The television keeps the disc's straight frame, so that it does not move between states. Computer
   screens keep their plain blocks.
 - Leaves and food have clear pixels filled from the nearest color, or they get a dark rim.
@@ -577,7 +580,8 @@ repeat the skins of everyone who can appear in that place.
 **Start from the largest drawing.** `FACE/fNN_EE_1` (384 by 672) holds the drawings that the
 status portraits, scenario plates, save files and menu cards were reduced from. Enlarging the
 small ones needed hand-drawn noses and eyelids. The large ones need none. SOURCES in copies.py
-places each small picture on its drawing.
+places each small picture on its drawing. The gold frames of the dialogue's and the menu's cards are
+drawn as true curves (`framed`), because the models keep the disc's stair steps in the corners.
 
 - Conversation portraits are 3x, since the game shows them at up to 1.33 times their size. `soft`
   draws them. It narrows round pupils to a V, so the eyes are its average with `sharp`.

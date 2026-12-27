@@ -16,6 +16,7 @@ import numpy as np
 from menus import FACE
 from pack import load_catalog
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from scipy.ndimage import distance_transform_edt
 from upscale import SCALE, match_colors, shrink, upscale
 
 # Small picture: large drawing, scale across, scale down, and the place of its corner, in the small
@@ -150,6 +151,9 @@ SAME_MOUTH = {"fs_05_01", "fs_16_01", "fs_17_01", "fs_18_01", "fs_19_01", "fs_53
 EMBLEM = {f"fs_{n:02}_01" for n in (0, *range(23, 30), *range(31, 36), 46, 47, 48, 49)}
 # The lettering behind the people without a large drawing, in the card's pixels
 LETTERING = (2, 66, 26, 97), (54, 66, 78, 97)
+# The gold frame of the dialogue's cards and of the menu's: color, and the radius of its outside and its
+# inside. It is 2 pixels wide.
+FRAMES = {(80, 100): ("#f0b926", 6, 5), (54, 66): ("#f2b727", 2, 2)}
 DIRECT = ("BTFACE/", "FACEPLT/")
 
 
@@ -221,6 +225,28 @@ def opening(size, bottom):
     if bottom:
         mask.paste(0, (0, bottom * SCALE, *mask.size))
     return mask.filter(ImageFilter.GaussianBlur(1.5))
+
+
+def framed(art, size):
+    """The card with its frame drawn anew, since the models keep the disc's stair steps in the corners."""
+    gold, outside, inside = FRAMES[size]
+    fine = 4 * SCALE
+
+    def rounded(inset, radius):
+        mask = Image.new("L", [v * fine for v in size])
+        box = [inset * fine, inset * fine, (size[0] - inset) * fine - 1, (size[1] - inset) * fine - 1]
+        ImageDraw.Draw(mask).rounded_rectangle(box, radius * fine, fill=255)
+        return mask.reduce(4)
+
+    middle = rounded(2, inside)
+    # The models blend some gold into the art next to it. There it takes the color from further inside.
+    deep = distance_transform_edt(np.asarray(middle) > 0)
+    down, across = distance_transform_edt(deep <= 4, return_distances=False, return_indices=True)
+    clean = Image.fromarray(np.asarray(art.convert("RGB"))[down, across])
+    card = Image.new("RGB", art.size, gold)
+    card.paste(clean, mask=middle)
+    card.putalpha(rounded(0, outside))
+    return card
 
 
 def enlarged(art, name, kind, size):
@@ -304,6 +330,8 @@ def draw(job):
     else:
         art = enlarged(direct, name, kind, small.size)
     art = status_art.complete(name, small, art)
+    if kind == "card":
+        art = framed(art, small.size)
     art.save(file, compress_level=1)
 
 

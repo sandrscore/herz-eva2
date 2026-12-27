@@ -1502,6 +1502,30 @@ static void continued_step(HHModelWork *w, ContinuedEdge *e, float length)
     }
 }
 
+/* A wire: its edges are all at one end of it. Its sides go on together, or they would spread. */
+static void continued_wire(HHModelWork *w, ContinuedEdge *edge, int count, float length)
+{
+    short (*ver)[4] = w->ver;
+    float step[3], wide = 0.05f / w->mesh->scale, far = 0;
+    int i, j;
+
+    for (j = 0; j < 3; j++) {
+        step[j] = 0;
+        for (i = 0; i < count; i++) {
+            float a = ver[edge[i].a][j] - ver[edge->a][j], b = ver[edge[i].b][j] - ver[edge->a][j];
+
+            if (a > wide || a < -wide || b > wide || b < -wide)
+                return;
+            step[j] += (a + b) / 2 - (ver[edge[i].inside][j] - ver[edge->a][j]);
+        }
+        far += step[j] * step[j];
+    }
+    far = length / sqrtf(far);
+    for (i = 0; i < count; i++)
+        for (j = 0; j < 3; j++)
+            edge[i].step[j] = step[j] * far;
+}
+
 /* Where a row of the new part is, in steps from the edge */
 static float continued_row(Continued *c, ContinuedEdge *e, int row)
 {
@@ -1565,8 +1589,10 @@ static HHMesh *continued_mesh(Continued *c)
         low[j] = 1e9f;
         high[j] = -1e9f;
     }
-    for (i = 0; i < count; i++) {
+    for (i = 0; i < count; i++)
         continued_step(w, &edge[i], one);
+    continued_wire(w, edge, count, one);
+    for (i = 0; i < count; i++) {
         for (n = 0; n < 4; n++)
             for (j = 0; j < 3; j++) {
                 float p = ver[n & 1 ? edge[i].b : edge[i].a][j] * m->scale + m->ofs[j] +
