@@ -165,7 +165,8 @@ typedef struct Texture {
     u32 stamp, used;                    /* when it was last known to match memory, and last asked for */
     int w, h;
     SDL_GPUTexture *on_card;
-    size_t hd_bytes;
+    HdPicture *hd;                      /* its artwork, and whether that was looked for */
+    bool hd_known;
     u32 pixels[];
 } Texture;
 
@@ -813,7 +814,7 @@ static void textures_trim(void)
         for (int i = 0; i < 256; i++)
             for (Texture **slot = &textures[i], *t; (t = *slot);)
                 if (clock_now - t->used >= age) {
-                    *slot = t->next, texture_bytes -= (size_t)t->w * t->h * 4 + t->hd_bytes;
+                    *slot = t->next, texture_bytes -= (size_t)t->w * t->h * 4;
                     if (t->on_card)
                         gpu_texture_free(t->on_card);
                     free(t);
@@ -852,6 +853,15 @@ static void unusual(const char *what)
 
 static GpuState font_state;
 static bool font_sheet;
+static GpuState art_state;              /* with artwork that ends before the texture does */
+static const HdPicture *art_part;
+
+static SDL_GPUTexture *original(const Texture *t)
+{
+    if (!t->on_card)
+        ((Texture *)t)->on_card = gpu_texture(t->w, t->h, t->pixels);
+    return t->on_card;
+}
 
 static void card_state(const State *s, int from, GsWord texa, GsWord frame, GsWord z)
 {
@@ -867,20 +877,20 @@ static void card_state(const State *s, int from, GsWord texa, GsWord frame, GsWo
                    .textured = t != NULL, .function = s->tfx, .has_alpha = s->tcc, .linear = s->linear,
                    .fog = {_mm_extract_epi16(s->fog_color, 0), _mm_extract_epi16(s->fog_color, 1), _mm_extract_epi16(s->fog_color, 2), s->fog},
                    .fixed_alpha = s->c == 2 ? s->fix : -1, .picture_alpha = -1}};
+    art_part = NULL;
     if (from >= 0)
         g.shader.picture_alpha = bits(texa, 0, 8), g.shader.black_clear = bits(texa, 15, 1);
     else if (t) {
-        if (!t->on_card) {
-            int scale = 1;
-            unsigned *hd = hd_lookup(t->w, t->h, t->pixels, &scale);
-            ((Texture *)t)->on_card = gpu_texture(t->w * scale, t->h * scale, hd ? hd : t->pixels);
-            if (hd) {
-                ((Texture *)t)->hd_bytes = (size_t)t->w * t->h * scale * scale * 4;
-                texture_bytes += t->hd_bytes;
-                free(hd);
-            }
+        if (!t->hd_known)
+            ((Texture *)t)->hd = hd_find(t->w, t->h, t->pixels), ((Texture *)t)->hd_known = true;
+        g.texture = t->hd ? hd_artwork(t->hd) : NULL;
+        if (g.texture) {
+            g.shader.artwork = t->hd->scale;
+            if ((int)t->hd->w < t->w || (int)t->hd->h < t->h)
+                art_part = t->hd, art_state = g;
+        } else {
+            g.texture = original(t);
         }
-        g.texture = t->on_card;
     }
     if (s->blend && !(s->d == 1 && ((s->a == 0 && s->b >= 1) || (s->a >= 2 && s->b == 0)) && s->c != 1 && s->clamp && !s->pabe))
         unusual("a blend mode");
@@ -894,7 +904,7 @@ static void card_state(const State *s, int from, GsWord texa, GsWord frame, GsWo
         unusual("a partly masked picture");
     if (from == g.target)
         unusual("a picture onto itself");
-    font_sheet = t && from < 0 && !t->hd_bytes && t->w == 256 && t->h == 512 &&
+    font_sheet = t && from < 0 && !t->hd && t->w == 256 && t->h == 512 &&
                  bits(t->tex0, 20, 6) == T4 && hd_fonts_enabled();
     if (font_sheet)
         font_state = g;
@@ -1105,6 +1115,23 @@ static void corners2(GpuVertex g[4], const Vertex *a, const Vertex *b)
     }
 }
 
+/* Whether a piece reads its texture beyond the artwork, which can be smaller. A moving picture may
+ * reach less than a pixel further. The shader repeats the edge there. */
+static bool beyond(const HdPicture *art, const GpuVertex *g, int corners)
+{
+    for (int axis = 0; axis < 2; axis++) {
+        float low = g[0].within[axis], high = g[0].within[axis + 2];
+        if (low < -1e8f)            /* no limits: go by the corners */
+            for (int i = 0; i < corners; i++) {
+                float at = g[i].at[axis] / g[i].at[2];
+                low = i ? SDL_min(low, at) : at, high = i ? SDL_max(high, at) : at;
+            }
+        if (low < -16 || high > ((axis ? art->h : art->w) + 1) * 16)
+            return true;
+    }
+    return false;
+}
+
 static void card_draw_at(int kind, int place, const Vertex *a, const Vertex *b, const Vertex *c)
 {
     const Vertex *v[3] = {a, b, c};
@@ -1155,9 +1182,19 @@ static void card_draw_at(int kind, int place, const Vertex *a, const Vertex *b, 
         }
         gpu_state(&s);
     }
+    /* What reads the texture outside the artwork gets the original. */
+    bool outside = art_part && beyond(art_part, g, kind == TRIANGLE ? 3 : 4);
+    if (outside) {
+        GpuState s = art_state;
+        s.texture = original(state->texture);
+        s.shader.artwork = 0;
+        gpu_state(&s);
+    }
     card_piece(&g[0], &g[1], &g[2]);
     if (kind != TRIANGLE)
         card_piece(&g[2], &g[1], &g[3]);
+    if (outside)
+        gpu_state(&art_state);
 }
 
 static GpuVertex between(const GpuVertex *a, const GpuVertex *b, float x)
@@ -1267,6 +1304,7 @@ void gs_card_field(int field)
 void gs_card_frame(void)
 {
     gpu_submit(world);
+    hd_trim();
     margin = gpu_margin(), gs_far = margin > 0, world = false;
     textures_trim();
     changed = true;

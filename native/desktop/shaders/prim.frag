@@ -12,13 +12,13 @@ layout(set = 3, binding = 0) uniform State {
     ivec4 texture_mode; /* textured, function, has alpha, linear */
     ivec4 fog;          /* color, on */
     ivec4 extra;        /* fixed alpha or -1, alpha of a drawn picture or -1, whether its black is clear, resolution */
-    ivec4 wide;         /* margin at the left and right, HD glyph */
+    ivec4 wide;         /* margin at the left and right, HD glyph, size of HD artwork or 0 */
 };
 bool drawn() { return extra.y >= 0 && extra.w > 1; }    /* reads a drawn picture, as large as this one */
 
 // TEX0 and sprite bounds are always expressed in original pixels.
 int artwork_scale() {
-    return extra.y < 0 ? textureSize(image, 0).x / size.x : 1;
+    return extra.y >= 0 ? 1 : wide.z > 0 ? wide.z : wide.y != 0 ? textureSize(image, 0).x / size.x : 1;
 }
 
 int wrap(int v, int mode, int low, int high, int n)
@@ -47,6 +47,8 @@ int wrap(int v, int mode, int low, int high, int n)
 ivec4 texel(int u, int v)
 {
     ivec2 p = ivec2(wrap(u, size.z, region.x, region.y, size.x), wrap(v, size.w, region.z, region.w, size.y));
+    if (wide.z > 0)     /* The artwork ends where the picture does, before the texture's size. */
+        p = min(p, textureSize(image, 0) - 1);
     if (extra.y >= 0 && wide.x > 0)
         p.x = clamp(u + wide.x * extra.w, 0, textureSize(image, 0).x - 1);
     ivec4 c = ivec4(texelFetch(image, p, 0) * 255 + 0.5);

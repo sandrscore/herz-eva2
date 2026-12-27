@@ -1,23 +1,205 @@
-/* Read the review pack from hd/pack.py. Keep only a few rows of each reference in memory.
- * The drawing thread reads the whole reference and its artwork on a GPU cache miss. */
+/* Read a pack from hd/pack.py. hd/packfile.py describes the format. Only a few rows of each
+ * reference stay in memory. The drawing thread reads the whole reference and its artwork on
+ * a GPU cache miss, and unpacks them with some helpers so that no frame comes late. */
 #include "hd.h"
 #include <SDL3/SDL.h>
+#include <emmintrin.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-enum { SAMPLES = 3 };
+enum { SAMPLES = 3, STRIP = 64, HELPERS = 5, SPARE = 32, HEADER = 28, ENTRY = 36 };
 
 typedef struct {
-    unsigned w, h, scale, checksum;
-    Sint64 offset;      /* the reference, with the artwork after it */
-    unsigned *sample;   /* rows at 1/4, 2/4 and 3/4 of the height */
-    bool shown;
+    HdPicture is;                   /* first, so that a pointer to it is one to the entry */
+    unsigned checksum;
+    unsigned packed[2];             /* bytes of the reference and of the artwork after it */
+    Sint64 offset;
+    const unsigned char *sample;    /* rows at 1/4, 2/4 and 3/4 of the height */
+    SDL_GPUTexture *page;           /* while it is on the card */
+    unsigned used;                  /* the picture it was last drawn in */
 } Entry;
 
 static SDL_IOStream *pack;
 static Entry *entries;
-static unsigned count;
+static unsigned char *pack_index;
+static unsigned count, drawn = 1;
+static size_t on_card;
+enum { ROOM = 256 << 20 };          /* for artwork on the card: about 25 large pictures */
+
+/* Kept between pictures: new memory costs more time than unpacking into it. */
+typedef struct { unsigned char *data; size_t room; } Buffer;
+
+static unsigned char *buffer(Buffer *b, size_t size)
+{
+    size += SPARE;
+    if (b->room < size) {
+        free(b->data);
+        b->data = malloc(size);
+        b->room = b->data ? size : 0;
+    }
+    return b->data;
+}
+
+/* One LZ4 block that must fill `size` bytes exactly. Copies run up to 15 bytes past both ends,
+ * into SPARE. */
+static bool unpack_block(const unsigned char *in, size_t packed, unsigned char *out, size_t size)
+{
+    const unsigned char *end = in + packed;
+    unsigned char *start = out, *stop = out + size;
+    while (in < end) {
+        unsigned token = *in++;
+        size_t length = token >> 4;
+        if (length == 15)
+            for (unsigned more = 255; more == 255; length += more) {
+                if (in == end)
+                    return false;
+                more = *in++;
+            }
+        if (length > (size_t)(end - in) || length > (size_t)(stop - out))
+            return false;
+        for (size_t i = 0; i < length; i += 16)
+            _mm_storeu_si128((__m128i *)(out + i), _mm_loadu_si128((const __m128i *)(in + i)));
+        in += length, out += length;
+        if (in == end)
+            return out == stop;     /* the last piece has nothing to repeat */
+        if (end - in < 2)
+            return false;
+        size_t back = in[0] | in[1] << 8;
+        in += 2;
+        length = (token & 15) + 4;
+        if ((token & 15) == 15)
+            for (unsigned more = 255; more == 255; length += more) {
+                if (in == end)
+                    return false;
+                more = *in++;
+            }
+        if (!back || back > (size_t)(out - start) || length > (size_t)(stop - out))
+            return false;
+        const unsigned char *from = out - back;
+        if (back == 1) {
+            memset(out, *from, length);
+            out += length;
+            continue;
+        }
+        while (back < 16 && length > back) {        /* repeat a short pattern until it is long */
+            memcpy(out, from, back);
+            out += back, length -= back, back *= 2;
+        }
+        for (size_t i = 0; i < length; i += 16)
+            _mm_storeu_si128((__m128i *)(out + i), _mm_loadu_si128((const __m128i *)(from + i)));
+        out += length;
+    }
+    return false;
+}
+
+/* Undoes the filter of packfile.py on a strip and writes its pixels. */
+static void unfilter(unsigned char *planes, unsigned w, unsigned rows, unsigned *to, size_t pitch)
+{
+    size_t plane = (size_t)w * rows;
+    for (unsigned y = 0; y < rows; y++, to += pitch) {
+        unsigned char *r = planes + (size_t)y * w, *g = r + plane, *b = g + plane, *a = b + plane;
+        unsigned x = 0;
+        for (; x + 16 <= w; x += 16) {
+            __m128i c[4];
+            for (int i = 0; i < 4; i++) {
+                unsigned char *at = r + i * plane + x;
+                c[i] = _mm_loadu_si128((__m128i *)at);
+                if (y) {
+                    c[i] = _mm_add_epi8(c[i], _mm_loadu_si128((__m128i *)(at - w)));
+                    _mm_storeu_si128((__m128i *)at, c[i]);
+                }
+            }
+            c[0] = _mm_add_epi8(c[0], c[1]);
+            c[2] = _mm_add_epi8(c[2], c[1]);
+            __m128i low = _mm_unpacklo_epi8(c[0], c[1]), high = _mm_unpackhi_epi8(c[0], c[1]);
+            __m128i low2 = _mm_unpacklo_epi8(c[2], c[3]), high2 = _mm_unpackhi_epi8(c[2], c[3]);
+            __m128i *out = (__m128i *)(to + x);
+            _mm_storeu_si128(out, _mm_unpacklo_epi16(low, low2));
+            _mm_storeu_si128(out + 1, _mm_unpackhi_epi16(low, low2));
+            _mm_storeu_si128(out + 2, _mm_unpacklo_epi16(high, high2));
+            _mm_storeu_si128(out + 3, _mm_unpackhi_epi16(high, high2));
+        }
+        for (; x < w; x++) {
+            if (y)
+                r[x] += r[(int)(x - w)], g[x] += g[(int)(x - w)], b[x] += b[(int)(x - w)], a[x] += a[(int)(x - w)];
+            to[x] = (unsigned char)(r[x] + g[x]) | g[x] << 8 | (unsigned)(unsigned char)(b[x] + g[x]) << 16 | (unsigned)a[x] << 24;
+        }
+    }
+}
+
+/* The picture being unpacked. Each thread takes the next strip until none is left. */
+static struct {
+    const unsigned char *lengths, *data;
+    unsigned w, h, strips;
+    size_t pitch;
+    unsigned *to;
+} job;
+static SDL_AtomicInt next_strip, damaged;
+static SDL_Semaphore *wanted, *finished;
+static int helpers;
+
+static Uint32 number(const unsigned char *at)
+{
+    Uint32 n;
+    memcpy(&n, at, 4);
+    return n;
+}
+
+static void unpack_strips(Buffer *planes)
+{
+    const unsigned char *at = job.data;
+    unsigned passed = 0;
+    for (unsigned i; (i = SDL_AddAtomicInt(&next_strip, 1)) < job.strips;) {
+        for (; passed < i; passed++)
+            at += number(job.lengths + passed * 4);
+        unsigned rows = SDL_min(STRIP, job.h - i * STRIP);
+        size_t size = (size_t)job.w * rows * 4;
+        unsigned char *space = buffer(planes, size);
+        if (space && unpack_block(at, number(job.lengths + i * 4), space, size))
+            unfilter(space, job.w, rows, job.to + i * STRIP * job.pitch, job.pitch);
+        else
+            SDL_SetAtomicInt(&damaged, 1);
+    }
+}
+
+static int SDLCALL helper(void *unused)
+{
+    Buffer planes = {0};
+    for (;;) {
+        SDL_WaitSemaphore(wanted);
+        unpack_strips(&planes);
+        SDL_SignalSemaphore(finished);
+    }
+    return 0;
+}
+
+/* Reads `packed` bytes at the current place and unpacks a w by h picture into rows of `pitch`. */
+static bool read_picture(unsigned packed, unsigned w, unsigned h, unsigned *to, size_t pitch)
+{
+    static Buffer file, planes;
+    unsigned strips = (h + STRIP - 1) / STRIP;
+    unsigned char *data = buffer(&file, packed);
+    if (!data || packed < strips * 4 || SDL_ReadIO(pack, data, packed) != packed)
+        return false;
+    Uint64 total = strips * 4;
+    for (unsigned i = 0; i < strips; i++)
+        total += number(data + i * 4);
+    if (total != packed)
+        return false;
+    job.lengths = data, job.data = data + strips * 4;
+    job.w = w, job.h = h, job.strips = strips, job.to = to, job.pitch = pitch;
+    SDL_SetAtomicInt(&next_strip, 0);
+    SDL_SetAtomicInt(&damaged, 0);
+    /* Waking a thread is not worth it for a small picture. */
+    int help = (size_t)w * h < 200000 ? 0 : SDL_min(helpers, (int)strips - 1);
+    for (int i = 0; i < help; i++)
+        SDL_SignalSemaphore(wanted);
+    unpack_strips(&planes);
+    for (int i = 0; i < help; i++)
+        SDL_WaitSemaphore(finished);
+    return !SDL_GetAtomicInt(&damaged);
+}
 
 /* hgft glyphs are only known after hhfont.c composes the current sheet.
  * Keep the original 1-bit cells as keys. Pack a new GPU page in order of
@@ -47,8 +229,7 @@ static bool read_fonts(void)
         return false;
     letters = calloc(n, sizeof(*letters));
     font_data = malloc(length);
-    if (!letters || !font_data || SDL_ReadIO(pack, font_data, length) != length ||
-        SDL_crc32(0, font_data, length) != checksum)
+    if (!letters || !font_data || SDL_ReadIO(pack, font_data, length) != length)
         return false;
     unsigned pos = 0;
     for (unsigned i = 0; i < n; i++) {
@@ -160,86 +341,111 @@ SDL_GPUTexture *hd_glyph(const unsigned *sheet, GpuVertex vertices[3])
     return g->page;
 }
 
-static unsigned sample_row(const Entry *e, int i) { return e->h * (i + 1) / (SAMPLES + 1); }
+static unsigned sample_row(const Entry *e, int i) { return e->is.h * (i + 1) / (SAMPLES + 1); }
+
+static void start_helpers(void)
+{
+    int n = SDL_min(SDL_GetNumLogicalCPUCores() - 1, HELPERS);
+    if (!wanted)
+        wanted = SDL_CreateSemaphore(0), finished = SDL_CreateSemaphore(0);
+    while (wanted && finished && helpers < n) {
+        SDL_Thread *thread = SDL_CreateThread(helper, "hd", NULL);
+        if (!thread)
+            break;
+        SDL_DetachThread(thread);
+        helpers++;
+    }
+}
+
+/* The checksums are for hd/audit_pack.py: SDL takes 0.4 s for those of the index and fonts.
+ * Here all sizes and places are checked instead, so a damaged pack can only look wrong. */
+static bool read_index(void)
+{
+    char tag[8];
+    unsigned n, length, checksum;
+    Uint64 fonts, size = SDL_GetIOSize(pack);
+    if (SDL_ReadIO(pack, tag, 8) != 8)
+        return false;
+    if (!memcmp(tag, "EVA2HD0", 7) && tag[7] < '3')
+        fputs("HD: this pack has an old format. Build it again with hd/pack.py or hd/hud.py\n", stderr);
+    if (memcmp(tag, "EVA2HD03", 8) || !SDL_ReadU32LE(pack, &n) || !SDL_ReadU32LE(pack, &length) ||
+        !SDL_ReadU32LE(pack, &checksum) || !SDL_ReadU64LE(pack, &fonts) || !n || n > 16384 ||
+        length > n * (ENTRY + 1024u * 4 * SAMPLES))
+        return false;
+    entries = calloc(n, sizeof(*entries));
+    pack_index = malloc(length);
+    if (!entries || !pack_index || SDL_ReadIO(pack, pack_index, length) != length)
+        return false;
+    const unsigned char *at = pack_index, *end = at + length;
+    Uint64 next = HEADER + (Uint64)length;
+    for (unsigned i = 0; i < n; i++) {
+        Entry *e = &entries[i];
+        if (end - at < ENTRY)
+            return false;
+        /* at + 12 has the checksum of the reference */
+        e->is = (HdPicture){number(at), number(at + 4), number(at + 8)}, e->checksum = number(at + 16);
+        e->packed[0] = number(at + 20), e->packed[1] = number(at + 24);
+        e->offset = number(at + 28) | (Uint64)number(at + 32) << 32;
+        e->sample = at + ENTRY;
+        if (e->is.w < 1 || e->is.h < 1 || e->is.w > 1024 || e->is.h > 1024 || e->is.scale < 2 || e->is.scale > 4 ||
+            e->packed[0] > 128 << 20 || e->packed[1] > 128 << 20 || (Uint64)e->offset != next ||
+            (size_t)(end - e->sample) < (size_t)e->is.w * 4 * SAMPLES)
+            return false;
+        next += (Uint64)e->packed[0] + e->packed[1];
+        at = e->sample + e->is.w * 4 * SAMPLES;
+    }
+    if (at != end || (fonts && fonts != next) || SDL_SeekIO(pack, next, SDL_IO_SEEK_SET) < 0 ||
+        (fonts && !read_fonts()) || (Uint64)SDL_TellIO(pack) != size)
+        return false;
+    count = n;
+    return true;
+}
 
 void hd_open(const char *path)
 {
-    char tag[8];
-    unsigned n;
     if (pack)
         return;
     pack = SDL_IOFromFile(path, "rb");
-    if (!pack || SDL_ReadIO(pack, tag, 8) != 8 ||
-        (memcmp(tag, "EVA2HD01", 8) && memcmp(tag, "EVA2HD02", 8)) ||
-        !SDL_ReadU32LE(pack, &n) || !n || n > 16384)
-        goto bad;
-    entries = calloc(n, sizeof(*entries));
-    if (!entries)
-        goto bad;
-    for (unsigned i = 0; i < n; i++) {
-        Entry *e = &entries[i];
-        unsigned crc;   /* of the reference, which is compared in full anyway. Checking the
-                         * artwork's too would stall the game for 0.1 s at a large portrait. */
-        if (!SDL_ReadU32LE(pack, &e->w) || !SDL_ReadU32LE(pack, &e->h) ||
-            !SDL_ReadU32LE(pack, &e->scale) || !SDL_ReadU32LE(pack, &crc) ||
-            !SDL_ReadU32LE(pack, &e->checksum) || e->w < 1 || e->h < 1 ||
-            e->w > 1024 || e->h > 1024 || e->scale < 2 || e->scale > 4)
-            goto bad;
-        size_t row = e->w * 4;
-        e->sample = malloc(row * SAMPLES);
-        count++;
-        e->offset = SDL_TellIO(pack);
-        if (!e->sample || e->offset < 0)
-            goto bad;
-        for (int j = 0; j < SAMPLES; j++)
-            if (SDL_SeekIO(pack, e->offset + sample_row(e, j) * row, SDL_IO_SEEK_SET) < 0 ||
-                SDL_ReadIO(pack, e->sample + j * e->w, row) != row)
-                goto bad;
-        if (SDL_SeekIO(pack, e->offset + row * e->h * (1 + e->scale * e->scale), SDL_IO_SEEK_SET) < 0)
-            goto bad;
+    if (pack && read_index()) {
+        start_helpers();
+        fprintf(stderr, "HD: loaded %u references\n", count);
+        return;
     }
-    if (tag[7] == '2' && !read_fonts())
-        goto bad;
-    if (SDL_TellIO(pack) != SDL_GetIOSize(pack))
-        goto bad;
-    fprintf(stderr, "HD: loaded %u references\n", count);
-    return;
-bad:
     fprintf(stderr, "HD: cannot read %s, using originals\n", path);
     free(font_data);
     font_data = NULL;
     free(letters);
     letters = NULL;
     memset(buckets, 0, sizeof(buckets));
-    while (count)
-        free(entries[--count].sample);
     free(entries);
     entries = NULL;
+    free(pack_index);
+    pack_index = NULL;
     if (pack)
         SDL_CloseIO(pack);
     pack = NULL;
 }
 
-static bool matches(const Entry *e, unsigned w, unsigned h, const unsigned *pixels)
+static bool matches(const Entry *e, unsigned width, unsigned height, const unsigned *pixels)
 {
     /* TEX0 rounds each dimension up to a power of two. The rest of the page
      * may contain unrelated uploads, so compare every visible row only. */
-    if (e->w > w || e->h > h || e->w <= w/2 || e->h <= h/2)
+    unsigned w = e->is.w, h = e->is.h;
+    if (w > width || h > height || w <= width / 2 || h <= height / 2)
         return false;
     for (int i = 0; i < SAMPLES; i++)
-        if (memcmp(pixels + sample_row(e, i)*w, e->sample + i*e->w, e->w*4))
+        if (memcmp(pixels + sample_row(e, i) * width, e->sample + i * w * 4, w * 4))
             return false;
-    size_t size = e->w*e->h*4;
-    unsigned *reference = malloc(size);
+    static Buffer space;
+    unsigned *reference = (unsigned *)buffer(&space, w * h * 4);
     bool same = reference && SDL_SeekIO(pack, e->offset, SDL_IO_SEEK_SET) >= 0 &&
-        SDL_ReadIO(pack, reference, size) == size;
-    for (unsigned y = 0; same && y < e->h; y++)
-        same = !memcmp(pixels + y*w, reference + y*e->w, e->w*4);
-    free(reference);
+        read_picture(e->packed[0], w, h, reference, w);
+    for (unsigned y = 0; same && y < h; y++)
+        same = !memcmp(pixels + y * width, reference + y * w, w * 4);
     return same;
 }
 
-unsigned *hd_lookup(int width, int height, const unsigned *pixels, int *scale)
+HdPicture *hd_find(int width, int height, const unsigned *pixels)
 {
     Entry *found = NULL;
     for (unsigned i = 0; i < count; i++)
@@ -248,30 +454,42 @@ unsigned *hd_lookup(int width, int height, const unsigned *pixels, int *scale)
                 return NULL;
             found = &entries[i];
         }
-    if (!found)
-        return NULL;
-    Entry *e = found;
-    unsigned s = e->scale, pitch = width*s, w = e->w*s, h = e->h*s;
-    size_t size = w*h*4;
-    unsigned *image = malloc((size_t)pitch*height*s*4);
-    if (!image)
-        return NULL;
-    if (SDL_SeekIO(pack, e->offset + e->w*e->h*4, SDL_IO_SEEK_SET) < 0 || SDL_ReadIO(pack, image, size) != size) {
-        free(image);
-        return NULL;
+    return found ? &found->is : NULL;
+}
+
+static size_t bytes(const Entry *e) { return (size_t)e->is.w * e->is.h * e->is.scale * e->is.scale * 4; }
+
+SDL_GPUTexture *hd_artwork(HdPicture *picture)
+{
+    Entry *e = (Entry *)picture;
+    bool first = !e->used;
+    e->used = drawn;
+    if (e->page || !e->packed[1])
+        return e->page;
+    unsigned w = e->is.w * e->is.scale, h = e->is.h * e->is.scale;
+    unsigned *to = gpu_texture_begin(w, h);
+    bool good = SDL_SeekIO(pack, e->offset + e->packed[0], SDL_IO_SEEK_SET) >= 0 &&
+        read_picture(e->packed[1], w, h, to, w);
+    e->page = gpu_texture_end(good);
+    if (good)
+        on_card += bytes(e);
+    else
+        e->packed[1] = 0;           /* do not try again in every frame */
+    if (first)
+        fprintf(stderr, "HD: %s %ux%u at %ux, CRC %08x\n", good ? "matched" : "cannot read", e->is.w, e->is.h, e->is.scale, e->checksum);
+    return e->page;
+}
+
+void hd_trim(void)
+{
+    drawn++;
+    while (on_card > ROOM) {
+        Entry *oldest = NULL;
+        for (unsigned i = 0; i < count; i++)
+            if (entries[i].page && (!oldest || drawn - entries[i].used > drawn - oldest->used))
+                oldest = &entries[i];
+        gpu_texture_free(oldest->page);
+        oldest->page = NULL;
+        on_card -= bytes(oldest);
     }
-    /* Expand the stride backwards, retaining the GS contents outside the artwork. */
-    for (int y = height*s-1; y >= 0; y--) {
-        unsigned *row = image + y*pitch;
-        if ((unsigned)y < h)
-            memmove(row, image + y*w, w*4);
-        for (unsigned x = (unsigned)y < h ? w : 0; x < pitch; x++)
-            row[x] = pixels[(y/s)*width+x/s];
-    }
-    if (!e->shown) {
-        fprintf(stderr, "HD: matched %ux%u at %ux, CRC %08x\n", e->w, e->h, s, e->checksum);
-        e->shown = true;
-    }
-    *scale = s;
-    return image;
 }

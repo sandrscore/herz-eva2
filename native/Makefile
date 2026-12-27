@@ -11,8 +11,8 @@ GAMECC := python3 tools/gamecc.py --cc $(CC) -Wall -Werror $(CFLAGS)
 LINK := -no-pie -Wl,--gc-sections
 SDL_FLAGS = $(shell pkg-config --cflags --libs sdl3)
 
-.PHONY: test test-tasks test-money test-input test-overlay test-session test-archive test-pointers input-monitor desktop FORCE
-test: test-tasks test-money test-input test-overlay test-session test-archive test-pointers
+.PHONY: test test-tasks test-money test-input test-overlay test-session test-archive test-hd test-pointers input-monitor desktop FORCE
+test: test-tasks test-money test-input test-overlay test-session test-archive test-hd test-pointers
 
 # The game source is old C. These warnings do not point at pointer problems.
 $(G)/hhdprint.o: WARN := -Wno-unused
@@ -67,6 +67,10 @@ test-session: native/tests/session.c $(SESSION)
 test-archive: native/tests/archive.c $(ARCHIVE) $(BASE)
 	$(CC) $(HOST_FLAGS) $^ $(LINK) $(SDL_FLAGS) -lz -o $(OUT)/test-archive
 	$(OUT)/test-archive
+
+test-hd: native/tests/hd.c native/desktop/hd.c
+	$(CC) $(HOST_FLAGS) $< $(LINK) $(SDL_FLAGS) -o $(OUT)/test-hd
+	$(OUT)/test-hd 2>$(OUT)/test-hd.log
 
 # Needs the local game image and the split assembly.
 $(OUT)/pointer_data.s: native/tests/pointer_data.py asm/data/cod/data.data.s

@@ -31,7 +31,7 @@ typedef struct {
         int alpha_test, alpha_ref, failed, blend;
         int textured, function, has_alpha, linear;
         int fog[4];
-        int fixed_alpha, picture_alpha, black_clear, scale, margin, glyph, unused[2];
+        int fixed_alpha, picture_alpha, black_clear, scale, margin, glyph, artwork, unused;
     } shader;
     int alpha_fail;
 } GpuState;
@@ -40,6 +40,10 @@ enum { BLEND_NONE, BLEND_MIX, BLEND_ADD, BLEND_SUBTRACT };
 /* within: the least and greatest texture position, the same for a whole primitive */
 typedef struct { float x, y; unsigned z; unsigned char color[4]; float at[4], within[4]; } GpuVertex;
 
+/* Memory for the pixels of a new texture. Only write to it: reading can be very slow. Then end
+ * makes the texture, or drops the memory and returns NULL. */
+unsigned *gpu_texture_begin(int width, int height);
+SDL_GPUTexture *gpu_texture_end(bool keep);
 /* Pass NULL pixels for a blank page to be filled one glyph at a time. */
 SDL_GPUTexture *gpu_texture(int width, int height, const unsigned *pixels);
 void gpu_glyph(SDL_GPUTexture *page, int x, int y, int size, const unsigned *pixels);

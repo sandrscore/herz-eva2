@@ -2,10 +2,11 @@
 
 import argparse
 import json
-import struct
-import zlib
+import os
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+import packfile
 from catalog import digest
 from PIL import Image
 from validate import describe
@@ -43,6 +44,18 @@ def load_catalog(folder):
     return json.loads(text.removeprefix("const library=").removesuffix(";\n"))["rows"]
 
 
+def prepare(folder, key, row, file, name):
+    """One entry of the pack, and its line in the review sheet."""
+    w, h = row["size"]
+    with Image.open(folder / "original" / f"{key}-{w}.png") as original, Image.open(file) as hd:
+        if digest(original.convert("RGBA").tobytes()) != key or original.size != (w, h):
+            raise ValueError(f"{name}: modified reference")
+        check = describe(row, original, hd)
+        report = dict(name=name, art=digest(file.read_bytes()), **check)
+        source, art = reference(original, row.get("bits")), pixels(keep_clear_color(original, hd))
+    return packfile.pack_entry(w, h, check["scale"], source, art), report
+
+
 def compile_pack(folder, selections, custom, output, glyphs=None):
     report = {}
     pending = set(selections)
@@ -75,26 +88,22 @@ def compile_pack(folder, selections, custom, output, glyphs=None):
     if pending or missing or not entries:
         raise ValueError(f"no verified selection for {sorted(pending | missing)}")
     temp = output.with_suffix(output.suffix + ".tmp")
-    with temp.open("wb") as f:
-        f.write(struct.pack("<8sI", b"EVA2HD02" if glyphs else b"EVA2HD01", len(entries)))
-        for key, (row, file, name) in sorted(entries.items()):
-            w, h = row["size"]
-            with Image.open(folder / "original" / f"{key}-{w}.png") as original, Image.open(file) as hd:
-                if digest(original.convert("RGBA").tobytes()) != key or original.size != (w, h):
-                    raise ValueError(f"{name}: modified reference")
-                check = describe(row, original, hd)
-                report[key] = dict(name=name, art=digest(file.read_bytes()), **check)
-                scale = check["scale"]
-                for cell in check["cells"]:
-                    if cell.get("flags") or cell.get("warning"):
-                        print("Review", name, cell["cell"], cell.get("flags", cell.get("warning")))
-                source, art = reference(original, row.get("bits")), pixels(keep_clear_color(original, hd))
-                f.write(struct.pack("<5I", w, h, scale, zlib.crc32(source), zlib.crc32(art)))
-                f.write(source)
-                f.write(art)
-                print(name, w, h, scale, "x", key[:12])
-        if glyphs:
-            f.write(glyphs.read_bytes())
+    order = sorted(entries)
+
+    def packed(pool):
+        jobs = pool.map(prepare, *zip(*((folder, key, *entries[key]) for key in order)))
+        for key, (entry, sheet) in zip(order, jobs):
+            name = sheet["name"]
+            for cell in sheet["cells"]:
+                if cell.get("flags") or cell.get("warning"):
+                    print("Review", name, cell["cell"], cell.get("flags", cell.get("warning")))
+            print(name, *entry[0][:3], "x", key[:12])
+            report[key] = sheet
+            yield entry
+
+    # A large picture takes about 100 MB while it is packed.
+    with ProcessPoolExecutor(min(8, os.cpu_count() or 1)) as pool, temp.open("wb") as f:
+        packfile.write(f, [entries[key][0]["size"] for key in order], packed(pool), glyphs and glyphs.read_bytes())
     temp.replace(output)
     output.with_suffix(output.suffix + ".json").write_text(json.dumps(report, indent=2) + "\n")
 

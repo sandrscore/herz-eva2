@@ -1,14 +1,13 @@
 """Synthetic review tests. Run with test_hd.py via unittest discovery."""
 
 import io
-import struct
 import subprocess
 import unittest
-import zlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree as ET
 
+import packfile
 import signs
 import status_art
 from audit_pack import audit, differences
@@ -42,18 +41,15 @@ class ReviewTests(unittest.TestCase):
             f = Path(tmp) / "preview.hd"
             a = bytes([1, 2, 3, 128])
             b = a * 4
-            header = struct.pack(
-                "<8s6I", b"EVA2HD01", 1, 1, 1, 2, zlib.crc32(a), zlib.crc32(b)
-            )
-            f.write_bytes(header + a + b)
+            entry = packfile.pack_entry(1, 1, 2, a, b)
+            with f.open("wb") as out:
+                packfile.write(out, [(1, 1)], [entry])
+            good = f.read_bytes()
             report = {"example": {"scale": 2}}
             (record,) = audit(f, report, {})
             self.assertEqual(record["rgb"], 0)
-            for bad in (
-                header + a + bytes(16),
-                header + a + b[:-1],
-                header + a + b + b"x",
-            ):
+            damaged = [good[:i] + bytes([good[i] ^ 1]) + good[i + 1 :] for i in (0, 8, 30, len(good) - 1)]
+            for bad in (good[:-1], good + b"x", *damaged):
                 f.write_bytes(bad)
                 with self.assertRaises(ValueError):
                     list(audit(f, report, {}))

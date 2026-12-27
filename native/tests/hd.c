@@ -1,0 +1,222 @@
+/* The HD pack loader, with small packs made here: matching, strips, repeats, damaged files. */
+#include "../desktop/hd.c"
+#undef NDEBUG
+#include <assert.h>
+
+/* A texture on the card is its pixels here. */
+static unsigned *opened;
+static int living;
+unsigned *gpu_texture_begin(int width, int height) { return opened = malloc((size_t)width * height * 4); }
+SDL_GPUTexture *gpu_texture_end(bool keep)
+{
+    living += keep;
+    if (!keep)
+        free(opened);
+    return keep ? (SDL_GPUTexture *)opened : NULL;
+}
+void gpu_texture_free(SDL_GPUTexture *texture) { free(texture), living--; }
+SDL_GPUTexture *gpu_texture(int width, int height, const unsigned *pixels) { return NULL; }
+void gpu_glyph(SDL_GPUTexture *page, int x, int y, int size, const unsigned *pixels) {}
+
+static unsigned char made[8 << 20];
+static size_t length;
+
+static void byte(unsigned n) { made[length++] = n; }
+static void word(unsigned n) { for (int i = 0; i < 4; i++) byte(n >> i * 8 & 255); }
+
+static void extra(size_t n)
+{
+    for (; n >= 255; n -= 255)
+        byte(255);
+    byte(n);
+}
+
+/* A plain LZ4 packer. It takes the first repeat it finds among short and long distances. */
+static void pack_block(const unsigned char *in, size_t size)
+{
+    static const unsigned tries[] = {1, 2, 3, 5, 7, 8, 13, 15, 16, 17, 31, 300, 4096};
+    size_t from = 0, at = 0;
+    while (at + 12 < size) {
+        size_t best = 0, back = 0;
+        for (unsigned i = 0; i < SDL_arraysize(tries); i++) {
+            size_t n = 0;
+            while (tries[i] <= at && at + n + 5 < size && in[at + n] == in[at + n - tries[i]])
+                n++;
+            if (n > best)
+                best = n, back = tries[i];
+        }
+        if (best < 4) {
+            at++;
+            continue;
+        }
+        size_t plain = at - from;
+        byte(SDL_min(plain, 15) << 4 | SDL_min(best - 4, 15));
+        if (plain >= 15)
+            extra(plain - 15);
+        memcpy(made + length, in + from, plain), length += plain;
+        byte(back & 255), byte(back >> 8);
+        if (best - 4 >= 15)
+            extra(best - 4 - 15);
+        from = at += best;
+    }
+    byte(SDL_min(size - from, 15) << 4);
+    if (size - from >= 15)
+        extra(size - from - 15);
+    memcpy(made + length, in + from, size - from), length += size - from;
+}
+
+static unsigned pack_picture(const unsigned *pixels, unsigned w, unsigned h)
+{
+    size_t start = length;
+    unsigned strips = (h + STRIP - 1) / STRIP;
+    length += strips * 4;
+    for (unsigned i = 0; i < strips; i++) {
+        unsigned rows = SDL_min(STRIP, h - i * STRIP);
+        unsigned char *planes = malloc(w * rows * 4), *to = planes;
+        for (int c = 0; c < 4; c++)
+            for (unsigned y = 0; y < rows; y++)
+                for (unsigned x = 0; x < w; x++) {
+                    const unsigned *p = pixels + (i * STRIP + y) * w + x;
+                    unsigned char v[2] = {0};
+                    for (unsigned k = 0; k < 2 && k <= y; k++)
+                        v[k] = (p[-(int)(k * w)] >> c * 8) - (c == 0 || c == 2 ? p[-(int)(k * w)] >> 8 : 0);
+                    *to++ = v[0] - v[1];
+                }
+        size_t before = length;
+        pack_block(planes, w * rows * 4);
+        size_t end = length;
+        length = start + i * 4, word(end - before), length = end;
+        free(planes);
+    }
+    return length - start;
+}
+
+/* Smooth areas, a repeating pattern and noise */
+static unsigned *draw(unsigned w, unsigned h, unsigned seed)
+{
+    unsigned *p = malloc(w * h * 4);
+    for (unsigned y = 0; y < h; y++)
+        for (unsigned x = 0; x < w; x++) {
+            unsigned n = (y * w + x + seed) * 2654435761u;
+            p[y * w + x] = x < w / 3 ? seed : x < w * 2 / 3 ? (x % 7) * 0x030507 + y * 0x01010101 + seed : n ^ n >> 15;
+        }
+    return p;
+}
+
+typedef struct { unsigned w, h, scale; unsigned *reference, *art; } Picture;
+
+static void make(const Picture *pictures, unsigned n)
+{
+    unsigned index = 0;
+    for (unsigned i = 0; i < n; i++)
+        index += ENTRY + pictures[i].w * 4 * SAMPLES;
+    length = 0;
+    memcpy(made, "EVA2HD03", 8), length = 8;
+    word(n), word(index), word(0), word(0), word(0);
+    size_t at = length, data = length + index;
+    for (unsigned i = 0; i < n; i++) {
+        const Picture *p = &pictures[i];
+        length = data;
+        unsigned a = pack_picture(p->reference, p->w, p->h), b = pack_picture(p->art, p->w * p->scale, p->h * p->scale);
+        size_t end = length;
+        length = at;
+        word(p->w), word(p->h), word(p->scale), word(0), word(0), word(a), word(b), word(data), word(0);
+        for (int s = 0; s < SAMPLES; s++)
+            memcpy(made + length, p->reference + p->h * (s + 1) / (SAMPLES + 1) * p->w, p->w * 4), length += p->w * 4;
+        at = length, length = data = end;
+    }
+}
+
+static void reopen(const unsigned char *data, size_t size)
+{
+    if (pack) {
+        SDL_CloseIO(pack);
+        for (unsigned i = 0; i < count; i++)
+            if (entries[i].page)
+                gpu_texture_free(entries[i].page);
+        on_card = 0;
+        free(entries), free(pack_index);
+        pack = NULL, entries = NULL, pack_index = NULL, count = 0;
+    }
+    SDL_IOStream *f = SDL_IOFromFile("build/native/test.hd", "wb");
+    assert(f && SDL_WriteIO(f, data, size) == size && SDL_CloseIO(f));
+    hd_open("build/native/test.hd");
+}
+
+int main(int argc, char **argv)
+{
+    Picture pictures[] = {
+        {.w = 1, .h = 1, .scale = 2}, {.w = 5, .h = 3, .scale = 3}, {.w = 54, .h = 66, .scale = 4},
+        {.w = 200, .h = 86, .scale = 4}, {.w = 512, .h = 200, .scale = 4}};
+    enum { N = SDL_arraysize(pictures) };
+    unsigned *screens[N];
+    int widths[N], heights[N];
+    for (unsigned i = 0; i < N; i++) {
+        Picture *p = &pictures[i];
+        p->reference = draw(p->w, p->h, i + 1), p->art = draw(p->w * p->scale, p->h * p->scale, i + 100);
+        for (widths[i] = 1; widths[i] < (int)p->w; widths[i] *= 2) {}
+        for (heights[i] = 1; heights[i] < (int)p->h; heights[i] *= 2) {}
+        screens[i] = draw(widths[i], heights[i], 77);
+        for (unsigned y = 0; y < p->h; y++)
+            memcpy(screens[i] + y * widths[i], p->reference + y * p->w, p->w * 4);
+    }
+    make(pictures, N);
+    reopen(made, length);
+    assert(count == N && helpers <= HELPERS);
+    for (int again = 0; again < 20; again++)
+        for (unsigned i = 0; i < N; i++) {
+            Picture *p = &pictures[i];
+            HdPicture *found = hd_find(widths[i], heights[i], screens[i]);
+            assert(found && found->w == p->w && found->h == p->h && found->scale == p->scale);
+            SDL_GPUTexture *page = hd_artwork(found);
+            assert(page && !memcmp(page, p->art, p->w * p->h * p->scale * p->scale * 4));
+            /* What surrounds the picture may change. It stays the same artwork. */
+            int last = widths[i] * heights[i] - 1;
+            screens[i][last] ^= p->w < (unsigned)widths[i] || p->h < (unsigned)heights[i];
+            assert(hd_find(widths[i], heights[i], screens[i]) == found && hd_artwork(found) == page);
+            /* A changed pixel outside the sample rows */
+            screens[i][0] ^= 1;
+            assert(!hd_find(widths[i], heights[i], screens[i]) || p->h == 1);
+            screens[i][0] ^= 1;
+            if (again % 4 == 3)     /* load it again next time */
+                gpu_texture_free(entries[i].page), entries[i].page = NULL, on_card -= bytes(&entries[i]);
+        }
+    /* Too much on the card: the one not used for longest goes first. */
+    assert(!living && !on_card);
+    for (unsigned i = 0; i < N; i++)
+        hd_artwork(&entries[i].is), hd_trim();
+    assert(living == N);
+    hd_artwork(&entries[0].is);
+    size_t others = ROOM - on_card + bytes(&entries[1]) + bytes(&entries[2]);
+    on_card += others;
+    hd_trim();
+    on_card -= others;
+    assert(entries[0].page && !entries[1].page && !entries[2].page && entries[3].page && entries[N - 1].page);
+    assert(hd_artwork(&entries[1].is));
+
+    /* Damaged packs may look wrong but must not crash or read elsewhere. */
+    size_t size = length;
+    unsigned char *copy = malloc(size), *whole = malloc(size);
+    memcpy(whole, made, size);
+    unsigned opened = 0;
+    for (unsigned n = 0; n < 400; n++) {
+        memcpy(copy, whole, size);
+        size_t cut = size;
+        for (unsigned k = 0; k <= n % 4; k++)
+            copy[(n * 2654435761u + k * 40503u) % (n % 2 ? size : 4000)] = n * 37 + k;
+        if (n % 10 == 0)
+            cut = size * n / 400;
+        reopen(copy, cut);
+        opened += pack != NULL;
+        for (unsigned i = 0; i < N; i++) {
+            HdPicture *found = hd_find(widths[i], heights[i], screens[i]);
+            if (found)
+                hd_artwork(found);
+        }
+    }
+    assert(opened > 100 && opened < 400);
+    reopen((const unsigned char *)"EVA2HD02", 8);
+    assert(!pack);
+    puts("HD pack passed");
+    return 0;
+}

@@ -5,7 +5,13 @@
 
 /* Optional artwork for the GPU. The original decoded texture stays in the GS cache. */
 void hd_open(const char *path);
-unsigned *hd_lookup(int width, int height, const unsigned *pixels, int *scale);
+/* The picture at the top left of this texture that has artwork, or NULL. It may be smaller. */
+typedef struct HdPicture { unsigned w, h, scale; } HdPicture;
+HdPicture *hd_find(int width, int height, const unsigned *pixels);
+/* Its artwork, w * scale by h * scale, or NULL. Loaded if it is not on the card. */
+SDL_GPUTexture *hd_artwork(HdPicture *picture);
+/* Call after gpu_submit. Frees what was not used for longest if there is too much. */
+void hd_trim(void);
 
 bool hd_fonts_enabled(void);
 /* Match a single cell of a changing font sheet and point its vertices at the HD page. */

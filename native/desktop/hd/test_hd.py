@@ -1,5 +1,6 @@
 """Synthetic tests. No disc files or prior artwork needed."""
 
+import io
 import json
 import struct
 import unittest
@@ -14,6 +15,7 @@ import fitting
 import grid
 import models
 import numpy as np
+import packfile
 import painting
 import redraws
 import stills
@@ -411,20 +413,8 @@ line ink {} {}"""
             output = folder / "test.hd"
             compile_pack(folder, [], [(key, file)], output)
             data = output.read_bytes()
-            self.assertEqual(data[32:68], bytes([2, 3, 4, 128]) * 9)
-            self.assertEqual(data[68:], bytes([6, 7, 8, 64]) * 81)
-            self.assertEqual(
-                struct.unpack("<8s6I", data[:32]),
-                (
-                    b"EVA2HD01",
-                    1,
-                    3,
-                    3,
-                    3,
-                    zlib.crc32(pixels(original)),
-                    zlib.crc32(pixels(art)),
-                ),
-            )
+            entry = 3, 3, 3, bytes([2, 3, 4, 128]) * 9, bytes([6, 7, 8, 64]) * 81
+            self.assertEqual(list(packfile.read(io.BytesIO(data))), [entry])
             with self.assertRaises(ValueError):
                 compile_pack(folder, ["bad"], [], output)
             self.assertEqual(output.read_bytes(), data)
@@ -434,9 +424,22 @@ line ink {} {}"""
                 struct.pack("<III", 1, len(payload), zlib.crc32(payload)) + payload
             )
             compile_pack(folder, [], [(key, file)], output, glyphs)
-            self.assertEqual(
-                output.read_bytes(), b"EVA2HD02" + data[8:] + glyphs.read_bytes()
-            )
+            fonts = output.read_bytes()
+            self.assertEqual(list(packfile.read(io.BytesIO(fonts))), [entry])
+            self.assertEqual(fonts[packfile.HEADER.size :], data[packfile.HEADER.size :] + glyphs.read_bytes())
+
+    def test_packing(self):
+        """Nothing is lost, whatever the size: strips have 64 rows and the last one may be short."""
+        random = np.random.default_rng(1)
+        for w, h in (1, 1), (5, 63), (17, 64), (16, 65), (33, 200):
+            noise = random.integers(0, 256, (h, w, 4), "uint8")
+            smooth = (np.add.outer(np.arange(h), np.arange(w))[..., None] * (1, 2, 3, 0)).astype("uint8")
+            for image in noise, smooth:
+                data = packfile.pack_picture(image.tobytes(), w, h)
+                self.assertEqual(packfile.unpack_picture(data, w, h), image.tobytes())
+            for bad in data[:-1], data + b"x", data[:2]:
+                with self.assertRaises(ValueError):
+                    packfile.unpack_picture(bad, w, h)
 
 
 if __name__ == "__main__":

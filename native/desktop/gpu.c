@@ -212,6 +212,39 @@ void gpu_close(void)
         SDL_LockMutex(busy), SDL_WaitForGPUIdle(device);
 }
 
+static Upload opened;
+
+unsigned *gpu_texture_begin(int width, int height)
+{
+    SDL_LockMutex(busy);
+    SDL_GPUTransferBuffer *from = SDL_CreateGPUTransferBuffer(device, &(SDL_GPUTransferBufferCreateInfo){SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, width * height * 4, 0});
+    void *to = from ? SDL_MapGPUTransferBuffer(device, from, false) : NULL;
+    if (!to)
+        fail("texture");
+    SDL_UnlockMutex(busy);
+    opened = (Upload){.from = from, .width = width, .height = height};
+    return to;
+}
+
+SDL_GPUTexture *gpu_texture_end(bool keep)
+{
+    SDL_LockMutex(busy);
+    SDL_UnmapGPUTransferBuffer(device, opened.from);
+    if (keep) {
+        opened.to = make_texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL_GPU_TEXTUREUSAGE_SAMPLER, opened.width, opened.height);
+        if (!opened.to)
+            fail("texture");
+    } else {
+        SDL_ReleaseGPUTransferBuffer(device, opened.from);
+    }
+    SDL_UnlockMutex(busy);
+    if (!keep)
+        return NULL;
+    uploads = grow(uploads, upload_count, &upload_room, sizeof(*uploads));
+    uploads[upload_count++] = opened;
+    return opened.to;
+}
+
 static SDL_GPUTexture *upload_region(SDL_GPUTexture *t, int x, int y, int width, int height, const unsigned *pixels)
 {
     SDL_LockMutex(busy);

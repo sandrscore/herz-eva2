@@ -3,21 +3,11 @@
 import argparse
 import csv
 import json
-import struct
-import zlib
 from pathlib import Path
 
 import numpy as np
+import packfile
 from PIL import Image
-
-
-def checked(f, length, crc):
-    data = f.read(length)
-    if len(data) != length or zlib.crc32(data) != crc:
-        raise ValueError(
-            f"truncated data or bad checksum at byte {f.tell() - len(data)}"
-        )
-    return data
 
 
 def differences(source, art, w, h, scale):
@@ -46,38 +36,20 @@ def differences(source, art, w, h, scale):
 
 def audit(pack, report, names):
     with pack.open("rb") as f:
-        tag, count = struct.unpack("<8sI", f.read(12))
-        if (
-            tag not in (b"EVA2HD01", b"EVA2HD02")
-            or not 0 < count <= 16384
-            or count != len(report)
-        ):
-            raise ValueError("bad header or wrong manifest")
         # compile_pack writes records in order of their original RGBA digest.
-        for key in sorted(report):
-            w, h, s, src, dst = struct.unpack("<5I", f.read(20))
-            if not (
-                0 < w <= 1024
-                and 0 < h <= 1024
-                and s in (2, 3, 4)
-                and report[key]["scale"] == s
-            ):
-                raise ValueError(f"invalid geometry for {key}")
-            source = checked(f, w * h * 4, src)
-            art = checked(f, w * h * 4 * s * s, dst)
+        keys = iter(sorted(report))
+        for w, h, s, source, art in packfile.read(f):
+            key = next(keys, None)
+            if key is None or report[key]["scale"] != s:
+                raise ValueError(f"wrong manifest at {key}")
             yield dict(
                 name=names.get(key, key),
                 key=key,
                 scale=s,
                 **differences(source, art, w, h, s),
             )
-        if tag == b"EVA2HD02":
-            count, length, crc = struct.unpack("<3I", f.read(12))
-            if not 0 < count <= 16384 or not 0 < length <= 128 << 20:
-                raise ValueError("bad glyph header")
-            checked(f, length, crc)
-        if f.read(1):
-            raise ValueError("unexpected data at end of pack")
+        if next(keys, None):
+            raise ValueError("the manifest has more records than the pack")
 
 
 if __name__ == "__main__":

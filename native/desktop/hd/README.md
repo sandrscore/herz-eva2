@@ -1,6 +1,6 @@
 # Reviewing HD artwork
 
-Run from the repository root. The tools use Python 3.11 or newer, Pillow, NumPy, SciPy and fontTools.
+Run from the repository root. The tools use Python 3.11 or newer, Pillow, NumPy, SciPy, fontTools and lz4.
 Rendering the HUD requires rsvg-convert, fontconfig, DejaVu Sans Condensed Bold, Noto Serif CJK JP
 Bold and Black, Noto Sans CJK JP Medium and Bold, Noto Sans Regular and Black, and Noto Serif
 Bold and Black. The portraits also need the two upscalers listed under Portraits and a Vulkan
@@ -12,7 +12,7 @@ out=build/native/hd
 tool=native/desktop/hd
 uv venv "$out/venv"
 py="$out/venv/bin/python"
-uv pip install --python "$py" pillow numpy scipy fonttools
+uv pip install --python "$py" pillow numpy scipy fonttools lz4
 "$py" "$tool/test_hd.py"
 "$py" "$tool/catalog.py" --disc disc
 ```
@@ -428,14 +428,22 @@ fall back to original pixels. Identical visible references share artwork across 
 A dynamically altered atlas or an upload with a different layout can miss. Verify
 the match messages on stderr and inspect captures before counting coverage.
 
-EVA2HD01 starts with those eight ASCII bytes and a little-endian u32 entry count.
-Each entry has five little-endian u32 values (width, height, scale, reference CRC32,
-art CRC32), then packed RGBA reference and artwork rows with PS2 alpha. Bounds are
-16384 entries and 1024×1024 per native texture. The game keeps three rows of each
-reference in memory. When they match an upload it compares the whole reference
-from the file, so a large pack costs little memory. It does not check the two
-CRC32s, since that would stall it for 0.1 s at a large portrait. The GPU cache reads art on
-demand. There is no game data in the source tree.
+The format is EVA2HD03, described in packfile.py. Pictures are compressed without loss, to about a
+fifth: the preview pack went from 8.4 to 1.65 GB, and building it takes about two minutes. Bounds are 16384
+entries and 1024×1024 per native texture. Packs in the older formats must be built again. There is
+no game data in the source tree.
+
+The game reads the index at the start, with three rows of each reference. When they match an upload
+it unpacks the whole reference and compares that. Artwork is unpacked by up to six threads, straight
+into the memory that goes to the card. It has one texture for each picture, without the power-of-two
+padding, and keeps up to 256 MB of them. Other uploads often change what is around a picture in the GS
+memory. That does not load it again. What reads the texture more than a pixel outside the
+artwork gets the original. The game checks sizes but no checksums, which would take 0.4 s at the
+start. audit_pack.py checks them. `make -f native/Makefile test-hd` tests the loader, also with
+damaged packs.
+
+In 9000 periods of a loaded save (episode card, story, conversations) loading took 2 ms in a
+typical picture that needed new artwork and 3.5 ms at worst. The budget is 16.7 ms.
 
 ## Dynamic text
 
@@ -463,7 +471,7 @@ one with more than 40% of its ink out of place keeps the original drawing, as do
 character the typeface lacks. The builder prints those. They should only be rare signs
 and box lines.
 
-EVA2HD02 uses the same texture records as EVA2HD01 and appends glyphs.bin.
+A pack with fonts has glyphs.bin after the pictures.
 Three little-endian u32 fields give record count, payload size and payload
 CRC32. Each record starts with one byte for the native cell side (16 or 22),
 then its 1-bit square packed MSB first with only the last byte padded, then
