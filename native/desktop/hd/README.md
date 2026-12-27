@@ -183,13 +183,13 @@ known outlines.
 
 ## Lettering and panels
 
-`panels.py` draws the pilot and result screens, lessons, credits, episode titles, day cards
+`panels.py` draws the result screens, lessons, credits, episode titles, day cards
 and eyecatches at 4x. `INKS` names every picture and its flat colors. Pictures that are not listed keep the
 disc's art.
 
 ```sh
 "$py" "$tool/panels.py" --workers 10          # everything: several minutes the first time
-"$py" "$tool/panels.py" info2 pilot4          # only these
+"$py" "$tool/panels.py" study04 tutorial      # only these
 ```
 
 Each picture is split into the share of every pixel that an ink covers and the ground under the inks.
@@ -210,6 +210,8 @@ Look at the pictures too, because a letter can be close in every pixel and still
 
 `battle_hud.py` draws the display over a battle anew: name plates, tags, bubbles, bars, gauges, icons and all
 their words. Traced lettering of 8 to 16 pixels looked sloppy there, and the owner asked for a rework.
+`battle_menus.py` does the same for the briefing, sortie and operation menus (BRIEF, MISSIO and OPERAT), and
+`battle_hud.py` runs it too. Both draw with `hud_picture.py`.
 
 ```sh
 "$py" "$tool/battle_hud.py"               # everything, about a minute
@@ -223,10 +225,14 @@ their words. Traced lettering of 8 to 16 pixels looked sloppy there, and the own
   that folder after a change to the fit.
 - The large Japanese letters come from the text cards, whose typeface is the same, and the katakana names of the
   Angels are whole lines of the Angels' cards. Noto Serif and Sans CJK have the rest.
-- Pilots, tags and gauges are Helvetica (Nimbus Sans), narrow or wide. EVA, J.A. and the round digits are Times
-  Bold. No font has the square letters of "EVA 01 TEST TYPE" and "3RD ANGEL", so `STROKES` draws them.
-- The words of the English translation are set in the same Helvetica at the places they have in ui.json, and the
-  names of the Angels in the face of the pilots.
+- In Japanese, pilots, tags and gauges are Helvetica (Nimbus Sans), narrow or wide. EVA, J.A. and the round
+  digits are Times Bold. No font has the square letters of "EVA 01 TEST TYPE" and "3RD ANGEL", so `STROKES` draws them.
+- The words of the English translation come from its own renderer at four times the size (`translated`), so font,
+  size and place are those of ui.json. Another typeface there looked wrong to the owner.
+- All digits of a readout have one height, and the bare ends of 1, 4 and 7 reach as far as a full digit's corners.
+- OPERAT has no English version in the translation, so the operation menu stays Japanese in English play.
+- To see the menus, run the game under gdb with a new game's keys, stop at func_battle_01F06DA8 and continue at
+  func_battle_01F06070 (briefing and sortie) or func_battle_01F04E68 (operation).
 - A silhouette is enlarged smoothly. Traced, it got corners that the disc does not have. Where a name lies on a
   head, the head comes from the sheet that shows it without the name.
 - The small map's ground goes through the models. Its frame, letters and marks are drawn.

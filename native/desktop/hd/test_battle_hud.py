@@ -7,6 +7,7 @@ import battle_hud
 import numpy as np
 from fitting import bounds, depths, moved
 from hud_letters import fit, nimbus, squared, word
+from hud_picture import BOLD, NARROW, NARROW_BOLD, REGULAR, ROMAN, box, inset, path
 
 
 def spelled(text, face, size=None):
@@ -21,10 +22,10 @@ class Shapes(unittest.TestCase):
     def test_inset_moves_every_side(self):
         steps = [(0, 0), (20, 0), (20, 20), (10, 20), (10, 10), (0, 10)]
         want = [(2, 2), (18, 2), (18, 18), (12, 18), (12, 8), (2, 8)]
-        self.assertTrue(np.allclose(battle_hud.inset(steps, 2), want))
+        self.assertTrue(np.allclose(inset(steps, 2), want))
 
     def test_round_corners_stay_inside(self):
-        data = battle_hud.path(battle_hud.box(0, 0, 10, 6), 3)
+        data = path(box(0, 0, 10, 6), 3)
         self.assertEqual(data.count("C"), 4)
         self.assertTrue(data.endswith("Z"))
 
@@ -37,6 +38,15 @@ class Shapes(unittest.TestCase):
             corners = np.concatenate(shapes)
             self.assertGreaterEqual(corners[:, 0].min(), 8)
             self.assertLessEqual(corners[:, 0].max(), 20)
+
+    def test_digits_have_one_height(self):
+        for digit in range(10):
+            shapes = []
+            page = SimpleNamespace(shape=lambda points, color, to=shapes: to.append(points))
+            battle_hud.seven(page, digit, 20, 1, 12, 20, 2, "#fff")
+            corners = np.concatenate(shapes)
+            self.assertAlmostEqual(corners[:, 1].min(), 1, delta=0.45)
+            self.assertAlmostEqual(corners[:, 1].max(), 21, delta=0.45)
 
     def test_a_flat_shape_keeps_its_middle_and_its_surroundings(self):
         share = np.zeros((20, 20))
@@ -76,12 +86,17 @@ class Letters(unittest.TestCase):
         for a, b in zip(found, found[1:], strict=False):
             self.assertGreater(bounds(b)[0] - bounds(a)[2], -0.8)
 
+    def test_a_slant_keeps_the_baseline(self):
+        (plain,), (leaning,) = spelled("I", "Roman-Bold"), word(None, "I", "Roman-Bold", slant=0.2)
+        self.assertAlmostEqual(bounds(plain)[0], bounds(leaning)[0], delta=0.01)
+        self.assertAlmostEqual(bounds(leaning)[2] - bounds(plain)[2], 0.2, delta=0.01)
+
     def test_faces_have_every_letter_of_the_display(self):
         for char in "EVAPRODUCTIONMLSYG0123456789HNGTR":
             shape, advance = squared(char, 5.6, 13, 1.9)
             self.assertTrue(shape)
             self.assertGreater(advance, 1)
-        for style in (battle_hud.NARROW, battle_hud.BOLD, battle_hud.NARROW_BOLD, battle_hud.REGULAR, battle_hud.ROMAN):
+        for style in (NARROW, BOLD, NARROW_BOLD, REGULAR, ROMAN):
             self.assertAlmostEqual(-bounds(nimbus("H", style)[0])[1], 1, delta=0.02)
 
 

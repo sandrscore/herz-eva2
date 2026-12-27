@@ -26,6 +26,7 @@ from scipy.special import ndtr
 
 NIMBUS = "/usr/share/ghostscript/Resource/Font/Nimbus"
 NAMES = NAMES | {" ": "space", ",": "comma", "%": "percent", "–": "endash", "/": "slash"}
+NAMES |= {"(": "parenleft", ")": "parenright"}
 # The space that Helvetica takes out between capitals, in heights of a capital.
 KERN = {"AV": -0.1, "VA": -0.1, "AT": -0.1, "TA": -0.1, "LT": -0.1, "AY": -0.1, "YA": -0.1, "TO": -0.03}
 KERN |= {"PA": -0.1, "RT": -0.03, "RY": -0.03, "WA": -0.05, "AW": -0.05, "L ": -0.05, "LI": 0, "RV": -0.03}
@@ -242,11 +243,12 @@ def squared(char, width, height, weight):
     return parts, wide + weight * 0.55
 
 
-def word(folder, text, face, size=None, pitch=None):
+def word(folder, text, face, size=None, pitch=None, slant=0):
     """The letters of a word, side by side on the baseline 0.
 
     The face is mincho, gothic, squared, card for a whole line of the card that text names, or a font of
     nimbus(). The size is for the squared face. With a pitch the letters are that far apart.
+    With a slant they lean to the right by that share of their height.
     """
     if face == "card":
         return [card_shape(folder, text, 0, 0, 512, 448)]
@@ -255,12 +257,18 @@ def word(folder, text, face, size=None, pitch=None):
         if face == "squared":
             shape, advance = squared(char, *size)
         elif face == "mincho":
-            shape, advance = mincho(folder, char), 1
+            # Beside kana of the font, the two that the cards have for ネルフ would be too heavy.
+            single = char in "ルフ" and "ネ" not in text
+            shape, advance = em(char, "Noto Serif CJK JP", "Black") if single else mincho(folder, char), 1
         elif face == "gothic":
             shape, advance = em(char, "Noto Sans CJK JP", "Bold"), 1
+        elif face == "light gothic":
+            shape, advance = em(char, "Noto Sans CJK JP", "Medium"), 1
         else:
             shape, advance = nimbus(char, face)
             advance += KERN.get(text[i : i + 2], 0)
+        if shape and slant:
+            shape = [Part(tuple([(a - b * slant, b, kind) for a, b, kind in c] for c in p.contours)) for p in shape]
         if shape:
             left, _, right, _ = bounds(shape)
             result.append(moved(shape, x=i * pitch - (left + right) / 2 if pitch else x))

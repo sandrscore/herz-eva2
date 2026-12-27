@@ -1,8 +1,9 @@
-"""Draw the battle display at 4x: name plates, tags, bubbles, bars, icons and their lettering.
+"""Draw the battle display and the menus before a battle at 4x: plates, tags, bars, icons and lettering.
 
 Every picture is drawn anew. Frames, plates and icons are exact shapes at the places where the disc has
-them, in the disc's colors. The words are real letters that hud_letters.py lays over the disc's. English
-words of the translation are set again in the display's own Helvetica, in the places that ui.json gives them.
+them, in the disc's colors. The words are real letters that hud_letters.py lays over the disc's. The words
+of the translation come from its own renderer (hud_picture.py), so these functions leave them out. The menus
+are in battle_menus.py.
 
     battle_hud.py            draws all of them into hud/
     battle_hud.py b_f00 ic   only these
@@ -10,259 +11,24 @@ words of the translation are set again in the display's own Helvetica, in the pl
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from io import BytesIO
 from pathlib import Path
 
+import battle_menus
 import cards
 import numpy as np
-import outlines
-import panels
 from copies import original
-from fitting import Part, bounds, depths, moved
+from fitting import Part, depths
 from hud_letters import cached, word
+from hud_picture import BOLD, CREAM, GOLD, NARROW, NARROW_BOLD, REGULAR, ROMAN, SCALE, Picture, box, inset, path, ring
 from pack import load_catalog
 from PIL import Image
-from scipy.ndimage import gaussian_filter, gaussian_filter1d, maximum_filter, minimum_filter, zoom
+from scipy.ndimage import gaussian_filter, maximum_filter, minimum_filter, zoom
 
-SCALE = 4
-GOLD = "#f9d22f"
-CREAM = "#fdf18d"
-NARROW, BOLD, NARROW_BOLD, REGULAR = "SansNarrow-Regular", "Sans-Bold", "SansNarrow-Bold", "Sans-Regular"
-ROMAN = "Roman-Bold"
-# The rows of Angel names in b_f00, as numbers of the Angels, and their names in English.
+# The rows of Angel names in b_f00, as numbers of the Angels.
 ROWS = [3, 5, 9, 14, 17, 6, 10, 12, 4, 7, 13, 16, 8, 11, 15]
-ENGLISH = "SACHIEL RAMIEL MATARAEL ZERUEL TABRIS GAGHIEL SAHAQUIEL LELIEL SHAMSHEL ISRAFEL".split()
-ENGLISH += "BARDIEL ARMISAEL SANDALPHON IRUEL ARAEL".split()
 PILOTS = ["REI AYANAMI", "SHINJI IKARI", "S.ASUKA.LANGLEY", "TOJI SUZUHARA", "KAWORU NAGISA"]
 UNITS = "零初弐参四"
 ORDINALS = "参四伍六七八九拾"
-
-
-def inset(points, by):
-    """A polygon with every side moved inwards. The points run clockwise on the screen."""
-    p = np.array(points, float)
-    way = np.roll(p, -1, 0) - p
-    way /= np.hypot(*way.T)[:, None]
-    normal = np.stack([-way[:, 1], way[:, 0]], 1)
-    before, after = np.roll(normal, 1, 0), normal
-    return (p + by * (before + after) / (1 + (before * after).sum(1))[:, None]).tolist()
-
-
-def path(points, r=0, loop=True):
-    """SVG path data of a polygon whose corners are rounded with a radius."""
-    p, n = np.array(points, float), len(points)
-    data = ""
-    for i in range(n):
-        ways = [p[(i + d) % n] - p[i] for d in (-1, 1)]
-        if r and (loop or 0 < i < n - 1):
-            long = [np.hypot(*w) for w in ways]
-            cut = min(r, long[0] / 2, long[1] / 2)
-            a, b = (p[i] + w / size * cut for w, size in zip(ways, long, strict=True))
-            c, d = a + (p[i] - a) * 0.5523, b + (p[i] - b) * 0.5523
-            curve = "C{:.3f} {:.3f} {:.3f} {:.3f} {:.3f} {:.3f}".format(*c, *d, *b)
-            data += "{}{:.3f} {:.3f}".format("L" if i else "M", *a) + curve
-        else:
-            data += "{}{:.3f} {:.3f}".format("L" if i else "M", *p[i])
-    return data + ("Z" if loop else "")
-
-
-def ring(contour):
-    """A contour of fitting.py in the order of outlines.py, which wants the end of the last curve last."""
-    return contour if contour[-1][2] != "off" else [*contour[1:], contour[0]]
-
-
-def box(x, y, w, h):
-    return [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
-
-
-class Picture:
-    def __init__(self, folder, row, base):
-        """row is the picture's place in the catalog. base is the Japanese picture that it was made from."""
-        self.folder, self.row, self.archive = folder, row, row["archive"]
-        self.name, self.english = Path(row["member"] or "").stem, row["lang"] == "en"
-        self.disc = original(folder, base).convert("RGBA")
-        self.data = np.asarray(self.disc).astype(float)
-        self.size = self.disc.size
-        self.art = np.zeros((self.size[1] * SCALE, self.size[0] * SCALE, 4))
-        self.body, self.defs, self.report = "", "", []
-
-    def sister(self, name):
-        """The pixels of another picture of the same archive."""
-        rows = [r for r in load_catalog(self.folder) if r["archive"] == self.archive and r["lang"] == "base"]
-        (key,) = {r["rgba"] for r in rows if Path(r["member"] or "").stem == name}
-        return np.asarray(original(self.folder, key).convert("RGBA")).astype(float)
-
-    # Colors of the disc
-
-    def rgba(self, x, y):
-        return self.data[int(y), int(x)]
-
-    def fill(self, color, name="fill"):
-        """SVG attributes for a hex color, the disc's pixel at (x, y), four numbers or a gradient's name."""
-        if isinstance(color, str):
-            return f'{name}="{color}"'
-        color = np.asarray(color if len(color) == 4 else self.rgba(*color))
-        return f'{name}="{cards.hexed(color[:3].round().astype(int))}" {name}-opacity="{color[3] / 255:.3f}"'
-
-    def across(self, y, h, x0, x1, soft=8, share=50):
-        """A level gradient with the colors that the columns of some rows have, without their bands."""
-        band = self.data[y : y + h, x0:x1]
-        alpha = band[..., 3]
-        # The ground may be clearer than the letters on it, and the edges are clearer than the ground.
-        seen = np.abs(alpha - np.median(alpha[alpha > 0])) < 20
-        band = np.where(seen[..., None], band, np.nan)
-        with np.errstate(all="ignore"):
-            tones = np.nanpercentile(band, share, 0)
-        known = np.nonzero(~np.isnan(tones[:, 0]))[0]
-        tones = np.stack([np.interp(np.arange(x1 - x0), known, tones[known, c]) for c in range(4)], 1)
-        tones = gaussian_filter1d(tones, soft, axis=0, mode="nearest")
-        spots = np.linspace(0, x1 - x0 - 1, 24).round().astype(int)
-        return self.gradient(f'x1="{x0}" x2="{x1}" y1="0" y2="0"', [(i / (x1 - x0 - 1), tones[i]) for i in spots])
-
-    def around(self, x, y, r, step=1.0, soft=0.5, where=1):
-        """A round gradient with the disc's average color at every distance from (x, y), of the pixels where says."""
-        rows, columns = np.mgrid[: self.size[1], : self.size[0]] + 0.5
-        far = np.hypot(columns - x, rows - y)
-        stops = []
-        for d in np.arange(0, r + 0.01, step):
-            weight = np.exp(-(((far - d) / soft) ** 2) / 2) * (self.data[..., 3] / 255) * where
-            if weight.sum() > 1e-3:
-                stops.append((d / r, (self.data * weight[..., None]).sum((0, 1)) / weight.sum()))
-        return self.gradient(f'cx="{x}" cy="{y}" r="{r}"', stops, "radialGradient")
-
-    def gradient(self, place, stops, kind="linearGradient"):
-        name = f"g{self.defs.count('Gradient id')}"
-        inner = ""
-        for at, tone in stops:
-            color = self.fill(tone, "stop-color").replace("stop-color-", "stop-")
-            inner += f'<stop offset="{at:.4f}" {color}/>'
-        self.defs += f'<{kind} id="{name}" gradientUnits="userSpaceOnUse" {place}>{inner}</{kind}>'
-        return f"url(#{name})"
-
-    def blur(self, name, by):
-        """A filter that shapes can name."""
-        place = 'x="-40%" y="-40%" width="180%" height="180%"'
-        self.defs += f'<filter id="{name}" {place}><feGaussianBlur stdDeviation="{by}"/></filter>'
-
-    # Shapes
-
-    def add(self, svg):
-        self.body += svg
-
-    def shape(self, points, color, r=0, extra=""):
-        self.add(f'<path d="{path(points, r)}" {self.fill(color)} {extra}/>')
-
-    def line(self, points, color, width, loop=False, r=0, extra=""):
-        self.add(
-            f'<path d="{path(points, r, loop)}" fill="none" {self.fill(color, "stroke")} stroke-width="{width}" '
-            f'stroke-miterlimit="8" {extra}/>'
-        )
-
-    def frame(self, points, width, color, paper, r=2.5):
-        """A closed frame with round corners, and what is inside it."""
-        inner = inset(points, width)
-        self.shape(inner, paper, max(r - width * 0.6, 0))
-        hole = path(inner, max(r - width * 0.6, 0))
-        self.add(f'<path fill-rule="evenodd" d="{path(points, r)}{hole}" {self.fill(color)}/>')
-
-    # Words
-
-    def ink(self, place, color, paper):
-        """How much of the ink every pixel of a place has. The paper is clear, a color, or that of each column."""
-        x, y, w, h = place
-        part = self.data[y : y + h, x : x + w]
-        if paper is None:
-            return part[..., 3] / 255
-        part = part[..., :3] * part[..., 3:] / 255
-        if isinstance(paper, str):
-            bright = paper == "columns bright"
-            order = np.argsort(part.sum(-1) * (-1 if bright else 1), 0)[: max(h // 4, 1)]
-            paper = np.median(np.take_along_axis(part, order[..., None], 0), 0)
-            paper = gaussian_filter1d(paper, 4, axis=0, mode="nearest")[None]
-        way = np.array(color, float) - np.array(paper, float)
-        return (((part - paper) * way).sum(-1) / (way * way).sum(-1)).clip(0, 1)
-
-    def word(self, text, face, place, color=CREAM, paper=None, size=None, pitch=None, rim=None, **options):
-        """Letters laid over the word that the disc has in a place."""
-        letters, heavy = self.fitted(text, face, place, color, paper, size, pitch, **options)
-        upright = 2.5 if face in ("mincho", "card") else 1
-        self.letters(letters, color, *place[:2], heavy, options.get("upright", upright), rim)
-
-    def fitted(self, text, face, place, color, paper=None, size=None, pitch=None, **options):
-        h = place[3]
-        seen = tuple(int(color[i : i + 2], 16) for i in (1, 3, 5))
-        target = self.ink(place, seen, paper)
-        if face == "gothic":
-            options = {"heavy": 0.12} | options
-        if face in ("mincho", "card"):
-            # Its upright strokes are the heavy ones. Small words close up if they are as heavy as on the disc.
-            options = {"upright": 2.5, "heavy": 0.8 if h > 26 else 0.02} | options
-        if pitch is None and " " in text:
-            words = [len(w) for w in text.split()]
-            options["breaks"] = [sum(words[:i]) for i in range(1, len(words))]
-        letters, heavy, off = cached(self.folder, word(self.folder, text, face, size, pitch), target, **options)
-        self.report.append((round(off, 3), text))
-        return letters, heavy
-
-    def letters(self, letters, color, x=0, y=0, heavy=0, upright=1, rim=None):
-        def drawn(width, color, join='stroke-miterlimit="3"'):
-            shapes = "".join(
-                f'<path d="{outlines.path([ring(c) for c in part.contours])}"/>'
-                for shape in letters
-                for part in moved(shape, 1, upright)
-            )
-            return (
-                f'<g transform="translate({x} {y}) scale(1 {1 / upright})" {self.fill(color)} '
-                f'{self.fill(color, "stroke")} stroke-width="{width}" {join}>{shapes}</g>'
-            )
-
-        if rim:
-            self.add(drawn(2 * heavy + 2 * rim[1], rim[0], 'stroke-linejoin="round"'))
-        self.add(drawn(2 * heavy, color))
-
-    def set(self, text, face, place, color=CREAM, cap=9, align="middle", heavy=0):
-        """English that the disc does not have, with capitals of a height, in the middle of a place."""
-        x, y, w, h = place
-        lines = text.split("\n")
-        for i, line in enumerate(lines):
-            letters = word(self.folder, line, face)
-            left, right = min(bounds(s)[0] for s in letters), max(bounds(s)[2] for s in letters)
-            wide = min(cap, (w - 2 * heavy) / (right - left))
-            long = (right - left) * wide
-            start = x + heavy + {"left": 0, "middle": (w - 2 * heavy - long) / 2, "right": w - 2 * heavy - long}[align]
-            foot = y + h * (i + 0.5) / len(lines) + cap / 2
-            foot = round(foot * SCALE) / SCALE
-            self.letters([moved(s, wide, cap, start - left * wide, foot) for s in letters], color, heavy=heavy)
-
-    # The finished picture
-
-    def flush(self):
-        """Put the shapes so far on the art."""
-        if self.body:
-            svg = cards.sheet(f"<defs>{self.defs}</defs>{self.body}", SCALE * panels.OVER, self.size)
-            layer = np.asarray(cards.draw(svg).convert("RGBa").reduce(panels.OVER)).astype(float)
-            self.art = layer + self.art * (1 - layer[..., 3:] / 255)
-            self.body = ""
-
-    def taken(self):
-        """The shapes so far as a mask, without putting them on the art."""
-        svg = cards.sheet(f"<defs>{self.defs}</defs>{self.body}", SCALE * panels.OVER, self.size)
-        self.body = ""
-        return np.asarray(cards.draw(svg).getchannel("A").reduce(panels.OVER)).astype(float) / 255
-
-    def paint(self, layer, color=None):
-        """Put an array on the art: premultiplied colors, or how much of one color."""
-        self.flush()
-        if color is not None:
-            layer = layer[..., None] * np.array((*color[:3], 255.0)) * (color[3] / 255 if len(color) > 3 else 1)
-        self.art = layer + self.art * (1 - layer[..., 3:] / 255)
-
-    def save(self, path):
-        self.flush()
-        data = BytesIO()
-        panels.finish(self.art, self.disc).save(data, "PNG", compress_level=1)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        cards.save(path, data.getvalue())
 
 
 # Tags over the units
@@ -274,7 +40,8 @@ def tag(p, y=0):
 
 def ic_ne001(p):
     tag(p)
-    p.word("ES–0" if p.name == "ic_ne014" else "EVA–0", NARROW_BOLD, (4, 1, 38, 14), GOLD, (0, 0, 0))
+    text, dash = ("ES 0", 27) if p.name == "ic_ne014" else ("EVA 0", 28)
+    p.word(text, NARROW_BOLD, (4, 1, 38, 14), GOLD, (0, 0, 0), dash=(dash, 7.15, 5.4, 1.85))
     p.shape(box(0, 16, 100, 14), "#000")
     # The disc's 0 stands on the edge of its cell, and a rest of the dash with it.
     p.word("123456789", NARROW_BOLD, (7, 16, 93, 14), GOLD, (0, 0, 0), pitch=1.0)
@@ -290,8 +57,8 @@ def ic_ne01(p):
 def small_tag(*words):
     def drawn(p):
         tag(p)
-        for text, place in words:
-            p.word(text, NARROW_BOLD, place, GOLD, (0, 0, 0))
+        for text, place, *dash in words:
+            p.word(text, NARROW_BOLD, place, GOLD, (0, 0, 0), dash=dash[0] if dash else None)
 
     return drawn
 
@@ -326,15 +93,11 @@ def ic_na001(p):
 
 
 def build(p):
-    names = [("電源ビル", "POWER"), ("武器庫ビル", "ARMORY"), ("兵装ビル", "WEAPONS")]
-    names += [("防御施設", "DEFENSES"), ("ネルフ本部", "NERV HQ")]
-    for i, (japanese, english) in enumerate(names):
+    for i, text in enumerate(("電源ビル", "武器庫ビル", "兵装ビル", "防御施設", "ネルフ本部")):
         y = 30 * i
         p.frame(box(0, y, 62, 22), 2, CREAM, "#000", 11)
-        if p.english:
-            p.set(english, NARROW_BOLD, (7, y, 48, 22), CREAM, 10)
-        else:
-            p.word(japanese, "gothic", (5, y + 3, 52, 16), CREAM, (0, 0, 0))
+        if not p.english:
+            p.word(text, "gothic", (5, y + 3, 52, 16), CREAM, (0, 0, 0))
     p.add(f'<circle cx="78" cy="8" r="8" fill="{CREAM}"/>')
     p.shape(box(73, 5, 10, 2), (78, 5))
     p.shape([(73.3, 8), (82.7, 8), (78, 13)], "#000")
@@ -348,11 +111,9 @@ def power0(p):
     p.frame(steps, 2, GOLD, "#000", 2.6)
     # The gold tab with the unit's name.
     p.add(f'<path d="M86.4 1H143V19H90Q88 19 88 17V3.6Q88 2 86.4 2Z" fill="{GOLD}"/>')
-    unit = "EVA–01" if p.archive.endswith("JA.HAR") else "EVA–00"
-    p.word(unit, NARROW_BOLD, (92, 2, 48, 15), "#000000", (249, 210, 47))
-    if p.english:
-        p.set("TIME TO LIMIT", NARROW_BOLD, (5, 2, 80, 15), GOLD, 10)
-    else:
+    unit = "EVA 01" if p.archive.endswith("JA.HAR") else "EVA 00"
+    p.word(unit, NARROW_BOLD, (92, 2, 48, 15), "#000000", (249, 210, 47), dash=(118, 9.1, 4, 1.6))
+    if not p.english:
         p.word("活動限界まで", "gothic", (4, 3, 82, 14), GOLD, (0, 0, 0))
         p.word("あと", "gothic", (28, 19, 24, 13), GOLD, (0, 0, 0))
 
@@ -372,9 +133,7 @@ def ja02(p):
     steps = [(0, 0), (82, 0), (82, 19), (168, 19), (168, 56), (35, 56), (35, 43), (0, 43)]
     p.frame(steps, 2, GOLD, "#000", 2.6)
     p.word("m", ROMAN, (146, 38, 20, 15), GOLD, (0, 0, 0))
-    if p.english:
-        p.set("TO J.A.", ROMAN, (7, 3, 70, 17), GOLD, 13, "left")
-    else:
+    if not p.english:
         p.word("J.A.", ROMAN, (6, 2, 38, 19), GOLD, (0, 0, 0))
         p.word("まで", "mincho", (46, 8, 28, 14), GOLD, (0, 0, 0))
         p.word("あと", "mincho", (6, 24, 29, 16), GOLD, (0, 0, 0))
@@ -385,9 +144,7 @@ def ja02(p):
 
 def yosou(p):
     p.frame(box(0, 0, 150, 35), 2, GOLD, (0, 0, 0, 128), 2.8)
-    if p.english:
-        p.set("PREDICTED ANGEL ZONE", NARROW_BOLD, (7, 0, 136, 35), GOLD, 13)
-    else:
+    if not p.english:
         p.word("使徒出現予想範囲", "mincho", (3, 2, 144, 31), GOLD, (0, 0, 0), heavy=0.15)
 
 
@@ -397,6 +154,9 @@ def ic(p):
     tone = p.across(0, 1, 16, 58, 4)
     body = "M13.2 0H59A11 11 0 0 1 59 22H13.2Q15 11 13.2 0Z"
     inner = "M15.2 2H59A9 9 0 0 1 59 20H15.2Q16.6 11 15.2 2Z"
+    if p.english:
+        # The longer word starts where the last bow is.
+        body, inner = "M13 0H59A11 11 0 0 1 59 22H13Z", "M13 2H59A9 9 0 0 1 59 20H13Z"
     p.add(f'<path d="{inner}" {p.fill(dark)}/><path fill-rule="evenodd" d="{body}{inner}" fill="{tone}"/>')
     for x, w in ((0.6, 5.6), (7.4, 4.8)):
         bow = f"M{x} 0H{x + w - 0.8}Q{x + w + 2} 11 {x + w - 0.8} 22H{x}Q{x + 3.2} 11 {x} 0Z"
@@ -418,10 +178,7 @@ def ic(p):
     p.shape([(56, 72.2), (59, 72.2), (59, 77), (63, 77), (57.5, 82.4), (52, 77), (56, 77)], blue)
     p.word("Slow", BOLD, (7, 63, 45, 16), cards.hexed(p.data[72, 22, :3].astype(int)), (0, 0, 0))
     green, red = cards.hexed((206, 255, 108)), cards.hexed((252, 156, 173))
-    if p.english:
-        p.set("GUARDED", NARROW_BOLD, (19, 0, 46, 22), green, 11)
-        p.set("BROKEN", NARROW_BOLD, (6, 30, 48, 22), red, 11)
-    else:
+    if not p.english:
         p.word("防御成功", "gothic", (15, 2, 53, 18), green, (0, 0, 0))
         p.word("防御失敗", "gothic", (3, 32, 57, 18), red, (0, 0, 0))
 
@@ -454,18 +211,34 @@ def demo(p):
 
 def seven(p, digit, right, top, w, h, t, color):
     """A digit of seven segments whose right edge lies at right."""
-    m, c, d, g = h / 2, t * 0.6, t / 2, 0.16
-    k = c / 2
+    m, d, k, g = h / 2, t / 2, t * 0.3, 0.16
+    lit = ("abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgecd", "abc", "abcdefg", "abfgcd")[digit]
+
+    def level(left, right):
+        """The top segment. Where a side meets it the corner is cut, and a free end reaches the corner."""
+        start = [(k, k), (2 * k, 0)] if left in lit else [(0, 0)]
+        end = [(w - 2 * k, 0), (w - k, k)] if right in lit else [(w, 0)]
+        return [*start, *end, (w - t, t), (t, t)]
+
+    def side(over):
+        """The upper left segment. Its free end is as high as the digits with a level segment there."""
+        start = [(0, 2 * k), (k, k)] if over in lit else [(0, 0)]
+        return [*start, (t, t), (t, m - d), (d, m), (0, m)]
+
+    def turned(points, x, y):
+        points = [(w - a if x else a, h - b if y else b) for a, b in points]
+        return points[::-1] if x != y else points
+
     sides = {
-        "a": [(k, k), (c, 0), (w - c, 0), (w - k, k), (w - t, t), (t, t)],
-        "f": [(k, k), (t, t), (t, m - d), (d, m), (0, m), (0, c)],
+        "a": level("f", "b"),
+        "b": turned(side("a"), True, False),
+        "c": turned(side("d"), True, True),
+        "d": turned(level("e", "c"), False, True),
+        "e": turned(side("d"), False, True),
+        "f": side("a"),
         "g": [(d, m), (t, m - d), (w - t, m - d), (w - d, m), (w - t, m + d), (t, m + d)],
     }
-    sides["b"] = [(w - x, y) for x, y in reversed(sides["f"])]
-    sides["e"] = [(x, h - y) for x, y in reversed(sides["f"])]
-    sides["c"] = [(w - x, h - y) for x, y in sides["f"]]
-    sides["d"] = [(x, h - y) for x, y in reversed(sides["a"])]
-    for name in ("abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgecd", "abc", "abcdefg", "abfgcd")[digit]:
+    for name in lit:
         p.shape([(x + right - w, y + top) for x, y in inset(sides[name], g)], color)
 
 
@@ -483,9 +256,12 @@ def edges(p, place):
 
 
 def readout(p, cells, w, h, t, color):
-    for digit, place in enumerate(cells):
-        _, right, top, foot = edges(p, place)
-        seven(p, digit, right, (top + foot - h) / 2, w, h, t, color)
+    """The digits from 0 on. All of them have one height in their cells, that of the ones with all sides."""
+    found = [edges(p, place) for place in cells]
+    middles = [(top + foot) / 2 - cell[1] for (*_, top, foot), cell in zip(found, cells, strict=True)]
+    middle = np.median([middles[digit] for digit in (0, 2, 3, 5, 6, 8, 9)])
+    for digit, ((_, right, *_), cell) in enumerate(zip(found, cells, strict=True)):
+        seven(p, digit, right, cell[1] + middle - h / 2, w, h, t, color)
 
 
 def num_pow(p):
@@ -534,17 +310,9 @@ def b_f00(p):
     p.word("%", NARROW, (59, 360, 15, 14), heavy=0.25)
     readout(p, [(110 + 20 * i, 360, 14, 20) for i in range(10)], 10.4, 17.4, 2, "#fff")
     p.shape([(313.6, 374.4), (315.7, 374.4), (313.9, 380), (311.9, 380)], "#fff")
-    for i, (number, name) in enumerate(zip(ROWS, ENGLISH, strict=True)):
-        if p.english:
-            p.set(name, NARROW, (301, 20 * i, 53, 20), CREAM, 12.5, heavy=0.2)
-        else:
+    if not p.english:
+        for i, number in enumerate(ROWS):
             p.word(f"tangel{number:02}", "card", (297, 20 * i, 60, 20))
-    if p.english:
-        p.set("BOTH", NARROW_BOLD, (3, 200, 32, 16), CREAM, 11, "left")
-        p.set("SYNC", NARROW_BOLD, (2, 339, 42, 13), CREAM, 10, "left")
-        p.set("TO ZERO AREA", NARROW_BOLD, (1, 361, 46, 13), CREAM, 9, "left")
-        p.set("ARMOR", NARROW_BOLD, (111, 319, 37, 15), CREAM, 10, "left")
-    else:
         p.word("両機", "mincho", (2, 200, 33, 16))
         p.word("シンクロ率", "mincho", (0, 338, 45, 15))
         p.word("ゼロエリアまで", "mincho", (0, 360, 50, 15))
@@ -657,34 +425,18 @@ def over(lines, edge):
 # Plates of the units and buildings
 
 
-def plate(p, x, y, w, h, line, foot=None):
-    """A plate that gets darker to the right, with a cut corner."""
-    ground = p.across(y + 2, 4, x + 12, x + w, 6)
-    corner = [(x + 10.3, y), (x + w, y), (x + w, y + h), (x, y + h), (x, y + 10.3)]
-    p.shape(corner, ground)
-    if foot is not None:
-        p.shape(box(x + 1, foot + 2, w - 1, y + h - foot - 2), p.across(foot + 4, 12, x + 3, x + w, 6))
-        p.line([(x + 1, foot + 1), (x + w, foot + 1)], line, 2)
-    p.line([(x + w, y + 1), (x + 10.9, y + 1), (x + 1, y + 10.9), (x + 1, y + h)], line, 2)
-
-
 def vunit1(p):
     pale, aqua = "#fdfabd", "#bdfcfe"
     for i in range(7):
         y, color = 40 * i, pale if i < 6 else aqua
-        plate(p, 0, y, 150, 40, (60, y))
-        if p.english:
-            p.set("ARMOR", NARROW_BOLD, (110, y + 4, 36, 14), color, 10, "right")
-        else:
+        p.plate(0, y, 150, 40, (60, y))
+        if not p.english:
             p.word("耐久度", "mincho", (106, y + 3, 42, 17), color, "columns")
         if i < 5:
             # The tip of the first letter reaches to where most of the names start.
             x = 36 if i else 37
             p.word(PILOTS[i], NARROW, (x, y + 6, 106 - x, 15), color, "columns")
-            if p.english:
-                p.set(f"0{i}", ROMAN, (9, y + 5, 26, 30), color, 21, heavy=0.3)
-                p.set("UNIT", NARROW_BOLD, (37, y + 22, 32, 13), color, 11, "left")
-            else:
+            if not p.english:
                 p.word(UNITS[i], "mincho", (7, y + 6, 28, 30), color, "columns")
                 p.word("号機", "mincho", (35, y + 20, 31, 17), color, "columns")
         else:
@@ -692,25 +444,19 @@ def vunit1(p):
             p.word("EVA", ROMAN, (8, y + 6, wide, 34), color, "columns", upright=2.5, until=until)
             if i == 6:
                 p.word("dummy system", NARROW, (46, y + 5, 61, 17), color, "columns")
-            word = (("BOTH", (56, y + 6, 40, 14)), ("SERIES", (54, y + 22, 50, 14)))[i - 5]
-            if p.english:
-                p.set(word[0], NARROW_BOLD, word[1], color, 11, "left")
-            else:
+            if not p.english:
                 word = (("両機", (53, y + 4, 34, 17)), ("量産機", (50, y + 21, 46, 19)))[i - 5]
                 p.word(word[0], "mincho", word[1], color, "columns")
 
 
 def vunit2(p):
     gray, tan = "#d9e2e0", "#fcdabc"
-    rows = [("電", "源ビル", "POWER\nBUILDING", 0, 52), ("武", "器庫ビル", "ARMORY\nBUILDING", 40, 52)]
-    rows += [("兵", "装ビル", "WEAPON\nBUILDING", 100, 52), ("防", "御施設", "DEFENSE\nFACILITY", 140, 52)]
-    rows += [("国", "連軍", "UN\nFORCES", 180, 32), ("ネルフ", "本部", "NERV\nHQ", 220, 30)]
-    for first, rest, english, y, wide in rows:
+    rows = [("電", "源ビル", 0, 52), ("武", "器庫ビル", 40, 52), ("兵", "装ビル", 100, 52)]
+    rows += [("防", "御施設", 140, 52), ("国", "連軍", 180, 32), ("ネルフ", "本部", 220, 30)]
+    for first, rest, y, wide in rows:
         color = tan if first == "国" else gray
-        plate(p, 0, y, 130, 55 if y == 40 else 40, (60, y), 76 if y == 40 else None)
+        p.plate(0, y, 130, 55 if y == 40 else 40, (60, y), 76 if y == 40 else None)
         if p.english:
-            p.set(english, NARROW_BOLD, (9, y + 5, 74, 31), color, 11.5, "left")
-            p.set("ARMOR", NARROW_BOLD, (84, y + 4, 40, 14), color, 10, "right")
             continue
         p.word("耐久度", "mincho", (86, y + 3, 41, 17), color, "columns")
         if first == "ネルフ":
@@ -719,24 +465,18 @@ def vunit2(p):
         else:
             p.word(first, "mincho", (8, y + 6, 28, 30), color, "columns", heavy=0.4)
             p.word(rest, "mincho", (36, y + 20, wide - 6, 15 if y == 40 else 17), color, "columns")
-    plate(p, 130, 220, 130, 40, (190, 220))
+    p.plate(130, 220, 130, 40, (190, 220))
     p.word("J", ROMAN, (137, 224, 22, 34), tan, "columns", upright=1.5, until=19)
     p.word("A", ROMAN, (160, 224, 28, 34), tan, "columns", upright=1.5, until=26)
     for x in (158.3, 190):
         p.add(f'<circle cx="{x}" cy="255" r="1.9" fill="{tan}"/>')
     p.word("2", ROMAN, (184, 221, 13, 19), tan, "columns", upright=1.5)
-    if p.english:
-        p.set("ARMOR", NARROW_BOLD, (214, 224, 40, 14), tan, 10, "right")
-    else:
+    if not p.english:
         p.word("耐久度", "mincho", (216, 223, 41, 17), tan, "columns")
-    weapons = [("EVA量産機の剣", "MP Eva Blade"), ("パレットライフル", "Pallet Rifle"), ("ライフル", "Rifle")]
-    weapons += [("ポジトロンライフル", "Positron Rifle"), ("ポジトロン・S", "Positron S"), ("シールド", "Shield")]
-    weapons += [("強化シールド", "Strong Shield"), ("マステマ", "Mastema"), ("デュアルソー", "Dual Saw")]
-    for i, (japanese, english) in enumerate(weapons):
-        if p.english:
-            p.set(english, NARROW_BOLD, (134, 20 * i, 122, 20), gray, 11.5)
-        else:
-            p.word(japanese, "mincho", (131, 20 * i, 128, 20), gray, heavy=0.15)
+        weapons = ["EVA量産機の剣", "パレットライフル", "ライフル", "ポジトロンライフル", "ポジトロン・S"]
+        weapons += ["シールド", "強化シールド", "マステマ", "デュアルソー"]
+        for i, text in enumerate(weapons):
+            p.word(text, "mincho", (131, 20 * i, 128, 20), gray, heavy=0.15)
 
 
 # Bars at the top and the bottom
@@ -1066,8 +806,8 @@ BATTLE = {
     "ic_ne014": ic_ne001,
     "ic_ne01": ic_ne01,
     "ic_ne02": eva_twice,
-    "ic_ne03": small_tag(("J.A.", (8, 1, 18, 14)), ("–2", (26, 1, 16, 14))),
-    "ic_ne00": small_tag(("EVA–01", (4, 1, 46, 14))),
+    "ic_ne03": small_tag(("J.A.", (8, 1, 18, 14)), ("2", (26, 1, 16, 14), (26.6, 8, 5.8, 1.85))),
+    "ic_ne00": small_tag(("EVA 01", (4, 1, 46, 14), (28, 7.15, 5.4, 1.85))),
     "ic_ne05": small_tag(("J.A.", (4, 1, 46, 14))),
     "ic_na001": ic_na001,
     "build": build,
@@ -1124,7 +864,8 @@ BATTLE = {
 BATTLE |= {f"b_a0{i}": silhouette for i in (1, 2, 3, 5, 6, 7, 8, 9)}
 BATTLE |= {f"b_e1{i}r": silhouette for i in (1, 2, 3)}
 BATTLE |= {f"b_e1{i}l": left_half for i in range(4)}
-ARCHIVES = {"BTL/BTL2D.HAR", "GAME/JA.HAR"}
+BATTLE |= battle_menus.MENUS
+ARCHIVES = {"BTL/BTL2D.HAR", "GAME/JA.HAR", "BTL/BRIEF.HAR", "BTL/MISSIO.HAR", "BTL/OPERAT.HAR"}
 # Two marks on the ground of the maps have no name.
 MARKS = {"c5e076": cross, "91d199": bugyo1}
 

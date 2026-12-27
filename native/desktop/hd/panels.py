@@ -52,34 +52,16 @@ SMALL = 26  # The height of the words that may be too small to trace
 ROUGH, DENSE, CORNERS = 0.3, 0.15, 40
 STEEP = 2.4  # How much harder than the disc's the edges of the words are that are not traced
 
-GOLD = (249, 210, 47)
-CREAM = (253, 241, 141)
-PALE = (251, 243, 159)
 WHITE = (255, 255, 255)
 ORANGE = (248, 191, 42)
 SIGN = (252, 218, 21)
 
 # The inks of a picture by archive and name. ONE is a single color of varying strength. RIMMED is white
-# with a thin black rim, like the clear text cards. battle_hud.py has the display of a battle. Other pictures
-# that are not here keep the disc's art.
+# with a thin black rim, like the clear text cards. battle_hud.py has the display and the menus of a battle.
+# Other pictures that are not here keep the disc's art.
 ONE, RIMMED = "one", "rimmed"
 INKS = {
-    "BTL/BRIEF.HAR": {"yosou": [GOLD]},
     "BTL/EYECAT.HAR": dict.fromkeys(("eye1", "eye2", "eye3"), ONE),
-    "BTL/MISSIO.HAR": {
-        "pilot4": [(153, 255, 222), (253, 147, 151), PALE, (235, 198, 37)],
-        "pilot5": [(202, 247, 251)],
-        "pilot6": [WHITE, PALE, (236, 199, 38)],
-        **dict.fromkeys(("pilot7", "pilot8", "info2"), ONE),
-    },
-    "BTL/OPERAT.HAR": {
-        "command": [PALE],
-        "info": ONE,
-        "pilot": [(200, 250, 250), (252, 200, 188), (70, 240, 230), (240, 205, 70)],
-        "pilot2": [(215, 250, 254)],
-        "pilot3": ONE,
-        "pilot4": [(153, 255, 222), (253, 147, 151), PALE, (235, 198, 37)],
-    },
     "BTL/RESULT.HAR": dict.fromkeys((f"rslt_f0{i}" for i in range(7)), ONE),
     "BTL/STUDY.HAR": {
         "study04": [(253, 221, 25)],
@@ -104,9 +86,6 @@ INKS = {
 # Where the inks are, for pictures with other things in almost their colors. The number is how many of the
 # inks this is for. The English panels of the lessons have no white but the translation's words.
 WITHIN = {
-    "pilot": (4, [(0, 0, 512, 147), (12, 154, 50, 22), (82, 154, 50, 22), (0, 180, 512, 200)]),
-    "pilot2": (1, [(298, 18, 214, 32)]),
-    "pilot5": (1, [(317, 22, 195, 30)]),
     "study09": (2, [(0, 0, 270, 60)]),
     "study14": (1, [(0, 0, 212, 99), (4, 109, 162, 55), (9, 189, 158, 54)]),
     **dict.fromkeys(("study03-en", "study11-en", "study12-en", "study14-en"), (1, [])),
@@ -121,6 +100,12 @@ PATTERNS = {"study09": (0, 60, 270, 140)}
 Panel = namedtuple("Panel", "key name inks cells before patches", defaults=((), None, ()))
 
 
+def translation():
+    """The English words of every picture that has some."""
+    spec = json.loads((REPO / "mods/translation-en/textures/ui.json").read_text())
+    return {member: sheet["patches"] for sheet in spec["textures"] for member in sheet["members"]}
+
+
 def catalog(folder):
     """Every picture that INKS names: {reference: Panel}. Archives share some of them."""
     found, japanese = {}, {}
@@ -128,8 +113,7 @@ def catalog(folder):
     for row in rows:
         if row["lang"] != "en":
             japanese[f"{row['archive']}:{row['member']}"] = row["rgba"]
-    spec = json.loads((REPO / "mods/translation-en/textures/ui.json").read_text())
-    patches = {member: sheet["patches"] for sheet in spec["textures"] for member in sheet["members"]}
+    patches = translation()
     for row in rows:
         name = Path(row["member"]).stem
         inks = INKS.get(row["archive"], {}).get(name)

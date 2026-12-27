@@ -7,6 +7,8 @@ import outlines
 import panels
 from PIL import Image
 
+CREAM = (253, 241, 141)
+
 
 def covered(size, *boxes):
     """How much of each pixel some boxes cover."""
@@ -19,16 +21,16 @@ class Separation(unittest.TestCase):
         self.cover = covered((40, 60), (10.5, 8.25, 14, 30), (20, 8, 22.5, 30), (30, 12, 50, 14.5))
         ramp = np.linspace(40, 90, 60)[None, :, None] * np.ones((40, 1, 3))
         self.ground = np.dstack([ramp, np.full((40, 60), 255.0)])
-        ink = np.array((*panels.CREAM, 255.0))
+        ink = np.array((*CREAM, 255.0))
         self.data = self.ground + self.cover[..., None] * (ink - self.ground)
 
     def test_ink_and_ground_come_apart(self):
-        (part,), ground = panels.separated(self.data, [panels.CREAM])
+        (part,), ground = panels.separated(self.data, [CREAM])
         self.assertLess(np.abs(part - self.cover).max(), 0.08)
         self.assertLess(np.abs(ground - self.ground).max(), 6)
 
     def test_boxes_limit_the_ink(self):
-        (part,), _ = panels.separated(self.data, [panels.CREAM], (1, [(0, 0, 18, 40)]))
+        (part,), _ = panels.separated(self.data, [CREAM], (1, [(0, 0, 18, 40)]))
         self.assertGreater(part[:, :18].sum(), 60)
         self.assertEqual(part[:, 18:].sum(), 0)
 
