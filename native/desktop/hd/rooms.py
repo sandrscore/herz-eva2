@@ -34,6 +34,24 @@ PLACES = {
     + tuple(f"MAP/MAPOBJ{n}.HAR" for n in ("09", 10, 11, 12, 14, 15, 26)),
     # The first battle, with Eva-01, Sachiel and the city at night, and Kaworu's in Terminal Dogma.
     "battle": ("BTLDEMO/EVA01A.HAR", "BTLDEMO/SACHIEL.HAR", "BTLDEMO/NIGHTN.HAR", "BTLDEMO/TABRIS.HAR"),
+    # The attack scenes. Eva-01 has several files for its states, S is with the launch bay, and ETC has all Evas.
+    "evas": tuple(
+        f"BTLDEMO/{name}.HAR"
+        for name in "EVA00 EVA00S EVA01 EVA01S EVA01B EVA01C EVA01F EVA01FS EVA02 EVA02S EVA02B".split()
+        + "EVA03 EVA03S EVA04 EVA04S EVA E_DOLL1F RYOUSAN JA2 ETC".split()
+    ),
+    "angels": tuple(
+        f"BTLDEMO/{name}.HAR"
+        for name in "SHAMSHEL RAMIEL ISRAFEL ISRAFELA ISRAFELB MATRIEL BARDIEL ZERUEL ARMISAEL TABRISA ANGEL".split()
+    ),
+    "city": tuple(
+        f"BTLDEMO/{name}.HAR"
+        for name in "DAY DAYG DAYN DAYS EVENING EVENINGG EVENINGN EVENINGS NIGHT NIGHTG NIGHTS SORA P_SNIP".split()
+        + "MAP BMAP LAUNCH CATAPULT SETUP_01 SETUP_02 DOME".split()
+    ),
+    "effects": tuple(
+        f"BTLDEMO/{name}.HAR" for name in "WEAPON BDEMO EFFECT CROSS SLASER SWAVE NOISE FREEDEMO".split()
+    ),
 }
 # These were drawn and approved before `steady`. They stay as they are.
 ONE_PASS = {"apartment", "school"}
@@ -47,6 +65,12 @@ LEAVE |= {"67afc5", "45c940", "fad088"}
 LEAVE |= {"2d58b6", "72d4f3", "54bbb3", "eeb841"}
 # In battle: a red lamp's glow, a flash, a plain color and the outline of a cable.
 LEAVE |= {"3675dd", "5c0fa0", "25f716", "82402e"}
+# Plain colors, even shades from one color to another, and static, whose squares are meant to be seen.
+LEAVE |= set("a645d6 19b25f e7d2ac e53438 26461b 3bdab5 869044 b8c294 5341e6 6ea619".split())
+LEAVE |= set("467798 20a8db 5661b4 96b48d a44874 bd1e78 095acb".split())
+# Fire, smoke, sparks, drops and A.T. Fields that fade out: the models give them the hard edge of cut paper.
+LEAVE |= set("de9d26 714fed 4cb2f3 f482a8 af8d5b b34163 db895b 06f823 d427bb 26fd8a f3fde3".split())
+LEAVE |= set("c5ba3b 26e2ec f99e2e d6e0e7 c2d38c".split())
 # Pictures that repeat across a floor or wall, so the models must see past the edge.
 TILES = set("0ea7d5 f1eaf0 3775e0 1fe394 539ff5 3e606e bb81f9 f329c1 334ea4 89d64c e55150 4863e1 8cf94d".split())
 TILES |= set("fa226d 9ee754 8fa779 fdf763 7060ae".split())
@@ -54,6 +78,9 @@ TILES |= set("d2e1eb a8a75d 3abae4 4fa1c7 0dcdd4 914665 1ba0db 4a908a 635b59 f8d
 # The battlefield's roads, grass, woods, hills and night sky.
 TILES |= set("7ca5de 5f73be e0e70c d8217d e37d56 8f0411 329980 4c5ce0 9e411a 536294 770afe 731884 8b2355".split())
 TILES |= set("e04d6c 287381 26520b aeac30 aaf349 1f86b7 150563 de3801".split())
+# Skies, woods, an Angel's skin, a beam and the rays, waves and fire of the effects.
+TILES |= set("8dccf6 be691d f20873 d32693 6968e7 28bc66 87f88d d3b6e5 5cd63b 010809".split())
+TILES |= set("83cd1c 942543 c2670d 3174e4 7ff2dd dc1226 ba3260 77df9a 7184db 81fc48".split())
 # Of those, the ones that are nothing but speckle: {name: (blur, strength)} of the finer speckle.
 SPECKLE = {
     "3775e0": (0.75, 1.0),
@@ -98,7 +125,10 @@ PRINT |= set("4fdda8 566940 77fa33 ae5bf6 122038 333ea6 52fd51 81161d 97d345 ab9
 PRINT |= set("9246ee a25849 53a93c 240b21 d31ca8 0926a7 b042f1 5a2d8d 1b2286 d927a7 4c746d".split())
 PRINT |= set("540382 d93322 de79a6 485a13 73ca47".split())
 # The light on the rims of the holes in Sachiel's mask and ribs.
-PRINT |= {"3408ac", "04624b"}
+PRINT |= {"3408ac", "04624b", "d32693"}
+# The rays of the effects
+PRINT |= set("83cd1c 563db1 44cd60 13d3ba cdd648 bbdbe1 d57c32 31b067 dd0313".split())
+PRINT |= set("651bde 3b0252 96f335 66c12f 299835 d8f7bc e99f9c 16b9bb".split())
 BOOKSHELF = "9e48bd"
 # Windows and a desk seen from afar: straight bars around clear panes.
 FRAMES = set("94d5b8 1a089a e0d4b2 223390 4fdda8".split())
@@ -116,7 +146,28 @@ CLOSE = {
     "6a7ffe": [(102, 21, 123, 39), (102, 56, 123, 74)],
     "34bb5e": [(0, 0, 128, 35)],
     "08bcc6": [(0, 65, 128, 98), (0, 100, 29, 128)],
+    "12dd7d": [(0, 0, 128, 35)],
 }
+CLOSE |= {
+    "9457a1": [(20, 26, 49, 42)],
+    "33bcc4": [(0, 0, 64, 64)],
+    "8d7e1c": [(66, 60, 128, 140)],
+    "40f5f6": [(70, 74, 152, 142)],
+    # Print on the weapons
+    "83dc91": [(88, 0, 118, 14), (80, 68, 136, 81)],
+    "76dd73": [(18, 0, 44, 8)],
+    "a39fb6": [(4, 0, 38, 8)],
+    "df64ef": [(193, 8, 208, 16), (193, 25, 208, 32)],
+    "b6878e": [(119, 94, 128, 106)],
+    # NERV JAPAN, EVA 01 and PROJECT EVA on Eva-01's F-type armor
+    "a75763": [(142, 10, 196, 52), (26, 128, 66, 204), (156, 128, 196, 204)],
+}
+NERV_JAPAN = [(48, 58, 106, 68), (92, 86, 126, 112), (126, 80, 152, 102), (0, 115, 64, 152)]
+CLOSE |= dict.fromkeys(["31cce3", "997788"], NERV_JAPAN)
+CLOSE |= dict.fromkeys(["d0c62e", "990684"], [(46, 140, 76, 190), (180, 140, 210, 190)])
+# The neck and spine of the other Evas are the same drawings in other colors.
+CLOSE |= dict.fromkeys("81b2c0 b930c5 e01728 908be1 13a02b".split(), CLOSE["6a7ffe"])
+CLOSE |= dict.fromkeys("f2b43d 65c2a0 4b8e8a e0c291 0e9729".split(), CLOSE["08bcc6"])
 # Lettering that lies on its side: (box, degrees that turn it upright, model). The models know letters upright.
 TURNED = {
     "b8dc92": [((0, 150, 80, 205), 270, "soft")],

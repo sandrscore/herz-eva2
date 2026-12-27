@@ -404,10 +404,10 @@ upscaling models. The owner looked at them and wants them kept: a redraw of the 
 rooms.py prepares places, one at a time: the rooms, furniture and props, and the people who are seen
 there, whose skins models.py enlarges. The owner approved this after a pilot in Shinji's room. The
 pack has every place that can be walked through: Misato's and Rei's apartments, the school, the store
-and NERV (`nerv` is all of its rooms). `battle` is a pilot for the attack scenes: Eva-01, Sachiel, the
-city at night, and Kaworu in Terminal Dogma. The other Evas, Angels and times of day are not done. A
-place is done when every picture has been looked at beside the disc's, because the models drop faint
-detail, bend straight frames and misspell small print. See "Rooms" below.
+and NERV (`nerv` is all of its rooms). It also has the 3D attack scenes: `battle` was the pilot (Eva-01,
+Sachiel, the city at night, and Kaworu in Terminal Dogma), then came `evas`, `angels`, `city` and
+`effects`. A place is done when every picture has been looked at beside the disc's, because the models
+drop faint detail, bend straight frames and misspell small print. See "Rooms" below.
 
 Everything else enlarged that way stays out of preview.hd: the story stills (stills.py) and the skins
 of people who are not seen in a finished place. The loader identifies textures by their
@@ -424,6 +424,10 @@ pixels, so hud.py also leaves out full-screen EVENT and IM references that other
 "$py" "$tool/rooms.py" rei
 "$py" "$tool/rooms.py" nerv
 "$py" "$tool/rooms.py" battle
+"$py" "$tool/rooms.py" evas
+"$py" "$tool/rooms.py" angels
+"$py" "$tool/rooms.py" city
+"$py" "$tool/rooms.py" effects
 "$py" "$tool/hud.py" --glyphs "$out/glyphs.bin"
 ```
 
@@ -474,9 +478,19 @@ came out no sharper than the disc and turned print into dots. What rooms.py does
 - NERV and Rei's apartment have much print of a pixel or two: Ritsuko's papers, flyers, cans and the
   names on the MAGI. The models turn it into scribble, so it stays the disc's, enlarged evenly (`PLAIN`).
 - In battle, `soft` loses thin light lines: the trim of Eva-01's spine and the lit rims of the holes in
-  its chest and in Sachiel's mask. `close` keeps them (`CLOSE`, `PRINT`). Look at the other Evas for the
-  same. Two faint lines across Eva-01's jaw are gone on purpose: they were the stair steps of the black
+  its chest and in Sachiel's mask. `close` keeps them (`CLOSE`, `PRINT`). The other Evas have the same
+  drawings in other colors and the same repairs. Two faint lines across Eva-01's jaw are gone on purpose: they were the stair steps of the black
   eye socket beside it in the picture.
+- Fire, smoke, sparks and A.T. Fields fade out at the edge, and the models give them the edge of cut
+  paper. They are left to the disc. Muzzle flashes, impacts, beams and lightning have firm edges and
+  are enlarged.
+- The game has the developers' viewer for attack scenes, which shows any Eva, Angel, weapon and time of
+  day. To film scenes, run the game under gdb with a new game's keys up to the first battle: stop in
+  func_battle_01F28368 and set the first word of its argument to 0 (load everything), stop in
+  func_battle_01F287F0, move the stack pointer down 4 KB and continue at func_battle_01F24720 with a
+  pointer to four zeros and 1. At every stop in func_battle_01F24DB0, write the scene to show to its
+  second argument: scene, side, angle, Eva, second Eva, Angel, map, 0, 0, 1, 0, time of day (0 to 2).
+  D_battle_01F5E508 lists the scenes and who can be in them. Other pairs crash.
 - Two cans, a pen, plain colors, glows and shadows are left to the disc (`LEAVE`).
 
 To add a place, name its archives at the end of `PLACES`, render it, and compare every picture. What an
