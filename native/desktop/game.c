@@ -426,6 +426,12 @@ static void show(void)
     SDL_RenderPresent(renderer);
 }
 
+/* F10 shows the original textures or the pack's. Without a pack it is a key like any other. */
+static bool hd_key(const SDL_Event *e)
+{
+    return e->type == SDL_EVENT_KEY_DOWN && e->key.scancode == SDL_SCANCODE_F10 && !e->key.repeat && hd_switch();
+}
+
 /* --keys: "120:start 200:walkup-60" taps a button in that display period, or holds it. */
 static void scripted_keys(void)
 {
@@ -434,6 +440,7 @@ static void scripted_keys(void)
         {"up", SDL_SCANCODE_UP}, {"down", SDL_SCANCODE_DOWN}, {"left", SDL_SCANCODE_LEFT}, {"right", SDL_SCANCODE_RIGHT},
         {"triangle", SDL_SCANCODE_I}, {"square", SDL_SCANCODE_J},
         {"walkup", SDL_SCANCODE_W}, {"walkdown", SDL_SCANCODE_S}, {"walkleft", SDL_SCANCODE_A}, {"walkright", SDL_SCANCODE_D},
+        {"hd", SDL_SCANCODE_F10},
     };
     for (const char *p = keys; p && *p; p = strchr(p, ' ') ? strchr(p, ' ') + 1 : "") {
         char name[16];
@@ -443,7 +450,8 @@ static void scripted_keys(void)
         for (unsigned i = 0; i < SDL_arraysize(names); i++)
             if ((at == period || at + hold == period) && !strcmp(names[i].name, name)) {
                 SDL_Event e = {.key = {.type = at == period ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP, .scancode = names[i].key}};
-                desktop_input_event(&e);
+                if (!hd_key(&e))
+                    desktop_input_event(&e);
             }
     }
 }
@@ -535,7 +543,7 @@ CROSS int desktop_vblank_wait(void)
             quit(NULL);
         if (e.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED)
             apply_options();
-        if (fullscreen_key(&e))
+        if (fullscreen_key(&e) || hd_key(&e))
             continue;
         if ((e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_ESCAPE) || menu_buttons(&e))
             menu();
@@ -583,7 +591,7 @@ static void usage(void)
           "  --exe FILE     SLPS_252.99, if it is not with the game files\n"
           "  --language L   english or japanese, also for the next starts\n"
           "  --saves DIR    memory card folder\n"
-          "  --hd FILE      optional HD texture pack for the graphics card\n"
+          "  --hd FILE      optional HD texture pack for the graphics card (F10: on and off)\n"
           "  --log          print the game's messages\n"
           "Testing:\n"
           "  --frames N     stop after N display periods, without waiting, on a fixed date\n"

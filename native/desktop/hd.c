@@ -25,6 +25,8 @@ static Entry *entries;
 static unsigned char *pack_index;
 static unsigned count, drawn = 1;
 static size_t on_card;
+static SDL_AtomicInt want_off;      /* set by the player's key */
+static bool off;                    /* what the drawing thread goes by, for a whole picture */
 enum { ROOM = 256 << 20 };          /* for artwork on the card: about 25 large pictures */
 
 /* Kept between pictures: new memory costs more time than unpacking into it. */
@@ -298,7 +300,7 @@ static void upload_letter(Glyph *g)
     gpu_glyph(g->page, g->x * FONT_SCALE, g->y * FONT_SCALE, side, pixels);
 }
 
-bool hd_fonts_enabled(void) { return letters != NULL; }
+bool hd_fonts_enabled(void) { return letters && !off; }
 
 SDL_GPUTexture *hd_glyph(const unsigned *sheet, GpuVertex vertices[3])
 {
@@ -461,6 +463,8 @@ static size_t bytes(const Entry *e) { return (size_t)e->is.w * e->is.h * e->is.s
 
 SDL_GPUTexture *hd_artwork(HdPicture *picture)
 {
+    if (off)
+        return NULL;
     Entry *e = (Entry *)picture;
     bool first = !e->used;
     e->used = drawn;
@@ -480,8 +484,18 @@ SDL_GPUTexture *hd_artwork(HdPicture *picture)
     return e->page;
 }
 
+bool hd_switch(void)
+{
+    if (!pack)
+        return false;
+    SDL_SetAtomicInt(&want_off, !SDL_GetAtomicInt(&want_off));
+    fprintf(stderr, "HD: %s\n", SDL_GetAtomicInt(&want_off) ? "off" : "on");
+    return true;
+}
+
 void hd_trim(void)
 {
+    off = SDL_GetAtomicInt(&want_off);
     drawn++;
     while (on_card > ROOM) {
         Entry *oldest = NULL;

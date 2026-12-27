@@ -184,7 +184,7 @@ OverlayState overlay_event(const SDL_Event *e)
     } else if (catching && key) {
         if (e->key.repeat)
             return state;
-        if (key != SDL_SCANCODE_ESCAPE && (page != KEYS || key == SDL_SCANCODE_F11))
+        if (key != SDL_SCANCODE_ESCAPE && (page != KEYS || key == SDL_SCANCODE_F10 || key == SDL_SCANCODE_F11))
             return state;
         if (key != SDL_SCANCODE_ESCAPE)
             options_bind(options.key, PRESSES, rows[page], key);

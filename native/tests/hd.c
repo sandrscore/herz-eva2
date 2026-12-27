@@ -194,6 +194,15 @@ int main(int argc, char **argv)
     assert(entries[0].page && !entries[1].page && !entries[2].page && entries[3].page && entries[N - 1].page);
     assert(hd_artwork(&entries[1].is));
 
+    /* Switched off and on, between pictures only. What is on the card stays. */
+    SDL_GPUTexture *page = entries[1].page;
+    assert(hd_switch() && hd_artwork(&entries[1].is) == page);
+    hd_trim();
+    assert(!hd_artwork(&entries[1].is) && hd_find(widths[1], heights[1], screens[1]) == &entries[1].is);
+    assert(hd_switch());
+    hd_trim();
+    assert(hd_artwork(&entries[1].is) == page);
+
     /* Damaged packs may look wrong but must not crash or read elsewhere. */
     size_t size = length;
     unsigned char *copy = malloc(size), *whole = malloc(size);
@@ -216,7 +225,7 @@ int main(int argc, char **argv)
     }
     assert(opened > 100 && opened < 400);
     reopen((const unsigned char *)"EVA2HD02", 8);
-    assert(!pack);
+    assert(!pack && !hd_switch());
     puts("HD pack passed");
     return 0;
 }

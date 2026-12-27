@@ -501,8 +501,8 @@ way and the plates have clear corners.
 
 ## Runtime
 
-`--hd FILE` opts in for that launch on the graphics card. Restart after replacing a
-pack. The CPU renderer continues to draw the originals. The loader checks the full
+`--hd FILE` opts in for that launch on the graphics card. F10 switches between the originals
+and the pack, letters included, while the game runs. Restart after replacing a pack. The CPU renderer continues to draw the originals. The loader checks the full
 visible rectangle against the decoded GS texture, including colors under transparent
 pixels. It expects power-of-two padding to the right and below. It leaves picture
 buffers alone. Ambiguous matches, different palettes or missing packs
