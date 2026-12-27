@@ -1,0 +1,247 @@
+"""Enlarge what is seen in a place to 4x: its rooms, furniture and props, and the people in it.
+
+Two models draw the rooms. `soft` has the best edges and shading but wipes out whatever is faint,
+such as the holes of a socket or the speckle of wallpaper. `close` keeps that and spoils the edges.
+So `close` is used only where the disc has detail that `soft` lost (see `mix` in upscale.py). The rest are repairs
+for pictures that neither model draws well. Look at every picture of a new place beside the disc.
+"""
+
+import argparse
+import json
+from pathlib import Path
+
+import models
+import numpy as np
+import panels
+from copies import original
+from pack import load_catalog
+from PIL import Image, ImageDraw
+from scipy.ndimage import distance_transform_edt, gaussian_filter, median_filter
+from upscale import MARGIN, SCALE, enlarge, mix, picture, pixels, shrink, upscale
+
+REPO = Path(__file__).resolve().parents[3]
+# MAPGMK00 has the changing parts of several places, such as lit walls and window frames.
+PLACES = {"apartment": ("MAP/MANSION.HAR", "MAP/MAPOBJ01.HAR", "MAP/MAPGMK00.HAR")}
+
+# Everything below is named by the first six digits of its reference.
+# Shadows, plain colors and glows: the disc's own are as good.
+LEAVE = set("1b9a46 33829b 61a830 14d25c 691376 3deffd f2421a d31a4c c67f33 65525f 531127 2824af".split())
+# Two cans with words of a few pixels, which the models garble, and the grain of chopsticks.
+LEAVE |= {"67afc5", "45c940", "fad088"}
+# Pictures that repeat across a floor or wall, so the models must see past the edge.
+TILES = set("0ea7d5 f1eaf0 3775e0 1fe394 539ff5 3e606e bb81f9 f329c1 334ea4".split())
+# Of those, the ones that are nothing but speckle: {name: (blur, strength)} of the finer speckle.
+SPECKLE = {
+    "3775e0": (0.75, 1.0),
+    "0ea7d5": (0.75, 1.0),
+    "f1eaf0": (0.9, 0.7),
+    "bb81f9": (0.8, 0.7),
+    "f329c1": (0.8, 0.7),
+    "539ff5": (0.8, 0.7),
+    "3e606e": (0.8, 0.7),
+    "1fe394": (0.8, 0.25),
+}
+# Paper doors and plaster beside other things.
+PAPER = set("565347 765543 1cfce9 dc36ca b584ba 2b0e89 0baea9 0e6325 add293 e12084 b8d3f9 4c5345".split())
+# Computer screens are made of plain blocks. The models outline them.
+SCREENS = set("b04b85 d275a0 2e2fa2 8b3ffc 06135b 413aa3 f043bc 56ecf2 0648f7 757e8f 00bb53".split())
+# The television's frame must not move while its picture changes. This box is the picture.
+TELEVISION = set("00fcd6 941011 74742a a480cd 17c3a0 166386 7963a2".split())
+PICTURE = 12, 8, 118, 50
+# Small print that `soft` runs together.
+PRINT = set("01d8f3 dd1167 556a7b 8a9516".split())
+BOOKSHELF = "9e48bd"
+
+
+def catalog(folder, place):
+    """{reference: name in the archive} of the rooms and props, without the people."""
+    people = models.catalog(folder)
+    found = {}
+    for row in load_catalog(folder):
+        key = row.get("rgba")
+        if key and row["archive"] in PLACES[place] and key not in people and key[:6] not in LEAVE:
+            found.setdefault(key, f"{row['archive']}:{row['member']}")
+    return found
+
+
+def file_of(folder, key):
+    return folder / "rooms" / f"{key[:8]}.png"
+
+
+def noise(key, shape, blur):
+    """Speckle that repeats, changes nothing at the disc's size and is the same on every run."""
+    fine = np.random.default_rng(int(key[:6], 16)).standard_normal(shape)
+    fine = gaussian_filter(fine, blur, mode="wrap")
+    fine -= shrink(fine[..., None])[..., 0].repeat(SCALE, 0).repeat(SCALE, 1)
+    return (fine / fine.std()).clip(-2.5, 2.5)
+
+
+def speckled(key, image):
+    """The disc's paint enlarged evenly, with finer speckle of the same color and strength."""
+    blur, strength = SPECKLE[key[:6]]
+    source = pixels(image)
+    pad = 8
+    wide = np.pad(source[..., :3], ((pad, pad), (pad, pad), (0, 0)), mode="wrap")
+    art = enlarge(wide)[pad * SCALE : -pad * SCALE, pad * SCALE : -pad * SCALE]
+    rest = source[..., :3] - gaussian_filter(source[..., :3], (1.5, 1.5, 0), mode="wrap")
+    size, axes = np.linalg.eigh(np.cov(rest.reshape(-1, 3).T))
+    color = axes[:, -1] * np.sqrt(size[-1]) * np.sign(axes[:, -1].sum())
+    art += noise(key, art.shape[:2], blur)[..., None] * color * strength
+    return picture(np.dstack([art, np.full(art.shape[:2], 255.0)]))
+
+
+def papered(key, image, soft, art):
+    """Put the speckle of paper and plaster back between the edges that `soft` drew. `close` turns
+    it into little worms, so that is used only beside the paper."""
+    source, soft, art = pixels(image)[..., :3], pixels(soft), pixels(art)
+    flat = np.dstack([median_filter(source[..., c], 5) for c in range(3)])
+    red, blue = flat[..., 0], flat[..., 2]
+    stripe = (blue > red + 30) & (blue > 100) & (blue < 175)
+    paper = ((flat.min(2) > 135) | stripe) & (np.abs(source - flat).max(2) < 14)
+    # Two pixels away from everything else.
+    paper = distance_transform_edt(np.pad(paper, 3, mode="edge"))[3:-3, 3:-3] > 2
+    if not paper.any():
+        return picture(art)
+    rest = (source - shrink(soft)[..., :3]).clip(-14, 14) * paper[..., None]
+    grain = noise(key, soft.shape[:2], 0.9) * (source - flat)[paper].std() * 0.6
+    where = enlarge(paper.astype(float), 1)[..., None]
+    soft[..., :3] += enlarge(rest) + grain[..., None] * where
+    return picture(art * (1 - where) + soft * where)
+
+
+def television(image, art):
+    """The disc's straight frame in every state, around the model's picture."""
+    frame = image.resize(art.size, Image.Resampling.NEAREST)
+    box = tuple(v * SCALE for v in PICTURE)
+    frame.paste(art.crop(box), box[:2])
+    return frame
+
+
+def doll(image, art):
+    """The small doll on Shinji's shelf. Its face is two dots and a mouth, one pixel each."""
+    source, art = pixels(image), pixels(art)
+    x0, y0, x1, y1 = 85, 36, 91, 41
+    skin = np.mean([source[38, 87:89, :3].mean(0), source[38, 86, :3], source[38, 90, :3]], 0)
+    chin = source[40, 86:91, :3].mean(0)
+    rows = ((np.arange(y0 * SCALE, y1 * SCALE) / SCALE - y0) / 4.5).clip(0, 1)[:, None, None]
+    art[y0 * SCALE : y1 * SCALE, x0 * SCALE : x1 * SCALE, :3] = skin * (1 - rows) + chin * rows
+    art = picture(art)
+    left, top, size, unit = 80, 30, 16, 64
+    head = art.crop([v * SCALE for v in (left, top, left + size, top + size)])
+    head = head.resize((size * unit, size * unit), Image.Resampling.BICUBIC)
+    draw = ImageDraw.Draw(head)
+    for eye in (86, 89.5):
+        x = (eye - left) * unit
+        draw.rounded_rectangle((x + 4, 7 * unit, x + unit - 4, 8 * unit), 18, fill=(12, 10, 10, 255))
+    draw.rounded_rectangle((7 * unit, 9 * unit + 8, 9 * unit, 10 * unit - 8), 16, fill=(12, 10, 10, 255))
+    art.paste(head.resize((size * SCALE, size * SCALE), Image.Resampling.LANCZOS), (left * SCALE, top * SCALE))
+    return art
+
+
+def opaque(image):
+    """Clear pixels take the nearest color, or the models would give leaves a dark rim."""
+    a = np.asarray(image.convert("RGBA")).copy()
+    y, x = distance_transform_edt(a[..., 3] == 0, return_distances=False, return_indices=True)
+    a[..., :3] = a[y, x, :3]
+    a[..., 3] = 255
+    return Image.fromarray(a, "RGBA")
+
+
+def cut(art, alpha):
+    """Firm edges: the game shows a pixel of these pictures or it does not."""
+    art = pixels(art)
+    art[..., 3] = (pixels(alpha)[..., 3] - 128) * 3 + 128
+    return picture(art)
+
+
+def translations():
+    """{member: its patches} of the English signs."""
+    spec = json.loads((REPO / "mods/translation-en/textures/ui.json").read_text())
+    return {member: sheet["patches"] for sheet in spec["textures"] for member in sheet["members"]}
+
+
+def signs(folder, place, known):
+    """{English reference: (Japanese reference, patches)}. Their letters are drawn, not enlarged."""
+    patches, japanese, found = translations(), {}, {}
+    rows = [r for r in load_catalog(folder) if r.get("rgba") in known and r["archive"] in PLACES[place]]
+    for row in rows:
+        if row["lang"] != "en":
+            japanese[f"{row['archive']}:{row['member']}"] = row["rgba"]
+    for row in rows:
+        member = f"{row['archive']}:{row['member']}"
+        if row["lang"] == "en" and member in patches:
+            found[row["rgba"]] = japanese[member], patches[member]
+    return found
+
+
+def render(folder, tools, place, names=()):
+    known = catalog(folder, place)
+    if any(not any(k.startswith(n) for k in known) for n in names):
+        raise ValueError("unknown picture")
+    keys = [k for k in known if not names or k.startswith(tuple(names))]
+    written = signs(folder, place, known)
+    disc, small, clear = {}, {}, {}
+    for key in keys:
+        disc[key] = image = original(folder, key).convert("RGBA")
+        if key in written:
+            # The sign without its words goes through the models. The words are drawn on it.
+            base, patches = written[key]
+            image = panels.english(original(folder, base), patches).convert("RGBA")
+        if image.getextrema()[3][0] < 255:
+            clear[key], image = image, opaque(image)
+        if key[:6] in TILES:
+            image = Image.fromarray(np.pad(np.asarray(image), ((MARGIN,) * 2, (MARGIN,) * 2, (0, 0)), mode="wrap"))
+        small[key] = image
+    (folder / "rooms").mkdir(exist_ok=True)
+    cuts = upscale(clear, tools, ["soft"]) if clear else {}
+    for key, art in upscale(small, tools, ["soft", "close"]).items():
+        name, image, source = key[:6], small[key], disc[key]
+        done = mix(image, art["soft"], art["close"])
+        if name in PRINT:
+            done = Image.blend(art["soft"], art["close"], 0.5)
+        soft = art["soft"]
+        if name in TILES:
+            edge = MARGIN * SCALE
+            done = done.crop((edge, edge, done.width - edge, done.height - edge))
+        if name in SPECKLE:
+            done = speckled(key, source)
+        elif name in PAPER:
+            done = papered(key, source, soft, done)
+        elif name in SCREENS:
+            done = source.resize(done.size, Image.Resampling.NEAREST)
+        elif name in TELEVISION:
+            done = television(source, done)
+        elif name == BOOKSHELF:
+            done = doll(source, done)
+        if key in written:
+            for patch in written[key][1]:
+                data, size = panels.words(patch, SCALE)
+                done.alpha_composite(Image.frombytes("RGBA", size, data), tuple(v * SCALE for v in patch["rect"][:2]))
+        if key in cuts:
+            done = cut(done, cuts[key]["soft"])
+        done.save(file_of(folder, key), compress_level=1)
+
+
+def finished(folder):
+    """(reference, file) pairs for a pack: rendered rooms and the people who are seen in them."""
+    pairs = {}
+    people = dict(models.finished(folder))
+    for place, archives in PLACES.items():
+        for key in catalog(folder, place):
+            if file_of(folder, key).exists():
+                pairs[key] = file_of(folder, key)
+        for row in load_catalog(folder):
+            key = row.get("rgba")
+            if row["archive"] in archives and key in people and key[:6] not in LEAVE:
+                pairs[key] = people[key]
+    return list(pairs.items())
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--folder", type=Path, default=Path("build/native/hd"))
+    parser.add_argument("--tools", type=Path, help="folder with the upscalers (default: FOLDER/upscalers)")
+    parser.add_argument("place", choices=PLACES)
+    parser.add_argument("names", nargs="*", help="only these, by the start of their reference")
+    a = parser.parse_args()
+    render(a.folder, a.tools or a.folder / "upscalers", a.place, a.names)

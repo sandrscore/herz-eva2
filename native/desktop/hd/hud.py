@@ -18,6 +18,7 @@ import logo
 import menus
 import panels
 import redraws
+import rooms
 import signs
 from pack import compile_pack, load_catalog
 from PIL import Image
@@ -222,8 +223,8 @@ def render(folder, glyphs=None):
                 name += "-" + row["lang"]
         png = save_master(folder, name, svg)
         custom.append((row["rgba"], png))
-    # Model-enlarged stills and skins stay in the review library only.
-    for tool in (faces, copies, bodies):
+    # Model-enlarged stills, and people and places that rooms.py does not list, stay in the review library only.
+    for tool in (faces, copies, bodies, rooms):
         art = tool.finished(folder)
         if not art:
             print(f"No pictures from {tool.__name__}.py. Run it first to include them.")

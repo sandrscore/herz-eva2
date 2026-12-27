@@ -20,7 +20,9 @@ import numpy as np
 import packfile
 import painting
 import redraws
+import rooms
 import stills
+import upscale
 from catalog import cells, digest, members_of, read_image
 from controls import arrow, button, window
 from glyphs import COMBINED, Hft, bitmap, codes, mismatch, same_form
@@ -248,12 +250,67 @@ class TestReview(unittest.TestCase):
             with self.assertRaises(ValueError):
                 bodies.render(folder, folder, ["B99_01"])
 
+    def test_mix(self):
+        """`close` is used where `soft` has lost a faint line, and nowhere else."""
+        disc = np.full((32, 32, 4), 200, "uint8")
+        disc[..., 3] = 255
+        disc[:, 8, :3] = 180
+        disc[:, 24:, :3] = 20
+        faithful = Image.fromarray(disc).resize((128, 128), Image.Resampling.NEAREST)
+        soft = np.asarray(faithful).copy()
+        soft[:, 32:36, :3] = 200
+        close = np.asarray(faithful).copy()
+        close[:, 100:, :3] = 90
+        art = np.asarray(upscale.mix(Image.fromarray(disc), Image.fromarray(soft), Image.fromarray(close)))
+        self.assertLess(art[64, 34, 0], 185)
+        self.assertEqual([art[64, x, 0] for x in (70, 110)], [200, 20])
+
+    def test_room_repairs(self):
+        speckle = np.random.default_rng(1).normal(120, 6, (64, 64, 1)).repeat(4, 2).clip(0, 255).astype("uint8")
+        speckle[..., 3] = 255
+        art = rooms.pixels(rooms.speckled("3775e0", Image.fromarray(speckle)))
+        self.assertLess(np.abs(upscale.shrink(art)[..., :3] - speckle[..., :3]).mean(), 3)
+        self.assertLess(np.abs(art[0] - art[-1]).mean(), 8)
+        # Every state of the television has the same frame, whatever the models do to it.
+        off = Image.new("RGBA", (128, 64), (30, 60, 50, 255))
+        framed = rooms.television(off, Image.new("RGBA", (512, 256), (255, 0, 0, 255)))
+        self.assertEqual([framed.getpixel(p)[0] for p in ((20, 100), (300, 100), (500, 100))], [30, 255, 30])
+        leaf = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
+        leaf.paste((10, 200, 10, 255), (0, 0, 4, 8))
+        self.assertEqual(rooms.opaque(leaf).getpixel((7, 4)), (10, 200, 10, 255))
+
+    def test_room_catalog(self):
+        rows = [
+            {"archive": "MAP/MANSION.HAR", "member": "#59", "rgba": "aa" * 4, "lang": "base"},
+            {"archive": "MAP/MAPOBJ01.HAR", "member": "01_leg.hpt", "rgba": "bb" * 4, "lang": "base"},
+            {"archive": "MAP/MAPOBJ01.HAR", "member": "tv_b03.hpt", "rgba": "69137600", "lang": "base"},
+            {"archive": "MAP/X_10.HAR", "member": "#1", "rgba": "cc" * 4, "lang": "base"},
+            {"archive": "CHARA/M01.HAR", "member": "01_leg.hpt", "rgba": "bb" * 4, "lang": "base"},
+            {"archive": "CHARA/M99.HAR", "member": "99_leg.hpt", "rgba": "dd" * 4, "lang": "base"},
+        ]
+        with (
+            TemporaryDirectory() as temp,
+            patch("rooms.load_catalog", return_value=rows),
+            patch("models.load_catalog", return_value=rows),
+        ):
+            folder = Path(temp)
+            self.assertEqual(list(rooms.catalog(folder, "apartment")), ["aa" * 4])
+            (folder / "rooms").mkdir()
+            (folder / "models").mkdir()
+            wall, leg = rooms.file_of(folder, "aa" * 4), models.file_of(folder, "bb" * 4, "01_leg")
+            for file in (wall, leg, models.file_of(folder, "dd" * 4, "99_leg")):
+                file.touch()
+            # The people of a place come along, and those who are never seen there do not.
+            self.assertEqual(rooms.finished(folder), [("aa" * 4, wall), ("bb" * 4, leg)])
+
     def test_model_eyes(self):
         size = 128 * SCALE, 128 * SCALE
         art = {"soft": Image.new("RGBA", size, (0, 0, 0, 255)), "sharp": Image.new("RGBA", size, (200, 0, 0, 255))}
-        face = models.finish(art, "01_kao_a")
+        art["close"] = art["sharp"]
+        disc = Image.new("RGBA", (128, 128), (0, 0, 0, 255))
+        face = models.finish(disc, art, "01_kao_a")
         self.assertEqual([face.getpixel((9, y * SCALE))[0] for y in (5, 60, 120)], [0, 100, 0])
-        self.assertEqual(models.finish(art, "01_leg").getpixel((9, 240))[0], 0)
+        self.assertEqual(models.finish(disc, art, "01_leg").getpixel((9, 240))[0], 0)
 
     def test_grain(self):
         smooth = np.linspace(20, 230, 256)[None, :, None].repeat(128, 0).repeat(3, 2)

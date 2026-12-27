@@ -400,14 +400,22 @@ faces.py prepares conversation portraits. copies.py draws smaller pictures from 
 prepares the close-ups and standing figures that slide past in some scenes (BODY). All three use
 upscaling models. The owner looked at them and wants them kept: a redraw of the portraits was worse.
 
+rooms.py prepares places, one at a time: the rooms, furniture and props, and the people who are seen
+there, whose skins models.py enlarges. The owner approved this after a pilot in Shinji's room. So far
+the pack has Misato's apartment. A place is done when every picture has been looked at beside the
+disc's, because the models drop faint detail, bend straight frames and misspell small print. See
+"Rooms" below.
+
 Everything else enlarged that way stays out of preview.hd: the story stills (stills.py) and the skins
-of 3D characters (models.py). Their tools are kept for comparison only. The loader identifies textures by their
+of people who are not seen in a finished place. The loader identifies textures by their
 pixels, so hud.py also leaves out full-screen EVENT and IM references that other families share.
 
 ```sh
 "$py" "$tool/faces.py"
 "$py" "$tool/copies.py"
 "$py" "$tool/bodies.py"
+"$py" "$tool/models.py"
+"$py" "$tool/rooms.py" apartment
 "$py" "$tool/hud.py" --glyphs "$out/glyphs.bin"
 ```
 
@@ -430,6 +438,24 @@ upscale.py runs three models and puts the disc's colors back:
 
 The outlines are drawn over a near-black ground and cut by a separately enlarged alpha. Filling
 the clear pixels from their neighbors instead breaks the outline into dashes.
+
+### Rooms
+
+Tracing contours does not work here. Most of these pictures are 64 to 256 pixels wide, and the trace
+came out no sharper than the disc and turned print into dots. What rooms.py does instead:
+
+- `soft` draws edges and shading, and `close` is used where `soft` wiped out something faint, such as
+  the holes of a wall socket, a cupboard's seams or strands of hair (`mix` in upscale.py).
+- Carpets, wallpaper and paper doors keep the disc's own speckle, with finer speckle of the same color
+  and strength over it. It averages to nothing at the disc's size.
+- English signs are drawn again from the translation's font. The models made "Coms" of "Come".
+- The television keeps the disc's straight frame, so that it does not move between states. Computer
+  screens keep their plain blocks.
+- Leaves and food have clear pixels filled from the nearest color, or they get a dark rim.
+- Two cans, plain colors and shadows are left to the disc (`LEAVE`).
+
+To add a place, name its archives in `PLACES`, render it, and compare every picture. MAPOBJ archives
+repeat the skins of everyone who can appear in that place.
 
 **Start from the largest drawing.** `FACE/fNN_EE_1` (384 by 672) holds the drawings that the
 status portraits, scenario plates, save files and menu cards were reduced from. Enlarging the

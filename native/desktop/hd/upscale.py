@@ -1,6 +1,6 @@
 """Enlarge pictures to 4x with upscalers trained on anime line art.
 
-The models shift colors, so the disc's are put back. faces.py and copies.py use this.
+The models shift colors, so the disc's are put back.
 """
 
 import subprocess
@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+from scipy.ndimage import gaussian_filter, zoom
 
 SCALE = 4
 # Native pixels added on every side, so that the models see past the edge of the sheet.
@@ -99,3 +100,38 @@ def upscale(images, tools, models=MODELS):
         with ProcessPoolExecutor(6) as pool:
             art = dict(zip(jobs, pool.map(join, jobs.values()), strict=True))
     return {name: {model: art[name, model] for model in models} for name in images}
+
+
+def pixels(image):
+    return np.asarray(image.convert("RGBA")).astype(float)
+
+
+def picture(a):
+    return Image.fromarray(a.clip(0, 255).round().astype("uint8"), "RGBA")
+
+
+def enlarge(a, order=3):
+    return zoom(a, (SCALE, SCALE) + (1,) * (a.ndim - 2), order=order, grid_mode=True, mode="nearest")
+
+
+def contrast(a):
+    """How much the colors vary around each pixel. Dither is blurred away first."""
+    a = gaussian_filter(a, (0.6, 0.6, 0))
+    near = (0.9, 0.9, 0)
+    return np.sqrt((gaussian_filter(a * a, near) - gaussian_filter(a, near) ** 2).clip(0).sum(2))
+
+
+def lost(source, soft):
+    """0 to 1 for each pixel of the disc's picture: has `soft` wiped it out?"""
+    before, after = contrast(source[..., :3]), contrast(shrink(soft)[..., :3])
+    share = 1 - after / (before + 0.3)
+    weight = ((share - 0.3) / 0.3).clip(0, 1) * ((before - 0.7) / 0.7).clip(0, 1)
+    return gaussian_filter(weight * weight * (3 - 2 * weight), 0.7)
+
+
+def mix(source, soft, close):
+    """`soft`, with `close` where the disc's faint detail is gone. All three are pictures."""
+    soft = pixels(soft)
+    weight = enlarge(lost(pixels(source), soft), 1).clip(0, 1)[..., None]
+    soft[..., :3] += (pixels(close) - soft)[..., :3] * weight
+    return picture(soft)
