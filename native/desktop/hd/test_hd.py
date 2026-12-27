@@ -277,6 +277,14 @@ class TestReview(unittest.TestCase):
             art = upscale.steady({"sign": image}, None, ["soft"])["sign"]["soft"]
         self.assertTrue(np.array_equal(np.asarray(art)[::SCALE, ::SCALE], np.asarray(image)))
 
+    def test_shared_pictures(self):
+        """A picture in two places is drawn for the first one and not again for the second."""
+        held = {"apartment": {"a": 1, "b": 1}, "school": {"b": 1, "c": 1}, "store": {"c": 1, "d": 1}}
+        with patch("rooms.catalog", lambda _, place: held[place]):
+            self.assertEqual(rooms.shared(None, "apartment"), set())
+            self.assertEqual(rooms.shared(None, "school") & {"b", "c"}, {"b"})
+            self.assertEqual(rooms.shared(None, "store") & {"c", "d"}, {"c"})
+
     def test_room_repairs(self):
         speckle = np.random.default_rng(1).normal(120, 6, (64, 64, 1)).repeat(4, 2).clip(0, 255).astype("uint8")
         speckle[..., 3] = 255
@@ -318,7 +326,7 @@ class TestReview(unittest.TestCase):
 
         with (
             TemporaryDirectory() as temp,
-            patch("rooms.catalog", return_value={key: "MAP/X_21.HAR:#24"}),
+            patch("rooms.catalog", lambda _, place: {key: "MAP/X_21.HAR:#24"} if place == "school" else {}),
             patch("rooms.original", return_value=sheet),
             patch("rooms.signs", return_value={}),
             patch("rooms.upscale", only_enlarge),

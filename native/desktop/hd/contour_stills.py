@@ -8,9 +8,18 @@ import numpy as np
 import redraws
 import stills
 from copies import original
+from pack import load_catalog
 from pair_contours import draw
 from PIL import Image
 from trace_study import rgb
+
+# Gendo's office, an office ceiling and the empty bath: places that are one painting.
+MAPS = {"fm008a", "fm010a", "fm017a"}
+
+
+def paintings(folder):
+    rows = [r for r in load_catalog(folder) if r["archive"].startswith("MAP/")]
+    return {r["rgba"]: name for r in rows if (name := Path(r["member"]).stem) in MAPS}
 
 
 def targets(folder):
@@ -18,7 +27,7 @@ def targets(folder):
     drawn = redraws.catalog(folder)
     return {
         key: folder / "contours" / f"{name}-{key[:8]}.png"
-        for key, name in stills.catalog(folder).items()
+        for key, name in (stills.catalog(folder) | paintings(folder)).items()
         if key not in drawn
     }
 

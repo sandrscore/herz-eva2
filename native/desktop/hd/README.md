@@ -141,8 +141,9 @@ Omit `--glyphs "$out/glyphs.bin"` for a pack without those glyphs.
 
 contour_stills.py runs the same 4× trace as the twelve-still study.
 It takes the EVENT and IM entries from stills.catalog, including distinct
-translations, and leaves that catalog's exclusions and map backgrounds
-alone. It reserves the members in redraws.catalog for the dedicated
+translations, and leaves that catalog's exclusions alone. It also takes the
+three maps that are one painting (`MAPS`): the commander's office, an office
+ceiling and the bath. It reserves the members in redraws.catalog for the dedicated
 drawings below. Generate those separately with redraws.py.
 
 The tracer reads RGB directly from each disc image and repeats the
@@ -401,8 +402,9 @@ prepares the close-ups and standing figures that slide past in some scenes (BODY
 upscaling models. The owner looked at them and wants them kept: a redraw of the portraits was worse.
 
 rooms.py prepares places, one at a time: the rooms, furniture and props, and the people who are seen
-there, whose skins models.py enlarges. The owner approved this after a pilot in Shinji's room. So far
-the pack has Misato's apartment, the school and the store. A place is done when every picture has been
+there, whose skins models.py enlarges. The owner approved this after a pilot in Shinji's room. The
+pack has every place that can be walked through: Misato's and Rei's apartments, the school, the store
+and NERV (`nerv` is all of its rooms). Battles, Evas and Angels are not done. A place is done when every picture has been
 looked at beside the disc's, because the models drop faint detail, bend straight frames and misspell
 small print. See "Rooms" below.
 
@@ -418,6 +420,8 @@ pixels, so hud.py also leaves out full-screen EVENT and IM references that other
 "$py" "$tool/rooms.py" apartment
 "$py" "$tool/rooms.py" school
 "$py" "$tool/rooms.py" store
+"$py" "$tool/rooms.py" rei
+"$py" "$tool/rooms.py" nerv
 "$py" "$tool/hud.py" --glyphs "$out/glyphs.bin"
 ```
 
@@ -463,10 +467,14 @@ came out no sharper than the disc and turned print into dots. What rooms.py does
   is used (`steady` in upscale.py). One pass bends straight lines and makes rows of dots uneven. The
   apartment and the school were approved before this and keep their single pass (`ONE_PASS`).
 - The store's packets, magazines and price labels have rows of dots for words. An even blend of the two
-  models keeps the dots apart without bending the packets (`PRINT`).
-- Two cans, plain colors and shadows are left to the disc (`LEAVE`).
+  models keeps the dots apart without bending the packets (`PRINT`). It also suits the crossed threads
+  in the metal of the Eva's cage and the glow of the lamps on the drink machines.
+- NERV and Rei's apartment have much print of a pixel or two: Ritsuko's papers, flyers, cans and the
+  names on the MAGI. The models turn it into scribble, so it stays the disc's, enlarged evenly (`PLAIN`).
+- Two cans, a pen, plain colors and shadows are left to the disc (`LEAVE`).
 
-To add a place, name its archives in `PLACES`, render it, and compare every picture. MAPOBJ archives
+To add a place, name its archives at the end of `PLACES`, render it, and compare every picture. What an
+earlier place has too is not drawn again (`shared`), so approved pictures stay as they are. MAPOBJ archives
 repeat the skins of everyone who can appear in that place.
 
 **Start from the largest drawing.** `FACE/fNN_EE_1` (384 by 672) holds the drawings that the

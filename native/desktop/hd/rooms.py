@@ -27,6 +27,11 @@ PLACES = {
     "apartment": ("MAP/MANSION.HAR", "MAP/MAPOBJ01.HAR", "MAP/MAPGMK00.HAR"),
     "school": ("MAP/X_21.HAR", "MAP/MAPOBJ21.HAR"),
     "store": ("MAP/X_23.HAR", "MAP/MAPOBJ23.HAR"),
+    "rei": ("MAP/X_19.HAR", "MAP/MAPOBJ19.HAR"),
+    # The command room, then the laboratory, canteen, offices, halls and the Eva's cage.
+    "nerv": ("MAP/ISSUE.HAR",)
+    + tuple(f"MAP/X_{n}.HAR" for n in (10, 11, 12, 14, 15, 25, 27, 40))
+    + tuple(f"MAP/MAPOBJ{n}.HAR" for n in ("09", 10, 11, 12, 14, 15, 26)),
 }
 # These were drawn and approved before `steady`. They stay as they are.
 ONE_PASS = {"apartment", "school"}
@@ -36,9 +41,12 @@ ONE_PASS = {"apartment", "school"}
 LEAVE = set("1b9a46 33829b 61a830 14d25c 691376 3deffd f2421a d31a4c c67f33 65525f 531127 2824af".split())
 # Two cans with words of a few pixels, which the models garble, and the grain of chopsticks.
 LEAVE |= {"67afc5", "45c940", "fad088"}
+# Three plain colors, and a pen 12 pixels wide that the models give stripes.
+LEAVE |= {"2d58b6", "72d4f3", "54bbb3", "eeb841"}
 # Pictures that repeat across a floor or wall, so the models must see past the edge.
 TILES = set("0ea7d5 f1eaf0 3775e0 1fe394 539ff5 3e606e bb81f9 f329c1 334ea4 89d64c e55150 4863e1 8cf94d".split())
 TILES |= set("fa226d 9ee754 8fa779 fdf763 7060ae".split())
+TILES |= set("d2e1eb a8a75d 3abae4 4fa1c7 0dcdd4 914665 1ba0db 4a908a 635b59 f8d810 1badd0 9246ee f7950d 668442".split())
 # Of those, the ones that are nothing but speckle: {name: (blur, strength)} of the finer speckle.
 SPECKLE = {
     "3775e0": (0.75, 1.0),
@@ -53,6 +61,11 @@ SPECKLE = {
     "4863e1": (0.8, 0.7),
     "9ee754": (0.8, 0.7),
     "7060ae": (0.8, 0.7),
+    "0dcdd4": (0.8, 0.7),
+    "914665": (0.8, 0.7),
+    "a2309a": (0.8, 0.7),
+    "4818fb": (0.8, 0.7),
+    "e4edd0": (0.8, 0.7),
 }
 # Paper doors and plaster beside other things.
 PAPER = set("565347 765543 1cfce9 dc36ca b584ba 2b0e89 0baea9 0e6325 add293 e12084 b8d3f9 4c5345".split())
@@ -61,6 +74,8 @@ PAPER |= set("8cf94d 859a03 1a089a e55150 e4748c 8fa779 fa226d bfe4b3".split())
 DARK = {"fa226d": 90, "bfe4b3": 80}
 # Computer screens and paving stones are made of plain blocks. The models outline or blur them.
 SCREENS = set("b04b85 d275a0 2e2fa2 8b3ffc 06135b 413aa3 f043bc 56ecf2 0648f7 757e8f 00bb53 fdf763".split())
+# NERV has another screen and a wire mesh of plain blocks.
+SCREENS |= {"198f71", "2d5a31", "761d40", "d4ca1e"}
 # The television's frame must not move while its picture changes. This box is the picture.
 TELEVISION = set("00fcd6 941011 74742a a480cd 17c3a0 166386 7963a2".split())
 PICTURE = 12, 8, 118, 50
@@ -68,11 +83,23 @@ PICTURE = 12, 8, 118, 50
 PRINT = set("01d8f3 dd1167 556a7b 8a9516".split())
 # The store's packets, magazines and price labels have rows of dots for words.
 PRINT |= set("4fdda8 566940 77fa33 ae5bf6 122038 333ea6 52fd51 81161d 97d345 ab9a33 b85fc3 83fe93 f92551".split())
+# The crossed threads in the metal of the cage, the glow of the lamps on the drink machines, the command
+# room's relief map and the specks on Rei's wall.
+PRINT |= set("9246ee a25849 53a93c 240b21 d31ca8 0926a7 b042f1 5a2d8d 1b2286 d927a7 4c746d".split())
+PRINT |= set("540382 d93322 de79a6 485a13 73ca47".split())
 BOOKSHELF = "9e48bd"
 # Windows and a desk seen from afar: straight bars around clear panes.
 FRAMES = set("94d5b8 1a089a e0d4b2 223390 4fdda8".split())
-# Holes and dots that `soft` joins.
-CLOSE = {"50771f": [(31, 111, 42, 122), (12, 104, 25, 123)]}
+# A railing and the strings of a guitar.
+FRAMES |= {"9637d8", "8b33de"}
+# Holes, rivets and dots that `soft` joins or fades, and the broken ring around NERV's leaf.
+CLOSE = {
+    "50771f": [(31, 111, 42, 122), (12, 104, 25, 123)],
+    "1ff8e2": [(0, 0, 64, 64)],
+    "3abae4": [(0, 0, 64, 64)],
+    "6d097e": [(40, 16, 50, 26), (24, 50, 50, 60)],
+    "3673df": [(159, 44, 179, 104), (178, 44, 185, 50)],
+}
 # Lettering that lies on its side: (box, degrees that turn it upright, model). The models know letters upright.
 TURNED = {
     "b8dc92": [((0, 150, 80, 205), 270, "soft")],
@@ -85,6 +112,8 @@ TURNED = {
 # are too dense for the models and for tracing. The models bend the metal beside the toilet signs,
 # and a laptop's keys, a desk's hook and a bag's handle, which are a pixel or two wide. In the store,
 # they bend the bars around the price board, grain a white line on the road and make "Curry" "Qurry".
+# In NERV and at Rei's, papers, cans, flyers and the names on the MAGI have print of a pixel or two that
+# turns to scribble, and pipes, strips and rows of slots go thin or crooked.
 TIMETABLE = [(x, y, x + 9, y + 8) for x in range(19, 79, 10) for y in (153, 162, 171, 180, 189)]
 PLAIN = {
     "b8dc92": [(0, 150, 9, 205)] + [box for box in TIMETABLE if box[:2] != (69, 162)],
@@ -96,6 +125,22 @@ PLAIN = {
     "76f5b7": [(0, 114, 52, 121), (0, 190, 52, 196)],
     "4fdda8": [(25, 50, 106, 68), (25, 117, 106, 148)],
     "bfe4b3": [(0, 118, 64, 128)],
+    "1eea14": [(21, 89, 65, 106), (1, 98, 20, 106)],
+    # All but the chemical formulas.
+    "bc15fc": [(78, 51, 140, 60), (78, 76, 140, 137), (140, 51, 256, 137), (192, 137, 256, 200), (140, 152, 191, 198)],
+    "cf153a": [(0, 0, 128, 84)],
+    "57c7ab": [(0, 0, 128, 128)],
+    "247769": [(0, 0, 64, 64)],
+    # All but the pictures.
+    "034560": [(50, 8, 62, 40), (50, 44, 72, 80), (88, 3, 128, 80), (0, 76, 46, 103), (46, 76, 128, 128)],
+    "e72575": [(40, 15, 64, 41)],
+    "cacfa1": [(0, 45, 128, 63)],
+    "a2938a": [(39, 115, 128, 128)],
+    "ab6fc4": [(39, 115, 128, 128)],
+    "1f3799": [(2, 3, 8, 10), (54, 0, 60, 44), (9, 12, 28, 44)],
+    "910256": [(0, 0, 64, 7), (0, 55, 64, 64)],
+    "bbf4fd": [(0, 11, 43, 41)],
+    "14b60b": [(0, 13, 128, 29)],
     "122038": [(49, 97, 64, 112), (32, 98, 47, 111), (0, 64, 15, 97), (33, 64, 64, 97)],
 }
 
@@ -109,6 +154,12 @@ def catalog(folder, place):
         if key and row["archive"] in PLACES[place] and key not in people and key[:6] not in LEAVE:
             found.setdefault(key, f"{row['archive']}:{row['member']}")
     return found
+
+
+def shared(folder, place):
+    """References that an earlier place has too. They are drawn there, and stay as they were approved."""
+    earlier = list(PLACES)[: list(PLACES).index(place)]
+    return {key for other in earlier for key in catalog(folder, other)}
 
 
 def file_of(folder, key):
@@ -247,6 +298,8 @@ def render(folder, tools, place, names=()):
     if any(not any(k.startswith(n) for k in known) for n in names):
         raise ValueError("unknown picture")
     keys = [k for k in known if not names or k.startswith(tuple(names))]
+    others = shared(folder, place)
+    keys = [k for k in keys if k not in others]
     written = signs(folder, place, known)
     disc, small, clear = {}, {}, {}
     for key in keys:
@@ -273,10 +326,10 @@ def render(folder, tools, place, names=()):
         done = mix(image, art["soft"], art["close"])
         if name in PRINT:
             done = Image.blend(art["soft"], art["close"], 0.5)
-        soft = art["soft"]
+        soft, close = art["soft"], art["close"]
         if name in TILES:
             edge = MARGIN * SCALE
-            done, soft = (i.crop((edge, edge, i.width - edge, i.height - edge)) for i in (done, soft))
+            done, soft, close = (i.crop((edge, edge, i.width - edge, i.height - edge)) for i in (done, soft, close))
         if name in SPECKLE:
             done = speckled(key, source)
         elif name in PAPER:
@@ -287,7 +340,7 @@ def render(folder, tools, place, names=()):
             done = television(source, done)
         elif name == BOOKSHELF:
             done = doll(source, done)
-        done = patched(done, art["close"], CLOSE.get(name, ()))
+        done = patched(done, close, CLOSE.get(name, ()))
         for i, (box, turn, model) in enumerate(TURNED.get(name, ())):
             done.paste(drawn[f"{key}-{i}"][model].rotate(-turn, expand=True), tuple(v * SCALE for v in box[:2]))
         done = patched(done, picture(enlarge(pixels(source))), PLAIN.get(name, ()))

@@ -29,6 +29,8 @@ class ContourStills(unittest.TestCase):
             row("s002_11a", "original"),
             row("s002_11a", "original"),
             row("s002_11a", "translated", "en"),
+            row("fm017a", "bath", height=448) | {"archive": "MAP/MAP17.HAR"},
+            row("wall", "room") | {"archive": "MAP/MAP17.HAR"},
         ]
         with TemporaryDirectory() as tmp:
             folder = Path(tmp)
@@ -36,7 +38,7 @@ class ContourStills(unittest.TestCase):
                 "const library=" + json.dumps({"rows": rows}) + ";\n"
             )
             paths = contour_stills.targets(folder)
-            self.assertEqual(set(paths), {"original", "translated"})
+            self.assertEqual(set(paths), {"original", "translated", "bath"})
             self.assertNotEqual(paths["original"], paths["translated"])
             (folder / "contours").mkdir()
             paths["original"].touch()
