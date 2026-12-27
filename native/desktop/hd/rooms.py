@@ -54,22 +54,16 @@ PLACES = {
     ),
     # The green map of a battle: the city, the Geofront, the main shaft, its explosions and the simulation.
     "map": tuple(f"BTL/{name}.HAR" for name in "NEWTOKYO GEOFRONT AROUND B_SHAFT EXPLO SIMULA".split()),
+    # Another set of Misato's living room: the television lighting up, the stereo and the back of a set.
+    "living": ("GAME/GMKOBJ1.HAR",),
 }
 # These were drawn and approved before `steady`. They stay as they are.
 ONE_PASS = {"apartment", "school"}
 
 # Everything below is named by the first six digits of its reference.
-# Shadows, plain colors and glows: the disc's own are as good.
-LEAVE = set("1b9a46 33829b 61a830 14d25c 691376 3deffd f2421a d31a4c c67f33 65525f 531127 2824af".split())
-# Two cans with words of a few pixels, which the models garble, and the grain of chopsticks.
-LEAVE |= {"67afc5", "45c940", "fad088"}
-# Three plain colors, and a pen 12 pixels wide that the models give stripes.
-LEAVE |= {"2d58b6", "72d4f3", "54bbb3", "eeb841"}
-# In battle: a red lamp's glow, a flash, a plain color and the outline of a cable.
-LEAVE |= {"3675dd", "5c0fa0", "25f716", "82402e"}
-# Plain colors, even shades from one color to another, and static, whose squares are meant to be seen.
-LEAVE |= set("a645d6 19b25f e7d2ac e53438 26461b 3bdab5 869044 b8c294 5341e6 6ea619".split())
-LEAVE |= set("467798 20a8db 5661b4 96b48d a44874 bd1e78 095acb".split())
+# Pictures of one plain color, which cannot look better, and static, whose squares are meant to be seen.
+LEAVE = set("691376 14d25c 3deffd 2d58b6 72d4f3 54bbb3 25f716 a645d6 19b25f e7d2ac e53438 26461b".split())
+LEAVE |= set("3bdab5 869044 b8c294 5341e6 6ea619 bd1e78 095acb".split())
 # Two marks on the battle map that battle_hud.py draws.
 LEAVE |= {"c5e076", "91d199"}
 # Bands that repeat sideways only: two A.T. Fields and the teeth of a saw.
@@ -116,8 +110,11 @@ DARK = {"fa226d": 90, "bfe4b3": 80}
 SCREENS = set("b04b85 d275a0 2e2fa2 8b3ffc 06135b 413aa3 f043bc 56ecf2 0648f7 757e8f 00bb53 fdf763".split())
 # NERV has another screen and a wire mesh of plain blocks.
 SCREENS |= {"198f71", "2d5a31", "761d40", "d4ca1e"}
+# A gray square with a white frame
+SCREENS |= {"61a830"}
 # The television's frame must not move while its picture changes. This box is the picture.
 TELEVISION = set("00fcd6 941011 74742a a480cd 17c3a0 166386 7963a2".split())
+TELEVISION |= set("d60398 7ccd4f 27cc3d 14dcad e2c1a3 cfefab d21e9b a85e7d 781ff7".split())
 PICTURE = 12, 8, 118, 50
 # Small print that `soft` runs together.
 PRINT = set("01d8f3 dd1167 556a7b 8a9516".split())
@@ -139,10 +136,16 @@ FRAMES = set("94d5b8 1a089a e0d4b2 223390 4fdda8".split())
 FRAMES |= {"9637d8", "8b33de"}
 # Fire, smoke, drops, sparks and A.T. Fields fade out, and the models give them the hard edge of cut paper.
 # So the fade is the disc's. Everything else with holes is there or not, pixel by pixel.
-SMOKE = set("aeb25b de9d26 714fed af8d5b 4cb2f3 f482a8 d427bb f3fde3".split())
+SMOKE = set("aeb25b de9d26 714fed af8d5b 4cb2f3 f482a8 d427bb f3fde3 5c0fa0".split())
 # Glows are the disc's, enlarged evenly: A.T. Fields, a drop, sparks, a shockwave, the bands of light on Ramiel
 # and the green of Matriel. The models lose the streaks of the fields and make firm shapes of the rest.
 GLOWS = set("b34163 db895b 06f823 26fd8a c5ba3b 26e2ec f99e2e d6e0e7 c2d38c".split())
+# So are shadows, the light of televisions, a lamp, skies and other even shades.
+GLOWS |= set("1b9a46 33829b f2421a d31a4c c67f33 65525f 531127 2824af 3675dd 467798 20a8db 5661b4".split())
+GLOWS |= {"96b48d", "a44874", "ff06a1"}
+# And two cans with words of a few pixels, which the models garble, the grain of chopsticks, and a pen 12 pixels
+# wide that the models give stripes.
+GLOWS |= {"67afc5", "45c940", "fad088", "eeb841"}
 # Holes, rivets and dots that `soft` joins or fades, and the broken ring around NERV's leaf.
 CLOSE = {
     "50771f": [(31, 111, 42, 122), (12, 104, 25, 123)],
@@ -193,6 +196,8 @@ TURNED = {
 # turns to scribble, and pipes, strips and rows of slots go thin or crooked.
 TIMETABLE = [(x, y, x + 9, y + 8) for x in range(19, 79, 10) for y in (153, 162, 171, 180, 189)]
 PLAIN = {
+    # The vents of a television
+    "6dbd39": [(8, 1, 120, 42)],
     "b8dc92": [(0, 150, 9, 205)] + [box for box in TIMETABLE if box[:2] != (69, 162)],
     "86abd3": [(24, 0, 35, 50), (65, 0, 88, 50), (118, 0, 128, 50)],
     "5fdbd3": [(1, 39, 60, 61)],

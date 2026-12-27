@@ -115,7 +115,7 @@ type, because its thin strokes are lost on the disc.
 
 All 27 scenario plates are redrawn (PLATES in menus.py; see Portraits for their faces). The
 translated plates keep specks of the Japanese titles, which the redrawn ones leave out. Map
-pictures, glows and the loading strip keep the original art.
+pictures and glows keep the original art.
 
 Seen in the game: everything except sash22 (saving) and the need labels. Scenario selection
 was opened with a debugger marking all 27 scenarios as cleared. The status pages of characters
@@ -175,6 +175,13 @@ Condensed, a relative of the disc's typeface, word by word at the disc's place, 
 ("deveropment") is the disc's. The ring is drawn from its shade by distance from the middle. No code asks
 for it: the title draws its rings with lines. In widescreen
 the logo's white and its line go on to the sides (`PLACE_SPRITE` in opening.c).
+
+## The loading screen
+
+`"$py" "$tool/loading.py"` draws the small logo and the running strip in 2 seconds. The logo is logo.py's title
+logo at the small one's place and size, with a slightly stronger white outline, as on the disc. The strip repeats
+one word. Its V, A and N have thin and very thick strokes that no typeface has, so they are built from strokes and
+serifs. The other letters are Noto Serif. Every place and width was fitted to the disc's pixels.
 
 ## The street map of the Jet Alone minigame
 
@@ -490,6 +497,7 @@ pixels, so hud.py also leaves out full-screen EVENT and IM references that other
 "$py" "$tool/rooms.py" angels
 "$py" "$tool/rooms.py" city
 "$py" "$tool/rooms.py" effects
+"$py" "$tool/rooms.py" living
 "$py" "$tool/rooms.py" map
 "$py" "$tool/battle_hud.py"
 "$py" "$tool/hud.py" --glyphs "$out/glyphs.bin"
@@ -559,7 +567,8 @@ came out no sharper than the disc and turned print into dots. What rooms.py does
   pointer to four zeros and 1. At every stop in func_battle_01F24DB0, write the scene to show to its
   second argument: scene, side, angle, Eva, second Eva, Angel, map, 0, 0, 1, 0, time of day (0 to 2).
   D_battle_01F5E508 lists the scenes and who can be in them. Other pairs crash.
-- Two cans, a pen, plain colors, glows and shadows are left to the disc (`LEAVE`).
+- Shadows, skies, the light of televisions, chopsticks, two cans and a pen are also in `GLOWS`: they are too
+  soft or too small for the models. Pictures of one plain color and static are left to the disc (`LEAVE`).
 
 To add a place, name its archives at the end of `PLACES`, render it, and compare every picture. What an
 earlier place has too is not drawn again (`shared`), so approved pictures stay as they are. MAPOBJ archives

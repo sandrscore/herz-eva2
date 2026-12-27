@@ -77,7 +77,7 @@ def draw(parent, d, **style):
     return ET.SubElement(parent, "path", d=d, **{"fill-rule": "evenodd"}, **style)
 
 
-def logo(image):
+def logo(image, rim=RIM, outline=2.2):
     pixels = np.asarray(image.convert("RGBA")).astype(float)
     height, width = pixels.shape[:2]
     strokes, white, _, heat = layers(pixels)
@@ -87,13 +87,13 @@ def logo(image):
     latin[:BOTTOM] = 0
     whole = pixels[..., 3] / 255 * (around(around(latin)) > 0.2)
     whole[:BOTTOM] *= strokes[:BOTTOM] > 0
-    rim = shape(whole, curves)
+    edge = shape(whole, curves)
     clip = ET.SubElement(svg, "clipPath", id="latin")
-    ET.SubElement(clip, "path", d=rim, **{"clip-rule": "evenodd"})
+    ET.SubElement(clip, "path", d=edge, **{"clip-rule": "evenodd"})
     letters = ET.SubElement(svg, "g", **{"clip-path": "url(#latin)"})
-    draw(letters, rim, fill="#000000")
+    draw(letters, edge, fill="#000000")
     draw(letters, shape(latin, path, 0.12), fill="#ffffff")
-    draw(letters, rim, fill="none", stroke="#000000", stroke_width=str(2 * RIM))
+    draw(letters, edge, fill="none", stroke="#000000", stroke_width=str(2 * rim))
 
     fill = ET.SubElement(svg, "linearGradient", id="heat", gradientUnits="userSpaceOnUse")
     for k, v in {"x1": "0", "x2": "0", "y1": "0", "y2": str(height)}.items():
@@ -115,11 +115,11 @@ def logo(image):
         shape(strokes, lambda c: path(polygon(c, 0.6))),
         fill="url(#heat)",
         stroke="#000000",
-        stroke_width=str(2 * RIM),
+        stroke_width=str(2 * rim),
         stroke_miterlimit="6",
         paint_order="stroke",
     )
-    for outlined in (("#ffffff", 2.2), None):
+    for outlined in (("#ffffff", outline), None):
         for text, box in CENTURY:
             lettering(svg, text, box, "#000000", *MINCHO, outlined=outlined)
     return svg
