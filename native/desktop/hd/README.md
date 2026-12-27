@@ -3,7 +3,7 @@
 Run from the repository root. The tools use Python 3.11 or newer, Pillow, NumPy, SciPy, fontTools and lz4.
 Rendering the HUD requires rsvg-convert, fontconfig, DejaVu Sans Condensed Bold, Noto Serif CJK JP
 Bold and Black, Noto Sans CJK JP Medium and Bold, Noto Sans Regular and Black, and Noto Serif
-Bold and Black. The portraits also need the two upscalers listed under Portraits and a Vulkan
+Bold and Black, and Ghostscript's Nimbus fonts. The portraits also need the two upscalers listed under Portraits and a Vulkan
 graphics card. All generated art, references, packs and
 reports belong under build/native/hd. The game needs only a compiled pack.
 
@@ -183,13 +183,13 @@ known outlines.
 
 ## Lettering and panels
 
-`panels.py` draws the battle panels, pilot and result screens, lessons, credits, episode titles, day cards
+`panels.py` draws the pilot and result screens, lessons, credits, episode titles, day cards
 and eyecatches at 4x. `INKS` names every picture and its flat colors. Pictures that are not listed keep the
 disc's art.
 
 ```sh
 "$py" "$tool/panels.py" --workers 10          # everything: several minutes the first time
-"$py" "$tool/panels.py" vunit1 pilot4         # only these
+"$py" "$tool/panels.py" info2 pilot4          # only these
 ```
 
 Each picture is split into the share of every pixel that an ink covers and the ground under the inks.
@@ -205,6 +205,34 @@ Each picture is split into the share of every pixel that an ink covers and the g
 
 `panels/report.csv` lists how far each picture is from the disc when it is shrunk to the disc's size.
 Look at the pictures too, because a letter can be close in every pixel and still have a wrong corner.
+
+## The battle display
+
+`battle_hud.py` draws the display over a battle anew: name plates, tags, bubbles, bars, gauges, icons and all
+their words. Traced lettering of 8 to 16 pixels looked sloppy there, and the owner asked for a rework.
+
+```sh
+"$py" "$tool/battle_hud.py"               # everything, about a minute
+"$py" "$tool/battle_hud.py" b_f00 ic      # only these
+```
+
+- Frames, plates, digits of seven segments and icons are exact shapes in the disc's pixels. Their colors are
+  sampled from the disc, without the bands of its palette.
+- A word is set in real letters, and `hud_letters.py` lays them over the disc's word: first the whole word, then
+  every letter, which may move and widen a little, and the weight. Results are kept in `hud/letters`. Delete
+  that folder after a change to the fit.
+- The large Japanese letters come from the text cards, whose typeface is the same, and the katakana names of the
+  Angels are whole lines of the Angels' cards. Noto Serif and Sans CJK have the rest.
+- Pilots, tags and gauges are Helvetica (Nimbus Sans), narrow or wide. EVA, J.A. and the round digits are Times
+  Bold. No font has the square letters of "EVA 01 TEST TYPE" and "3RD ANGEL", so `STROKES` draws them.
+- The words of the English translation are set in the same Helvetica at the places they have in ui.json, and the
+  names of the Angels in the face of the pilots.
+- A silhouette is enlarged smoothly. Traced, it got corners that the disc does not have. Where a name lies on a
+  head, the head comes from the sheet that shows it without the name.
+- The small map's ground goes through the models. Its frame, letters and marks are drawn.
+
+Compare a change with the disc at the same scale before keeping it. Neighbors that slide into each other and a
+letter that covers the tip of the next word are the usual faults.
 
 ## Redrawn stills
 
@@ -406,7 +434,7 @@ there, whose skins models.py enlarges. The owner approved this after a pilot in 
 pack has every place that can be walked through: Misato's and Rei's apartments, the school, the store
 and NERV (`nerv` is all of its rooms). It also has the 3D attack scenes: `battle` was the pilot (Eva-01,
 Sachiel, the city at night, and Kaworu in Terminal Dogma), then came `evas`, `angels`, `city` and
-`effects`. A place is done when every picture has been looked at beside the disc's, because the models
+`effects`, and `map`, the green map between the attacks with the Geofront and the main shaft. A place is done when every picture has been looked at beside the disc's, because the models
 drop faint detail, bend straight frames and misspell small print. See "Rooms" below.
 
 Everything else enlarged that way stays out of preview.hd: the story stills (stills.py) and the skins
@@ -428,6 +456,8 @@ pixels, so hud.py also leaves out full-screen EVENT and IM references that other
 "$py" "$tool/rooms.py" angels
 "$py" "$tool/rooms.py" city
 "$py" "$tool/rooms.py" effects
+"$py" "$tool/rooms.py" map
+"$py" "$tool/battle_hud.py"
 "$py" "$tool/hud.py" --glyphs "$out/glyphs.bin"
 ```
 
@@ -483,7 +513,7 @@ came out no sharper than the disc and turned print into dots. What rooms.py does
   eye socket beside it in the picture.
 - Fire, smoke, sparks and A.T. Fields fade out at the edge, and the models give them the edge of cut
   paper. They are left to the disc. Muzzle flashes, impacts, beams and lightning have firm edges and
-  are enlarged.
+  are enlarged. The small explosions on the green map are enlarged with the disc's soft edge (`SMOKE`).
 - The game has the developers' viewer for attack scenes, which shows any Eva, Angel, weapon and time of
   day. To film scenes, run the game under gdb with a new game's keys up to the first battle: stop in
   func_battle_01F28368 and set the first word of its argument to 0 (load everything), stop in

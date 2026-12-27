@@ -56,31 +56,15 @@ GOLD = (249, 210, 47)
 CREAM = (253, 241, 141)
 PALE = (251, 243, 159)
 WHITE = (255, 255, 255)
-BLUE = (131, 209, 240)
 ORANGE = (248, 191, 42)
 SIGN = (252, 218, 21)
 
 # The inks of a picture by archive and name. ONE is a single color of varying strength. RIMMED is white
-# with a thin black rim, like the clear text cards. Pictures that are not here keep the disc's art.
+# with a thin black rim, like the clear text cards. battle_hud.py has the display of a battle. Other pictures
+# that are not here keep the disc's art.
 ONE, RIMMED = "one", "rimmed"
 INKS = {
     "BTL/BRIEF.HAR": {"yosou": [GOLD]},
-    "BTL/BTL2D.HAR": {
-        **dict.fromkeys("b_e00 b_e01 b_e02 b_e03 b_e04 b_e10l b_e11l b_e11r b_e12l b_e12r b_e13l b_e13r".split(), ONE),
-        **dict.fromkeys("b_a01 b_a02 b_a03 b_a05 b_a06 b_a07 b_a08 b_a09 b_f00 num_pow".split(), ONE),
-        **dict.fromkeys("yosou demo ic_na001 ic_ne001 ic_ne02 ic_ne03 ic_ne014 power0 power1 power2".split(), [GOLD]),
-        **dict.fromkeys(("b_a10", "b_a11"), [BLUE]),
-        **dict.fromkeys(("b_e", "b_a00", "bugyo1", "bugyo2", "bugyo3", "guide"), []),
-        "b_f01": [(122, 172, 210)],
-        "build": [CREAM],
-        "vunit1": [(253, 250, 189), (253, 216, 67), (190, 255, 255), (60, 255, 240)],
-        "vunit2": [(217, 226, 224), (150, 170, 170), (252, 218, 188), (253, 125, 60)],
-        "ic": [(188, 255, 100), (252, 156, 173), (130, 230, 239)],
-        "unit2": [(252, 246, 132)],
-        "units": [],
-        "status": [],
-        "btl02": [GOLD],
-    },
     "BTL/EYECAT.HAR": dict.fromkeys(("eye1", "eye2", "eye3"), ONE),
     "BTL/MISSIO.HAR": {
         "pilot4": [(153, 255, 222), (253, 147, 151), PALE, (235, 198, 37)],
@@ -104,13 +88,6 @@ INKS = {
         **dict.fromkeys(("study01", "study02", "study05", "study06", "study07", "study08", "study10", "study13"), []),
         "study15": [(253, 226, 40)],
     },
-    "GAME/JA.HAR": {
-        **dict.fromkeys(("b_f00", "b_f02", "b_ja", "ja01"), ONE),
-        **dict.fromkeys(("ic_ne00", "ic_ne01", "ic_ne05", "ja02", "power0"), [GOLD]),
-        **dict.fromkeys(("b_stat0", "b_stat1", "b_status"), []),
-        "b_f01": [(122, 172, 210)],
-        "unit": [],
-    },
     "GAME/SCREEN.HAR": {"tutorial": ONE, **dict.fromkeys((f"icon_y0{i}" for i in range(5)), [ORANGE])},
     "GAME/STAFF.HAR": dict.fromkeys((f"staff{i:02}" for i in range(1, 18)), [WHITE]),
     "GAME/SUBTITLE.HAR": {
@@ -127,10 +104,6 @@ INKS = {
 # Where the inks are, for pictures with other things in almost their colors. The number is how many of the
 # inks this is for. The English panels of the lessons have no white but the translation's words.
 WITHIN = {
-    "ic": (3, [(16, 3, 50, 17), (4, 33, 54, 17), (9, 61, 41, 17)]),
-    "b_a10": (1, [(67, 6, 74, 26)]),
-    "b_a11": (1, [(75, 6, 66, 26)]),
-    "unit2": (1, [(0, 27, 120, 16)]),
     "pilot": (4, [(0, 0, 512, 147), (12, 154, 50, 22), (82, 154, 50, 22), (0, 180, 512, 200)]),
     "pilot2": (1, [(298, 18, 214, 32)]),
     "pilot5": (1, [(317, 22, 195, 30)]),

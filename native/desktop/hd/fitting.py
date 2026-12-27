@@ -82,10 +82,11 @@ def letter(char, family, style):
     font = face(family, style)
     glyphs = font.getGlyphSet()
     pen = BoundsPen(glyphs)
-    glyphs["H"].draw(pen)
+    names = font.getBestCmap()
+    glyphs[names[ord("H")]].draw(pen)
     cap = pen.bounds[3]
     pen = Collect(glyphs)
-    glyphs[font.getBestCmap()[ord(char)]].draw(pen)
+    glyphs[names[ord(char)]].draw(pen)
     return [Part(tuple([(x / cap, -y / cap, kind) for x, y, kind in closed(c)] for c in pen.contours))]
 
 

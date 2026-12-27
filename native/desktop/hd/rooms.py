@@ -52,6 +52,8 @@ PLACES = {
     "effects": tuple(
         f"BTLDEMO/{name}.HAR" for name in "WEAPON BDEMO EFFECT CROSS SLASER SWAVE NOISE FREEDEMO".split()
     ),
+    # The green map of a battle: the city, the Geofront, the main shaft, its explosions and the simulation.
+    "map": tuple(f"BTL/{name}.HAR" for name in "NEWTOKYO GEOFRONT AROUND B_SHAFT EXPLO SIMULA".split()),
 }
 # These were drawn and approved before `steady`. They stay as they are.
 ONE_PASS = {"apartment", "school"}
@@ -71,6 +73,8 @@ LEAVE |= set("467798 20a8db 5661b4 96b48d a44874 bd1e78 095acb".split())
 # Fire, smoke, sparks, drops and A.T. Fields that fade out: the models give them the hard edge of cut paper.
 LEAVE |= set("de9d26 714fed 4cb2f3 f482a8 af8d5b b34163 db895b 06f823 d427bb 26fd8a f3fde3".split())
 LEAVE |= set("c5ba3b 26e2ec f99e2e d6e0e7 c2d38c".split())
+# Two marks on the battle map that battle_hud.py draws.
+LEAVE |= {"c5e076", "91d199"}
 # Pictures that repeat across a floor or wall, so the models must see past the edge.
 TILES = set("0ea7d5 f1eaf0 3775e0 1fe394 539ff5 3e606e bb81f9 f329c1 334ea4 89d64c e55150 4863e1 8cf94d".split())
 TILES |= set("fa226d 9ee754 8fa779 fdf763 7060ae".split())
@@ -134,6 +138,8 @@ BOOKSHELF = "9e48bd"
 FRAMES = set("94d5b8 1a089a e0d4b2 223390 4fdda8".split())
 # A railing and the strings of a guitar.
 FRAMES |= {"9637d8", "8b33de"}
+# Smoke has soft edges. Everything else with holes is there or not, pixel by pixel.
+SMOKE = {"aeb25b"}
 # Holes, rivets and dots that `soft` joins or fades, and the broken ring around NERV's leaf.
 CLOSE = {
     "50771f": [(31, 111, 42, 122), (12, 104, 25, 123)],
@@ -418,6 +424,8 @@ def render(folder, tools, place, names=()):
                 done.alpha_composite(Image.frombytes("RGBA", size, data), tuple(v * SCALE for v in patch["rect"][:2]))
         if name in FRAMES:
             done = framed(source, done)
+        elif name in SMOKE:
+            done.putalpha(picture(enlarge(pixels(source))).getchannel("A"))
         elif key in cuts:
             done = cut(done, cuts[key]["soft"])
         done.save(file_of(folder, key), compress_level=1)
