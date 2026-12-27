@@ -146,7 +146,13 @@ three maps that are one painting (`MAPS`): the commander's office, an office
 ceiling and the bath. It reserves the members in redraws.catalog for the dedicated
 drawings below. Generate those separately with redraws.py.
 
-The tracer reads RGB directly from each disc image and repeats the
+The places of the two travel menus (`nmap` and `wmap`) and the dim pictures behind them are
+traced too, at the owner's request. A place has a frame, which the trace would wash out and bleed
+into the painting. `framed` traces the painting alone and draws the rings in the disc's colors.
+To see the menus, send a free-roam task to func_free_01F45918 (city) or func_free_01F45C00 (NERV)
+under gdb.
+
+The tracer reads RGB directly from each disc image and, except for those frames, repeats the
 original alpha mask exactly across each 4×4 block. Files in `contours/`
 are named by member and reference hash. Rerun to resume, or use
 `--rebuild` after changing the tracer. Set `--workers N` to limit memory

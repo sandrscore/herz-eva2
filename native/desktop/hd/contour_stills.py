@@ -1,6 +1,7 @@
-"""Render the approved 4x contour trace for story and mini-event stills."""
+"""Render the approved 4x contour trace for story and mini-event stills and the travel menus' pictures."""
 
 import argparse
+import re
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
@@ -11,10 +12,18 @@ from copies import original
 from pack import load_catalog
 from pair_contours import draw
 from PIL import Image
+from scipy.ndimage import distance_transform_edt
 from trace_study import rgb
 
 # Gendo's office, an office ceiling and the empty bath: places that are one painting.
 MAPS = {"fm008a", "fm010a", "fm017a"}
+SCALE = 4
+# The cards of the travel menus: a frame of rings two or three pixels wide around a painting.
+CARD = re.compile(r"[nw]map_b\d\d")
+BACKDROP = re.compile(r"[nw]map_a\d\d")
+RINGS, RING = (0, 2, 5, 7), (0, 2)
+SINGLE = {"nmap_b06": 4.6, "wmap_b08": 3.7}
+CORNER = 3.7
 
 
 def paintings(folder):
@@ -22,12 +31,23 @@ def paintings(folder):
     return {r["rgba"]: name for r in rows if (name := Path(r["member"]).stem) in MAPS}
 
 
+def travel(folder):
+    """The places of the travel menus and the dim pictures behind them. Some are in the archives twice."""
+    found = {}
+    for row in load_catalog(folder):
+        name = Path(row["member"]).stem
+        menu = row["archive"] in ("GAME/NERVMAP.HAR", "GAME/WORLDMAP.HAR")
+        if menu and (CARD.fullmatch(name) or BACKDROP.fullmatch(name)):
+            found.setdefault(row["rgba"], name)
+    return found
+
+
 def targets(folder):
     # Keep the dedicated drawings, including the two password languages.
     drawn = redraws.catalog(folder)
     return {
         key: folder / "contours" / f"{name}-{key[:8]}.png"
-        for key, name in (stills.catalog(folder) | paintings(folder)).items()
+        for key, name in (stills.catalog(folder) | paintings(folder) | travel(folder)).items()
         if key not in drawn
     }
 
@@ -36,12 +56,52 @@ def finished(folder):
     return [(key, path) for key, path in targets(folder).items() if path.is_file()]
 
 
+def rounded(size, edge, radius):
+    """How much of each pixel a rounded rectangle covers that lies `edge` pixels inside the picture."""
+    w, h = size
+    x, y = (np.abs((np.arange(n * SCALE) + 0.5) / SCALE - n / 2) - (n / 2 - edge - radius) for n in (w, h))
+    x, y = np.meshgrid(x, y)
+    beyond = np.hypot(x.clip(0), y.clip(0)) + np.maximum(x, y).clip(None, 0) - radius
+    return (0.5 - beyond * SCALE).clip(0, 1)
+
+
+def framed(disc, name):
+    """Trace the painting without its frame, which would bleed into it, and draw the frame around it."""
+    data = np.asarray(disc.convert("RGB"), float)
+    h, w = data.shape[:2]
+    edges, radius = (RING, SINGLE[name]) if name in SINGLE else (RINGS, CORNER)
+    e = edges[-1]
+    inside = data[e : h - e, e : w - e]
+    # Its corners belong to the frame. Continue the nearest paint there.
+    rim = np.abs(inside - data[0, w // 2]).max(2) < 3
+    corner = np.zeros(rim.shape, bool)
+    for y in (slice(5), slice(-5, None)):
+        for x in (slice(5), slice(-5, None)):
+            corner[y, x] = rim[y, x]
+    y, x = distance_transform_edt(corner, return_distances=False, return_indices=True)
+    pad = e * SCALE
+    art = np.pad(draw(inside[y, x], SCALE), ((pad, pad), (pad, pad), (0, 0)), mode="edge")
+    inner = rounded((w, h), e, radius)[..., None]
+    border = np.empty_like(art)
+    border[:] = data[h // 2, 0]
+    for edge in edges[1:-1]:
+        part = rounded((w, h), edge, radius)[..., None]
+        border += part * (data[h // 2, edge] - border)
+    art = rgb(border + inner * (art - border))
+    art.putalpha(Image.fromarray((rounded((w, h), 0, radius) * 255).round().astype(np.uint8)))
+    return art
+
+
 def render_one(folder, key, path):
     disc = original(folder, key)
-    art = rgb(draw(np.asarray(disc.convert("RGB"), float), 4))
+    name = path.stem.rpartition("-")[0]
     alpha = disc.getchannel("A")
-    if alpha.getextrema() != (255, 255):
-        art.putalpha(alpha.resize(art.size, Image.Resampling.NEAREST))
+    if CARD.fullmatch(name):
+        art = framed(disc, name)
+    else:
+        art = rgb(draw(np.asarray(disc.convert("RGB"), float), SCALE))
+        if alpha.getextrema() != (255, 255):
+            art.putalpha(alpha.resize(art.size, Image.Resampling.NEAREST))
     temp = path.with_suffix(".tmp")
     art.save(temp, "PNG", compress_level=1)
     temp.replace(path)
