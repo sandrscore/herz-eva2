@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw, ImageFilter
 from upscale import SCALE, mix, upscale
 
 # People that are not in CHARA: Kaworu in the last battle and someone on a map.
-OTHERS = r"BTLDEMO/(ANGEL|TABRIS).*/15_|MAP/.*/18_"
+OTHERS = r"BTLDEMO/TABRIS.*/15_|MAP/.*/18_"
 # Short hair that is all fine strands. `soft` melts them.
 STRANDS = {"13_kami_"}
 # Rows between two parts of a sheet where the models leave specks in plain dark hair.

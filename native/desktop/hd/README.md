@@ -404,9 +404,10 @@ upscaling models. The owner looked at them and wants them kept: a redraw of the 
 rooms.py prepares places, one at a time: the rooms, furniture and props, and the people who are seen
 there, whose skins models.py enlarges. The owner approved this after a pilot in Shinji's room. The
 pack has every place that can be walked through: Misato's and Rei's apartments, the school, the store
-and NERV (`nerv` is all of its rooms). Battles, Evas and Angels are not done. A place is done when every picture has been
-looked at beside the disc's, because the models drop faint detail, bend straight frames and misspell
-small print. See "Rooms" below.
+and NERV (`nerv` is all of its rooms). `battle` is a pilot for the attack scenes: Eva-01, Sachiel, the
+city at night, and Kaworu in Terminal Dogma. The other Evas, Angels and times of day are not done. A
+place is done when every picture has been looked at beside the disc's, because the models drop faint
+detail, bend straight frames and misspell small print. See "Rooms" below.
 
 Everything else enlarged that way stays out of preview.hd: the story stills (stills.py) and the skins
 of people who are not seen in a finished place. The loader identifies textures by their
@@ -422,6 +423,7 @@ pixels, so hud.py also leaves out full-screen EVENT and IM references that other
 "$py" "$tool/rooms.py" store
 "$py" "$tool/rooms.py" rei
 "$py" "$tool/rooms.py" nerv
+"$py" "$tool/rooms.py" battle
 "$py" "$tool/hud.py" --glyphs "$out/glyphs.bin"
 ```
 
@@ -471,7 +473,11 @@ came out no sharper than the disc and turned print into dots. What rooms.py does
   in the metal of the Eva's cage and the glow of the lamps on the drink machines.
 - NERV and Rei's apartment have much print of a pixel or two: Ritsuko's papers, flyers, cans and the
   names on the MAGI. The models turn it into scribble, so it stays the disc's, enlarged evenly (`PLAIN`).
-- Two cans, a pen, plain colors and shadows are left to the disc (`LEAVE`).
+- In battle, `soft` loses thin light lines: the trim of Eva-01's spine and the lit rims of the holes in
+  its chest and in Sachiel's mask. `close` keeps them (`CLOSE`, `PRINT`). Look at the other Evas for the
+  same. Two faint lines across Eva-01's jaw are gone on purpose: they were the stair steps of the black
+  eye socket beside it in the picture.
+- Two cans, a pen, plain colors, glows and shadows are left to the disc (`LEAVE`).
 
 To add a place, name its archives at the end of `PLACES`, render it, and compare every picture. What an
 earlier place has too is not drawn again (`shared`), so approved pictures stay as they are. MAPOBJ archives

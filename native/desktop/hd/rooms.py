@@ -32,6 +32,8 @@ PLACES = {
     "nerv": ("MAP/ISSUE.HAR",)
     + tuple(f"MAP/X_{n}.HAR" for n in (10, 11, 12, 14, 15, 25, 27, 40))
     + tuple(f"MAP/MAPOBJ{n}.HAR" for n in ("09", 10, 11, 12, 14, 15, 26)),
+    # The first battle, with Eva-01, Sachiel and the city at night, and Kaworu's in Terminal Dogma.
+    "battle": ("BTLDEMO/EVA01A.HAR", "BTLDEMO/SACHIEL.HAR", "BTLDEMO/NIGHTN.HAR", "BTLDEMO/TABRIS.HAR"),
 }
 # These were drawn and approved before `steady`. They stay as they are.
 ONE_PASS = {"apartment", "school"}
@@ -43,10 +45,15 @@ LEAVE = set("1b9a46 33829b 61a830 14d25c 691376 3deffd f2421a d31a4c c67f33 6552
 LEAVE |= {"67afc5", "45c940", "fad088"}
 # Three plain colors, and a pen 12 pixels wide that the models give stripes.
 LEAVE |= {"2d58b6", "72d4f3", "54bbb3", "eeb841"}
+# In battle: a red lamp's glow, a flash, a plain color and the outline of a cable.
+LEAVE |= {"3675dd", "5c0fa0", "25f716", "82402e"}
 # Pictures that repeat across a floor or wall, so the models must see past the edge.
 TILES = set("0ea7d5 f1eaf0 3775e0 1fe394 539ff5 3e606e bb81f9 f329c1 334ea4 89d64c e55150 4863e1 8cf94d".split())
 TILES |= set("fa226d 9ee754 8fa779 fdf763 7060ae".split())
 TILES |= set("d2e1eb a8a75d 3abae4 4fa1c7 0dcdd4 914665 1ba0db 4a908a 635b59 f8d810 1badd0 9246ee f7950d 668442".split())
+# The battlefield's roads, grass, woods, hills and night sky.
+TILES |= set("7ca5de 5f73be e0e70c d8217d e37d56 8f0411 329980 4c5ce0 9e411a 536294 770afe 731884 8b2355".split())
+TILES |= set("e04d6c 287381 26520b aeac30 aaf349 1f86b7 150563 de3801".split())
 # Of those, the ones that are nothing but speckle: {name: (blur, strength)} of the finer speckle.
 SPECKLE = {
     "3775e0": (0.75, 1.0),
@@ -66,6 +73,9 @@ SPECKLE = {
     "a2309a": (0.8, 0.7),
     "4818fb": (0.8, 0.7),
     "e4edd0": (0.8, 0.7),
+    # Grass.
+    "e0e70c": (0.8, 0.7),
+    "e04d6c": (0.8, 0.7),
 }
 # Paper doors and plaster beside other things.
 PAPER = set("565347 765543 1cfce9 dc36ca b584ba 2b0e89 0baea9 0e6325 add293 e12084 b8d3f9 4c5345".split())
@@ -87,6 +97,8 @@ PRINT |= set("4fdda8 566940 77fa33 ae5bf6 122038 333ea6 52fd51 81161d 97d345 ab9
 # room's relief map and the specks on Rei's wall.
 PRINT |= set("9246ee a25849 53a93c 240b21 d31ca8 0926a7 b042f1 5a2d8d 1b2286 d927a7 4c746d".split())
 PRINT |= set("540382 d93322 de79a6 485a13 73ca47".split())
+# The light on the rims of the holes in Sachiel's mask and ribs.
+PRINT |= {"3408ac", "04624b"}
 BOOKSHELF = "9e48bd"
 # Windows and a desk seen from afar: straight bars around clear panes.
 FRAMES = set("94d5b8 1a089a e0d4b2 223390 4fdda8".split())
@@ -99,6 +111,11 @@ CLOSE = {
     "3abae4": [(0, 0, 64, 64)],
     "6d097e": [(40, 16, 50, 26), (24, 50, 50, 60)],
     "3673df": [(159, 44, 179, 104), (178, 44, 185, 50)],
+    # Eva-01: the holes in its chest, the joints at its neck, its mouth guard and the trim of its spine.
+    "766e4b": [(0, 0, 64, 64)],
+    "6a7ffe": [(102, 21, 123, 39), (102, 56, 123, 74)],
+    "34bb5e": [(0, 0, 128, 35)],
+    "08bcc6": [(0, 65, 128, 98), (0, 100, 29, 128)],
 }
 # Lettering that lies on its side: (box, degrees that turn it upright, model). The models know letters upright.
 TURNED = {
