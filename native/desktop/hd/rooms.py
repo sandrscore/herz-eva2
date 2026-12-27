@@ -70,14 +70,13 @@ LEAVE |= {"3675dd", "5c0fa0", "25f716", "82402e"}
 # Plain colors, even shades from one color to another, and static, whose squares are meant to be seen.
 LEAVE |= set("a645d6 19b25f e7d2ac e53438 26461b 3bdab5 869044 b8c294 5341e6 6ea619".split())
 LEAVE |= set("467798 20a8db 5661b4 96b48d a44874 bd1e78 095acb".split())
-# Fire, smoke, sparks, drops and A.T. Fields that fade out: the models give them the hard edge of cut paper.
-LEAVE |= set("4cb2f3 f482a8 b34163 db895b 06f823 d427bb 26fd8a f3fde3".split())
-LEAVE |= set("c5ba3b 26e2ec f99e2e d6e0e7 c2d38c".split())
 # Two marks on the battle map that battle_hud.py draws.
 LEAVE |= {"c5e076", "91d199"}
+# Bands that repeat sideways only: two A.T. Fields and the teeth of a saw.
+BANDS = {"b34163", "db895b", "f3fde3"}
 # Pictures that repeat across a floor or wall, so the models must see past the edge.
 TILES = set("0ea7d5 f1eaf0 3775e0 1fe394 539ff5 3e606e bb81f9 f329c1 334ea4 89d64c e55150 4863e1 8cf94d".split())
-TILES |= set("fa226d 9ee754 8fa779 fdf763 7060ae".split())
+TILES |= set("fa226d 9ee754 8fa779 fdf763 7060ae 06f823".split())
 TILES |= set("d2e1eb a8a75d 3abae4 4fa1c7 0dcdd4 914665 1ba0db 4a908a 635b59 f8d810 1badd0 9246ee f7950d 668442".split())
 # The battlefield's roads, grass, woods, hills and night sky.
 TILES |= set("7ca5de 5f73be e0e70c d8217d e37d56 8f0411 329980 4c5ce0 9e411a 536294 770afe 731884 8b2355".split())
@@ -138,8 +137,12 @@ BOOKSHELF = "9e48bd"
 FRAMES = set("94d5b8 1a089a e0d4b2 223390 4fdda8".split())
 # A railing and the strings of a guitar.
 FRAMES |= {"9637d8", "8b33de"}
-# Smoke has soft edges. Everything else with holes is there or not, pixel by pixel.
-SMOKE = {"aeb25b", "de9d26", "714fed", "af8d5b"}
+# Fire, smoke, drops, sparks and A.T. Fields fade out, and the models give them the hard edge of cut paper.
+# So the fade is the disc's. Everything else with holes is there or not, pixel by pixel.
+SMOKE = set("aeb25b de9d26 714fed af8d5b 4cb2f3 f482a8 d427bb f3fde3".split())
+# Glows are the disc's, enlarged evenly: A.T. Fields, a drop, sparks, a shockwave, the bands of light on Ramiel
+# and the green of Matriel. The models lose the streaks of the fields and make firm shapes of the rest.
+GLOWS = set("b34163 db895b 06f823 26fd8a c5ba3b 26e2ec f99e2e d6e0e7 c2d38c".split())
 # Holes, rivets and dots that `soft` joins or fades, and the broken ring around NERV's leaf.
 CLOSE = {
     "50771f": [(31, 111, 42, 122), (12, 104, 25, 123)],
@@ -238,6 +241,28 @@ def shared(folder, place):
 
 def file_of(folder, key):
     return folder / "rooms" / f"{key[:8]}.png"
+
+
+def around(name, image):
+    """A repeating picture with what lies beside it."""
+    sides = (MARGIN,) * 2
+    wide = np.pad(np.asarray(image), ((0, 0), sides, (0, 0)), mode="wrap")
+    return Image.fromarray(np.pad(wide, (sides, (0, 0), (0, 0)), mode="edge" if name in BANDS else "wrap"))
+
+
+def inside(art):
+    """The enlarged picture without what lies beside it."""
+    edge = MARGIN * SCALE
+    return art.crop((edge, edge, art.width - edge, art.height - edge))
+
+
+def evenly(name, image):
+    """The disc's paint and fade, enlarged without the models."""
+    source = pixels(opaque(image))
+    source[..., 3] = pixels(image)[..., 3]
+    if name in TILES | BANDS:
+        return inside(picture(enlarge(pixels(around(name, picture(source))))))
+    return picture(enlarge(source))
 
 
 def noise(key, shape, blur):
@@ -374,6 +399,13 @@ def render(folder, tools, place, names=()):
     keys = [k for k in known if not names or k.startswith(tuple(names))]
     others = shared(folder, place)
     keys = [k for k in keys if k not in others]
+    (folder / "rooms").mkdir(exist_ok=True)
+    for key in keys:
+        if key[:6] in GLOWS:
+            evenly(key[:6], original(folder, key).convert("RGBA")).save(file_of(folder, key), compress_level=1)
+    keys = [k for k in keys if k[:6] not in GLOWS]
+    if not keys:
+        return
     written = signs(folder, place, known)
     disc, small, clear = {}, {}, {}
     for key in keys:
@@ -384,13 +416,12 @@ def render(folder, tools, place, names=()):
             image = panels.english(original(folder, base), patches).convert("RGBA")
         if image.getextrema()[3][0] < 255:
             clear[key], image = image, opaque(image)
-        if key[:6] in TILES:
-            image = Image.fromarray(np.pad(np.asarray(image), ((MARGIN,) * 2, (MARGIN,) * 2, (0, 0)), mode="wrap"))
+        if key[:6] in TILES | BANDS:
+            image = around(key[:6], image)
         small[key] = image
     for key in keys:
         for i, (box, turn, _) in enumerate(TURNED.get(key[:6], ())):
             small[f"{key}-{i}"] = disc[key].crop(box).rotate(turn, expand=True)
-    (folder / "rooms").mkdir(exist_ok=True)
     draw = upscale if place in ONE_PASS else steady
     cuts = draw(clear, tools, ["soft"]) if clear else {}
     drawn = draw(small, tools, ["soft", "close"])
@@ -401,9 +432,8 @@ def render(folder, tools, place, names=()):
         if name in PRINT:
             done = Image.blend(art["soft"], art["close"], 0.5)
         soft, close = art["soft"], art["close"]
-        if name in TILES:
-            edge = MARGIN * SCALE
-            done, soft, close = (i.crop((edge, edge, i.width - edge, i.height - edge)) for i in (done, soft, close))
+        if name in TILES | BANDS:
+            done, soft, close = (inside(i) for i in (done, soft, close))
         if name in SPECKLE:
             done = speckled(key, source)
         elif name in PAPER:
@@ -425,7 +455,8 @@ def render(folder, tools, place, names=()):
         if name in FRAMES:
             done = framed(source, done)
         elif name in SMOKE:
-            done.putalpha(picture(enlarge(pixels(source))).getchannel("A"))
+            fade = picture(enlarge(pixels(around(name, source) if name in BANDS else source)))
+            done.putalpha((inside(fade) if name in BANDS else fade).getchannel("A"))
         elif key in cuts:
             done = cut(done, cuts[key]["soft"])
         done.save(file_of(folder, key), compress_level=1)

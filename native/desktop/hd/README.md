@@ -547,9 +547,11 @@ came out no sharper than the disc and turned print into dots. What rooms.py does
   eye socket beside it in the picture.
 - Fire, smoke, sparks and A.T. Fields fade out at the edge, and the models give them the edge of cut
   paper. In `SMOKE` the models draw the paint only and the fade is the disc's, enlarged evenly. Letting them
-  draw the fade as well puts an outline around the smoke. The explosions on the green map are done this way,
-  and as a pilot three sheets of attack scenes: two of explosions and one of smoke. The rest are left to the
-  disc. Muzzle flashes, impacts, beams and lightning have firm edges and are enlarged.
+  draw the fade as well puts an outline around the smoke. Explosions, smoke, blood and the teeth of a saw are
+  done this way. Pure glows are the disc's, enlarged evenly (`GLOWS`): A.T. Fields, sparks, a shockwave and the
+  light on two Angels. The models lose the fields' streaks and make firm shapes of the rest. Bands that repeat
+  sideways are enlarged with their other end beside them (`BANDS`). Muzzle flashes, impacts, beams and
+  lightning have firm edges and are enlarged as usual.
 - The game has the developers' viewer for attack scenes, which shows any Eva, Angel, weapon and time of
   day. To film scenes, run the game under gdb with a new game's keys up to the first battle: stop in
   func_battle_01F28368 and set the first word of its argument to 0 (load everything), stop in
