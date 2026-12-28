@@ -401,8 +401,8 @@ keyboard bindings, fast-forward and quitting. `options.c` keeps the choices in
 - **Vsync.** When the screen's rate is within 0.3 Hz of a multiple of 59.94, a display period follows
   the screen (`in_step` in `game.c`), so a 60 Hz screen does not show a picture twice now and then.
   Other screens keep to 59.94.
-- **HD textures.** With a pack (`--hd FILE`), F10 switches between it and the originals while the game
-  runs. The drawing thread takes it up between two pictures (`hd_switch` in `hd.c`). Not saved.
+- **HD textures.** With a pack (`textures.hd` beside the program, or `--hd FILE`), F10 switches between it and
+  the originals while the game runs. The drawing thread takes it up between two pictures (`hd_switch` in `hd.c`). Not saved.
 - **Fast-forward.** F, or the first right paddle. The game takes the same steps, never two periods at
   once, and draws every picture, because some effects reuse the one before. The sound steps with the
   game and is silent, so a voice ends after as many periods as at normal speed.

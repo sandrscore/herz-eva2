@@ -232,6 +232,15 @@ static void choose_language(const char *language)
     SDL_free(last), SDL_free(file);
 }
 
+/* The HD pack beside the program, if there is one. Tests name theirs. */
+static void choose_textures(void)
+{
+    char *file = NULL;
+    if (frames_left < 0 && SDL_asprintf(&file, "%stextures.hd", SDL_GetBasePath()) > 0 && SDL_GetPathInfo(file, NULL))
+        hd_open(file);
+    SDL_free(file);
+}
+
 /* The variables of the compiled overlays start over at each load. Tables that are
  * in no C file come from the overlay's file, which the game has just loaded. */
 #define OVERLAYS(X) X(title) X(free) X(battle) X(ending) X(mini)
@@ -591,7 +600,8 @@ static void usage(void)
           "  --exe FILE     SLPS_252.99, if it is not with the game files\n"
           "  --language L   english or japanese, also for the next starts\n"
           "  --saves DIR    memory card folder\n"
-          "  --hd FILE      optional HD texture pack for the graphics card (F10: on and off)\n"
+          "  --hd FILE      HD texture pack for the graphics card (F10: on and off). Without it the\n"
+          "                 program uses textures.hd from its own folder, if it is there\n"
           "  --log          print the game's messages\n"
           "Testing:\n"
           "  --frames N     stop after N display periods, without waiting, on a fixed date\n"
@@ -654,6 +664,7 @@ int main(int argc, char **argv)
     }
     sound_init(!hidden && frames_left < 0, wav);
     choose_language(language);
+    choose_textures();              /* --hd came first */
     if (!files)
         choose_game(exe, again);
     else if ((problem = open_game(files, exe)))
