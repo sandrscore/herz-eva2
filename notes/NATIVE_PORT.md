@@ -925,9 +925,40 @@ In the first battle the game lost steps after the angel's laser and in the scene
 The step still lost is the one that loads the explosion's artwork (20 ms). The first two points do not change a single pixel. With
 the third, pictures of the first battle and the kitchen are at most 0.19 of 255 apart on average.
 
+### Processor and memory (2026-12-28)
+
+| At 3x with Advanced lighting, frame interpolation and the HD pack | Kitchen before | now | First battle before | now |
+|---|---|---|---|---|
+| Processor, million cycles for one step of the game | 72 | 44 | 39 | 25 |
+| of these the vertex programs | 26 | 8 | 12 | 5 |
+| Memory, MB, hidden run | 271 | 185 | 367 | 148 |
+
+146 pictures of both places, the laser and the glowing eye are the same to the pixel.
+
+- **Vertex programs are compiled.** `tools/vu_blocks.py` makes C of the stretches in `vu_blocks.txt` during the build, and
+  `find_made` finds each one by a hash of its steps. A stretch that is not in the list runs in `interpret` as before,
+  three to four times slower, with the same results. The list has 125: the first battle, the rooms, and all 68 attack scenes
+  of `D_battle_01F5E508`. To add more, play with `eva2 --vu-blocks FILE`, run `tools/vu_blocks.py --add FILE` and
+  build. Compiled and interpreted were run on the same input 314 million times without a difference. That check
+  is not one of the tests, so repeat it after a change to the generator or to `interpret`: run both in `vu_run` and
+  compare the registers, the data, q, i and the clip flags.
+- **Texture uploads** are written a block of 256 bytes at a time (`put_blocks`). A palette that did not change is not read again.
+- **Decoded textures** are freed once the card has them. `texels` decodes one again if it is needed, but only
+  while it is the texture in use: later the PS2's memory may hold something else. Font sheets keep theirs for `hd_glyph`.
+- **The HD pack** keeps the keys of its letters and checksums of the sample rows. The shape of a letter is read at its first use.
+- **Commands between the threads** share their memory (`spare_take`), instead of 32 that each grow to the largest size.
+- Corners that neighbouring triangles share are worked out once for frame interpolation (`motion_finish`).
+
+Looked at and left alone: starting takes 0.05 s; the HD artwork for a new scene takes about 22 ms for 70 MB, on several threads;
+`-O3` saves 5% in the kitchen and nothing in battle. Without lighting nothing is reserved for it: at 1x without the pack the
+game needs 110 MB of memory and 125 to 270 MB on the card. What is left is spread out and mostly copying the 4 MB of textures
+that the game sends for every step.
+
 ### Next steps
 
 1. Exercise the build on real Windows.
+2. `gs_far` stays on when drawing changes from the graphics card to software during a run, which garbles rooms in widescreen.
+   Players cannot do that: the setting is only read at the start.
 
 The save browser (`make desktop`) stays as a test fixture.
 

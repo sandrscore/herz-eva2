@@ -6,7 +6,9 @@
  * Results that depend on timing are kept: registers become ready 4 cycles after
  * they are written, flags are read 4 cycles late, and Q changes when a division
  * ends. A branch sees the register an integer instruction just before it wrote;
- * the hardware would use the old value, but no program does that. Status flags and the P unit are left out, as no program uses them. */
+ * the hardware would use the old value, but no program does that. Status flags and the P unit are left out, as no program uses them.
+ *
+ * The stretches in vu_blocks.txt are compiled: tools/vu_blocks.py makes C of their steps. All others are interpreted. */
 #include "platform.h"
 #include "vu.h"
 #include <emmintrin.h>
@@ -222,11 +224,20 @@ typedef struct {
 /* How long results are still on their way when a block starts. */
 typedef struct { unsigned char vf[34][4], vi[16], clip[5], mac[5], q; } Timing;
 
+/* What the vector unit has besides its registers while it runs */
+typedef struct {
+    struct { __m128 flags, zero; } mac[8];  /* the results' signs, and which are zero */
+    unsigned clip[8], macs, clips, clip_now, target;
+    float q_next;
+} Run;
+typedef bool Made(Vu *vu, Run *run);        /* whether it branches */
+
 typedef struct Block {
     struct Block *link, *next, *taken;  /* link: the next in the same bucket */
     unsigned pc, next_pc, taken_pc;     /* where it starts and where it leads */
     bool stop, moving;                  /* moving: a register held the address */
     Timing before, after;
+    Made *made;                         /* its compiled steps, if there are any */
     Step steps[];
 } Block;
 
@@ -283,6 +294,8 @@ static void decode(const Vu *vu, unsigned pc, VuOp *o)
         decode_lower(o, lower, pc);
     }
 }
+
+enum { MAX_PAIRS = 256, MAX_STEPS = MAX_PAIRS * 6 + 8 };
 
 /* The program in code memory. The game loads the same few again and again. */
 static struct VuProgram *find_program(Vu *vu)
@@ -379,11 +392,120 @@ static void lower_step(Vu *vu, const VuOp *o, Step *s, unsigned pc)
         s->kind = NONE;
 }
 
-enum { MAX_PAIRS = 256 };
+/* Whether a MAC flag from before pc may still be read. Only the last few results are within reach. */
+static bool reads_mac(const Vu *vu, unsigned pc, int reach, int depth)
+{
+    for (int left = -1; depth < 6; pc++) {
+        VuOp o;
+        decode(vu, pc &= vu->pairs - 1, &o);
+        if (o.lo == L_FMAND || o.lo == L_JR || o.lo == L_JALR)
+            return true;
+        if (o.up && o.up <= U_OPMSUB && o.up != U_MAX && o.up != U_MINI && --reach == 0)
+            return false;
+        if (left == 0)                  /* the pair after one with the end bit */
+            return false;
+        if (o.end)
+            left = 1;
+        left -= left > 0;
+        if (o.lo >= L_B && o.lo <= L_IBGEZ) {
+            VuOp next;
+            decode(vu, (pc + 1) & (vu->pairs - 1), &next);
+            if (next.lo == L_FMAND)
+                return true;
+            return reads_mac(vu, o.imm, reach, depth + 1) || (o.lo >= L_IBEQ && reads_mac(vu, pc + 1, reach, depth + 1));
+        }
+    }
+    return true;
+}
+
+/* The steps as text, as in vu_blocks.txt */
+static char *describe(const Vu *vu, const Step *steps)
+{
+    static const char *const names[] = {"NONE",
+#define TEXT(name) #name,
+        STEPS(TEXT)
+    };
+    static _Thread_local char text[MAX_STEPS * 64];
+    char *at = text;
+    for (const Step *s = steps;; s++) {
+        at += sprintf(at, "%s%s,%d,%d,%d,%d", s == steps ? "" : " ", names[s->kind], s->s, s->t, s->lane, s->n);
+        const float *const places[] = {s->a, s->b, s->d};
+        for (int i = 0; i < 3; i++) {
+            const float *p = places[i];
+            if (!p) at += sprintf(at, ",-");
+            else if (p == &vu->q || p == &vu->i) at += sprintf(at, p == &vu->q ? ",q" : ",i");
+            else if (p >= scale_up && p < scale_up + 4) at += sprintf(at, ",u%d", (int)(p - scale_up));
+            else if (p >= scale_down && p < scale_down + 4) at += sprintf(at, ",d%d", (int)(p - scale_down));
+            else at += sprintf(at, ",%d", (int)(p - vu->vf[0]));
+        }
+        at += sprintf(at, ",%d", s->mask ? (int)(s->mask - field_mask) : 0);
+        if (s->kind == STEP_END)
+            return text;
+    }
+}
+
+/* What some steps do, for the interpreter and the compiled ones */
+static inline unsigned clip(unsigned before, __m128 v, __m128 w, int keep_all)
+{
+    if (keep_all)
+        return before << 6 & 0xFFFFFF;
+    const __m128 sign = _mm_set1_ps(-0.0f), far = _mm_andnot_ps(sign, w);
+    int p = _mm_movemask_ps(_mm_cmpgt_ps(v, far)), n = _mm_movemask_ps(_mm_cmplt_ps(v, _mm_or_ps(sign, far)));
+    return (before << 6 & 0xFFFFFF) | (p & 1) | (n & 1) << 1 | (p & 2) << 1 | (n & 2) << 2 | (p & 4) << 2 | (n & 4) << 3;
+}
+
+static inline float divide(float x, float y, bool root)
+{
+    float d = root ? sqrtf(fabsf(y)) : y, q = d == 0.0f ? (!signbit(x) == !signbit(y) || root ? FLT_MAX : -FLT_MAX) : x / d;
+    return fminf(fmaxf(q, -FLT_MAX), FLT_MAX);
+}
+
+static inline unsigned flags(__m128 zero, __m128 results)
+{
+    static const unsigned char turn[16] = {0, 8, 4, 12, 2, 10, 6, 14, 1, 9, 5, 13, 3, 11, 7, 15};
+    return turn[_mm_movemask_ps(zero)] | turn[_mm_movemask_ps(results)] << 4;
+}
+static inline unsigned old_flags(const Run *run, int back)
+{
+    return flags(run->mac[(run->macs - back) & 7].zero, run->mac[(run->macs - back) & 7].flags);
+}
+
+static inline float number(int bits)
+{
+    float f;
+    memcpy(&f, &bits, 4);
+    return f;
+}
+
+#define MASK(m) _mm_castsi128_ps(_mm_setr_epi32((m) & 8 ? -1 : 0, (m) & 4 ? -1 : 0, (m) & 2 ? -1 : 0, (m) & 1 ? -1 : 0))
+#define PART(m, old, value) _mm_or_ps(_mm_and_ps(MASK(m), value), _mm_andnot_ps(MASK(m), old))
+#define IN_RANGE(value) _mm_max_ps(_mm_min_ps(value, _mm_set1_ps(FLT_MAX)), _mm_set1_ps(-FLT_MAX))
+#define DATA(at) _mm_load_ps(data[(at) & words])
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-variable"
+#pragma GCC diagnostic ignored "-Wunused-but-set-variable"
+#include "vu_made.inc"                  /* the compiled ones, by the hash of their text */
+#pragma GCC diagnostic pop
+const char *vu_record;                  /* a file for the texts of those that are not compiled */
+
+static Made *find_made(const Vu *vu, const Step *steps)
+{
+    const char *text = describe(vu, steps);
+    unsigned long long hash = 0xCBF29CE484222325ull;
+    for (const char *c = text; *c; c++)
+        hash = (hash ^ (unsigned char)*c) * 0x100000001B3ull;
+    for (const typeof(made[0]) *m = made; m->run; m++)
+        if (m->hash == hash)
+            return m->run;
+    FILE *f = vu_record ? fopen(vu_record, "a") : NULL;
+    if (f)
+        fprintf(f, "%s\n", text), fclose(f);
+    return NULL;
+}
 
 static Block *translate(Vu *vu, unsigned pc, const Timing *before)
 {
-    static _Thread_local Step steps[MAX_PAIRS * 6 + 8];
+    static _Thread_local Step steps[MAX_STEPS];
     unsigned vf[34][4] = {0}, vi[32] = {0}, clip[8] = {0}, mac[8] = {0}, cycle = 0, q = before->q, start = pc;
     int count = 0, branch = -1, stop = -1;      /* branch, stop: pairs left */
     bool conditional = false, moving = false;
@@ -494,12 +616,17 @@ static Block *translate(Vu *vu, unsigned pc, const Timing *before)
 #undef PUSH
     if (branch > 0)                     /* the pair with the end bit also jumps */
         branch--;
-    memset(&steps[count], 0, sizeof(Step)), steps[count++].kind = STEP_END;
+    unsigned next = branch == 0 && !conditional && !moving ? target : pc;
+    memset(&steps[count], 0, sizeof(Step)), steps[count].kind = STEP_END;
+    /* n: whether the next one needs the MAC flags */
+    steps[count++].n = vu->program->uses_mac && stop != 0 &&
+        (moving || reads_mac(vu, next, 5, 0) || (conditional && reads_mac(vu, target, 5, 0)));
 
     Block *b = calloc(1, sizeof(Block) + count * sizeof(Step));
     memcpy(b->steps, steps, count * sizeof(Step));
     b->pc = start, b->before = *before, b->stop = stop == 0, b->moving = moving;
-    b->next_pc = branch == 0 && !conditional && !moving ? target : pc, b->taken_pc = target;
+    b->next_pc = next, b->taken_pc = target;
+    b->made = find_made(vu, b->steps);
     for (int i = 0; i < 34; i++)
         for (int k = 0; k < 4; k++)
             b->after.vf[i][k] = vf[i][k] > cycle + 1 ? vf[i][k] - cycle - 1 : 0;
@@ -525,134 +652,117 @@ static Block *find_block(Vu *vu, unsigned pc, const Timing *timing)
     return b;
 }
 
+static bool interpret(Vu *vu, const Step *s, Run *run)
+{
+    const __m128 signs = _mm_castsi128_ps(_mm_set1_epi32(0x80000000));
+    const unsigned words = vu->words - 1;
+    unsigned short *vi = vu->vi;
+    bool taken = false;
+    for (;; s++) {
+        __m128 result;
+        switch (s->kind) {
+#define ONE _mm_set1_ps(*s->b)
+#define VEC _mm_load_ps(s->b)
+#define A _mm_load_ps(s->a)
+#define STORE_PART(to, value) _mm_store_ps(to, _mm_or_ps(_mm_and_ps(*s->mask, value), _mm_andnot_ps(*s->mask, _mm_load_ps(to))))
+#define BOTH(name, to, value) \
+        case STEP_##name: result = value; _mm_store_ps(to, result); continue; \
+        case STEP_##name##_PART: result = value; STORE_PART(to, result); continue;
+#define CALCULATE(B, SUFFIX) \
+        BOTH(ADD##SUFFIX, s->d, IN_RANGE(_mm_add_ps(A, B))) \
+        BOTH(SUB##SUFFIX, s->d, IN_RANGE(_mm_sub_ps(A, B))) \
+        BOTH(MUL##SUFFIX, s->d, IN_RANGE(_mm_mul_ps(A, B))) \
+        BOTH(MADD##SUFFIX, s->d, IN_RANGE(_mm_add_ps(_mm_load_ps(vu->vf[ACC]), _mm_mul_ps(A, B)))) \
+        BOTH(MSUB##SUFFIX, s->d, IN_RANGE(_mm_sub_ps(_mm_load_ps(vu->vf[ACC]), _mm_mul_ps(A, B)))) \
+        BOTH(MAX##SUFFIX, s->d, _mm_max_ps(A, B)) \
+        BOTH(MINI##SUFFIX, s->d, _mm_min_ps(A, B))
+        CALCULATE(ONE, _ONE)
+        CALCULATE(VEC, _VEC)
+        BOTH(ABS, s->d, _mm_andnot_ps(signs, A))
+        BOTH(ITOF, s->d, _mm_mul_ps(_mm_cvtepi32_ps(_mm_load_si128((const __m128i *)s->a)), ONE))
+        BOTH(FTOI, s->d, to_int(_mm_mul_ps(A, ONE)))
+#define CROSS_PRODUCT _mm_mul_ps(_mm_shuffle_ps(A, A, _MM_SHUFFLE(3, 0, 2, 1)), _mm_shuffle_ps(VEC, VEC, _MM_SHUFFLE(3, 1, 0, 2)))
+        BOTH(OPMULA, s->d, IN_RANGE(CROSS_PRODUCT))
+        BOTH(OPMSUB, s->d, IN_RANGE(_mm_sub_ps(_mm_load_ps(vu->vf[ACC]), CROSS_PRODUCT)))
+        BOTH(LOAD, s->d, _mm_load_ps(vu->data[(vi[s->s] + s->n) & words]))
+        BOTH(STORE, vu->data[(vi[s->t] + s->n) & words], A)
+        BOTH(MOVE, s->d, A)
+        BOTH(TURN, s->d, _mm_shuffle_ps(A, A, _MM_SHUFFLE(0, 3, 2, 1)))
+        case STEP_LOAD_NEXT: case STEP_LOAD_NEXT_PART: {
+            if (s->n < 0 && s->s)
+                vi[s->s]--;
+            result = _mm_load_ps(vu->data[vi[s->s] & words]);
+            STORE_PART(s->d, result);
+            if (s->n > 0 && s->s)
+                vi[s->s]++;
+            continue;
+        }
+        case STEP_STORE_NEXT: case STEP_STORE_NEXT_PART: {
+            if (s->n < 0 && s->t)
+                vi[s->t]--;
+            STORE_PART(vu->data[vi[s->t] & words], A);
+            if (s->n > 0 && s->t)
+                vi[s->t]++;
+            continue;
+        }
+        case STEP_CLIP: run->clip_now = run->clip[run->clips++ & 7] = clip(run->clip_now, A, _mm_set1_ps(s->b[3]), vu->keep_all); continue;
+        case STEP_MAC:
+            run->mac[run->macs & 7].flags = _mm_and_ps(*s->mask, A);
+            run->mac[run->macs++ & 7].zero = _mm_and_ps(*s->mask, _mm_cmpeq_ps(A, _mm_setzero_ps()));
+            continue;
+        case STEP_SET_Q: vu->q = run->q_next; continue;
+        case STEP_LOAD_INT: vi[s->t] = ((const unsigned short *)vu->data[(vi[s->s] + s->n) & words])[s->lane]; continue;
+        case STEP_STORE_INT: {
+            unsigned *p = (unsigned *)vu->data[(vi[s->s] + s->n) & words];
+            for (int k = 0; k < 4; k++)
+                if (s->lane & 8 >> k)
+                    p[k] = vi[s->t];
+            continue;
+        }
+        case STEP_TO_INT: memcpy(&vi[s->t], s->a, 2); continue;
+        case STEP_FROM_INT: result = _mm_castsi128_ps(_mm_set1_epi32((short)vi[s->s])); STORE_PART(s->d, result); continue;
+        case STEP_DIVIDE: case STEP_DIVIDE_ROOT: run->q_next = divide(*s->a, *s->b, s->kind == STEP_DIVIDE_ROOT); continue;
+        case STEP_ROOT: run->q_next = sqrtf(fabsf(*s->b)); continue;
+        case STEP_SET_INT: vi[s->t] = s->n; continue;
+        case STEP_TOP: vi[s->t] = vu->top; continue;
+        case STEP_ITOP: vi[s->t] = vu->itop; continue;
+        case STEP_KICK: vu->kick(vu, vi[s->s] & words); continue;
+        case STEP_ADD_INT: vi[s->t] = vi[s->s] + s->n; continue;
+        case STEP_SUM: vi[s->lane] = vi[s->s] + vi[s->t]; continue;
+        case STEP_DIFFERENCE: vi[s->lane] = vi[s->s] - vi[s->t]; continue;
+        case STEP_AND: vi[s->lane] = vi[s->s] & vi[s->t]; continue;
+        case STEP_OR: vi[s->lane] = vi[s->s] | vi[s->t]; continue;
+        case STEP_SET_CLIP: run->clip_now = s->n, run->clip[run->clips++ & 7] = run->clip_now; continue;
+        case STEP_TEST_CLIP: vi[1] = (run->clip[(run->clips - s->lane) & 7] & s->n) != 0; continue;
+        case STEP_TEST_MAC: vi[s->t] = vi[s->s] & old_flags(run, s->lane); continue;
+        case STEP_SET_I: vu->i = s->f; continue;
+        case STEP_JUMP: run->target = vi[s->s], taken = true; continue;
+        case STEP_IF_EQ: taken = vi[s->s] == vi[s->t]; continue;
+        case STEP_IF_NE: taken = vi[s->s] != vi[s->t]; continue;
+        case STEP_IF_LT: taken = (short)vi[s->s] < 0; continue;
+        case STEP_IF_GT: taken = (short)vi[s->s] > 0; continue;
+        case STEP_IF_LE: taken = (short)vi[s->s] <= 0; continue;
+        case STEP_IF_GE: taken = (short)vi[s->s] >= 0; continue;
+        }
+        return taken;                   /* STEP_END */
+    }
+}
+
 void vu_run(Vu *vu, unsigned at)
 {
     static const Timing rested;
-    const __m128 most = _mm_set1_ps(FLT_MAX), least = _mm_set1_ps(-FLT_MAX);
-    const __m128 signs = _mm_castsi128_ps(_mm_set1_epi32(0x80000000));
-    struct { __m128 value, mask; } mac[8];
-    unsigned clip[8] = {0}, macs = 0, clips = 0, clip_now = 0, words = vu->words - 1, target = 0;
-    float q_next = vu->q;
-    unsigned short *vi = vu->vi;
+    Run run = {.q_next = vu->q};
     unsigned mode = _mm_getcsr();
 
     if (!vu->program)
         vu->program = find_program(vu);
     _mm_setcsr(0x7F80 | 0x8040);        /* round to zero, no denormals */
-    memset(mac, 0, sizeof(mac));
     Block *b = find_block(vu, at, &rested);
     for (unsigned count = 0;; count++) {
-        bool taken = false;
         if (count > 50000000)
             platform_fail(__FILE__, __LINE__, "microprogram without an end");
-        for (const Step *s = b->steps;; s++) {
-            __m128 result;
-            switch (s->kind) {
-#define ONE _mm_set1_ps(*s->b)
-#define VEC _mm_load_ps(s->b)
-#define A _mm_load_ps(s->a)
-#define PART(to, value) _mm_store_ps(to, _mm_or_ps(_mm_and_ps(*s->mask, value), _mm_andnot_ps(*s->mask, _mm_load_ps(to))))
-#define BOTH(name, to, value) \
-            case STEP_##name: result = value; _mm_store_ps(to, result); continue; \
-            case STEP_##name##_PART: result = value; PART(to, result); continue;
-#define IN_RANGE(value) _mm_max_ps(_mm_min_ps(value, most), least)
-#define CALCULATE(B, SUFFIX) \
-            BOTH(ADD##SUFFIX, s->d, IN_RANGE(_mm_add_ps(A, B))) \
-            BOTH(SUB##SUFFIX, s->d, IN_RANGE(_mm_sub_ps(A, B))) \
-            BOTH(MUL##SUFFIX, s->d, IN_RANGE(_mm_mul_ps(A, B))) \
-            BOTH(MADD##SUFFIX, s->d, IN_RANGE(_mm_add_ps(_mm_load_ps(vu->vf[ACC]), _mm_mul_ps(A, B)))) \
-            BOTH(MSUB##SUFFIX, s->d, IN_RANGE(_mm_sub_ps(_mm_load_ps(vu->vf[ACC]), _mm_mul_ps(A, B)))) \
-            BOTH(MAX##SUFFIX, s->d, _mm_max_ps(A, B)) \
-            BOTH(MINI##SUFFIX, s->d, _mm_min_ps(A, B))
-            CALCULATE(ONE, _ONE)
-            CALCULATE(VEC, _VEC)
-            BOTH(ABS, s->d, _mm_andnot_ps(signs, A))
-            BOTH(ITOF, s->d, _mm_mul_ps(_mm_cvtepi32_ps(_mm_load_si128((const __m128i *)s->a)), ONE))
-            BOTH(FTOI, s->d, to_int(_mm_mul_ps(A, ONE)))
-#define CROSS_PRODUCT _mm_mul_ps(_mm_shuffle_ps(A, A, _MM_SHUFFLE(3, 0, 2, 1)), _mm_shuffle_ps(VEC, VEC, _MM_SHUFFLE(3, 1, 0, 2)))
-            BOTH(OPMULA, s->d, IN_RANGE(CROSS_PRODUCT))
-            BOTH(OPMSUB, s->d, IN_RANGE(_mm_sub_ps(_mm_load_ps(vu->vf[ACC]), CROSS_PRODUCT)))
-            BOTH(LOAD, s->d, _mm_load_ps(vu->data[(vi[s->s] + s->n) & words]))
-            BOTH(STORE, vu->data[(vi[s->t] + s->n) & words], A)
-            BOTH(MOVE, s->d, A)
-            BOTH(TURN, s->d, _mm_shuffle_ps(A, A, _MM_SHUFFLE(0, 3, 2, 1)))
-            case STEP_LOAD_NEXT: case STEP_LOAD_NEXT_PART: {
-                if (s->n < 0 && s->s)
-                    vi[s->s]--;
-                result = _mm_load_ps(vu->data[vi[s->s] & words]);
-                PART(s->d, result);
-                if (s->n > 0 && s->s)
-                    vi[s->s]++;
-                continue;
-            }
-            case STEP_STORE_NEXT: case STEP_STORE_NEXT_PART: {
-                if (s->n < 0 && s->t)
-                    vi[s->t]--;
-                PART(vu->data[vi[s->t] & words], A);
-                if (s->n > 0 && s->t)
-                    vi[s->t]++;
-                continue;
-            }
-            case STEP_CLIP: {
-                if (vu->keep_all) {
-                    clip_now = clip_now << 6 & 0xFFFFFF, clip[clips++ & 7] = clip_now;
-                    continue;
-                }
-                float w = fabsf(s->b[3]);
-                int p = _mm_movemask_ps(_mm_cmpgt_ps(A, _mm_set1_ps(w))), n = _mm_movemask_ps(_mm_cmplt_ps(A, _mm_set1_ps(-w)));
-                clip_now = (clip_now << 6 & 0xFFFFFF) | (p & 1) | (n & 1) << 1 | (p & 2) << 1 | (n & 2) << 2 | (p & 4) << 2 | (n & 4) << 3;
-                clip[clips++ & 7] = clip_now;
-                continue;
-            }
-            case STEP_MAC: mac[macs & 7].value = A, mac[macs++ & 7].mask = *s->mask; continue;
-            case STEP_SET_Q: vu->q = q_next; continue;
-            case STEP_LOAD_INT: vi[s->t] = ((const unsigned short *)vu->data[(vi[s->s] + s->n) & words])[s->lane]; continue;
-            case STEP_STORE_INT: {
-                unsigned *p = (unsigned *)vu->data[(vi[s->s] + s->n) & words];
-                for (int k = 0; k < 4; k++)
-                    if (s->lane & 8 >> k)
-                        p[k] = vi[s->t];
-                continue;
-            }
-            case STEP_TO_INT: memcpy(&vi[s->t], s->a, 2); continue;
-            case STEP_FROM_INT: result = _mm_castsi128_ps(_mm_set1_epi32((short)vi[s->s])); PART(s->d, result); continue;
-            case STEP_DIVIDE: case STEP_DIVIDE_ROOT: {
-                float x = *s->a, y = *s->b, d = s->kind == STEP_DIVIDE ? y : sqrtf(fabsf(y));
-                q_next = d == 0.0f ? (!signbit(x) == !signbit(y) || s->kind == STEP_DIVIDE_ROOT ? FLT_MAX : -FLT_MAX) : x / d;
-                q_next = fminf(fmaxf(q_next, -FLT_MAX), FLT_MAX);
-                continue;
-            }
-            case STEP_ROOT: q_next = sqrtf(fabsf(*s->b)); continue;
-            case STEP_SET_INT: vi[s->t] = s->n; continue;
-            case STEP_TOP: vi[s->t] = vu->top; continue;
-            case STEP_ITOP: vi[s->t] = vu->itop; continue;
-            case STEP_KICK: vu->kick(vu, vi[s->s] & words); continue;
-            case STEP_ADD_INT: vi[s->t] = vi[s->s] + s->n; continue;
-            case STEP_SUM: vi[s->lane] = vi[s->s] + vi[s->t]; continue;
-            case STEP_DIFFERENCE: vi[s->lane] = vi[s->s] - vi[s->t]; continue;
-            case STEP_AND: vi[s->lane] = vi[s->s] & vi[s->t]; continue;
-            case STEP_OR: vi[s->lane] = vi[s->s] | vi[s->t]; continue;
-            case STEP_SET_CLIP: clip_now = s->n, clip[clips++ & 7] = clip_now; continue;
-            case STEP_TEST_CLIP: vi[1] = (clip[(clips - s->lane) & 7] & s->n) != 0; continue;
-            case STEP_TEST_MAC: {
-                static const unsigned char turn[16] = {0, 8, 4, 12, 2, 10, 6, 14, 1, 9, 5, 13, 3, 11, 7, 15};
-                __m128 v = mac[(macs - s->lane) & 7].value, m = mac[(macs - s->lane) & 7].mask;
-                vi[s->t] = vi[s->s] & (turn[_mm_movemask_ps(_mm_and_ps(m, _mm_cmpeq_ps(v, _mm_setzero_ps())))] |
-                                       turn[_mm_movemask_ps(_mm_and_ps(m, v))] << 4);
-                continue;
-            }
-            case STEP_SET_I: vu->i = s->f; continue;
-            case STEP_JUMP: target = vi[s->s], taken = true; continue;
-            case STEP_IF_EQ: taken = vi[s->s] == vi[s->t]; continue;
-            case STEP_IF_NE: taken = vi[s->s] != vi[s->t]; continue;
-            case STEP_IF_LT: taken = (short)vi[s->s] < 0; continue;
-            case STEP_IF_GT: taken = (short)vi[s->s] > 0; continue;
-            case STEP_IF_LE: taken = (short)vi[s->s] <= 0; continue;
-            case STEP_IF_GE: taken = (short)vi[s->s] >= 0; continue;
-            }
-            break;                      /* STEP_END */
-        }
-        unsigned pc = !taken ? b->next_pc : b->moving ? target : b->taken_pc;
+        bool taken = b->made ? b->made(vu, &run) : interpret(vu, b->steps, &run);
+        unsigned pc = !taken ? b->next_pc : b->moving ? run.target : b->taken_pc;
         if (b->stop) {
             vu->pc = pc & (vu->pairs - 1);
             break;
@@ -662,6 +772,6 @@ void vu_run(Vu *vu, unsigned at)
             *next = find_block(vu, pc, &b->after);
         b = *next;
     }
-    vu->q = q_next;
+    vu->q = run.q_next;
     _mm_setcsr(mode);
 }

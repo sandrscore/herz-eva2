@@ -20,5 +20,6 @@ typedef struct Vu {
 void vu_init(Vu *vu, unsigned words, unsigned pairs, void (*kick)(Vu *, unsigned));
 void vu_load(Vu *vu, unsigned at, const void *code, unsigned pairs);
 void vu_run(Vu *vu, unsigned at);       /* until the program ends */
+extern const char *vu_record;           /* for tools/vu_blocks.py: a file that gets the stretches that are not compiled */
 
 #endif

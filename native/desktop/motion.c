@@ -269,6 +269,11 @@ static Corner mix(const Corner *a, const Corner *b, float k)
 static int *before;                     /* each corner's number in the step before, or -1 */
 static unsigned before_room;
 
+static bool same_corner(const GpuVertex *a, const GpuVertex *b)
+{
+    return a->source == b->source && a->x == b->x && a->y == b->y && !a->part && !b->part && !memcmp(a->color, b->color, 4);
+}
+
 static bool world_from(const GpuVertex *g, GpuFrom *f)
 {
     const Corner *a = &now->corners[g->source - 1], *b = &now->corners[(g->part ? g->other : g->source) - 1];
@@ -360,7 +365,15 @@ bool motion_finish(const GpuVertex *corners, unsigned count, GpuFrom *from)
     }
     for (unsigned i = 0; i < count; i++) {
         from[i].distance = -1;          /* stays where it is */
-        if (corners[i].source && steady)
+        if (!corners[i].source || !steady)
+            continue;
+        /* In a strip two of the three were in the triangle before. */
+        unsigned k = i, first = i > 5 ? i - 5 : 0;
+        while (k > first && !same_corner(&corners[k - 1], &corners[i]))
+            k--;
+        if (k > first)
+            from[i] = from[k - 1];
+        else
             moved |= world_from(&corners[i], &from[i]);
     }
     for (int i = 1; i < now->object_count; i++) {

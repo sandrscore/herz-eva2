@@ -15,6 +15,7 @@
 #include "prompts.h"
 #include "render.h"
 #include "sound.h"
+#include "vu.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -793,6 +794,7 @@ static void usage(void)
           "                 300:Space 400:click@256,300 500:back@0,0-60 600:move@99,99 700:wheel@0,1\"\n"
           "  --then MODE    after the title screen, go to minigame or ending:N\n"
           "  --wav FILE     record the sound\n"
+          "  --vu-blocks F  add the vertex programs that are not compiled to F, for tools/vu_blocks.py\n"
           "  --card         draw on the graphics card, with --frames\n"
           "  --lighting     enhanced lighting with --card\n"
           "  --advanced     advanced lighting with --card\n"
@@ -828,6 +830,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--margin") && left) i++, test_margin = SDL_clamp(atoi(argv[i]), 0, MARGIN_MAX);
         else if (!strcmp(a, "--between") && left) i++, test_between = SDL_clamp(atoi(argv[i]), 0, 10), render_motion = true;
         else if (!strcmp(a, "--scale") && left) i++, test_scale = SDL_clamp(atoi(argv[i]), 1, SCALE_MAX);
+        else if (!strcmp(a, "--vu-blocks") && left) vu_record = argv[++i];
         else if (!strcmp(a, "--hd") && left) hd_open(argv[++i]);
         else if (!strcmp(a, "--exe") && left) exe = argv[++i];
         else if (!strcmp(a, "--language") && left && (!strcmp(argv[i + 1], "english") || !strcmp(argv[i + 1], "japanese"))) language = argv[++i];

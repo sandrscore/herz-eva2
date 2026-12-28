@@ -172,11 +172,13 @@ typedef struct Texture {
     HdPicture *hd;                      /* its artwork, and whether that was looked for */
     bool hd_known;
     unsigned char low, high;            /* the least and greatest alpha, once on the card */
-    u32 pixels[];
+    GsWord whole;                       /* all of TEX0 when it was last asked for */
+    u32 *pixels;                        /* from texels(). With a graphics card they are only kept for a font sheet */
 } Texture;
 
 static Texture *textures[256];
-static size_t texture_bytes;
+static size_t texture_bytes;            /* of the decoded ones and those on the card */
+static int texture_count;
 static u16 clut[512];
 static u32 clut_from[2];                /* CBP0, CBP1 */
 
@@ -220,6 +222,15 @@ static void clut_load(GsWord tex)
     int count = tpsm == T8 || tpsm == T8H ? 256 : 16, second = bits(tex, 55, 1);
     u32 bw = second ? bits(reg[0x1C], 0, 6) : 1, left = second ? bits(reg[0x1C], 6, 6) * 16 : 0, top = second ? bits(reg[0x1C], 12, 10) : 0;
     settle(l, cbp, bw, left, top, left + (second ? 255 : 15), top + (second ? 0 : 15));
+    /* The game asks for the same one again with nearly every texture. */
+    static GsWord known[2];
+    static u32 known_at;
+    const GsWord now[2] = {tex >> 37 << 9 | count, second ? reg[0x1C] : 0};
+    newest = 0;
+    each_page(l, cbp, bw, left, top, left + (second ? 255 : 15), top + (second ? 0 : 15), newest_page);
+    if (known[0] == now[0] && known[1] == now[1] && known_at >= newest)
+        return;
+    known[0] = now[0], known[1] = now[1], known_at = clock_now;
     for (int i = 0; i < count; i++) {
         int x = left + i, y = top;
         if (!second) {
@@ -249,21 +260,24 @@ static GsWord palette_sum(int entries, u32 cpsm, u32 csa)
     return (((a[0] * 31 + a[1]) * 31 + a[2]) * 31 + a[3]) * 0x9E3779B97F4A7C15ull;
 }
 
+static int palette_entries(u32 psm) { return psm == T8 || psm == T8H ? 256 : psm == T4 || psm == T4HL || psm == T4HH ? 16 : 0; }
+
 static const Texture *texture_find(GsWord tex0, GsWord texa)
 {
     u32 psm = bits(tex0, 20, 6), bp = bits(tex0, 0, 14), bw = bits(tex0, 14, 6), cpsm = bits(tex0, 51, 4), csa = bits(tex0, 56, 5);
     int tw = bits(tex0, 26, 4), th = bits(tex0, 30, 4), w = 1 << (tw > 10 ? 10 : tw), h = 1 << (th > 10 ? 10 : th);
     const Layout *l = layout(psm);
-    int entries = psm == T8 || psm == T8H ? 256 : psm == T4 || psm == T4HL || psm == T4HH ? 16 : 0;
+    int entries = palette_entries(psm);
     GsWord hash = entries ? palette_sum(entries, cpsm, csa) : 0;
 
+    const GsWord whole = tex0;
     tex0 &= (1ull << 34) - 1;
     newest = 0;
     each_page(l, bp, bw, 0, 0, w - 1, h - 1, newest_page);
     Texture **slot = &textures[(tex0 ^ tex0 >> 14 ^ hash ^ hash >> 20) & 255];
     for (Texture *t = *slot; t; t = t->next)
         if (t->tex0 == tex0 && t->texa == texa && t->palette == hash && t->stamp >= newest) {
-            t->used = clock_now;
+            t->used = clock_now, t->whole = whole;
             return t;
         }
     settle(l, bp, bw, 0, 0, w - 1, h - 1);
@@ -271,13 +285,31 @@ static const Texture *texture_find(GsWord tex0, GsWord texa)
     each_page(l, bp, bw, 0, 0, w - 1, h - 1, sum_page);
     for (Texture *t = *slot; t; t = t->next)
         if (t->tex0 == tex0 && t->texa == texa && t->palette == hash && t->content == content) {
-            t->stamp = t->used = clock_now;
+            t->stamp = t->used = clock_now, t->whole = whole;
             return t;
         }
-    Texture *t = malloc(sizeof(*t) + (size_t)w * h * 4);
-    *t = (Texture){.next = *slot, .tex0 = tex0, .texa = texa, .palette = hash, .content = content, .stamp = clock_now, .used = clock_now, .w = w, .h = h};
-    texture_bytes += (size_t)w * h * 4;
-    *slot = t;
+    Texture *t = malloc(sizeof(*t));
+    *t = (Texture){.next = *slot, .tex0 = tex0, .texa = texa, .palette = hash, .content = content, .stamp = clock_now, .used = clock_now, .whole = whole, .w = w, .h = h};
+    *slot = t, texture_count++;
+    return t;
+}
+
+static size_t texture_size(const Texture *t) { return (size_t)t->w * t->h * 4; }
+
+/* Its decoded pixels. Only for the texture in use, which memory still has. */
+static const u32 *texels(const Texture *known)
+{
+    Texture *t = (Texture *)known;
+    if (t->pixels)
+        return t->pixels;
+    const GsWord tex0 = t->whole, texa = t->texa;
+    const u32 psm = bits(tex0, 20, 6), bp = bits(tex0, 0, 14), bw = bits(tex0, 14, 6), cpsm = bits(tex0, 51, 4), csa = bits(tex0, 56, 5);
+    const int w = t->w, h = t->h, entries = palette_entries(psm);
+    const Layout *l = layout(psm);
+    t->pixels = malloc(texture_size(t));
+    if (!t->pixels)
+        platform_fail(__FILE__, __LINE__, "out of memory");
+    texture_bytes += texture_size(t);
     u32 palette[256];
     for (int i = 0; i < entries; i++) {
         if (cpsm == CT32 || cpsm == CT24) {
@@ -328,7 +360,13 @@ static const Texture *texture_find(GsWord tex0, GsWord texa)
                     out[i] = m32[(r.base + at[i]) & MASK / 4];
             out += r.count, x += r.count;
         }
-    return t;
+    return t->pixels;
+}
+
+static void texels_free(Texture *t)
+{
+    if (t->pixels)
+        free(t->pixels), t->pixels = NULL, texture_bytes -= texture_size(t);
 }
 
 /* The queue */
@@ -820,13 +858,14 @@ static void queue_send(void)
 
 static void textures_trim(void)
 {
-    for (u32 age = 100000; texture_bytes > 256 << 20; age = age > 1 ? age / 4 : 0)
+    for (u32 age = 100000; texture_bytes > 256 << 20 || texture_count > 8192; age = age > 1 ? age / 4 : 0)
         for (int i = 0; i < 256; i++)
             for (Texture **slot = &textures[i], *t; (t = *slot);)
                 if (clock_now - t->used >= age) {
-                    *slot = t->next, texture_bytes -= (size_t)t->w * t->h * 4;
+                    *slot = t->next, texture_count--;
+                    texels_free(t);
                     if (t->on_card)
-                        gpu_texture_free(t->on_card);
+                        gpu_texture_free(t->on_card), texture_bytes -= texture_size(t);
                     free(t);
                 } else {
                     slot = &t->next;
@@ -870,10 +909,11 @@ static void original(const Texture *known, GpuState *g)
 {
     Texture *t = (Texture *)known;
     if (!t->on_card) {
-        t->on_card = gpu_texture(t->w, t->h, t->pixels);
+        const u32 *pixels = texels(t);
+        t->on_card = gpu_texture(t->w, t->h, pixels), texture_bytes += texture_size(t);
         t->low = 255, t->high = 0;
         for (int i = 0; i < t->w * t->h; i++)
-            t->low = SDL_min(t->low, t->pixels[i] >> 24), t->high = SDL_max(t->high, t->pixels[i] >> 24);
+            t->low = SDL_min(t->low, pixels[i] >> 24), t->high = SDL_max(t->high, pixels[i] >> 24);
     }
     g->texture = t->on_card, g->low = t->low, g->high = t->high;
 }
@@ -897,7 +937,7 @@ static void card_state(const State *s, int from, GsWord texa, GsWord frame, GsWo
         g.shader.picture_alpha = g.high = bits(texa, 0, 8), g.shader.black_clear = bits(texa, 15, 1), g.low = g.shader.black_clear ? 0 : g.high;
     else if (t) {
         if (!t->hd_known)
-            ((Texture *)t)->hd = hd_find(t->w, t->h, t->pixels), ((Texture *)t)->hd_known = true;
+            ((Texture *)t)->hd = hd_find(t->w, t->h, texels(t)), ((Texture *)t)->hd_known = true;
         g.texture = t->hd ? hd_artwork(t->hd) : NULL;
         if (g.texture) {
             g.shader.artwork = t->hd->scale, g.low = t->hd->low, g.high = t->hd->high;
@@ -923,6 +963,8 @@ static void card_state(const State *s, int from, GsWord texa, GsWord frame, GsWo
                  bits(t->tex0, 20, 6) == T4 && hd_fonts_enabled();
     if (font_sheet)
         font_state = g;
+    else if (t && from < 0)
+        texels_free((Texture *)t);
     gpu_state(&g);
 }
 
@@ -949,6 +991,8 @@ static void make_state(void)
         texture = &drawn;
     } else if (bits(prim, 4, 1)) {
         texture = texture_find(tex0, reg[0x3B]);
+        if (!card)
+            texels(texture);
     }
     State *s = &filling->states[filling->state_count++];
     memset(s, 0, sizeof(*s));
@@ -1213,7 +1257,7 @@ static void card_draw_at(int kind, int place, const Vertex *a, const Vertex *b, 
     }
     if (font_sheet) {
         GpuState s = font_state;
-        SDL_GPUTexture *page = kind == TRIANGLE ? hd_glyph(state->texture->pixels, g) : NULL;
+        SDL_GPUTexture *page = kind == TRIANGLE ? hd_glyph(texels(state->texture), g) : NULL;
         if (page) {
             s.texture = page, s.low = 0, s.high = 255;
             s.shader.glyph = 1;
@@ -1226,6 +1270,7 @@ static void card_draw_at(int kind, int place, const Vertex *a, const Vertex *b, 
     if (outside) {
         GpuState s = art_state;
         original(state->texture, &s);
+        texels_free((Texture *)state->texture);
         s.shader.artwork = 0;
         gpu_state(&s);
     }
@@ -1336,6 +1381,20 @@ static void card_draw(int kind, const Vertex *a, const Vertex *b, const Vertex *
             to[i].x += by;
         card_draw_at(kind, place, &to[0], &to[1], &to[2]);
     }
+}
+
+/* The same for a triangle of the 3D world that needs none of that */
+static void world_triangle(const Vertex *a, const Vertex *b, const Vertex *c)
+{
+    const Vertex *const v[3] = {a, b, c};
+    GpuVertex g[3];
+    world = true;
+    corners3(g, a, b, c);
+    if (state->texture)
+        half_within(v, g);
+    gpu_triangle(&g[0], &g[1], &g[2]);
+    if (state->z_write && !(state->frame_mask & 0xFFFFFF))
+        gpu_world();
 }
 
 void gs_use_card(bool on)
@@ -1480,7 +1539,11 @@ static void queue_shape(int kind, const Vertex *a, const Vertex *b, const Vertex
         p->x0 > p->x1 || p->y0 > p->y1)
         return;
     if (card) {
-        card_draw(kind, a, b, c);
+        bool across = margin && left <= 0 && right >= 511 * 16;     /* it may be a cover */
+        if (gs_world && kind == TRIANGLE && !font_sheet && !art_part && !across)
+            world_triangle(a, b, c);
+        else
+            card_draw(kind, a, b, c);
         return;
     }
     p->kind = kind, p->state = s;
@@ -1689,6 +1752,77 @@ static int put_row(const Layout *l, u32 psm, u32 bp, u32 bw, int x, int y, int n
     return n;
 }
 
+/* One 256-byte block at a time, as at32, at8 and at4 have its pixels. */
+static void put_block32(u8 *to, const u8 *in, size_t pitch)     /* 8 by 8 */
+{
+    for (int y = 0; y < 8; y += 2, in += 2 * pitch, to += 64)
+        for (int x = 0; x < 2; x++) {
+            __m128i a = _mm_loadu_si128((const __m128i *)(in + x * 16)), b = _mm_loadu_si128((const __m128i *)(in + pitch + x * 16));
+            _mm_store_si128((__m128i *)(to + x * 32), _mm_unpacklo_epi64(a, b));
+            _mm_store_si128((__m128i *)(to + x * 32 + 16), _mm_unpackhi_epi64(a, b));
+        }
+}
+
+static void put_block8(u8 *to, const u8 *in, size_t pitch)      /* 16 by 16 */
+{
+    for (int y = 0; y < 16; y += 4, in += 4 * pitch, to += 64) {
+        __m128i r[4], half[4];
+        for (int i = 0; i < 4; i++) {
+            r[i] = _mm_loadu_si128((const __m128i *)(in + i * pitch));
+            if ((i >> 1 ^ y >> 2) & 1)
+                r[i] = _mm_shuffle_epi32(r[i], _MM_SHUFFLE(2, 3, 0, 1));
+            r[i] = _mm_unpacklo_epi8(r[i], _mm_srli_si128(r[i], 8));
+        }
+        half[0] = _mm_unpacklo_epi8(r[0], r[2]), half[1] = _mm_unpacklo_epi8(r[1], r[3]);
+        half[2] = _mm_unpackhi_epi8(r[0], r[2]), half[3] = _mm_unpackhi_epi8(r[1], r[3]);
+        for (int k = 0; k < 4; k += 2) {
+            _mm_store_si128((__m128i *)(to + k * 16), _mm_unpacklo_epi64(half[k], half[k + 1]));
+            _mm_store_si128((__m128i *)(to + k * 16 + 16), _mm_unpackhi_epi64(half[k], half[k + 1]));
+        }
+    }
+}
+
+static void put_block4(u8 *to, const u8 *in, size_t pitch)      /* 32 by 16 */
+{
+    const __m128i low = _mm_set1_epi8(15);
+    for (int y = 0; y < 16; y += 4, in += 4 * pitch, to += 64) {
+        __m128i r[4], half[4];
+        for (int i = 0; i < 4; i++) {
+            r[i] = _mm_loadu_si128((const __m128i *)(in + i * pitch));
+            if ((i >> 1 ^ y >> 2) & 1)
+                r[i] = _mm_shufflehi_epi16(_mm_shufflelo_epi16(r[i], _MM_SHUFFLE(2, 3, 0, 1)), _MM_SHUFFLE(2, 3, 0, 1));
+        }
+        for (int i = 0; i < 2; i++) {
+            /* The even and the odd pixels of two rows, then every fourth byte together */
+            __m128i even = _mm_or_si128(_mm_and_si128(r[i], low), _mm_slli_epi16(_mm_and_si128(r[i + 2], low), 4));
+            __m128i odd = _mm_or_si128(_mm_and_si128(_mm_srli_epi16(r[i], 4), low), _mm_andnot_si128(low, r[i + 2]));
+            for (int k = 0; k < 2; k++) {
+                even = _mm_unpacklo_epi8(even, _mm_srli_si128(even, 8)), odd = _mm_unpacklo_epi8(odd, _mm_srli_si128(odd, 8));
+            }
+            half[i] = _mm_unpacklo_epi32(even, odd), half[i + 2] = _mm_unpackhi_epi32(even, odd);
+        }
+        for (int k = 0; k < 4; k += 2) {
+            _mm_store_si128((__m128i *)(to + k * 16), _mm_unpacklo_epi64(half[k], half[k + 1]));
+            _mm_store_si128((__m128i *)(to + k * 16 + 16), _mm_unpackhi_epi64(half[k], half[k + 1]));
+        }
+    }
+}
+
+/* A row of whole blocks of an upload. Returns how many bytes it took, or 0 if they are not all there. */
+static size_t put_blocks(const Layout *l, u32 psm, u32 bp, u32 bw, int x, int y, int w, int rows, const u8 *in, size_t have)
+{
+    int wide = psm == T8 ? 16 : psm == T4 ? 32 : 8, high = psm == CT32 ? 8 : 16;
+    size_t pitch = (size_t)w * l->bits / 8;
+    if ((psm != T8 && psm != T4 && psm != CT32) || (x | w) & (wide - 1) || y & (high - 1) || rows < high || x + w > 2048 || have < pitch * high)
+        return 0;
+    for (int i = 0; i < w; i += wide) {
+        u8 *to = &memory[(size_t)place(l, bp, bw, x + i, y) * l->bits / 8 & MASK];
+        const u8 *from = in + (size_t)i * l->bits / 8;
+        psm == T8 ? put_block8(to, from, pitch) : psm == T4 ? put_block4(to, from, pitch) : put_block32(to, from, pitch);
+    }
+    return pitch * high;
+}
+
 void gs_image(const void *data, unsigned size)
 {
     GsWord b = reg[0x50], pos = reg[0x51];
@@ -1706,6 +1840,11 @@ void gs_image(const void *data, unsigned size)
     changed = true;
     while (copy_y < h) {
         u32 v = 0;
+        size_t taken = parts || copy_x ? 0 : put_blocks(l, psm, bp, bw, dx, (dy + copy_y) & 2047, w, h - copy_y, in, end - in);
+        if (taken) {
+            in += taken, copy_y += psm == CT32 ? 8 : 16;
+            continue;
+        }
         if (rows && !parts) {
             int n = w - copy_x, have = (end - in) * (psm == T4 ? 2 : 1) / step;
             n = n < have ? n : have;

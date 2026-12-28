@@ -112,10 +112,42 @@ enum { COMMANDS = 16 };
 typedef struct { Command commands[COMMANDS]; unsigned added, taken; SDL_Semaphore *used, *free; } Queue;
 static Queue from_game, from_vertices;
 
+/* Memory of commands that are done. The last one in is the first out: it may still be in the processor's cache, and
+ * only as many grow large as are in use at the same time. Small commands leave the large ones alone. */
+typedef struct { unsigned char *data; size_t room; } Spare;
+static struct { Spare list[2 * COMMANDS]; int count; } spare[2];    /* small and large ones */
+static SDL_SpinLock spare_lock;
+
+static void spare_take(Command *c, bool large)
+{
+    SDL_LockSpinlock(&spare_lock);
+    if (large && !spare[1].count)
+        large = false;
+    if (spare[large].count) {
+        const Spare *last = &spare[large].list[--spare[large].count];
+        c->data = last->data, c->room = last->room;
+    }
+    SDL_UnlockSpinlock(&spare_lock);
+}
+
+static void spare_give(Command *c)
+{
+    const bool large = c->room > 0x40000;
+    SDL_LockSpinlock(&spare_lock);
+    const bool keep = c->data && spare[large].count < 2 * COMMANDS;
+    if (keep)
+        spare[large].list[spare[large].count++] = (Spare){c->data, c->room};
+    SDL_UnlockSpinlock(&spare_lock);
+    if (!keep)
+        free(c->data);
+    c->data = NULL, c->room = 0;
+}
+
 static Command *command_begin(Queue *q, int kind, bool skip)
 {
     SDL_WaitSemaphore(q->free);
     Command *c = &q->commands[q->added % COMMANDS];
+    spare_take(c, kind == GIF_CHAIN || kind == VIF_CHAIN);
     c->kind = kind, c->size = 0, c->skip = skip;
     return c;
 }
@@ -134,6 +166,7 @@ static Command *command_take(Queue *q)
 
 static void command_done(Queue *q)
 {
+    spare_give(&q->commands[q->taken % COMMANDS]);
     q->taken++;
     SDL_SignalSemaphore(q->free);
 }

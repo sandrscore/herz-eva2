@@ -135,8 +135,8 @@ static void reopen(const unsigned char *data, size_t size)
             if (entries[i].page)
                 gpu_texture_free(entries[i].page);
         on_card = 0;
-        free(entries), free(pack_index);
-        pack = NULL, entries = NULL, pack_index = NULL, count = 0;
+        free(entries);
+        pack = NULL, entries = NULL, count = 0;
     }
     SDL_IOStream *f = SDL_IOFromFile("build/native/test.hd", "wb");
     assert(f && SDL_WriteIO(f, data, size) == size && SDL_CloseIO(f));

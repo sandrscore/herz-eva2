@@ -15,6 +15,7 @@ import subprocess
 
 import desktop_windows
 import gamecc
+import vu_blocks
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build/native/eva2"
@@ -139,6 +140,12 @@ def main():
         if made:
             [(OUT / o).unlink(missing_ok=True) for o in ("gpu.o", "light.o")]
 
+    def vertex_programs():      # as C for vu.c
+        inc = OUT / "vu_made.inc"
+        if not inc.exists() or inc.stat().st_mtime < max(vu_blocks.LIST.stat().st_mtime, Path(vu_blocks.__file__).stat().st_mtime):
+            inc.write_text(vu_blocks.source())
+            (OUT / "vu.o").unlink(missing_ok=True)
+
     def pc(name):
         obj = OUT / (name + ".o")
         if current(obj, f"native/desktop/{name}.c"):
@@ -153,6 +160,7 @@ def main():
     sources = [str(p) for d in ["src", "src/hahig", *(f"src/prog/{o}" for o in OVERLAYS)] for p in sorted(Path(d).glob("*.c"))]
     sources = [s for s in sources if s not in SKIP] + [f"native/desktop/{n}.c" for n in GAME]
     shaders()
+    vertex_programs()
     pcs = [pool.submit(pc, n) for n in PC]
     objects = list(pool.map(game, sources))
     pcs = [p.result() for p in pcs]
