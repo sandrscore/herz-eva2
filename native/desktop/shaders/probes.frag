@@ -26,6 +26,8 @@ float visible(vec3 a, vec3 b)
             break;
         float d = texelFetch(overhead, ivec2(p.xy * 2048) + ivec2(2048), 0).r;
         seen = min(seen, 1 - smoothstep(0.015, 0.09, p.z - d));
+        if (seen <= 0)
+            break;
     }
     return seen;
 }

@@ -80,6 +80,7 @@ typedef struct {
 static Scene scenes[3], *making = &scenes[0], *now = &scenes[1], *past = &scenes[2];
 static bool steady;                         /* the camera did not jump between those two */
 static bool sampled;                        /* `probes` are of this step. They keep to the room, so all its pictures can use them. */
+static Uint32 step;                         /* counts them */
 /* Windows the sun can come in by, in the game's metres. The room's own model makes the exact edges, so these may be a little
  * larger. All but one room have them towards +x. That is south here, so the sun goes from -z in the morning to +z in the evening. */
 static const struct { int first, last; float x, z[2], y[2], out; } windows[] = {   /* out: x where outside begins, which casts nothing */
@@ -547,7 +548,7 @@ void light_next(bool is_steady)
     now = making, making = last;
     making->seen = false, making->corner_count = 0, making->model_count = 0;
     steady = is_steady;
-    sampled = false;
+    sampled = false, step++;
     if (steady)
         find_before();
     light_between(1);
@@ -759,7 +760,18 @@ static void sample_grid(SDL_GPUCommandBuffer *commands, Grid *g, const Person *b
         memcpy(g->sun_to, by_sun->to, sizeof(g->sun_to));
         memcpy(g->sun, (float[4]){sun.to[0], sun.to[1], sun.to[2], by_sun->size[2]}, 16);
     }
-    SDL_GPURenderPass *pass = begin(commands, probes, false, probing);
+    /* The room's light changes slowly, so a quarter of the slices is enough for a step. All are needed in another room and
+     * while lamps go on or off, or the light would change in stripes. */
+    static float power[2];
+    static int map = -1;
+    static Uint32 last;
+    bool all = map != room.map || last + 1 != step;
+    for (int i = 0; i < 2; i++)
+        all |= fabsf(g->lamp[i][3] - power[i]) > 0.002f, power[i] = g->lamp[i][3];
+    map = room.map, last = step;
+    SDL_GPURenderPass *pass = begin(commands, probes, !all, probing);
+    if (!all)
+        SDL_SetGPUScissor(pass, &(SDL_Rect){0, step % 4 * 192, 64, 192});
     read_from(pass, 2, shadows, sun_depths, NULL, NULL);
     SDL_PushGPUFragmentUniformData(commands, 0, g, sizeof(*g));
     SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);

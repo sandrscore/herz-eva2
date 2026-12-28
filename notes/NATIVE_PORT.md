@@ -768,7 +768,8 @@ the drawing thread with the matching geometry.
   at 20 cm spacing, up to 29 cm in larger rooms. `set_grid` anchors them in world coordinates. `draw_overhead` draws furniture and people
   into the bottom right quarter of the shadow atlas. Unprofiled maps, attacks and
   scenes with more than eight people keep Enhanced lighting.
-- `probes.frag` recomputes the grid each frame. It samples the sky through six patches per opening
+- `probes.frag` recomputes a quarter of the grid's slices each step, and all of it in another room, after a pause or
+  while the power of a lamp changes. It samples the sky through six patches per opening
   or eighteen for the wide storefront.
   For each patch it follows the sun direction into the room using the sun shadow map. The first
   surface hit returns warm light to nearby probes. A separate opening carries diffuse light through
@@ -863,12 +864,42 @@ between them. The code is our own.
   more than without. The step's own picture is not drawn unless the next one needs it (`gpu_put_off`).
 
 Measured on a 144 Hz screen at 1080p, walking in Misato's kitchen: 144 pictures a second with Original and Advanced, at
-most 7.6 ms apart with Advanced. A picture there takes the card 1.1 ms with Original, 4.3 with Enhanced and 5.8 with
-Advanced (4.7 without the samples). Not measured: speed in attack scenes and other rooms.
+most 7.6 ms apart with Advanced. That was before the lighting got faster (next section). Not measured: speed on the
+screen in attack scenes and other rooms.
 
 `--between N` with `--shots` also saves N pictures per step. The one at 0 must look like the finished one before. Checked
 that way: the kitchen in 4:3 and 16:9 and all three lightings, attack scene 20 with its shakes and blur, a launch on the
 way to a battle and a story still. Finished pictures are the same as before the change, bit for bit.
+
+### Faster lighting (2026-12-28)
+
+What cannot change the picture is no longer worked out:
+
+- `haze` finds the part of the way to a pixel that is in a window's light and samples only that.
+- When all samples of the search for something in the way are hidden, the finer ones are left out (`sun_visibility`,
+  `giants_by`, `fixture`, `below`). With nothing near, the sun takes 8 fine ones instead of 24.
+- `smooth.frag` leaves places alone that have no grain (`even`).
+- `lit_by` skips surfaces where its result does not count, and the panel those that are painted too bright for it.
+- The offices' ceiling takes 12 and 16 samples instead of 24 and 24. With 8 and 12 differences begin to show.
+- The light samples of Advanced are renewed a quarter at a time (see there).
+
+The lighting's time on the card for one picture, in ms, at 3x (1080p) with 86 pixels of margin, one person in the room:
+
+| | Enhanced before | now | Advanced before | now |
+|---|---|---|---|---|
+| Kitchen, day | 2.22 | 1.14 | 4.10 | 2.04 |
+| Kitchen, night | 1.48 | 0.83 | 2.98 | 1.79 |
+| Store | 1.81 | 0.92 | 3.64 | 2.09 |
+| Office | 3.75 | 2.70 | 4.14 | 3.05 |
+| Classroom | 2.15 | 1.51 | 2.88 | 2.31 |
+| Drink machines (14) | 2.00 | 1.56 | 2.85 | 2.25 |
+| Attack scene 20 | 1.64 | 1.04 | | |
+
+The rest of the picture takes 0.8 to 1.6 ms there and 2.8 in the attack scene. At 5x the kitchen's lighting went from 7.7
+to 4.6 with Advanced, the office's from 10.4 to 7.5, the attack scene's from 4.6 to 3.0.
+
+Compared with before in 26 views of 17 rooms at different hours in both modes, and in 328 pictures of a walk, the store and
+the attack scene: at most 0.13 of 255 apart on average, and at most 0.06% of the pixels by more than 4.
 
 ### Next steps
 
