@@ -1152,11 +1152,14 @@ static void card_draw_at(int kind, int place, const Vertex *a, const Vertex *b, 
     GpuVertex g[4];
     float limits[4];
     int how = widen(kind, place, v, wide);
-    /* What comes after a black cover is flat again. */
-    if (how == FILL && !state->texture && !state->frame_mask && state->top <= 0 && state->bottom >= 447 &&
-        SDL_min(a->y, b->y) <= 0 && SDL_max(a->y, b->y) >= 447 * 16 && b->c[0] + b->c[1] + b->c[2] == 0 &&
-        (!state->blend || (state->a == 0 && state->b == 1 && (state->c == 2 ? state->fix : b->c[3]) >= 128)))
-        world = false;
+    if (how == FILL && !state->texture && !(state->frame_mask & 0xFFFFFF) && state->top <= 0 && state->bottom >= 447 &&
+        SDL_min(a->y, b->y) <= 0 && SDL_max(a->y, b->y) >= 447 * 16) {
+        int alpha = !state->blend ? 128 : state->a ? 0 : state->c == 2 ? state->fix : b->c[3];
+        if (b->c[0] + b->c[1] + b->c[2] && alpha)       /* a flash, which may be all there is */
+            world = true;
+        else if (alpha >= 128 && !state->frame_mask && (!state->blend || state->b == 1))
+            world = false;              /* What comes after a black cover is flat again. */
+    }
     if (how == FILL)
         a = v[0] = &wide[0], b = v[1] = &wide[1], c = v[2] = &wide[2];
     if (kind == LINE) {

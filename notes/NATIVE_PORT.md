@@ -506,6 +506,8 @@ coordinates, and pictures that touched the 4:3 edge while sliding were smeared t
 - A sprite reads its texture only as far as the PS2's first and last pixels of it do, because another picture can
   be next to it there. The mouths and eyes on a face are cut from the same drawing and go on in it, so they are
   read up to their corners (`PLACE_PIECE`). Without that a face at 2/3 size had breaks around a moving mouth.
+- A frame with nothing wide in it is shown as a 4:3 one, with black sides (`world` in `gs.c`). A flash over the whole
+  screen counts as wide: when a scene is skipped, its picture is gone before the flash ends.
 - The Alfa System logo is a white picture with a line across it. Both go on to the sides (`PLACE_BAR`).
 
 **Rooms** end just past the 4:3 picture, in six ways:
