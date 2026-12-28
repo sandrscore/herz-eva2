@@ -36,7 +36,7 @@ static const Uint32 cast_vert[] = {
 #include "add.frag.inc"
 };
 
-enum { PEOPLE = 16, ACROSS = 4, TILE = 1024, CORNERS = 393216, RUNS = 256, SUN_TILE = 2048, PANES = 8 };
+enum { PEOPLE = 16, ACROSS = 4, TILE = 1024, CORNERS = 393216, RUNS = 256, SUN_TILE = 2048, PANES = 8, MODELS = 1024 };
 enum { MARK_GIANT = 200, MARK_SHINES = 255 };  /* in light.frag too. A person's is 1 + their number. */
 #define DEPTHS 4294967296.0                 /* as in prim.vert */
 typedef struct { float x, y, z; } Point;
@@ -65,6 +65,21 @@ static Person people[PEOPLE];
 static int person_count;
 static Run runs[RUNS];                      /* giants, what shines and the room */
 static int run_count;
+/* What the game sent for a picture. The above is made from the last one, or for a picture in between from the last two. */
+typedef struct { int kind, who, shape, before; Uint32 first, count; float lamp[7][4]; } Model;     /* shape: how many corners it has. before: in `past`, or -1 */
+typedef struct {
+    Point corners[CORNERS];                 /* from its eye */
+    Sint8 facings[CORNERS][4];
+    Model models[MODELS];
+    Uint32 corner_count;
+    int model_count;
+    LightRoom room;
+    bool seen;                              /* a camera */
+    double screen[4][4], back[4][4], eye[3];
+} Scene;
+static Scene scenes[3], *making = &scenes[0], *now = &scenes[1], *past = &scenes[2];
+static bool steady;                         /* the camera did not jump between those two */
+static bool sampled;                        /* `probes` are of this step. They keep to the room, so all its pictures can use them. */
 /* Windows the sun can come in by, in the game's metres. The room's own model makes the exact edges, so these may be a little
  * larger. All but one room have them towards +x. That is south here, so the sun goes from -z in the morning to +z in the evening. */
 static const struct { int first, last; float x, z[2], y[2], out; } windows[] = {   /* out: x where outside begins, which casts nothing */
@@ -285,31 +300,32 @@ bool light_windows(const LightRoom *r)
     return r->advanced && (unsigned)r->map < SDL_arraysize(sources) && sources[r->map].ceiling[3] > 0;
 }
 
-void light_camera(const float from[4][4], const LightRoom *in)
+/* Where the camera is: only that has distance 0. */
+static bool find_eye(double eye[3], double back[4][4], const double screen[4][4])
 {
-    room = *in;
-    sun_at(&room);
     double h[4];
-    for (int c = 0; c < 4; c++) {
-        for (int r = 0; r < 4; r++)
-            screen[c][r] = from[c][r];
-        screen[c][0] -= 1792 * screen[c][3], screen[c][1] -= 1824 * screen[c][3];       /* the picture's place on the PS2's screen */
-    }
-    seen = inverse(back, screen);
-    if (!seen)
-        return;
-    apply(h, back, 0, 0, 1, 0);             /* only the camera itself has distance 0 */
+    if (!inverse(back, screen))
+        return false;
+    apply(h, back, 0, 0, 1, 0);
     for (int i = 0; i < 3; i++)
         eye[i] = h[i] / h[3];
+    return true;
+}
+
+void light_camera(const float from[4][4], const LightRoom *in)
+{
+    Scene *s = making;
+    s->room = *in;
+    for (int c = 0; c < 4; c++) {
+        for (int r = 0; r < 4; r++)
+            s->screen[c][r] = from[c][r];
+        s->screen[c][0] -= 1792 * s->screen[c][3], s->screen[c][1] -= 1824 * s->screen[c][3];       /* the picture's place on the PS2's screen */
+    }
+    s->seen = find_eye(s->eye, s->back, s->screen);
 }
 
 bool light_wanted(void) { return seen; }
 bool light_giants(void) { return giant_light[3] > 0; }
-void light_forget(void)
-{
-    person_count = run_count = 0, corner_count = 0, seen = false;
-    memset(giant_light, 0, sizeof(giant_light));
-}
 
 /* The lamps' directions by how bright they are */
 static double towards(double to[3], const float lamp[7][4])
@@ -394,30 +410,60 @@ void light_model(int which, const float (*corner)[4], const float (*facing)[4], 
 {
     static Point at[8192];
     static Sint8 turned[8192][4];
-    int kind = which & 255, who = which >> 8;
-    if (!seen || count > 8192 || corner_count + triangles * 3 > CORNERS || triangles < 1 || (kind == LIGHT_PERSON ? person_count == PEOPLE : run_count == RUNS))
+    Scene *s = making;
+    if (!s->seen || count > 8192 || s->corner_count + triangles * 3 > CORNERS || triangles < 1 || s->model_count == MODELS)
         return;
     for (int i = 0; i < count; i++) {
         double h[4];
-        apply(h, back, corner[i][0] - 1792 * (double)corner[i][3], corner[i][1] - 1824 * (double)corner[i][3], corner[i][2], corner[i][3]);
-        at[i] = (Point){h[0] - eye[0], h[1] - eye[1], h[2] - eye[2]};
+        apply(h, s->back, corner[i][0] - 1792 * (double)corner[i][3], corner[i][1] - 1824 * (double)corner[i][3], corner[i][2], corner[i][3]);
+        at[i] = (Point){h[0] - s->eye[0], h[1] - s->eye[1], h[2] - s->eye[2]};
         if (!facing)
             continue;
-        apply(h, back, facing[i][0] - 1792 * (double)facing[i][3], facing[i][1] - 1824 * (double)facing[i][3], facing[i][2], facing[i][3]);
+        apply(h, s->back, facing[i][0] - 1792 * (double)facing[i][3], facing[i][1] - 1824 * (double)facing[i][3], facing[i][2], facing[i][3]);
         double length = sqrt(h[0] * h[0] + h[1] * h[1] + h[2] * h[2]);
         for (int k = 0; k < 3; k++)
             turned[i][k] = length > 0 ? lrint(h[k] / length * 127) : 0;
     }
-    Uint32 first = corner_count;
-    for (int i = 0; i < triangles; i++) {
+    Uint32 first = s->corner_count;
+    for (int i = 0; i < triangles; i++)
         for (int k = 0; k < 3; k++) {
             if (triangle[i][k] >= count) {
-                corner_count = first;
+                s->corner_count = first;
                 return;
             }
             if (facing)
-                memcpy(facings[corner_count], turned[triangle[i][k]], 4);
-            corners[corner_count++] = at[triangle[i][k]];
+                memcpy(s->facings[s->corner_count], turned[triangle[i][k]], 4);
+            s->corners[s->corner_count++] = at[triangle[i][k]];
+        }
+    Model *m = &s->models[s->model_count++];
+    *m = (Model){.kind = which & 255, .who = which >> 8, .shape = count, .before = -1, .first = first, .count = s->corner_count - first};
+    memcpy(m->lamp, lamp, sizeof(m->lamp));
+}
+
+/* `part` of the way from where it was, if it moves, to where it is */
+static void add_model(const Model *m, float part)
+{
+    int kind = m->kind, who = m->who;
+    const float (*lamp)[4] = m->lamp;
+    if (corner_count + m->count > CORNERS || (kind == LIGHT_PERSON ? person_count == PEOPLE : run_count == RUNS))
+        return;
+    Uint32 first = corner_count;
+    const Point *is = now->corners + m->first, *was = m->before >= 0 ? past->corners + past->models[m->before].first : NULL;
+    float by[3], by_was[3];                 /* both from the eye of this picture */
+    for (int k = 0; k < 3; k++)
+        by[k] = now->eye[k] - eye[k], by_was[k] = past->eye[k] - eye[k];
+    for (Uint32 i = 0; i < m->count; i += 3) {
+        for (int k = 0; k < 3; k++) {
+            Point p = is[i + k];
+            if (part < 1) {
+                p = (Point){p.x + by[0], p.y + by[1], p.z + by[2]};
+                if (was) {
+                    Point q = was[i + k];
+                    p.x += (q.x + by_was[0] - p.x) * (1 - part), p.y += (q.y + by_was[1] - p.y) * (1 - part), p.z += (q.z + by_was[2] - p.z) * (1 - part);
+                }
+            }
+            memcpy(facings[corner_count], now->facings[m->first + i + k], 4);
+            corners[corner_count++] = p;
         }
         const Point *c = &corners[corner_count - 3];
         if (kind == LIGHT_ROOM && (c[0].x + eye[0]) * sun.side > sun.out && (c[1].x + eye[0]) * sun.side > sun.out && (c[2].x + eye[0]) * sun.side > sun.out)
@@ -453,9 +499,58 @@ void light_model(int which, const float (*corner)[4], const float (*facing)[4], 
     runs[run_count++] = (Run){kind, first, corner_count - first, 0};
     if (kind == LIGHT_GIANT) {              /* large parts count for more */
         for (int k = 0; k < 3; k++)
-            giant_light[k] += to[k] * triangles;
-        giant_light[3] += bright * triangles;
+            giant_light[k] += to[k] * (m->count / 3);
+        giant_light[3] += bright * (m->count / 3);
     }
+}
+
+void light_between(float part)
+{
+    person_count = run_count = 0, corner_count = 0, seen = now->seen;
+    memset(giant_light, 0, sizeof(giant_light));
+    if (!seen)
+        return;
+    room = now->room;
+    sun_at(&room);
+    if (!steady || !past->seen)
+        part = 1;
+    for (int c = 0; c < 4; c++)
+        for (int r = 0; r < 4; r++)
+            screen[c][r] = past->screen[c][r] + (now->screen[c][r] - past->screen[c][r]) * part;
+    if (part == 1 || !find_eye(eye, back, screen))
+        memcpy(screen, now->screen, sizeof(screen)), memcpy(back, now->back, sizeof(back)), memcpy(eye, now->eye, sizeof(eye)), part = 1;
+    for (int i = 0; i < now->model_count; i++)
+        add_model(&now->models[i], part);
+}
+
+/* The same models come in the same order. */
+static void find_before(void)
+{
+    int at = 0;
+    for (int i = 0; i < now->model_count; i++) {
+        Model *m = &now->models[i];
+        for (int k = 0; k < past->model_count; k++, at++) {
+            const Model *p = &past->models[at %= past->model_count];
+            if (p->kind == m->kind && p->who == m->who && p->shape == m->shape && p->count == m->count) {
+                m->before = at++;
+                break;
+            }
+        }
+    }
+}
+
+void light_next(bool is_steady)
+{
+    Scene *last = now->seen ? past : now;       /* a picture without a camera is no step */
+    if (now->seen)
+        past = now;
+    now = making, making = last;
+    making->seen = false, making->corner_count = 0, making->model_count = 0;
+    steady = is_steady;
+    sampled = false;
+    if (steady)
+        find_before();
+    light_between(1);
 }
 
 /* Once all giants are known. `wide` and `tall`: the picture in PS2 pixels. */
@@ -800,7 +895,8 @@ void light_draw(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *color, SDL_GPUTe
         ceiling_look(&top, (float[3]){grid.origin[0] + eye[0], 0, grid.origin[2] + eye[2]},
                      (float[3]){span}, (float[3]){0, 0, span});
         memcpy(grid.above_to, top.to, sizeof(top.to));
-        draw_overhead(pass, commands, &top, TILE * 2);
+        if (!sampled)
+            draw_overhead(pass, commands, &top, TILE * 2);
         for (int i = 0; i < 2; i++)
             if (grid.lamp[i][3] > 0)
                 draw_lamp(pass, commands, grid.lamp[i], i);
@@ -850,8 +946,8 @@ void light_draw(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *color, SDL_GPUTe
             }
         }
         SDL_EndGPURenderPass(pass);
-        if (advanced && !layer && room.map != 26)
-            sample_grid(commands, &grid, &by_sun);
+        if (advanced && !layer && room.map != 26 && !sampled)
+            sample_grid(commands, &grid, &by_sun), sampled = true;
     }
 
     /* Which pixels are what. A person's own shadow does not fall on them. */

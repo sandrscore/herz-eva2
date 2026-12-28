@@ -42,6 +42,7 @@ typedef struct HHObject {
     int beside;                 /* hidden on the PS2, but the wider picture shows it */
     int place;                  /* desktop_place.h */
     int light;                  /* desktop_light.h */
+    unsigned int number;        /* desktop_motion.h: no two objects ever have the same */
 #endif
 } HHObject;
 

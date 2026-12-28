@@ -4,6 +4,7 @@
 #include "hahig/hhobject.h"
 #include "desktop_place.h"
 #include "desktop_light.h"
+#include "desktop_motion.h"
 
 #define NULL ((void *)0)
 
@@ -19,6 +20,50 @@ void desktop_place_object(HHObject *obj, int place)
 
 void desktop_light_mark(HHObject *obj, int kind) { obj->light = kind; }
 int desktop_light_kind(HHObject *obj) { return obj->light; }
+
+extern int func_001095A8(void *p, int qwc);                     /* send */
+extern float (*func_00111B20(HHObject *camera))[4];            /* camera world->screen matrix */
+
+/* Tells motion.c who draws what comes next. A packet stays until the next picture is on its way. */
+static void motion_send(HHObject *obj, HHObject *camera)
+{
+    static unsigned long long packets[2][4096][4] __attribute__((aligned(16)));
+    static unsigned long long views[2][8][20] __attribute__((aligned(16)));
+    static int used, view_count, half;
+    static unsigned int seen;
+    unsigned long long *p;
+    int i;
+
+    if (obj == NULL && camera != NULL) {        /* a new picture */
+        half ^= 1;
+        used = view_count = 0;
+        seen = 0;
+        return;
+    }
+    if (camera != NULL && seen != camera->number && view_count < 8) {
+        float (*m)[4] = func_00111B20(camera);
+
+        seen = camera->number;
+        p = views[half][view_count++];
+        p[0] = 0x1000000000008009ULL;
+        p[1] = 0xE;
+        p[2] = seen;
+        p[3] = MOTION_CAMERA;
+        for (i = 0; i < 8; i++) {
+            __builtin_memcpy(&p[4 + i * 2], &m[i >> 1][(i & 1) * 2], 8);
+            p[5 + i * 2] = MOTION_MATRIX;
+        }
+        func_001095A8(p, 10);
+    }
+    if (used == 4096)
+        return;
+    p = packets[half][used++];
+    p[0] = 0x1000000000008001ULL;
+    p[1] = 0xE;
+    p[2] = obj != NULL ? obj->number : 0;
+    p[3] = MOTION_OBJECT;
+    func_001095A8(p, 2);
+}
 
 /* Show something in the wider picture although the game hides it, until the game shows or
  * hides it the next time. The game's own state stays as it is. */
@@ -802,6 +847,11 @@ HHObject *hhObjectCreate(void)
 #ifdef EVA2_DESKTOP
     obj->place = desktop_place;
     obj->beside = 0;
+    {
+        static unsigned int number;
+
+        obj->number = ++number;
+    }
 #endif
     func_00129A68(obj);
     func_001214E0(obj, D_002BF2E0.root);
@@ -1278,9 +1328,15 @@ void func_001225F8(void)
     for (prio = 121; prio < 128; prio++)
         func_0011F858(prio);
     func_0012E5E0("AlphaSort");
+#ifdef EVA2_DESKTOP
+    if (desktop_motion())
+        motion_send(NULL, (HHObject *)func_00139138()->camera);
+#endif
     for (obj = D_002BF2E8->dnext; obj->dnext != NULL; obj = obj->dnext) {
 #ifdef EVA2_DESKTOP
         if (hh_object_can_draw(obj) || (obj->beside && desktop_margin())) {
+            if (desktop_motion())
+                motion_send(obj, (HHObject *)func_00139138()->camera);
             obj->draw_func(obj, obj->work);
             if (desktop_margin())
                 desktop_model_continue_draw(obj);
@@ -1290,6 +1346,10 @@ void func_001225F8(void)
             obj->draw_func(obj, obj->work);
 #endif
     }
+#ifdef EVA2_DESKTOP
+    if (desktop_motion())
+        motion_send(NULL, NULL);
+#endif
     func_0012E5E0("HahiGDrawAll");
 }
 

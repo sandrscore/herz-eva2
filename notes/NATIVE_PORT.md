@@ -841,6 +841,35 @@ The owner then found three faults in Advanced, now fixed:
 
 To stand anywhere on a map, call `fmCharaPosSet` in every frame, as in `send_sun`. The entrance overrides one call.
 
+### Frame interpolation (2026-12-28)
+
+The game takes 59.94 steps a second and draws a picture for each. "Frame interpolation" on the Picture page (F8, off by
+default) draws more pictures in between for screens above 62 Hz, with the graphics card only. The game's steps, input and
+sound do not change. The idea is that of the Twilight Princess port Dusklight: keep the last two steps and draw what lies
+between them. The code is our own.
+
+- `motion_send` in `hhobject.c` sends each object's number and the camera matrix along with the drawing, as writes to
+  registers the GS does not have (`desktop_motion.h`).
+- `motion.c` keeps every corner of the 3D world before its division by the distance, for two steps. The same object has
+  the same corners in the same order. What was not there before stands still in the world. Flat shapes go along if they
+  show the same and moved less than 64 pixels.
+- After a cut everything is shown where it is. A cut is a camera move of more than 110 pixels on average, or of more
+  than 24 and 4 times the step before (`is_jump`). A shaking camera reaches 200, so its fastest steps count as cuts.
+- `gpu_between` draws the kept lists again with `move.vert`, into targets of its own. Where the game blurs by drawing
+  over its last picture, the last two of those are mixed (`mix.frag`), or the blur would pulse.
+- `light.c` keeps the models of two steps as well, so shadows and reflections move along. The light samples of Advanced
+  belong to the room and are gathered once a step.
+- `show_between` in `game.c` spaces the pictures evenly at the screen's rate. The picture lags by up to one step (16.7 ms)
+  more than without. The step's own picture is not drawn unless the next one needs it (`gpu_put_off`).
+
+Measured on a 144 Hz screen at 1080p, walking in Misato's kitchen: 144 pictures a second with Original and Advanced, at
+most 7.6 ms apart with Advanced. A picture there takes the card 1.1 ms with Original, 4.3 with Enhanced and 5.8 with
+Advanced (4.7 without the samples). Not measured: speed in attack scenes and other rooms.
+
+`--between N` with `--shots` also saves N pictures per step. The one at 0 must look like the finished one before. Checked
+that way: the kitchen in 4:3 and 16:9 and all three lightings, attack scene 20 with its shakes and blur, a launch on the
+way to a battle and a story still. Finished pictures are the same as before the change, bit for bit.
+
 ### Next steps
 
 1. Exercise the build on real Windows.

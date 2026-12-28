@@ -36,6 +36,7 @@ static const Row picture_rows[] = {
     {.kind = CHOICE, .label = "HUD in widescreen", .value = &options.hud_middle, .choices = hud, .max = 1, .hint = "Where the A.T. bars, clock and small map go."},
     {.kind = CHOICE, .label = "Story backgrounds", .value = &options.whole_stills, .choices = stills, .max = 1, .hint = "Whole: nothing cut off, but black sides."},
     {.kind = CHOICE, .label = "Lighting", .value = &options.lighting, .choices = lighting, .max = LIGHTING_COUNT - 1, .hint = "Advanced adds bounced light in rooms. F9 cycles."},
+    {.kind = CHOICE, .label = "Frame interpolation", .value = &options.motion, .choices = off_on, .max = 1, .hint = "Smoother motion on screens above 60 Hz. F8 too."},
     {.kind = CHOICE, .label = "Vsync", .value = &options.vsync, .choices = off_on, .max = 1, .hint = "Even motion, without torn pictures."},
     {.kind = CHOICE, .label = "Scaling", .value = &options.sharp, .choices = smooth_sharp, .max = 1, .hint = "Sharp keeps the pixels' edges."},
     {.kind = CHOICE, .label = "Resolution", .value = &options.resolution, .choices = resolution, .max = 4, .hint = "You see it once you go back to the game."},

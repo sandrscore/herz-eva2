@@ -35,9 +35,10 @@ enum { IMAGE = 0x100000, DATA = 0x1D2780, DATA_END = 0x215784, FILE_OFFSET = 0x1
 
 static SDL_Window *window;
 static SDL_Renderer *renderer;
-static SDL_Texture *screen, *card_screen, *last_screen;     /* from the processor, from the graphics card, shown last */
+static SDL_Texture *screen, *card_screen, *between_screen, *last_screen;   /* from the processor, from the graphics card, between two of those, shown last */
 static bool test_card;
-static int test_scale = 1, test_margin;
+static int test_scale = 1, test_margin, test_between;
+static float refresh;                       /* the screen's rate */
 static bool show_log, hidden;
 static int frames_left = -1, shot_every, shot_count, period, draw_from, draw_last;
 static bool not_drawing;
@@ -314,11 +315,13 @@ static void apply_options(void)
     gs_hud_middle = options.hud_middle;
     gs_whole_stills = options.whole_stills;
     render_lighting = options.lighting;
+    render_motion = options.motion;
     SDL_GetRenderVSync(renderer, &vsync);
     sound_volume(options.volume);
     /* A 60 Hz screen shows 1 picture in 1000 twice if the game keeps to 59.94. Follow the
      * screen instead when it is that close. */
     const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
+    refresh = mode ? mode->refresh_rate : 0;
     int each = mode ? (int)(mode->refresh_rate / rate + 0.5) : 0;
     if (vsync && each && fabs(mode->refresh_rate / each - rate) < 0.3)
         length = (u64)(1e9 * each / mode->refresh_rate), in_step = true;
@@ -357,11 +360,12 @@ static int wanted_scale(void)
     return SDL_clamp(SDL_max((height + PICTURE_HEIGHT - 1) / PICTURE_HEIGHT, (height * 4 / 3 + PICTURE_WIDTH - 1) / PICTURE_WIDTH), 1, SCALE_MAX);
 }
 
-static SDL_Texture *wrap_picture(void)
+static SDL_Texture *wrap_picture(SDL_GPUTexture *picture)
 {
     int width, height;
     SDL_PropertiesID p = SDL_CreateProperties();
-    SDL_SetPointerProperty(p, SDL_PROP_TEXTURE_CREATE_GPU_TEXTURE_POINTER, gpu_picture(&width, &height));
+    SDL_SetPointerProperty(p, SDL_PROP_TEXTURE_CREATE_GPU_TEXTURE_POINTER, picture ? picture : gpu_picture(&width, &height));
+    gpu_picture(&width, &height);
     SDL_SetNumberProperty(p, SDL_PROP_TEXTURE_CREATE_FORMAT_NUMBER, SDL_PIXELFORMAT_RGBA32);
     SDL_SetNumberProperty(p, SDL_PROP_TEXTURE_CREATE_WIDTH_NUMBER, width);
     SDL_SetNumberProperty(p, SDL_PROP_TEXTURE_CREATE_HEIGHT_NUMBER, height);
@@ -415,12 +419,28 @@ static void draw_screen(void)
     if (!last_screen)
         return;
     SDL_GetTextureSize(last_screen, &width, &height);
-    width = last_screen == card_screen ? width / height * PICTURE_HEIGHT * 640 / PICTURE_WIDTH : 640;
+    width = last_screen != screen ? width / height * PICTURE_HEIGHT * 640 / PICTURE_WIDTH : 640;
     SDL_SetTextureScaleMode(last_screen, options.sharp ? SDL_SCALEMODE_PIXELART : SDL_SCALEMODE_LINEAR);
     SDL_RenderTexture(renderer, last_screen, NULL, &(SDL_FRect){(view - width) / 2, 0, width, 480});
 }
 
-static void show(void)
+/* The last picture with what goes over it */
+static void present(void)
+{
+    draw_screen();
+    if (fast) {
+        SDL_SetRenderDrawColor(renderer, 255, 144, 0, 255);
+        SDL_SetRenderScale(renderer, 2, 2);
+        SDL_RenderDebugTextFormat(renderer, view_width() / 2 - 28, 12, ">>%d", options.fast_speed);
+        SDL_SetRenderScale(renderer, 1, 1);
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    }
+    draw_pointer();
+    SDL_RenderPresent(renderer);
+}
+
+/* `between`: the pictures up to the next step follow, so the finished one need not be shown now. */
+static void show(bool *between)
 {
     int width, height;
     if (not_drawing)
@@ -432,12 +452,23 @@ static void show(void)
     if (on_card && shot_every && period % shot_every == 0 && period >= draw_from) {
         static u32 copy[(PICTURE_WIDTH + 2 * MARGIN_MAX) * PICTURE_HEIGHT * SCALE_MAX * SCALE_MAX];
         gpu_picture(&width, &height);
-        if (gpu_read(copy))
+        for (int i = 0; i < test_between; i++) {
+            char name[512];
+            if (!gpu_read(gpu_between((float)i / test_between), copy))
+                break;
+            SDL_Surface *s = SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_XBGR8888, copy, width * 4);
+            SDL_snprintf(name, sizeof(name), "%s%04d-%d.bmp", shot_path, shot_count, i);
+            SDL_SaveBMP(s, name);
+            SDL_DestroySurface(s);
+        }
+        if (gpu_read(NULL, copy))
             pixels = copy;
     }
     /* The next picture is drawn at the new size. This one is shown enlarged. */
-    if (on_card && gpu_size(wanted_scale(), wanted_margin()) && card_screen)
+    if (on_card && gpu_size(wanted_scale(), wanted_margin())) {
         SDL_DestroyTexture(card_screen), card_screen = NULL;
+        SDL_DestroyTexture(between_screen), between_screen = NULL;
+    }
     if (!pixels && !on_card)
         return;
     if (pixels && shot_every && period % shot_every == 0 && period >= draw_from) {
@@ -457,7 +488,7 @@ static void show(void)
         return;
     if (on_card) {
         if (!card_screen)
-            card_screen = wrap_picture();
+            card_screen = wrap_picture(NULL);
         last_screen = card_screen;
     } else if (!screen) {
         screen = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XBGR8888, SDL_TEXTUREACCESS_STREAMING, width, height);
@@ -465,16 +496,13 @@ static void show(void)
     }
     if (!on_card)
         SDL_UpdateTexture(screen, NULL, pixels, width * 4), last_screen = screen;
-    draw_screen();
-    if (fast) {
-        SDL_SetRenderDrawColor(renderer, 255, 144, 0, 255);
-        SDL_SetRenderScale(renderer, 2, 2);
-        SDL_RenderDebugTextFormat(renderer, view_width() / 2 - 28, 12, ">>%d", options.fast_speed);
-        SDL_SetRenderScale(renderer, 1, 1);
-        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    gpu_put_off = on_card && options.motion && !fast && refresh > 62 && !(shot_every && shot_path);
+    *between = gpu_put_off && gpu_moves();
+    if (!*between) {
+        if (on_card)
+            gpu_finish();
+        present();
     }
-    draw_pointer();
-    SDL_RenderPresent(renderer);
 }
 
 /* A place in the window becomes one in the PS2's pixels. */
@@ -555,6 +583,16 @@ static void scripted_keys(void)
         if (e.type && !hd_key(&e) && !lighting_key(&e))
             desktop_input_event(&e);
     }
+}
+
+/* F8 switches frame interpolation, as on the Picture page. */
+static bool motion_key(const SDL_Event *e)
+{
+    if (e->type != SDL_EVENT_KEY_DOWN || e->key.scancode != SDL_SCANCODE_F8 || e->key.repeat || !render_on_card)
+        return false;
+    options.motion = render_motion = !options.motion;
+    keep_options();
+    return true;
 }
 
 /* How far left and right of the PS2's picture things are seen */
@@ -638,31 +676,65 @@ static void fast_forward(void)
         sound_fast(fast), next_period = SDL_GetTicksNS();
 }
 
-/* The end of a display period: show the picture, read the PC's events and wait. */
-CROSS int desktop_vblank_wait(void)
+static void read_events(void)
 {
-    static u64 shown_at;
     SDL_Event e;
-    int passed = 1;
-
-    if (!fast || SDL_GetTicksNS() - shown_at > 20000000) {      /* seldom enough not to wait for the screen */
-        show();
-        shown_at = SDL_GetTicksNS();
-    }
-    if (frames_left >= 0 && frames_left-- == 0)
-        quit(NULL);
     while (SDL_PollEvent(&e)) {
         if (e.type == SDL_EVENT_QUIT)
             quit(NULL);
         if (e.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED)
             apply_options();
-        if (fullscreen_key(&e) || hd_key(&e) || lighting_key(&e))
+        if (fullscreen_key(&e) || hd_key(&e) || lighting_key(&e) || motion_key(&e))
             continue;
         if ((e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_ESCAPE) || menu_buttons(&e))
             menu();
         else if (!keys)
             mouse_event(&e), desktop_input_event(&e);
     }
+}
+
+/* The pictures from the last step of the game to this one, until next_period: as many as the screen can show, each
+ * for the moment it is shown. The game's time stays the clock's. The screen's own rhythm is only evened out here. */
+static void show_between(void)
+{
+    static u64 at;                          /* when the next picture is due */
+    const u64 each = 1e9 / refresh, until = next_period;
+    u64 now = SDL_GetTicksNS();
+    if (at + each < now || at > now + 2 * each)
+        at = now;
+    do {
+        double part = ((double)at - (until - length)) / length;
+        SDL_GPUTexture *t = gpu_between(SDL_clamp(part, 0, 1));
+        if (t && !between_screen)
+            between_screen = wrap_picture(t);
+        last_screen = t ? between_screen : card_screen;
+        present();
+        at += each;
+        read_events();
+        now = SDL_GetTicksNS();
+        if (at > now + each)                /* the screen does not hold us back */
+            SDL_DelayPrecise(at - each - now);
+        else
+            at += ((Sint64)now - (Sint64)at) / 8;
+    } while (at < until && next_period == until && options.motion && render_on_card && gpu_moves());
+}
+
+/* The end of a display period: show the picture, read the PC's events and wait. */
+CROSS int desktop_vblank_wait(void)
+{
+    static u64 shown_at;
+    int passed = 1;
+    bool between = false;
+
+    if (!fast || SDL_GetTicksNS() - shown_at > 20000000) {      /* seldom enough not to wait for the screen */
+        show(&between);
+        if (between)
+            show_between();
+        shown_at = SDL_GetTicksNS();
+    }
+    if (frames_left >= 0 && frames_left-- == 0)
+        quit(NULL);
+    read_events();
     period++;
     not_drawing = period < draw_from || (draw_last && period % shot_every && period % shot_every <= shot_every - draw_last);
     render_skip(not_drawing);
@@ -719,6 +791,7 @@ static void usage(void)
           "  --card         draw on the graphics card, with --frames\n"
           "  --lighting     enhanced lighting with --card\n"
           "  --advanced     advanced lighting with --card\n"
+          "  --between N    also save N pictures between each saved one and the one before, as PRE0000-0.bmp\n"
           "  --scale N      and N times as large\n"
           "  --margin N     and N PS2 pixels wider on both sides\n"
           "  --hud-middle   and the HUD in the 4:3 middle\n"
@@ -748,6 +821,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--cross-confirms")) options.cross_confirms = true;
         else if (!strcmp(a, "--prompts") && left) options.prompts = (unsigned)atoi(argv[++i]) % PROMPTS_COUNT;
         else if (!strcmp(a, "--margin") && left) i++, test_margin = SDL_clamp(atoi(argv[i]), 0, MARGIN_MAX);
+        else if (!strcmp(a, "--between") && left) i++, test_between = SDL_clamp(atoi(argv[i]), 0, 10), render_motion = true;
         else if (!strcmp(a, "--scale") && left) i++, test_scale = SDL_clamp(atoi(argv[i]), 1, SCALE_MAX);
         else if (!strcmp(a, "--hd") && left) hd_open(argv[++i]);
         else if (!strcmp(a, "--exe") && left) exe = argv[++i];

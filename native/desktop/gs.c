@@ -9,6 +9,8 @@
 #include "gpu.h"
 #include "gs.h"
 #include "hd.h"
+#include "motion.h"
+#include "desktop_motion.h"
 #include "desktop_place.h"
 #include <SDL3/SDL.h>
 #include <emmintrin.h>
@@ -341,7 +343,12 @@ struct State {
     int left, top, right, bottom;       /* scissor, inclusive */
 };
 
-typedef struct { int x, y; float s, t, q, u, v, f, c[4], n[4]; u32 z, lamps; } Vertex;   /* x, y in 1/16 pixels */
+typedef struct {
+    int x, y;                           /* in 1/16 pixels */
+    float s, t, q, u, v, f, c[4], n[4];
+    u32 z, lamps, source, other;        /* source, other, part: as in GpuVertex */
+    float part;
+} Vertex;
 
 /* Colors, texture position and depth change evenly over a primitive. */
 struct Prim {
@@ -991,7 +998,7 @@ static int up16(int v) { return (v + 15) >> 4; }            /* first pixel at or
 
 static GpuVertex card_vertex(const Vertex *v, const Vertex *color, float x16, float y16)
 {
-    GpuVertex g = {.x = x16 / 16, .y = y16 / 16, .z = v->z, .color = {color->c[0], color->c[1], color->c[2], color->c[3]}, .lamps = v->lamps,
+    GpuVertex g = {.x = x16 / 16, .y = y16 / 16, .z = v->z, .color = {color->c[0], color->c[1], color->c[2], color->c[3]}, .lamps = v->lamps, .source = v->source, .other = v->other, .part = v->part,
                    .within = {-1e9f, -1e9f, 1e9f, 1e9f}};
     _mm_storeu_ps(g.at, place_of(state, v));
     if (v->lamps) {                     /* times q, it changes evenly across the picture */
@@ -1020,6 +1027,7 @@ static void card_line(const Vertex *a, const Vertex *b)
             g.color[n] = c < 0 ? 0 : c > 255 ? 255 : c;
             g.at[n] = ends[0].at[n] + (ends[1].at[n] - ends[0].at[n]) * k;
         }
+        g.source = ends[i > 1].source;
         corners4[i] = g;
     }
     gpu_triangle(&corners4[0], &corners4[1], &corners4[2]);
@@ -1367,6 +1375,8 @@ static Vertex cut_near(const Vertex *a, const Vertex *b)    /* where the edge fr
     v.z = SDL_min(a->z * wa * q, 16777215.0);
     for (int i = 0; i < 4; i++)
         v.c[i] = a->c[i] + (b->c[i] - a->c[i]) * k, v.n[i] = a->n[i] + (b->n[i] - a->n[i]) * k;
+    if (a->source)
+        v.other = b->source, v.part = k;
     return v;
 }
 
@@ -1433,7 +1443,7 @@ static bool world_draw(int kind, const Vertex *const v[3], int left, int right)
 }
 
 bool gs_skip;
-static void queue(int kind, const Vertex *a, const Vertex *b, const Vertex *c)
+static void queue_shape(int kind, const Vertex *a, const Vertex *b, const Vertex *c)
 {
     if (filling->prim_count == MAX_PRIMS || (filling->area > 100000 && workers && drawing_done()))
         queue_send();
@@ -1457,8 +1467,10 @@ static void queue(int kind, const Vertex *a, const Vertex *b, const Vertex *c)
     }
     if (card && gs_world && margin && world_draw(kind, v, left, right))
         return;
-    /* A triangle between the PS2's pixels can still cover some at a higher resolution. */
-    if (card && kind == TRIANGLE ? right <= s->left * 16 || left >= s->right * 16 + 16 || bottom <= s->top * 16 || top >= s->bottom * 16 + 16 :
+    /* A triangle between the PS2's pixels can still cover some at a higher resolution. One just outside may have
+     * been inside the step before. */
+    int more = motion_on && gs_world ? 48 * 16 : 0;
+    if (card && kind == TRIANGLE ? right <= s->left * 16 - more || left >= s->right * 16 + 16 + more || bottom <= s->top * 16 - more || top >= s->bottom * 16 + 16 + more :
         p->x0 > p->x1 || p->y0 > p->y1)
         return;
     if (card) {
@@ -1519,6 +1531,17 @@ static void queue(int kind, const Vertex *a, const Vertex *b, const Vertex *c)
     filling->prim_count++;
 }
 
+static void queue(int kind, const Vertex *a, const Vertex *b, const Vertex *c)
+{
+    bool flat = motion_on && card && !gs_world;
+    if (flat)
+        motion_shape_begin(gpu_corners());
+    queue_shape(kind, a, b, c);
+    if (flat)
+        motion_shape_end(gpu_corners());
+}
+
+float gs_exact_x, gs_exact_y;
 void gs_vertex(float x16, float y16, unsigned z, int fog, int draw_it)
 {
     int kind = reg[0] & 7, c = (bits(reg[0x1A], 0, 1) ? reg[0] : reg[0x1B]) >> 9 & 1;
@@ -1534,6 +1557,11 @@ void gs_vertex(float x16, float y16, unsigned z, int fog, int draw_it)
             now.f = gs_highlight[4] < 0 ? now.f : gs_highlight[4], now.lamps = gs_lamps;
         }
         gs_highlight += 8;
+    }
+    now.source = 0;
+    if (motion_on && gs_world && card && !gs_skip) {
+        const GsWord offset = reg[0x18 + c];
+        now.source = motion_corner(gs_exact_x - bits(offset, 0, 16), gs_exact_y - bits(offset, 32, 16), (int)z, now.q, now.f, now.c, now.n);
     }
     if (!needs[kind])
         return;
@@ -1738,6 +1766,17 @@ void gs_register(int address, GsWord value)
         reg[address] = value;
         changed = true;
         clut_load(value);
+        return;
+    case MOTION_CAMERA: case MOTION_OBJECT:
+        if (card && !gs_skip)
+            address == MOTION_CAMERA ? motion_camera(value) : motion_object(value);
+        return;
+    case MOTION_MATRIX:
+        if (card && !gs_skip) {
+            float two[2];
+            memcpy(two, &value, 8);
+            motion_matrix(two);
+        }
         return;
     case 0x7E: gs_place = value, changed = true; return; /* not one of the GS's: from hhprim.c */
     case 0x3F: changed = true; return;  /* TEXFLUSH */

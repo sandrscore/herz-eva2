@@ -36,9 +36,9 @@ static void gif_packed(Gif *g, int reg, const unsigned *d)
     }
     case 2: memcpy(&g->q, &d[2], 4); gs_register(2, w0); break;
     case 3: gs_register(3, (d[0] & 0x3FFF) | (d[1] & 0x3FFF) << 16); break;
-    case 4: gs_vertex(coordinate(d[0]), coordinate(d[1]), gs_world && gs_far && (int)d[2] < 0 ? d[2] : d[2] >> 4 & 0xFFFFFF, d[3] >> 4 & 255, !(d[3] >> 15 & 1)); break;
-    case 5: gs_vertex(coordinate(d[0]), coordinate(d[1]), d[2], -1, !(d[3] >> 15 & 1)); break;
-    case 12: case 13: gs_vertex(0, 0, 0, -1, 0); break;
+    case 4: gs_exact_x = (int)d[0], gs_exact_y = (int)d[1]; gs_vertex(coordinate(d[0]), coordinate(d[1]), gs_world && gs_far && (int)d[2] < 0 ? d[2] : d[2] >> 4 & 0xFFFFFF, d[3] >> 4 & 255, !(d[3] >> 15 & 1)); break;
+    case 5: gs_exact_x = (int)d[0], gs_exact_y = (int)d[1]; gs_vertex(coordinate(d[0]), coordinate(d[1]), d[2], -1, !(d[3] >> 15 & 1)); break;
+    case 12: case 13: gs_exact_x = gs_exact_y = 0; gs_vertex(0, 0, 0, -1, 0); break;
     case 10: gs_register(10, (GsWord)(d[3] >> 4 & 255) << 56); break;
     case 14: gs_register(w1 & 0x7F, w0); break;
     case 15: break;
@@ -600,6 +600,9 @@ int render_lighting;
 static bool camera_known, light_due;
 static LightRoom room;
 static Command light;                   /* for the picture the game is drawing */
+
+bool render_motion;
+CROSS int desktop_motion(void) { return render_motion && render_on_card; }
 
 CROSS int desktop_lighting(void) { return render_lighting && render_on_card && light_works; }
 

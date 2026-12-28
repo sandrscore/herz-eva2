@@ -23,6 +23,7 @@ typedef struct {
     int hud_middle;                     /* in widescreen, the HUD stays in the 4:3 middle */
     int whole_stills;                   /* and story backgrounds are not cut, with black sides */
     int lighting;                       /* LIGHTING_*, on the graphics card */
+    int motion;                         /* pictures between the game's steps for a fast screen, on the graphics card */
     int volume;                         /* percent */
     int cross_confirms;                 /* on a controller */
     int prompts;                        /* the buttons shown: PROMPTS_AUTO and so on, in prompts.h */

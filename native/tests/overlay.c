@@ -60,6 +60,8 @@ static void walk(void)
     assert(options.lighting == LIGHTING_ORIGINAL);
     key(SDL_SCANCODE_LEFT);
     assert(options.lighting == LIGHTING_ADVANCED);
+    down(1), key(SDL_SCANCODE_RIGHT);
+    assert(options.motion);
     down(2), key(SDL_SCANCODE_RIGHT);
     assert(options.sharp);
     down(1), key(SDL_SCANCODE_LEFT);

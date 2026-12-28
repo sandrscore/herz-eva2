@@ -22,6 +22,10 @@ CROSS int desktop_light_windows(void);
 CROSS void desktop_light_camera(const float (*screen)[4]);
 CROSS void desktop_light_model(int kind, const float (*corner)[4], const float (*facing)[4], int corners, const unsigned short (*triangle)[3], int triangles, const float (*lamp)[4]);
 
+/* Frame interpolation (motion.h), on the graphics card only */
+extern bool render_motion;
+CROSS int desktop_motion(void);
+
 /* From now on, take the game's textures but draw nothing. For tests. */
 void render_skip(bool skip);
 
