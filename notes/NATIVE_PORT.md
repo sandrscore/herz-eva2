@@ -481,6 +481,7 @@ tried it all in play, with a real controller, and it works.
     available (0x3E) and leaves the old goal.
   - *The mark* is the choice bubbles' A.T. Field, a `hhPrim` on the floor. It writes no depth, so the lighting does not see it. When the
     place may be out of sight, a second one shows through what hides it. That is drawn after the models (0x80, see-through ones 0x7E).
+    `hhPrim` does not clip: a mark behind the camera covered the picture with orange polygons, so `mark_ahead` leaves it out.
   - Exits: 39 clicks on doors, the walls beside them and what is seen through them, in the 11 rooms that have one, walking and running. All brought up
     the question. Not tested: someone starting a conversation on the way.
   - Checked with random walks to about 500 places in all 19 rooms, walking and running, with and without people, and from the 53 places where the game puts who comes in: all reached. The clickable places were

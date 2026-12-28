@@ -624,9 +624,29 @@ static void mark_update(HHObject *obj, void *work)
         mark_rings(mark.ghost, in, out * 0.85f);
 }
 
+/* Whether all of it is before the camera. The drawing does not test that, and what is behind it would come out as large
+ * polygons across the picture. The same goes for what is too far aside for the GS's coordinates. */
+static int mark_ahead(HHObject *obj)
+{
+    float (*m)[4] = func_00111B20(func_00139138()->camera);
+    int i;
+
+    for (i = 0; i < 4; i++) {                   /* the corners of a square around it */
+        float x = obj->pos[0] + (i & 1 ? 0.3f : -0.3f), y = obj->pos[1], z = obj->pos[2] + (i & 2 ? 0.3f : -0.3f);
+        float w = m[0][3] * x + m[1][3] * y + m[2][3] * z + m[3][3];
+        float sx = m[0][0] * x + m[1][0] * y + m[2][0] * z + m[3][0], sy = m[0][1] * x + m[1][1] * y + m[2][1] * z + m[3][1];
+
+        if (w < 0.1f || sx < 0.0f || sx > 4095.0f * w || sy < 0.0f || sy > 4095.0f * w)
+            return 0;
+    }
+    return 1;
+}
+
 /* Hidden by what stands before it, but it hides nothing itself */
 static void mark_draw(HHObject *obj, void *work)
 {
+    if (!mark_ahead(obj))
+        return;
     func_0013FC20(D_00333870, 0xA8, 0x30, 1);
     func_00109130();
     func_0012A8B8(obj, work);
