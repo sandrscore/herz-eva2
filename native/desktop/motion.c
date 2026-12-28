@@ -19,7 +19,8 @@
 
 enum { OBJECTS = 4096, CAMERAS = 8, SLOTS = 8192 };
 typedef struct { float x, y, z, w, fog, color[4], facing[4]; int object; } Corner;  /* x, y, z: times the distance w */
-typedef struct { int object; unsigned first, count, kept; } Shape;      /* flat, with its corners in gpu.c's list and in `flat` */
+/* Flat, with its corners in gpu.c's list and in `flat`. moved, changed: since the step before, in pixels and in color */
+typedef struct { int object; unsigned first, count, kept; float moved; int changed; } Shape;
 typedef struct { unsigned number; int camera, corners, shapes, first_corner, first_shape, before; float moved; bool jumped; } Object;
 typedef struct { unsigned number; double to[4][4], back[4][4]; bool known; } Camera;    /* [column][row]. back: to the step before */
 typedef struct {
@@ -132,7 +133,7 @@ unsigned motion_corner(float x16, float y16, float z, float q, float fog, const 
 void motion_shape_begin(unsigned at)
 {
     now->shapes = grow(now->shapes, now->shape_count + 1, &now->shape_room, sizeof(Shape));
-    now->shapes[now->shape_count++] = (Shape){object, at, 0, 0};
+    now->shapes[now->shape_count++] = (Shape){.object = object, .first = at};
     now->objects[object].shapes++;
 }
 
@@ -300,8 +301,10 @@ static bool world_from(const GpuVertex *g, GpuFrom *f)
     return true;
 }
 
-/* A flat shape goes along if it shows the same as before, or its texture scrolls a little. */
-static bool shape_from(const Shape *s, const Shape *was, GpuFrom *from)
+/* A flat shape goes along if it shows the same as before, or its texture scrolls a little. The highlight of a menu
+ * hops to the next line and the lines change their brightness, both at once, while a window that slides in or fades
+ * goes on for several steps. What comes suddenly is shown as the game does. */
+static bool shape_from(Shape *s, const Shape *was, GpuFrom *from)
 {
     enum { FAR = 64, SCROLL = 4 * 16 };         /* pixels, and 1/16 texels */
     const GpuVertex *g = now->flat + s->kept, *p = past->flat + was->kept;
@@ -321,11 +324,19 @@ static bool shape_from(const Shape *s, const Shape *was, GpuFrom *from)
         }
         moved |= u || v || g[i].x != p[i].x || g[i].y != p[i].y || memcmp(g[i].color, p[i].color, 4);
     }
+    for (unsigned i = 0; i < s->count; i++) {
+        s->moved = SDL_max(s->moved, SDL_max(fabsf(g[i].x - p[i].x), fabsf(g[i].y - p[i].y)));
+        for (int k = 0; k < 4; k++)
+            s->changed = SDL_max(s->changed, abs(g[i].color[k] - p[i].color[k]));
+    }
+    if (s->moved > 8 && s->moved > 4 * was->moved)
+        return false;
+    const bool flash = s->changed > 24 && s->changed > 4 * was->changed;
     for (unsigned i = 0; moved && i < s->count; i++) {
         GpuFrom *f = &from[s->first + i];
         f->place[0] = p[i].x, f->place[1] = p[i].y, f->place[2] = p[i].z, f->place[3] = 1;
         f->distance = 0, f->fog = p[i].at[3], f->at[0] = p[i].at[0], f->at[1] = p[i].at[1];
-        memcpy(f->color, p[i].color, 4);
+        memcpy(f->color, flash ? g[i].color : p[i].color, 4);
     }
     return moved;
 }

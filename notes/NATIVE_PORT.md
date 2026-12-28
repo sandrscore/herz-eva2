@@ -853,7 +853,8 @@ between them. The code is our own.
   registers the GS does not have (`desktop_motion.h`).
 - `motion.c` keeps every corner of the 3D world before its division by the distance, for two steps. The same object has
   the same corners in the same order. What was not there before stands still in the world. Flat shapes go along if they
-  show the same and moved less than 64 pixels.
+  show the same and moved less than 64 pixels. One that suddenly moves more than 8 pixels, over 4 times the step before,
+  hops as on the PS2, like the highlight of a menu. Sudden changes of its color are not mixed either (`shape_from`).
 - After a cut everything is shown where it is. A cut is a camera move of more than 110 pixels on average, or of more
   than 24 and 4 times the step before (`is_jump`). A shaking camera reaches 200, so its fastest steps count as cuts.
 - `gpu_between` draws the kept lists again with `move.vert`, into targets of its own. Where the game blurs by drawing
