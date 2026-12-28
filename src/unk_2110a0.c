@@ -1,5 +1,8 @@
 /* The tutorial message window, a five-word scratch table, and an intro sequence. */
 #include "common.h"
+#ifdef EVA2_DESKTOP
+#include "desktop_pointer.h"
+#endif
 
 /* Shared with unk_210f00.c (func_001818A0 pulses the picture's colour). */
 typedef struct Tutorial {
@@ -70,6 +73,28 @@ void func_00181A20(void)
     func_0014BF50(D_0031F650.pict);
 }
 
+#ifdef EVA2_DESKTOP
+extern int func_001BE248(char *buf, const char *fmt, ...);      /* sprintf */
+extern int memcmp(const void *a, const void *b, unsigned int n);
+
+/* Start has another name on other controllers and on the keyboard. Moves both past it. */
+static int desktop_start(const unsigned char **s, char **d)
+{
+    static const char ja[] = "スタートボタン", button[] = "ボタン", key[] = "キー";
+    int english = memcmp(*s, "START", 5) == 0, kind;
+    char name[20];
+
+    if (!english && memcmp(*s, ja, sizeof(ja) - 1) != 0)
+        return 0;
+    kind = desktop_start_name(name, sizeof(name));
+    if (kind == 0)
+        return 0;
+    *s += english ? 5 : sizeof(ja) - 1;
+    *d += func_001BE248(*d, "%s%s", name, english ? "" : kind == 1 ? button : key);
+    return 1;
+}
+#endif
+
 /* Shows s page by page; "$n" ends a page. */
 void func_00181A58(const unsigned char *s)
 {
@@ -84,6 +109,10 @@ void func_00181A58(const unsigned char *s)
             func_0016BF40(D_0031F650.win);
             func_0016B770(D_0031F650.win);
             s = s[2] == '\n' ? s + 3 : s + 2;
+#ifdef EVA2_DESKTOP
+        } else if (desktop_start(&s, &d)) {
+            continue;
+#endif
         } else {
             if (func_00142B08(*s))
                 *d++ = *s++;

@@ -411,8 +411,7 @@ keyboard bindings, fast-forward and quitting. `options.c` keeps the choices in
 - **Confirm with Cross** swaps Circle and Cross on controllers only. The choice bubbles go by position, so
   `scePadRead` also changes their button table (`D_001DCCC8`). The right and the bottom choice change places
   (`desktop_place` in `unk_209240.c`), because the one on Cross is mostly the way out. This goes for the keyboard and the
-  mouse too. The
-  prompts drawn by the game still show the original buttons on a controller.
+  mouse too.
 - **Vibration.** `scePadInfoAct` now reports two motors, so the original set-up step runs and a
   controller is ready one tick later, as on PS2. Byte 0 is the small motor, byte 1 the large one.
 - **Bindings.** Binding a button that is in use swaps the two. The game never reads L3 and reads R3 in
@@ -457,11 +456,25 @@ tried it all in play, with a real controller, and it works.
   the one that means no, for Q and right click. Controllers work as before.
 - **Battle map.** A click on the ground moves the view there through the stick's own code, and the edges of the picture push it.
   A click on an Eva or the Angel is Circle on it (`desktop_map_unit` in `btviewer.c`).
-- **Prompts.** Key caps, a mouse and arrows in place of the button symbols are finished but off (`PROMPTS` in `pointer.c`), until
-  controllers get prompts of their own.
+- **Prompts.** See "Button prompts" below.
 - **Pointer.** It hides when a key or a controller is used, and after a while without moving. Only moving the mouse brings it
   back. A click while it is hidden moves a text on, but chooses nothing in a menu.
 - **Settings file.** The lines are now `keyboard Confirm = Space`. The old `key Circle = ...` lines are ignored.
+
+#### Button prompts
+
+Settings, Controls, "Buttons shown": Automatic, PlayStation, Xbox (coloured letters), Steam and Switch (white letters) or
+Keyboard. Automatic follows what was used last: keys, the mouse, or the kind of controller that SDL reports. Unknown
+controllers count as Xbox. The choice is `button prompts` in `options.txt`, and `--prompts N` for pictures.
+
+- `prompts.c` picks the style and names the buttons, also for the settings menu. `pointer.c` draws the symbols over the finished picture.
+- Only two things in the game show buttons: the symbols in texts (`func_00131AF8` in `hhtext.c`) and the choice bubbles
+  (`desktop_pick_symbols` in `unk_209240.c`). The triangle in `fvmenu.c` is never shown on the PS2 either.
+- A symbol in a text stands for what it does, so it follows "Confirm with" and the bindings. A symbol on a bubble stands for its place,
+  so it follows only the bindings. If the PlayStation symbol is already right, nothing is drawn.
+- Texts reach the picture one frame after they say where they are, and the bubbles two. The drawing waits as long.
+- The word START in the submenu lesson becomes MENU, + or the key (`desktop_start` in `unk_2110a0.c`). The spoken lessons
+  still say "left stick", because the voices do.
 
 Placing a unit during deployment crashed on desktop, with a controller too: `func_battle_01F03BD0` copies a whole
 unit into a 96-byte array and relies on the PS2 stack behind it. It now has a full `BtUnit` there.

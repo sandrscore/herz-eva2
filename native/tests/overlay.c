@@ -3,6 +3,7 @@
 #include "options.h"
 #include "overlay.h"
 #include "platform.h"
+#include "prompts.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -69,6 +70,10 @@ static void walk(void)
     down(1), key(SDL_SCANCODE_RETURN);              /* Controls */
     key(SDL_SCANCODE_LEFT);
     assert(options.cross_confirms);
+    down(1), key(SDL_SCANCODE_LEFT);
+    assert(options.prompts == PROMPTS_KEYS);
+    key(SDL_SCANCODE_RIGHT), key(SDL_SCANCODE_RIGHT), key(SDL_SCANCODE_RIGHT);
+    assert(options.prompts == PROMPTS_XBOX);
     picture("controls");
     /* Now the bottom button chooses and the right one goes back. */
     pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN), pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN), pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN);

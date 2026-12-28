@@ -2,6 +2,7 @@
 #include "overlay.h"
 #include "input.h"
 #include "options.h"
+#include "prompts.h"
 #include "desktop_pointer.h"
 #include <math.h>
 #include <stdio.h>
@@ -17,7 +18,7 @@ static const char *const card[] = {"Processor", "Graphics card"};
 static const char *const resolution[] = {"Match screen", "Original", "2x", "3x", "4x"};
 static const char *const hud[] = {"Screen edges", "4:3 area"};
 static const char *const stills[] = {"Fill screen", "Show whole"};
-static const char *const confirm[] = {"Circle", "Cross"};
+static const char *const prompts[] = {"Automatic", "PlayStation", "Xbox", "Steam", "Switch", "Keyboard"};
 static const char *const hold_press[] = {"Hold", "Press once"};
 
 static const Row main_rows[] = {
@@ -44,8 +45,10 @@ static const Row sound_rows[] = {
     {.kind = BACK, .label = "Back"},
 };
 static const Row control_rows[] = {
-    {.kind = CHOICE, .label = "Confirm with", .value = &options.cross_confirms, .choices = confirm, .max = 1,
+    {.kind = CHOICE, .label = "Confirm with", .value = &options.cross_confirms, .max = 1,
      .hint = "On a controller. The other one cancels."},
+    {.kind = CHOICE, .label = "Buttons shown", .value = &options.prompts, .choices = prompts, .max = PROMPTS_COUNT - 1,
+     .hint = "Automatic: those of what you used last."},
     {.kind = PERCENT, .label = "Stick dead zone", .value = &options.dead_zone, .max = 40, .hint = "Raise it if you walk by yourself."},
     {.kind = PERCENT, .label = "Vibration", .value = &options.vibration, .max = 100},
     {.kind = GO, .label = "Controller buttons", .page = BUTTONS},
@@ -317,22 +320,6 @@ OverlayState overlay_event(const SDL_Event *e)
     return state;
 }
 
-static const char *pad_name(int input)
-{
-    static const char *const names[SDL_GAMEPAD_BUTTON_COUNT] = {
-        "Bottom button", "Right button", "Left button", "Top button", "Back", "Guide", "Start", "Left stick click", "Right stick click",
-        "Left bumper", "Right bumper", "D-pad up", "D-pad down", "D-pad left", "D-pad right", "Extra button",
-        "Right paddle 1", "Left paddle 1", "Right paddle 2", "Left paddle 2", "Touchpad"};
-    static const char *const labels[] = {NULL, "A", "B", "X", "Y", "Cross", "Circle", "Square", "Triangle"};
-    SDL_Gamepad *pad = desktop_gamepad(0);
-    if (input >= PAD_TRIGGER)
-        return input - PAD_TRIGGER == SDL_GAMEPAD_AXIS_LEFT_TRIGGER ? "Left trigger" : "Right trigger";
-    if (input < 0 || input >= SDL_GAMEPAD_BUTTON_COUNT)
-        return "-";
-    unsigned label = pad ? SDL_GetGamepadButtonLabel(pad, input) : 0;
-    return label && label < SDL_arraysize(labels) ? labels[label] : names[input] ? names[input] : "Extra button";
-}
-
 static void text(SDL_Renderer *r, float size, float x, float y, const char *s)
 {
     SDL_SetRenderScale(r, size, size);
@@ -345,7 +332,9 @@ static void orange(SDL_Renderer *r) { SDL_SetRenderDrawColor(r, 255, 144, 0, 255
 static void value_of(Row row, int i, char *value, size_t size)
 {
     value[0] = 0;
-    if (row.kind == CHOICE)
+    if (row.value == &options.cross_confirms)           /* what it is called on this controller */
+        snprintf(value, size, "%s", prompts_name(*row.value ? SDL_GAMEPAD_BUTTON_SOUTH : SDL_GAMEPAD_BUTTON_EAST));
+    else if (row.kind == CHOICE)
         snprintf(value, size, "%s", row.choices[*row.value]);
     if (row.kind == PERCENT)
         snprintf(value, size, "%d%%", *row.value);
@@ -353,7 +342,7 @@ static void value_of(Row row, int i, char *value, size_t size)
         snprintf(value, size, "%dx", *row.value);
     if (row.kind == BIND)
         snprintf(value, size, "%s", catching && i == rows[page] ? "press now..." :
-                 page == KEYBOARD ? SDL_GetScancodeName(options.key[i]) : pad_name(options.pad[i]));
+                 page == KEYBOARD ? SDL_GetScancodeName(options.key[i]) : prompts_name(options.pad[i]));
 }
 
 void overlay_draw(SDL_Renderer *r)
@@ -404,9 +393,9 @@ void overlay_draw(SDL_Renderer *r)
     if (mouse)
         snprintf(value, sizeof(value), "Click: choose   Right click: back   %s", count > SHOWN ? "Wheel: more" : "< >: change");
     else if (desktop_gamepad(0))
-        snprintf(value, sizeof(value), "%s: choose   %s: back   Start: play",
-                 pad_name(options.cross_confirms ? SDL_GAMEPAD_BUTTON_SOUTH : SDL_GAMEPAD_BUTTON_EAST),
-                 pad_name(options.cross_confirms ? SDL_GAMEPAD_BUTTON_EAST : SDL_GAMEPAD_BUTTON_SOUTH));
+        snprintf(value, sizeof(value), "%s: choose   %s: back   %s: play",
+                 prompts_name(options.cross_confirms ? SDL_GAMEPAD_BUTTON_SOUTH : SDL_GAMEPAD_BUTTON_EAST),
+                 prompts_name(options.cross_confirms ? SDL_GAMEPAD_BUTTON_EAST : SDL_GAMEPAD_BUTTON_SOUTH), prompts_name(SDL_GAMEPAD_BUTTON_START));
     else
         snprintf(value, sizeof(value), "%s: choose   Escape: back   Arrows: change", SDL_GetScancodeName(options.key[DO_CONFIRM]));
     text(r, strlen(value) > 46 ? 1 : 1.5f, LEFT, 438, value);

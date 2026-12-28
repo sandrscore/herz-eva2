@@ -406,7 +406,7 @@ void func_00131AF8(HHObject *self, HHTextWork *w)
     if (w->back != 0)
         w->back_draw(w->back, w->back->work);
 #ifdef EVA2_DESKTOP
-    if (w->back != 0 && desktop_using() != USING_PAD) {
+    if (w->back != 0) {
         float (*m)[4] = func_00121C00(self);
         HHTextChar *c;
         int i, size = w->font->info[6], x;
@@ -417,7 +417,7 @@ void func_00131AF8(HHObject *self, HHTextWork *w)
                 continue;
             x = w->cols * size - w->slot[c->y / w->size];
             x = c->x + (w->i10 == 0 ? 0 : w->i10 == 1 ? x : x / 2);
-            desktop_key(c->cell, (int) m[3][0] + x, (int) m[3][1] + c->y, size, 128 - desktop_fade_over(self->drawprio) / 2);
+            desktop_key(c->cell, (int) m[3][0] + x, (int) m[3][1] + c->y, 128 - desktop_fade_over(self->drawprio) / 2);
         }
     }
 #endif

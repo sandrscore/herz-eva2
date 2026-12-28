@@ -102,7 +102,7 @@ def main():
     def tinfl():
         run(cc, "-O2", "-w", "-I", mini, "-c", mini / "miniz_tinfl.c", "-o", OUT / "miniz_tinfl.o")
         return OUT / "miniz_tinfl.o"
-    sources = ["platform", "input", "options", "pointer", "session", "archive", "main", "monitor"]
+    sources = ["platform", "input", "options", "pointer", "prompts", "session", "archive", "main", "monitor"]
     tests = ["cpmoney", "tasks", "input", "session", "archive", "pointers"]
     pcs = {n: pool.submit(pc, f"native/desktop/{n}.c") for n in sources}
     checks = {n: pool.submit(pc, f"native/tests/{n}.c") for n in tests}
@@ -121,7 +121,7 @@ def main():
     pad = "tasks menu pad debug"
     session = pad + " gmmain cdfile clock saveload"
     archive = [pcs["archive"].result(), inflate.result()]
-    keys = [pcs[n].result() for n in ("input", "options", "pointer")]
+    keys = [pcs[n].result() for n in ("input", "options", "pointer", "prompts")]
     links = [
         ("test-money", checks["cpmoney"], "cpmoney"),
         ("test-tasks", checks["tasks"], "tasks pad_wait"),

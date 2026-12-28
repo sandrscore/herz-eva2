@@ -16,6 +16,7 @@ void desktop_input_mouse(float x, float y);
 void desktop_input_script(unsigned pressed, bool down);
 const char *desktop_gamepad_name(int port);
 SDL_Gamepad *desktop_gamepad(int port);         /* NULL if none */
+SDL_Gamepad *desktop_gamepad_used(void);        /* the last one in use */
 
 /* Whether fast-forward is pressed, or was since the last call. */
 bool desktop_input_fast(void);

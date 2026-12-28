@@ -2,11 +2,13 @@
 #include "tasks.h"
 #include "menu.h"
 #include "options.h"
+#include "prompts.h"
 #include "desktop_pointer.h"
 #include "game/pad.h"
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 
 extern CROSS int func_0015C5D0(void);
 extern CROSS void func_00106330(int mode);
@@ -275,19 +277,53 @@ static bool SDLCALL on_rumble(void *user, Uint16 low, Uint16 high)
     return true;
 }
 
-static SDL_JoystickID plug(void)
+static SDL_JoystickID plug_as(int vendor, int product)
 {
     SDL_VirtualJoystickDesc desc;
     SDL_INIT_INTERFACE(&desc);
     desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
-    desc.vendor_id = 0x1234;
-    desc.product_id = 0x5678;
+    desc.vendor_id = vendor;
+    desc.product_id = product;
     desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
     desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
     desc.Rumble = on_rumble;
     SDL_JoystickID id = SDL_AttachVirtualJoystick(&desc);
     assert(id && SDL_IsGamepad(id));
     return id;
+}
+static SDL_JoystickID plug(void) { return plug_as(0x1234, 0x5678); }
+
+/* The buttons shown follow the controller, the keyboard and the setting. */
+static void prompts(void)
+{
+    static const struct { int vendor, product, style; const char *bottom, *start; } kinds[] = {
+        {0x1234, 0x5678, PROMPTS_XBOX, "A", "Menu"}, {0x045E, 0x02EA, PROMPTS_XBOX, "A", "Menu"},
+        {0x054C, 0x0CE6, PROMPTS_PLAYSTATION, "Cross", "Start"}, {0x057E, 0x2009, PROMPTS_SWITCH, "B", "+"},
+        {0x28DE, 0x7777, PROMPTS_STEAM, "A", "Menu"}};
+    char name[20];
+    options = options_default;
+    assert(options.prompts == PROMPTS_AUTO);
+    desktop_input_init(true);
+    assert(prompts_style() == PROMPTS_KEYS);
+    for (int i = 0; i < 5; i++) {
+        SDL_JoystickID id = plug_as(kinds[i].vendor, kinds[i].product);
+        frame();
+        SDL_SetJoystickVirtualButton(SDL_GetJoystickFromID(id), SDL_GAMEPAD_BUTTON_NORTH, true);
+        frame(), frame();
+        assert(prompts_style() == kinds[i].style);
+        assert(!strcmp(prompts_name(SDL_GAMEPAD_BUTTON_SOUTH), kinds[i].bottom));
+        assert(!strcmp(prompts_name(SDL_GAMEPAD_BUTTON_START), kinds[i].start));
+        assert(desktop_start_name(name, sizeof(name)) == (kinds[i].style != PROMPTS_PLAYSTATION));
+        tap(SDL_SCANCODE_W);
+        assert(prompts_style() == PROMPTS_KEYS && prompts_pad_style() == kinds[i].style);
+        assert(desktop_start_name(name, sizeof(name)) == 2 && !strcmp(name, "TAB"));
+        options.prompts = PROMPTS_SWITCH;               /* a chosen one stays */
+        assert(prompts_style() == PROMPTS_SWITCH);
+        options.prompts = PROMPTS_AUTO;
+        SDL_DetachVirtualJoystick(id);
+        frame();
+    }
+    desktop_input_close();
 }
 
 static void controllers(void)
@@ -436,7 +472,7 @@ static void settings(void)
 
 int main(int argc, char **argv)
 {
-    SDL_SetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT, "0x1234/0x5678");
+    SDL_SetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT, "0x1234/0x5678,0x045e/0x02ea,0x054c/0x0ce6,0x057e/0x2009,0x28de/0x7777");
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     assert(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD));
     desktop_tasks_init();
@@ -444,6 +480,7 @@ int main(int argc, char **argv)
     walking();
     mouse();
     controllers();
+    prompts();
     settings();
     desktop_tasks_shutdown();
     SDL_Quit();

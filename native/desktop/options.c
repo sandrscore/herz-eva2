@@ -1,5 +1,6 @@
 /* The player's settings and their file. */
 #include "options.h"
+#include "prompts.h"
 #include <SDL3/SDL.h>
 #include <stdio.h>
 #include <string.h>
@@ -37,6 +38,7 @@ static const struct { const char *name; int *value, min, max; } numbers[] = {
     {"whole story backgrounds", &options.whole_stills, 0, 1},
     {"volume", &options.volume, 0, 100},
     {"cross confirms", &options.cross_confirms, 0, 1},
+    {"button prompts", &options.prompts, 0, PROMPTS_COUNT - 1},
     {"stick dead zone", &options.dead_zone, 0, 40},
     {"vibration", &options.vibration, 0, 100},
     {"fast-forward speed", &options.fast_speed, 2, 4},

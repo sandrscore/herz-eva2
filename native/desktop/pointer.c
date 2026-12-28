@@ -5,21 +5,21 @@
 #include "desktop_pointer.h"
 #include "options.h"
 #include "platform.h"
+#include "prompts.h"
 #include <math.h>
 #include <string.h>
 
 enum { HOTS = 64, ARROWS = 4, KEYS = 16, RATE = 60 };
-/* Keys, arrows and the mouse in place of the PS2's button symbols. Finished, but off until controllers
- * have prompts of their own too. */
-enum { PROMPTS = 0 };
 typedef struct { int kind, press; float x, y, w, h; } Hot;
 typedef struct { int way; float x, y; int alpha; } Arrow;
-typedef struct { int button; float x, y, alpha; } Key;
+typedef struct { int symbol; float x, y, alpha; } Key;  /* circle, cross, square, triangle from 1 */
 typedef struct { Hot hot[HOTS]; Arrow arrow[ARROWS]; Key key[KEYS]; int hots, arrows, keys; bool on_item; } Said;
 
 static Said said;                       /* since the last frame began */
 static Key key_shown[KEYS];             /* the texts reach the picture a frame later */
 static int keys_shown;
+static Arrow arrow_shown[2][ARROWS];    /* and the plates of the choices two */
+static int arrows_shown[2], quiet;
 static float mouse_x, mouse_y, rest_x, rest_y;
 static float at_x, at_y;                /* where it was when this frame began */
 static bool awake, inside, clicked, loose;
@@ -112,6 +112,13 @@ PointerFrame pointer_frame(bool click)
     frames++;
     memcpy(key_shown, said.key, sizeof(key_shown));
     keys_shown = said.keys;
+    memcpy(arrow_shown[0], arrow_shown[1], sizeof(arrow_shown[0]));
+    arrows_shown[0] = arrows_shown[1];
+    quiet = said.arrows ? 0 : quiet + 1;
+    if (said.arrows || quiet > 12) {        /* the game sleeps for 8 frames while the choices close */
+        memcpy(arrow_shown[1], said.arrow, sizeof(arrow_shown[1]));
+        arrows_shown[1] = said.arrows;
+    }
     said.hots = said.arrows = said.keys = 0, said.on_item = false;
     return f;
 }
@@ -136,14 +143,14 @@ CROSS int desktop_wheel(void)
 
 CROSS void desktop_arrow(int way, int x, int y, int alpha)
 {
-    if (PROMPTS && said.arrows < ARROWS)
+    if (said.arrows < ARROWS)
         said.arrow[said.arrows++] = (Arrow){way, x, y, alpha};
 }
 
-CROSS void desktop_key(int button, int x, int y, int size, int alpha)
+CROSS void desktop_key(int symbol, int x, int y, int alpha)
 {
-    if (PROMPTS && said.keys < KEYS && desktop_using() != USING_PAD)
-        said.key[said.keys++] = (Key){button, x + size / 2.0f, y + size / 2.0f, alpha / 128.0f};
+    if (said.keys < KEYS)
+        said.key[said.keys++] = (Key){symbol, x + 10.5f, y + 10.5f, alpha / 128.0f};
 }
 
 CROSS int desktop_pointer(int *x, int *y)
@@ -258,21 +265,6 @@ static void pointer_shape(float x, float y)
     stroke(shape, 4, true, 1.3f, AMBER);
 }
 
-/* The symbol of a button, on the plate of a choice, becomes the way to press. */
-static void arrow(const Arrow *a, float view)
-{
-    float x = view / 2 + (a->x - 256) * 1.25f, y = a->y * 480 / 448, alpha = a->alpha / 128.0f;
-    P p[32];
-    for (int i = 0; i < 32; i++)
-        p[i] = (P){x + cosf(i * SDL_PI_F / 16) * 13.6f, y + sinf(i * SDL_PI_F / 16) * 11.6f};
-    fill(p, 32, faded((Color){0.2f, 0.31f, 0.35f, 1}, alpha));
-    stroke(p, 32, true, 1, faded((Color){0.2f, 0.31f, 0.35f, 1}, alpha));
-    float dx = a->way == 0 ? 1 : a->way == 2 ? -1 : 0, dy = a->way == 1 ? 1 : a->way == 3 ? -1 : 0;
-    Color c = faded((Color){1, 0.93f, 0.72f, 1}, alpha);
-    line(x - dx * 6, y - dy * 6, x + dx * 5, y + dy * 5, 2, c);
-    chevron(x + dx * 3.5f, y + dy * 3.5f, 4.6f, a->way, 2, c);
-}
-
 /* Letters of lines: x and y of each point, 0 to 4 and 0 to 6. A space lifts the pen. */
 static const char *const letters[] = {
     "062046 1434", "00063645443303 3342413000", "4130100105163645", "00062644422000", "40000646 0333", "400006 0333",
@@ -307,40 +299,181 @@ static const char *letter(char c)
     return c >= 'A' && c <= 'Z' ? letters[c - 'A'] : c >= '0' && c <= '9' ? digits[c - '0'] : "";
 }
 
-/* The symbol of a button, in a line of text, becomes the key or the mouse button. */
+/* Half transparent, it still has to hide the symbol under it. */
+static float plate(float alpha) { return SDL_min(2 * alpha, 1); }
+
+/* The PS2's symbols stand on a disc of this colour, 21 of its pixels wide. The other ones cover it. */
+static void disc(float x, float y, float alpha)
+{
+    const Color c = faded((Color){0.231f, 0.333f, 0.341f, 1}, plate(alpha));
+    P p[32];
+    for (int i = 0; i < 32; i++)
+        p[i] = (P){x + cosf(i * SDL_PI_F / 16) * 13.2f, y + sinf(i * SDL_PI_F / 16) * 11.3f};
+    fill(p, 32, c);
+    stroke(p, 32, true, 1, c);
+}
+
+/* The letters on the four buttons, and the PS2's own symbols */
+static bool large(char c, float x, float y, Color ink)
+{
+    const float w = 2.5f;
+    P p[40];
+    int n = 0;
+    switch (c) {
+    case 'A':
+        stroke((P[]){{x - 4.9f, y + 6}, {x - 0.7f, y - 5.6f}, {x + 0.7f, y - 5.6f}, {x + 4.9f, y + 6}}, 4, false, w, ink);
+        line(x - 3.2f, y + 2.4f, x + 3.2f, y + 2.4f, w - 0.3f, ink);
+        break;
+    case 'B':
+        p[n++] = (P){x - 3.6f, y - 0.3f};
+        for (int i = 0; i <= 8; i++)
+            p[n++] = (P){x + 0.8f + sinf(i * SDL_PI_F / 8) * 3, y - 2.85f + cosf(i * SDL_PI_F / 8) * 2.55f};
+        p[n++] = (P){x - 3.6f, y - 5.4f}, p[n++] = (P){x - 3.6f, y + 5.4f};
+        for (int i = 0; i <= 8; i++)
+            p[n++] = (P){x + 1 + sinf(i * SDL_PI_F / 8) * 3.4f, y + 2.55f + cosf(i * SDL_PI_F / 8) * 2.85f};
+        p[n++] = (P){x - 3.6f, y - 0.3f};
+        stroke(p, n, false, w, ink);
+        break;
+    case 'X':
+        line(x - 4.4f, y - 6, x + 4.4f, y + 6, w, ink), line(x + 4.4f, y - 6, x - 4.4f, y + 6, w, ink);
+        break;
+    case 'Y':
+        stroke((P[]){{x - 4.6f, y - 6}, {x, y + 0.3f}, {x + 4.6f, y - 6}}, 3, false, w, ink), line(x, y, x, y + 6, w, ink);
+        break;
+    case 'o':
+        for (; n < 32; n++)
+            p[n] = (P){x + cosf(n * SDL_PI_F / 16) * 8.2f, y + sinf(n * SDL_PI_F / 16) * 7};
+        stroke(p, n, true, w, ink);
+        break;
+    case 'x':
+        line(x - 6.6f, y - 5.6f, x + 6.6f, y + 5.6f, w, ink), line(x - 6.6f, y + 5.6f, x + 6.6f, y - 5.6f, w, ink);
+        break;
+    case 's':
+        stroke((P[]){{x - 6.4f, y - 5.5f}, {x + 6.4f, y - 5.5f}, {x + 6.4f, y + 5.5f}, {x - 6.4f, y + 5.5f}}, 4, true, w, ink);
+        break;
+    case 't':
+        stroke((P[]){{x, y - 7}, {x + 7.8f, y + 4.9f}, {x - 7.8f, y + 4.9f}}, 3, true, w, ink);
+        break;
+    default:
+        return false;
+    }
+    return true;
+}
+
+static Color ink_of(int style, char c)
+{
+    static const struct { char c; Color ink; } xbox[] = {
+        {'A', {0.45f, 0.86f, 0.32f, 1}}, {'B', {1, 0.38f, 0.33f, 1}}, {'X', {0.4f, 0.71f, 1, 1}}, {'Y', {1, 0.83f, 0.2f, 1}}};
+    static const struct { char c; Color ink; } playstation[] = {
+        {'o', {0.969f, 0.4f, 0.384f, 1}}, {'x', {0.584f, 0.655f, 0.922f, 1}}, {'s', {0.925f, 0.604f, 0.933f, 1}}, {'t', {0.596f, 0.941f, 0.718f, 1}}};
+    for (int i = 0; i < 4; i++) {
+        if (style == PROMPTS_XBOX && xbox[i].c == c)
+            return xbox[i].ink;
+        if (style == PROMPTS_PLAYSTATION && playstation[i].c == c)
+            return playstation[i].ink;
+    }
+    return (Color){0.96f, 0.96f, 0.94f, 1};
+}
+
+static void small(const char *s, float x, float y, Color ink)
+{
+    int n = SDL_min(strlen(s), 3);
+    float size = n < 2 ? 1.75f : n == 2 ? 1.45f : 1.1f, step = size * 5.6f;
+    for (int i = 0; i < n; i++)
+        lines_of(letter(s[i]), x + (i - (n - 1) / 2.0f) * step, y, size, ink);
+}
+
+/* An input of a controller, in place of `was`, the PS2's own symbol. */
+static void button(int input, char was, float x, float y, float alpha)
+{
+    static const char ways[] = ">v<^";
+    const char *mark = prompts_mark(input), *way = *mark ? strchr(ways, *mark) : NULL;
+    const Color ink = faded(ink_of(prompts_pad_style(), *mark), alpha);
+    if (*mark == was)
+        return;
+    disc(x, y, alpha);
+    if (!mark[1] && large(*mark, x, y, ink))
+        return;
+    if (*mark == '=')
+        for (int i = -1; i <= 1; i++)
+            line(x - 5.5f, y + i * 4, x + 5.5f, y + i * 4, 2, ink);
+    else if (*mark == '+' || *mark == '-') {
+        line(x - 5.5f, y, x + 5.5f, y, 2.4f, ink);
+        if (*mark == '+')
+            line(x, y - 5.5f, x, y + 5.5f, 2.4f, ink);
+    } else if (way)
+        chevron(x, y, 5, way - ways, 2.2f, ink);
+    else
+        small(mark, x, y, ink);
+}
+
+static void mouse(bool right, float x, float y, float alpha)
+{
+    const P body[8] = {{x - 4, y - 9}, {x + 4, y - 9}, {x + 7, y - 5}, {x + 7, y + 5}, {x + 4, y + 9}, {x - 4, y + 9}, {x - 7, y + 5}, {x - 7, y - 5}};
+    const Color ink = faded((Color){1, 0.93f, 0.72f, 1}, alpha);
+    float s = right ? 1 : -1;
+    disc(x, y, alpha);
+    fill(body, 8, faded((Color){0.13f, 0.12f, 0.1f, 1}, plate(alpha)));
+    fill((P[]){{x, y - 9}, {x + s * 4, y - 9}, {x + s * 7, y - 5}, {x + s * 7, y - 1}, {x, y - 1}}, 5, faded(AMBER, alpha));
+    stroke(body, 8, true, 1.3f, ink);
+    line(x - 7, y - 1, x + 7, y - 1, 1.2f, ink);
+    line(x, y - 9, x, y - 1, 1.2f, ink);
+}
+
+static void cap(SDL_Scancode code, float x, float y, float alpha)
+{
+    const Color ink = faded((Color){1, 0.93f, 0.72f, 1}, alpha);
+    const float w = 13.6f, h = 11.8f, c = 3;
+    char name[4] = "";
+    fill((P[]){{x - w + c, y - h}, {x + w - c, y - h}, {x + w, y - h + c}, {x + w, y + h - c},
+               {x + w - c, y + h}, {x - w + c, y + h}, {x - w, y + h - c}, {x - w, y - h + c}}, 8, faded((Color){0.13f, 0.12f, 0.1f, 1}, plate(alpha)));
+    octagon(x - w + 0.7f, y - h + 0.7f, 2 * w - 1.4f, 2 * h - 1.4f, c, 1.3f, ink);
+    if (code == SDL_SCANCODE_SPACE)
+        stroke((P[]){{x - 7, y}, {x - 7, y + 3.5f}, {x + 7, y + 3.5f}, {x + 7, y}}, 4, false, 1.8f, ink);
+    else if (code >= SDL_SCANCODE_RIGHT && code <= SDL_SCANCODE_UP)
+        chevron(x, y, 5, (int[]){0, 2, 1, 3}[code - SDL_SCANCODE_RIGHT], 1.8f, ink);
+    else if (code == SDL_SCANCODE_RETURN || code == SDL_SCANCODE_KP_ENTER) {
+        stroke((P[]){{x + 6, y - 4}, {x + 6, y + 2}, {x - 5, y + 2}}, 3, false, 1.6f, ink);
+        chevron(x - 5, y + 2, 3, 2, 1.6f, ink);
+    } else {                                    /* "Tab", "F10", and "LSh" for Left Shift */
+        const char *whole = SDL_GetScancodeName(code), *last = strrchr(whole, ' ');
+        if (last && last[1])
+            SDL_snprintf(name, sizeof(name), "%c%.2s", *whole, last + 1);
+        else
+            SDL_strlcpy(name, whole, sizeof(name));
+        small(name, x, y, ink);
+    }
+}
+
+/* The symbol of a button in a line of text */
 static void key(const Key *k, float view)
 {
     static const int does[5] = {0, DO_CONFIRM, DO_BACK, DO_NEXT, DO_MAP};
-    const Color face = faded((Color){0.13f, 0.12f, 0.1f, 1}, k->alpha), ink = faded((Color){1, 0.93f, 0.72f, 1}, k->alpha), black = faded((Color){0, 0, 0, 1}, k->alpha);
+    static const int press[5] = {0, PRESS_CIRCLE, PRESS_CROSS, PRESS_SQUARE, PRESS_TRIANGLE};
     float x = view / 2 + (k->x - 256) * 1.25f, y = k->y * 480 / 448;
-    if (desktop_using() == USING_MOUSE && k->button <= 2) {
-        const P body[8] = {{x - 4, y - 9}, {x + 4, y - 9}, {x + 7, y - 5}, {x + 7, y + 5}, {x + 4, y + 9}, {x - 4, y + 9}, {x - 7, y + 5}, {x - 7, y - 5}};
-        float s = k->button == 1 ? -1 : 1;
-        fill((P[]){{x - 10, y - 10}, {x + 10, y - 10}, {x + 10, y + 10}, {x - 10, y + 10}}, 4, black);
-        fill(body, 8, face);
-        fill((P[]){{x, y - 9}, {x + s * 4, y - 9}, {x + s * 7, y - 5}, {x + s * 7, y - 1}, {x, y - 1}}, 5, faded(AMBER, k->alpha));
-        stroke(body, 8, true, 1.3f, ink);
-        line(x - 7, y - 1, x + 7, y - 1, 1.2f, ink);
-        line(x, y - 9, x, y - 1, 1.2f, ink);
+    int swapped = options.cross_confirms && k->symbol <= 2 ? 3 - k->symbol : k->symbol;
+    if (prompts_style() != PROMPTS_KEYS)
+        button(options.pad[press[swapped]], " oxst"[k->symbol], x, y, k->alpha);
+    else if (desktop_using() == USING_MOUSE && k->symbol <= 2)
+        mouse(k->symbol == 2, x, y, k->alpha);
+    else
+        cap(options.key[does[k->symbol]], x, y, k->alpha);
+}
+
+/* The symbol on the plate of a choice. With the keyboard it is the way to press. */
+static void arrow(const Arrow *a, float view)
+{
+    static const int press[4] = {PRESS_CIRCLE, PRESS_CROSS, PRESS_SQUARE, PRESS_TRIANGLE};
+    float x = view / 2 + (a->x - 256.7f) * 1.25f, y = a->y * 480 / 448, alpha = a->alpha / 128.0f;
+    if (prompts_style() != PROMPTS_KEYS) {
+        button(options.pad[press[a->way]], "oxst"[a->way], x, y, alpha);
         return;
     }
-    SDL_Scancode code = options.key[does[k->button]];
-    const char *name = SDL_GetScancodeName(code);
-    fill((P[]){{x - 10, y - 10}, {x + 10, y - 10}, {x + 10, y + 10}, {x - 10, y + 10}}, 4, black);
-    octagon(x - 9, y - 9, 18, 18, 3, 1.3f, ink);
-    if (code == SDL_SCANCODE_SPACE)
-        stroke((P[]){{x - 5.5f, y}, {x - 5.5f, y + 3.5f}, {x + 5.5f, y + 3.5f}, {x + 5.5f, y}}, 4, false, 1.6f, ink);
-    else if (code >= SDL_SCANCODE_RIGHT && code <= SDL_SCANCODE_UP)
-        chevron(x, y, 4.5f, (int[]){0, 2, 1, 3}[code - SDL_SCANCODE_RIGHT], 1.8f, ink);
-    else if (code == SDL_SCANCODE_RETURN || code == SDL_SCANCODE_KP_ENTER) {
-        stroke((P[]){{x + 5, y - 4}, {x + 5, y + 2}, {x - 4, y + 2}}, 3, false, 1.6f, ink);
-        chevron(x - 4, y + 2, 3, 2, 1.6f, ink);
-    } else if (!name[1])
-        lines_of(letter(*name), x, y, 1.75f, ink);
-    else {
-        lines_of(letter(name[0]), x - 3.8f, y, 1.2f, ink);
-        lines_of(letter(name[1]), x + 3.8f, y, 1.2f, ink);
-    }
+    float dx = a->way == 0 ? 1 : a->way == 2 ? -1 : 0, dy = a->way == 1 ? 1 : a->way == 3 ? -1 : 0;
+    Color c = faded((Color){1, 0.93f, 0.72f, 1}, alpha);
+    disc(x, y, alpha);
+    line(x - dx * 6, y - dy * 6, x + dx * 5, y + dy * 5, 2, c);
+    chevron(x + dx * 3.5f, y + dy * 3.5f, 4.6f, a->way, 2, c);
 }
 
 static void begin(SDL_Renderer *renderer, SDL_FRect area, float view)
@@ -355,8 +488,8 @@ void pointer_draw(SDL_Renderer *renderer, SDL_FRect area, float view)
     static unsigned since;
     const Hot *h = awake ? find(mouse_x, mouse_y) : NULL;
     begin(renderer, area, view);
-    for (int i = 0; i < said.arrows; i++)
-        arrow(&said.arrow[i], view);
+    for (int i = 0; i < arrows_shown[0]; i++)
+        arrow(&arrow_shown[0][i], view);
     for (int i = 0; i < keys_shown; i++)
         key(&key_shown[i], view);
     if (!h || h->kind != HOT_BUBBLE)

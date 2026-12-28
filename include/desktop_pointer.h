@@ -32,10 +32,12 @@ extern CROSS int desktop_using(void);                 /* what the player used la
 extern CROSS int desktop_wheel(void);                 /* lines turned down; otherwise it presses up and down */
 /* The four choices take the keys for themselves. Returns the buttons they would press. */
 extern CROSS int desktop_choice(void);
-extern CROSS void desktop_arrow(int way, int x, int y, int alpha); /* over a button's symbol: right, down, left, up */
-extern CROSS void desktop_key(int button, int x, int y, int size, int alpha); /* over a symbol in a text: circle, cross, square, triangle */
+extern CROSS void desktop_arrow(int way, int x, int y, int alpha); /* the symbol on a choice: right, down, left, up */
+extern CROSS void desktop_key(int symbol, int x, int y, int alpha); /* a symbol in a text: circle, cross, square, triangle */
 extern CROSS void desktop_stick_read(void);           /* the direction keys are the stick now */
 extern CROSS void desktop_walk(int room);             /* and walk: in a room, slowly unless the player runs */
+/* What to call Start in a text. 0: as it is, 1: the name of a button, 2: of a key */
+extern CROSS int desktop_start_name(char *name, int size);
 /* Where the pointer is. 0 if the mouse is not in use. */
 extern CROSS int desktop_pointer(int *x, int *y);
 extern int desktop_answer(int sel, int cursor, int x, int y, int cw, int h); /* unk_205c98.c */

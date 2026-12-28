@@ -11,6 +11,7 @@
 #include "overlay.h"
 #include "platform.h"
 #include "pointer.h"
+#include "prompts.h"
 #include "render.h"
 #include "sound.h"
 #include <math.h>
@@ -704,6 +705,7 @@ static void usage(void)
           "  --margin N     and N PS2 pixels wider on both sides\n"
           "  --hud-middle   and the HUD in the 4:3 middle\n"
           "  --cross-confirms  with Cross as the confirm button\n"
+          "  --prompts N    buttons shown: 1 PlayStation, 2 Xbox, 3 Steam, 4 Switch, 5 keyboard\n"
           "  --whole-stills and story backgrounds not cut\n"
           "  --hidden       no window\n", stderr);
     exit(2);
@@ -724,6 +726,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--hud-middle")) options.hud_middle = gs_hud_middle = true;
         else if (!strcmp(a, "--whole-stills")) options.whole_stills = gs_whole_stills = true;
         else if (!strcmp(a, "--cross-confirms")) options.cross_confirms = true;
+        else if (!strcmp(a, "--prompts") && left) options.prompts = (unsigned)atoi(argv[++i]) % PROMPTS_COUNT;
         else if (!strcmp(a, "--margin") && left) i++, test_margin = SDL_clamp(atoi(argv[i]), 0, MARGIN_MAX);
         else if (!strcmp(a, "--scale") && left) i++, test_scale = SDL_clamp(atoi(argv[i]), 1, SCALE_MAX);
         else if (!strcmp(a, "--hd") && left) hd_open(argv[++i]);

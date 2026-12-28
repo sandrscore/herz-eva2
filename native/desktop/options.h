@@ -22,6 +22,7 @@ typedef struct {
     int whole_stills;                   /* and story backgrounds are not cut, with black sides */
     int volume;                         /* percent */
     int cross_confirms;                 /* on a controller */
+    int prompts;                        /* the buttons shown: PROMPTS_AUTO and so on, in prompts.h */
     int dead_zone, vibration;           /* percent */
     int fast_speed, fast_toggle;
     int key[KEY_ACTIONS];               /* SDL_Scancode */

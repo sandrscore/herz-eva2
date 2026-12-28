@@ -684,20 +684,24 @@ void desktop_choice_back(int slot) { pick.back = slot; }
 /* Where the choice of a slot stands */
 static int desktop_place(int slot) { return pick.swap && (slot == 0 || slot == 1) ? 1 - slot : slot; }
 
-/* Arrows over the symbols of the buttons, for the keyboard. d: how far out they are while they open */
-static void desktop_pick_arrows(int d, int fade, int closing)
+/* The symbols of the buttons, for the player's controller or keyboard. d: how far out they are while they open */
+static void desktop_pick_symbol(int i, int d, int alpha)
 {
     static const short x[4] = { 282, 257, 231, 257 }, y[4] = { 224, 249, 224, 198 };
     static const signed char dx[4] = { 1, 0, -1, 0 }, dy[4] = { 0, 1, 0, -1 };
+
+    desktop_arrow(i, x[i] + dx[i] * d, y[i] + dy[i] * d, alpha);
+}
+
+static void desktop_pick_symbols(int d, int fade, int chosen)
+{
     int i, alpha;
 
-    if (desktop_using() == USING_PAD)
-        return;
     for (i = 0; i < 4; i++) {
-        alpha = choice.cur->used[i] ? fade < pick.level[i] ? fade : pick.level[i] : fade / 2;
-        if (closing >= 0 && i != closing)
-            continue;
-        desktop_arrow(i, x[i] + dx[i] * d, y[i] + dy[i] * d, alpha);
+        alpha = choice.cur->used[i] ? fade < pick.level[i] ? fade : pick.level[i] : d && fade < 64 ? fade : d ? 64 : fade / 2;
+        if (i == chosen)                                        /* it goes last */
+            alpha = 128;
+        desktop_pick_symbol(i, d, alpha);
     }
 }
 
@@ -752,7 +756,7 @@ static int desktop_pick(void)
             func_0014D358(choice.cur->text[i], pick.level[i]);
         }
     }
-    desktop_pick_arrows(0, 128, -1);
+    desktop_pick_symbols(0, 128, -1);
     return made;
 }
 #endif
@@ -804,13 +808,13 @@ void func_00160B40(void)
         func_0016D9F0(i, 8);
 #ifdef EVA2_DESKTOP
         desktop_choice();
-        desktop_pick_arrows(d - 4, fade, -1);
+        desktop_pick_symbols(d - 4, fade, -1);
 #endif
         hhTaskTrans();
     }
 #ifdef EVA2_DESKTOP
     desktop_choice();
-    desktop_pick_arrows(0, 128, -1);
+    desktop_pick_symbols(0, 128, -1);
 #endif
     hhTaskTrans();
 }
@@ -836,8 +840,7 @@ void func_00160EA8(void)
             func_0016D9F0(16 - i, 16);
 #ifdef EVA2_DESKTOP
             desktop_choice();
-            desktop_pick_arrows(0, 128 - i * 8, -1);
-            desktop_pick_arrows(0, i * 8, choice.cur->sel);
+            desktop_pick_symbols(0, 128 - i * 8, choice.cur->sel);
 #endif
             hhTaskTrans();
         }
@@ -848,6 +851,9 @@ void func_00160EA8(void)
             for (i = 16; i >= 0; i--) {
                 func_0014B6C8(choice.cur->spr[choice.cur->sel], v);
                 func_0014D358(choice.cur->text[choice.cur->sel], v);
+#ifdef EVA2_DESKTOP
+                desktop_pick_symbol(choice.cur->sel, 0, v);
+#endif
                 v -= 8;
                 hhTaskTrans();
             }

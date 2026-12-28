@@ -74,6 +74,7 @@ static unsigned stale;                  /* actions held since the game was somew
 static unsigned click_press;            /* what the held click presses */
 static bool always_run;
 static int using;                       /* USING_PAD and so on */
+static int pad_used;                    /* its port */
 static unsigned script;                 /* the buttons a test holds */
 static int reads, stick_at, walk_at, choice_at, room;   /* when the game last asked, in pad reads */
 static unsigned choice_press;
@@ -92,6 +93,14 @@ static void use(int what)
     using = what;
     if (what != USING_MOUSE)
         pointer_sleep();
+}
+
+static void use_pad(SDL_JoystickID id)
+{
+    for (int i = 0; i < PAD_MAX; i++)
+        if (pads[i] && SDL_GetGamepadID(pads[i]) == id)
+            pad_used = i;
+    use(USING_PAD);
 }
 
 static int action_of(SDL_Scancode key)
@@ -171,6 +180,7 @@ void desktop_input_close(void)
 }
 
 SDL_Gamepad *desktop_gamepad(int port) { return pads[port]; }
+SDL_Gamepad *desktop_gamepad_used(void) { return pads[pad_used] ? pads[pad_used] : pads[0] ? pads[0] : pads[1]; }
 
 const char *desktop_gamepad_name(int port)
 {
@@ -236,7 +246,7 @@ void desktop_input_event(const SDL_Event *e)
         break;
     case SDL_EVENT_GAMEPAD_AXIS_MOTION:
         if (SDL_abs(e->gaxis.value) > 16384)
-            use(USING_PAD);
+            use_pad(e->gaxis.which);
         break;
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
         for (int i = 0; focused && i < PAD_MAX; i++)
@@ -244,7 +254,7 @@ void desktop_input_event(const SDL_Event *e)
                 for (int k = 0; k < PAD_PRESSES; k++)
                     if (options.pad[k] == e->gbutton.button)
                         pad_taps[i] |= 1u << k;
-        use(USING_PAD);
+        use_pad(e->gbutton.which);
         break;
     }
 }
