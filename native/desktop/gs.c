@@ -1053,6 +1053,19 @@ static void half_within(const Vertex *const v[3], GpuVertex g[3])
         g[i].within[0] = low[0], g[i].within[1] = low[1], g[i].within[2] = high[0], g[i].within[3] = high[1];
 }
 
+/* PLACE_PIECE: up to its corners, or its edge would not go on in the picture under it. */
+static void piece_within(GpuVertex *g, int corners)
+{
+    float limits[4];
+    memcpy(limits, g[0].within, sizeof(limits));
+    for (int i = 0; i < corners * 2; i++) {
+        float at = g[i / 2].at[i & 1] / g[i / 2].at[2], *low = &limits[i & 1], *high = low + 2;
+        *low = SDL_min(*low, at), *high = SDL_max(*high, at);
+    }
+    for (int i = 0; i < corners; i++)
+        memcpy(g[i].within, limits, sizeof(limits));
+}
+
 static int placed(void)
 {
     int place = gs_place & 15;
@@ -1163,6 +1176,8 @@ static void card_draw_at(int kind, int place, const Vertex *a, const Vertex *b, 
             for (int k = 0; k < 4; k++)
                 g[k].within[i] = low, g[k].within[i + 2] = high;
         }
+    if (state->texture && gs_place & PLACE_PIECE)
+        piece_within(g, kind == TRIANGLE ? 3 : 4);
     if (how == CONTINUE) {              /* the same limits, so the last color is repeated */
         memcpy(limits, g[0].within, sizeof(limits));
         if (kind == TRIANGLE)

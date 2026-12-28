@@ -770,9 +770,9 @@ void func_0012A8B8(HHObject *self, HHPrim *pd)
         HHObject *o;
 
         /* What hangs on something that is moved goes with it. */
-        for (o = self->parent; o != NULL && place == PLACE_MIDDLE; o = o->parent)
+        for (o = self->parent; o != NULL && (place & ~PLACE_PIECE) == PLACE_MIDDLE; o = o->parent)
             if (o->place <= PLACE_HUD_RIGHT)
-                place = o->place;
+                place |= o->place;
         if (place != PLACE_MIDDLE) {
             place_send(place);
             func_001095A8(buf, size >> 4);

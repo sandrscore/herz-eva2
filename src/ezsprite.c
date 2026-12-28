@@ -94,6 +94,12 @@ void desktop_place_sprite(int no, int place)
     if (no != -1)
         desktop_place_object(tbl[no]->obj, place);
 }
+
+void desktop_piece_sprite(int no)
+{
+    if (no != -1)
+        desktop_place_object(tbl[no]->obj, tbl[no]->obj->place | PLACE_PIECE);
+}
 #endif
 
 int func_0014B218(void)

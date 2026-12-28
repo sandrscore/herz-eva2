@@ -22,11 +22,16 @@ enum {
 /* PLACE_BAR_LEFT or _RIGHT while it wipes in: it shows from its edge up to `front`, and fades
  * out over the next 64 pixels. */
 #define PLACE_WIPE(bar, front) ((bar) | ((front) + 2048) << 8)
+/* Added to a place: a piece of the picture under it, such as a mouth on a face. It shows its
+ * texture up to its corners. Other sprites end where the PS2's last pixel reads it, because what
+ * is next to them there may be another picture. */
+#define PLACE_PIECE 16
 struct HHObject;
 extern int desktop_place;
 extern int desktop_margin(void);                                /* pixels added on each side */
 extern void desktop_place_object(struct HHObject *obj, int place); /* a sprite or primitive */
 extern void desktop_place_sprite(int no, int place);            /* ezsprite.c */
+extern void desktop_piece_sprite(int no);                       /* adds PLACE_PIECE */
 extern void desktop_show_beside(struct HHObject *obj, int on);   /* hhobject.c */
 extern void desktop_model_continue(void *obj, int axis, float at, float length, void *camera); /* hhmodel.c */
 extern void desktop_model_continue_none(void);

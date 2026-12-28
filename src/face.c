@@ -1,5 +1,6 @@
 #include "common.h"
 #include "game_assert.h"
+#include "desktop_place.h"
 
 #define NULL 0
 
@@ -246,6 +247,16 @@ void func_001629F8(int slot, int chara, int expr, int prio)
         p->eyes.spr[0] = func_0014BB88(p->spr, 4, 0, 0, prio);
         p->eyes.spr[1] = func_0014BB88(p->spr, 5, 0, 0, prio);
         p->eyes.spr[2] = func_0014BB88(p->spr, 6, 0, 0, prio);
+#ifdef EVA2_DESKTOP
+        {
+            int i;
+
+            for (i = 0; i < 3; i++) {
+                desktop_piece_sprite(p->mouth.spr[i]);
+                desktop_piece_sprite(p->eyes.spr[i]);
+            }
+        }
+#endif
         func_0014BE90(p->spr, 7, rect);
         p->mouth.x = rect[0];
         p->mouth.y = rect[1];
