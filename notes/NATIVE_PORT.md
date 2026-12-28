@@ -179,7 +179,8 @@ keys go to the wrong screens. Look at the pictures before comparing two runs.
 
 The whole TITLE overlay runs: logos, title, menu, options, loading from the
 card and scenario selection. Pictures of each screen were checked by eye. The
-opening movie plays with its sound, and the start button skips it.
+opening movie plays with its sound, and the start button skips it. Circle, cross or start also
+skips each logo before it (`logo_show` in `opening.c`), which the PS2 game does not allow.
 
 The FREE overlay runs. A new game plays its opening story up to the Eva's launch.
 A loaded save shows its episode card and room. Walking, collision, the action menu,

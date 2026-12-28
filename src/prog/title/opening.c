@@ -67,13 +67,43 @@ void func_title_01F00440(int frames, int skip)
     }
 }
 
+#ifdef EVA2_DESKTOP
+/* A logo with the disc's fades and frames. Circle, cross or start ends it with a short fade from
+ * the brightness it has. */
+static void logo_show(int no, int frames)
+{
+    int t, alpha, out = 48;
+
+    func_0014B410(no);
+    for (t = 1; t <= 48 + 1 + frames; t++) {
+        alpha = t < 48 ? func_0014FAA0(0, 0x80, t, 48) : 0x80;
+        func_0014B6C8(no, alpha);
+        hhTaskTrans();
+        if (D_00215804[0] & 0x860) {
+            out = 12;
+            break;
+        }
+    }
+    for (t = 1; t <= out; t++) {
+        func_0014B6C8(no, func_0014FAA0(alpha, 0, t, out));
+        hhTaskTrans();
+    }
+    hhTaskTrans();
+    func_0014B458(no);
+}
+#endif
+
 void func_title_01F004B0(void)
 {
     int no = func_0014B898("bandai", 0x4000, 0x4000, 0x40);
 
+#ifdef EVA2_DESKTOP
+    logo_show(no, 180);
+#else
     func_0014B738(no, 48);
     func_title_01F00440(180, 0);
     func_0014B7B8(no, 48);
+#endif
     func_0014B988(no);
 }
 
@@ -82,9 +112,13 @@ void func_title_01F00510(void)
     int no = func_0014B898("alfa", 0x4000, 0x4000, 0x40);
 
     PLACE_SPRITE(no, BAR);          /* its white and its line go on */
+#ifdef EVA2_DESKTOP
+    logo_show(no, 120);
+#else
     func_0014B738(no, 48);
     func_title_01F00440(120, 0);
     func_0014B7B8(no, 48);
+#endif
     func_0014B988(no);
 }
 
