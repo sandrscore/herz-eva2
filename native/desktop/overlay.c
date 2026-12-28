@@ -14,6 +14,7 @@ static const char *const smooth_sharp[] = {"Smooth", "Sharp"};
 static const char *const card[] = {"Processor", "Graphics card"};
 static const char *const resolution[] = {"Match screen", "Original", "2x", "3x", "4x"};
 static const char *const hud[] = {"Screen edges", "4:3 area"};
+static const char *const stills[] = {"Fill screen", "Show whole"};
 static const char *const confirm[] = {"Circle", "Cross"};
 static const char *const hold_press[] = {"Hold", "Press once"};
 
@@ -29,6 +30,7 @@ static const Row picture_rows[] = {
     {.kind = CHOICE, .label = "Fullscreen", .value = &options.fullscreen, .choices = off_on, .max = 1, .hint = "F11 also switches."},
     {.kind = CHOICE, .label = "Widescreen", .value = &options.widescreen, .choices = off_on, .max = 1, .hint = "Fills a wide window. Movies stay 4:3."},
     {.kind = CHOICE, .label = "HUD in widescreen", .value = &options.hud_middle, .choices = hud, .max = 1, .hint = "Where the A.T. bars, clock and small map go."},
+    {.kind = CHOICE, .label = "Story backgrounds", .value = &options.whole_stills, .choices = stills, .max = 1, .hint = "Whole: nothing cut off, but black sides."},
     {.kind = CHOICE, .label = "Vsync", .value = &options.vsync, .choices = off_on, .max = 1, .hint = "Even motion, without torn pictures."},
     {.kind = CHOICE, .label = "Scaling", .value = &options.sharp, .choices = smooth_sharp, .max = 1, .hint = "Sharp keeps the pixels' edges."},
     {.kind = CHOICE, .label = "Resolution", .value = &options.resolution, .choices = resolution, .max = 4, .hint = "You see it once you go back to the game."},

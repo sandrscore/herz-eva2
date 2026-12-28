@@ -18,6 +18,7 @@ typedef struct {
     int resolution;                     /* its pixels for each of the PS2's, 0 to match the screen */
     int widescreen;                     /* as wide as the window */
     int hud_middle;                     /* in widescreen, the HUD stays in the 4:3 middle */
+    int whole_stills;                   /* and story backgrounds are not cut, with black sides */
     int volume;                         /* percent */
     int cross_confirms;                 /* on a controller */
     int dead_zone, vibration;           /* percent */

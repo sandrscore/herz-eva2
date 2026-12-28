@@ -103,7 +103,7 @@ static const Layout *layout(unsigned psm)
 static GsWord reg[128];
 static bool changed = true;             /* a register used by drawing */
 static bool card;                       /* the graphics card draws */
-bool gs_world, gs_hud_middle, gs_far;
+bool gs_world, gs_hud_middle, gs_whole_stills, gs_far;
 static int gs_place;                    /* desktop_place.h */
 static bool world;                      /* this picture has some of the 3D world */
 static bool from_drawn;                 /* the state's texture is a picture it has drawn */
@@ -1296,8 +1296,9 @@ static void card_draw(int kind, const Vertex *a, const Vertex *b, const Vertex *
         for (int i = 0; i < count; i++)
             v[i].y += 42 * 16;
     if (place >= PLACE_STILL && place <= PLACE_COVER && margin && bottom > top) {
-        float wide = (512 + 2 * margin) / 512.0f, tall = 448 * 16.0f / (bottom - top), times = SDL_min(wide, tall);
-        if (place == PLACE_FILL)        /* in a very wide window it would lose more than a quarter */
+        int black = place == PLACE_FILL && gs_whole_stills ? 2 * (gs_place & (PLACE_BLACK | PLACE_MORE_BLACK)) : 0;
+        float wide = (512 + 2 * margin) / 512.0f, tall = 448 * 16.0f / (bottom - top - black * 16), times = SDL_min(wide, tall);
+        if (place == PLACE_FILL && !gs_whole_stills)    /* in a very wide window it would lose more than a quarter */
             times = SDL_min(SDL_max(wide, tall), times * 1.34f);
         else if (place == PLACE_COVER)
             times = tall;

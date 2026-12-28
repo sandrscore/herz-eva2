@@ -14,7 +14,7 @@ enum {
     PLACE_STRETCH,                  /* as much wider as the picture (gradients) */
     PLACE_REPEAT,                   /* repeated over the whole width */
     PLACE_STILL,                    /* a picture: enlarged until it meets the sides or the top */
-    PLACE_FILL,                     /* a picture: enlarged until it fills all, and cut */
+    PLACE_FILL,                     /* a picture: enlarged until it fills all, and cut, unless the player wants it whole */
     PLACE_COVER,                    /* a picture: stretched over all */
     PLACE_NARROW,                   /* only in a 4:3 picture */
     PLACE_LOWER                     /* lower in a wider one: where the gauges and the clock of a room end */
@@ -26,6 +26,9 @@ enum {
  * texture up to its corners. Other sprites end where the PS2's last pixel reads it, because what
  * is next to them there may be another picture. */
 #define PLACE_PIECE 16
+/* Added to PLACE_FILL: at least that many lines at the top and at the bottom of the picture itself are black. */
+#define PLACE_BLACK 32
+#define PLACE_MORE_BLACK 64
 struct HHObject;
 extern int desktop_place;
 extern int desktop_margin(void);                                /* pixels added on each side */

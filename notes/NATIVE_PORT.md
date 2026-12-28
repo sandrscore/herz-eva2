@@ -498,7 +498,9 @@ coordinates, and pictures that touched the 4:3 edge while sliding were smeared t
 - Story pictures (`native/desktop/stills.c`) are 512 wide. The stills, 256 high, are wider than 16:9: they
   reach both sides, whole, with black above and below. The owner does not want them cut. Backgrounds, 384 or
   448 high, fill the picture and lose 6% or 13% at the top and bottom in 16:9, at most a quarter in wider
-  windows, which then get black sides. The danger sign is stretched. The scene's black bars are only drawn in
+  windows, which then get black sides. "Story backgrounds" on the Picture page shows them whole instead, with
+  black sides (`--whole-stills` in tests). Four pictures have black bars of their own, which do not count
+  (`PLACE_BLACK`). The danger sign is stretched. The scene's black bars are only drawn in
   4:3 (PLACE_NARROW). Cards with lettering continue their near-black to the sides. The NERV logo of the
   opening is fitted like a still. The message window opens 42 lines lower than in the rooms
   (`PLACE_LOWER`), where the gauges and the clock end that a scene does not have. Movies and other full-size 4:3 pictures have black sides.
@@ -549,7 +551,7 @@ shows, and such a model could take a number from the game's generator. So what h
 from 4:3. Those models now use their own generator (`beside_rand`). Checked in two rooms' play (117000
 numbers) and the first battle (72000): the same count at the same frame every 50 numbers, in 4:3 and 16:9.
 
-`--card --margin N` and `--hud-middle` test this. In 4:3, 235 pictures of two rooms and the first battle are
+`--card --margin N`, `--hud-middle` and `--whole-stills` test this. In 4:3, 235 pictures of two rooms and the first battle are
 the same as before. In 16:9 the middle is the 4:3 picture except in its outer columns, where a wall the
 PS2 leaves out can reach in: 1 pixel in most views, 34 at worst (dining room). Looked at in 16:9: all apartment rooms and the school from
 several places each, each frame of the menus and HUD sliding in and out, the load, option, scenario, item, status,

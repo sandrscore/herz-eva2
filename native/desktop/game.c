@@ -310,6 +310,7 @@ static void apply_options(void)
     SDL_SetRenderVSync(renderer, options.vsync);
     render_use_card(options.card && gpu_device());
     gs_hud_middle = options.hud_middle;
+    gs_whole_stills = options.whole_stills;
     SDL_GetRenderVSync(renderer, &vsync);
     sound_volume(options.volume);
     /* A 60 Hz screen shows 1 picture in 1000 twice if the game keeps to 59.94. Follow the
@@ -615,6 +616,7 @@ static void usage(void)
           "  --scale N      and N times as large\n"
           "  --margin N     and N PS2 pixels wider on both sides\n"
           "  --hud-middle   and the HUD in the 4:3 middle\n"
+          "  --whole-stills and story backgrounds not cut\n"
           "  --hidden       no window\n", stderr);
     exit(2);
 }
@@ -632,6 +634,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--choose")) again = true;
         else if (!strcmp(a, "--card")) test_card = true;
         else if (!strcmp(a, "--hud-middle")) options.hud_middle = gs_hud_middle = true;
+        else if (!strcmp(a, "--whole-stills")) options.whole_stills = gs_whole_stills = true;
         else if (!strcmp(a, "--margin") && left) i++, test_margin = SDL_clamp(atoi(argv[i]), 0, MARGIN_MAX);
         else if (!strcmp(a, "--scale") && left) i++, test_scale = SDL_clamp(atoi(argv[i]), 1, SCALE_MAX);
         else if (!strcmp(a, "--hd") && left) hd_open(argv[++i]);

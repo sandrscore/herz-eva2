@@ -36,6 +36,7 @@ static const struct { const char *name; int *value, min, max; } numbers[] = {
     {"resolution", &options.resolution, 0, 4},
     {"widescreen", &options.widescreen, 0, 1},
     {"hud in the middle", &options.hud_middle, 0, 1},
+    {"whole story backgrounds", &options.whole_stills, 0, 1},
     {"volume", &options.volume, 0, 100},
     {"cross confirms", &options.cross_confirms, 0, 1},
     {"stick dead zone", &options.dead_zone, 0, 40},
