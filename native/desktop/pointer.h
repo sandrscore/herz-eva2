@@ -8,14 +8,15 @@
 void pointer_reset(void);
 void pointer_move(float x, float y);
 void pointer_leave(void);                       /* it is outside the window */
-void pointer_wake(void);                        /* a click: the mouse is in use */
 void pointer_sleep(void);                       /* a key or a controller is */
 bool pointer_awake(void);
+bool pointer_on_item(void);                     /* it is on something a menu highlights */
 void pointer_wheel(float down);
 
 /* The start of a frame. What the game said in the last one counts now. */
 typedef struct {
     bool menu;                                  /* something can be clicked */
+    bool items;                                 /* and the menu highlights what is chosen */
     bool hit;                                   /* the click was on it */
     unsigned press;                             /* the buttons that presses */
     int wheel;                                  /* -1 up, 1 down */
@@ -25,6 +26,6 @@ PointerFrame pointer_frame(bool click);
 /* Over the finished picture, which fills `area` and is `view` wide when it is 480 high. */
 void pointer_draw(SDL_Renderer *renderer, SDL_FRect area, float view);
 /* In the settings menu: only the pointer itself, at a place of that menu. */
-void pointer_draw_plain(SDL_Renderer *renderer, SDL_FRect area, float view, float x, float y, bool over);
+void pointer_draw_plain(SDL_Renderer *renderer, SDL_FRect area, float view, float x, float y);
 
 #endif

@@ -1,6 +1,7 @@
 /* Game side: menus from choose.c. */
 #include "menu.h"
 #include "tasks.h"
+#include "desktop_pointer.h"
 #include <stddef.h>
 
 /* choose.c declares the pad mode as int, while pad.c uses short. */
@@ -16,12 +17,18 @@ static int func_00147C90(void) { return 1; }
 static void func_0014C268(int win, int mask, int on) {}
 static void func_0014F040(int cur, int x, int y) {}
 static void func_0014F180(int cur) {}
+static void func_0014F1D8(int cur) {}
 static void func_0014F310(int cur, int v) {}
 static void func_0014D1B8(int text) {}
 static void func_0014D618(int text, int k) {}
 static void func_0014D3C8(int text, int v) {}
 static void func_0014D238(int text, const char *fmt, ...) {}
 static void func_00148FD0(int se) {}
+/* No pointer either, and the chosen line is always shown. */
+static int no_pointer(int kind, int press, int x, int y, int w, int h) { return 0; }
+static int always_lit(int over) { return 1; }
+#define desktop_hot no_pointer
+#define desktop_lit always_lit
 #define func_001063E8 get_mode
 #define func_001063F8 set_mode
 #define __builtin_stdarg_start __builtin_va_start

@@ -2,6 +2,7 @@
 #include "overlay.h"
 #include "input.h"
 #include "options.h"
+#include "desktop_pointer.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -76,6 +77,7 @@ static SDL_GamepadButton held;          /* repeats */
 static Uint64 repeat_at;
 static int tops[PAGES];                 /* the first row shown */
 static bool mouse;                      /* used last */
+static bool lit;                        /* without it: the chosen row is highlighted */
 static float mouse_x, mouse_y, view = 640;
 enum { WIDTH = 560, TOP = 96, STEP = 24, SHOWN = 12 };
 static OverlayState state;
@@ -104,7 +106,7 @@ void overlay_open(void)
 {
     page = MAIN, state = OVERLAY_OPEN;
     memset(rows, 0, sizeof(rows)), memset(tops, 0, sizeof(tops));
-    mouse = false;
+    mouse = false, lit = desktop_using() == USING_PAD;
     catching = stick_out = false, held = SDL_GAMEPAD_BUTTON_INVALID;
 }
 
@@ -161,6 +163,9 @@ static int pointed(void)
     return mouse_x >= left && mouse_x < left + WIDTH && i >= 0 && i < SHOWN && tops[page] + i < pages[page].count ? tops[page] + i : -1;
 }
 
+/* As in the game: with the mouse only the row under it is highlighted. */
+static bool highlighted(void) { return mouse ? pointed() >= 0 : lit; }
+
 static bool adjustable(Kind kind) { return kind == CHOICE || kind == PERCENT || kind == TIMES; }
 
 /* The rows with a value have an arrow on both sides of it. A click left of the middle of the two
@@ -187,7 +192,8 @@ static void mouse_event(const SDL_Event *e)
         mouse_x = e->motion.x, mouse_y = e->motion.y;
     if (e->type == SDL_EVENT_MOUSE_BUTTON_DOWN)
         mouse_x = e->button.x, mouse_y = e->button.y;
-    mouse = true;
+    if (e->type == SDL_EVENT_MOUSE_MOTION)      /* a click does not bring the pointer back */
+        mouse = true;
     if (catching) {                             /* a click elsewhere is no key */
         if (e->type == SDL_EVENT_MOUSE_BUTTON_DOWN)
             catching = false;
@@ -198,10 +204,10 @@ static void mouse_event(const SDL_Event *e)
         Kind kind = row_at(rows[page]).kind;
         if (pages[page].count > SHOWN)
             scroll(tops[page] - by);
-        else if (pointed() == rows[page] && (kind == PERCENT || kind == TIMES))
+        else if (mouse && pointed() == rows[page] && (kind == PERCENT || kind == TIMES))
             change(by);
     }
-    int i = pointed();
+    int i = mouse ? pointed() : -1;
     if (i >= 0)
         rows[page] = i;
     if (e->type != SDL_EVENT_MOUSE_BUTTON_DOWN)
@@ -212,9 +218,9 @@ static void mouse_event(const SDL_Event *e)
         click(i);
 }
 
-bool overlay_pointer(float *x, float *y, bool *on_row)
+bool overlay_pointer(float *x, float *y)
 {
-    *x = mouse_x, *y = mouse_y, *on_row = pointed() >= 0 && !catching;
+    *x = mouse_x, *y = mouse_y;
     return mouse;
 }
 
@@ -260,7 +266,13 @@ OverlayState overlay_event(const SDL_Event *e)
         return state;
     }
     if (key || e->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN)
-        mouse = false;
+        lit = highlighted() || catching, mouse = false;
+    if (e->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN)
+        lit = true;
+    if (key && !lit && key != SDL_SCANCODE_ESCAPE && key != SDL_SCANCODE_BACKSPACE && (int)key != mine[DO_BACK]) {
+        lit = true;                             /* the first key only shows what is chosen */
+        return state;
+    }
     if (e->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
         if (catching && page == BUTTONS)
             bind_pad(e->gbutton.button);
@@ -350,7 +362,7 @@ void overlay_draw(SDL_Renderer *r)
     SDL_GetRenderLogicalPresentation(r, &wide, NULL, NULL);
     view = wide;
     const float LEFT = (view - WIDTH) / 2;
-    int count = pages[page].count, chosen = rows[page];
+    int count = pages[page].count, chosen = highlighted() || catching ? rows[page] : -1;
     int first = tops[page];
     char value[64];
     if (held != SDL_GAMEPAD_BUTTON_INVALID && SDL_GetTicks() >= repeat_at)
@@ -385,7 +397,7 @@ void overlay_draw(SDL_Renderer *r)
         }
     }
     SDL_SetRenderDrawColor(r, 255, 255, 255, 255);
-    const char *hint = catching ? page == KEYBOARD ? "Press a key. Escape cancels." : "Press a button. Escape on the keyboard cancels." : row_at(chosen).hint;
+    const char *hint = catching ? page == KEYBOARD ? "Press a key. Escape cancels." : "Press a button. Escape on the keyboard cancels." : chosen < 0 ? NULL : row_at(chosen).hint;
     if (hint)
         text(r, 1.5f, LEFT, 414, hint);
     SDL_SetRenderDrawColor(r, 160, 160, 160, 255);

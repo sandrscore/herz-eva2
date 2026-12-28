@@ -11,30 +11,26 @@
 enum {
     HOT_NONE,
     HOT_NEXT,                       /* anywhere: a message waits */
-    HOT_ROW,                        /* a line of a list */
-    HOT_ANSWER,                     /* yes or no */
-    HOT_BUBBLE,                     /* one of the four choices */
-    HOT_TITLE,                      /* the title menu */
-    HOT_PLATE,                      /* a save or a scenario */
-    HOT_OPTION, HOT_VALUE,          /* a line of the options, and one of its values */
-    HOT_PLACE,                      /* a place to travel to */
-    HOT_BUTTON,                     /* use, discard, a level of information */
+    HOT_ITEM,                       /* something the menu itself can highlight */
+    HOT_BUBBLE,                     /* one of the four choices, highlighted by pointer.c */
     HOT_LIST,                       /* the list these belong to: back to it */
-    HOT_PILOT, HOT_COMMAND,         /* before a battle */
     HOT_UNIT,                       /* something on the battle map */
     HOT_MAP,                        /* its ground: the direction keys still move the cursor */
-    HOT_UP, HOT_DOWN,               /* scroll */
-    HOT_FOCUS = 0x100               /* added: chosen with the keyboard, shown like the mouse's */
+    HOT_SCROLL                      /* the arrows of a list */
 };
 enum { USING_PAD, USING_KEYS, USING_MOUSE };
 
 /* A rectangle in the PS2's pixels, and the buttons a click on it presses. Returns 0, 1 with the
  * pointer over it, or 2 if it is clicked and presses nothing. */
 extern CROSS int desktop_hot(int kind, int press, int x, int y, int w, int h);
+/* Whether a menu may highlight what is chosen in it; `over` is whether the pointer is on one of its
+ * things. With a controller always, with the mouse only then, and with the keyboard once a key has
+ * been pressed in the menu. That first key only shows the highlight. */
+extern CROSS int desktop_lit(int over);
+extern CROSS int desktop_menu_opens(void);  /* the same for a new menu: only with a controller */
 extern CROSS int desktop_using(void);                 /* what the player used last */
 extern CROSS int desktop_wheel(void);                 /* lines turned down; otherwise it presses up and down */
-/* The four choices: the keyboard moves a highlight there instead of pressing buttons. Returns the
- * buttons it would press. */
+/* The four choices take the keys for themselves. Returns the buttons they would press. */
 extern CROSS int desktop_choice(void);
 extern CROSS void desktop_arrow(int way, int x, int y, int alpha); /* over a button's symbol: right, down, left, up */
 extern CROSS void desktop_key(int button, int x, int y, int size, int alpha); /* over a symbol in a text: circle, cross, square, triangle */
@@ -42,7 +38,7 @@ extern CROSS void desktop_stick_read(void);           /* the direction keys are 
 extern CROSS void desktop_walk(int room);             /* and walk: in a room, slowly unless the player runs */
 /* Where the pointer is. 0 if the mouse is not in use. */
 extern CROSS int desktop_pointer(int *x, int *y);
-extern int desktop_answer(int sel, int x, int y, int cw, int h); /* unk_205c98.c */
+extern int desktop_answer(int sel, int cursor, int x, int y, int cw, int h); /* unk_205c98.c */
 extern void desktop_choice_back(int slot);      /* unk_209240.c: the choice that means no, or CHOICE_LEAVE */
 #define CHOICE_LEAVE 4
 /* The battle map (btviewer.c). desktop_map_unit says what can be clicked, and returns what was: kinds

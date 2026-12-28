@@ -3,6 +3,12 @@
 #include "battle.h"
 #include "desktop_pointer.h"
 
+#ifdef EVA2_DESKTOP
+static int menu_lit;                /* what is chosen is highlighted */
+#else
+#define menu_lit 1
+#endif
+
 void func_battle_01F01698(BtOpera1Info *self, int b)
 {
     self->x0 = func_battle_01F573A0(0x34, (int) D_battle_01F64130, 1);
@@ -484,18 +490,31 @@ loop:
 int func_battle_01F027A8(BtOpera *opera)
 {
     int r;
+#ifdef EVA2_DESKTOP
+    int on;
+
+    menu_lit = desktop_lit(0);
+    opera->xD0 = -1;
+#endif
     func_battle_01F3E948();
     while (1) {
         func_battle_01F028D8(opera);
         hhTaskTrans();
 #ifdef EVA2_DESKTOP
-        for (r = 0; r <= opera->x0; r++) {
+        for (r = 0, on = 0; r <= opera->x0; r++) {
             int row = r < opera->x0 ? r : 5;
 
-            if (desktop_hot(HOT_PILOT, 0x20, 0x14, row == 5 ? 0x181 : 0x23 + row * 0x46, 170, row == 5 ? 30 : 60) && opera->xCC != row) {
+            if (desktop_hot(HOT_ITEM, 0x20, 0x14, row == 5 ? 0x181 : 0x23 + row * 0x46, 170, row == 5 ? 30 : 60)) {
+                if (opera->xCC != row)
+                    func_0010FBB0(0x3F);
                 opera->xCC = row;
-                func_0010FBB0(0x3F);
+                on = 1;
             }
+        }
+        on = desktop_lit(on);
+        if (menu_lit != on) {
+            menu_lit = on;
+            opera->xD0 = -1;        /* draw them again */
         }
 #endif
         if (func_battle_01F3E770(0x2C) != 0) {
@@ -554,6 +573,10 @@ void func_battle_01F028D8(BtOpera *arg0)
 
     }
     O->xE0++;
+#ifdef EVA2_DESKTOP
+    if (!menu_lit)
+        return;
+#endif
     if (O->xE0 == 0x1E) {
         func_battle_01F02CD8(arg0, 0);
     } else if (O->xE0 == 0x3C) {
@@ -641,10 +664,10 @@ void func_battle_01F02C40(BtOpera *opera)
             n = opera->xCC ^ n2;
             n2 += 1;
             info2 += 1;
-            func_battle_01F01890(info, n == 0, (int) n3);
+            func_battle_01F01890(info, n == 0 && menu_lit, (int) n3);
         } while (n2 < opera->x0);
     }
-    func_battle_01F01948((HHObject *) &*(int *) ((char *) opera + 0x74), opera->xCC == 5);
+    func_battle_01F01948((HHObject *) &*(int *) ((char *) opera + 0x74), opera->xCC == 5 && menu_lit);
 }
 
 void func_battle_01F02CD8(BtOpera *opera, int b)
@@ -1428,16 +1451,26 @@ int func_battle_01F04650(void)
     func_battle_01F04768(&s);
     s.xC = 0;
     s.x10 = -1;
+#ifdef EVA2_DESKTOP
+    menu_lit = desktop_menu_opens();
+#endif
     func_battle_01F3E948();
     while (1) {
         func_battle_01F048F0(&s);
         hhTaskTrans();
 #ifdef EVA2_DESKTOP
-        for (k = 0; k < 3; k++) {
-            if (desktop_hot(HOT_COMMAND, 0x20, 160, 224 + 32 * k, 72, 30) && s.xC != k) {
+        for (k = 0, r = 0; k < 3; k++) {
+            if (desktop_hot(HOT_ITEM, 0x20, 160, 224 + 32 * k, 72, 30)) {
+                if (s.xC != k)
+                    func_0010FBB0(0x3F);
                 s.xC = k;
-                func_0010FBB0(0x3F);
+                r = 1;
             }
+        }
+        r = desktop_lit(r);
+        if (menu_lit != r) {
+            menu_lit = r;
+            s.x10 = -1;             /* draw them again */
         }
 #endif
         if (func_battle_01F3E918() != 0) {
@@ -1503,7 +1536,7 @@ void func_battle_01F048F0(BtOpera1Info10 *self)
     if (self->x10 != self->xC) {
         self->x10 = self->xC;
         for (i = 0; i < 3; i++) {
-            func_battle_01F04958(self->x0[i], self->xC == i, i);
+            func_battle_01F04958(self->x0[i], self->xC == i && menu_lit, i);
         }
     }
 }

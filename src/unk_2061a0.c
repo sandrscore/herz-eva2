@@ -1,5 +1,9 @@
 #include "common.h"
 #include "desktop_pointer.h"
+#ifdef EVA2_DESKTOP
+extern void func_0014F180(int i);         /* show and hide a cursor */
+extern void func_0014F1D8(int i);
+#endif
 
 
 #ifndef NULL
@@ -131,6 +135,10 @@ int func_0014FF10(int i, int sel, int value)
         text = func_0014CFB0(x, y, 7, 1, my.slot[i]->prio);
         func_0014D1F8(text, "は　い　いいえ");
         func_0014F040(cursor, x + sel * cw * 4, y);
+#ifdef EVA2_DESKTOP
+        if (!desktop_menu_opens())
+            func_0014F1D8(cursor);
+#endif
         hhTaskTrans();
         while (1) {
             hhTaskTrans();
@@ -142,7 +150,7 @@ int func_0014FF10(int i, int sel, int value)
                 }
             }
 #ifdef EVA2_DESKTOP
-            if (sel != desktop_answer(sel, x, y, cw, t.h)) {
+            if (sel != desktop_answer(sel, cursor, x, y, cw, t.h)) {
                 sel = 1 - sel;
                 func_0014F040(cursor, x + sel * cw * 4, y);
             }

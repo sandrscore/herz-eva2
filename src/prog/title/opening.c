@@ -4,6 +4,12 @@
 #include "prog.h"
 #include "desktop_pointer.h"
 
+#ifdef EVA2_DESKTOP
+static int menu_lit;                /* what is chosen is highlighted */
+#else
+#define menu_lit 1
+#endif
+
 /* Maker logos, the opening movie and the title menu with its ring cursor effect. */
 
 /* An expanding ring drawn by a plain object with a primitive object as its brush. */
@@ -371,6 +377,9 @@ int func_title_01F00B40(int sel)
         }
         cur = func_0017F748() != 0;
     }
+#ifdef EVA2_DESKTOP
+    menu_lit = desktop_menu_opens();
+#endif
     while (1) {
         if (D_00215814 & 0x1000) {
             if (--cur < 0)
@@ -383,17 +392,21 @@ int func_title_01F00B40(int sel)
             func_0010FBB0(0x3F);
         }
         for (j = 0; j < 3; j++)
-            func_0014B6C8(item[j], cur == j ? 0x80 : 0x40);
+            func_0014B6C8(item[j], cur == j && menu_lit ? 0x80 : 0x40);
         if (D_00215804[0] & 0x2C)
             break;
         hhTaskTrans();
 #ifdef EVA2_DESKTOP
+        menu_lit = 0;
         for (j = 0; j < 3; j++) {
-            if (desktop_hot(HOT_TITLE, 0x20, 0x138, 200 + 60 * j, func_0014B9D8(item[j]), func_0014BA18(item[j])) && cur != j) {
+            if (desktop_hot(HOT_ITEM, 0x20, 0x138, 200 + 60 * j, func_0014B9D8(item[j]), func_0014BA18(item[j]))) {
+                if (cur != j)
+                    func_0010FBB0(0x3F);
                 cur = j;
-                func_0010FBB0(0x3F);
+                menu_lit = 1;
             }
         }
+        menu_lit = desktop_lit(menu_lit);
 #endif
     }
     func_title_01F00AA0(0x17E, 200 + 60 * cur);

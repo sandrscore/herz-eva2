@@ -3,6 +3,12 @@
 #include "prog.h"
 #include "desktop_pointer.h"
 
+#ifdef EVA2_DESKTOP
+static int menu_lit;                /* what is chosen is highlighted */
+#else
+#define menu_lit 1
+#endif
+
 /* Scenario selection of the title screen: a scrolling column of plates with a help window, and the
  * developers' plain list. */
 
@@ -122,6 +128,9 @@ void func_title_01F01680(void)
     Plate *p;
     int i;
 
+#ifdef EVA2_DESKTOP
+    menu_lit = desktop_menu_opens();
+#endif
     D_title_01F03AE0 = func_0014A420(sizeof(ScenaSel));
     func_001BD148(D_title_01F03AE0, 0, sizeof(ScenaSel));
     mask |= 2;
@@ -200,8 +209,8 @@ void func_title_01F01970(void)
     p = func_title_01F01608(0);
     for (t = 0; t <= 8; t++) {
         a = func_0014FAA0(0, 0x40, t, 8);
-        p->alpha = a + 0x40;
-        if (p->x < 48)
+        p->alpha = menu_lit ? a + 0x40 : 0x40;
+        if (p->x < 48 && menu_lit)
             p->x += 2;
         func_0014CC58(D_title_01F03AE0->win, a * 2);
         func_title_01F01D98();
@@ -220,7 +229,7 @@ void func_title_01F01B40(void)
         a = func_0014FAA0(0x80, 0, t, 24);
         for (i = 0; i < D_title_01F03AE0->shown; i++) {
             k = (D_title_01F03AE0->top + i) % D_title_01F03AE0->num;
-            func_title_01F01608(i)->alpha = sel == k ? a : a / 2;
+            func_title_01F01608(i)->alpha = sel == k && menu_lit ? a : a / 2;
             func_0014CC58(D_title_01F03AE0->win, a);
         }
         func_title_01F01D98();
@@ -264,7 +273,7 @@ void func_title_01F01DA0(void *arg)
     Plate *p;
     int i, no;
 
-    if (at == -1) {
+    if (at == -1 || !menu_lit) {
         func_0014B458(D_title_01F03AE0->frame);
     } else {
         func_0014B410(D_title_01F03AE0->frame);
@@ -303,13 +312,17 @@ void func_title_01F01F98(void *arg)
             int k = (D_title_01F03AE0->top + i) % D_title_01F03AE0->num;
             Plate *p = func_title_01F01608(i);
 
-            if (func_title_01F02550() == k) {
+            if (func_title_01F02550() == k && menu_lit) {
                 if (p->x < 48)
                     p->x += 2;
                 p->alpha = 0x80;
             } else {
                 if (p->x > 32)
                     p->x -= 2;
+#ifdef EVA2_DESKTOP
+                if (func_title_01F02550() == k)
+                    p->alpha = 0x40;
+#endif
             }
         }
     }
@@ -350,7 +363,7 @@ void func_title_01F020B8(void)
         if (p->x < 48)
             p->x += 2;
         p->y = y;
-        p->alpha = 0x80;
+        p->alpha = menu_lit ? 0x80 : 0x40;
         func_title_01F01D98();
         hhTaskTrans();
     }
@@ -369,7 +382,7 @@ void func_title_01F02208(void)
         p = func_title_01F01608(-1);
         if (p->x < 48)
             p->x += 2;
-        p->alpha = 0x80;
+        p->alpha = menu_lit ? 0x80 : 0x40;
         p->y = y;
         for (i = 0; i < D_title_01F03AE0->shown; i++) {
             y += PLATE_H;
@@ -472,11 +485,11 @@ static void desktop_choose_row(int row)
 static void desktop_mouse(void)
 {
     ScenaSel *w = D_title_01F03AE0;
-    int i, turned = desktop_wheel();
+    int i, on = 0, turned = desktop_wheel();
 
     if (w->num > PLATE_SHOWN) {
-        int up = desktop_hot(HOT_UP, 0, 244, 50, 24, 20);
-        int down = desktop_hot(HOT_DOWN, 0, 244, 286, 24, 20);
+        int up = desktop_hot(HOT_SCROLL, 0, 244, 50, 24, 20);
+        int down = desktop_hot(HOT_SCROLL, 0, 244, 286, 24, 20);
 
         if (turned < 0 || up == 2) {
             desktop_choose_row(0);
@@ -489,13 +502,17 @@ static void desktop_mouse(void)
     for (i = 0; i < w->shown; i++) {
         Plate *p = func_title_01F01608(i);
 
-        if (desktop_hot(HOT_PLATE, 0x20, p->x, p->y, func_0014B9D8(p->no), func_0014BA18(p->no)) && w->cur != i) {
+        if (desktop_hot(HOT_ITEM, 0x20, p->x, p->y, func_0014B9D8(p->no), func_0014BA18(p->no))) {
+            on = 1;
+            if (w->cur == i)
+                continue;
             desktop_choose_row(i);
             func_0010FBB0(0x3F);
             func_title_01F025B8();
             func_title_01F01C68();
         }
     }
+    menu_lit = desktop_lit(on);
 }
 #endif
 

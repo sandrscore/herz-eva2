@@ -1,6 +1,10 @@
 #include "common.h"
 #include "desktop_place.h"
 #include "desktop_pointer.h"
+#ifdef EVA2_DESKTOP
+extern void func_0014F180(int i);         /* show and hide a cursor */
+extern void func_0014F1D8(int i);
+#endif
 
 
 #ifndef NULL
@@ -263,19 +267,25 @@ void func_0014C760(int win)
 }
 
 #ifdef EVA2_DESKTOP
-/* Which of yes and no is chosen: the one under the pointer */
-int desktop_answer(int sel, int x, int y, int cw, int h)
+/* Which of yes and no is chosen: the one under the pointer. The cursor hides while neither is. */
+int desktop_answer(int sel, int cursor, int x, int y, int cw, int h)
 {
-    int i;
+    int i, over = 0;
 
     if (desktop_place == PLACE_LOWER && desktop_margin() > 0)
         y += 42;
     for (i = 0; i < 2; i++) {
-        if (desktop_hot(HOT_ANSWER, 0x20, x + i * cw * 4 - 2, y - 2, cw * 3 + 4, h + 4) && sel != i) {
-            func_00148FD0(0x3F);
+        if (desktop_hot(HOT_ITEM, 0x20, x + i * cw * 4 - 2, y - 2, cw * 3 + 4, h + 4)) {
+            if (sel != i)
+                func_00148FD0(0x3F);
             sel = i;
+            over = 1;
         }
     }
+    if (desktop_lit(over))
+        func_0014F180(cursor);
+    else
+        func_0014F1D8(cursor);
     return sel;
 }
 #endif
@@ -356,12 +366,16 @@ int func_0014C9F8(int win, int sel, int cancel)
         cur = func_0014EF40(x, y, 3, 1, color);
         text = func_0014CFB0(x, y, 7, 1, color);
         func_0014D1F8(text, "は　い　いいえ");
+#ifdef EVA2_DESKTOP
+        if (!desktop_menu_opens())
+            func_0014F1D8(cur);
+#endif
         hhTaskTrans();
         for (;;) {
             func_0014F040(cur, x + sel * cw * 4, y);
             hhTaskTrans();
 #ifdef EVA2_DESKTOP
-            sel = desktop_answer(sel, x, y, cw, r.h);
+            sel = desktop_answer(sel, cur, x, y, cw, r.h);
 #endif
             if ((padheld() & 0x43) && cancel != -1) {
                 func_00148FD0(0x4F);

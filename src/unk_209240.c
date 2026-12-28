@@ -672,8 +672,7 @@ void func_00160AC8(void)
 }
 
 #ifdef EVA2_DESKTOP
-/* With the mouse or the keyboard a choice is highlighted first, and the others get darker. The
- * symbols of the buttons are covered by arrows. */
+/* The choice under the pointer is highlighted, and the others get darker. */
 static struct {
     int cur, back;                  /* -1: none */
     int level[4];                   /* brightness, 128 full */
@@ -681,7 +680,7 @@ static struct {
 
 void desktop_choice_back(int slot) { pick.back = slot; }
 
-/* d: how far out they are while they open */
+/* Arrows over the symbols of the buttons, for the keyboard. d: how far out they are while they open */
 static void desktop_pick_arrows(int d, int fade, int closing)
 {
     static const short x[4] = { 282, 257, 231, 257 }, y[4] = { 224, 249, 224, 198 };
@@ -703,49 +702,34 @@ static int desktop_pick_used(int slot)
     return choice.cur->used[slot] == CHOICE_SLOT_USED;
 }
 
-/* A choice made with the mouse or the keyboard: its slot, CHOICE_LEAVE, or -1. */
+/* A choice made with the mouse or the keyboard: its slot, CHOICE_LEAVE, or -1. Each direction takes
+ * the choice that lies there. Confirm is the one under the pointer, or else the right one, as
+ * Circle is. */
 static int desktop_pick(void)
 {
     static const struct { short x, y; } box[4] = { { 303, 195 }, { 160, 290 }, { 17, 195 }, { 160, 101 } };
     static const short way[4] = { 0x2000, 0x4000, 0x8000, 0x1000 };
     int keys = desktop_choice();
-    int using = desktop_using();
-    int i, hot, over = -1, was = pick.cur, made = -1, seen = pick.cur >= 0;
+    int i, hot, over = -1, made = -1;
 
-    if (using == USING_PAD)
-        pick.cur = -1;
-    if (using == USING_KEYS && (pick.cur < 0 || !desktop_pick_used(pick.cur))) {
-        pick.cur = -1;
-        for (i = 3; i >= 0; i--) {
-            int slot = D_001DCC98[i];
-
-            if (desktop_pick_used(slot) && (slot != pick.back || pick.cur < 0))
-                pick.cur = was = slot;
-        }
-    }
     for (i = 0; i < 4; i++) {
-        if (keys & way[i]) {
-            if (desktop_pick_used(i))
-                pick.cur = i;
-            else
-                func_0010FBB0(0x3E);
-        }
+        if (keys & way[i])
+            made = i;
     }
+    if (keys & 0x20)
+        made = pick.cur >= 0 ? pick.cur : 0;
     for (i = 0; i < 4; i++) {
         if (!desktop_pick_used(i))
             continue;
-        hot = desktop_hot(HOT_BUBBLE | (using == USING_KEYS && pick.cur == i ? HOT_FOCUS : 0), 0, box[i].x, box[i].y, 192, 57);
+        hot = desktop_hot(HOT_BUBBLE, 0, box[i].x, box[i].y, 192, 57);
         if (hot)
             over = i;
         if (hot == 2)
             made = i;
     }
-    if (using == USING_MOUSE)
-        pick.cur = over;
-    if (pick.cur != was && pick.cur >= 0)
+    if (over != pick.cur && over >= 0)
         func_0010FBB0(0x3F);
-    if ((keys & 0x20) && using == USING_KEYS && seen)   /* the first key after the mouse only shows it */
-        made = pick.cur;
+    pick.cur = over;
     if (keys & 0x40) {
         if (pick.back >= 0)
             made = pick.back;

@@ -36,6 +36,12 @@ typedef struct McDir {
 #include "game/save_info.h"
 #include "desktop_pointer.h"
 
+#ifdef EVA2_DESKTOP
+static int menu_lit;                /* what is chosen is highlighted */
+#else
+#define menu_lit 1
+#endif
+
 /* The card icon description (icon.sys). */
 typedef struct IconSys {
     char head[4];
@@ -1060,7 +1066,7 @@ void func_0017E160(int top, int row)
         func_0017E028(top + i, 0x20, 0x50 + i * 0x78);
         func_0017E0D0(top + i, 0x40);
     }
-    func_0017E0D0(top + row, 0x80);
+    func_0017E0D0(top + row, menu_lit ? 0x80 : 0x40);
 }
 
 /* Scrolls the list from showing slots from..from+2 to to..to+2 (one row). */
@@ -1080,7 +1086,7 @@ void func_0017E210(int from, int to)
                 hhTaskTrans();
         }
         func_0017DFB0(from);
-        func_0017E0D0(from + 3, 0x80);
+        func_0017E0D0(from + 3, menu_lit ? 0x80 : 0x40);
     }
     if (to < from) {
         for (t = 0; t < 4; t++) {
@@ -1094,7 +1100,7 @@ void func_0017E210(int from, int to)
                 hhTaskTrans();
         }
         func_0017DFB0(to + 3);
-        func_0017E0D0(to, 0x80);
+        func_0017E0D0(to, menu_lit ? 0x80 : 0x40);
     }
 }
 
@@ -1120,6 +1126,9 @@ void func_0017E450(void)
 {
     func_0017E410();
     func_0017E3D0();
+#ifdef EVA2_DESKTOP
+    menu_lit = desktop_menu_opens();
+#endif
     func_0017E160(D_0031F150.top, D_0031F150.row);
 }
 
@@ -1203,11 +1212,11 @@ int func_0017E680(void)
 #ifdef EVA2_DESKTOP
         /* The save under the pointer is the chosen one. The wheel and the arrows move the list. */
         {
-            int i, to = top + desktop_wheel();
+            int i, on = 0, to = top + desktop_wheel();
 
-            if (top > 0 && desktop_hot(HOT_UP, 0, 0x1DA, 0x36, 32, 28) == 2)
+            if (top > 0 && desktop_hot(HOT_SCROLL, 0, 0x1DA, 0x36, 32, 28) == 2)
                 to = top - 1;
-            if (top < 8 && desktop_hot(HOT_DOWN, 0, 0x1DA, 0x182, 32, 28) == 2)
+            if (top < 8 && desktop_hot(HOT_SCROLL, 0, 0x1DA, 0x182, 32, 28) == 2)
                 to = top + 1;
             to = to < 0 ? 0 : to > 8 ? 8 : to;
             if (to != top) {
@@ -1223,11 +1232,19 @@ int func_0017E680(void)
                 func_0017E160(top, row);
             }
             for (i = 0; i < 3; i++) {
-                if (desktop_hot(HOT_PLATE, 0x20, 22, 47 + i * 0x78, 468, 111) && row != i) {
-                    orow = row = i;
-                    func_0017E160(top, row);
-                    func_0010FBB0(0x3F);
+                if (desktop_hot(HOT_ITEM, 0x20, 22, 47 + i * 0x78, 468, 111)) {
+                    on = 1;
+                    if (row != i) {
+                        orow = row = i;
+                        func_0017E160(top, row);
+                        func_0010FBB0(0x3F);
+                    }
                 }
+            }
+            on = desktop_lit(on);
+            if (menu_lit != on) {
+                menu_lit = on;
+                func_0017E160(top, row);
             }
         }
 #endif

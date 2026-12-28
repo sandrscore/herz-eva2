@@ -10,6 +10,6 @@ typedef enum { OVERLAY_OPEN, OVERLAY_CLOSED, OVERLAY_QUIT } OverlayState;
 OverlayState overlay_event(const SDL_Event *event);
 void overlay_draw(SDL_Renderer *renderer);
 /* Where to draw the pointer. False while the mouse is not in use. */
-bool overlay_pointer(float *x, float *y, bool *on_row);
+bool overlay_pointer(float *x, float *y);
 
 #endif

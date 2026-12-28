@@ -96,21 +96,22 @@ static void walk(void)
 
 static OverlayState click(float x, int row, int which)
 {
-    SDL_Event e = {.button = {.type = SDL_EVENT_MOUSE_BUTTON_DOWN, .button = which, .x = x, .y = 96 + 24 * row + 10}};
+    SDL_Event e = {.motion = {.type = SDL_EVENT_MOUSE_MOTION, .x = x, .y = 96 + 24 * row + 10}};
+    overlay_event(&e);
+    e.button = (SDL_MouseButtonEvent){.type = SDL_EVENT_MOUSE_BUTTON_DOWN, .button = which, .x = x, .y = 96 + 24 * row + 10};
     return overlay_event(&e);
 }
 
 static void mouse(void)
 {
     float x, y;
-    bool on;
     options = options_default;
     overlay_open();
-    assert(!overlay_pointer(&x, &y, &on));
+    assert(!overlay_pointer(&x, &y));
     click(100, 2, SDL_BUTTON_LEFT);                 /* Sound */
-    assert(overlay_pointer(&x, &y, &on) && x == 100 && !on);     /* the new page has nothing there */
+    assert(overlay_pointer(&x, &y) && x == 100);
+    picture("nothing");                             /* the new page has no row there: none is highlighted */
     click(100, 0, SDL_BUTTON_LEFT);
-    assert(overlay_pointer(&x, &y, &on) && on);
     assert(options.volume == 100);
     click(460, 0, SDL_BUTTON_LEFT);                 /* the arrow before the value */
     assert(options.volume == 95);
@@ -125,6 +126,12 @@ static void mouse(void)
     assert(options.fullscreen);
     click(100, 0, SDL_BUTTON_RIGHT);
     assert(click(100, 0, SDL_BUTTON_RIGHT) == OVERLAY_CLOSED);
+    /* A click does not bring the pointer back, and chooses nothing without it. */
+    overlay_open();
+    SDL_Event blind = {.button = {.type = SDL_EVENT_MOUSE_BUTTON_DOWN, .button = SDL_BUTTON_LEFT, .x = 100, .y = 106}};
+    assert(overlay_event(&blind) == OVERLAY_OPEN && !overlay_pointer(&x, &y));
+    blind.button.button = SDL_BUTTON_RIGHT;
+    assert(overlay_event(&blind) == OVERLAY_CLOSED);
     /* The game's own keys work here too. */
     overlay_open();
     key(SDL_SCANCODE_S), key(SDL_SCANCODE_S), key(SDL_SCANCODE_SPACE), key(SDL_SCANCODE_A);

@@ -147,14 +147,18 @@ static void walking(void)
     room();
     assert(p->trig == 0x20);
     key(SDL_SCANCODE_SPACE, false);
-    /* A menu opens while a direction is held: it must not move there until it is pressed again. */
+    /* A menu opens while a direction is held: it must not move there until it is pressed again. The
+     * first key only shows what is chosen. */
     key(SDL_SCANCODE_S, true);
     room();
-    desktop_hot(HOT_ROW, 0x20, 0, 0, 10, 10), frame();
+    desktop_hot(HOT_ITEM, 0x20, 0, 0, 10, 10), frame();
     assert(!p->held && p->l.dist == 0);
-    key(SDL_SCANCODE_S, false), key(SDL_SCANCODE_S, true);
-    desktop_hot(HOT_ROW, 0x20, 0, 0, 10, 10), frame();
-    assert(p->trig == 0x4000);
+    assert(!desktop_lit(0) && !desktop_lit(1));
+    for (int i = 0; i < 2; i++) {
+        key(SDL_SCANCODE_S, false), key(SDL_SCANCODE_S, true);
+        desktop_hot(HOT_ITEM, 0x20, 0, 0, 10, 10), frame();
+        assert(desktop_lit(0) && p->trig == (i ? 0x4000 : 0));
+    }
     key(SDL_SCANCODE_S, false);
     /* On the battle map it still moves the cursor. */
     key(SDL_SCANCODE_W, true);
@@ -195,14 +199,14 @@ static void mouse(void)
     assert(desktop_using() == USING_MOUSE);
     frame();
     assert(click(HOT_NONE, 0, 0, 0, 0, 0) == 0x20), frame();                /* a text goes on */
-    assert(click(HOT_ROW, 0x80, 90, 90, 50, 20) == 0x80), frame();
-    assert(click(HOT_ROW, 0x80, 105, 104, 50, 20) == 0x80), frame();        /* just beside it */
-    assert(click(HOT_ROW, 0x80, 200, 90, 50, 20) == 0), frame();            /* a menu, but not there */
-    assert(click(HOT_VALUE, 0, 90, 90, 50, 20) == 0);
-    assert(desktop_hot(HOT_VALUE, 0, 90, 90, 50, 20) == 2);                 /* the menu does it itself */
+    assert(click(HOT_ITEM, 0x80, 90, 90, 50, 20) == 0x80), frame();
+    assert(click(HOT_ITEM, 0x80, 105, 104, 50, 20) == 0x80), frame();        /* just beside it */
+    assert(click(HOT_ITEM, 0x80, 200, 90, 50, 20) == 0), frame();            /* a menu, but not there */
+    assert(click(HOT_ITEM, 0, 90, 90, 50, 20) == 0);
+    assert(desktop_hot(HOT_ITEM, 0, 90, 90, 50, 20) == 2);                 /* the menu does it itself */
     frame();
-    assert(desktop_hot(HOT_VALUE, 0, 90, 90, 50, 20) == 1);
-    assert(desktop_hot(HOT_VALUE, 0, 200, 90, 50, 20) == 0);
+    assert(desktop_hot(HOT_ITEM, 0, 90, 90, 50, 20) == 1);
+    assert(desktop_hot(HOT_ITEM, 0, 200, 90, 50, 20) == 0);
     button(SDL_BUTTON_RIGHT, true);
     frame();
     assert(p->trig == 0x40);
@@ -218,14 +222,38 @@ static void mouse(void)
     desktop_input_event(&wheel);
     int turned = 0;
     for (int i = 0; i < 4; i++) {
-        desktop_hot(HOT_ROW, 0x20, 90, 90, 50, 20), frame();
+        desktop_hot(HOT_SCROLL, 0x1000, 90, 90, 50, 20), frame();
         turned += p->trig == 0x4000;
     }
     assert(turned == 1);
-    desktop_wheel(), desktop_hot(HOT_ROW, 0x20, 90, 90, 50, 20), frame();
+    desktop_wheel(), desktop_hot(HOT_ITEM, 0x20, 90, 90, 50, 20), frame();
     desktop_input_event(&wheel), desktop_input_event(&wheel);
-    desktop_wheel(), desktop_hot(HOT_ROW, 0x20, 90, 90, 50, 20), frame();
+    desktop_wheel(), desktop_hot(HOT_ITEM, 0x20, 90, 90, 50, 20), frame();
     assert(desktop_wheel() == 2 && desktop_wheel() == 0 && !p->held);
+    /* A pointer left alone goes away. A click does not bring it back and presses nothing in a menu,
+     * but a text goes on. A nudge is not enough either. */
+    assert(desktop_lit(1) && !desktop_lit(0));
+    for (int i = 0; i < 200; i++)
+        frame();
+    int x, y;
+    assert(!desktop_pointer(&x, &y));
+    assert(click(HOT_ITEM, 0x80, 90, 90, 50, 20) == 0), frame();
+    assert(click(HOT_NEXT, 0x20, -300, 0, 1112, 448) == 0x20), frame();
+    assert(click(HOT_NONE, 0, 0, 0, 0, 0) == 0x20), frame();
+    desktop_input_mouse(102, 100);
+    assert(!desktop_pointer(&x, &y) && desktop_using() == USING_MOUSE);
+    desktop_input_mouse(100, 106);
+    assert(desktop_pointer(&x, &y));
+    /* A key goes on from what is under the pointer. */
+    frame();
+    desktop_hot(HOT_ITEM, 0x20, 90, 90, 50, 20), frame();
+    assert(desktop_hot(HOT_ITEM, 0x20, 90, 90, 50, 20) == 1);
+    key(SDL_SCANCODE_SPACE, true);
+    frame();
+    assert(desktop_lit(0) && p->trig == 0x20);
+    key(SDL_SCANCODE_SPACE, false);
+    /* Another menu opens with nothing highlighted. */
+    assert(desktop_lit(0) && !desktop_menu_opens() && !desktop_lit(0));
     /* The four choices take the keys for themselves, and one held from there does nothing after. */
     desktop_choice();
     key(SDL_SCANCODE_SPACE, true);

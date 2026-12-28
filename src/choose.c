@@ -282,25 +282,39 @@ void func_0014DD50(int sno, const char *fmt, ...)
 }
 
 #ifdef EVA2_DESKTOP
-/* The line under the pointer is the chosen one. The wheel moves a long list under it. */
-static void desktop_mouse(Choose *slot, int n, int over, int ch)
-{
-    int i, turned = desktop_wheel();
+static int lit;                     /* the chosen line of the running menu is highlighted */
+#define LIGHT(level) (lit ? (level) : 0x50)
 
-    slot->top += turned;
-    if (over == 0)
-        slot->cur += turned;
-    slot->top = slot->top < 0 ? 0 : slot->top > over ? over : slot->top;
-    slot->cur = slot->cur < 0 ? 0 : slot->cur >= n ? n - 1 : slot->cur;
-    if (slot->top > 0)
-        desktop_hot(HOT_UP, 0x1000, slot->rect.x + slot->rect.w / 2 - 12, slot->rect.y - 20, 24, 18);
-    if (slot->top < over)
-        desktop_hot(HOT_DOWN, 0x4000, slot->rect.x + slot->rect.w / 2 - 12, slot->rect.y + n * ch, 24, 18);
-    for (i = 0; i < n; i++) {
-        if (desktop_hot(HOT_ROW, slot->flags & 2 ? 0x20 : 0, slot->rect.x, slot->rect.y + i * ch, slot->rect.w, ch))
-            slot->cur = i;
-    }
+static void desktop_cursor(Choose *slot, int show)
+{
+    if (show)
+        func_0014F180(slot->cursor);
+    else
+        func_0014F1D8(slot->cursor);
 }
+
+/* The line under the pointer is the chosen one. The wheel moves a long list under it. Returns
+ * whether the pointer is on a line. */
+static int desktop_mouse(Choose *slot, int n, int over, int ch)
+{
+    int i, on = 0;
+
+    slot->top += desktop_wheel();
+    slot->top = slot->top < 0 ? 0 : slot->top > over ? over : slot->top;
+    if (slot->top > 0)
+        desktop_hot(HOT_SCROLL, 0x1000, slot->rect.x + slot->rect.w / 2 - 12, slot->rect.y - 20, 24, 18);
+    if (slot->top < over)
+        desktop_hot(HOT_SCROLL, 0x4000, slot->rect.x + slot->rect.w / 2 - 12, slot->rect.y + n * ch, 24, 18);
+    for (i = 0; i < n; i++) {
+        if (desktop_hot(HOT_ITEM, slot->flags & 2 ? 0x20 : 0, slot->rect.x, slot->rect.y + i * ch, slot->rect.w, ch)) {
+            slot->cur = i;
+            on = 1;
+        }
+    }
+    return on;
+}
+#else
+#define LIGHT(level) (level)
 #endif
 
 /* Run the menu from item `start`; returns the chosen item's value or -1. */
@@ -311,6 +325,9 @@ int func_0014DDF8(int sno, int start)
     int n, over;
     int cur, last;
     int mode;
+#ifdef EVA2_DESKTOP
+    int i;
+#endif
 
     if (sno == -1)
         return -1;
@@ -332,6 +349,10 @@ int func_0014DDF8(int sno, int start)
     last = -1;
     func_0014F180(slot->cursor);
     func_0014F310(slot->cursor, 0x80);
+#ifdef EVA2_DESKTOP
+    lit = desktop_lit(0);
+    desktop_cursor(slot, lit);
+#endif
     func_0014E560(sno, start);
     mode = func_001063E8();
     func_001063F8(9);
@@ -340,7 +361,7 @@ int func_0014DDF8(int sno, int start)
         if (last != cur) {
             last = cur;
             func_0014F040(slot->cursor, slot->rect.x, slot->rect.y + slot->cur * ch);
-            func_0014D980(sno, 0x80);
+            func_0014D980(sno, LIGHT(0x80));
             if (slot->top > 0)
                 func_0014C268(slot->win, 8, 1);
             else
@@ -351,10 +372,19 @@ int func_0014DDF8(int sno, int start)
                 func_0014C268(slot->win, 0x10, 0);
             if (slot->cursor_func != NULL)
                 slot->cursor_func(cur, slot->cursor_arg);
+#ifdef EVA2_DESKTOP
+            desktop_cursor(slot, lit);  /* the function may have opened the list again */
+#endif
         }
         hhTaskTrans();
 #ifdef EVA2_DESKTOP
-        desktop_mouse(slot, n, over, ch);
+        i = desktop_lit(desktop_mouse(slot, n, over, ch));
+        if (lit != i) {
+            lit = i;
+            desktop_cursor(slot, lit);
+            func_0014F040(slot->cursor, slot->rect.x, slot->rect.y + slot->cur * ch);
+            func_0014D980(sno, LIGHT(0x80));
+        }
         if (cur != slot->top + slot->cur) {
             cur = slot->top + slot->cur;
             if (slot->flags & 8)
@@ -414,7 +444,7 @@ int func_0014DDF8(int sno, int start)
             slot->frame_func(sno, slot->frame_arg);
     }
     func_0014F310(slot->cursor, 0x60);
-    func_0014D980(sno, 0x60);
+    func_0014D980(sno, LIGHT(0x60));
     func_0014C268(slot->win, 8, 0);
     func_0014C268(slot->win, 0x10, 0);
     func_001063F8(mode);
@@ -482,6 +512,9 @@ void func_0014E438(int sno)
         func_0014C868(my.slot[sno]->win);
         func_0014D128(my.slot[sno]->text);
         func_0014F180(my.slot[sno]->cursor);
+#ifdef EVA2_DESKTOP
+        desktop_cursor(my.slot[sno], desktop_menu_opens());
+#endif
     }
 }
 
@@ -660,6 +693,12 @@ void func_0014EAE8(int sno)
         ASSERT(my.slot[sno]->max>0);
         func_0014F180(my.slot[sno]->cursor);
         func_0014D980(sno, 0x60);
+#ifdef EVA2_DESKTOP
+        if (!desktop_lit(0)) {
+            desktop_cursor(my.slot[sno], 0);
+            func_0014D980(sno, 0x50);
+        }
+#endif
     }
 }
 

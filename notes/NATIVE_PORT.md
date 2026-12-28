@@ -445,16 +445,20 @@ tried it all in play, with a real controller, and it works.
   menu's own code does the rest, with its sounds. With press 0 the call returns 2 instead. While something can be
   clicked, a click elsewhere does nothing. With nothing to click it is Circle, which is how texts go on. A new menu
   needs these calls, or a click only confirms there.
-- **Marks.** Each kind has its own hover mark (`pointer.c`), drawn over the finished picture in the window's
-  resolution: light running along a list line, an A.T. Field around a choice bubble, brackets on a save plate and so on.
-  The menu also selects what is under the pointer, so the game's own highlight follows.
-- **Choice bubbles.** They answer to a button each on the PS2. With the keyboard a highlight moves between them and Space
-  takes it (`desktop_pick` in `unk_209240.c`). `DESKTOP_BACK(slot)` before a choice names the one that means no, for Q and
-  right click. Controllers work as before.
+- **Highlights.** Menus use only the game's own highlights. With the mouse a thing has its highlight only while the pointer
+  is on it. With the keyboard a menu opens with nothing highlighted, and the first key only shows what is chosen. With a
+  controller it is as on the PS2. Each menu asks `desktop_lit(over)` in every frame, and `desktop_menu_opens()` when it opens. What
+  was already picked stays marked while its question or its buttons are open, as on the PS2. Descriptions stay on the last item.
+- **Choice bubbles.** The game has no highlight for them, so the one under the pointer gets an A.T. Field (`pointer.c`) and
+  the others get darker. On the keyboard each direction takes the choice that lies there with one press. Space takes the one
+  under the pointer, or else the right one, as Circle does (`desktop_pick` in `unk_209240.c`). `DESKTOP_BACK(slot)` before a choice names
+  the one that means no, for Q and right click. Controllers work as before.
 - **Battle map.** A click on the ground moves the view there through the stick's own code, and the edges of the picture push it.
   A click on an Eva or the Angel is Circle on it (`desktop_map_unit` in `btviewer.c`).
-- **Prompts.** The button symbols in texts become key caps or a mouse while those are used (`desktop_key`). The pointer
-  hides when a key or a controller is used, and after a while without moving.
+- **Prompts.** Key caps, a mouse and arrows in place of the button symbols are finished but off (`PROMPTS` in `pointer.c`), until
+  controllers get prompts of their own.
+- **Pointer.** It hides when a key or a controller is used, and after a while without moving. Only moving the mouse brings it
+  back. A click while it is hidden moves a text on, but chooses nothing in a menu.
 - **Settings file.** The lines are now `keyboard Confirm = Space`. The old `key Circle = ...` lines are ignored.
 
 Placing a unit during deployment crashed on desktop, with a controller too: `func_battle_01F03BD0` copies a whole

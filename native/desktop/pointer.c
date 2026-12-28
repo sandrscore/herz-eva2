@@ -1,5 +1,5 @@
-/* The mouse in the game's menus: what can be clicked, and the marks that show it. The menus select
- * what is under the pointer themselves. Each kind of thing also gets a mark of its own here, drawn
+/* The mouse in the game's menus: what can be clicked, and the pointer. The menus highlight what is
+ * under it themselves. Only the four choices have no highlight in the game and get one here, drawn
  * over the finished picture in the full resolution of the window. */
 #include "pointer.h"
 #include "desktop_pointer.h"
@@ -9,10 +9,13 @@
 #include <string.h>
 
 enum { HOTS = 64, ARROWS = 4, KEYS = 16, RATE = 60 };
+/* Keys, arrows and the mouse in place of the PS2's button symbols. Finished, but off until controllers
+ * have prompts of their own too. */
+enum { PROMPTS = 0 };
 typedef struct { int kind, press; float x, y, w, h; } Hot;
 typedef struct { int way; float x, y; int alpha; } Arrow;
 typedef struct { int button; float x, y, alpha; } Key;
-typedef struct { Hot hot[HOTS]; Arrow arrow[ARROWS]; Key key[KEYS]; int hots, arrows, keys; } Said;
+typedef struct { Hot hot[HOTS]; Arrow arrow[ARROWS]; Key key[KEYS]; int hots, arrows, keys; bool on_item; } Said;
 
 static Said said;                       /* since the last frame began */
 static Key key_shown[KEYS];             /* the texts reach the picture a frame later */
@@ -31,7 +34,8 @@ void pointer_reset(void)
     turned = 0, lines = wheel_wanted = 0, frames = moved_at = 0;
 }
 
-/* A key or a controller hides the pointer. A nudge of the table does not bring it back. */
+/* A key or a controller hides the pointer, and so does leaving it alone. Only moving it brings it
+ * back, and a nudge of the table is not enough. */
 void pointer_move(float x, float y)
 {
     if (!awake && inside && hypotf(x - rest_x, y - rest_y) < 4)
@@ -45,9 +49,9 @@ void pointer_move(float x, float y)
 }
 
 void pointer_leave(void) { inside = awake = false; }
-void pointer_wake(void) { awake = inside = true, moved_at = frames; }
 void pointer_sleep(void) { awake = false, rest_x = mouse_x, rest_y = mouse_y; }
 bool pointer_awake(void) { return awake; }
+bool pointer_on_item(void) { return said.on_item; }
 void pointer_wheel(float down) { turned += down; }
 
 static bool over(const Hot *h, float x, float y)
@@ -79,30 +83,36 @@ static const Hot *find(float x, float y)
 PointerFrame pointer_frame(bool click)
 {
     PointerFrame f = {0};
-    bool list = false;
-    const Hot *h = click ? find(mouse_x, mouse_y) : NULL;
+    bool list = false, wanted = false;
+    const Hot *h = click && awake ? find(mouse_x, mouse_y) : NULL;
     int whole = (int)turned;
-    f.hit = h != NULL, f.press = h ? h->press : 0;
-    clicked = h && !h->press;
     at_x = mouse_x, at_y = mouse_y;
     loose = true;
     for (int i = 0; i < said.hots; i++) {
         const Hot *hot = &said.hot[i];
+        if (click && !awake && hot->kind == HOT_NEXT)       /* a text goes on without the pointer */
+            h = hot;
+        wanted |= hot->kind != HOT_NONE && hot->kind != HOT_NEXT;
+        f.items |= hot->kind == HOT_ITEM;
         f.menu |= !on_map(hot);
         list |= !on_map(hot) && hot->kind != HOT_NEXT;
         loose &= hot->kind == HOT_NONE || !over(hot, at_x, at_y);
     }
+    f.hit = h != NULL, f.press = h ? h->press : 0;
+    clicked = h && !h->press;
+    if (awake && !wanted && frames - moved_at >= 3 * RATE)
+        pointer_sleep();
     lines = 0;
     if (wheel_wanted > 0)
         wheel_wanted--, lines = whole, turned -= whole;
-    else if (!list)
+    else if (!list || f.items)                  /* the pointer chooses there */
         turned = 0;
     else if (whole && frames % 2)               /* a button has to be let go in between */
         f.wheel = whole > 0 ? 1 : -1, turned -= f.wheel;
     frames++;
     memcpy(key_shown, said.key, sizeof(key_shown));
     keys_shown = said.keys;
-    said.hots = said.arrows = said.keys = 0;
+    said.hots = said.arrows = said.keys = 0, said.on_item = false;
     return f;
 }
 
@@ -111,7 +121,10 @@ CROSS int desktop_hot(int kind, int press, int x, int y, int w, int h)
     Hot hot = {kind, press, x, y, w, h};
     if (said.hots < HOTS)
         said.hot[said.hots++] = hot;
-    return awake && (over(&hot, at_x, at_y) || (loose && beside(&hot, at_x, at_y))) ? clicked ? 2 : 1 : 0;
+    if (!awake || !(over(&hot, at_x, at_y) || (loose && beside(&hot, at_x, at_y))))
+        return 0;
+    said.on_item |= kind == HOT_ITEM;
+    return clicked ? 2 : 1;
 }
 
 CROSS int desktop_wheel(void)
@@ -123,13 +136,13 @@ CROSS int desktop_wheel(void)
 
 CROSS void desktop_arrow(int way, int x, int y, int alpha)
 {
-    if (said.arrows < ARROWS)
+    if (PROMPTS && said.arrows < ARROWS)
         said.arrow[said.arrows++] = (Arrow){way, x, y, alpha};
 }
 
 CROSS void desktop_key(int button, int x, int y, int size, int alpha)
 {
-    if (said.keys < KEYS && desktop_using() != USING_PAD)
+    if (PROMPTS && said.keys < KEYS && desktop_using() != USING_PAD)
         said.key[said.keys++] = (Key){button, x + size / 2.0f, y + size / 2.0f, alpha / 128.0f};
 }
 
@@ -209,16 +222,6 @@ static void fill(const P *points, int n, Color c)
     SDL_RenderGeometry(to, NULL, v, n, index, count);
 }
 
-/* Light from x0 to x1, strongest in the middle. */
-static void glow(float x0, float x1, float y0, float y1, Color c)
-{
-    float xs[3] = {x0, (x0 + x1) / 2, x1};
-    SDL_Vertex v[6];
-    for (int i = 0; i < 6; i++)
-        v[i] = vertex(pixel((P){xs[i / 2], i % 2 ? y1 : y0}), c, i / 2 == 1);
-    SDL_RenderGeometry(to, NULL, v, 6, (int[]){0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4}, 12);
-}
-
 static void chevron(float x, float y, float size, int way, float width, Color c)
 {
     static const P shape[4][3] = {{{-0.5f, -1}, {0.5f, 0}, {-0.5f, 1}}, {{-1, -0.5f}, {0, 0.5f}, {1, -0.5f}},
@@ -229,24 +232,6 @@ static void chevron(float x, float y, float size, int way, float width, Color c)
     stroke(p, 3, false, width, c);
 }
 
-static void corners(float x, float y, float w, float h, float arm, float width, Color c)
-{
-    for (int i = 0; i < 4; i++) {
-        float cx = i & 1 ? x + w : x, cy = i & 2 ? y + h : y, dx = i & 1 ? -arm : arm, dy = i & 2 ? -arm : arm;
-        stroke((P[]){{cx + dx, cy}, {cx, cy}, {cx, cy + dy}}, 3, false, width, c);
-    }
-}
-
-static void arc(float x, float y, float r, float from, float to_, float width, Color c)
-{
-    P p[25];
-    for (int i = 0; i < 25; i++) {
-        float a = from + (to_ - from) * i / 24;
-        p[i] = (P){x + cosf(a) * r, y + sinf(a) * r};
-    }
-    stroke(p, 25, false, width, c);
-}
-
 /* A box with cut corners, like the rings of an A.T. Field */
 static void octagon(float x, float y, float w, float h, float cut, float width, Color c)
 {
@@ -254,134 +239,23 @@ static void octagon(float x, float y, float w, float h, float cut, float width, 
                  {x + w - cut, y + h}, {x + cut, y + h}, {x, y + h - cut}, {x, y + cut}}, 8, true, width, c);
 }
 
-static void hexagon(float x, float y, float r, float width, Color c, float inside_)
+/* The choice under the pointer: an A.T. Field spreads. */
+static void field(SDL_FRect r)
 {
-    P p[6];
-    for (int i = 0; i < 6; i++)
-        p[i] = (P){x + cosf(i * SDL_PI_F / 3) * r, y + sinf(i * SDL_PI_F / 3) * r};
-    if (inside_ > 0)
-        fill(p, 6, faded(c, inside_));
-    stroke(p, 6, true, width, c);
+    float in = ease(shown / 0.18f);
+    for (int i = 0; i < 3; i++) {
+        float p = part(shown * 0.7f + i / 3.0f), d = 3 + 22 * p;
+        octagon(r.x - d, r.y - d, r.w + 2 * d, r.h + 2 * d, 10 + d * 0.6f, 1 + 1.4f * (1 - p), faded(FIELD, in * 0.8f * (1 - p) * SDL_min(p * 6, 1)));
+    }
+    octagon(r.x - 3, r.y - 3, r.w + 6, r.h + 6, 9, 1.8f, faded(FIELD, in * 0.9f));
 }
 
-static void mark(int kind, SDL_FRect r)
+static void pointer_shape(float x, float y)
 {
-    float t = shown, in = ease(t / 0.18f), beat = 0.5f + 0.5f * sinf(t * 5), end = r.x + r.w, foot = r.y + r.h, middle = r.y + r.h / 2;
-    switch (kind) {
-    case HOT_ROW: {                             /* arrow heads, and a light along the line */
-        float x = r.x - 14 + 6 * in, sweep = part(t / 1.8f) * 1.6f;
-        chevron(x, middle, 4, 0, 1.6f, faded(AMBER, in));
-        chevron(x - 5, middle, 4, 0, 1.6f, faded(AMBER, in * (0.25f + 0.5f * beat)));
-        if (sweep < 1) {
-            float at = r.x + r.w * sweep;
-            glow(SDL_max(at - 30, r.x), SDL_min(at + 30, end), r.y, foot, faded(AMBER, 0.35f * in));
-        }
-        break;
-    }
-    case HOT_ANSWER: {                          /* corners that close around the word */
-        float d = 9 - 7 * in;
-        corners(r.x - d, r.y - d, r.w + 2 * d, r.h + 2 * d, 5, 1.5f, faded(AMBER, in * (0.7f + 0.3f * beat)));
-        break;
-    }
-    case HOT_BUBBLE:                            /* an A.T. Field spreads */
-        for (int i = 0; i < 3; i++) {
-            float p = part(t * 0.7f + i / 3.0f), d = 3 + 22 * p;
-            octagon(r.x - d, r.y - d, r.w + 2 * d, r.h + 2 * d, 10 + d * 0.6f, 1 + 1.4f * (1 - p), faded(FIELD, in * 0.8f * (1 - p) * SDL_min(p * 6, 1)));
-        }
-        octagon(r.x - 3, r.y - 3, r.w + 6, r.h + 6, 9, 1.8f, faded(FIELD, in * 0.9f));
-        break;
-    case HOT_TITLE: {                           /* a line is drawn under it */
-        float x = r.x + r.w * ease(t / 0.35f);
-        line(r.x, foot + 3, x, foot + 3, 1.6f, faded(AMBER, 0.9f));
-        line(r.x, foot + 6.5f, r.x + (x - r.x) * 0.35f, foot + 6.5f, 1.2f, faded(FIELD, 0.8f));
-        glow(x - 26, x + 10, foot + 1, foot + 5, faded(AMBER, 0.9f * (1 - ease(t / 0.9f))));
-        break;
-    }
-    case HOT_PLATE: {                           /* locked on, and read by a scanner */
-        float d = 16 - 12 * in, p = part(t / 2.4f), y = r.y + r.h * p;
-        corners(r.x - d, r.y - d, r.w + 2 * d, r.h + 2 * d, 16, 2.2f, faded(AMBER, in));
-        line(r.x, y, end, y, 1, faded(AMBER, in * 0.5f * sinf(p * SDL_PI_F)));
-        break;
-    }
-    case HOT_OPTION: {
-        float x = r.x - 12 + 3 * beat;
-        fill((P[]){{x, middle - 5}, {x + 7, middle}, {x, middle + 5}}, 3, faded(AMBER, in));
-        break;
-    }
-    case HOT_VALUE: {                           /* underlined from the middle */
-        float half = (r.w / 2 + 3) * in, x = r.x + r.w / 2;
-        line(x - half, foot + 1, x + half, foot + 1, 1.8f, AMBER);
-        line(x - half, foot - 3, x - half, foot + 1.8f, 1.8f, AMBER);
-        line(x + half, foot - 3, x + half, foot + 1.8f, 1.8f, AMBER);
-        break;
-    }
-    case HOT_PLACE:                             /* a course is plotted */
-        for (float x = r.x; x < r.x + r.w * in; x += 9)
-            line(x, foot + 2, SDL_min(x + 5, end), foot + 2, 1.6f, faded(AMBER, 0.45f + 0.55f * (part((x - r.x) / 90 - t * 0.9f) > 0.75f)));
-        break;
-    case HOT_BUTTON: {                          /* two doors open */
-        float d = 1 + 6 * in;
-        for (int i = 0; i < 2; i++) {
-            line(r.x - d - i * 4, r.y + i * 3, r.x - d - i * 4, foot - i * 3, 2 - i * 0.6f, faded(AMBER, i ? in * beat : in));
-            line(end + d + i * 4, r.y + i * 3, end + d + i * 4, foot - i * 3, 2 - i * 0.6f, faded(AMBER, i ? in * beat : in));
-        }
-        break;
-    }
-    case HOT_PILOT:                             /* cells light up in turn */
-        for (int i = 0; i < 3; i++) {
-            float lit = 1 - SDL_min(fabsf(part(t * 0.8f) * 4 - 0.5f - i), 1);
-            hexagon(end + 10 + i % 2 * 9.5f, middle + (i - 1) * 5.5f, 5.5f, 1.3f, faded(FIELD, in), 0.15f + 0.75f * lit);
-        }
-        break;
-    case HOT_COMMAND:                           /* the stripes of an alert run along it */
-        for (float x = -12 + part(t * 1.2f) * 12; x < r.w; x += 12) {
-            float a = SDL_clamp(x, 0, r.w * in), b = SDL_clamp(x + 6, 0, r.w * in), c = SDL_clamp(x + 11, 0, r.w * in), d = SDL_clamp(x + 5, 0, r.w * in);
-            if (b > a)
-                fill((P[]){{r.x + d, foot + 1}, {r.x + c, foot + 1}, {r.x + b, foot + 6}, {r.x + a, foot + 6}}, 4, FIELD);
-        }
-        break;
-    case HOT_UNIT: {                            /* a target */
-        float d = 14 - 10 * in;
-        corners(r.x - d, r.y - d, r.w + 2 * d, r.h + 2 * d, 7, 1.8f, faded(FIELD, in));
-        break;
-    }
-    case HOT_UP: case HOT_DOWN: {
-        int way = kind == HOT_UP ? 3 : 1;
-        for (int i = 0; i < 3; i++) {
-            float p = part(t * 1.2f + i / 3.0f), y = kind == HOT_UP ? r.y - 2 - 12 * p : foot + 2 + 12 * p;
-            chevron(r.x + r.w / 2, y, 5, way, 1.6f, faded(AMBER, in * sinf(p * SDL_PI_F)));
-        }
-        break;
-    }
-    }
-}
-
-static void pointer_shape(float x, float y, int kind)
-{
-    float t = frames / (float)RATE;
-    if (kind == HOT_PLACE || kind == HOT_UNIT || kind == HOT_MAP) {        /* a sight */
-        float close = 11 - 4 * ease(shown / 0.2f);
-        for (int i = 0; i < 3; i++) {
-            float a = t * 1.5f + i * SDL_PI_F * 2 / 3;
-            arc(x, y, close, a, a + 1.4f, 3.2f, faded(DARK, 0.6f));
-            arc(x, y, close, a, a + 1.4f, 1.8f, AMBER);
-        }
-        for (int i = 0; i < 4; i++) {
-            float dx = i == 0 ? 1 : i == 2 ? -1 : 0, dy = i == 1 ? 1 : i == 3 ? -1 : 0;
-            line(x + dx * 3, y + dy * 3, x + dx * (close + 4), y + dy * (close + 4), 1.4f, AMBER);
-        }
-        return;
-    }
-    bool chosen = kind != HOT_NONE && kind != HOT_NEXT;
     const P shape[4] = {{x + 5.6f, y + 12.2f}, {x + 3, y + 18}, {x, y}, {x + 13.2f, y + 12.6f}};
-    fill(shape, 4, chosen ? AMBER : faded(DARK, 0.92f));
+    fill(shape, 4, faded(DARK, 0.92f));
     stroke(shape, 4, true, 2.6f, faded(DARK, 0.75f));
     stroke(shape, 4, true, 1.3f, AMBER);
-    if (kind == HOT_NEXT) {                             /* it goes on */
-        float d = 1.5f * sinf(t * 6);
-        chevron(x + 17, y + 17 + d, 3.6f, 1, 3, faded(DARK, 0.7f));
-        chevron(x + 17, y + 17 + d, 3.6f, 1, 1.6f, AMBER);
-    }
 }
 
 /* The symbol of a button, on the plate of a choice, becomes the way to press. */
@@ -477,7 +351,6 @@ static void begin(SDL_Renderer *renderer, SDL_FRect area, float view)
 
 void pointer_draw(SDL_Renderer *renderer, SDL_FRect area, float view)
 {
-    static int was;
     static float was_x, was_y;
     static unsigned since;
     const Hot *h = awake ? find(mouse_x, mouse_y) : NULL;
@@ -486,25 +359,21 @@ void pointer_draw(SDL_Renderer *renderer, SDL_FRect area, float view)
         arrow(&said.arrow[i], view);
     for (int i = 0; i < keys_shown; i++)
         key(&key_shown[i], view);
-    for (int i = 0; i < said.hots && !awake; i++)
-        if (said.hot[i].kind & HOT_FOCUS)
-            h = &said.hot[i];
-    int kind = h ? h->kind & ~HOT_FOCUS : HOT_NONE;
-    /* The same thing may move a little while it is chosen. */
-    if (h && (kind != was || fabsf(h->x + h->w / 2 - was_x) > 24 || fabsf(h->y + h->h / 2 - was_y) > 12))
-        since = frames;
-    was = kind;
-    if (h)
-        was_x = h->x + h->w / 2, was_y = h->y + h->h / 2;
-    shown = (frames - since) / (float)RATE;
-    if (h)
-        mark(kind, (SDL_FRect){view / 2 + (h->x - 256) * 1.25f, h->y * 480 / 448, h->w * 1.25f, h->h * 480 / 448});
-    if (awake && ((h && kind != HOT_NEXT && kind != HOT_MAP) || frames - moved_at < 3 * RATE))
-        pointer_shape(view / 2 + (mouse_x - 256) * 1.25f, mouse_y * 480 / 448, kind);
+    if (!h || h->kind != HOT_BUBBLE)
+        was_x = was_y = -1000;
+    else {
+        if (h->x != was_x || h->y != was_y)
+            since = frames;
+        was_x = h->x, was_y = h->y;
+        shown = (frames - since) / (float)RATE;
+        field((SDL_FRect){view / 2 + (h->x - 256) * 1.25f, h->y * 480 / 448, h->w * 1.25f, h->h * 480 / 448});
+    }
+    if (awake)
+        pointer_shape(view / 2 + (mouse_x - 256) * 1.25f, mouse_y * 480 / 448);
 }
 
-void pointer_draw_plain(SDL_Renderer *renderer, SDL_FRect area, float view, float x, float y, bool on)
+void pointer_draw_plain(SDL_Renderer *renderer, SDL_FRect area, float view, float x, float y)
 {
     begin(renderer, area, view);
-    pointer_shape(x, y, on ? HOT_BUTTON : HOT_NONE);
+    pointer_shape(x, y);
 }

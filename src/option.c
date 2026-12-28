@@ -5,6 +5,12 @@
 #include "game_assert.h"
 #include "desktop_pointer.h"
 
+#ifdef EVA2_DESKTOP
+static int menu_lit;                /* what is chosen is highlighted */
+#else
+#define menu_lit 1
+#endif
+
 #define NULL 0
 #define eOptionMax 5
 
@@ -230,7 +236,7 @@ void func_0017B950(Option *o)
 
     it = o->items;
     for (i = 0; i < o->count; i++, it++) {
-        if (o->cur == i) {
+        if (o->cur == i && menu_lit) {
             func_0014B6C8(o->title[i], o->alpha);
             func_0014B5A0(o->frame, o->x[i] - 6, o->y[i] - 6);
         } else {
@@ -260,7 +266,7 @@ void func_0017BBC8(Option *o)
     int i;
 
     for (i = 0; i < o->count; i++) {
-        if (o->cur == i) {
+        if (o->cur == i && menu_lit) {
             if (o->x[i] < 0x18) {
                 o->x[i] += 2;
             }
@@ -282,6 +288,10 @@ void func_0017BBC8(Option *o)
         o->shown = o->cur;
         o->shownsel = o->sel[o->cur];
     }
+#ifdef EVA2_DESKTOP
+    if (!menu_lit)
+        func_0014B458(o->frame);
+#endif
     func_0017B950(o);
 }
 
@@ -314,19 +324,19 @@ func_0017BD70(Option *o)
 /* The setting under the pointer is the chosen one. A click on a value takes it. */
 static void desktop_mouse(Option *o)
 {
-    int i, j, hot, at = o->cur;
+    int i, j, hot, at = o->cur, on = 0;
 
     for (i = 0; i < o->count; i++) {
         OptVal *v = o->items[i].val;
 
-        if (desktop_hot(HOT_OPTION, i == o->count - 1 ? 0x20 : 0x2000, o->x[i], o->y[i], func_0014B9D8(o->title[i]), func_0014BA18(o->title[i])))
-            at = i;
+        if (desktop_hot(HOT_ITEM, i == o->count - 1 ? 0x20 : 0x2000, o->x[i], o->y[i], func_0014B9D8(o->title[i]), func_0014BA18(o->title[i])))
+            at = i, on = 1;
         for (j = 0; j < o->items[i].count; j++, v++) {
             int no = o->val[v->slot];
 
-            hot = desktop_hot(HOT_VALUE, 0, o->vx[i] + v->x, o->y[i], func_0014B9D8(no), func_0014BA18(no));
+            hot = desktop_hot(HOT_ITEM, 0, o->vx[i] + v->x, o->y[i], func_0014B9D8(no), func_0014BA18(no));
             if (hot)
-                at = i;
+                at = i, on = 1;
             if (hot == 2 && o->sel[i] != j) {
                 o->sel[i] = j;
                 func_0010FBB0(0x3D);
@@ -337,6 +347,10 @@ static void desktop_mouse(Option *o)
         o->cur = at;
         func_0010FBB0(0x3F);
     }
+    on = desktop_lit(on);
+    if (on && !menu_lit)
+        func_0014B410(o->frame);
+    menu_lit = on;
 }
 #endif
 
@@ -443,6 +457,9 @@ int func_0017C1A8(void)
     int r;
 
     r = 0;
+#ifdef EVA2_DESKTOP
+    menu_lit = desktop_menu_opens();
+#endif
     bg = func_0014B898("sash21", 0, 0, 0x64);
     sheet = func_0014B898("option", 0, 0, 0x64);
     func_0016AAC0(bg, 0x30);

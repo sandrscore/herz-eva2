@@ -6,6 +6,12 @@
 #include "fmmap.h"
 #include "desktop_pointer.h"
 
+#ifdef EVA2_DESKTOP
+static int menu_lit;                /* what is chosen is highlighted */
+#else
+#define menu_lit 1
+#endif
+
 /* Leaving an area: the player picks the next place on a map of the city (map 0x1F) or of
  * NERV (map 0x20), where others stand about for a while first. */
 #define CATEGORY_ASSERT(line, e) ((e) ? (void)0 : func_001051D0("fmcatgor.c", line, #e))
@@ -352,7 +358,7 @@ void func_free_01F44D30(void)
     int y = -0xC8;
 
     for (i = 0; i < data->n; i++) {
-        if (i == data->sel) {
+        if (i == data->sel && menu_lit) {
             if (data->x[i] < 0x20)
                 data->x[i] += 2;
             func_0014B4A0(data->spr[i], data->x[i]);
@@ -365,6 +371,10 @@ void func_free_01F44D30(void)
         }
     }
     func_0014B5A0(data->frame, x - 6, y - 6);
+#ifdef EVA2_DESKTOP
+    if (!menu_lit)
+        func_0014B458(data->frame);
+#endif
     if (data->pic != -1) {
         if (data->picalpha < 0x80)
             data->picalpha += 8;
@@ -440,12 +450,16 @@ int func_free_01F451A0(int sel, int (*show)(int i))
         d = data;
 #ifdef EVA2_DESKTOP
         {
-            int i, over = d->sel;
+            int i, over = d->sel, on = 0;
 
             for (i = 0; i < d->n; i++) {
-                if (desktop_hot(HOT_PLACE, 0x20, d->x[i], d->y[i], func_0014B9D8(d->spr[i]), func_0014BA18(d->spr[i])))
-                    over = i;
+                if (desktop_hot(HOT_ITEM, 0x20, d->x[i], d->y[i], func_0014B9D8(d->spr[i]), func_0014BA18(d->spr[i])))
+                    over = i, on = 1;
             }
+            on = desktop_lit(on);
+            if (on && !menu_lit)
+                func_0014B410(d->frame);
+            menu_lit = on;
             i = d->sel;
             d->sel = over;
             if (over != i && !(D_00215804 & 0x2C))
@@ -539,6 +553,9 @@ void func_free_01F45570(int cid)
     data->n = 0;
     data->picalpha = 0x80;
     data->keepout = func_0014B898("keepout", 0xD0, 0x58, 0x32);
+#ifdef EVA2_DESKTOP
+    menu_lit = desktop_menu_opens();
+#endif
     data->frame = func_0014B898("frame", 0, 0, 0x31);
     func_0014BDF0(data->frame, color);
     for (i = 0; i < MAXFACE; i++)

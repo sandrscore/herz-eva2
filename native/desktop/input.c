@@ -77,17 +77,20 @@ static int using;                       /* USING_PAD and so on */
 static unsigned script;                 /* the buttons a test holds */
 static int reads, stick_at, walk_at, choice_at, room;   /* when the game last asked, in pad reads */
 static unsigned choice_press;
+static bool lit;                        /* the keyboard has shown what is chosen in the menu */
+static int items_at;                    /* when there last was a menu that highlights */
 static unsigned ignored[PAD_MAX];       /* held since the menu closed */
 static struct { unsigned char small, large; Uint64 again; } motors[PAD_MAX];
 
 enum { LONG_AGO = -1000 };
 
+/* A key goes on from what the mouse or a controller had highlighted. */
 static void use(int what)
 {
+    if (what == USING_KEYS && using != USING_KEYS)
+        lit = using == USING_PAD ? reads - items_at < 2 : pointer_on_item();
     using = what;
-    if (what == USING_MOUSE)
-        pointer_wake();
-    else
+    if (what != USING_MOUSE)
         pointer_sleep();
 }
 
@@ -149,7 +152,7 @@ void desktop_input_init(bool keyboard)
     discover();
     let_go();
     pointer_reset();
-    reads = 0, stick_at = walk_at = choice_at = LONG_AGO;
+    reads = 0, stick_at = walk_at = choice_at = items_at = LONG_AGO, lit = false;
     using = keyboard && !pads[0] ? USING_KEYS : USING_PAD;
     always_run = false, script = 0;
     check_lock();
@@ -263,6 +266,15 @@ void desktop_input_script(unsigned pressed, bool down)
 
 /* What the game's menus and rooms say (desktop_pointer.h) */
 CROSS int desktop_using(void) { return using; }
+CROSS int desktop_lit(int over)
+{
+    return using == USING_PAD || (using == USING_MOUSE ? over : lit && reads - items_at < 20);
+}
+CROSS int desktop_menu_opens(void)
+{
+    lit = false;
+    return using == USING_PAD;
+}
 CROSS void desktop_stick_read(void) { stick_at = reads; }
 CROSS void desktop_walk(int in_room) { walk_at = reads, room = in_room; }
 CROSS int desktop_choice(void)
@@ -434,6 +446,16 @@ static unsigned typed(unsigned char *left_stick)
     }
     choice_press = 0;
     unsigned held = (raw & ~stale) | tapped;
+    if (pointer.items) {
+        if (reads - items_at >= 20)             /* another menu */
+            lit = false;
+        items_at = reads;
+        const unsigned choosing = WAYS | DO(CONFIRM);
+        if (using == USING_KEYS && !lit) {      /* the first key only shows what is chosen */
+            lit = tapped & choosing;
+            stale |= raw & choosing, held &= ~choosing;
+        }
+    }
     if (stick_now) {
         bool slow = room && reads - walk_at < 30 && !(held & DO(RUN)) == !always_run;
         keys_stick(held | (raw & WAYS), slow, left_stick);

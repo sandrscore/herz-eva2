@@ -517,7 +517,7 @@ static void scripted_keys(void)
         bool down = at == period;
         SDL_Event e = {0};
         if (mouse && down)
-            strcmp(name, "wheel") ? pointer_wake(), desktop_input_mouse(x, y) : (void)0;
+            strcmp(name, "wheel") ? desktop_input_mouse(x + 9, y), desktop_input_mouse(x, y) : (void)0;
         if (mouse && !strcmp(name, "wheel"))
             e.wheel = (SDL_MouseWheelEvent){.type = down ? SDL_EVENT_MOUSE_WHEEL : 0, .y = -y};
         else if (mouse && strcmp(name, "move"))
@@ -585,11 +585,10 @@ static void menu(void)
         draw_screen();
         overlay_draw(renderer);
         float x, y;
-        bool on_row;
-        if (overlay_pointer(&x, &y, &on_row)) {
+        if (overlay_pointer(&x, &y)) {
             SDL_FRect area = picture_area();
             SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
-            pointer_draw_plain(renderer, area, view_width(), x, y, on_row);
+            pointer_draw_plain(renderer, area, view_width(), x, y);
         }
         SDL_RenderPresent(renderer);
         if (state != OVERLAY_OPEN)
