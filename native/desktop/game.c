@@ -6,6 +6,7 @@
 #include "gs.h"
 #include "hd.h"
 #include "input.h"
+#include "light.h"
 #include "movie.h"
 #include "options.h"
 #include "overlay.h"
@@ -496,6 +497,17 @@ static bool hd_key(const SDL_Event *e)
     return e->type == SDL_EVENT_KEY_DOWN && e->key.scancode == SDL_SCANCODE_F10 && !e->key.repeat && hd_switch();
 }
 
+/* F9 changes the lighting, as on the Picture page. Where it cannot be enhanced it is a key like any other. */
+static bool lighting_key(const SDL_Event *e)
+{
+    if (e->type != SDL_EVENT_KEY_DOWN || e->key.scancode != SDL_SCANCODE_F9 || e->key.repeat || !render_on_card || !light_works)
+        return false;
+    options.lighting = !options.lighting;
+    render_lighting = options.lighting;
+    keep_options();
+    return true;
+}
+
 /* --keys: "120:start 200:walkup-60" presses a controller's button in that display period, or holds
  * it. "Space" or "Left_Shift", with a capital, is a key. "click@300,200" clicks there, in the PS2's
  * pixels; "back@" is the right button, "move@" moves the pointer and "wheel@0,1" turns the wheel. */
@@ -537,7 +549,7 @@ static void scripted_keys(void)
             if (e.key.scancode == SDL_SCANCODE_UNKNOWN)
                 quit("--keys was not understood");
         }
-        if (e.type && !hd_key(&e))
+        if (e.type && !hd_key(&e) && !lighting_key(&e))
             desktop_input_event(&e);
     }
 }
@@ -641,7 +653,7 @@ CROSS int desktop_vblank_wait(void)
             quit(NULL);
         if (e.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED)
             apply_options();
-        if (fullscreen_key(&e) || hd_key(&e))
+        if (fullscreen_key(&e) || hd_key(&e) || lighting_key(&e))
             continue;
         if ((e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_ESCAPE) || menu_buttons(&e))
             menu();

@@ -1,10 +1,12 @@
 #version 450
-/* How open each place is (red: 1 is fully) and how much lamp light reaches it (green). */
-layout(location = 0) out vec2 result;
+/* How much lamp light reaches each place (red: 1 is all), how much sun (green), and how much sunlit air there is before
+ * it (alpha). In air there is only the last. */
+layout(location = 0) out vec4 result;
 layout(set = 2, binding = 0) uniform sampler2D depths;
 layout(set = 2, binding = 1) uniform sampler2D marks;
 layout(set = 2, binding = 2) uniform sampler2D shadows;
-layout(set = 2, binding = 3) uniform sampler2D opens;
+layout(set = 2, binding = 3) uniform sampler2D air;
+layout(set = 2, binding = 4) uniform sampler2D sun_depths;
 layout(set = 3, binding = 0) uniform State {
     mat4 back;          /* from PS2 pixels and depth to the world around the camera */
     vec4 view;          /* resolution, margin, pixels across for a metre at distance 1, people */
@@ -12,7 +14,12 @@ layout(set = 3, binding = 0) uniform State {
     vec4 lamp[16];      /* direction towards it, how solid the person is */
     vec4 size[16];      /* the tile in metres. 1: all giants, near and then all of them */
     vec4 tile[16];      /* its place in the shadows, and how large */
-    ivec4 part;         /* how many pixels across have one place in opens, and 1 to make that */
+    ivec4 part;         /* how many pixels across have one place in air, and 1 to make that */
+    mat4 sun_to;        /* from the world to 0..1 in what the sun sees */
+    vec4 sun;           /* direction towards it, how many windows */
+    vec4 sun_size;      /* what it sees, in metres. How much haze there is. */
+    vec4 pane[8];       /* the windows: from and to on z, from and to on y */
+    vec4 wall[8];       /* x of each */
 };
 const int GIANT = 200, SHINES = 255;           /* marks */
 const float TAU = 6.2831853, GOLDEN = 2.3999632;
@@ -40,28 +47,6 @@ vec3 facing(ivec2 p, float z, vec3 here)
 }
 
 float noise(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
-
-float open_part(ivec2 p, vec4 here, vec3 n, float turn, float size)
-{
-    const int COUNT = 24;
-    float reach = size * max(1, here.w / 10), pixels = min(reach * view.z / here.w, textureSize(depths, 0).y * 0.15);
-    if (pixels < 2)
-        return 1;
-    float sum = 0, near = 0.012 + 0.0015 * here.w;
-    for (int i = 0; i < COUNT; i++) {
-        float k = (i + 0.5) / COUNT, angle = turn * TAU + i * GOLDEN;
-        ivec2 q = p + ivec2(round(vec2(cos(angle), sin(angle)) * k * pixels));
-        if (any(lessThan(q, ivec2(0))) || any(greaterThanEqual(q, textureSize(depths, 0))))
-            continue;
-        float z = depth_at(q);
-        if (z <= 0 || z > 16777216 || mark_at(q) == SHINES)
-            continue;
-        vec3 to = place(q, z).xyz - here.xyz;
-        float away = dot(to, to), part = max(reach * reach - away, 0) / (reach * reach);
-        sum += part * part * max(dot(to, n) - near, 0) / sqrt(away + 1e-4);
-    }
-    return clamp(1 - sum * 3.4 / COUNT, 0, 1);
-}
 
 float shadow_depth(int i, vec2 at)
 {
@@ -133,12 +118,12 @@ float giants_by(int i, vec3 here, vec3 n, float turn, bool own)
     return 1 - dark * smoothstep(0.0, own ? 0.35 : 0.15, facing);
 }
 
-/* How open it is costs the most, and is soft. So a sharp picture has it for fewer places, and this takes
- * it from the nearest ones on the same surface. */
-float open_near(vec4 here, vec3 n)
+/* The sunlit air is soft, so a sharp picture has it for fewer places. This takes it from the nearest ones on the
+ * same surface. */
+float air_near(vec4 here, vec3 n)
 {
     vec2 at = (gl_FragCoord.xy - 0.5 - part.x / 2) / part.x;
-    ivec2 low = ivec2(floor(at)), last = textureSize(opens, 0) - 1;
+    ivec2 low = ivec2(floor(at)), last = textureSize(air, 0) - 1;
     vec2 f = at - low;
     float sum = 0, all = 0;
     for (int i = 0; i < 4; i++) {
@@ -147,9 +132,61 @@ float open_near(vec4 here, vec3 n)
         if (z > 0 && z <= 16777216)
             k += max(0, 1 - abs(dot(place(p, z).xyz - here.xyz, n)) / (0.01 + 0.004 * here.w));
         k *= (c.x == 1 ? f.x : 1 - f.x) * (c.y == 1 ? f.y : 1 - f.y) + 0.01;
-        sum += texelFetch(opens, q, 0).r * k, all += k;
+        sum += texelFetch(air, q, 0).a * k, all += k;
     }
     return sum / all;
+}
+
+/* Whether the way from here to the sun goes out through a window */
+bool window(vec3 here)
+{
+    for (int i = 0; i < int(sun.w); i++) {
+        float away = (wall[i].x - here.x) / sun.x;
+        vec2 at = here.zy + sun.zy * away;
+        if (away > 0 && at.x > pane[i].x && at.x < pane[i].y && at.y > pane[i].z && at.y < pane[i].w)
+            return true;
+    }
+    return false;
+}
+
+float sun_depth(vec2 at) { return texelFetch(sun_depths, clamp(ivec2(at * textureSize(sun_depths, 0)), ivec2(0), textureSize(sun_depths, 0) - 1), 0).r; }
+
+/* The sun has a size too: what the window frame leaves is softer than the shadow of a desk. */
+float sunlit(vec3 here, vec3 n, float turn)
+{
+    float side = dot(n, sun.xyz);
+    if (side <= 0 || !window(here))
+        return 0;
+    const float GAP = 0.02;
+    vec3 at = (sun_to * vec4(here + n * 0.02, 1)).xyz;
+    float sum = 0, found = 0, light = 0;
+    for (int k = 0; k < 12; k++) {
+        float apart = (at.z - sun_depth(at.xy + spread(k, 12, turn) * 0.07 / sun_size.xy)) * sun_size.z;
+        if (apart > GAP)
+            sum += apart, found++;
+    }
+    float soft = found > 0 ? clamp(sum / found * 0.014, 0.006, 0.07) : 0.006;
+    for (int k = 0; k < 24; k++)
+        light += (at.z - sun_depth(at.xy + spread(k, 24, turn) * soft / sun_size.xy)) * sun_size.z > GAP ? 0 : 1.0 / 24;
+    return light * smoothstep(0.0, 0.45, side);
+}
+
+/* Dust in the air shows where the sun comes in. The way there, in metres, of 4. */
+float haze(vec3 here, float turn)
+{
+    if (sun.w == 0 || sun_size.w == 0)
+        return 0;
+    const int COUNT = 20;
+    float far = min(length(here), 14), sum = 0;
+    vec3 way = normalize(here) * far;
+    for (int k = 0; k < COUNT; k++) {
+        vec3 p = way * ((k + turn) / COUNT);
+        if (window(p)) {
+            vec3 at = (sun_to * vec4(p, 1)).xyz;
+            sum += at.z - sun_depth(at.xy) > 0 ? 0 : 1;
+        }
+    }
+    return min(sum * far / COUNT / 4, 1);
 }
 
 void main()
@@ -159,23 +196,24 @@ void main()
         p = min(p * part.x + part.x / 2, textureSize(depths, 0) - 1);
     float z = depth_at(p);
     int mark = mark_at(p);
-    result = vec2(1);
+    result = vec4(1, 0, 0, 0);
     if (z <= 0 || z > 16777216 || mark == SHINES)          /* nothing, something flat, or something that shines */
         return;
     vec4 here = place(p, z);
     vec3 n = facing(p, z, here.xyz);
     float turn = noise(floor(gl_FragCoord.xy));
-    bool giants = view.w > 0 && size[int(view.w) - 1].w > 0;
-    result.x = part.x > 1 && part.y == 0 ? open_near(here, n) : open_part(p, here, n, turn, giants ? 1.2 : 0.4);
+    if (sun.w > 0)
+        result.a = part.x > 1 && part.y == 0 ? air_near(here, n) : haze(here.xyz, turn);
     if (part.y == 1)
         return;
-    result.x = mix(1, result.x, mark > 0 && mark < GIANT ? 0.5 : 1);
+    if (sun.w > 0)
+        result.g = sunlit(here.xyz, n, turn);
     for (int i = 0; i < int(view.w); i++) {
         if (size[i].w > 0) {
-            result.y = min(result.y, giants_by(i, here.xyz, n, turn, mark == GIANT));
+            result.r = min(result.r, giants_by(i, here.xyz, n, turn, mark == GIANT));
             break;                          /* the next is for the same */
         }
         if (i + 1 != mark)
-            result.y = min(result.y, lit_by(i, here.xyz, n, turn));
+            result.r = min(result.r, lit_by(i, here.xyz, n, turn));
     }
 }

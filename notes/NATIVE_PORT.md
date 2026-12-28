@@ -649,10 +649,11 @@ places and battles.
 
 ### Enhanced lighting (2026-12-28, a pilot)
 
-"Lighting" on the Picture page: Original (the default) or Enhanced, on the graphics card only. The light of
-the rooms and the city is painted into their models, so nothing is lit again. It adds two things that only darken
-and smooths one the game has: the shadows of people (in place of the round spot under them), Evas, angels and what they hold, and soft dark
-where surfaces meet (ambient occlusion), and the highlights on Evas and angels. With Original, 29 pictures of a room and three attack scenes are the
+"Lighting" on the Picture page: Original (the default) or Enhanced, on the graphics card only. F9 switches it
+while the game runs, and is saved like the setting (`lighting_key` in `game.c`). The light of
+the rooms and the city is painted into their models, so that stays. It adds the shadows of people (in place of the round spot under them),
+Evas, angels and what they hold, sunlight through the windows and hard floors that mirror a little, and smooths the
+game's highlights on Evas and angels. With Original, 29 pictures of a room and three attack scenes are the
 same, byte for byte, as before.
 
 - **Where.** `light.c` runs after the last draw in the 3D world that writes both color and depth
@@ -687,19 +688,40 @@ same, byte for byte, as before.
   the change below. At 5x, about 4K, an attack scene took 5.6 ms on the card without the lighting and 17.8
   with it, now 10.9. At 8x: 13, 58 and 26, still too long for 60 pictures a second. A room with five or six
   people at 5x: 2.7 and now 8 to 10. The processor needs up to 0.2 ms more in that attack scene.
-- **Fewer places for the soft dark.** It was most of the cost (10 of 12 ms at 5x). From 3x on it is worked out
-  for one of `(scale + 1) / 2` pixels each way (`opens`), and `open_near` fits it to the edges. At 1x and 2x
-  the picture is the same as before, at 3x and 5x up to 0.2 of 255 different on average, 25 at most
-  (Shinji's room and an attack scene).
+- **No soft dark in corners.** The first version had ambient occlusion. The owner said it looks like a generic ReShade
+  effect, and the painted light has its own dark corners, so it is gone from rooms and attack scenes. Don't bring
+  it back. The costs above and below were measured with it, and it was most of them, so they are lower now.
 
 - **Textures before commands.** The first lit picture used to be lost and the one before it stayed for a
   frame, because its textures were made after the picture's commands were begun (making them alone was
   enough; SDL moving memory is a guess). `light_prepare` now makes them first.
 
+- **Sunlight in rooms.** The owner found the shadows alone too little to notice, and asked for sun through the
+  windows that follows the clock. `send_sun` (fvmaplgt.c) passes the room, the minute and the game's own levels for
+  dawn, day and evening. The clock steps once a second or so and the owner could see the light jump, so the minute
+  comes with its fraction from the clock's own frame counter (`D_003176E0`) and the levels follow evenly. `sun_at` makes the direction (5:00 to 19:30, from -z to +z), the colour and the
+  strength, so it fades with the room's own colours. `windows` in `light.c` has the openings: Misato's flat,
+  the offices, the classroom and the store. The room's models (LIGHT_ROOM) and the people are drawn once from the
+  sun, so frames, curtains, desks and people cast its shadows. What is outside casts none (`out`): a balcony
+  wall kept a low sun out, and a plant's flat leaves made a jagged edge. The rest of the room gets 8% darker.
+- **Hard floors mirror** a little (`mirror.frag`, `floors`): it looks things up in the finished picture, so what
+  the picture does not show is missing. In the cage it is what Unit-01 stands in. `floors` says where on the map the hard
+  floor is and which mats lie on it. Paper lies 5 mm higher, which is how `is_hard` leaves it out. By height alone
+  the mats, the street and the carpet in the next room mirrored too.
+  Both take 9 to 10 ms on the card in the rooms measured, at 5x in 16:9, instead of 2 to 3. No measurable cost for the processor.
+- **The light on people comes from the room.** The game gives each person one main light, and in every room with people
+  it hangs on the camera (`relative` 2 in the table `func_free_01F6D630` reads). It lights them the same wherever they stand and turns
+  with the view, and so did their shadows. `place_main_light` (fvchrlgt.c) puts it at the windows by day, stronger near them,
+  and at the ceiling otherwise, with a third of the camera's left for the faces. Colours stay the game's. Rooms do not change,
+  as their light is painted in. The map models also have lamps with places, about 50 in Misato's flat, but each room lights only
+  one or none, so choosing the nearest (`func_free_01F5C890`) would change nothing.
+- **Faces.** Some people's faces are models of their own (LIGHT_PART), without bones. They were not known to belong to the
+  person, so Misato's hair threw a grey patch on hers. Now the mark has the person's number.
+- A wall far from its model's middle was taken for the sky (`light_is_sky`) and got no shadows. Fixed.
+
 `--lighting` with `--card` tests this. Looked at: all 19 rooms on the disc (the other numbers have none, 25 is
 empty), two spots for each camera, and five of them with three to five people; 28 attack scenes with most Evas and
-angels, two of them in the evening and two at night. Most of this was before the soft dark changed, or at 1x,
-where it did not. Story scenes are drawings: eight events were the same byte for byte. The fire behind the
+angels, two of them in the evening and two at night. That was with the soft dark and before the sunlight. Since then: 11 rooms and one attack scene. Story scenes are drawings: eight events were the same byte for byte. The fire behind the
 credits is a 3D model, so the lighting runs there, and changes 0.1% of the pixels by 1 of 255. The Windows
 version builds, but was not run with it.
 

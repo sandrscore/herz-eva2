@@ -508,7 +508,7 @@ static unsigned shown;                  /* pictures asked for */
 static SDL_AtomicInt pictures;          /* pictures made */
 static SDL_Semaphore *picture_done;
 
-/* A camera is a header and its matrix, a model a header, the lamps, the corners and the triangles. */
+/* A camera is a header, its matrix and the room, a model a header, the lamps, the corners and the triangles. */
 typedef struct { int corners, triangles, kind, unused; } LightHeader;
 
 static void light_read(const unsigned char *p, size_t size)
@@ -519,8 +519,10 @@ static void light_read(const unsigned char *p, size_t size)
         memcpy(&h, p, sizeof(h));
         p += sizeof(h);
         if (!h.corners) {
-            light_camera((const void *)p);
-            p += 64;
+            LightRoom room;
+            memcpy(&room, p + 64, sizeof(room));
+            light_camera((const void *)p, &room);
+            p += 64 + sizeof(room);
             continue;
         }
         const unsigned char *corner = p + 7 * 16, *triangle = corner + h.corners * 16;
@@ -583,9 +585,18 @@ CROSS void desktop_gif_chain(const void *tag)
  * before that is shown, so this waits for the first transfer after it. */
 bool render_lighting;
 static bool camera_known, light_due;
+static LightRoom room;
 static Command light;                   /* for the picture the game is drawing */
 
 CROSS int desktop_lighting(void) { return render_lighting && render_on_card && light_works; }
+
+CROSS void desktop_light_room(int map, float minute, const float *level)
+{
+    room.map = map, room.minute = minute;
+    memcpy(room.level, level, sizeof(room.level));
+}
+
+CROSS int desktop_light_windows(void) { return light_windows(&room); }
 
 CROSS void desktop_light_camera(const float (*screen)[4])
 {
@@ -594,7 +605,7 @@ CROSS void desktop_light_camera(const float (*screen)[4])
         return;
     camera_known = true;
     memcpy(last, screen, sizeof(last));
-    join(&light, &(LightHeader){0}, sizeof(LightHeader)), join(&light, last, sizeof(last));
+    join(&light, &(LightHeader){0}, sizeof(LightHeader)), join(&light, last, sizeof(last)), join(&light, &room, sizeof(room));
 }
 
 CROSS void desktop_light_model(int kind, const float (*corner)[4], int corners, const unsigned short (*triangle)[3], int triangles, const float (*lamp)[4])

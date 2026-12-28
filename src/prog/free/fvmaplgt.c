@@ -1,5 +1,9 @@
 #include "common.h"
 #include "fmmap.h"
+#ifdef EVA2_DESKTOP
+#include "desktop_light.h"
+extern int D_003846C4, D_003176E0;       /* gmsave.c: frames for a minute, and of this one */
+#endif
 
 /* Each map has one ambient light and three directional lights. */
 struct MapLights {
@@ -92,6 +96,10 @@ void func_free_01F5BD68(void)
 void func_free_01F5BF48(void)
 {
     int i, j;
+#ifdef EVA2_DESKTOP
+    static const float none[5];
+    desktop_light_room(0, 0, none);
+#endif
     if (D_free_01FD94C8.task) {
         func_001172A0(D_free_01FD94C8.task);
         D_free_01FD94C8.task = NULL;
@@ -372,9 +380,33 @@ static inline void update_lights(void)
     func_0012E5E0("Free3DUpdate");
 }
 
+#ifdef EVA2_DESKTOP
+/* The sun follows the game's clock and its own times of day. The clock goes on once a second or so, but the sun
+ * moves with every frame. The levels go by minutes too, so they follow evenly, unless the room or the time is another. */
+static void send_sun(void)
+{
+    int map = func_free_01F59880(), i;
+    float part = (float)D_003176E0 / (D_003846C4 + 1), minute = func_0015AF80() + (part < 1.0f ? part : 1.0f);
+    static float level[5], last;
+    static int was;
+
+    for (i = 0; i < 5; i++) {
+        float now = map > 0 ? func_free_01F5CF98(map, i) / 1000.0f : 0.0f;
+
+        level[i] = map != was || minute < last || minute > last + 1.5f ? now : level[i] + (now - level[i]) * 0.05f;
+    }
+    was = map;
+    last = minute;
+    desktop_light_room(map > 0 ? map : 0, minute, level);
+}
+#endif
+
 void func_free_01F5C968(HHObject *self, void *work)
 {
     update_lights();
+#ifdef EVA2_DESKTOP
+    send_sun();
+#endif
     return;
 }
 

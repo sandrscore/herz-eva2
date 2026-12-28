@@ -35,7 +35,7 @@ static const Row picture_rows[] = {
     {.kind = CHOICE, .label = "Widescreen", .value = &options.widescreen, .choices = off_on, .max = 1, .hint = "Fills a wide window. Movies stay 4:3."},
     {.kind = CHOICE, .label = "HUD in widescreen", .value = &options.hud_middle, .choices = hud, .max = 1, .hint = "Where the A.T. bars, clock and small map go."},
     {.kind = CHOICE, .label = "Story backgrounds", .value = &options.whole_stills, .choices = stills, .max = 1, .hint = "Whole: nothing cut off, but black sides."},
-    {.kind = CHOICE, .label = "Lighting", .value = &options.lighting, .choices = lighting, .max = 1, .hint = "Enhanced: people and Evas cast shadows."},
+    {.kind = CHOICE, .label = "Lighting", .value = &options.lighting, .choices = lighting, .max = 1, .hint = "Enhanced: sunlight, shadows, shine. F9 switches."},
     {.kind = CHOICE, .label = "Vsync", .value = &options.vsync, .choices = off_on, .max = 1, .hint = "Even motion, without torn pictures."},
     {.kind = CHOICE, .label = "Scaling", .value = &options.sharp, .choices = smooth_sharp, .max = 1, .hint = "Sharp keeps the pixels' edges."},
     {.kind = CHOICE, .label = "Resolution", .value = &options.resolution, .choices = resolution, .max = 4, .hint = "You see it once you go back to the game."},
@@ -297,7 +297,7 @@ OverlayState overlay_event(const SDL_Event *e)
     } else if (catching && key) {
         if (e->key.repeat)
             return state;
-        if (key != SDL_SCANCODE_ESCAPE && (page != KEYBOARD || key == SDL_SCANCODE_F10 || key == SDL_SCANCODE_F11))
+        if (key != SDL_SCANCODE_ESCAPE && (page != KEYBOARD || key == SDL_SCANCODE_F9 || key == SDL_SCANCODE_F10 || key == SDL_SCANCODE_F11))
             return state;
         if (key != SDL_SCANCODE_ESCAPE)
             options_bind(options.key, KEY_ACTIONS, rows[page], key);

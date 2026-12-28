@@ -1155,7 +1155,7 @@ static void light_giant(HHModel *self, HHModelWork *md, HHMeshMat *mats)
  * are far, with nothing near the middle. */
 static int light_is_sky(HHMesh *mh, short (*ver)[4])
 {
-    float size = mh->scale * 32768.0f, near = 1e18f, far = 0.0f;
+    float size = mh->scale * 32768.0f, near = 1e18f, far = 0.0f, low[3] = {1e18f, 1e18f, 1e18f}, high[3] = {-1e18f, -1e18f, -1e18f};
     int i, k;
 
     if (mh->local || size < 5.0f)
@@ -1166,12 +1166,16 @@ static int light_is_sky(HHMesh *mh, short (*ver)[4])
         for (k = 0; k < 3; k++) {
             float p = ver[i][k] * mh->scale + mh->ofs[k];
             r += p * p;
+            low[k] = p < low[k] ? p : low[k];
+            high[k] = p > high[k] ? p : high[k];
         }
         if (r < size * size * 0.25f)
             return 0;
         near = r < near ? r : near;
         far = r > far ? r : far;
     }
+    if (high[0] - low[0] < 2.0f || high[2] - low[2] < 2.0f)     /* a wall */
+        return 0;
     return size * size > far * 0.49f && near > far * 0.25f;
 }
 #endif
@@ -1194,7 +1198,7 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
     int i, k, f, j;
 #ifdef EVA2_DESKTOP
     int beside = (self->flags & 0x30) != 0x10 || md != self->work;  /* only for the wider picture */
-    int light = LIGHT_NONE;
+    int light = LIGHT_NONE, who = 0;
     float lamp[7][4];
 #endif
 
@@ -1206,7 +1210,8 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
         return;
 #ifdef EVA2_DESKTOP
     if (desktop_lighting()) {
-        light = desktop_light_kind((struct HHObject *)self);
+        who = desktop_light_kind((struct HHObject *)self);
+        light = who & 255;
         if (light == LIGHT_BLOB && md->i400 <= 0)
             return;
     }
@@ -1223,6 +1228,10 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
             static float none[7][4];
 
             light_model(self, md, LIGHT_SHINES, none);
+        } else if (!light && !mh->local && md->i400 <= 0 && !(mats->flags & 1) && desktop_light_windows()) {
+            static float none[7][4];                /* mats 1: see-through, like a window */
+
+            light_model(self, md, LIGHT_ROOM, none);
         }
     }
 #endif
@@ -1341,9 +1350,9 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
     hhVu0CopyMatrix((float (*)[4])(pkt + 36), func_00111B20(func_00139138()->camera));
 #ifdef EVA2_DESKTOP
     if (desktop_lighting()) {
-        if (light == LIGHT_PERSON && mh->local && mh->kind < 5) {
+        if (light == LIGHT_PERSON && mh->kind < 5) {
             lamp[6][0] = ((float *)pkt)[83];
-            light_model(self, md, LIGHT_PERSON, lamp);
+            light_model(self, md, mh->local ? who : who - LIGHT_PERSON + LIGHT_PART, lamp);
         }
     }
 #endif

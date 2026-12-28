@@ -1,8 +1,8 @@
 /* Enhanced lighting (light.h).
  *
- * The rooms' light is painted into their models, so nothing is lit again here. Two things are missing from
- * it: the shadows of what moves (people only have a round spot under them, Evas nothing), and the soft
- * dark where two things meet. Both only darken.
+ * The rooms' light is painted into their models, so that stays. Missing from it are the shadows of what moves (people
+ * only have a round spot under them, Evas nothing), the sun coming in by the windows, and what a hard floor mirrors. There
+ * was a soft dark where two things meet too. The owner found it cheap: the painted light has that already. Leave it out.
  *
  * The depth of a pixel and the camera's matrix give its place in the world. Places are relative to the
  * camera, in the game's metres. */
@@ -22,21 +22,26 @@ static const Uint32 cast_vert[] = {
 #include "light.frag.inc"
 }, smooth_frag[] = {
 #include "smooth.frag.inc"
+}, mirror_frag[] = {
+#include "mirror.frag.inc"
+}, add_frag[] = {
+#include "add.frag.inc"
 };
 
-enum { PEOPLE = 16, ACROSS = 4, TILE = 1024, CORNERS = 393216, RUNS = 256 };
+enum { PEOPLE = 16, ACROSS = 4, TILE = 1024, CORNERS = 393216, RUNS = 256, SUN_TILE = 2048, PANES = 8 };
 enum { MARK_GIANT = 200, MARK_SHINES = 255 };  /* in light.frag too. A person's is 1 + their number. */
 #define DEPTHS 4294967296.0                 /* as in prim.vert */
 typedef struct { float x, y, z; } Point;
-typedef struct { int kind; Uint32 first, count; } Run;
+typedef struct { int kind; Uint32 first, count; int who; } Run;
 /* What one lamp sees. Giants are all together, as they shade each other, but twice: once all of them, and
  * once, finer, only as much as the picture shows. */
-typedef struct { int kind; Uint32 first, count; float to[16], light[4], size[4], tile[4]; } Person;
+typedef struct { int kind; Uint32 first, count; float to[16], light[4], size[4], tile[4]; int who; } Person;
 
 static SDL_GPUDevice *device;
-static SDL_GPUGraphicsPipeline *casting, *marking, *lighting, *smoothing, *darkening;
+static SDL_GPUGraphicsPipeline *casting, *marking, *lighting, *smoothing, *darkening, *mirroring, *adding;
 static SDL_GPUSampler *nearest;
-static SDL_GPUTexture *shadows, *marks, *light[2], *opens[2];     /* opens: how open places are, for fewer of them */
+static SDL_GPUTexture *shadows, *marks, *light[2], *air[2];     /* air: how much of it is sunlit, for fewer places */
+static SDL_GPUTexture *sun_depths, *before, *mirror[2];  /* before: the picture without what the floor mirrors */
 static int light_width, light_height;
 static SDL_GPUBuffer *buffer;
 static SDL_GPUTransferBuffer *transfer;
@@ -44,8 +49,38 @@ static Point corners[CORNERS];
 static Uint32 corner_count;
 static Person people[PEOPLE];
 static int person_count;
-static Run runs[RUNS];                      /* giants and what shines */
+static Run runs[RUNS];                      /* giants, what shines and the room */
 static int run_count;
+/* Windows the sun can come in by, in the game's metres. The room's own model makes the exact edges, so these may be a little
+ * larger. All but one room have them towards +x. That is south here, so the sun goes from -z in the morning to +z in the evening. */
+static const struct { int first, last; float x, z[2], y[2], out; } windows[] = {   /* out: x where outside begins, which casts nothing */
+    {1, 6, 3.45f, {-2.46f, -0.78f}, {0.1f, 1.87f}, 3.5f},           /* Misato's: the living room, */
+    {1, 6, 3.45f, {-0.36f, 1.32f}, {0.1f, 1.87f}, 3.5f},
+    {1, 6, 3.45f, {4.6f, 6.25f}, {0.1f, 1.87f}, 3.5f},              /* Shinji's room */
+    {1, 6, 3.56f, {-5.02f, -3.54f}, {0.1f, 1.87f}, 3.5f},           /* and hers */
+    {10, 10, 3, {-3, 2.85f}, {1.1f, 2.25f}, 3.4f},                  /* offices */
+    {27, 27, 3, {-3, 2.85f}, {1.1f, 2.25f}, 3.4f},
+    {12, 12, -2.9f, {-3, 2.85f}, {1.1f, 2.25f}, 3.4f},
+    {21, 21, 3.6f, {-4.3f, -0.85f}, {0.95f, 2.35f}, 4.1f},          /* the classroom */
+    {21, 21, 3.6f, {-0.2f, 3.2f}, {0.95f, 2.35f}, 4.1f},
+    {23, 23, 2.66f, {-5.3f, 3.4f}, {0.1f, 2.4f}, 3.25f},            /* the store */
+};
+/* Hard floors that mirror: how much, how high they are and where, from and to on x and on z, without the mats on them.
+ * Carpets, papers and the street do not. In 26 it is what Unit-01 stands in. */
+static const struct { int map; float much, high, hard[4], soft[2][4]; } floors[] = {
+    {2, 0.2f, 0, {-8.1f, -1.75f, -2.62f, 3.76f}, {{0}}},  /* Misato's kitchen */
+    {7, 0.15f, 0, {-5.33f, -1.75f, -2.62f, 3.53f}, {{0}}},
+    {10, 0.22f, 0, {-2.65f, 2.88f, -3, 2.85f}, {{0}}},  /* offices */
+    {12, 0.22f, 0, {-2.65f, 2.88f, -3, 2.85f}, {{0}}},
+    {27, 0.22f, 0, {-2.65f, 2.88f, -3, 2.85f}, {{0}}},
+    {11, 0.4f, 0, {-7.23f, 9, -6.18f, 7.27f}, {{-7.1f, -6.16f, -5.43f, -4.08f}}},  /* the cafeteria */
+    {14, 0.35f, 0, {-21.2f, 21.2f, -15.3f, 5.64f}, {{0}}},
+    {21, 0.28f, 0, {-6.08f, 3.54f, -12.2f, 3.5f}, {{0}}},  /* the classroom */
+    {23, 0.4f, 0, {-3.97f, 2.55f, -7.54f, 3.5f}, {{1.64f, 2.66f, 0.45f, 2.07f}, {-0.31f, 0.31f, 2.24f, 2.86f}}},  /* the store */
+    {26, 0.6f, -2.17f, {-54, 54, -61, 37}, {{0}}},
+};
+static LightRoom room;
+static struct { double to[3]; float color[3], rest, haze; int count; double side, out; } sun;     /* rest: how much darker the room is for it */
 static double giant_light[4];               /* towards the lamps, by how bright they are. Last: how bright. */
 bool light_works;
 static bool seen;                           /* a camera */
@@ -65,13 +100,15 @@ static SDL_GPUTexture *texture(SDL_GPUTextureFormat format, SDL_GPUTextureUsageF
         .width = width, .height = height, .layer_count_or_depth = 1, .num_levels = 1});
 }
 
-static SDL_GPUGraphicsPipeline *pipeline(SDL_GPUShader *vertex, SDL_GPUShader *fragment, bool world, SDL_GPUTextureFormat format, bool darken)
+typedef enum { REPLACE, MULTIPLY, COVER } Blend;
+
+static SDL_GPUGraphicsPipeline *pipeline(SDL_GPUShader *vertex, SDL_GPUShader *fragment, bool world, SDL_GPUTextureFormat format, Blend how)
 {
     SDL_GPUColorTargetDescription target = {.format = format};
-    if (darken)                             /* the picture times the result */
+    if (how)                                /* the picture times colour plus alpha, or the colour over it */
         target.blend_state = (SDL_GPUColorTargetBlendState){
-            .src_color_blendfactor = SDL_GPU_BLENDFACTOR_DST_COLOR, .src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ZERO,
-            .dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ZERO, .dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE,
+            .src_color_blendfactor = how == COVER ? SDL_GPU_BLENDFACTOR_ONE : SDL_GPU_BLENDFACTOR_DST_COLOR, .src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ZERO,
+            .dst_color_blendfactor = how == COVER ? SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA : SDL_GPU_BLENDFACTOR_SRC_ALPHA, .dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE,
             .color_blend_op = SDL_GPU_BLENDOP_ADD, .alpha_blend_op = SDL_GPU_BLENDOP_ADD, .enable_blend = true};
     bool depth = format == SDL_GPU_TEXTUREFORMAT_INVALID;
     return vertex && fragment ? SDL_CreateGPUGraphicsPipeline(device, &(SDL_GPUGraphicsPipelineCreateInfo){
@@ -90,21 +127,25 @@ bool light_init(SDL_GPUDevice *on, SDL_GPUShader *whole)
     SDL_GPUShader *cast = shader(cast_vert, sizeof(cast_vert), SDL_GPU_SHADERSTAGE_VERTEX, 0, 1);
     SDL_GPUShader *nothing = shader(cast_frag, sizeof(cast_frag), SDL_GPU_SHADERSTAGE_FRAGMENT, 0, 0);
     SDL_GPUShader *person = shader(person_frag, sizeof(person_frag), SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
-    SDL_GPUShader *lit = shader(light_frag, sizeof(light_frag), SDL_GPU_SHADERSTAGE_FRAGMENT, 4, 1);
+    SDL_GPUShader *lit = shader(light_frag, sizeof(light_frag), SDL_GPU_SHADERSTAGE_FRAGMENT, 5, 1);
     SDL_GPUShader *smooth = shader(smooth_frag, sizeof(smooth_frag), SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 1);
-    casting = pipeline(cast, nothing, true, SDL_GPU_TEXTUREFORMAT_INVALID, false);
-    marking = pipeline(cast, person, true, SDL_GPU_TEXTUREFORMAT_R8_UNORM, false);
-    lighting = pipeline(whole, lit, false, SDL_GPU_TEXTUREFORMAT_R8G8_UNORM, false);
-    smoothing = pipeline(whole, smooth, false, SDL_GPU_TEXTUREFORMAT_R8G8_UNORM, false);
-    darkening = pipeline(whole, smooth, false, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, true);
-    SDL_GPUShader *all[] = {cast, nothing, person, lit, smooth};
-    for (int i = 0; i < 5; i++)
+    SDL_GPUShader *mirrored = shader(mirror_frag, sizeof(mirror_frag), SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 1);
+    SDL_GPUShader *add = shader(add_frag, sizeof(add_frag), SDL_GPU_SHADERSTAGE_FRAGMENT, 3, 1);
+    casting = pipeline(cast, nothing, true, SDL_GPU_TEXTUREFORMAT_INVALID, REPLACE);
+    marking = pipeline(cast, person, true, SDL_GPU_TEXTUREFORMAT_R8_UNORM, REPLACE);
+    lighting = pipeline(whole, lit, false, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, REPLACE);
+    smoothing = pipeline(whole, smooth, false, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, REPLACE);
+    darkening = pipeline(whole, smooth, false, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, MULTIPLY);
+    mirroring = pipeline(whole, mirrored, false, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, REPLACE);
+    adding = pipeline(whole, add, false, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, COVER);
+    SDL_GPUShader *all[] = {cast, nothing, person, lit, smooth, mirrored, add};
+    for (int i = 0; i < 7; i++)
         if (all[i])
             SDL_ReleaseGPUShader(device, all[i]);
     nearest = SDL_CreateGPUSampler(device, &(SDL_GPUSamplerCreateInfo){0});
     buffer = SDL_CreateGPUBuffer(device, &(SDL_GPUBufferCreateInfo){SDL_GPU_BUFFERUSAGE_VERTEX, sizeof(corners), 0});
     transfer = SDL_CreateGPUTransferBuffer(device, &(SDL_GPUTransferBufferCreateInfo){SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, sizeof(corners), 0});
-    return light_works = casting && marking && lighting && smoothing && darkening && nearest && buffer && transfer;
+    return light_works = casting && marking && lighting && smoothing && darkening && mirroring && adding && nearest && buffer && transfer;
 }
 
 /* Gauss-Jordan. False if there is none. */
@@ -142,8 +183,42 @@ static void apply(double to[4], const double m[4][4], double x, double y, double
         to[r] = m[0][r] * x + m[1][r] * y + m[2][r] * z + m[3][r] * w;
 }
 
-void light_camera(const float from[4][4])
+static double between(double a, double b, double t) { return a + (b - a) * SDL_clamp(t, 0, 1); }
+
+/* The sun at the game's time. Its strength is that of the game's own times of day, so it comes and goes with the
+ * room's colours. It never goes above 52 degrees: it is to reach into the room. */
+static void sun_at(const LightRoom *r)
 {
+    const double RISE = 300, SET = 1170, DEGREE = SDL_PI_D / 180;
+    memset(&sun, 0, sizeof(sun));
+    for (size_t i = 0; i < SDL_arraysize(windows); i++)
+        if (r->map >= windows[i].first && r->map <= windows[i].last)
+            sun.count++, sun.side = windows[i].x < 0 ? -1 : 1, sun.out = windows[i].out;
+    double t = SDL_clamp((r->minute - RISE) / (SET - RISE), 0, 1);
+    double up = (14 + 38 * sin(t * SDL_PI_D)) * DEGREE, along = (t * 2 - 1) * 62 * DEGREE;
+    double bright = r->level[1] + r->level[2] + r->level[3];
+    bright *= SDL_clamp(SDL_min(t, 1 - t) / 0.07, 0, 1);
+    if (bright < 0.02)
+        sun.count = 0;
+    sun.to[0] = sun.side * cos(up) * cos(along), sun.to[1] = sin(up), sun.to[2] = cos(up) * sin(along);
+    static const float high[3] = {0.75f, 0.68f, 0.56f}, low[3] = {1, 0.56f, 0.24f};
+    for (int i = 0; i < 3; i++)
+        sun.color[i] = between(low[i], high[i], (up / DEGREE - 16) / 22) * bright;
+    sun.rest = 0.08 * bright, sun.haze = 0.2 * bright;
+}
+
+bool light_windows(const LightRoom *r)
+{
+    for (size_t i = 0; i < SDL_arraysize(windows); i++)
+        if (r->map >= windows[i].first && r->map <= windows[i].last)
+            return true;
+    return false;
+}
+
+void light_camera(const float from[4][4], const LightRoom *in)
+{
+    room = *in;
+    sun_at(&room);
     double h[4];
     for (int c = 0; c < 4; c++) {
         for (int r = 0; r < 4; r++)
@@ -228,9 +303,10 @@ static void look(Person *p, Room room, double edge, const double u[3], const dou
     p->size[3] = p->kind == LIGHT_GIANT;
 }
 
-void light_model(int kind, const float (*corner)[4], int count, const unsigned short (*triangle)[3], int triangles, const float lamp[7][4])
+void light_model(int which, const float (*corner)[4], int count, const unsigned short (*triangle)[3], int triangles, const float lamp[7][4])
 {
     static Point at[8192];
+    int kind = which & 255, who = which >> 8;
     if (!seen || count > 8192 || corner_count + triangles * 3 > CORNERS || triangles < 1 || (kind == LIGHT_PERSON ? person_count == PEOPLE : run_count == RUNS))
         return;
     for (int i = 0; i < count; i++) {
@@ -239,7 +315,7 @@ void light_model(int kind, const float (*corner)[4], int count, const unsigned s
         at[i] = (Point){h[0] - eye[0], h[1] - eye[1], h[2] - eye[2]};
     }
     Uint32 first = corner_count;
-    for (int i = 0; i < triangles; i++)
+    for (int i = 0; i < triangles; i++) {
         for (int k = 0; k < 3; k++) {
             if (triangle[i][k] >= count) {
                 corner_count = first;
@@ -247,6 +323,16 @@ void light_model(int kind, const float (*corner)[4], int count, const unsigned s
             }
             corners[corner_count++] = at[triangle[i][k]];
         }
+        const Point *c = &corners[corner_count - 3];
+        if (kind == LIGHT_ROOM && (c[0].x + eye[0]) * sun.side > sun.out && (c[1].x + eye[0]) * sun.side > sun.out && (c[2].x + eye[0]) * sun.side > sun.out)
+            corner_count -= 3;
+    }
+    if (corner_count == first)
+        return;
+    if (kind == LIGHT_ROOM || kind == LIGHT_PART) {
+        runs[run_count++] = (Run){kind, first, corner_count - first, who};
+        return;
+    }
     double to[3], l[3], u[3], v[3], bright = towards(to, lamp);
     if (kind == LIGHT_PERSON) {
         steep(l, to, 0.35, 0.55);
@@ -262,11 +348,11 @@ void light_model(int kind, const float (*corner)[4], int count, const unsigned s
     }
     if (kind == LIGHT_PERSON) {
         Person *p = &people[person_count++];
-        p->kind = kind, p->first = first, p->count = corner_count - first;
+        p->kind = kind, p->who = who, p->first = first, p->count = corner_count - first;
         look(p, room, 0.4, u, v, l, lamp[6][0]);    /* 0.4: room for soft edges */
         return;
     }
-    runs[run_count++] = (Run){kind, first, corner_count - first};
+    runs[run_count++] = (Run){kind, first, corner_count - first, 0};
     if (kind == LIGHT_GIANT) {              /* large parts count for more */
         for (int k = 0; k < 3; k++)
             giant_light[k] += to[k] * triangles;
@@ -302,6 +388,28 @@ static void giants_look(double wide, double tall, int margin)
     }
 }
 
+/* The windows as the sun sees them, and all that is behind them */
+static void sun_look(Person *p, float pane[PANES][4], float wall[PANES][4])
+{
+    double u[3], v[3];
+    Room seen_by = nothing;
+    int n = 0;
+    sides(u, v, sun.to);
+    for (size_t i = 0; i < SDL_arraysize(windows); i++) {
+        if (room.map < windows[i].first || room.map > windows[i].last)
+            continue;
+        float x = windows[i].x - eye[0];
+        for (int k = 0; k < 4; k++)
+            widen(&seen_by, (Point){x, windows[i].y[k >> 1] - eye[1], windows[i].z[k & 1] - eye[2]}, u, v, sun.to);
+        for (int k = 0; k < 2; k++)
+            pane[n][k] = windows[i].z[k] - eye[2], pane[n][2 + k] = windows[i].y[k] - eye[1];
+        wall[n++][0] = x;
+    }
+    seen_by.low[2] -= 0.6, seen_by.high[2] += 12;
+    *p = (Person){.kind = LIGHT_ROOM};
+    look(p, seen_by, 0.1, u, v, sun.to, 1);
+}
+
 /* The corners that make one */
 static void draw_corners(SDL_GPURenderPass *pass, int kind, const Person *p)
 {
@@ -324,10 +432,10 @@ static SDL_GPURenderPass *begin(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *
 
 static void read_from(SDL_GPURenderPass *pass, int count, SDL_GPUTexture *a, SDL_GPUTexture *b, SDL_GPUTexture *c, SDL_GPUTexture *d)
 {
-    SDL_BindGPUFragmentSamplers(pass, 0, (SDL_GPUTextureSamplerBinding[]){{a, nearest}, {b, nearest}, {c, nearest}, {d, nearest}}, count);
+    SDL_BindGPUFragmentSamplers(pass, 0, (SDL_GPUTextureSamplerBinding[]){{a, nearest}, {b, nearest}, {c, nearest}, {d, nearest}, {sun_depths, nearest}}, count);
 }
 
-/* How many pixels across have one place in opens */
+/* How many pixels across have one place in air */
 static int places(int scale) { return (scale + 1) / 2; }
 
 /* To be called before the picture's commands are begun. A texture made between them can lose what they draw. */
@@ -335,26 +443,29 @@ void light_prepare(int width, int height, int scale)
 {
     int part = places(scale);
     if (width != light_width || height != light_height) {
-        SDL_GPUTexture *old[] = {marks, light[0], light[1], opens[0], opens[1]};
-        for (int i = 0; i < 5; i++)
+        SDL_GPUTexture *old[] = {marks, light[0], light[1], air[0], air[1], before, mirror[0], mirror[1]};
+        for (int i = 0; i < 8; i++)
             if (old[i])
                 SDL_ReleaseGPUTexture(device, old[i]);
         marks = texture(SDL_GPU_TEXTUREFORMAT_R8_UNORM, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET, width, height);
         for (int i = 0; i < 2; i++)
-            light[i] = texture(SDL_GPU_TEXTUREFORMAT_R8G8_UNORM, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET, width, height),
-            opens[i] = texture(SDL_GPU_TEXTUREFORMAT_R8G8_UNORM, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET, (width + part - 1) / part, (height + part - 1) / part);
+            light[i] = texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET, width, height),
+            air[i] = texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET, (width + part - 1) / part, (height + part - 1) / part),
+            mirror[i] = texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET, (width + part - 1) / part, (height + part - 1) / part);
+        before = texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET, width, height);
         light_width = width, light_height = height;
-        if (!marks || !light[0] || !light[1] || !opens[0] || !opens[1])
+        if (!marks || !light[0] || !light[1] || !air[0] || !air[1] || !before || !mirror[0] || !mirror[1])
             fail("pictures");
     }
     if (!shadows)                           /* it is large, so only once it is needed */
-        shadows = texture(SDL_GPU_TEXTUREFORMAT_D32_FLOAT, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET, TILE * ACROSS, TILE * (PEOPLE / ACROSS));
+        shadows = texture(SDL_GPU_TEXTUREFORMAT_D32_FLOAT, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET, TILE * ACROSS, TILE * (PEOPLE / ACROSS)),
+        sun_depths = texture(SDL_GPU_TEXTUREFORMAT_D32_FLOAT, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET, SUN_TILE, SUN_TILE);
 }
 
 void light_draw(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *color, SDL_GPUTexture *depth, int width, int height, int scale, int margin)
 {
     int part = places(scale);
-    if (!marks || !light[0] || !light[1] || !opens[0] || !opens[1] || !shadows)
+    if (!marks || !light[0] || !light[1] || !air[0] || !air[1] || !before || !mirror[0] || !mirror[1] || !shadows || !sun_depths)
         return;
     double wide = width / (double)scale, tall = height / (double)scale;
     giants_look(wide, tall, margin);
@@ -396,6 +507,28 @@ void light_draw(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *color, SDL_GPUTe
     }
     SDL_EndGPURenderPass(pass);
 
+    /* The room and the people as the sun sees them through the windows */
+    Person by_sun = {0};
+    float pane[PANES][4] = {0}, wall[PANES][4] = {0};
+    if (sun.count)
+        sun_look(&by_sun, pane, wall);
+    pass = SDL_BeginGPURenderPass(commands, NULL, 0, &(SDL_GPUDepthStencilTargetInfo){
+        .texture = sun_depths, .clear_depth = 1, .load_op = SDL_GPU_LOADOP_CLEAR, .store_op = SDL_GPU_STOREOP_STORE});
+    if (sun.count) {
+        float to[16];
+        for (int c = 0; c < 4; c++) {
+            const float *f = &by_sun.to[c * 4];
+            to[c * 4] = f[0] * 2 - f[3], to[c * 4 + 1] = f[3] - f[1] * 2, to[c * 4 + 2] = f[2], to[c * 4 + 3] = f[3];
+        }
+        SDL_BindGPUGraphicsPipeline(pass, casting);
+        SDL_BindGPUVertexBuffers(pass, 0, &(SDL_GPUBufferBinding){buffer, 0}, 1);
+        SDL_PushGPUVertexUniformData(commands, 0, to, sizeof(to));
+        draw_corners(pass, LIGHT_ROOM, NULL);
+        for (int i = 0; i < person_count; i++)
+            draw_corners(pass, people[i].kind, &people[i]);
+    }
+    SDL_EndGPURenderPass(pass);
+
     /* Which pixels are what. A person's own shadow does not fall on them. */
     float to[16], from[16];
     for (int c = 0; c < 4; c++) {
@@ -420,10 +553,13 @@ void light_draw(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *color, SDL_GPUTe
             continue;
         SDL_PushGPUFragmentUniformData(commands, 0, (float[4]){(i == -2 ? MARK_SHINES : i == -1 ? MARK_GIANT : i + 1) / 255.0f}, 16);
         draw_corners(pass, kind, &people[SDL_max(i, 0)]);
+        for (int k = 0; i >= 0 && k < run_count; k++)
+            if (runs[k].kind == LIGHT_PART && runs[k].who == people[i].who)
+                SDL_DrawGPUPrimitives(pass, runs[k].count, 1, runs[k].first, 0);
     }
     SDL_EndGPURenderPass(pass);
 
-    struct { float back[16], view[4], person_to[PEOPLE][16], lamp[PEOPLE][4], size[PEOPLE][4], tile[PEOPLE][4]; int part[4]; } state = {0};
+    struct { float back[16], view[4], person_to[PEOPLE][16], lamp[PEOPLE][4], size[PEOPLE][4], tile[PEOPLE][4]; int part[4]; float sun_to[16], sun[4], sun_size[4], pane[PANES][4], wall[PANES][4]; } state = {0};
     double f[3], across[3], ff = 0, fx = 0, xx = 0;
     for (int i = 0; i < 3; i++)
         f[i] = screen[i][3], ff += f[i] * f[i], fx += f[i] * screen[i][0];
@@ -437,19 +573,30 @@ void light_draw(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *color, SDL_GPUTe
         memcpy(state.size[i], people[i].size, 16);
         memcpy(state.tile[i], people[i].tile, 16);
     }
-    /* First how open fewer places are, evened out, then everything for every pixel */
+    /* First the sunlit air for fewer places, evened out, then everything for every pixel */
     state.part[0] = part;
-    for (int i = part > 1 ? 0 : 3; i < 4; i++) {
+    if (sun.count) {
+        memcpy(state.sun_to, by_sun.to, sizeof(state.sun_to)), memcpy(state.sun_size, by_sun.size, 12);
+        memcpy(state.pane, pane, sizeof(pane)), memcpy(state.wall, wall, sizeof(wall));
+        for (int i = 0; i < 3; i++)
+            state.sun[i] = sun.to[i];
+        state.sun[3] = sun.count, state.sun_size[3] = sun.haze;
+    }
+    struct { int way[4], part[4]; float sun[4]; } even_out = {.sun = {sun.color[0], sun.color[1], sun.color[2], sun.rest}};
+    if (!sun.count)
+        memset(even_out.sun, 0, sizeof(even_out.sun));
+    for (int i = part > 1 && sun.count ? 0 : 3; i < 4; i++) {
         bool even = i == 1 || i == 2;
-        pass = begin(commands, i == 3 ? light[0] : opens[i & 1], false, even ? smoothing : lighting);
+        pass = begin(commands, i == 3 ? light[0] : air[i & 1], false, even ? smoothing : lighting);
         if (even)
-            read_from(pass, 2, opens[i == 2], depth, NULL, NULL);
+            read_from(pass, 2, air[i == 2], depth, NULL, NULL);
         else
-            read_from(pass, 4, depth, marks, shadows, i == 3 ? opens[0] : marks);
+            read_from(pass, 5, depth, marks, shadows, i == 3 ? air[0] : marks);
         state.part[1] = i == 0;
-        if (even)
-            SDL_PushGPUFragmentUniformData(commands, 0, (int[8]){i == 1, i == 2, 0, 2, part}, 32);
-        else
+        if (even) {
+            memcpy(even_out.way, (int[4]){i == 1, i == 2, 0, 2}, 16), even_out.part[0] = part;
+            SDL_PushGPUFragmentUniformData(commands, 0, &even_out, sizeof(even_out));
+        } else
             SDL_PushGPUFragmentUniformData(commands, 0, &state, sizeof(state));
         SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
         SDL_EndGPURenderPass(pass);
@@ -457,7 +604,43 @@ void light_draw(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *color, SDL_GPUTe
     for (int i = 0; i < 2; i++) {
         pass = begin(commands, i ? color : light[1], i, i ? darkening : smoothing);
         read_from(pass, 2, light[i], depth, NULL, NULL);
-        SDL_PushGPUFragmentUniformData(commands, 0, (int[8]){!i, i, i, scale, 1}, 32);
+        memcpy(even_out.way, (int[4]){!i, i, i, scale}, 16), even_out.part[0] = 1;
+        SDL_PushGPUFragmentUniformData(commands, 0, &even_out, sizeof(even_out));
+        SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+        SDL_EndGPURenderPass(pass);
+    }
+
+    /* What the floor mirrors, and the sunlit air */
+    struct { float back[16], to[16], view[4], hard[4], soft[2][4]; int part[4]; float haze[4]; } look_up = {.view = {scale, margin}, .part = {part}};
+    memcpy(look_up.back, from, sizeof(from)), memcpy(look_up.to, to, sizeof(to));
+    for (size_t i = 0; i < SDL_arraysize(floors); i++)
+        if (floors[i].map == room.map) {
+            look_up.view[2] = floors[i].high - eye[1], look_up.view[3] = floors[i].much, look_up.part[1] = 1;
+            for (int k = 0; k < 4; k++) {
+                look_up.hard[k] = floors[i].hard[k] - eye[k & 2];
+                look_up.soft[0][k] = floors[i].soft[0][k] - eye[k & 2], look_up.soft[1][k] = floors[i].soft[1][k] - eye[k & 2];
+            }
+        }
+    bool mirrors = look_up.part[1];
+    if (mirrors) {
+        SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(commands);
+        SDL_CopyGPUTextureToTexture(copy, &(SDL_GPUTextureLocation){.texture = color}, &(SDL_GPUTextureLocation){.texture = before}, width, height, 1, false);
+        SDL_EndGPUCopyPass(copy);
+        for (int i = 0; i < 3; i++) {
+            pass = begin(commands, mirror[i & 1], false, i ? smoothing : mirroring);
+            read_from(pass, 2, i ? mirror[i == 2] : depth, i ? depth : before, NULL, NULL);
+            memcpy(even_out.way, (int[4]){i == 1, i == 2, 0, 3}, 16), even_out.part[0] = part;
+            i ? SDL_PushGPUFragmentUniformData(commands, 0, &even_out, sizeof(even_out)) : SDL_PushGPUFragmentUniformData(commands, 0, &look_up, sizeof(look_up));
+            SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+            SDL_EndGPURenderPass(pass);
+        }
+    }
+    if (mirrors || sun.count) {
+        for (int i = 0; i < 3; i++)
+            look_up.haze[i] = sun.count ? sun.color[i] * sun.haze : 0;
+        pass = begin(commands, color, true, adding);
+        read_from(pass, 3, light[1], depth, mirror[0], NULL);
+        SDL_PushGPUFragmentUniformData(commands, 0, &look_up, sizeof(look_up));
         SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
         SDL_EndGPURenderPass(pass);
     }

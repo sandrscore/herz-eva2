@@ -95,7 +95,7 @@ static void walk(void)
     assert(options.pad[PRESS_LEFT] == PAD_TRIGGER + SDL_GAMEPAD_AXIS_LEFT_TRIGGER && options.pad[PRESS_L2] == SDL_GAMEPAD_BUTTON_DPAD_LEFT);
     pad(SDL_GAMEPAD_BUTTON_EAST);
     down(1), key(SDL_SCANCODE_RETURN);              /* Keyboard keys */
-    down(DO_CONFIRM), key(SDL_SCANCODE_RETURN), key(SDL_SCANCODE_F11), key(SDL_SCANCODE_Q);
+    down(DO_CONFIRM), key(SDL_SCANCODE_RETURN), key(SDL_SCANCODE_F9), key(SDL_SCANCODE_F11), key(SDL_SCANCODE_Q);
     assert(options.key[DO_CONFIRM] == SDL_SCANCODE_Q && options.key[DO_BACK] == SDL_SCANCODE_SPACE);
     down(DO_FAST - DO_CONFIRM);
     picture("keys");

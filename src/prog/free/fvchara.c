@@ -509,7 +509,7 @@ int fvCharaSummonArchive(int cid, int archive, int model)
     }
 #ifdef EVA2_DESKTOP
     for (i = 0; i < env->model_count; i++)
-        desktop_light_mark((HHObject *)env->models[i], LIGHT_PERSON);
+        desktop_light_mark((HHObject *)env->models[i], LIGHT_PERSON | cid << 8);
     if (env->turn_node)
         desktop_light_mark(env->turn_node, LIGHT_BLOB);
 #endif

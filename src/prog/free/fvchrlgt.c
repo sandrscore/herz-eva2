@@ -1,5 +1,8 @@
 #include "common.h"
 #include "fvmap.h"
+#ifdef EVA2_DESKTOP
+#include "desktop_light.h"
+#endif
 extern struct {
     int map;
     float x0, z0, x1, z1;
@@ -274,6 +277,64 @@ static inline void add_direction(Vec4 *direction, Vec4 *dir)
     direction->w += dir->w;
 }
 
+#ifdef EVA2_DESKTOP
+/* The game's main light on people hangs on the camera in every room. With enhanced lighting it comes from the room's
+ * windows by day and from the ceiling otherwise, with some of the camera's left so that faces do not go dark. */
+static const struct { int first, last; float x, y, z, area; } window_lights[] = {
+    {1, 1, 3.45f, 1.2f, -1.62f, 3.0f},      /* Misato's living room */
+    {1, 1, 3.45f, 1.2f, 0.48f, 3.0f},
+    {3, 5, 3.45f, 1.2f, 5.42f, 2.9f},       /* Shinji's room */
+    {6, 6, 3.56f, 1.3f, -4.28f, 2.6f},      /* Misato's */
+    {10, 10, 3.0f, 1.7f, -0.1f, 6.7f},      /* offices */
+    {27, 27, 3.0f, 1.7f, -0.1f, 6.7f},
+    {12, 12, -2.9f, 1.7f, -0.1f, 6.7f},
+    {21, 21, 3.6f, 1.7f, -2.6f, 4.8f},      /* the classroom */
+    {21, 21, 3.6f, 1.7f, 1.5f, 4.8f},
+    {23, 23, 2.66f, 1.3f, -3.1f, 10.0f},    /* the store */
+    {23, 23, 2.66f, 1.3f, 1.2f, 10.0f},
+};
+
+static void place_main_light(int map, Vec4 *pos, Vec4 *dir, float *r, float *g, float *b)
+{
+    float day = (func_free_01F5CF98(map, 1) + func_free_01F5CF98(map, 2) + func_free_01F5CF98(map, 3)) / 1000.0f;
+    float x = 0.0f, y = 0.0f, z = 0.0f, open = 0.0f, size, bright;
+    int i;
+
+    for (i = 0; i < (int)(sizeof(window_lights) / sizeof(window_lights[0])); i++) {
+        float dx = window_lights[i].x - pos->x, dy = window_lights[i].y + 0.5f - 1.2f, dz = window_lights[i].z - pos->z;
+        float far2 = dx * dx + dy * dy + dz * dz + 0.5f, far = sqrtf(far2), part;
+
+        if (map < window_lights[i].first || map > window_lights[i].last)
+            continue;
+        part = window_lights[i].area * (fabsf(dx) / far * 0.8f + 0.2f) / far2;
+        open += part;
+        x -= dx / far * part;
+        y -= dy / far * part;
+        z -= dz / far * part;
+    }
+    size = sqrtf(dir->x * dir->x + dir->y * dir->y + dir->z * dir->z);
+    if (size < 0.001f)
+        return;
+    if (open > 0.0f) {
+        float ceiling = 1.0f - day;
+
+        x = x / open * day;
+        y = y / open * day - ceiling;
+        z = z / open * day;
+        bright = 1.0f + day * (func_001523F0(0.75f + open * 0.6f, 0.75f, 1.6f) - 1.0f);
+    } else {
+        y = -1.0f;
+        bright = 1.0f;
+    }
+    dir->x = x + dir->x / size * 0.35f;
+    dir->y = y + dir->y / size * 0.35f;
+    dir->z = z + dir->z / size * 0.35f;
+    *r *= bright;
+    *g *= bright;
+    *b *= bright;
+}
+#endif
+
 void func_free_01F64F00(int cid)
 {
     CharaEnv *env = func_free_01F62A88(cid);
@@ -295,6 +356,10 @@ void func_free_01F64F00(int cid)
             b += color.z;
             add_direction(direction, &dir);
         }
+#ifdef EVA2_DESKTOP
+        if (desktop_lighting())
+            place_main_light(map, &pos, &env->direction, &r, &g, &b);
+#endif
         sample = &env->colors[env->color_cursor % 12];
         env->color_cursor++;
         sample->x = r;
