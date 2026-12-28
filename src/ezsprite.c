@@ -87,6 +87,8 @@ int func_0014B898(const char *name, int x, int y, int prio);
 #define tbl D_002CAAD8
 
 #ifdef EVA2_DESKTOP
+extern int desktop_still_place(const char *name, int width, int height); /* native/desktop/stills.c */
+
 void desktop_place_sprite(int no, int place)
 {
     if (no != -1)
@@ -280,9 +282,9 @@ int func_0014B898(const char *name, int x, int y, int prio)
         tbl[no]->w = func_0012FE70(tbl[no]->obj);
         tbl[no]->h = func_0012FEB8(tbl[no]->obj);
 #ifdef EVA2_DESKTOP
-        /* pictures of the story, wider than 4:3 */
-        if (tbl[no]->obj->place == PLACE_MIDDLE && tbl[no]->w == 512 && tbl[no]->h >= 200 && tbl[no]->h < 448)
-            desktop_place_object(tbl[no]->obj, PLACE_STILL);
+        /* pictures of the story */
+        if (tbl[no]->obj->place == PLACE_MIDDLE)
+            desktop_place_object(tbl[no]->obj, desktop_still_place(name, tbl[no]->w, tbl[no]->h));
 #endif
         func_0014B5A0(no, x, y);
         func_0014B668(no, prio);

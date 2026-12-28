@@ -13,7 +13,10 @@ enum {
     PLACE_BAR_LEFT, PLACE_BAR_RIGHT, /* that end does, the other if it is at the 4:3 edge */
     PLACE_STRETCH,                  /* as much wider as the picture (gradients) */
     PLACE_REPEAT,                   /* repeated over the whole width */
-    PLACE_STILL                     /* a picture: enlarged until it meets the sides or the top */
+    PLACE_STILL,                    /* a picture: enlarged until it meets the sides or the top */
+    PLACE_FILL,                     /* a picture: enlarged until it fills all, and cut */
+    PLACE_COVER,                    /* a picture: stretched over all */
+    PLACE_NARROW                    /* only in a 4:3 picture */
 };
 /* PLACE_BAR_LEFT or _RIGHT while it wipes in: it shows from its edge up to `front`, and fades
  * out over the next 64 pixels. */

@@ -3,6 +3,7 @@
  * step menu), and cross-fades the face windows the script shows. */
 #include "common.h"
 #include "game_assert.h"
+#include "desktop_place.h"
 
 #define NULL 0
 #define FALSE 0
@@ -1820,6 +1821,7 @@ void func_00170850(void)
 {
     HHObject *obj = func_00152B40(4, 0x20);
 
+    PLACE_OBJECT(obj, NARROW);      /* the pictures fill a wider one */
     EVSEQ->obj = obj;
     func_001213D8(obj, 1);
 }

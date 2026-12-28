@@ -1261,6 +1261,8 @@ static void card_draw(int kind, const Vertex *a, const Vertex *b, const Vertex *
      * on each side) would show them. */
     if (!gs_world && place == PLACE_MIDDLE && (high < -86 * 16 || low > (512 + 86) * 16))
         return;
+    if (place == PLACE_NARROW && margin)
+        return;
     world |= gs_world || place;
     int first = 0, last = 0;
     if (place == PLACE_LEFT || place == PLACE_RIGHT)
@@ -1272,12 +1274,16 @@ static void card_draw(int kind, const Vertex *a, const Vertex *b, const Vertex *
     if (place == PLACE_STRETCH)
         for (int i = 0; i < count; i++)
             v[i].x = 256 * 16 + (v[i].x - 256 * 16) * (256 + margin) / 256;
-    if (place == PLACE_STILL && margin && bottom > top) {
-        float times = SDL_min((512 + 2 * margin) / 512.0f, 448 * 16.0f / (bottom - top));
+    if (place >= PLACE_STILL && margin && bottom > top) {
+        float wide = (512 + 2 * margin) / 512.0f, tall = 448 * 16.0f / (bottom - top), times = SDL_min(wide, tall);
+        if (place == PLACE_FILL)        /* in a very wide window it would lose more than a quarter */
+            times = SDL_min(SDL_max(wide, tall), times * 1.34f);
+        else if (place == PLACE_COVER)
+            times = tall;
         int middle = (top + bottom) / 2, half = (bottom - top) * times / 2;
-        middle = SDL_clamp(middle, half, SDL_max(448 * 16 - half, half));
+        middle = half >= 224 * 16 ? 224 * 16 : SDL_clamp(middle, half, 448 * 16 - half);
         for (int i = 0; i < count; i++)
-            v[i].x = 256 * 16 + (v[i].x - 256 * 16) * times, v[i].y = v[i].y == top ? middle - half : middle + half;
+            v[i].x = 256 * 16 + (v[i].x - 256 * 16) * (place == PLACE_COVER ? wide : times), v[i].y = v[i].y == top ? middle - half : middle + half;
     }
     for (int by = first; by <= last; by += SDL_max(high - low, 1)) {
         Vertex to[3] = {v[0], v[1], v[2]};
