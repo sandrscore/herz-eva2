@@ -4,6 +4,7 @@ layout(location = 0) out vec2 result;
 layout(set = 2, binding = 0) uniform sampler2D depths;
 layout(set = 2, binding = 1) uniform sampler2D marks;
 layout(set = 2, binding = 2) uniform sampler2D shadows;
+layout(set = 2, binding = 3) uniform sampler2D opens;
 layout(set = 3, binding = 0) uniform State {
     mat4 back;          /* from PS2 pixels and depth to the world around the camera */
     vec4 view;          /* resolution, margin, pixels across for a metre at distance 1, people */
@@ -11,6 +12,7 @@ layout(set = 3, binding = 0) uniform State {
     vec4 lamp[16];      /* direction towards it, how solid the person is */
     vec4 size[16];      /* the tile in metres. 1: all giants, near and then all of them */
     vec4 tile[16];      /* its place in the shadows, and how large */
+    ivec4 part;         /* how many pixels across have one place in opens, and 1 to make that */
 };
 const int GIANT = 200, SHINES = 255;           /* marks */
 const float TAU = 6.2831853, GOLDEN = 2.3999632;
@@ -131,9 +133,30 @@ float giants_by(int i, vec3 here, vec3 n, float turn, bool own)
     return 1 - dark * smoothstep(0.0, own ? 0.35 : 0.15, facing);
 }
 
+/* How open it is costs the most, and is soft. So a sharp picture has it for fewer places, and this takes
+ * it from the nearest ones on the same surface. */
+float open_near(vec4 here, vec3 n)
+{
+    vec2 at = (gl_FragCoord.xy - 0.5 - part.x / 2) / part.x;
+    ivec2 low = ivec2(floor(at)), last = textureSize(opens, 0) - 1;
+    vec2 f = at - low;
+    float sum = 0, all = 0;
+    for (int i = 0; i < 4; i++) {
+        ivec2 c = ivec2(i & 1, i >> 1), q = clamp(low + c, ivec2(0), last), p = min(q * part.x + part.x / 2, textureSize(depths, 0) - 1);
+        float z = depth_at(p), k = 1e-4;
+        if (z > 0 && z <= 16777216)
+            k += max(0, 1 - abs(dot(place(p, z).xyz - here.xyz, n)) / (0.01 + 0.004 * here.w));
+        k *= (c.x == 1 ? f.x : 1 - f.x) * (c.y == 1 ? f.y : 1 - f.y) + 0.01;
+        sum += texelFetch(opens, q, 0).r * k, all += k;
+    }
+    return sum / all;
+}
+
 void main()
 {
     ivec2 p = ivec2(gl_FragCoord.xy);
+    if (part.y == 1)
+        p = min(p * part.x + part.x / 2, textureSize(depths, 0) - 1);
     float z = depth_at(p);
     int mark = mark_at(p);
     result = vec2(1);
@@ -141,9 +164,12 @@ void main()
         return;
     vec4 here = place(p, z);
     vec3 n = facing(p, z, here.xyz);
-    float turn = noise(vec2(p));
+    float turn = noise(floor(gl_FragCoord.xy));
     bool giants = view.w > 0 && size[int(view.w) - 1].w > 0;
-    result.x = mix(1, open_part(p, here, n, turn, giants ? 1.2 : 0.4), mark > 0 && mark < GIANT ? 0.5 : 1);
+    result.x = part.x > 1 && part.y == 0 ? open_near(here, n) : open_part(p, here, n, turn, giants ? 1.2 : 0.4);
+    if (part.y == 1)
+        return;
+    result.x = mix(1, result.x, mark > 0 && mark < GIANT ? 0.5 : 1);
     for (int i = 0; i < int(view.w); i++) {
         if (size[i].w > 0) {
             result.y = min(result.y, giants_by(i, here.xyz, n, turn, mark == GIANT));

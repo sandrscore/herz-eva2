@@ -683,10 +683,29 @@ same, byte for byte, as before.
 - **Limits.** Up to 16 people a picture. No shadow from a person outside the picture, or from things
   that are not part of the body, such as glasses. Buildings cast none.
 
-`--lighting` with `--card` tests this. Looked at: Shinji's and Asuka's rooms and the hallway outside them, at 1x to
-4x and in 16:9, and 28 attack scenes with most Evas and angels, two of them in the evening and two at night. Not
-looked at: other rooms, crowds, story events. Its cost was not measured. The Windows version builds, but was not
-run with it.
+- **Cost.** Measured on this PC (Steam Machine) by drawing one picture 60 times, in 16:9, before and after
+  the change below. At 5x, about 4K, an attack scene took 5.6 ms on the card without the lighting and 17.8
+  with it, now 10.9. At 8x: 13, 58 and 26, still too long for 60 pictures a second. A room with five or six
+  people at 5x: 2.7 and now 8 to 10. The processor needs up to 0.2 ms more in that attack scene.
+- **Fewer places for the soft dark.** It was most of the cost (10 of 12 ms at 5x). From 3x on it is worked out
+  for one of `(scale + 1) / 2` pixels each way (`opens`), and `open_near` fits it to the edges. At 1x and 2x
+  the picture is the same as before, at 3x and 5x up to 0.2 of 255 different on average, 25 at most
+  (Shinji's room and an attack scene).
+
+- **Textures before commands.** The first lit picture used to be lost and the one before it stayed for a
+  frame, because its textures were made after the picture's commands were begun (making them alone was
+  enough; SDL moving memory is a guess). `light_prepare` now makes them first.
+
+`--lighting` with `--card` tests this. Looked at: all 19 rooms on the disc (the other numbers have none, 25 is
+empty), two spots for each camera, and five of them with three to five people; 28 attack scenes with most Evas and
+angels, two of them in the evening and two at night. Most of this was before the soft dark changed, or at 1x,
+where it did not. Story scenes are drawings: eight events were the same byte for byte. The fire behind the
+credits is a 3D model, so the lighting runs there, and changes 0.1% of the pixels by 1 of 255. The Windows
+version builds, but was not run with it.
+
+To visit rooms, build with a patch that sets the map in `func_free_01F43868` and everyone's with
+`func_00152EB0`, then moves people with `fmCharaPosSet`. Not everyone has clothes for every room, and the game
+stops without them.
 
 ### Next steps
 

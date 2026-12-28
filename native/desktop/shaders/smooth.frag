@@ -4,14 +4,19 @@
 layout(location = 0) out vec4 result;
 layout(set = 2, binding = 0) uniform sampler2D image;
 layout(set = 2, binding = 1) uniform sampler2D depths;
-layout(set = 3, binding = 0) uniform Way { ivec4 way; };    /* step, 1 for the last time, resolution */
+layout(set = 3, binding = 0) uniform Way {
+    ivec4 way;          /* step, 1 for the last time, resolution */
+    ivec4 part;         /* how many pixels across have one place in the image */
+};
+
+float depth_at(ivec2 p) { return texelFetch(depths, min(p * part.x + part.x / 2, textureSize(depths, 0) - 1), 0).r; }
 
 void main()
 {
     ivec2 p = ivec2(gl_FragCoord.xy), step = way.xy, last = textureSize(image, 0) - 1;
-    float z = texelFetch(depths, p, 0).r;
+    float z = depth_at(p);
     /* Over a flat surface the depth changes evenly from pixel to pixel. */
-    float a = z - texelFetch(depths, clamp(p - step, ivec2(0), last), 0).r, b = texelFetch(depths, clamp(p + step, ivec2(0), last), 0).r - z;
+    float a = z - depth_at(clamp(p - step, ivec2(0), last)), b = depth_at(clamp(p + step, ivec2(0), last)) - z;
     float slope = abs(a) < abs(b) ? a : b, weight = 1;
     vec2 sum = texelFetch(image, p, 0).rg;
     int reach = clamp(way.w + 1, 2, 5);
@@ -19,7 +24,7 @@ void main()
         ivec2 q = p + step * i;
         if (i == 0 || any(lessThan(q, ivec2(0))) || any(greaterThan(q, last)))
             continue;
-        float k = max(0, 1 - abs(texelFetch(depths, q, 0).r - z - slope * i) / (z * 0.01 + 1e-12)) * exp(-float(i * i) / float(reach * reach));
+        float k = max(0, 1 - abs(depth_at(q) - z - slope * i) / (z * 0.01 + 1e-12)) * exp(-float(i * i) / float(reach * reach));
         sum += texelFetch(image, q, 0).rg * k;
         weight += k;
     }

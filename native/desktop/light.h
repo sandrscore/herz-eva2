@@ -14,6 +14,7 @@ void light_model(int kind, const float (*corner)[4], int corners, const unsigned
 bool light_wanted(void);                    /* the picture has a camera */
 bool light_giants(void);                    /* it is an attack scene */
 /* Sizes in pixels. Between two passes. */
+void light_prepare(int width, int height, int scale);
 void light_draw(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *color, SDL_GPUTexture *depth, int width, int height, int scale, int margin);
 void light_forget(void);                    /* the picture is done */
 

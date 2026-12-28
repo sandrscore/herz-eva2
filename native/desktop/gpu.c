@@ -443,6 +443,8 @@ static bool is_glow(const Draw *d) { return !d->field && d->count && d->state.sh
 void gpu_submit(bool sides)
 {
     SDL_LockMutex(busy);
+    if (can_light && world_end && light_wanted())
+        light_prepare((WIDTH + 2 * margin) * scale, HEIGHT * scale, scale);
     SDL_GPUCommandBuffer *commands = SDL_AcquireGPUCommandBuffer(device);
     if (!commands)
         fail("commands");
