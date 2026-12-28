@@ -1074,11 +1074,53 @@ static int beside_rand(void)
 
 int desktop_light_attack;
 
+/* Whether a triangle is between the two ends of a line. The program's x, y and w are as good as places in the room. */
+static int crosses(int line, float (*corner)[4], unsigned short *triangle)
+{
+    float *from = desktop_aim.from[line], way[3], p[3][3], n[3], d, t;
+    int i, j, sides = 0;
+
+    for (j = 0; j < 3; j++)
+        way[j] = desktop_aim.to[line][j] - from[j];
+    for (i = 0; i < 3; i++) {                   /* seen from the start of the line */
+        float *c = corner[triangle[i]];
+
+        p[i][0] = c[0] - 2048.0f * c[3] - from[0];
+        p[i][1] = c[1] - 2048.0f * c[3] - from[1];
+        p[i][2] = c[3] - from[2];
+    }
+#define CROSS_TO(o, a, b) (o[0] = a[1] * b[2] - a[2] * b[1], o[1] = a[2] * b[0] - a[0] * b[2], o[2] = a[0] * b[1] - a[1] * b[0])
+#define DOT(a, b) (a[0] * b[0] + a[1] * b[1] + a[2] * b[2])
+    for (i = 0; i < 3; i++) {
+        CROSS_TO(n, p[i], p[(i + 1) % 3]);
+        d = DOT(n, way);
+        sides |= d > 0.0f ? 1 : d < 0.0f ? 2 : 0;
+    }
+    if (sides != 1 && sides != 2)
+        return 0;
+    for (j = 0; j < 3; j++) {
+        p[1][j] -= p[0][j];
+        p[2][j] -= p[0][j];
+    }
+    CROSS_TO(n, p[1], p[2]);
+    d = DOT(n, way);
+    t = d ? DOT(n, p[0]) / d : -1.0f;
+#undef CROSS_TO
+#undef DOT
+    return t > 0.0f && t < 1.0f;
+}
+
 /* Whether the point of a click is on the model, and nearer than the last one there was. Most models are not
  * drawn where they are seen from the back, as a room's ceiling from above. */
-static void aim_at(float (*corner)[4], float (*facing)[4], unsigned char *both, unsigned short (*triangle)[3], int count)
+static void aim_at(int who, float (*corner)[4], float (*facing)[4], unsigned char *both, unsigned short (*triangle)[3], int count)
 {
     int i, j, k;
+
+    if (desktop_aim.line) {
+        for (i = 0; i < count; i++)
+            desktop_aim.blocked |= crosses(0, corner, triangle[i]) || crosses(1, corner, triangle[i]);
+        return;
+    }
 
     for (i = 0; i < count; i++) {
         float part[3], sum = 0.0f, whole = 0.0f;
@@ -1106,7 +1148,7 @@ static void aim_at(float (*corner)[4], float (*facing)[4], unsigned char *both, 
         for (k = 0; k < 3; k++)
             whole += part[k] / sum * corner[triangle[i][k]][3];
         if (whole > 0.05f && whole < desktop_aim.w)
-            desktop_aim.w = whole;
+            desktop_aim.w = whole, desktop_aim.who = who;
     }
 }
 
@@ -1175,7 +1217,7 @@ static void light_model(HHModel *self, HHModelWork *md, int kind, float (*lamp)[
         }
     }
     if (lamp == NULL)
-        aim_at(corner, facing, both, triangle, count);
+        aim_at(kind, corner, facing, both, triangle, count);
     else
         desktop_light_model(kind, corner, kind == LIGHT_GIANT ? facing : 0, mh->nver, triangle, count, lamp);
 }
@@ -1406,8 +1448,8 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
         if (!desktop_aim.seen)
             hhVu0CopyMatrix(desktop_aim.screen, func_00111B20(func_00139138()->camera));
         desktop_aim.seen = 1;
-        if (kind != LIGHT_BLOB && kind != (LIGHT_PERSON | desktop_aim.skip << 8) && !light_is_sky(mh, md->ver))
-            light_model(self, md, LIGHT_NONE, NULL);
+        if (kind != LIGHT_BLOB && (desktop_aim.line ? (kind & 255) != LIGHT_PERSON : kind != (LIGHT_PERSON | desktop_aim.skip << 8)) && !light_is_sky(mh, md->ver))
+            light_model(self, md, (kind & 255) == LIGHT_PERSON ? kind >> 8 : 0, NULL);
     }
 #endif
     if (!mh->local)

@@ -431,7 +431,8 @@ tried it all in play, with a real controller, and it works.
 | Caps Lock | Always run, on or off |
 | Space, Enter, left click | Confirm, next text |
 | Q, Backspace, right click | Back. Hold to skip a scene, or the credits after a second |
-| Left click in a room | Walk there. Shift or Caps Lock runs |
+| Left click in a room | Walk there, or out through a door. Shift or Caps Lock runs |
+| Left button held in a room | Walk towards the pointer until let go |
 | Right click in a room | The choice bubbles, as Space does. In them: back |
 | Tab | Status menu (Start) |
 | M | Whole map, UN forces (Triangle) |
@@ -458,19 +459,30 @@ tried it all in play, with a real controller, and it works.
   the one that means no, for Q and right click. Controllers work as before.
 - **Walking with the mouse (2026-12-28, on trial).** `walk.c`, with calls in `fm3dctrl.c` (`DESKTOP_WALK_...`). It only turns the stick, so
   the steps, turns, pushing, exits and events are the game's own.
-  - *What is under the pointer.* In the picture after a click, `aim_at` in `hhmodel.c` looks through the models for the nearest one there. More
-    than 10 cm above the floor is no place to walk to. Models seen from the back are not drawn and do not count (the ceiling of Rei's
+  - *What is under the pointer.* In the picture after a click, `aim_at` in `hhmodel.c` looks through the models for the nearest one there. Models seen from the back are not drawn and do not count (the ceiling of Rei's
     bathroom), and `b6 >> 7` of a material says which have no back.
+  - *Where a click leads* (`choose`), in this order. A person: beside them. The floor: there. An exit: into it, if the line of sight goes out
+    through its doorway (its area and 30 cm around, 2.2 m high) and nothing stands more than 0.5 m before it. So the door, the wall
+    beside it and what is seen through it all count. `outwards` is for cameras that look in through the door (Rei's flat). The goal lies well inside the exit's
+    area (`gate_cell`), as the game does not notice who stops at its edge. After "No" the player stands at that edge (`plan_from`). Something with floor
+    behind it: that floor, unless a wall is between them; the next picture tests two lines at 1.75 and 2.05 m, above furniture, for that
+    (`desktop_aim.line`). Else the nearest floor within 1 m. Only what is higher than 2.2 m, or has no floor near, is refused.
+  - *Held* for more than 18 pictures, the button leads (`lead`): four times a second to the place under the pointer. Once there, 1.6 m
+    at a time in the direction of the pointer from the feet, so the player gets to where the camera does not look yet. After another camera takes
+    over they keep the direction until the pointer moves or they cannot go on. No mark, and letting go stops.
   - *The way* goes over squares of 5 cm: the game's floor mesh without what `func_free_01F53130` pushes the player out of. Wide of walls and people if
     it can, then straightened. `func_free_01F6E460` returns 0 *inside* an outline, but the outlines of things are made so that it is not 0 in
     them. The game stops only who comes into such an area, not someone in it who leaves: the player enters the shop inside one.
     A click takes 3 ms, 11 at most.
   - *Rooms of a flat* share one plan, so a click through an open doorway goes on in the next room. Shut doors are opened with
-    the bubbles, and until then there is no way behind them. The way out to map 5 leads to map 3 at times (`leads_to`).
+    the bubbles, and until then there is no way behind them. The six that open by themselves (`fmupdate.c`) do not count as shut. The way out to map 5 leads to map 3 at times (`leads_to`).
   - *It ends* there, at any key or stick for walking, when bubbles, a question or an event take over (`DESKTOP_WALK_STOP`, or no
     `desktop_walk_frame` for 4 pictures) or when the player cannot get on. A click that leads nowhere plays the sound of a choice that is not
     available (0x3E) and leaves the old goal.
-  - *The mark* is the choice bubbles' A.T. Field, a `hhPrim` on the floor. It writes no depth, so the lighting does not see it.
+  - *The mark* is the choice bubbles' A.T. Field, a `hhPrim` on the floor. It writes no depth, so the lighting does not see it. When the
+    place may be out of sight, a second one shows through what hides it. That is drawn after the models (0x80, see-through ones 0x7E).
+  - Exits: 39 clicks on doors, the walls beside them and what is seen through them, in the 11 rooms that have one, walking and running. All brought up
+    the question. Not tested: someone starting a conversation on the way.
   - Checked with random walks to about 500 places in all 19 rooms, walking and running, with and without people, and from the 53 places where the game puts who comes in: all reached. The clickable places were
     compared with pictures of 12 rooms.
 - **Battle map.** A click on the ground moves the view there through the stick's own code, and the edges of the picture push it.

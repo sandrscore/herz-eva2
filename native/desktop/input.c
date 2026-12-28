@@ -69,6 +69,7 @@ static SDL_Gamepad *pads[PAD_MAX];
 static bool keyboard_enabled, focused;
 static bool keys[SDL_SCANCODE_COUNT];
 static unsigned clicks;                 /* the mouse buttons held, as actions */
+static int click_number;
 static unsigned taps, pad_taps[PAD_MAX];
 static unsigned stale;                  /* actions held since the game was somewhere else */
 static unsigned click_press;            /* what the held click presses */
@@ -236,7 +237,7 @@ void desktop_input_event(const SDL_Event *e)
             break;
         clicks &= ~action;
         if (e->type == SDL_EVENT_MOUSE_BUTTON_DOWN)
-            clicks |= action, taps |= action, use(USING_MOUSE);
+            clicks |= action, taps |= action, click_number++, use(USING_MOUSE);
         break;
     }
     case SDL_EVENT_MOUSE_WHEEL:
@@ -349,6 +350,7 @@ static unsigned keys_held(void)
 }
 
 bool desktop_input_rooms(void) { return room; }
+CROSS int desktop_click_held(void) { return clicks & DO(CLICK) ? click_number : 0; }
 CROSS int desktop_running(void) { return !(keys_held() & DO(RUN)) == always_run; }
 
 bool desktop_input_fast(void)

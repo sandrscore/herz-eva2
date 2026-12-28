@@ -242,6 +242,20 @@ static void mouse(void)
         frame();
         assert(!p->held);
     }
+    int first = 0;                              /* held, it leads: a number for each click */
+    for (int i = 0; i < 8; i++) {
+        desktop_stick_read(), desktop_walk(1), desktop_hot(HOT_FLOOR, 0, -600, 0, 1712, 448);
+        if (i % 4 == 0)
+            button(SDL_BUTTON_LEFT, true);
+        if (i % 4 == 3)
+            button(SDL_BUTTON_LEFT, false);
+        frame();
+        assert(!p->held && !desktop_click_held() == (i % 4 == 3));
+        if (i % 4 == 0)
+            assert(desktop_click_held() != first), first = desktop_click_held();
+        assert(i % 4 == 3 || desktop_click_held() == first);
+    }
+    assert(!desktop_click_held());
     assert(!desktop_running());
     key(SDL_SCANCODE_LSHIFT, true);             /* does not hide the pointer: it goes with a click */
     assert(desktop_running() && desktop_pointer(&(int){0}, &(int){0}));

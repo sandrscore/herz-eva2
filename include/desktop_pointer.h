@@ -38,16 +38,21 @@ extern CROSS void desktop_key(int symbol, int x, int y, int bright); /* a symbol
 extern CROSS void desktop_stick_read(void);           /* the direction keys are the stick now */
 extern CROSS int desktop_walk(int room);              /* and walk: in a room, slowly unless the player runs. Returns the picture's number */
 extern CROSS int desktop_running(void);               /* whether the player runs */
+extern CROSS int desktop_click_held(void);            /* the number of the click while the left button is down, or 0 */
 /* Walking to where the player clicked (walk.c). Whatever takes the player out of walking stops it. */
 extern void desktop_walk_frame(void);
 extern void desktop_walk_hand(int radius);
 extern void desktop_walk_stick(int *angle, short *radius);
 extern void desktop_walk_stop(void);
-/* What a click is on: while `on`, hhmodel.c looks for the nearest model at a place of the screen. */
+/* What a click is on: while `on`, hhmodel.c looks for the nearest model at a place of the screen. Or, with
+ * `line`, whether something is between two points. Those are (x, y, w) from the middle of the screen. */
 typedef struct DesktopPick {
     int on, seen;                   /* seen: a picture was drawn since */
     int skip;                       /* not this person */
     float x, y, w;                  /* w: the distance */
+    int who;                        /* the person it is, or 0 */
+    int line, blocked;
+    float from[2][3], to[2][3];     /* two lines */
     float screen[4][4];             /* the camera */
 } DesktopPick;
 extern DesktopPick desktop_aim;
