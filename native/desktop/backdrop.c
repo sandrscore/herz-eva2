@@ -1,4 +1,4 @@
-/* The title screen's clouds are a flat grid just large enough for 4:3. For a wider picture this
+/* The clouds of the title screen and the credits are a flat grid just large enough for 4:3. For a wider picture this
  * adds cells to its sides and its far edge, before the game reads the mesh. The new cells go on
  * with the same texture and repeat the grid's slight warp mirrored, so nothing is stretched. */
 #include "common.h"
@@ -225,7 +225,7 @@ void desktop_backdrop_open(const char *name)
     har = D_0032F958[arc];
     for (i = 0; i < har->count; i++) {
         e = (Entry *)((char *)har + har->ofs[i]);
-        if (e->id == (int)0x95265000) { /* title01_.hms */
+        if ((unsigned int)e->id >> 24 == 0x95) {        /* the mesh: title01_.hms, staff01_.hms */
             e = widened(e);
             slot = &har->ofs[i];
             was = *slot;

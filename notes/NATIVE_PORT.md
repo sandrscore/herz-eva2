@@ -502,7 +502,7 @@ coordinates, and pictures that touched the 4:3 edge while sliding were smeared t
   4:3 (PLACE_NARROW). Cards with lettering continue their near-black to the sides. The NERV logo of the
   opening is fitted like a still. The message window opens 42 lines lower than in the rooms
   (`PLACE_LOWER`), where the gauges and the clock end that a scene does not have. Movies and other full-size 4:3 pictures have black sides.
-- The title's backdrop is a mesh that ends beside 4:3; `backdrop.c` continues it.
+- The backdrop of the title and of the credits is a mesh that ends beside 4:3; `backdrop.c` continues it.
 - A sprite reads its texture only as far as the PS2's first and last pixels of it do, because another picture can
   be next to it there. The mouths and eyes on a face are cut from the same drawing and go on in it, so they are
   read up to their corners (`PLACE_PIECE`). Without that a face at 2/3 size had breaks around a moving mouth.

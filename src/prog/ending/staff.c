@@ -56,6 +56,10 @@ extern void func_0014BF98(int no, int blend);
 extern void viewer_open(const char *name, int id);
 extern void viewer_close(void);
 extern void viewer_ambient_set(float r, float g, float b);
+#ifdef EVA2_DESKTOP
+extern void desktop_backdrop_open(const char *name);            /* makes it wide enough */
+extern void desktop_backdrop_close(void);
+#endif
 
 void func_ending_01F002B8(void);
 void func_ending_01F00418(void);
@@ -300,6 +304,9 @@ void func_ending_01F001B0(void)
 
     func_00169BB0(4);
     func_ending_01F002B8();
+#ifdef EVA2_DESKTOP
+    desktop_backdrop_open("game/staff01.har");
+#endif
     viewer_open("game/staff01.har", 0x266000);
     viewer_ambient_set(1.0f, 0.7f, 1.0f);
     func_00110D80(3, 0);
@@ -320,6 +327,9 @@ end:
     func_00169C48(4, 48);
     func_ending_01F00418();
     viewer_close();
+#ifdef EVA2_DESKTOP
+    desktop_backdrop_close();
+#endif
     func_00169BC8(4);
 }
 
