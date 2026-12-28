@@ -901,6 +901,30 @@ to 4.6 with Advanced, the office's from 10.4 to 7.5, the attack scene's from 4.6
 Compared with before in 26 views of 17 rooms at different hours in both modes, and in 328 pictures of a walk, the store and
 the attack scene: at most 0.13 of 255 apart on average, and at most 0.06% of the pixels by more than 4.
 
+### Lag in attack scenes (2026-12-28)
+
+In the first battle the game lost steps after the angel's laser and in the scene with the glowing eye: the card needed 9.0 and
+14.7 ms for one picture at 3x with Advanced lighting and the HD pack. Drawing the scene took most of it, not the lighting.
+
+- What the PS2 draws without its depth when it fails the alpha test takes a second round. Nearly every surface has that
+  test, but in most either all pixels pass or none do. `alpha_range` works that out from the least and greatest alpha
+  of the texture (`GpuState.low`, `high`) and of the corners (`Draw.low`, `high`), and `draw` leaves out the empty round. For
+  pictures in between, the corners' alpha one step before counts too (`widen_ranges`). The glow is 10,000 squares over
+  each other, 11 times the screen: 9.4 ms before, 1.4 now.
+- `prim.frag` works out the columns and rows of four neighbouring texels once, without divisions.
+- HD artwork with the same alpha everywhere, drawn smaller than it is, is read with the card's filter: 4 reads for 16 texels
+  (`averaged_fast`). The others still need `averaged`, or clear texels would lend their color.
+- `show_between` leaves a picture in between out while the card still has the last two to draw (`gpu_behind`).
+  Before, they piled up and the game had to wait.
+
+| Live, 1080p at 144 Hz | Laser before | now | Glowing eye before | now |
+|---|---|---|---|---|
+| One picture, ms | 9.0 | 5.1 | 14.7 | 5.1 |
+| Steps lost | 37 of 320 | 1 | 73 of 260 | 0 |
+
+The step still lost is the one that loads the explosion's artwork (20 ms). The first two points do not change a single pixel. With
+the third, pictures of the first battle and the kitchen are at most 0.19 of 255 apart on average.
+
 ### Next steps
 
 1. Exercise the build on real Windows.

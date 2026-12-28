@@ -6,7 +6,7 @@
 /* Optional artwork for the GPU. The original decoded texture stays in the GS cache. */
 void hd_open(const char *path);
 /* The picture at the top left of this texture that has artwork, or NULL. It may be smaller. */
-typedef struct HdPicture { unsigned w, h, scale; } HdPicture;
+typedef struct HdPicture { unsigned w, h, scale; unsigned char low, high; } HdPicture;    /* the least and greatest alpha of its artwork, once loaded */
 HdPicture *hd_find(int width, int height, const unsigned *pixels);
 /* Its artwork, w * scale by h * scale, or NULL. Loaded if it is not on the card. NULL while switched off. */
 SDL_GPUTexture *hd_artwork(HdPicture *picture);

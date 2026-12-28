@@ -170,6 +170,10 @@ int main(int argc, char **argv)
             assert(found && found->w == p->w && found->h == p->h && found->scale == p->scale);
             SDL_GPUTexture *page = hd_artwork(found);
             assert(page && !memcmp(page, p->art, p->w * p->h * p->scale * p->scale * 4));
+            unsigned low = 255, high = 0;
+            for (unsigned k = 0; k < p->w * p->h * p->scale * p->scale; k++)
+                low = SDL_min(low, p->art[k] >> 24), high = SDL_max(high, p->art[k] >> 24);
+            assert(found->low == low && found->high == high);
             /* What surrounds the picture may change. It stays the same artwork. */
             int last = widths[i] * heights[i] - 1;
             screens[i][last] ^= p->w < (unsigned)widths[i] || p->h < (unsigned)heights[i];

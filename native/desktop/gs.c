@@ -171,6 +171,7 @@ typedef struct Texture {
     SDL_GPUTexture *on_card;
     HdPicture *hd;                      /* its artwork, and whether that was looked for */
     bool hd_known;
+    unsigned char low, high;            /* the least and greatest alpha, once on the card */
     u32 pixels[];
 } Texture;
 
@@ -865,11 +866,16 @@ static bool font_sheet;
 static GpuState art_state;              /* with artwork that ends before the texture does */
 static const HdPicture *art_part;
 
-static SDL_GPUTexture *original(const Texture *t)
+static void original(const Texture *known, GpuState *g)
 {
-    if (!t->on_card)
-        ((Texture *)t)->on_card = gpu_texture(t->w, t->h, t->pixels);
-    return t->on_card;
+    Texture *t = (Texture *)known;
+    if (!t->on_card) {
+        t->on_card = gpu_texture(t->w, t->h, t->pixels);
+        t->low = 255, t->high = 0;
+        for (int i = 0; i < t->w * t->h; i++)
+            t->low = SDL_min(t->low, t->pixels[i] >> 24), t->high = SDL_max(t->high, t->pixels[i] >> 24);
+    }
+    g->texture = t->on_card, g->low = t->low, g->high = t->high;
 }
 
 static void card_state(const State *s, int from, GsWord texa, GsWord frame, GsWord z)
@@ -888,17 +894,17 @@ static void card_state(const State *s, int from, GsWord texa, GsWord frame, GsWo
                    .fixed_alpha = s->c == 2 ? s->fix : -1, .picture_alpha = -1}};
     art_part = NULL;
     if (from >= 0)
-        g.shader.picture_alpha = bits(texa, 0, 8), g.shader.black_clear = bits(texa, 15, 1);
+        g.shader.picture_alpha = g.high = bits(texa, 0, 8), g.shader.black_clear = bits(texa, 15, 1), g.low = g.shader.black_clear ? 0 : g.high;
     else if (t) {
         if (!t->hd_known)
             ((Texture *)t)->hd = hd_find(t->w, t->h, t->pixels), ((Texture *)t)->hd_known = true;
         g.texture = t->hd ? hd_artwork(t->hd) : NULL;
         if (g.texture) {
-            g.shader.artwork = t->hd->scale;
+            g.shader.artwork = t->hd->scale, g.low = t->hd->low, g.high = t->hd->high;
             if ((int)t->hd->w < t->w || (int)t->hd->h < t->h)
                 art_part = t->hd, art_state = g;
         } else {
-            g.texture = original(t);
+            original(t, &g);
         }
     }
     if (s->blend && !(s->d == 1 && ((s->a == 0 && s->b >= 1) || (s->a >= 2 && s->b == 0)) && s->c != 1 && s->clamp && !s->pabe))
@@ -1209,7 +1215,7 @@ static void card_draw_at(int kind, int place, const Vertex *a, const Vertex *b, 
         GpuState s = font_state;
         SDL_GPUTexture *page = kind == TRIANGLE ? hd_glyph(state->texture->pixels, g) : NULL;
         if (page) {
-            s.texture = page;
+            s.texture = page, s.low = 0, s.high = 255;
             s.shader.glyph = 1;
             s.shader.wrap_u = s.shader.wrap_v = 1;  /* The new page has its own layout. */
         }
@@ -1219,7 +1225,7 @@ static void card_draw_at(int kind, int place, const Vertex *a, const Vertex *b, 
     bool outside = art_part && beyond(art_part, g, kind == TRIANGLE ? 3 : 4);
     if (outside) {
         GpuState s = art_state;
-        s.texture = original(state->texture);
+        original(state->texture, &s);
         s.shader.artwork = 0;
         gpu_state(&s);
     }

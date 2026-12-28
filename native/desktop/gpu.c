@@ -46,7 +46,7 @@ typedef struct { bool known; int page; SDL_GPUTexture *texture[2]; bool used[2];
 static Target targets[TARGETS], depths[TARGETS];
 
 /* The frame being put together */
-typedef struct { bool field; int page, number; GpuState state; Uint32 first, count; } Draw;
+typedef struct { bool field; int page, number; GpuState state; Uint32 first, count; int low, high; } Draw;   /* low, high: of the corners' alpha */
 typedef struct { SDL_GPUTexture *to; SDL_GPUTransferBuffer *from; int x, y, width, height; } Upload;
 static GpuVertex *vertices;
 static Draw *draws;
@@ -377,7 +377,7 @@ void gpu_state(const GpuState *state)
         return;
     if (!last || last->field || last->count)
         last = draw_add();
-    last->state = *state, last->first = vertex_count;
+    last->state = *state, last->first = vertex_count, last->low = 255, last->high = 0;
     find(targets, state->target), find(depths, state->depth);
 }
 
@@ -387,7 +387,10 @@ void gpu_triangle(const GpuVertex *a, const GpuVertex *b, const GpuVertex *c)
 {
     vertices = grow(vertices, vertex_count + 3, &vertex_room, sizeof(*vertices));
     vertices[vertex_count++] = *a, vertices[vertex_count++] = *b, vertices[vertex_count++] = *c;
-    draws[draw_count - 1].count += 3;
+    Draw *d = &draws[draw_count - 1];
+    d->count += 3;
+    d->low = SDL_min(d->low, SDL_min(a->color[3], SDL_min(b->color[3], c->color[3])));
+    d->high = SDL_max(d->high, SDL_max(a->color[3], SDL_max(b->color[3], c->color[3])));
 }
 
 unsigned gpu_lamps(const GpuLamps *l)
@@ -482,6 +485,30 @@ static SDL_GPURenderPass *pass_begin(SDL_GPUCommandBuffer *commands, const GpuSt
     return pass;
 }
 
+/* The least and greatest alpha that any pixel of it can have, as prim.frag works it out */
+static void alpha_range(const Draw *d, int *low, int *high)
+{
+    const GpuState *s = &d->state;
+    *low = d->low, *high = d->high;
+    if (!s->shader.textured || !s->shader.has_alpha)
+        return;
+    switch (s->shader.function) {
+    case 0: *low = *low * s->low >> 7, *high = *high * s->high >> 7; break;
+    case 2: *low += s->low, *high += s->high; break;
+    default: *low = s->low, *high = s->high;
+    }
+    *low = SDL_min(*low, 255), *high = SDL_min(*high, 255);
+}
+
+/* A pixel in between has a color between these. */
+static void widen_ranges(void)
+{
+    for (Draw *d = draws; d < draws + draw_count; d++)
+        for (Uint32 i = d->first; !d->field && d->state.shader.alpha_test != 1 && i < d->first + d->count; i++)
+            if (from[i].distance >= 0)
+                d->low = SDL_min(d->low, from[i].color[3]), d->high = SDL_max(d->high, from[i].color[3]);
+}
+
 static void draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const Draw *d, int set)
 {
     GpuState s = d->state;
@@ -494,10 +521,21 @@ static void draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const 
     if (s.shader.blend && s.shader.fixed_alpha < 0 &&
         ((s.shader.alpha_test == 5 && s.shader.alpha_ref <= 1) || (s.shader.alpha_test == 6 && s.shader.alpha_ref == 0)))
         failing = false;
-    s.shader.scale = scale, s.shader.margin = margin;
+    /* Often no pixel can pass the test, or none can fail it. Then one of the rounds would work out all of them for nothing. */
+    int low, high, first = 0, reference = s.shader.alpha_ref + (s.shader.alpha_test == 6);
+    alpha_range(d, &low, &high);
+    if (s.shader.alpha_test == 5 || s.shader.alpha_test == 6) {
+        if (low >= reference)
+            failing = false;
+        else if (high < reference)
+            first = 1;
+    }
+    if (first > failing)
+        return;
+    s.shader.scale = scale, s.shader.margin = margin, s.shader.even = s.low == s.high;
     SDL_SetGPUScissor(pass, &(SDL_Rect){(s.left + margin) * scale, s.top * scale, (s.right - s.left + 1) * scale, (s.bottom - s.top + 1) * scale});
     SDL_BindGPUFragmentSamplers(pass, 0, &(SDL_GPUTextureSamplerBinding){texture, sampler}, 1);
-    for (int i = 0; i <= failing; i++) {
+    for (int i = first; i <= failing; i++) {
         s.shader.failed = i;
         SDL_BindGPUGraphicsPipeline(pass, pipeline(set, s.shader.blend, s.z_test, s.z_write && !i, s.color_write));
         SDL_PushGPUFragmentUniformData(commands, 0, &s.shader, sizeof(s.shader));
@@ -685,6 +723,8 @@ void gpu_submit(bool sides)
     while (from_room < vertex_count)
         from = grow(from, from_room, &from_room, sizeof(*from));
     moves = motion_finish(vertices, vertex_count, from);
+    if (moves)
+        widen_ranges();
     SDL_LockMutex(busy);
     if (needs_last())
         draw_owed();
@@ -729,6 +769,16 @@ bool gpu_moves(void)
     return moves;
 }
 
+static SDL_GPUFence *drawn[2];             /* the last two pictures in between, the older one first */
+
+bool gpu_behind(void)
+{
+    SDL_LockMutex(busy);
+    bool behind = drawn[0] && !SDL_QueryGPUFence(device, drawn[0]);
+    SDL_UnlockMutex(busy);
+    return behind;
+}
+
 SDL_GPUTexture *gpu_between(float part)
 {
     SDL_LockMutex(busy);
@@ -748,8 +798,12 @@ SDL_GPUTexture *gpu_between(float part)
         if (targets[i].known && targets[i].started[frame & 1] == frame)
             begin_between(commands, &targets[i], part);
     play(commands, BETWEEN, part);
-    if (!SDL_SubmitGPUCommandBuffer(commands))
+    SDL_GPUFence *fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
+    if (!fence)
         fail("submit");
+    if (drawn[0])
+        SDL_ReleaseGPUFence(device, drawn[0]);
+    drawn[0] = drawn[1], drawn[1] = fence;
     SDL_UnlockMutex(busy);
     return between;
 }

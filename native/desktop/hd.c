@@ -95,9 +95,11 @@ static bool unpack_block(const unsigned char *in, size_t packed, unsigned char *
     return false;
 }
 
-/* Undoes the filter of packfile.py on a strip and writes its pixels. */
-static void unfilter(unsigned char *planes, unsigned w, unsigned rows, unsigned *to, size_t pitch)
+/* Undoes the filter of packfile.py on a strip and writes its pixels. Notes the least and greatest alpha. */
+static void unfilter(unsigned char *planes, unsigned w, unsigned rows, unsigned *to, size_t pitch, unsigned char range[2])
 {
+    __m128i least = _mm_set1_epi8(-1), most = _mm_setzero_si128();
+    unsigned low = 255, high = 0;
     size_t plane = (size_t)w * rows;
     for (unsigned y = 0; y < rows; y++, to += pitch) {
         unsigned char *r = planes + (size_t)y * w, *g = r + plane, *b = g + plane, *a = b + plane;
@@ -112,6 +114,7 @@ static void unfilter(unsigned char *planes, unsigned w, unsigned rows, unsigned 
                     _mm_storeu_si128((__m128i *)at, c[i]);
                 }
             }
+            least = _mm_min_epu8(least, c[3]), most = _mm_max_epu8(most, c[3]);
             c[0] = _mm_add_epi8(c[0], c[1]);
             c[2] = _mm_add_epi8(c[2], c[1]);
             __m128i low = _mm_unpacklo_epi8(c[0], c[1]), high = _mm_unpackhi_epi8(c[0], c[1]);
@@ -126,8 +129,14 @@ static void unfilter(unsigned char *planes, unsigned w, unsigned rows, unsigned 
             if (y)
                 r[x] += r[(int)(x - w)], g[x] += g[(int)(x - w)], b[x] += b[(int)(x - w)], a[x] += a[(int)(x - w)];
             to[x] = (unsigned char)(r[x] + g[x]) | g[x] << 8 | (unsigned)(unsigned char)(b[x] + g[x]) << 16 | (unsigned)a[x] << 24;
+            low = SDL_min(low, a[x]), high = SDL_max(high, a[x]);
         }
     }
+    unsigned char lows[16], highs[16];
+    _mm_storeu_si128((__m128i *)lows, least), _mm_storeu_si128((__m128i *)highs, most);
+    for (int i = 0; i < 16; i++)
+        low = SDL_min(low, lows[i]), high = SDL_max(high, highs[i]);
+    range[0] = low, range[1] = high;
 }
 
 /* The picture being unpacked. Each thread takes the next strip until none is left. */
@@ -136,6 +145,7 @@ static struct {
     unsigned w, h, strips;
     size_t pitch;
     unsigned *to;
+    unsigned char range[4096 / STRIP][2];   /* of the alpha in each strip */
 } job;
 static SDL_AtomicInt next_strip, damaged;
 static SDL_Semaphore *wanted, *finished;
@@ -159,7 +169,7 @@ static void unpack_strips(Buffer *planes)
         size_t size = (size_t)job.w * rows * 4;
         unsigned char *space = buffer(planes, size);
         if (space && unpack_block(at, number(job.lengths + i * 4), space, size))
-            unfilter(space, job.w, rows, job.to + i * STRIP * job.pitch, job.pitch);
+            unfilter(space, job.w, rows, job.to + i * STRIP * job.pitch, job.pitch, job.range[i]);
         else
             SDL_SetAtomicInt(&damaged, 1);
     }
@@ -385,7 +395,7 @@ static bool read_index(void)
         if (end - at < ENTRY)
             return false;
         /* at + 12 has the checksum of the reference */
-        e->is = (HdPicture){number(at), number(at + 4), number(at + 8)}, e->checksum = number(at + 16);
+        e->is = (HdPicture){number(at), number(at + 4), number(at + 8), 0, 255}, e->checksum = number(at + 16);
         e->packed[0] = number(at + 20), e->packed[1] = number(at + 24);
         e->offset = number(at + 28) | (Uint64)number(at + 32) << 32;
         e->sample = at + ENTRY;
@@ -475,9 +485,12 @@ SDL_GPUTexture *hd_artwork(HdPicture *picture)
     bool good = SDL_SeekIO(pack, e->offset + e->packed[0], SDL_IO_SEEK_SET) >= 0 &&
         read_picture(e->packed[1], w, h, to, w);
     e->page = gpu_texture_end(good);
-    if (good)
+    if (good) {
         on_card += bytes(e);
-    else
+        e->is.low = 255, e->is.high = 0;
+        for (unsigned i = 0; i < job.strips; i++)
+            e->is.low = SDL_min(e->is.low, job.range[i][0]), e->is.high = SDL_max(e->is.high, job.range[i][1]);
+    } else
         e->packed[1] = 0;           /* do not try again in every frame */
     if (first)
         fprintf(stderr, "HD: %s %ux%u at %ux, CRC %08x\n", good ? "matched" : "cannot read", e->is.w, e->is.h, e->is.scale, e->checksum);

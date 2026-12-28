@@ -693,8 +693,8 @@ static void read_events(void)
     }
 }
 
-/* The pictures from the last step of the game to this one, until next_period: as many as the screen can show, each
- * for the moment it is shown. The game's time stays the clock's. The screen's own rhythm is only evened out here. */
+/* The pictures from the last step of the game to this one, until next_period: as many as the screen can show and the card
+ * can draw, each for the moment it is shown. The game's time stays the clock's. The screen's own rhythm is only evened out here. */
 static void show_between(void)
 {
     static u64 at;                          /* when the next picture is due */
@@ -703,16 +703,21 @@ static void show_between(void)
     if (at + each < now || at > now + 2 * each)
         at = now;
     do {
-        double part = ((double)at - (until - length)) / length;
-        SDL_GPUTexture *t = gpu_between(SDL_clamp(part, 0, 1));
-        if (t && !between_screen)
-            between_screen = wrap_picture(t);
-        last_screen = t ? between_screen : card_screen;
-        present();
+        bool skip = gpu_behind();           /* leave one out, or the game would have to wait */
+        if (!skip) {
+            double part = ((double)at - (until - length)) / length;
+            SDL_GPUTexture *t = gpu_between(SDL_clamp(part, 0, 1));
+            if (t && !between_screen)
+                between_screen = wrap_picture(t);
+            last_screen = t ? between_screen : card_screen;
+            present();
+        }
         at += each;
         read_events();
         now = SDL_GetTicksNS();
-        if (at > now + each)                /* the screen does not hold us back */
+        if (skip && at > now)
+            SDL_DelayPrecise(at - now);
+        else if (at > now + each)           /* the screen does not hold us back */
             SDL_DelayPrecise(at - each - now);
         else
             at += ((Sint64)now - (Sint64)at) / 8;

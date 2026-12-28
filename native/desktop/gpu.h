@@ -19,6 +19,7 @@ SDL_GPUTexture *gpu_picture(int *width, int *height);       /* what gpu_submit d
 /* Draws the picture as it is part of the way (0 to 1) from the one before to the last one, into a texture of its own of
  * the same size. NULL if nothing moves in between: then it is gpu_picture. On the main thread. */
 SDL_GPUTexture *gpu_between(float part);
+bool gpu_behind(void);                      /* whether the card still has the last two of those to draw */
 extern bool gpu_put_off;                    /* do not draw the picture itself yet, as those in between are shown instead */
 void gpu_finish(void);                      /* now it is needed */
 bool gpu_moves(void);                       /* or it would be NULL */
@@ -37,9 +38,10 @@ typedef struct {
         int alpha_test, alpha_ref, failed, blend;
         int textured, function, has_alpha, linear;
         int fog[4];
-        int fixed_alpha, picture_alpha, black_clear, scale, margin, glyph, artwork, unused;
+        int fixed_alpha, picture_alpha, black_clear, scale, margin, glyph, artwork, even;
     } shader;
     int alpha_fail;
+    int low, high;                          /* the least and greatest alpha that the texture can give */
 } GpuState;
 enum { BLEND_NONE, BLEND_MIX, BLEND_ADD, BLEND_SUBTRACT };
 
