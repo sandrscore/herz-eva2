@@ -1274,7 +1274,10 @@ static void card_draw(int kind, const Vertex *a, const Vertex *b, const Vertex *
     if (place == PLACE_STRETCH)
         for (int i = 0; i < count; i++)
             v[i].x = 256 * 16 + (v[i].x - 256 * 16) * (256 + margin) / 256;
-    if (place >= PLACE_STILL && margin && bottom > top) {
+    if (place == PLACE_LOWER && margin)
+        for (int i = 0; i < count; i++)
+            v[i].y += 42 * 16;
+    if (place >= PLACE_STILL && place <= PLACE_COVER && margin && bottom > top) {
         float wide = (512 + 2 * margin) / 512.0f, tall = 448 * 16.0f / (bottom - top), times = SDL_min(wide, tall);
         if (place == PLACE_FILL)        /* in a very wide window it would lose more than a quarter */
             times = SDL_min(SDL_max(wide, tall), times * 1.34f);

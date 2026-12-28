@@ -501,7 +501,7 @@ coordinates, and pictures that touched the 4:3 edge while sliding were smeared t
   windows, which then get black sides. The danger sign is stretched. The scene's black bars are only drawn in
   4:3 (PLACE_NARROW). Cards with lettering continue their near-black to the sides. The NERV logo of the
   opening is fitted like a still. The message window opens 42 lines lower than in the rooms
-  (`desktop_message_lower`), where the gauges and the clock end that a scene does not have. Movies and other full-size 4:3 pictures have black sides.
+  (`PLACE_LOWER`), where the gauges and the clock end that a scene does not have. Movies and other full-size 4:3 pictures have black sides.
 - The title's backdrop is a mesh that ends beside 4:3; `backdrop.c` continues it.
 - The Alfa System logo is a white picture with a line across it. Both go on to the sides (`PLACE_BAR`).
 

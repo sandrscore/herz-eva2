@@ -621,9 +621,6 @@ typedef struct MsgLines {
 } MsgLines;
 
 extern MsgLines D_0031D708;
-#ifdef EVA2_DESKTOP
-extern int desktop_message_lower;                               /* unk_209790.c */
-#endif
 extern void func_00161830(int win);
 extern void func_00161928(void);
 extern void func_00161BD0(void);
@@ -654,14 +651,10 @@ void func_0016E120(MsgArg *m)
     if (func_0017C548(3) == 1) {
         speed = 0;
     }
-#ifdef EVA2_DESKTOP
-    /* No bar below it, and no gauges either: down to where those end */
-    desktop_message_lower = EVSEQ->obj && desktop_margin() ? 42 : 0;
+    if (EVSEQ->obj)
+        PLACE(LOWER);                   /* no bar below it in a wider picture, and no gauges either */
     func_00161830(win);
-    desktop_message_lower = 0;
-#else
-    func_00161830(win);
-#endif
+    PLACE(MIDDLE);
     func_00162528(func_0016DFA0);
     if (fw != -1 && speed > 0) {
         if (func_0016E790(kao & 0xFF)) {
