@@ -33,7 +33,7 @@ extern CROSS int desktop_wheel(void);                 /* lines turned down; othe
 /* The four choices take the keys for themselves. Returns the buttons they would press. */
 extern CROSS int desktop_choice(void);
 extern CROSS void desktop_arrow(int way, int x, int y, int alpha); /* the symbol on a choice: right, down, left, up */
-extern CROSS void desktop_key(int symbol, int x, int y, int alpha); /* a symbol in a text: circle, cross, square, triangle */
+extern CROSS void desktop_key(int symbol, int x, int y, int bright); /* a symbol in a text: circle, cross, square, triangle */
 extern CROSS void desktop_stick_read(void);           /* the direction keys are the stick now */
 extern CROSS void desktop_walk(int room);             /* and walk: in a room, slowly unless the player runs */
 /* What to call Start in a text. 0: as it is, 1: the name of a button, 2: of a key */

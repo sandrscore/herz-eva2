@@ -472,7 +472,8 @@ controllers count as Xbox. The choice is `button prompts` in `options.txt`, and 
   (`desktop_pick_symbols` in `unk_209240.c`). The triangle in `fvmenu.c` is never shown on the PS2 either.
 - A symbol in a text stands for what it does, so it follows "Confirm with" and the bindings. A symbol on a bubble stands for its place,
   so it follows only the bindings. If the PlayStation symbol is already right, nothing is drawn.
-- Texts reach the picture one frame after they say where they are, and the bubbles two. The drawing waits as long.
+- What the game draws reaches the picture two frames after it says where it is, so the symbols wait as long. With one frame less
+  the PS2 symbol shows for a moment when a text goes away.
 - The word START in the submenu lesson becomes MENU, + or the key (`desktop_start` in `unk_2110a0.c`). The spoken lessons
   still say "left stick", because the voices do.
 

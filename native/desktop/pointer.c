@@ -12,13 +12,13 @@
 enum { HOTS = 64, ARROWS = 4, KEYS = 16, RATE = 60 };
 typedef struct { int kind, press; float x, y, w, h; } Hot;
 typedef struct { int way; float x, y; int alpha; } Arrow;
-typedef struct { int symbol; float x, y, alpha; } Key;  /* circle, cross, square, triangle from 1 */
+typedef struct { int symbol; float x, y, light; } Key;  /* circle, cross, square, triangle from 1 */
 typedef struct { Hot hot[HOTS]; Arrow arrow[ARROWS]; Key key[KEYS]; int hots, arrows, keys; bool on_item; } Said;
 
 static Said said;                       /* since the last frame began */
-static Key key_shown[KEYS];             /* the texts reach the picture a frame later */
-static int keys_shown;
-static Arrow arrow_shown[2][ARROWS];    /* and the plates of the choices two */
+static Key key_shown[2][KEYS];          /* what the game draws reaches the picture two frames later */
+static int keys_shown[2];
+static Arrow arrow_shown[2][ARROWS];
 static int arrows_shown[2], quiet;
 static float mouse_x, mouse_y, rest_x, rest_y;
 static float at_x, at_y;                /* where it was when this frame began */
@@ -110,8 +110,9 @@ PointerFrame pointer_frame(bool click)
     else if (whole && frames % 2)               /* a button has to be let go in between */
         f.wheel = whole > 0 ? 1 : -1, turned -= f.wheel;
     frames++;
-    memcpy(key_shown, said.key, sizeof(key_shown));
-    keys_shown = said.keys;
+    memcpy(key_shown[0], key_shown[1], sizeof(key_shown[0]));
+    memcpy(key_shown[1], said.key, sizeof(key_shown[1]));
+    keys_shown[0] = keys_shown[1], keys_shown[1] = said.keys;
     memcpy(arrow_shown[0], arrow_shown[1], sizeof(arrow_shown[0]));
     arrows_shown[0] = arrows_shown[1];
     quiet = said.arrows ? 0 : quiet + 1;
@@ -147,10 +148,10 @@ CROSS void desktop_arrow(int way, int x, int y, int alpha)
         said.arrow[said.arrows++] = (Arrow){way, x, y, alpha};
 }
 
-CROSS void desktop_key(int symbol, int x, int y, int alpha)
+CROSS void desktop_key(int symbol, int x, int y, int bright)
 {
     if (said.keys < KEYS)
-        said.key[said.keys++] = (Key){symbol, x + 10.5f, y + 10.5f, alpha / 128.0f};
+        said.key[said.keys++] = (Key){symbol, x + 10.5f, y + 10.5f, bright / 128.0f};
 }
 
 CROSS int desktop_pointer(int *x, int *y)
@@ -168,7 +169,8 @@ static SDL_Renderer *to;
 static float left, top, across, down;           /* the picture's corner, and pixels in a unit */
 static float shown;                             /* seconds since the mark appeared */
 
-static Color faded(Color c, float a) { return c.a *= SDL_clamp(a, 0, 1), c; }
+static float light = 1;                 /* less under a fade to black */
+static Color faded(Color c, float a) { return (Color){c.r * light, c.g * light, c.b * light, c.a * SDL_clamp(a, 0, 1)}; }
 static P pixel(P p) { return (P){left + p.x * across, top + p.y * down}; }
 static float ease(float t) { t = SDL_clamp(t, 0, 1); return 1 - (1 - t) * (1 - t) * (1 - t); }
 static float part(float t) { return t - floorf(t); }
@@ -452,12 +454,14 @@ static void key(const Key *k, float view)
     static const int press[5] = {0, PRESS_CIRCLE, PRESS_CROSS, PRESS_SQUARE, PRESS_TRIANGLE};
     float x = view / 2 + (k->x - 256) * 1.25f, y = k->y * 480 / 448;
     int swapped = options.cross_confirms && k->symbol <= 2 ? 3 - k->symbol : k->symbol;
+    light = k->light;
     if (prompts_style() != PROMPTS_KEYS)
-        button(options.pad[press[swapped]], " oxst"[k->symbol], x, y, k->alpha);
+        button(options.pad[press[swapped]], " oxst"[k->symbol], x, y, 1);
     else if (desktop_using() == USING_MOUSE && k->symbol <= 2)
-        mouse(k->symbol == 2, x, y, k->alpha);
+        mouse(k->symbol == 2, x, y, 1);
     else
-        cap(options.key[does[k->symbol]], x, y, k->alpha);
+        cap(options.key[does[k->symbol]], x, y, 1);
+    light = 1;
 }
 
 /* The symbol on the plate of a choice. With the keyboard it is the way to press. */
@@ -490,8 +494,8 @@ void pointer_draw(SDL_Renderer *renderer, SDL_FRect area, float view)
     begin(renderer, area, view);
     for (int i = 0; i < arrows_shown[0]; i++)
         arrow(&arrow_shown[0][i], view);
-    for (int i = 0; i < keys_shown; i++)
-        key(&key_shown[i], view);
+    for (int i = 0; i < keys_shown[0]; i++)
+        key(&key_shown[0][i], view);
     if (!h || h->kind != HOT_BUBBLE)
         was_x = was_y = -1000;
     else {
