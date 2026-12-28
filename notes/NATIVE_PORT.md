@@ -466,10 +466,17 @@ tried it all in play, with a real controller, and it works.
     camera stands above the stairs, and every desk led out of the school. In a passage wider than a door the side walls do not count.
     Seen from outside (Rei's flat) the last 80 cm of floor before the door count too. The floor: there. Anything else: beside it (`stand`),
     1.6 m away at most. Of a wall or another large flat side, on the side it faces, never behind. Of small things, rather the camera's side.
-    On top of tables and shelves, the nearest side, with a little for the length of the way so that nobody walks around for a few cm. Behind
+    On top of tables, the nearest side, with a little for the length of the way so that nobody walks around for a few cm. Above 95 cm, as on
+    the shop's shelves, always the camera's side, wherever the player is: a click on a shelf leads to the aisle in front of it. Behind
     windows: the last floor on the line of sight below 2.6 m. Ceilings and places without floor are refused. An earlier version went to the
     floor *behind* furniture if there was some and else beside it, and that felt random.
-    The goal in a way out lies well inside its area (`gate_cell`), as the game does not notice who stops at its edge. After "No" the player
+    If what was clicked can be used, the player goes on until that is possible (`useful`, `walk.use`): the areas for it (`ThingKind`, type 2)
+    may reach only 1 cm over the floor, as at the toilet of Misato's flat, so one has to walk against the wall, as with the stick.
+  - *Doors between the rooms of a flat* are open only while someone stands at them, and then the camera often stands above the doorway and
+    looks away from it, or shows a sliver of it. So whoever opens one with the mouse goes through (`go_through`), unless they click elsewhere
+    first. With the keys or a controller nothing changes. `func_free_01F42CC0` (who may enter) is not asked by the game for these doors:
+    asking it had kept the mouse out of Shinji's room.
+  - The goal in a way out lies well inside its area (`gate_cell`), as the game does not notice who stops at its edge. After "No" the player
     stands at that edge (`plan_from`).
   - *Held* for more than 18 pictures, the button leads (`lead`): four times a second to the place under the pointer. Once there, 1.6 m
     at a time in the direction of the pointer from the feet, so the player gets to where the camera does not look yet. After another camera takes
@@ -486,6 +493,8 @@ tried it all in play, with a real controller, and it works.
   - *The mark* is the choice bubbles' A.T. Field, a `hhPrim` on the floor. It writes no depth, so the lighting does not see it. When the
     place may be out of sight, a second one shows through what hides it. That is drawn after the models (0x80, see-through ones 0x7E).
     `hhPrim` does not clip: a mark behind the camera covered the picture with orange polygons, so `mark_ahead` leaves it out.
+  - Usable things: the player was sent to all 112 areas in 17 rooms, and got into each. All 5 doors between rooms were opened with the mouse, some from both
+    sides, and led through.
   - Exits: 40 clicks on doors, their frames and what is seen through them, in the 11 rooms that have one, walking and running. All brought up
     the question. Not tested: someone starting a conversation on the way.
   - Checked with random walks to about 500 places in all 19 rooms, walking and running, with and without people, and from the 53 places where the game puts who comes in: all reached. The clickable places were

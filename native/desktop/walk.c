@@ -1,9 +1,11 @@
 /* Walking with the mouse: a click on the floor of a room marks the place, and the player's character goes
- * there. While the button is held, they walk towards the pointer. The way is found here. The steps are the game's own, as this only turns the stick, so whatever
- * stops or interrupts someone who walks by hand does so here too. */
+ * there. While the button is held, they walk towards the pointer. The way is found here. The steps are the
+ * game's own, as this only turns the stick, so whatever stops or interrupts someone who walks by hand does so
+ * here too. */
 #include "common.h"
 #include "../../src/prog/free/fmmap.h"
 #include "../../src/prog/free/fm3dpath.h"
+#include "../../src/prog/free/shell.h"
 #include "desktop_pointer.h"
 
 /* The floor in squares of 5 cm. Rooms of one flat lie on one plan, and each has a layer of its own. */
@@ -30,6 +32,8 @@ typedef struct Walk {
     Spot goal, point[POINTS], was;
     int count, at, crossing;                    /* crossing: the last point is in a door */
     int frame, idle, stuck, tries;              /* idle: pictures since the game last let the player walk */
+    int door;                                   /* at an open door in the last of them */
+    struct ThingKind *use;                      /* what the player goes to use: on until that is possible */
     float step;
 } Walk;
 
@@ -218,7 +222,7 @@ static int leads_to(int map, int gate)
 extern unsigned short *D_free_01FE9898[];
 
 /* The ways out, as in func_free_01F6EF50 */
-static void fill_gates(int layer, int cid, Vec4 *player)
+static void fill_gates(int layer, Vec4 *player)
 {
     int map = plan.map[layer], i, k, to, kind;
     short *data = (short *)D_free_01FE9898[func_free_01F6FAE8(map)];
@@ -234,7 +238,7 @@ static void fill_gates(int layer, int cid, Vec4 *player)
         if (to <= 0 || to == map)
             continue;
         points = (MapPoint *)((char *)list + sizeof(short) * (list->count + 2));
-        kind = layer_of(to) >= 0 && func_free_01F42CC0(to, cid) ? DOOR : EXIT;
+        kind = layer_of(to) >= 0 ? DOOR : EXIT;     /* the game asks nobody who walks from room to room */
         fill_area(layer, list, points, player, area[0] + 1, kind);
         if (layer || plan.ways == 16)
             continue;
@@ -341,7 +345,7 @@ static int make_plan(int cid)
         fill_floor(i, &mesh);
         fill_things(i, &player);
         fill_edges(i);
-        fill_gates(i, cid, &player);
+        fill_gates(i, &player);
         fill_people(i, cid);
     }
     return 1;
@@ -760,6 +764,33 @@ static int nearest_floor(float x, float z, int reach)
     return best;
 }
 
+static int in_reach(struct ThingKind *thing, float x, float z)      /* as func_free_01F6FB18 */
+{
+    x = -floorf(-(x * 100.0f)), z = -floorf(-(z * 100.0f));
+    return x >= thing->x0 && x <= thing->x1 && z >= thing->y0 && z <= thing->y1;
+}
+
+/* Its area may touch the floor without the middle of a square in it */
+static int close_to(struct ThingKind *thing, float x, float z)
+{
+    return x * 100.0f > thing->x0 - 3 && x * 100.0f < thing->x1 + 3 && z * 100.0f > thing->y0 - 3 && z * 100.0f < thing->y1 + 3;
+}
+
+/* The goal beside what was clicked. If it can be used, well in the area for that, which may reach only 1 cm out of a
+ * wall, as at the toilet of Misato's flat: the player walks against the wall then. */
+static void goal_at(int cell)
+{
+    struct ThingKind *p = walk.use;
+
+    walk.goal = spot_of(cell);
+    if (p && p->x1 - p->x0 > 10 && p->y1 - p->y0 > 10) {
+        float x0 = p->x0 / 100.0f + 0.05f, x1 = p->x1 / 100.0f - 0.05f, z0 = p->y0 / 100.0f + 0.05f, z1 = p->y1 / 100.0f - 0.05f;
+
+        walk.goal.x = walk.goal.x < x0 ? x0 : walk.goal.x > x1 ? x1 : walk.goal.x;
+        walk.goal.z = walk.goal.z < z0 ? z0 : walk.goal.z > z1 ? z1 : walk.goal.z;
+    }
+}
+
 static float within(float at, float low, float high)
 {
     float edge = high - low < 0.7f ? (high - low) / 2.0f : 0.35f;
@@ -896,14 +927,33 @@ static float facing_of(float *eye, float *hit, float *n)
     return size / 2.0f;
 }
 
+/* The thing whose area for using it is the closest to the click, 30 cm at most; or NULL. Such areas overlap: the smaller. */
+static struct ThingKind *useful(int cid, float *hit)
+{
+    struct ThingKind *p, *best = NULL;
+    int x = (int)(hit[0] * 100.0f), z = (int)(hit[2] * 100.0f), least = 0x7FFFFFFF;
+
+    for (p = func_free_01F6F3A8(); p->map; p++) {
+        int dx = x < p->x0 ? p->x0 - x : x > p->x1 ? x - p->x1 : 0, dz = z < p->y0 ? p->y0 - z : z > p->y1 ? z - p->y1 : 0;
+        int d = (dx * dx + dz * dz) * 1000 + (p->x1 - p->x0) * (p->y1 - p->y0) / 1000;
+
+        if (p->type == 2 && p->mask & (1 << cid) >> 1 && layer_of(p->map) >= 0 && dx * dx + dz * dz < 30 * 30 && d < least)
+            least = d, best = p;
+    }
+    return best;
+}
+
 /* The place to stand beside something. n: the way it faces. In front of a wall, or anything as flat and large, never
- * behind it. Small things have sides all around, and the one towards the camera is preferred. Beside what lies flat, as
- * on a table, the nearest, but not the far side when the player is almost as close on this one. */
-static int stand(float *eye, float *hit, float *n, float size)
+ * behind it. The same for what is too high to look over, as the shop's shelves, with the camera's side as its front:
+ * else nobody could tell to which aisle a click leads. Lower things have sides all around, and the camera's is
+ * preferred. Beside what lies flat, as on a table, the nearest, but not the far side when the player is almost as close
+ * on this one. A place from where the thing can be used is better than one a little closer. */
+static int stand(int cid, float *eye, float *hit, float *n, float size)
 {
     int first = cell_near(hit[0], hit[2]), room = plan.w * plan.h, best = -1, i, j, k;
     float least = 1e18f, cx = eye[0] - hit[0], cz = eye[2] - hit[2], c = sqrtf(cx * cx + cz * cz);
-    int flat = n[1] > 0.7f || n[1] < -0.7f, wall = !flat && size > 0.1f;
+    int flat = n[1] > 0.7f || n[1] < -0.7f, wall = !flat && size > 0.1f, high = !wall && hit[1] > 0.95f;
+    struct ThingKind *thing = useful(cid, hit);
 
     if (c > 0.0f)
         cx /= c, cz /= c;
@@ -911,23 +961,29 @@ static int stand(float *eye, float *hit, float *n, float size)
         for (j = -BESIDE; j <= BESIDE; j++)
             for (i = -BESIDE; i <= BESIDE; i++) {
                 int x = first % plan.w + i, z = first / plan.w + j, cell = k * room + z * plan.w + x;
-                float dx, dz, d;
+                float dx, dz, d, front;
                 Spot at;
+                int use;
 
                 if (x < 0 || z < 0 || x >= plan.w || z >= plan.h || !visited(cell) || plan.kind[cell] <= DOOR || plan.person[cell] & SOMEONE)
                     continue;
                 at = spot_of(cell), dx = at.x - hit[0], dz = at.z - hit[2];
-                d = sqrtf(dx * dx + dz * dz);
+                d = sqrtf(dx * dx + dz * dz), front = dx * cx + dz * cz;
                 if (d > BESIDE * CELL / 100.0f || (wall && dx * n[0] + dz * n[2] < 0.0f))
                     continue;
-                if (!flat && !wall && dx * cx + dz * cz < 0.0f)
-                    d -= (dx * cx + dz * cz) * 0.7f;
-                if (!wall)                      /* not around it for a few cm */
+                if (high && front < 0.0f)
+                    d += 2.0f;
+                else if (!flat && !wall && front < 0.0f)
+                    d -= front * 0.7f;
+                if (flat && !high)              /* not around it for a few cm */
                     d += plan.dist[cell] < 600 ? plan.dist[cell] * 0.001f : 0.6f;
                 if (plan.kind[cell] == TIGHT)
                     d += 0.08f;
+                use = thing && k == layer_of(thing->map) && close_to(thing, at.x, at.z);
+                if (use)
+                    d -= in_reach(thing, at.x, at.z) ? 0.4f : 0.2f;
                 if (d < least)
-                    least = d, best = cell;
+                    least = d, best = cell, walk.use = use ? thing : NULL;
             }
     return best;
 }
@@ -956,6 +1012,7 @@ static int choose(int cid, int *to)
     int hits = desktop_aim.w < 1e18f, start = plan_from(cid), below, cell, floor;
 
     *to = -1;
+    walk.use = NULL;
     if (start < 0 || !unproject(desktop_aim.screen, desktop_aim.x, desktop_aim.y, 1e-4f, eye) ||
         !unproject(desktop_aim.screen, desktop_aim.x, desktop_aim.y, 1.0f, far))
         return NOWHERE;
@@ -976,7 +1033,7 @@ static int choose(int cid, int *to)
     }
     if (hits) {
         size = facing_of(eye, hit, n);
-        if (n[1] > -0.7f && hit[1] < 3.0f && (*to = stand(eye, hit, n, size)) >= 0)
+        if (n[1] > -0.7f && hit[1] < 3.0f && (*to = stand(cid, eye, hit, n, size)) >= 0)
             return SEEN;
         if (n[1] <= -0.7f)
             return NOWHERE;                     /* a ceiling */
@@ -995,7 +1052,7 @@ static void clicked(int cid)
     if (found != NOWHERE) {
         beside = walk.goal.x == 1000.0f;        /* not the very place of the click: it may be out of sight */
         if (beside)
-            walk.goal = spot_of(to);
+            goal_at(to);
         walk.tries = 0;
         if (follow(cid, to)) {
             walk.on = 1;
@@ -1076,7 +1133,7 @@ static void lead(int cid, Vec4 *pos, int x, int y)
             walk = before, hold.aimed = 0;
         else {
             if (walk.goal.x == 1000.0f)
-                walk.goal = spot_of(cell);
+                goal_at(cell);
             walk.tries = 0;
             walk.on = hold.aimed = follow(cid, cell);
         }
@@ -1105,7 +1162,7 @@ static void lead(int cid, Vec4 *pos, int x, int y)
             cell = -1;                          /* the other side of something */
     }
     if (cell >= 0) {
-        walk.goal = spot_of(cell);
+        walk.goal = spot_of(cell), walk.use = NULL;
         was_x = walk.goal.x - pos->x, was_z = walk.goal.z - pos->z;
         if (was_x * was_x + was_z * was_z > 0.12f * 0.12f && was_x * hold.dx + was_z * hold.dz > 0.0f)
             walk.on = follow(cid, cell);
@@ -1114,19 +1171,69 @@ static void lead(int cid, Vec4 *pos, int x, int y)
         hold.keep = 0;                          /* no farther in that direction */
 }
 
+/* The open door at which the player stands, or 0. Not those that open by themselves. */
+static struct ThingKind *open_door(int cid, Vec4 *pos)
+{
+    struct ThingKind *door = func_free_01F6FDA0(func_free_01F4D128(cid), pos, cid);
+
+    return door && func_free_01F48A28(door->kind) ? door : NULL;
+}
+
+/* Through the door that a click has just opened. The camera then often stands above it and looks away from it, so there
+ * would be nothing to click. */
+static void go_through(int cid, Vec4 *pos, struct ThingKind *door)
+{
+    int start = plan_from(cid), room = plan.w * plan.h, layer, i, best = -1;
+    float x = (door->x0 + door->x1) / 200.0f, z = (door->y0 + door->y1) / 200.0f, least = 1e18f;
+    struct ThingKind *p;
+
+    if (start < 0)
+        return;
+    for (p = func_free_01F6F3A8(); p->map; p++)
+        if (p->type == 1 && p->kind == door->kind && p->map != door->map)
+            break;
+    if (!p->map || (layer = layer_of(p->map)) < 1)
+        return;
+    find_way(start, NULL, ANYWHERE);
+    for (i = layer * room; i < (layer + 1) * room; i++) {      /* a step into that room, clear of the door */
+        Spot at = spot_of(i);
+        float d = sqrtf((at.x - x) * (at.x - x) + (at.z - z) * (at.z - z));
+
+        if (!visited(i) || plan.kind[i] != FLOOR || plan.person[i])
+            continue;
+        d = (d < 1.0f ? 1.0f - d : d - 1.0f) + plan.dist[i] * 0.002f;
+        if (d < least)
+            least = d, best = i;
+    }
+    if (best < 0)
+        return;
+    walk.goal = spot_of(best), walk.use = NULL;
+    walk.tries = 0;
+    if (follow(cid, best)) {
+        walk.on = 1;
+        mark_show(1);
+    }
+}
+
 /* In every picture in which the player can walk */
 void desktop_walk_frame(void)
 {
     int cid = func_00159D20(), frame = desktop_walk(1), x, y;
+    struct ThingKind *door;
     float dx, dz;
     Vec4 pos;
 
     walk.idle = 0;
     if (frame == walk.frame)
         return;
+    fmCharaPosGet(cid, &pos);
+    door = open_door(cid, &pos);
     if (frame - walk.frame > 4) {
         desktop_aim.on = hold.number = 0;
+        if (door && !walk.door && !walk.on && desktop_using() == USING_MOUSE)
+            go_through(cid, &pos, door);
     }
+    walk.door = door != NULL;
     walk.frame = frame;
     if (desktop_aim.on && desktop_aim.seen && hold.time <= CLICK_TIME)
         clicked(cid);
@@ -1135,7 +1242,6 @@ void desktop_walk_frame(void)
         func_001BD148(&hold, 0, sizeof(hold));
         hold.number = desktop_click_held();
     }
-    fmCharaPosGet(cid, &pos);
     if (hold.number && desktop_click_held() == hold.number && desktop_pointer(&x, &y)) {
         if (++hold.time > CLICK_TIME) {
             if (hold.time == CLICK_TIME + 1) {
@@ -1178,12 +1284,16 @@ void desktop_walk_frame(void)
     dx = walk.goal.x - pos.x, dz = walk.goal.z - pos.z;
     if (walk.stuck > 70 && !walk.crossing && dx * dx + dz * dz < 0.2f * 0.2f)
         walk.at = walk.count;                   /* someone stands there */
+    if (walk.stuck >= 60 && walk.use && !walk.crossing && walk.at + 1 == walk.count && dx * dx + dz * dz < 0.12f * 0.12f)
+        walk.at = walk.count;                   /* against the wall, and not just turning */
     while (walk.at < walk.count) {
         float d;
 
         dx = walk.point[walk.at].x - pos.x, dz = walk.point[walk.at].z - pos.z;
         d = sqrtf(dx * dx + dz * dz);
         if (d > (walk.at + 1 < walk.count && walk.step < 0.05f ? 0.05f : walk.step))
+            break;
+        if (walk.at + 1 == walk.count && walk.use && !walk.crossing && d > 0.005f && walk.stuck < 60 && !in_reach(walk.use, pos.x, pos.z))
             break;
         walk.at++;
     }
