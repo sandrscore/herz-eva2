@@ -234,6 +234,7 @@ Each picture is split into the share of every pixel that an ink covers and the g
 - Words up to 20 pixels high that no outline fits closely are too small to trace. Their edges are followed
   at many tones instead, which keeps the disc's shapes and the narrow gaps inside a kanji.
 - The ground is enlarged along its own edges, without the bands of the 256-color palette.
+- The red card of the Bandai logo is drawn as a rounded rectangle (`CARDS`), round on the screen.
 - The English was set in fonts by `tools/translation/eva2_ui.py`. The same code draws it again at 4x over
   the panel without its words. Every run checks that the panel and the words at the disc's size make the
   translation's picture.

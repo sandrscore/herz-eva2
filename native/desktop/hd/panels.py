@@ -92,6 +92,8 @@ WITHIN = {
 }
 # Large letters whose curves come out better along the disc's tones than as outlines.
 CURVED = {"eye1", "eye2", "eye3"}
+# Grounds that are one plain card: its color and the radii of its corners, which are round on the screen.
+CARDS = {"bandai": ((219, 1, 38), (11.5, 13.4))}
 # Fine patterns that have no edges to follow.
 PATTERNS = {"study09": (0, 60, 270, 140)}
 
@@ -412,7 +414,11 @@ def render_panel(folder, panel, path):
         if (np.abs(premultiplied(again) - premultiplied(disc)).max(-1) > 24).mean() > 0.002:
             raise ValueError(f"{panel.name} is not what the translation's words make of the disc's picture")
     ground, inks = parted(folder, panel)
-    art = enlarged(ground)
+    if panel.name in CARDS:
+        color, (rx, ry) = CARDS[panel.name]
+        art = mask(f'<rect width="100%" height="100%" rx="{rx}" ry="{ry}"/>', disc.size) * np.array((*color, 255.0))
+    else:
+        art = enlarged(ground)
     if panel.name.removesuffix("-en") in PATTERNS:
         x, y, w, h = PATTERNS[panel.name.removesuffix("-en")]
         even_art = zoom(ground, (SCALE, SCALE, 1), order=1, grid_mode=True, mode="nearest")
