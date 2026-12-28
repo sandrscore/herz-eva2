@@ -2,6 +2,7 @@
 #include "desktop_place.h"
 #include "fmmap.h"
 #include "f2info.h"
+#include "desktop_pointer.h"
 
 struct Shop {
     int stock, basket, text, capacity, money, total;
@@ -170,12 +171,20 @@ void func_free_01F78D40(Shop *shop)
 
 void func_free_01F78E10(int menu, void *arg)
 {
+#ifdef EVA2_DESKTOP
+    if (desktop_hot(HOT_NONE, 0, 268, 74, 228, 136))    /* the pointer goes over to the other list */
+        func_0016C680(menu);
+#endif
     if (D_00215804 & 0x2000)
         func_0016C680(menu);
 }
 
 void func_free_01F78E48(int menu, void *arg)
 {
+#ifdef EVA2_DESKTOP
+    if (desktop_hot(HOT_NONE, 0, 14, 74, 228, 136))
+        func_0016C680(menu);
+#endif
     if (D_00215804 & 0x8000)
         func_0016C680(menu);
 }

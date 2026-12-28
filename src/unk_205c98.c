@@ -1,4 +1,6 @@
 #include "common.h"
+#include "desktop_place.h"
+#include "desktop_pointer.h"
 
 
 #ifndef NULL
@@ -260,6 +262,24 @@ void func_0014C760(int win)
         func_0014D1B8(my.slot[win]->text);
 }
 
+#ifdef EVA2_DESKTOP
+/* Which of yes and no is chosen: the one under the pointer */
+int desktop_answer(int sel, int x, int y, int cw, int h)
+{
+    int i;
+
+    if (desktop_place == PLACE_LOWER && desktop_margin() > 0)
+        y += 42;
+    for (i = 0; i < 2; i++) {
+        if (desktop_hot(HOT_ANSWER, 0x20, x + i * cw * 4 - 2, y - 2, cw * 3 + 4, h + 4) && sel != i) {
+            func_00148FD0(0x3F);
+            sel = i;
+        }
+    }
+    return sel;
+}
+#endif
+
 /* Wait for a key. */
 void func_0014C7A0(int win)
 {
@@ -267,6 +287,7 @@ void func_0014C7A0(int win)
         func_0014C268(win, 4, 1);
         do {
             hhTaskTrans();
+            DESKTOP_NEXT();
         } while (!(padheld() & my.slot[win]->keymask));
         func_0014C268(win, 4, 0);
         if (my.slot[win]->se_key)
@@ -339,6 +360,9 @@ int func_0014C9F8(int win, int sel, int cancel)
         for (;;) {
             func_0014F040(cur, x + sel * cw * 4, y);
             hhTaskTrans();
+#ifdef EVA2_DESKTOP
+            sel = desktop_answer(sel, x, y, cw, r.h);
+#endif
             if ((padheld() & 0x43) && cancel != -1) {
                 func_00148FD0(0x4F);
                 break;

@@ -1,6 +1,7 @@
 #include "common.h"
 #include "desktop_place.h"
 #include "free.h"
+#include "desktop_pointer.h"
 
 extern int D_free_01F8EA10[5];
 
@@ -58,8 +59,10 @@ void func_free_01F7A380(int units, int city)
     func_0016B7F0(status, text);
     func_001507C8(text, "支援施設の稼動状況　…　　　%3D％\n", (int)(support * 100.0f));
     func_0016B7F0(status, text);
-    while (!(D_00215804 & 0x60))
+    while (!(D_00215804 & 0x60)) {
         hhTaskTrans();
+        DESKTOP_NEXT();
+    }
     func_0016B740(list);
     func_0016B740(status);
     func_0014B458(units);

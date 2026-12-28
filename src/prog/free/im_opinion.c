@@ -1,6 +1,7 @@
 #include "common.h"
 #include "im.h"
 #include "im_trace.h"
+#include "desktop_pointer.h"
 
 /* What the others think of someone. */
 
@@ -64,6 +65,13 @@ void func_free_01F0ECC8(int cid, int *list, int n)
                 func_00183228(arrow[1]);
         }
         hhTaskTrans();
+#ifdef EVA2_DESKTOP
+        DESKTOP_NEXT();
+        if (sel > 0)
+            desktop_hot(HOT_UP, 0x1000, 52, 188, 34, 26);
+        if (sel < last)
+            desktop_hot(HOT_DOWN, 0x4000, 52, 294, 34, 26);
+#endif
         if ((D_00215814 & 0x1000) && sel > 0) {
             sel--;
             func_00148FD0(0x3F);

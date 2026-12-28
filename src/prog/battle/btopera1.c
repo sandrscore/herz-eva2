@@ -1,6 +1,7 @@
 #include "common.h"
 #include "desktop_place.h"
 #include "battle.h"
+#include "desktop_pointer.h"
 
 void func_battle_01F01698(BtOpera1Info *self, int b)
 {
@@ -487,6 +488,16 @@ int func_battle_01F027A8(BtOpera *opera)
     while (1) {
         func_battle_01F028D8(opera);
         hhTaskTrans();
+#ifdef EVA2_DESKTOP
+        for (r = 0; r <= opera->x0; r++) {
+            int row = r < opera->x0 ? r : 5;
+
+            if (desktop_hot(HOT_PILOT, 0x20, 0x14, row == 5 ? 0x181 : 0x23 + row * 0x46, 170, row == 5 ? 30 : 60) && opera->xCC != row) {
+                opera->xCC = row;
+                func_0010FBB0(0x3F);
+            }
+        }
+#endif
         if (func_battle_01F3E770(0x2C) != 0) {
             func_0010FBB0(0x3D);
             r = opera->xCC;
@@ -1012,6 +1023,18 @@ void func_battle_01F038A8(BtResWork *rw, BtEnv *env)
 {
     int a;
     float f;
+#ifdef EVA2_DESKTOP
+    BtUnit *to = desktop_map_unit(env, 0x1F);
+
+    if (to != NULL) {
+        func_battle_01F55F28(rw->x4, 0);
+        func_battle_01F0B0D8((BtUnitWork *) rw, env, to, -1);
+        func_battle_01F55F28(rw->x4, 1);
+        if (rw->x2C == to)
+            func_battle_01F03A20(rw, env);
+        return;
+    }
+#endif
     if (func_battle_01F3E770(0x202C) != 0) {
         func_battle_01F03A20(rw, env);
         return;
@@ -1028,7 +1051,7 @@ void func_battle_01F038A8(BtResWork *rw, BtEnv *env)
         func_battle_01F0B010(rw, env, 2);
         return;
     }
-    if (func_battle_01F3E670((BtMapView *) &a, (int) &f) != 0) {
+    if (MAP_STICK(env, env->xA0, &a, &f) != 0) {
         func_battle_01F38118(env->xA0, (int) env, a, f);
         func_battle_01F0AB98(rw, env);
     }
@@ -1102,8 +1125,14 @@ int func_battle_01F03B90(BtOpera1Info7 *self)
 
 void func_battle_01F03BD0(BtResWork *rw, BtEnv *env)
 {
+#ifdef EVA2_DESKTOP
+    BtUnit saved;                   /* on the PS2, p is its second part, right behind buf */
+    char *buf = (char *) &saved;
+    BtPos *p = &saved.x60;
+#else
     char buf[96];
     BtPos p[5];
+#endif
     int a;
     float f;
     int r;
@@ -1125,7 +1154,7 @@ void func_battle_01F03BD0(BtResWork *rw, BtEnv *env)
     for (;;) {
         hhTaskTrans();
         func_battle_01F04A40(env);
-        if (func_battle_01F3E770(0x202C) != 0) {
+        if (func_battle_01F3E770(0x202C) != 0 || MAP_ARRIVED()) {
             func_0010FBB0(0x3D);
             func_battle_01F0ADD0(rw, 0);
             func_battle_01F03EB8(t, buf, 2);
@@ -1149,7 +1178,10 @@ void func_battle_01F03BD0(BtResWork *rw, BtEnv *env)
             func_battle_01F0B010(rw, env, 2);
             func_battle_01F36ED8(cur, &t->x60);
         }
-        if (func_battle_01F3E670((BtMapView *) &a, (int) &f) != 0) {
+#ifdef EVA2_DESKTOP
+        desktop_map_unit(env, 0);
+#endif
+        if (MAP_STICK(env, t, &a, &f) != 0) {
             func_battle_01F38118(t, (int) env, a, f);
             func_battle_01F0AB98(rw, env);
             func_battle_01F36ED8(cur, &t->x60);
@@ -1400,6 +1432,14 @@ int func_battle_01F04650(void)
     while (1) {
         func_battle_01F048F0(&s);
         hhTaskTrans();
+#ifdef EVA2_DESKTOP
+        for (k = 0; k < 3; k++) {
+            if (desktop_hot(HOT_COMMAND, 0x20, 160, 224 + 32 * k, 72, 30) && s.xC != k) {
+                s.xC = k;
+                func_0010FBB0(0x3F);
+            }
+        }
+#endif
         if (func_battle_01F3E918() != 0) {
             func_0010FBB0(0x3D);
             r = s.xC;

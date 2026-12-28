@@ -2,6 +2,7 @@
 #include "desktop_place.h"
 #include "hahig/hhobject.h"
 #include "prog.h"
+#include "desktop_pointer.h"
 
 /* Maker logos, the opening movie and the title menu with its ring cursor effect. */
 
@@ -346,6 +347,7 @@ int func_title_01F00B40(int sel)
                 func_0014B410(s.start);
             else
                 func_0014B458(s.start);
+            DESKTOP_NEXT();
             if (func_title_01F03898())
                 t %= 32;
             if (func_0012A358(0) & 0xFFF)
@@ -385,6 +387,14 @@ int func_title_01F00B40(int sel)
         if (D_00215804[0] & 0x2C)
             break;
         hhTaskTrans();
+#ifdef EVA2_DESKTOP
+        for (j = 0; j < 3; j++) {
+            if (desktop_hot(HOT_TITLE, 0x20, 0x138, 200 + 60 * j, func_0014B9D8(item[j]), func_0014BA18(item[j])) && cur != j) {
+                cur = j;
+                func_0010FBB0(0x3F);
+            }
+        }
+#endif
     }
     func_title_01F00AA0(0x17E, 200 + 60 * cur);
     func_0014B5A0(item[cur], 0x140, 208 + 60 * cur);

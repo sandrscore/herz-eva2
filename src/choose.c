@@ -1,6 +1,7 @@
 #include "common.h"
 
 #include "game_assert.h"
+#include "desktop_pointer.h"
 
 #ifndef NULL
 #define NULL 0
@@ -280,6 +281,28 @@ void func_0014DD50(int sno, const char *fmt, ...)
     }
 }
 
+#ifdef EVA2_DESKTOP
+/* The line under the pointer is the chosen one. The wheel moves a long list under it. */
+static void desktop_mouse(Choose *slot, int n, int over, int ch)
+{
+    int i, turned = desktop_wheel();
+
+    slot->top += turned;
+    if (over == 0)
+        slot->cur += turned;
+    slot->top = slot->top < 0 ? 0 : slot->top > over ? over : slot->top;
+    slot->cur = slot->cur < 0 ? 0 : slot->cur >= n ? n - 1 : slot->cur;
+    if (slot->top > 0)
+        desktop_hot(HOT_UP, 0x1000, slot->rect.x + slot->rect.w / 2 - 12, slot->rect.y - 20, 24, 18);
+    if (slot->top < over)
+        desktop_hot(HOT_DOWN, 0x4000, slot->rect.x + slot->rect.w / 2 - 12, slot->rect.y + n * ch, 24, 18);
+    for (i = 0; i < n; i++) {
+        if (desktop_hot(HOT_ROW, slot->flags & 2 ? 0x20 : 0, slot->rect.x, slot->rect.y + i * ch, slot->rect.w, ch))
+            slot->cur = i;
+    }
+}
+#endif
+
 /* Run the menu from item `start`; returns the chosen item's value or -1. */
 int func_0014DDF8(int sno, int start)
 {
@@ -330,6 +353,14 @@ int func_0014DDF8(int sno, int start)
                 slot->cursor_func(cur, slot->cursor_arg);
         }
         hhTaskTrans();
+#ifdef EVA2_DESKTOP
+        desktop_mouse(slot, n, over, ch);
+        if (cur != slot->top + slot->cur) {
+            cur = slot->top + slot->cur;
+            if (slot->flags & 8)
+                func_00148FD0(0x3F);
+        }
+#endif
         if (slot->stop) {
             slot->sel = cur;
             slot->result = 2;

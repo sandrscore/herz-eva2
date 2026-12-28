@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_pointer.h"
 
 #define NULL 0
 
@@ -670,6 +671,105 @@ void func_00160AC8(void)
     }
 }
 
+#ifdef EVA2_DESKTOP
+/* With the mouse or the keyboard a choice is highlighted first, and the others get darker. The
+ * symbols of the buttons are covered by arrows. */
+static struct {
+    int cur, back;                  /* -1: none */
+    int level[4];                   /* brightness, 128 full */
+} pick;
+
+void desktop_choice_back(int slot) { pick.back = slot; }
+
+/* d: how far out they are while they open */
+static void desktop_pick_arrows(int d, int fade, int closing)
+{
+    static const short x[4] = { 282, 257, 231, 257 }, y[4] = { 224, 249, 224, 198 };
+    static const signed char dx[4] = { 1, 0, -1, 0 }, dy[4] = { 0, 1, 0, -1 };
+    int i, alpha;
+
+    if (desktop_using() == USING_PAD)
+        return;
+    for (i = 0; i < 4; i++) {
+        alpha = choice.cur->used[i] ? fade < pick.level[i] ? fade : pick.level[i] : fade / 2;
+        if (closing >= 0 && i != closing)
+            continue;
+        desktop_arrow(i, x[i] + dx[i] * d, y[i] + dy[i] * d, alpha);
+    }
+}
+
+static int desktop_pick_used(int slot)
+{
+    return choice.cur->used[slot] == CHOICE_SLOT_USED;
+}
+
+/* A choice made with the mouse or the keyboard: its slot, CHOICE_LEAVE, or -1. */
+static int desktop_pick(void)
+{
+    static const struct { short x, y; } box[4] = { { 303, 195 }, { 160, 290 }, { 17, 195 }, { 160, 101 } };
+    static const short way[4] = { 0x2000, 0x4000, 0x8000, 0x1000 };
+    int keys = desktop_choice();
+    int using = desktop_using();
+    int i, hot, over = -1, was = pick.cur, made = -1, seen = pick.cur >= 0;
+
+    if (using == USING_PAD)
+        pick.cur = -1;
+    if (using == USING_KEYS && (pick.cur < 0 || !desktop_pick_used(pick.cur))) {
+        pick.cur = -1;
+        for (i = 3; i >= 0; i--) {
+            int slot = D_001DCC98[i];
+
+            if (desktop_pick_used(slot) && (slot != pick.back || pick.cur < 0))
+                pick.cur = was = slot;
+        }
+    }
+    for (i = 0; i < 4; i++) {
+        if (keys & way[i]) {
+            if (desktop_pick_used(i))
+                pick.cur = i;
+            else
+                func_0010FBB0(0x3E);
+        }
+    }
+    for (i = 0; i < 4; i++) {
+        if (!desktop_pick_used(i))
+            continue;
+        hot = desktop_hot(HOT_BUBBLE | (using == USING_KEYS && pick.cur == i ? HOT_FOCUS : 0), 0, box[i].x, box[i].y, 192, 57);
+        if (hot)
+            over = i;
+        if (hot == 2)
+            made = i;
+    }
+    if (using == USING_MOUSE)
+        pick.cur = over;
+    if (pick.cur != was && pick.cur >= 0)
+        func_0010FBB0(0x3F);
+    if ((keys & 0x20) && using == USING_KEYS && seen)   /* the first key after the mouse only shows it */
+        made = pick.cur;
+    if (keys & 0x40) {
+        if (pick.back >= 0)
+            made = pick.back;
+        else
+            func_0010FBB0(0x3E);
+    }
+    for (i = 0; i < 4; i++) {
+        int to = pick.cur < 0 || pick.cur == i ? 128 : 72;
+
+        pick.level[i] += to > pick.level[i] ? 14 : to < pick.level[i] ? -14 : 0;
+        if (pick.level[i] > 128)
+            pick.level[i] = 128;
+        if (pick.level[i] < 72)
+            pick.level[i] = 72;
+        if (desktop_pick_used(i)) {
+            func_0014B6C8(choice.cur->spr[i], pick.level[i]);
+            func_0014D358(choice.cur->text[i], pick.level[i]);
+        }
+    }
+    desktop_pick_arrows(0, 128, -1);
+    return made;
+}
+#endif
+
 /* Open: the arrows slide in from the centre and fade up. */
 void func_00160B40(void)
 {
@@ -715,8 +815,16 @@ void func_00160B40(void)
             }
         }
         func_0016D9F0(i, 8);
+#ifdef EVA2_DESKTOP
+        desktop_choice();
+        desktop_pick_arrows(d - 4, fade, -1);
+#endif
         hhTaskTrans();
     }
+#ifdef EVA2_DESKTOP
+    desktop_choice();
+    desktop_pick_arrows(0, 128, -1);
+#endif
     hhTaskTrans();
 }
 
@@ -730,11 +838,20 @@ void func_00160EA8(void)
             for (j = 0; j < 4; j++) {
                 if (j != choice.cur->sel) {
                     v = !choice.cur->used[j] ? 64 - i * 4 : 128 - i * 8;
+#ifdef EVA2_DESKTOP
+                    if (choice.cur->used[j] && v > pick.level[j])
+                        v = pick.level[j];
+#endif
                     func_0014B6C8(choice.cur->spr[j], v);
                     func_0014D358(choice.cur->text[j], v);
                 }
             }
             func_0016D9F0(16 - i, 16);
+#ifdef EVA2_DESKTOP
+            desktop_choice();
+            desktop_pick_arrows(0, 128 - i * 8, -1);
+            desktop_pick_arrows(0, i * 8, choice.cur->sel);
+#endif
             hhTaskTrans();
         }
         func_0016D9D8();
@@ -761,6 +878,10 @@ void func_00161070(void)
     func_001BD148(&choice.w, 0, sizeof(ChoiceWork));
     choice.cur = &choice.w;
     choice.w.sound = 1;
+#ifdef EVA2_DESKTOP
+    pick.cur = pick.back = -1;
+    pick.level[0] = pick.level[1] = pick.level[2] = pick.level[3] = 128;
+#endif
     for (i = 0; i < 4; i++) {
         ChoiceWork *work = choice.cur;
         int spr;
@@ -822,6 +943,9 @@ int func_00161348(void)
 {
     int value = -1;
     int i;
+#ifdef EVA2_DESKTOP
+    int made;
+#endif
 
     if (choice.cur != NULL) {
         choice.cur->done = 0;
@@ -835,8 +959,21 @@ int func_00161348(void)
                 func_0010FBB0(0x3E);
                 break;
             }
+#ifdef EVA2_DESKTOP
+            made = desktop_pick();
+            if (made == CHOICE_LEAVE) {
+                choice.cur->done = 1;
+                choice.cur->sel = -1;
+                func_0010FBB0(0x3E);
+                break;
+            }
+#endif
             for (i = 0; i < 4; i++) {
+#ifdef EVA2_DESKTOP
+                if ((PAD_TRG & D_001DCCC8[i]) || made == i) {
+#else
                 if (PAD_TRG & D_001DCCC8[i]) {
+#endif
                     if (choice.cur->used[i] == 1) {
                         choice.cur->done = 1;
                         choice.cur->sel = i;

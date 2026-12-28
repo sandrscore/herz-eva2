@@ -3,6 +3,7 @@
  * per-item apply callbacks. */
 #include "common.h"
 #include "game_assert.h"
+#include "desktop_pointer.h"
 
 #define NULL 0
 #define eOptionMax 5
@@ -309,6 +310,36 @@ func_0017BD70(Option *o)
     } while (0);
 }
 
+#ifdef EVA2_DESKTOP
+/* The setting under the pointer is the chosen one. A click on a value takes it. */
+static void desktop_mouse(Option *o)
+{
+    int i, j, hot, at = o->cur;
+
+    for (i = 0; i < o->count; i++) {
+        OptVal *v = o->items[i].val;
+
+        if (desktop_hot(HOT_OPTION, i == o->count - 1 ? 0x20 : 0x2000, o->x[i], o->y[i], func_0014B9D8(o->title[i]), func_0014BA18(o->title[i])))
+            at = i;
+        for (j = 0; j < o->items[i].count; j++, v++) {
+            int no = o->val[v->slot];
+
+            hot = desktop_hot(HOT_VALUE, 0, o->vx[i] + v->x, o->y[i], func_0014B9D8(no), func_0014BA18(no));
+            if (hot)
+                at = i;
+            if (hot == 2 && o->sel[i] != j) {
+                o->sel[i] = j;
+                func_0010FBB0(0x3D);
+            }
+        }
+    }
+    if (at != o->cur) {
+        o->cur = at;
+        func_0010FBB0(0x3F);
+    }
+}
+#endif
+
 /* Input loop: 1 to keep the new settings, 0 to discard them. */
 int func_0017BE80(Option *o)
 {
@@ -319,6 +350,9 @@ int func_0017BE80(Option *o)
     items = o->items;
     while (1) {
         hhTaskTrans();
+#ifdef EVA2_DESKTOP
+        desktop_mouse(o);
+#endif
         if (D_00215814 & 0x1000) {
             func_0010FBB0(0x3F);
             if (--o->cur < 0) {

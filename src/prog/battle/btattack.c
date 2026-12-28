@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle.h"
+#include "desktop_pointer.h"
 
 int func_battle_01F40A10(int a)
 {
@@ -509,6 +510,12 @@ int func_battle_01F413D0(BtUlist *list)
     int i;
     int r;
     func_00161070();
+#ifdef EVA2_DESKTOP
+    for (i = 0; i < list->x0; i++) {
+        if (list->x4[i] == 0)
+            DESKTOP_BACK(1);
+    }
+#endif
     for (i = 0; i < list->x0; i++) {
         if (func_battle_01F59578(list->x4[i]) < 0) {
             break;

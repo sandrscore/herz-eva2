@@ -2,6 +2,7 @@
 #include "desktop_place.h"
 #include "fmmap.h"
 #include "f2info.h"
+#include "desktop_pointer.h"
 
 extern struct {
     int cid, archive, window;
@@ -20,11 +21,20 @@ int func_free_01F76F80(int index)
     return index + 1;
 }
 
+#ifdef EVA2_DESKTOP
+extern void func_0016C640(int n, void (*func)(int, void *), void *arg);
+static int max_shown;                   /* the highest level shown */
+static void desktop_info_list(int sno, void *arg);
+#endif
+
 void func_free_01F76F88(int index)
 {
     int level = func_00167140(D_free_01FE9F00.cid, index);
     int i;
 
+#ifdef EVA2_DESKTOP
+    max_shown = level;
+#endif
     func_0016C590(D_free_01FE9F00.window);
     func_0014B410(D_free_01FE9F00.icon);
     for (i = 0; i < 4; i++) {
@@ -77,6 +87,9 @@ void func_free_01F770A0(void)
     for (i = 1; i <= 24; i++)
         func_0016C490(D_free_01FE9F00.window, func_00169A08(i));
     func_0016C4D0(D_free_01FE9F00.window, func_free_01F77080, NULL);
+#ifdef EVA2_DESKTOP
+    func_0016C640(D_free_01FE9F00.window, desktop_info_list, NULL);
+#endif
     func_0016C780(D_free_01FE9F00.window);
 }
 
@@ -150,13 +163,62 @@ void func_free_01F77490(int selected)
     }
 }
 
+#ifdef EVA2_DESKTOP
+extern void func_0014E508(int sno);     /* choose.c: the current line is chosen */
+
+static int clicked = -1;                /* a level, while the list was still in use */
+
+/* The level under the pointer, or -1. `press` as in desktop_hot. */
+static int desktop_level(int level, int press, int *click)
+{
+    int i, no, hot, over = -1;
+
+    for (i = 0; i <= max_shown; i++) {
+        no = D_free_01FE9F00.marks[i];
+        hot = desktop_hot(HOT_BUTTON, press, level == i ? 286 : 300, 88 + 30 * i, func_0014B9D8(no), func_0014BA18(no));
+        if (hot)
+            over = i;
+        if (hot == 2)
+            *click = i;
+    }
+    return over;
+}
+
+static void desktop_info_list(int sno, void *arg)
+{
+    clicked = -1;
+    desktop_level(-1, 0, &clicked);
+    if (clicked >= 0)
+        func_0014E508(sno);
+}
+#endif
+
 int func_free_01F77580(int index, int level)
 {
     int prev = level;
     int max = func_00167140(D_free_01FE9F00.cid, index);
+#ifdef EVA2_DESKTOP
+    int over, none;
+
+    if (clicked >= 0 && clicked <= max) {
+        level = clicked;
+        clicked = -1;
+        func_free_01F77490(level);
+        func_0010FBB0(61);
+        return level;
+    }
+#endif
 
     while (1) {
         hhTaskTrans();
+#ifdef EVA2_DESKTOP
+        desktop_hot(HOT_LIST, 0x40, 30, 84, 230, 296);
+        over = desktop_level(level, 0x20, &none);
+        if (over >= 0 && over != level) {
+            level = over;
+            func_0010FBB0(63);
+        }
+#endif
         if (D_00215814 & 0x1000) {
             level = level > 0 ? level - 1 : max;
             func_0010FBB0(63);

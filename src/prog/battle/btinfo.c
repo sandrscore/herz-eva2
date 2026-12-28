@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle.h"
+#include "desktop_pointer.h"
 
 void func_battle_01F2D820(void)
 {
@@ -66,6 +67,7 @@ int func_battle_01F2D938(BtUnit *arg0)
     }
     while (1) {
         hhTaskTrans();
+        DESKTOP_NEXT();
         if (func_battle_01F3E770(0x202C) != 0) {
             r = 0;
             func_0010FBB0(0x3D);
@@ -546,6 +548,7 @@ int func_battle_01F2EBE8(int a)
     func_battle_01F2EC80(buf);
     while (1) {
         hhTaskTrans();
+        DESKTOP_NEXT();
         if (func_battle_01F3E848() != 0) {
             func_0010FBB0(0x4F);
             break;

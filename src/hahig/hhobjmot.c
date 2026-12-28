@@ -1,5 +1,6 @@
 #include "common.h"
 #include "hahig/hhobject.h"
+#include "desktop_pointer.h"
 
 #ifdef EVA2_DESKTOP    /* used before their declarations */
 void *memcpy(void *d, const void *s, unsigned int n);
@@ -2375,6 +2376,9 @@ int func_0012A390(int port)
 int func_0012A3C8(int port, int which)
 {
     if (port == 0) {
+#ifdef EVA2_DESKTOP
+        desktop_stick_read();
+#endif
         if (which == 0)
             return D_00215824;
         return D_0021581C;

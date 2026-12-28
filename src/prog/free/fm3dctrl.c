@@ -1,6 +1,7 @@
 #include "common.h"
 #include "fmmap.h"
 #include "fm3dpath.h"
+#include "desktop_pointer.h"
 typedef int (*PathTarget)(int, PathRequest *, Vec4 *);
 extern PathTarget D_free_01F8A2B8[];
 struct MoveHit {
@@ -479,6 +480,7 @@ static inline void read_move_stick(MoveStick *stick)
     stick->angle = 0;
     stick->radius = 0;
     held = func_0012A390(0);
+    DESKTOP_WALK(1);
     left = func_0012A3C8(0, 0);
     func_0012A3C8(0, 1);
     which = left < 50;

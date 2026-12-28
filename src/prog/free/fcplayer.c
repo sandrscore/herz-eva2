@@ -4,6 +4,7 @@
 #include "im.h"
 #include "shell.h"
 #include "spim.h"
+#include "desktop_pointer.h"
 
 typedef struct PlayerChoice {
     int number;                     /* the event, -1 when none */
@@ -90,6 +91,7 @@ static int func_free_01F37880(int cid, PlayerSel *sel)
     sel->choice[3].number = func_free_01F37BA0(cid, buf);
     func_00161070();
     func_00161198(1, 3, buf);
+    DESKTOP_BACK(1);
     for (i = 0; i < 3; i++) {
         if (sel->choice[i].number < 0)
             continue;

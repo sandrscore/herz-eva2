@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle.h"
+#include "desktop_pointer.h"
 
 static inline int btIsId(BtUnit *u, int id)
 {
@@ -10,8 +11,18 @@ void func_battle_01F143B8(BtPcmis *arg0, BtEnv *arg1)
     BtPos p;
     int a, k;
     float f;
+#ifdef EVA2_DESKTOP
+    BtUnit *to = desktop_map_unit(arg1, btFlagGet(arg1->flag, 33) ? 0 : 7);
+#endif
     if (!btFlagGet(arg1->flag, 33)) {
         k = func_battle_01F3E770(0xB0B0);
+#ifdef EVA2_DESKTOP
+        if (to != NULL) {
+            func_battle_01F149D0(arg0, arg1, to, -1);
+            if (arg0->x4 == to)
+                k = 0x2020;
+        }
+#endif
         if (k & 0x2020) {
             if (func_00159D20() == 5) {
                 func_battle_01F15B38(arg0, arg1);
@@ -29,7 +40,7 @@ void func_battle_01F143B8(BtPcmis *arg0, BtEnv *arg1)
             return;
         }
     }
-    if (func_battle_01F3E670((BtMapView *) &a, (int) &f) != 0) {
+    if (MAP_STICK(arg1, arg1->xA0, &a, &f) != 0) {
         func_battle_01F38118(arg1->xA0, (int) arg1, a, f);
     } else if (arg0->x4 != NULL && (btFlagGet(arg0->x4->flag, 3) || btIsId(arg0->x4, 0x11))) {
         p = arg0->x4->x60;
@@ -441,6 +452,12 @@ int func_battle_01F15278(int *p, BtUnit *unit)
             break;
         }
     }
+#ifdef EVA2_DESKTOP
+    for (i = 0; i < p[0]; i++) {
+        if (p[i + 1] == 0)
+            DESKTOP_BACK(1);
+    }
+#endif
     id = func_00161348();
     func_001614C8();
     return id;
@@ -566,13 +583,18 @@ int func_battle_01F15870(int a2, BtEnv *env)
     int a;
     float f;
     int k = func_battle_01F3E770(0xF0F0);
+#ifdef EVA2_DESKTOP
+    if (MAP_ARRIVED())
+        return 1;
+    desktop_map_unit(env, 0);
+#endif
     if (k & 0x2020) {
         return 1;
     }
     if (k & 0x4040) {
         return 2;
     }
-    if (func_battle_01F3E670((BtMapView *) &a, (int) &f) != 0) {
+    if (MAP_STICK(env, env->xA0, &a, &f) != 0) {
         func_battle_01F38118(env->xA0, (int) env, a, f);
     }
     return 0;

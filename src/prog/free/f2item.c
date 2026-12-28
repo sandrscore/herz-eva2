@@ -1,6 +1,7 @@
 #include "common.h"
 #include "fmmap.h"
 #include "f2info.h"
+#include "desktop_pointer.h"
 
 extern struct {
     int cid, archive;
@@ -12,6 +13,11 @@ extern struct {
     };
     int list, text;
 } D_free_01FE9F30;
+
+#ifdef EVA2_DESKTOP
+extern void func_0016C640(int n, void (*func)(int, void *), void *arg);
+static void desktop_list(int sno, void *arg);
+#endif
 
 int func_free_01F77A08(int cid, int slot)
 {
@@ -62,6 +68,9 @@ void func_free_01F77B28(void)
         for (i = 0; i < count; i++)
             func_0016C490(D_free_01FE9F30.list, (const char *)func_00165C88(D_free_01FE9F30.cid, i));
         func_0016C4D0(D_free_01FE9F30.list, func_free_01F77AD0, NULL);
+#ifdef EVA2_DESKTOP
+        func_0016C640(D_free_01FE9F30.list, desktop_list, NULL);
+#endif
     }
     func_0016C780(D_free_01FE9F30.list);
 }
@@ -189,10 +198,61 @@ void func_free_01F78210(int action)
     }
 }
 
+#ifdef EVA2_DESKTOP
+extern void func_0014E508(int sno);     /* choose.c: the current line is chosen */
+
+static int clicked;                     /* use or discard, while the list was still in use */
+
+/* The button under the pointer, or 0. `press` as in desktop_hot. */
+static int desktop_button(int action, int press, int *click)
+{
+    int i, no, hot, over = 0;
+
+    for (i = 1; i <= 2; i++) {
+        no = i == 1 ? D_free_01FE9F30.use : D_free_01FE9F30.discard;
+        hot = desktop_hot(HOT_BUTTON, press, action == i ? 386 : 400, 290 + 30 * i, func_0014B9D8(no), func_0014BA18(no));
+        if (hot)
+            over = i;
+        if (hot == 2)
+            *click = i;
+    }
+    return over;
+}
+
+static void desktop_list(int sno, void *arg)
+{
+    clicked = 0;
+    desktop_button(0, 0, &clicked);
+    if (clicked)
+        func_0014E508(sno);
+}
+#endif
+
 int func_free_01F78320(int action, int slot)
 {
+#ifdef EVA2_DESKTOP
+    int over, none;
+
+    if (clicked) {
+        action = clicked;
+        clicked = 0;
+        func_free_01F78210(action);
+        func_0010FBB0(61);
+        action = func_free_01F78088(action, slot) ? 0 : action;
+        func_free_01F78210(0);
+        return action;
+    }
+#endif
     while (1) {
         hhTaskTrans();
+#ifdef EVA2_DESKTOP
+        desktop_hot(HOT_LIST, 0x40, 30, 76, 230, 200);
+        over = desktop_button(action, 0x20, &none);
+        if (over != 0 && over != action) {
+            action = over;
+            func_0010FBB0(63);
+        }
+#endif
         if (D_00215814 & 0x1000) {
             func_0010FBB0(63);
             action = action == 1 ? 2 : 1;

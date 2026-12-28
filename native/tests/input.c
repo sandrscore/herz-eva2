@@ -2,6 +2,7 @@
 #include "tasks.h"
 #include "menu.h"
 #include "options.h"
+#include "desktop_pointer.h"
 #include "game/pad.h"
 #include <assert.h>
 #include <math.h>
@@ -86,17 +87,16 @@ static void keyboard(void)
     }
     assert(moves == 3);
     key(SDL_SCANCODE_DOWN, false);
-    key(SDL_SCANCODE_RETURN, true);
-    key(SDL_SCANCODE_RETURN, false);
+    key(SDL_SCANCODE_SPACE, true);
+    key(SDL_SCANCODE_SPACE, false);
     frame();
     assert(p->rel == 0x4000 && p->trig == 0x20);
     frame();
     assert(p->rel == 0x20 && !p->held);
     func_00106330(1);
     key(SDL_SCANCODE_W, true);
-    key(SDL_SCANCODE_KP_6, true);
     frame();
-    assert(p->l.ay == -7 && p->r.ax == 7 && p->held == 0x1000);
+    assert(p->l.ay == 0 && p->held == 0x1000);
     desktop_input_event(&(SDL_Event){.type = SDL_EVENT_WINDOW_FOCUS_LOST});
     frame();
     assert(!p->held && p->rel == 0x1000 && p->l.ay == 0);
@@ -104,6 +104,139 @@ static void keyboard(void)
     frame();
     assert(!p->held);
     menu();
+    desktop_input_close();
+}
+
+static void room(void) { desktop_stick_read(), desktop_walk(1), frame(); }
+
+/* In a room the direction keys are the stick, and Shift or Caps Lock runs (115 or more). */
+static void walking(void)
+{
+    static const SDL_Scancode ways[4] = {SDL_SCANCODE_D, SDL_SCANCODE_S, SDL_SCANCODE_LEFT, SDL_SCANCODE_UP};
+    desktop_input_init(true);
+    PadState *p = D_00215BC0;
+    for (int i = 0; i < 4; i++)
+        frame();
+    func_00106330(0);
+    for (int i = 0; i < 8; i++) {               /* four ways, and between them */
+        key(ways[i / 2], true);
+        if (i % 2)
+            key(ways[(i / 2 + 1) % 4], true);
+        room();
+        assert(!p->held && p->l.dist >= 50 && p->l.dist < 115);
+        assert(cosf(p->l.angle - i * 0.785398f) > 0.99f);
+        key(SDL_SCANCODE_LSHIFT, true);
+        room();
+        assert(!p->held && p->l.dist >= 115);
+        key(SDL_SCANCODE_CAPSLOCK, true), key(SDL_SCANCODE_CAPSLOCK, false);
+        room();
+        assert(p->l.dist < 115);                /* always running, Shift walks */
+        key(SDL_SCANCODE_LSHIFT, false);
+        room();
+        assert(p->l.dist >= 115);
+        key(SDL_SCANCODE_CAPSLOCK, true), key(SDL_SCANCODE_CAPSLOCK, false);
+        key(ways[i / 2], false), key(ways[(i / 2 + 1) % 4], false);
+        room();
+        assert(p->l.dist == 0);
+    }
+    key(SDL_SCANCODE_Q, true);                  /* it would open the actions */
+    room();
+    assert(!p->held);
+    key(SDL_SCANCODE_Q, false);
+    key(SDL_SCANCODE_SPACE, true);
+    room();
+    assert(p->trig == 0x20);
+    key(SDL_SCANCODE_SPACE, false);
+    /* A menu opens while a direction is held: it must not move there until it is pressed again. */
+    key(SDL_SCANCODE_S, true);
+    room();
+    desktop_hot(HOT_ROW, 0x20, 0, 0, 10, 10), frame();
+    assert(!p->held && p->l.dist == 0);
+    key(SDL_SCANCODE_S, false), key(SDL_SCANCODE_S, true);
+    desktop_hot(HOT_ROW, 0x20, 0, 0, 10, 10), frame();
+    assert(p->trig == 0x4000);
+    key(SDL_SCANCODE_S, false);
+    /* On the battle map it still moves the cursor. */
+    key(SDL_SCANCODE_W, true);
+    desktop_stick_read(), desktop_hot(HOT_MAP, 0, -86, 0, 684, 448), frame();
+    assert(!p->held && p->l.ay < 0);
+    key(SDL_SCANCODE_W, false);
+    desktop_input_close();
+}
+
+static void button(int which, bool down)
+{
+    SDL_Event e = {.button = {.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP, .button = which}};
+    desktop_input_event(&e);
+}
+
+/* What a click presses with one thing on the screen. */
+static int click(int kind, int press, int x, int y, int w, int h)
+{
+    if (kind != HOT_NONE)
+        desktop_hot(kind, press, x, y, w, h);
+    button(SDL_BUTTON_LEFT, true), button(SDL_BUTTON_LEFT, false);
+    frame();
+    int trig = D_00215BC0[0].trig;
+    return trig;
+}
+
+static void mouse(void)
+{
+    desktop_input_init(true);
+    PadState *p = D_00215BC0;
+    for (int i = 0; i < 4; i++)
+        frame();
+    func_00106330(0);
+    assert(desktop_using() == USING_KEYS);
+    desktop_input_mouse(90, 100);
+    assert(desktop_using() == USING_KEYS);      /* it only came into the window */
+    desktop_input_mouse(100, 100);
+    assert(desktop_using() == USING_MOUSE);
+    frame();
+    assert(click(HOT_NONE, 0, 0, 0, 0, 0) == 0x20), frame();                /* a text goes on */
+    assert(click(HOT_ROW, 0x80, 90, 90, 50, 20) == 0x80), frame();
+    assert(click(HOT_ROW, 0x80, 105, 104, 50, 20) == 0x80), frame();        /* just beside it */
+    assert(click(HOT_ROW, 0x80, 200, 90, 50, 20) == 0), frame();            /* a menu, but not there */
+    assert(click(HOT_VALUE, 0, 90, 90, 50, 20) == 0);
+    assert(desktop_hot(HOT_VALUE, 0, 90, 90, 50, 20) == 2);                 /* the menu does it itself */
+    frame();
+    assert(desktop_hot(HOT_VALUE, 0, 90, 90, 50, 20) == 1);
+    assert(desktop_hot(HOT_VALUE, 0, 200, 90, 50, 20) == 0);
+    button(SDL_BUTTON_RIGHT, true);
+    frame();
+    assert(p->trig == 0x40);
+    for (int i = 0; i < 100; i++) {             /* skipping: held as long as the button is */
+        frame();
+        assert(p->held == 0x40);
+    }
+    button(SDL_BUTTON_RIGHT, false);
+    frame();
+    assert(!p->held);
+    /* The wheel: up and down in a menu, or lines for a list that asks */
+    SDL_Event wheel = {.wheel = {.type = SDL_EVENT_MOUSE_WHEEL, .y = -1}};
+    desktop_input_event(&wheel);
+    int turned = 0;
+    for (int i = 0; i < 4; i++) {
+        desktop_hot(HOT_ROW, 0x20, 90, 90, 50, 20), frame();
+        turned += p->trig == 0x4000;
+    }
+    assert(turned == 1);
+    desktop_wheel(), desktop_hot(HOT_ROW, 0x20, 90, 90, 50, 20), frame();
+    desktop_input_event(&wheel), desktop_input_event(&wheel);
+    desktop_wheel(), desktop_hot(HOT_ROW, 0x20, 90, 90, 50, 20), frame();
+    assert(desktop_wheel() == 2 && desktop_wheel() == 0 && !p->held);
+    /* The four choices take the keys for themselves, and one held from there does nothing after. */
+    desktop_choice();
+    key(SDL_SCANCODE_SPACE, true);
+    frame();
+    assert(!p->held && desktop_choice() == 0x20 && desktop_using() == USING_KEYS);
+    assert(desktop_hot(HOT_BUBBLE, 0, 90, 90, 50, 20) == 0);                /* the pointer is hidden */
+    for (int i = 0; i < 4; i++) {
+        frame();
+        assert(!p->held);
+    }
+    key(SDL_SCANCODE_SPACE, false);
     desktop_input_close();
 }
 
@@ -254,7 +387,7 @@ static void settings(void)
     key(SDL_SCANCODE_F, true), key(SDL_SCANCODE_F, false);
     frame();
     assert(!p->held && desktop_input_fast() && !desktop_input_fast());   /* a short tap counts once */
-    options_bind(options.key, PRESSES, PRESS_CIRCLE, SDL_SCANCODE_X);
+    options_bind(options.key, KEY_ACTIONS, DO_CONFIRM, SDL_SCANCODE_X);
     key(SDL_SCANCODE_X, true);
     frame();
     assert(p->held == 0x20);
@@ -280,6 +413,8 @@ int main(int argc, char **argv)
     assert(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD));
     desktop_tasks_init();
     keyboard();
+    walking();
+    mouse();
     controllers();
     settings();
     desktop_tasks_shutdown();

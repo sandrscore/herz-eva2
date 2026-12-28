@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle.h"
+#include "desktop_pointer.h"
 
 void func_battle_01F11788(void)
 {
@@ -143,6 +144,7 @@ void func_battle_01F11BC0(void)
     int k, r;
     func_00161070();
     func_00161198(1, 0, func_battle_01F40B80(0));
+    DESKTOP_BACK(1);
     r = 0;
     switch (D_battle_01F5AE70->x30) {
     case 0:

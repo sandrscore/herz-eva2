@@ -4,6 +4,7 @@
 #include "common.h"
 #include "game_assert.h"
 #include "desktop_place.h"
+#include "desktop_pointer.h"
 
 #define NULL 0
 #define FALSE 0
@@ -569,6 +570,7 @@ void func_0016DFA0(int win)
         func_0014C268(win, 4, 1);
         do {
             hhTaskTrans();
+            DESKTOP_NEXT();
         } while (!func_0016DB68() && PAD_TRIG_B == 0);
         func_0014C268(win, 4, 0);
         func_00148FD0(0x4E);

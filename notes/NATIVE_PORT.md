@@ -62,7 +62,7 @@ distrobox enter ps2dev -- build/native/eva2-desktop build/native-audit/load02/mc
 The first argument is a folder containing BISLPS-25299-01 through -11
 directories with like-named files. Empty slots are fine. Omit SAVE.HAR
 to run without portraits. Up and Down select, Enter or Circle loads,
-Space or Start toggles the clock, Backspace or Cross returns or exits.
+Tab or Start toggles the clock, Backspace or Cross returns or exits.
 Escape closes the program. The clock starts paused. All changes stay in RAM.
 
 For Windows x64, set MINGW_CC to the LLVM-MinGW x86_64-w64-mingw32-clang
@@ -169,7 +169,8 @@ opens its folder. The choice is in `settings/game.txt` beside the save folder, a
 `--choose` asks again. Keys are in "Desktop input". `--log` prints the
 game's own messages. For tests: `--hidden`, `--frames N` (does not wait for real
 time), `--shots N PREFIX`, `--keys "900:start 1100:circle 1300:walkup-60"` (display period,
-button and how long to hold it) and `--wav FILE` (records the sound). `--frames`
+button and how long to hold it; also keys and the mouse: `300:Space`, `400:Left_Shift-60`, `500:move@250,200`,
+`600:click@250,200`, `700:back@250,200-60`, `800:wheel@0,1`, with places in PS2 pixels) and `--wav FILE` (records the sound). `--frames`
 also fixes the date. The game takes its random numbers from it, so two such runs
 give the same pictures. Use this to check changes to `gs.c` and `vu.c`. `--draw-from N` draws nothing before
 period N, and `--draw-last N` draws only the N periods before each saved picture, so
@@ -409,7 +410,7 @@ keyboard bindings, fast-forward and quitting. `options.c` keeps the choices in
   game and is silent, so a voice ends after as many periods as at normal speed.
 - **Confirm with Cross** swaps Circle and Cross on controllers only. The choice bubbles go by position, so
   `scePadRead` also changes their button table (`D_001DCCC8`) to suit the device last used. The
-  prompts drawn by the game still show the original buttons.
+  prompts drawn by the game still show the original buttons on a controller.
 - **Vibration.** `scePadInfoAct` now reports two motors, so the original set-up step runs and a
   controller is ready one tick later, as on PS2. Byte 0 is the small motor, byte 1 the large one.
 - **Bindings.** Binding a button that is in use swaps the two. The game never reads L3 and reads R3 in
@@ -419,6 +420,49 @@ keyboard bindings, fast-forward and quitting. `options.c` keeps the choices in
 scripted run are the same as before. In a hidden 60 Hz display the game ran at 60, 120 and 240 periods
 a second at normal, 2x and 4x speed. The owner then
 tried it all in play, with a real controller, and it works.
+
+### Keyboard and mouse (2026-12-27)
+
+| Input | Does |
+|---|---|
+| WASD or arrows | Walk, move the map, choose |
+| Left Shift | Run while held. While always running: walk |
+| Caps Lock | Always run, on or off |
+| Space, Enter, left click | Confirm, next text |
+| Q, Backspace, right click | Back. Hold to skip a scene, or the credits after a second |
+| Tab | Status menu (Start) |
+| M | Whole map, UN forces (Triangle) |
+| E | Next Eva (Square) |
+| F | Fast-forward |
+| Wheel | Scroll a list |
+
+- **Actions, not buttons.** `input.c` turns keys into actions (`DO_...` in `options.h`), and actions into buttons or the
+  left stick, depending on where the game is. A place that reads the stick calls `desktop_stick_read`, a room also
+  `desktop_walk`. There the direction keys are the stick, at a length that walks or runs. In menus they are the D-pad.
+  A key held while a menu opens does nothing until it is pressed again.
+- **What can be clicked.** `include/desktop_pointer.h` is the game's side. In every frame, after `hhTaskTrans` and before it reads
+  the buttons, a menu calls `desktop_hot(kind, press, x, y, w, h)` for each thing. A click presses `press`, so the
+  menu's own code does the rest, with its sounds. With press 0 the call returns 2 instead. While something can be
+  clicked, a click elsewhere does nothing. With nothing to click it is Circle, which is how texts go on. A new menu
+  needs these calls, or a click only confirms there.
+- **Marks.** Each kind has its own hover mark (`pointer.c`), drawn over the finished picture in the window's
+  resolution: light running along a list line, an A.T. Field around a choice bubble, brackets on a save plate and so on.
+  The menu also selects what is under the pointer, so the game's own highlight follows.
+- **Choice bubbles.** They answer to a button each on the PS2. With the keyboard a highlight moves between them and Space
+  takes it (`desktop_pick` in `unk_209240.c`). `DESKTOP_BACK(slot)` before a choice names the one that means no, for Q and
+  right click. Controllers work as before.
+- **Battle map.** A click on the ground moves the view there through the stick's own code, and the edges of the picture push it.
+  A click on an Eva or the Angel is Circle on it (`desktop_map_unit` in `btviewer.c`).
+- **Prompts.** The button symbols in texts become key caps or a mouse while those are used (`desktop_key`). The pointer
+  hides when a key or a controller is used, and after a while without moving.
+- **Settings file.** The lines are now `keyboard Confirm = Space`. The old `key Circle = ...` lines are ignored.
+
+Placing a unit during deployment crashed on desktop, with a controller too: `func_battle_01F03BD0` copies a whole
+unit into a 96-byte array and relies on the PS2 stack behind it. It now has a full `BtUnit` there.
+
+Looked at, in English and mostly 16:9: title menu, scenarios, load, options, rooms, bubbles, status, items, secrets, shop,
+opinions, Tokyo-3 map, both battle maps, attack list, briefing, deployment, credits, a skipped movie and the Jet Alone
+chase, which only the keys steer. Not looked at: the mission result pages, and a real Windows PC.
 
 ### Drawing on the graphics card (2026-12-25)
 
@@ -613,24 +657,15 @@ For a headless check
 use `SDL_VIDEODRIVER=dummy build/native/input-monitor --smoke` inside
 the build environment.
 
-| Keyboard | Game input |
-|---|---|
-| Arrows | D-pad |
-| WASD | Left stick |
-| Keypad 4, 6, 8, 2 | Right stick |
-| Enter, Backspace | Circle, Cross |
-| I, J | Triangle, Square |
-| Q, E | L1, R1 |
-| 1, 3 | L2, R2 |
-| Left and right Shift | L3, R3 |
-| Space, Tab | Start, Select |
+The keys and the mouse are described under [Keyboard and mouse](#keyboard-and-mouse-2026-12-27).
+In the monitor the direction keys are the D-pad.
 
 SDL gamepads use physical button positions. The keyboard shares port 1
 with the first gamepad and keeps it connected when that pad is removed.
 The monitor enables left stick as D-pad. The adapter latches digital
 presses between ticks, clears keyboard state on focus loss and maps the
-full signed axis range to 0–255. The table shows the default keys. In the game,
-F is fast-forward and the [settings menu](#settings-menu-2026-12-25) changes them.
+full signed axis range to 0–255. The [settings menu](#settings-menu-2026-12-25)
+changes the keys and buttons.
 
 After SDL initialization call `desktop_input_init(true)`, forward SDL
 events to `desktop_input_event` and call `desktop_input_step` once before
@@ -642,7 +677,7 @@ state machine and button globals come from `src/debug.c`. The original
 in `src/gmmain.c` runs as a task.
 
 `test-input` uses synthetic keyboard events and two SDL virtual gamepads.
-It covers hotplugging, independent ports, all 256 horizontal axis values,
+It covers walking and running, clicks and the wheel, hotplugging, independent ports, all 256 horizontal axis values,
 trigger buttons, focus loss, short taps and repeat timing observed by a
 scheduled task. Menu tests cover wrap, apply and cancel. It also passed with undefined-behavior sanitization.
 Physical controller testing and validation on Windows hardware remain open.

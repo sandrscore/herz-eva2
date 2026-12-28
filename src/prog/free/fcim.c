@@ -2,6 +2,7 @@
 #include "im.h"
 #include "shell.h"
 #include "gmgame.h"
+#include "desktop_pointer.h"
 
 /* fcim.c: plays events one after the other. */
 #define FCSTATE_SCRIPT_BACKUP 8
@@ -425,6 +426,9 @@ int func_free_01F39CB8(int cid, int other, ImNext *next)
             func_00161178(i, buf);
         }
     }
+#ifdef EVA2_DESKTOP
+    DESKTOP_BACK(CHOICE_LEAVE);
+#endif
     sel = func_00161348();
     func_001614C8();
     func_00145530(task);

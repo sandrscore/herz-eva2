@@ -2,6 +2,7 @@
  * key-wait cursor, choice windows built on them, and model sets loaded from an archive. */
 #include "common.h"
 #include "game_assert.h"
+#include "desktop_pointer.h"
 
 #define NULL 0
 
@@ -400,6 +401,7 @@ void func_0016BF40(int sno)
             func_0014B5A0(h[1], D_0031D110.used[sno]->r.x + D_0031D110.used[sno]->r.w - sw / 3,
                           D_0031D110.used[sno]->r.y + D_0031D110.used[sno]->r.h - sh / 3 - D_001DE3E0[i]);
             hhTaskTrans();
+            DESKTOP_NEXT();
             i = i < 39 ? i + 1 : 0;
         } while (!(D_00215804 & D_0031D110.used[sno]->mask));
         func_0010FBB0(0x4E);

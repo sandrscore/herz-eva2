@@ -67,7 +67,7 @@ static int pump(const DesktopSession *s)
             assert(periodic == elapsed && once == (elapsed > 0));
             assert(s->time == (1439 + elapsed) % 1440 && s->day == 1 + (elapsed > 0));
             if (ticks == 0 || ticks == 61 || ticks == 65)
-                tap(SDL_SCANCODE_SPACE);
+                tap(SDL_SCANCODE_TAB);
             if (ticks++ < 126)
                 return 1;
             expected.unk50C88 += elapsed;

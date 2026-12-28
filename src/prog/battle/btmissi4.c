@@ -1,6 +1,7 @@
 #include "common.h"
 #include "desktop_place.h"
 #include "battle.h"
+#include "desktop_pointer.h"
 
 void func_battle_01F05510(int a, BtWork *work)
 {
@@ -54,6 +55,7 @@ void func_battle_01F056A0(BtWork *work)
     func_battle_01F05710(&local);
     while (1) {
         hhTaskTrans();
+        DESKTOP_NEXT();
         if (func_battle_01F3E770(0x2026) != 0) {
             break;
         }

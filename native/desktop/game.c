@@ -10,6 +10,7 @@
 #include "options.h"
 #include "overlay.h"
 #include "platform.h"
+#include "pointer.h"
 #include "render.h"
 #include "sound.h"
 #include <math.h>
@@ -306,7 +307,6 @@ static void apply_options(void)
     shape_window();
     if (!SDL_SetWindowFullscreen(window, options.fullscreen))
         fprintf(stderr, "Fullscreen could not be changed: %s\n", SDL_GetError());
-    options.fullscreen ? SDL_HideCursor() : SDL_ShowCursor();
     SDL_SetRenderVSync(renderer, options.vsync);
     render_use_card(options.card && gpu_device());
     gs_hud_middle = options.hud_middle;
@@ -370,6 +370,34 @@ static SDL_Texture *wrap_picture(void)
     return t;
 }
 
+/* Where the picture is in the window, bars not included, in its pixels */
+static SDL_FRect picture_area(void)
+{
+    SDL_FRect area = {0};
+    SDL_GetRenderLogicalPresentationRect(renderer, &area);
+    return area;
+}
+
+/* The same in the window's own units, which its mouse events use */
+static SDL_FRect window_area(void)
+{
+    SDL_FRect area = {0};
+    int width, height;
+    if (!renderer || !SDL_GetWindowSize(window, &width, &height))
+        return area;
+    const float view = view_width(), scale = SDL_min(width / view, height / 480.0f);
+    return (SDL_FRect){(width - view * scale) / 2, (height - 480 * scale) / 2, view * scale, 480 * scale};
+}
+
+/* The pointer and its marks, as sharp as the window. Call it last. */
+static void draw_pointer(void)
+{
+    SDL_FRect area = picture_area();
+    SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
+    pointer_draw(renderer, area, view_width());
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+}
+
 /* The last picture, in the middle */
 static void draw_screen(void)
 {
@@ -409,6 +437,12 @@ static void show(void)
     if (pixels && shot_every && period % shot_every == 0 && period >= draw_from) {
         char name[512];
         SDL_Surface *s = SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_XBGR8888, (void *)pixels, width * 4);
+        SDL_Renderer *r = keys ? SDL_CreateSoftwareRenderer(s) : NULL;
+        if (r) {
+            pointer_draw(r, (SDL_FRect){0, 0, width, height}, view_width());
+            SDL_FlushRenderer(r);
+            SDL_DestroyRenderer(r);
+        }
         SDL_snprintf(name, sizeof(name), "%s%04d.bmp", shot_path, shot_count++);
         SDL_SaveBMP(s, name);
         SDL_DestroySurface(s);
@@ -433,7 +467,25 @@ static void show(void)
         SDL_SetRenderScale(renderer, 1, 1);
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     }
+    draw_pointer();
     SDL_RenderPresent(renderer);
+}
+
+/* A place in the window becomes one in the PS2's pixels. */
+static void mouse_event(const SDL_Event *e)
+{
+    float x, y;
+    if (e->type == SDL_EVENT_MOUSE_MOTION)
+        x = e->motion.x, y = e->motion.y;
+    else if (e->type == SDL_EVENT_MOUSE_BUTTON_DOWN)
+        x = e->button.x, y = e->button.y;
+    else if (e->type == SDL_EVENT_WINDOW_MOUSE_LEAVE)
+        return pointer_leave();
+    else
+        return;
+    SDL_FRect area = window_area();
+    if (area.w > 0 && area.h > 0)
+        desktop_input_mouse(256 + ((x - area.x) / area.w - 0.5f) * view_width() * 0.8f, (y - area.y) / area.h * PICTURE_HEIGHT);
 }
 
 /* F10 shows the original textures or the pack's. Without a pack it is a key like any other. */
@@ -442,27 +494,49 @@ static bool hd_key(const SDL_Event *e)
     return e->type == SDL_EVENT_KEY_DOWN && e->key.scancode == SDL_SCANCODE_F10 && !e->key.repeat && hd_switch();
 }
 
-/* --keys: "120:start 200:walkup-60" taps a button in that display period, or holds it. */
+/* --keys: "120:start 200:walkup-60" presses a controller's button in that display period, or holds
+ * it. "Space" or "Left_Shift", with a capital, is a key. "click@300,200" clicks there, in the PS2's
+ * pixels; "back@" is the right button, "move@" moves the pointer and "wheel@0,1" turns the wheel. */
 static void scripted_keys(void)
 {
-    static const struct { const char *name; SDL_Scancode key; } names[] = {
-        {"start", SDL_SCANCODE_SPACE}, {"circle", SDL_SCANCODE_RETURN}, {"cross", SDL_SCANCODE_BACKSPACE},
-        {"up", SDL_SCANCODE_UP}, {"down", SDL_SCANCODE_DOWN}, {"left", SDL_SCANCODE_LEFT}, {"right", SDL_SCANCODE_RIGHT},
-        {"triangle", SDL_SCANCODE_I}, {"square", SDL_SCANCODE_J},
-        {"walkup", SDL_SCANCODE_W}, {"walkdown", SDL_SCANCODE_S}, {"walkleft", SDL_SCANCODE_A}, {"walkright", SDL_SCANCODE_D},
-        {"hd", SDL_SCANCODE_F10},
+    static const struct { const char *name; unsigned press; } names[] = {
+        {"start", 1 << PRESS_START}, {"circle", 1 << PRESS_CIRCLE}, {"cross", 1 << PRESS_CROSS},
+        {"up", 1 << PRESS_UP}, {"down", 1 << PRESS_DOWN}, {"left", 1 << PRESS_LEFT}, {"right", 1 << PRESS_RIGHT},
+        {"triangle", 1 << PRESS_TRIANGLE}, {"square", 1 << PRESS_SQUARE},
+        {"walkup", 0x10000 << DO_UP}, {"walkdown", 0x10000 << DO_DOWN}, {"walkleft", 0x10000 << DO_LEFT}, {"walkright", 0x10000 << DO_RIGHT},
     };
     for (const char *p = keys; p && *p; p = strchr(p, ' ') ? strchr(p, ' ') + 1 : "") {
-        char name[16];
-        int at, hold = 3;
-        if (sscanf(p, "%d:%15[a-z]-%d", &at, name, &hold) < 2)
+        char name[24];
+        int at, hold = 3, x = 0, y = 0;
+        if (sscanf(p, "%d:%23[A-Za-z0-9_]-%d", &at, name, &hold) < 2)
             quit("--keys was not understood");
-        for (unsigned i = 0; i < SDL_arraysize(names); i++)
-            if ((at == period || at + hold == period) && !strcmp(names[i].name, name)) {
-                SDL_Event e = {.key = {.type = at == period ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP, .scancode = names[i].key}};
-                if (!hd_key(&e))
-                    desktop_input_event(&e);
-            }
+        const char *place = strchr(p, '@'), *end = strchr(p, ' ');
+        bool mouse = place && (!end || place < end) && sscanf(place, "@%d,%d-%d", &x, &y, &hold) >= 2, known = false;
+        if (at != period && at + hold != period)
+            continue;
+        bool down = at == period;
+        SDL_Event e = {0};
+        if (mouse && down)
+            strcmp(name, "wheel") ? pointer_wake(), desktop_input_mouse(x, y) : (void)0;
+        if (mouse && !strcmp(name, "wheel"))
+            e.wheel = (SDL_MouseWheelEvent){.type = down ? SDL_EVENT_MOUSE_WHEEL : 0, .y = -y};
+        else if (mouse && strcmp(name, "move"))
+            e.button = (SDL_MouseButtonEvent){.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP,
+                                              .button = strcmp(name, "back") ? SDL_BUTTON_LEFT : SDL_BUTTON_RIGHT};
+        for (unsigned i = 0; !mouse && i < SDL_arraysize(names); i++)
+            if (!strcmp(names[i].name, name))
+                desktop_input_script(names[i].press, down), known = true;
+        if (!mouse && !known) {
+            for (char *c = name; *c; c++)
+                if (*c == '_')
+                    *c = ' ';
+            e.key = (SDL_KeyboardEvent){.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP,
+                                        .scancode = strcmp(name, "hd") ? SDL_GetScancodeFromName(name) : SDL_SCANCODE_F10};
+            if (e.key.scancode == SDL_SCANCODE_UNKNOWN)
+                quit("--keys was not understood");
+        }
+        if (e.type && !hd_key(&e))
+            desktop_input_event(&e);
     }
 }
 
@@ -494,8 +568,14 @@ static void menu(void)
             Options before = options;
             if (e.type == SDL_EVENT_QUIT)
                 state = OVERLAY_QUIT;
-            if (e.type != SDL_EVENT_KEY_DOWN && e.type != SDL_EVENT_GAMEPAD_BUTTON_DOWN)
+            if (e.type != SDL_EVENT_KEY_DOWN && e.type != SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.type != SDL_EVENT_MOUSE_BUTTON_DOWN &&
+                e.type != SDL_EVENT_MOUSE_WHEEL)
                 desktop_input_event(&e);        /* keys let go meanwhile, controllers */
+            mouse_event(&e);
+            SDL_FRect area = window_area();     /* the menu is as wide as the picture and 480 high */
+            float *x = e.type == SDL_EVENT_MOUSE_MOTION ? &e.motion.x : &e.button.x;
+            if (e.type == SDL_EVENT_MOUSE_MOTION || e.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
+                x[0] = (x[0] - area.x) * view_width() / area.w, x[1] = (x[1] - area.y) * 480 / area.h;
             if (!fullscreen_key(&e) && state == OVERLAY_OPEN)
                 state = overlay_event(&e);
             if (memcmp(&before, &options, sizeof(options)))
@@ -504,6 +584,13 @@ static void menu(void)
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
         draw_screen();
         overlay_draw(renderer);
+        float x, y;
+        bool on_row;
+        if (overlay_pointer(&x, &y, &on_row)) {
+            SDL_FRect area = picture_area();
+            SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
+            pointer_draw_plain(renderer, area, view_width(), x, y, on_row);
+        }
         SDL_RenderPresent(renderer);
         if (state != OVERLAY_OPEN)
             keep_options();
@@ -558,7 +645,7 @@ CROSS int desktop_vblank_wait(void)
         if ((e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_ESCAPE) || menu_buttons(&e))
             menu();
         else if (!keys)
-            desktop_input_event(&e);
+            mouse_event(&e), desktop_input_event(&e);
     }
     period++;
     not_drawing = period < draw_from || (draw_last && period % shot_every && period % shot_every <= shot_every - draw_last);
@@ -609,7 +696,8 @@ static void usage(void)
           "  --shots N PRE  save every Nth picture as PRE0000.bmp and so on\n"
           "  --draw-from N  do not draw before display period N, to get there sooner\n"
           "  --draw-last N  draw only N periods before each saved picture\n"
-          "  --keys LIST    press or hold buttons: \"120:start 200:walkup-60\"\n"
+          "  --keys LIST    press or hold buttons, keys or the mouse: \"120:start 200:walkup-60\n"
+          "                 300:Space 400:click@256,300 500:back@0,0-60 600:move@99,99 700:wheel@0,1\"\n"
           "  --then MODE    after the title screen, go to minigame or ending:N\n"
           "  --wav FILE     record the sound\n"
           "  --card         draw on the graphics card, with --frames\n"
@@ -684,6 +772,8 @@ int main(int argc, char **argv)
     }
     render_init();
     desktop_input_init(true);
+    if (renderer)
+        SDL_HideCursor();                       /* pointer.c draws one */
     next_period = SDL_GetTicksNS();
 
     static char name[] = "eva2";

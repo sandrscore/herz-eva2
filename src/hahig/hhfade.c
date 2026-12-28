@@ -458,6 +458,21 @@ void hhFadeStart(int id, int lev, int time)
         fwk->flags = 0;
 }
 
+#ifdef EVA2_DESKTOP
+/* How much the fades hide of what is drawn at this priority, 0 to 255. */
+int desktop_fade_over(int prio)
+{
+    HHFadeWork *w;
+    int most = 0;
+
+    for (w = D_001D8398; w != NULL; w = w->next) {
+        if (w->id < prio && w->level >> 12 > most)
+            most = w->level >> 12;
+    }
+    return most > 255 ? 255 : most;
+}
+#endif
+
 void func_00138528(int id, int lev)
 {
     HHFadeWork *fwk;

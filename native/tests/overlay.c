@@ -88,10 +88,49 @@ static void walk(void)
     assert(options.pad[PRESS_LEFT] == PAD_TRIGGER + SDL_GAMEPAD_AXIS_LEFT_TRIGGER && options.pad[PRESS_L2] == SDL_GAMEPAD_BUTTON_DPAD_LEFT);
     pad(SDL_GAMEPAD_BUTTON_EAST);
     down(1), key(SDL_SCANCODE_RETURN);              /* Keyboard keys */
-    down(PRESS_CIRCLE), key(SDL_SCANCODE_RETURN), key(SDL_SCANCODE_F11), key(SDL_SCANCODE_BACKSPACE);
-    assert(options.key[PRESS_CIRCLE] == SDL_SCANCODE_BACKSPACE && options.key[PRESS_CROSS] == SDL_SCANCODE_RETURN);
-    down(STICK2_DOWN - PRESS_CIRCLE);
+    down(DO_CONFIRM), key(SDL_SCANCODE_RETURN), key(SDL_SCANCODE_F11), key(SDL_SCANCODE_Q);
+    assert(options.key[DO_CONFIRM] == SDL_SCANCODE_Q && options.key[DO_BACK] == SDL_SCANCODE_SPACE);
+    down(DO_FAST - DO_CONFIRM);
     picture("keys");
+}
+
+static OverlayState click(float x, int row, int which)
+{
+    SDL_Event e = {.button = {.type = SDL_EVENT_MOUSE_BUTTON_DOWN, .button = which, .x = x, .y = 96 + 24 * row + 10}};
+    return overlay_event(&e);
+}
+
+static void mouse(void)
+{
+    float x, y;
+    bool on;
+    options = options_default;
+    overlay_open();
+    assert(!overlay_pointer(&x, &y, &on));
+    click(100, 2, SDL_BUTTON_LEFT);                 /* Sound */
+    assert(overlay_pointer(&x, &y, &on) && x == 100 && !on);     /* the new page has nothing there */
+    click(100, 0, SDL_BUTTON_LEFT);
+    assert(overlay_pointer(&x, &y, &on) && on);
+    assert(options.volume == 100);
+    click(460, 0, SDL_BUTTON_LEFT);                 /* the arrow before the value */
+    assert(options.volume == 95);
+    SDL_Event wheel = {.wheel = {.type = SDL_EVENT_MOUSE_WHEEL, .y = -1}};
+    overlay_event(&wheel);
+    assert(options.volume == 90);
+    picture("mouse");
+    click(100, 0, SDL_BUTTON_RIGHT);
+    click(10, 1, SDL_BUTTON_LEFT);                  /* beside the menu */
+    click(100, 1, SDL_BUTTON_LEFT);                 /* Picture */
+    click(100, 0, SDL_BUTTON_LEFT);
+    assert(options.fullscreen);
+    click(100, 0, SDL_BUTTON_RIGHT);
+    assert(click(100, 0, SDL_BUTTON_RIGHT) == OVERLAY_CLOSED);
+    /* The game's own keys work here too. */
+    overlay_open();
+    key(SDL_SCANCODE_S), key(SDL_SCANCODE_S), key(SDL_SCANCODE_SPACE), key(SDL_SCANCODE_A);
+    assert(options.volume == 85);
+    key(SDL_SCANCODE_Q);
+    assert(key(SDL_SCANCODE_Q) == OVERLAY_CLOSED);
 }
 
 static void file(void)
@@ -102,11 +141,11 @@ static void file(void)
     options = options_default;
     options_load(path);
     assert(!memcmp(&options, &changed, sizeof(options)));
-    const char *bad = "volume = 900\r\nvsync = \nfast-forward speed = 4\r\nkey Circle = No such key\nkey Cross = X\nnonsense\n = \npad L2 = leftx\npad R2 = a";
+    const char *bad = "volume = 900\r\nvsync = \nfast-forward speed = 4\r\nkey Circle = X\nkeyboard Confirm = No such key\nkeyboard Back, skip = X\nnonsense\n = \npad L2 = leftx\npad R2 = a";
     assert(SDL_SaveFile(path, bad, strlen(bad)));
     options_load(path);
     Options want = options_default;
-    want.fast_speed = 4, want.key[PRESS_CROSS] = SDL_SCANCODE_X, want.pad[PRESS_R2] = SDL_GAMEPAD_BUTTON_SOUTH;
+    want.fast_speed = 4, want.key[DO_BACK] = SDL_SCANCODE_X, want.pad[PRESS_R2] = SDL_GAMEPAD_BUTTON_SOUTH;
     assert(!memcmp(&options, &want, sizeof(options)));
     options_load("build/native/no-such-file.txt");
     assert(!memcmp(&options, &options_default, sizeof(options)));
@@ -138,6 +177,7 @@ int main(int argc, char **argv)
     assert(renderer && SDL_SetRenderLogicalPresentation(renderer, 640, 480, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     walk();
     file();
+    mouse();
     leave();
     SDL_Quit();
     puts("Settings menu tests passed");

@@ -1,6 +1,7 @@
 #include "common.h"
 #include "fmmap.h"
 #include "f2info.h"
+#include "desktop_pointer.h"
 
 void func_free_01F786F8(void)
 {
@@ -11,6 +12,7 @@ void func_free_01F786F8(void)
         func_00161178(3, "機密情報");
     func_00161178(0, "オプション");
     func_00161178(1, "キャンセル");
+    DESKTOP_BACK(1);
     choice = func_00161348();
     func_001614C8();
     if (choice != 1) {

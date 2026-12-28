@@ -34,6 +34,7 @@ typedef struct McDir {
 } McDir;
 
 #include "game/save_info.h"
+#include "desktop_pointer.h"
 
 /* The card icon description (icon.sys). */
 typedef struct IconSys {
@@ -1199,6 +1200,37 @@ int func_0017E680(void)
             r = -2;
             goto done;
         }
+#ifdef EVA2_DESKTOP
+        /* The save under the pointer is the chosen one. The wheel and the arrows move the list. */
+        {
+            int i, to = top + desktop_wheel();
+
+            if (top > 0 && desktop_hot(HOT_UP, 0, 0x1DA, 0x36, 32, 28) == 2)
+                to = top - 1;
+            if (top < 8 && desktop_hot(HOT_DOWN, 0, 0x1DA, 0x182, 32, 28) == 2)
+                to = top + 1;
+            to = to < 0 ? 0 : to > 8 ? 8 : to;
+            if (to != top) {
+                func_0010FBB0(0x3F);
+                while (top != to) {
+                    int from = top;
+
+                    top += to > top ? 1 : -1;
+                    func_0017E600(top);
+                    func_0017E210(from, top);
+                }
+                otop = top;
+                func_0017E160(top, row);
+            }
+            for (i = 0; i < 3; i++) {
+                if (desktop_hot(HOT_PLATE, 0x20, 22, 47 + i * 0x78, 468, 111) && row != i) {
+                    orow = row = i;
+                    func_0017E160(top, row);
+                    func_0010FBB0(0x3F);
+                }
+            }
+        }
+#endif
         buttons = PAD_TRG;
         if (buttons & 0x43)
             break;

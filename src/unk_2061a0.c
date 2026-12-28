@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_pointer.h"
 
 
 #ifndef NULL
@@ -140,6 +141,12 @@ int func_0014FF10(int i, int sel, int value)
                     break;
                 }
             }
+#ifdef EVA2_DESKTOP
+            if (sel != desktop_answer(sel, x, y, cw, t.h)) {
+                sel = 1 - sel;
+                func_0014F040(cursor, x + sel * cw * 4, y);
+            }
+#endif
             if (padheld() & 0x43) {
                 if (value != -1) {
                     func_00148FD0(0x4F);

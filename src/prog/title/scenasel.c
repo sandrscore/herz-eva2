@@ -1,6 +1,7 @@
 #include "common.h"
 #include "hahig/hhobject.h"
 #include "prog.h"
+#include "desktop_pointer.h"
 
 /* Scenario selection of the title screen: a scrolling column of plates with a help window, and the
  * developers' plain list. */
@@ -459,6 +460,45 @@ void func_title_01F025B8(void)
 }
 
 /* Returns the chosen scenario, or -1. */
+#ifdef EVA2_DESKTOP
+static void desktop_choose_row(int row)
+{
+    func_title_01F01648()->alpha = 0x40;
+    D_title_01F03AE0->cur = row;
+    func_title_01F01648()->alpha = 0x80;
+}
+
+/* The plate under the pointer is the chosen one. The wheel and the arrows move the list. */
+static void desktop_mouse(void)
+{
+    ScenaSel *w = D_title_01F03AE0;
+    int i, turned = desktop_wheel();
+
+    if (w->num > PLATE_SHOWN) {
+        int up = desktop_hot(HOT_UP, 0, 244, 50, 24, 20);
+        int down = desktop_hot(HOT_DOWN, 0, 244, 286, 24, 20);
+
+        if (turned < 0 || up == 2) {
+            desktop_choose_row(0);
+            func_title_01F02460();
+        } else if (turned > 0 || down == 2) {
+            desktop_choose_row(w->shown - 1);
+            func_title_01F02360();
+        }
+    }
+    for (i = 0; i < w->shown; i++) {
+        Plate *p = func_title_01F01608(i);
+
+        if (desktop_hot(HOT_PLATE, 0x20, p->x, p->y, func_0014B9D8(p->no), func_0014BA18(p->no)) && w->cur != i) {
+            desktop_choose_row(i);
+            func_0010FBB0(0x3F);
+            func_title_01F025B8();
+            func_title_01F01C68();
+        }
+    }
+}
+#endif
+
 int func_title_01F025E0(void)
 {
     int r;
@@ -470,6 +510,9 @@ int func_title_01F025E0(void)
     while (1) {
         hhTaskTrans();
         func_title_01F01D98();
+#ifdef EVA2_DESKTOP
+        desktop_mouse();
+#endif
         if (D_00215814 & 0x1000)
             func_title_01F02460();
         if (D_00215814 & 0x4000)

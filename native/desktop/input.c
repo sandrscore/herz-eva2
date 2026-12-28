@@ -1,6 +1,8 @@
 #include "input.h"
 #include "options.h"
 #include "platform.h"
+#include "pointer.h"
+#include "desktop_pointer.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -39,14 +41,79 @@ extern int D_001DCCC8[4];       /* the buttons of the choice bubbles: right, bot
 #endif
 
 /* Bit i stands for press i of options.h. The first 16 are the bits of PadState. */
-enum { CIRCLE = 1 << PRESS_CIRCLE, CROSS_ = 1 << PRESS_CROSS, FAST = 1 << PRESS_FAST };
+enum {
+    TRIANGLE = 1 << PRESS_TRIANGLE, CIRCLE = 1 << PRESS_CIRCLE, CROSS_ = 1 << PRESS_CROSS, SQUARE = 1 << PRESS_SQUARE,
+    START = 1 << PRESS_START, UP = 1 << PRESS_UP, RIGHT = 1 << PRESS_RIGHT, DOWN = 1 << PRESS_DOWN, LEFT = 1 << PRESS_LEFT,
+    FAST = 1 << PRESS_FAST
+};
+
+/* Keyboard and mouse: bit i stands for action i of options.h, and two more. */
+enum { DO_CLICK = KEY_ACTIONS, DO_CLICK_BACK, ACTIONS };
+#define DO(action) (1u << DO_##action)
+enum { WAYS = 1 << DO_UP | 1 << DO_LEFT | 1 << DO_DOWN | 1 << DO_RIGHT };
+
+/* The buttons of the actions. The directions are the stick where the game reads it. */
+static const unsigned buttons[ACTIONS] = {
+    [DO_UP] = UP, [DO_LEFT] = LEFT, [DO_DOWN] = DOWN, [DO_RIGHT] = RIGHT, [DO_CONFIRM] = CIRCLE, [DO_BACK] = CROSS_,
+    [DO_STATUS] = START, [DO_MAP] = TRIANGLE, [DO_NEXT] = SQUARE, [DO_CLICK_BACK] = CROSS_,
+};
+
+/* These keys work as well, unless the player gives them something else to do. */
+static const struct { SDL_Scancode key; int action; } also[] = {
+    {SDL_SCANCODE_UP, DO_UP}, {SDL_SCANCODE_LEFT, DO_LEFT}, {SDL_SCANCODE_DOWN, DO_DOWN}, {SDL_SCANCODE_RIGHT, DO_RIGHT},
+    {SDL_SCANCODE_RETURN, DO_CONFIRM}, {SDL_SCANCODE_KP_ENTER, DO_CONFIRM}, {SDL_SCANCODE_BACKSPACE, DO_BACK},
+    {SDL_SCANCODE_RSHIFT, DO_RUN},
+};
 
 static SDL_Gamepad *pads[PAD_MAX];
 static bool keyboard_enabled, focused;
 static bool keys[SDL_SCANCODE_COUNT];
+static unsigned clicks;                 /* the mouse buttons held, as actions */
 static unsigned taps, pad_taps[PAD_MAX];
+static unsigned stale;                  /* actions held since the game was somewhere else */
+static unsigned click_press;            /* what the held click presses */
+static bool always_run;
+static int using;                       /* USING_PAD and so on */
+static unsigned script;                 /* the buttons a test holds */
+static int reads, stick_at, walk_at, choice_at, room;   /* when the game last asked, in pad reads */
+static unsigned choice_press;
 static unsigned ignored[PAD_MAX];       /* held since the menu closed */
 static struct { unsigned char small, large; Uint64 again; } motors[PAD_MAX];
+
+enum { LONG_AGO = -1000 };
+
+static void use(int what)
+{
+    using = what;
+    if (what == USING_MOUSE)
+        pointer_wake();
+    else
+        pointer_sleep();
+}
+
+static int action_of(SDL_Scancode key)
+{
+    for (int i = 0; i < KEY_ACTIONS; i++)
+        if (options.key[i] == (int)key)
+            return i;
+    for (unsigned i = 0; i < SDL_arraysize(also); i++)
+        if (also[i].key == key)
+            return also[i].action;
+    return -1;
+}
+
+static void let_go(void)
+{
+    memset(keys, 0, sizeof(keys));
+    taps = clicks = click_press = stale = 0;
+}
+
+/* With Caps Lock, the light on the keyboard and the game agree. */
+static void check_lock(void)
+{
+    if (options.key[DO_ALWAYS_RUN] == SDL_SCANCODE_CAPSLOCK)
+        always_run = SDL_GetModState() & SDL_KMOD_CAPS;
+}
 
 static void attach(SDL_JoystickID id)
 {
@@ -80,6 +147,12 @@ void desktop_input_init(bool keyboard)
         func_00105C28(&D_00215BC0[i]);
     }
     discover();
+    let_go();
+    pointer_reset();
+    reads = 0, stick_at = walk_at = choice_at = LONG_AGO;
+    using = keyboard && !pads[0] ? USING_KEYS : USING_PAD;
+    always_run = false, script = 0;
+    check_lock();
 }
 
 void desktop_input_close(void)
@@ -91,8 +164,7 @@ void desktop_input_close(void)
         pad_taps[i] = ignored[i] = 0;
     }
     memset(motors, 0, sizeof(motors));
-    memset(keys, 0, sizeof(keys));
-    taps = 0;
+    let_go();
 }
 
 SDL_Gamepad *desktop_gamepad(int port) { return pads[port]; }
@@ -121,12 +193,12 @@ void desktop_input_event(const SDL_Event *e)
         break;
     case SDL_EVENT_WINDOW_FOCUS_LOST:
         focused = false;
-        memset(keys, 0, sizeof(keys));
         memset(pad_taps, 0, sizeof(pad_taps));
-        taps = 0;
+        let_go();
         break;
     case SDL_EVENT_WINDOW_FOCUS_GAINED:
         focused = true;
+        check_lock();
         break;
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP:
@@ -134,10 +206,34 @@ void desktop_input_event(const SDL_Event *e)
             (unsigned)e->key.scancode >= SDL_SCANCODE_COUNT)
             break;
         keys[e->key.scancode] = e->type == SDL_EVENT_KEY_DOWN;
-        if (e->type == SDL_EVENT_KEY_DOWN)
-            for (int k = 0; k < PAD_PRESSES; k++)
-                if (options.key[k] == (int)e->key.scancode)
-                    taps |= 1u << k;
+        if (e->type == SDL_EVENT_KEY_DOWN && action_of(e->key.scancode) >= 0) {
+            int action = action_of(e->key.scancode);
+            taps |= 1u << action;
+            if (action == DO_ALWAYS_RUN)
+                always_run = !always_run;
+            use(USING_KEYS);
+        }
+        break;
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_BUTTON_UP: {
+        unsigned action = e->button.button == SDL_BUTTON_LEFT ? DO(CLICK) :
+            e->button.button == SDL_BUTTON_RIGHT || e->button.button == SDL_BUTTON_X1 ? DO(CLICK_BACK) : 0;
+        if (!focused || !keyboard_enabled || !action)
+            break;
+        clicks &= ~action;
+        if (e->type == SDL_EVENT_MOUSE_BUTTON_DOWN)
+            clicks |= action, taps |= action, use(USING_MOUSE);
+        break;
+    }
+    case SDL_EVENT_MOUSE_WHEEL:
+        if (!focused || !keyboard_enabled)
+            break;
+        pointer_wheel(e->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? e->wheel.y : -e->wheel.y);
+        use(USING_MOUSE);
+        break;
+    case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+        if (SDL_abs(e->gaxis.value) > 16384)
+            use(USING_PAD);
         break;
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
         for (int i = 0; focused && i < PAD_MAX; i++)
@@ -145,8 +241,36 @@ void desktop_input_event(const SDL_Event *e)
                 for (int k = 0; k < PAD_PRESSES; k++)
                     if (options.pad[k] == e->gbutton.button)
                         pad_taps[i] |= 1u << k;
+        use(USING_PAD);
         break;
     }
+}
+
+void desktop_input_mouse(float x, float y)
+{
+    if (!focused || !keyboard_enabled)
+        return;
+    pointer_move(x, y);
+    if (pointer_awake())
+        using = USING_MOUSE;
+}
+
+void desktop_input_script(unsigned pressed, bool down)
+{
+    script = down ? script | pressed : script & ~pressed;
+    use(USING_PAD);
+}
+
+/* What the game's menus and rooms say (desktop_pointer.h) */
+CROSS int desktop_using(void) { return using; }
+CROSS void desktop_stick_read(void) { stick_at = reads; }
+CROSS void desktop_walk(int in_room) { walk_at = reads, room = in_room; }
+CROSS int desktop_choice(void)
+{
+    choice_at = reads;
+    unsigned press = choice_press;
+    choice_press = 0;
+    return press;
 }
 
 void desktop_input_step(void)
@@ -187,10 +311,13 @@ static unsigned pad_held(SDL_Gamepad *pad)
 
 static unsigned keys_held(void)
 {
-    unsigned held = 0;
-    for (int k = 0; k < PAD_PRESSES; k++)
+    unsigned held = clicks;
+    for (int k = 0; k < KEY_ACTIONS; k++)
         if (keys[options.key[k]])
             held |= 1u << k;
+    for (unsigned i = 0; i < SDL_arraysize(also); i++)
+        if (keys[also[i].key])
+            held |= 1u << action_of(also[i].key);
     return held;
 }
 
@@ -200,7 +327,7 @@ bool desktop_input_fast(void)
     if (!focused)
         return false;
     if (keyboard_enabled)
-        held = keys_held() | taps, taps &= ~FAST;
+        held = (keys_held() | taps) & DO(FAST) ? FAST : 0, taps &= ~DO(FAST);
     for (int i = 0; i < PAD_MAX; i++)
         held |= (pad_held(pads[i]) & ~ignored[i]) | pad_taps[i], pad_taps[i] &= ~FAST;
     return held & FAST;
@@ -226,7 +353,8 @@ void desktop_input_pause(void)
 
 void desktop_input_resume(void)
 {
-    taps = 0;
+    taps = click_press = 0, stale = keys_held();
+    check_lock();
     for (int i = 0; i < PAD_MAX; i++)
         pad_taps[i] = 0, ignored[i] = pad_held(pads[i]), motors[i].again = 0;
 }
@@ -257,7 +385,7 @@ CROSS int scePadSetActDirect(int port, int slot, const unsigned char *data)
 /* The game expects a DualShock 2, whose stick reaches further on the diagonals: it
  * shortens them (D_001D39B0), so a round stick pushed all the way would only walk.
  * PCSX2's scale makes up for that. The limit is square and keeps the direction. */
-static void stick(SDL_Gamepad *pad, SDL_GamepadAxis first, const int key[4], bool kb, unsigned char *data)
+static void stick(SDL_Gamepad *pad, SDL_GamepadAxis first, unsigned char *data)
 {
     float at[2] = {0}, reach = 1.33f;
     if (options.dead_zone && pad) {     /* the rest of the way still covers the whole range */
@@ -265,14 +393,60 @@ static void stick(SDL_Gamepad *pad, SDL_GamepadAxis first, const int key[4], boo
         float far = hypotf(SDL_GetGamepadAxis(pad, first), SDL_GetGamepadAxis(pad, first + 1)) / 32767;
         reach *= far <= dead ? 0 : (far - dead) / (1 - dead) / far;
     }
-    for (int i = 0; i < 2; i++)
-        if (kb && keys[key[i * 2]] != keys[key[i * 2 + 1]])
-            at[i] = keys[key[i * 2]] ? -1 : 1;
-        else if (pad)
-            at[i] = SDL_GetGamepadAxis(pad, first + i) / 32767.0f * reach;
+    for (int i = 0; pad && i < 2; i++)
+        at[i] = SDL_GetGamepadAxis(pad, first + i) / 32767.0f * reach;
     float far = fmaxf(1, fmaxf(fabsf(at[0]), fabsf(at[1])));
     for (int i = 0; i < 2; i++)
         data[i] = 128 + (int)floorf(at[i] / far * 127.5f);
+}
+
+/* The direction keys as the left stick. Someone in a room runs when it is 115 or more out; the
+ * game shortens the diagonals to about 0.805. */
+static void keys_stick(unsigned held, bool slow, unsigned char *data)
+{
+    int x = !!(held & DO(RIGHT)) - !!(held & DO(LEFT)), y = !!(held & DO(DOWN)) - !!(held & DO(UP));
+    int out = !slow ? 127 : x && y ? 94 : 108;
+    if (x || y)
+        data[0] = 128 + x * out, data[1] = 128 + y * out;
+}
+
+/* What the keyboard and the mouse press. Where the game reads the stick, the directions go there
+ * instead, and `back` does nothing while walking: like any button it would open the actions. */
+static unsigned typed(unsigned char *left_stick)
+{
+    unsigned raw = keys_held(), tapped = taps, press = 0;
+    PointerFrame pointer = pointer_frame(tapped & DO(CLICK));
+    bool choice = reads - choice_at < 2, stick_now = !choice && !pointer.menu && !D_00215BC0[0].cfg && reads - stick_at < 30;
+    static bool stick_was;
+    taps &= DO(FAST);
+    stale &= raw;
+    if (stick_was && !stick_now)
+        stale |= raw & WAYS & ~tapped;
+    stick_was = stick_now;
+    if (tapped & DO(CLICK))
+        click_press = pointer.hit ? pointer.press : pointer.menu ? 0 : CIRCLE;
+    if (choice) {
+        for (int k = 0; k < ACTIONS; k++)
+            if (tapped & 1u << k)
+                choice_press |= buttons[k];
+        stale |= raw & ~DO(RUN);
+        return 0;
+    }
+    choice_press = 0;
+    unsigned held = (raw & ~stale) | tapped;
+    if (stick_now) {
+        bool slow = room && reads - walk_at < 30 && !(held & DO(RUN)) == !always_run;
+        keys_stick(held | (raw & WAYS), slow, left_stick);
+        held &= ~WAYS;
+        if (reads - walk_at < 30)
+            held &= ~(DO(BACK) | DO(CLICK_BACK));
+    }
+    for (int k = 0; k < ACTIONS; k++)
+        if (held & 1u << k)
+            press |= k == DO_CLICK ? click_press : buttons[k];
+    if (pointer.wheel)
+        press |= pointer.wheel < 0 ? UP : DOWN;
+    return press;
 }
 
 CROSS int scePadRead(int port, int slot, unsigned char *data)
@@ -280,31 +454,32 @@ CROSS int scePadRead(int port, int slot, unsigned char *data)
     if (!scePadGetState(port, slot))
         return 0;
     SDL_Gamepad *pad = focused ? pads[port] : NULL;
-    bool kb = port == 0 && keyboard_enabled && focused;
-    unsigned raw = pad_held(pad), held, typed = 0;
+    unsigned raw = pad_held(pad), held;
     ignored[port] &= raw;
     held = (raw & ~ignored[port]) | pad_taps[port];
     pad_taps[port] &= FAST;
     if (options.cross_confirms)
         held = (held & ~(CIRCLE | CROSS_)) | (held & CIRCLE ? CROSS_ : 0) | (held & CROSS_ ? CIRCLE : 0);
-    if (kb)
-        typed = keys_held() | taps, taps &= FAST;
 #ifdef EVA2_GAME
-    /* The bubbles of a choice stand where their buttons are, so there the right button
-     * of a controller must stay the right one. The keyboard is never swapped. */
-    if ((held | typed) & (CIRCLE | CROSS_)) {
-        bool swapped = options.cross_confirms && !(typed & (CIRCLE | CROSS_));
-        D_001DCCC8[0] = 0x2000 | (swapped ? CROSS_ : CIRCLE);
-        D_001DCCC8[1] = 0x4000 | (swapped ? CIRCLE : CROSS_);
-    }
+    /* The bubbles of a choice stand where their buttons are, so there the right button of a
+     * controller must stay the right one. */
+    D_001DCCC8[0] = 0x2000 | (options.cross_confirms ? CROSS_ : CIRCLE);
+    D_001DCCC8[1] = 0x4000 | (options.cross_confirms ? CIRCLE : CROSS_);
 #endif
-    held |= typed;
     rumble(port, false);
     data[0] = 0;
     data[1] = 0x73;
+    stick(pad, SDL_GAMEPAD_AXIS_RIGHTX, data + 4);
+    stick(pad, SDL_GAMEPAD_AXIS_LEFTX, data + 6);
+    if (port == 0) {
+        reads++;
+        if (keyboard_enabled)
+            held |= typed(data + 6);
+        held |= script & 0xFFFF;
+        if (script >> 16)
+            keys_stick(script >> 16, false, data + 6);
+    }
     data[2] = ~(held >> 8);
     data[3] = ~held;
-    stick(pad, SDL_GAMEPAD_AXIS_RIGHTX, options.key + STICK2_LEFT, kb, data + 4);
-    stick(pad, SDL_GAMEPAD_AXIS_LEFTX, options.key + STICK_LEFT, kb, data + 6);
     return 1;
 }

@@ -79,8 +79,8 @@ static void draw(SDL_Renderer *r, int port)
         label(r, x + 32 - 4 * (int)SDL_strlen(names[i]), y + 11, down ? 0x0e1822 : ink, names[i]);
     }
     box(r, 20, 302, 516, 1, 0x32505b);
-    label(r, 20, 317, muted, "WASD  STICK    ARROWS  D-PAD    ENTER  CIRCLE    BKSP  CROSS");
-    label(r, 20, 334, muted, "I / J  TRI / SQUARE     SPACE  START     TAB  SELECT");
+    label(r, 20, 317, muted, "WASD / ARROWS  D-PAD    SPACE  CIRCLE    Q  CROSS");
+    label(r, 20, 334, muted, "M / E  TRI / SQUARE     TAB  START");
     int row = desktop_menu_row();
     if (row >= 0) {
         box(r, 246, 119, 297, 178, 0x0e1822);

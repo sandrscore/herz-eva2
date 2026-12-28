@@ -1,6 +1,7 @@
 #define EVA2_NO_HHMODEL /* header block is the warning only */
 #include "common.h"
 #include "hahig/hhobject.h"
+#include "desktop_pointer.h"
 
 typedef struct HHFontSet HHFontSet;
 
@@ -83,6 +84,8 @@ void func_00131B70(HHObject *self, struct HHTextWork *w);
 int func_00131AF0(void);
 #ifdef EVA2_DESKTOP
 extern int desktop_word_wrap;                                   /* playing a translation */
+extern float (*func_00121C00(HHObject *self))[4];               /* world matrix */
+extern int desktop_fade_over(int prio);                         /* hhfade.c */
 #endif
 void hhTextAddCR(HHObject *self);
 extern unsigned char *func_00148ED0(int idx);
@@ -402,6 +405,22 @@ void func_00131AF8(HHObject *self, HHTextWork *w)
     }
     if (w->back != 0)
         w->back_draw(w->back, w->back->work);
+#ifdef EVA2_DESKTOP
+    if (w->back != 0 && desktop_using() != USING_PAD) {
+        float (*m)[4] = func_00121C00(self);
+        HHTextChar *c;
+        int i, size = w->font->info[6], x;
+
+        for (i = 0; i < w->ndrawn; i++) {
+            c = &w->chr[i];
+            if (!c->tex || c->cell < 1 || c->cell > 4)
+                continue;
+            x = w->cols * size - w->slot[c->y / w->size];
+            x = c->x + (w->i10 == 0 ? 0 : w->i10 == 1 ? x : x / 2);
+            desktop_key(c->cell, (int) m[3][0] + x, (int) m[3][1] + c->y, size, 128 - desktop_fade_over(self->drawprio) / 2);
+        }
+    }
+#endif
 }
 
 

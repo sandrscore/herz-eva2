@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle.h"
+#include "desktop_pointer.h"
 
 void func_battle_01F15CE8(int a, BtEnv *env, int c2)
 {
@@ -50,6 +51,7 @@ void func_battle_01F15E50(BtEnv *env)
     func_battle_01F0FC00(env, 0);
     func_00161070();
     func_battle_01F59578(0);
+    DESKTOP_BACK(1);
     for (i = 0; i < (int) env->xAC; i++) {
         u = ((BtUnit **) &env->xB0)[i];
         if (func_battle_01F13888(u) != 0) {

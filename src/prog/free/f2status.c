@@ -2,6 +2,7 @@
 #include "desktop_place.h"
 #include "fmmap.h"
 #include "dbgprim.h"
+#include "desktop_pointer.h"
 
 struct StatusXY {
     int x, y;
@@ -289,6 +290,7 @@ void func_free_01F76F28(void)
     func_001433A8("%s:(%d)\n", "f2status.c", 737);
     do {
         hhTaskTrans();
+        DESKTOP_NEXT();
     } while (!(D_00215804 & 0xFF));
     func_free_01F76EF0();
 }

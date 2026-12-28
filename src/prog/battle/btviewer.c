@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle.h"
+#include "desktop_pointer.h"
 
 void func_battle_01F0A978(BtResWork *rw, BtEnv *env)
 {
@@ -27,11 +28,154 @@ void func_battle_01F0AA30(BtUnitWork *uw)
     func_battle_01F55ED0(uw->x4);
 }
 
+#ifdef EVA2_DESKTOP
+#include "desktop_place.h"
+
+extern float (*func_00111B20(HHCamera *self))[4];
+
+static struct {
+    BtPos to, was;
+    int going, arrived;
+} on_map;
+
+/* The PS2's pixel where a point of the map is. */
+static int map_pixel(BtEnv *env, const BtPos *at, float *x, float *y)
+{
+    float (*m)[4] = func_00111B20(env->x10.x8);
+    float w = at->x * m[0][3] + at->y * m[1][3] + at->z * m[2][3] + m[3][3];
+
+    if (w <= 0.0f)
+        return 0;
+    *x = (at->x * m[0][0] + at->y * m[1][0] + at->z * m[2][0] + m[3][0]) / w - 2048.0f + 256.0f;
+    *y = (at->x * m[0][1] + at->y * m[1][1] + at->z * m[2][1] + m[3][1]) / w - 2048.0f + 224.0f;
+    return 1;
+}
+
+/* And the other way, for the ground. */
+static int map_ground(BtEnv *env, float x, float y, BtPos *at)
+{
+    float (*m)[4] = func_00111B20(env->x10.x8);
+    float a, b, c, d, e, f, det;
+
+    x += 2048.0f - 256.0f;
+    y += 2048.0f - 224.0f;
+    a = m[0][0] - x * m[0][3], b = m[2][0] - x * m[2][3], c = x * m[3][3] - m[3][0];
+    d = m[0][1] - y * m[0][3], e = m[2][1] - y * m[2][3], f = y * m[3][3] - m[3][1];
+    det = a * e - b * d;
+    if (det == 0.0f)
+        return 0;
+    *at = env->xA0->x60;
+    at->x = (c * e - b * f) / det;
+    at->z = (a * f - c * d) / det;
+    return at->x * m[0][3] + at->z * m[2][3] + m[3][3] > 0.0f;
+}
+
+static int map_hot(BtEnv *env, BtUnit *unit)
+{
+    float x, y;
+
+    return map_pixel(env, &unit->x60, &x, &y) && desktop_hot(HOT_UNIT, 0, (int) x - 15, (int) y - 15, 30, 30) == 2;
+}
+
+BtUnit *desktop_map_unit(BtEnv *env, int kinds)
+{
+    static BtUnit pointer;          /* the game looks for a building near a unit */
+    BtUnit *u, *hit = NULL;
+    BtPos at;
+    int x, y, ground = desktop_hot(HOT_MAP, 0, -600, 0, 1712, 448) == 2;
+
+    on_map.arrived = 0;
+    if (!desktop_pointer(&x, &y) || !map_ground(env, x, y, &at))
+        return NULL;
+    if (kinds & 4) {
+        pointer = *env->xA0;
+        pointer.x60 = at;
+        u = (BtUnit *) func_battle_01F3A688(env->x118, &pointer, -1);
+        if (u != NULL && map_hot(env, u))
+            hit = u;
+    }
+    for (u = env->x80; u != NULL; u = u->x0) {
+        if (u != env->xA0 && btFlagGet(u->flag, 15) && !btFlagGet(u->flag, 16)
+            && ((btFlagGet(u->flag, 3) && (kinds & 1)) || (u->x4 == 0x11 && (kinds & 2))
+                || (u->x4 == 0x10 && (kinds & 8)) || (u->x4 == 0x12 && (kinds & 0x10)))
+            && map_hot(env, u))
+            hit = u;
+    }
+    if (hit != NULL) {
+        on_map.going = 0;
+    } else if (ground) {
+        on_map.to = at;
+        on_map.going = 1;
+        on_map.was.x = -1000.0f;
+    }
+    return hit;
+}
+
+int desktop_map_stick(BtEnv *env, BtUnit *mover, int *angle, float *push)
+{
+    enum { EDGE = 10 };
+    int x, y, right, down;
+    float d;
+
+    if (func_battle_01F3E670((BtMapView *) angle, (int) push) != 0) {
+        on_map.going = 0;
+        return 1;
+    }
+    if (desktop_pointer(&x, &y)) {
+        right = (x >= 512 + desktop_margin() - EDGE) - (x < -desktop_margin() + EDGE);
+        down = (y >= 448 - EDGE) - (y < EDGE);
+        if (right != 0 || down != 0) {
+            on_map.going = 0;
+            *angle = (int) (atan2f(down, right) * 32768.0f / PI) & 0xFFFF;
+            *push = 1.0f;
+            return 1;
+        }
+    }
+    if (!on_map.going)
+        return 0;
+    func_battle_01F40518(&mover->x60, &on_map.to, angle, &d);
+    if (d < 0.005f) {
+        on_map.going = 0;
+        on_map.arrived = 1;
+        return 0;
+    }
+    if (mover->x60.x == on_map.was.x && mover->x60.z == on_map.was.z) {
+        on_map.going = 0;           /* something is in the way */
+        func_0010FBB0(0x3E);
+        return 0;
+    }
+    on_map.was = mover->x60;
+    *push = d < 0.065f ? d / 0.065f : 1.0f;
+    return 1;
+}
+
+int desktop_map_arrived(void)
+{
+    int arrived = on_map.arrived;
+
+    on_map.arrived = 0;
+    return arrived;
+}
+#endif
+
 void func_battle_01F0AA60(BtResWork *rw, BtEnv *env)
 {
     BtPos p;
     int a;
     float f;
+#ifdef EVA2_DESKTOP
+    BtUnit *to = desktop_map_unit(env, 0x1F);
+
+    if (to != NULL) {
+        func_battle_01F55F28(rw->x4, 0);
+        func_battle_01F0B0D8((BtUnitWork *) rw, env, to, -1);
+        func_battle_01F55F28(rw->x4, 1);
+        btFlagOn(&rw->x0, 4);
+        if (rw->x2C == to)
+            func_battle_01F0AED0(rw, (int) env);
+        return;
+    }
+#endif
     if (func_battle_01F3E770(0x202C) != 0) {
         func_battle_01F0AED0(rw, (int) env);
         return;
@@ -46,7 +190,7 @@ void func_battle_01F0AA60(BtResWork *rw, BtEnv *env)
         btFlagOn(&rw->x0, 4);
         return;
     }
-    if (func_battle_01F3E670((BtMapView *) &a, (int) &f) != 0) {
+    if (MAP_STICK(env, env->xA0, &a, &f) != 0) {
         btFlagOff(&rw->x0, 4);
         func_battle_01F38118(env->xA0, (int) env, a, f);
     } else if (btFlagGet(&rw->x0, 4)) {

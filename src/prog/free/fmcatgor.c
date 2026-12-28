@@ -4,6 +4,7 @@
 #include "npc.h"
 #include "shell.h"
 #include "fmmap.h"
+#include "desktop_pointer.h"
 
 /* Leaving an area: the player picks the next place on a map of the city (map 0x1F) or of
  * NERV (map 0x20), where others stand about for a while first. */
@@ -437,6 +438,20 @@ int func_free_01F451A0(int sel, int (*show)(int i))
         MapMenu *d;
         hhTaskTrans();
         d = data;
+#ifdef EVA2_DESKTOP
+        {
+            int i, over = d->sel;
+
+            for (i = 0; i < d->n; i++) {
+                if (desktop_hot(HOT_PLACE, 0x20, d->x[i], d->y[i], func_0014B9D8(d->spr[i]), func_0014BA18(d->spr[i])))
+                    over = i;
+            }
+            i = d->sel;
+            d->sel = over;
+            if (over != i && !(D_00215804 & 0x2C))
+                goto moved;
+        }
+#endif
         if (D_00215814 & 0x1000) {
             if (--d->sel < 0)
                 d->sel = d->n - 1;
@@ -452,6 +467,9 @@ int func_free_01F451A0(int sel, int (*show)(int i))
         } else {
             continue;
         }
+#ifdef EVA2_DESKTOP
+moved:
+#endif
         func_0010FBB0(0x3F);
         func_free_01F457E8();
         func_free_01F44F70();

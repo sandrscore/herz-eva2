@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle.h"
+#include "desktop_pointer.h"
 
 void func_battle_01F13A88(BtUnit *unit)
 {
@@ -43,6 +44,7 @@ void func_battle_01F13B20(BtUnit *unit, BtEnv *env)
         if (func_battle_01F35EC0((BtLaughInfo *) &w->x4) != 0) {
             return;
         }
+        DESKTOP_WALK(0);
         n = func_battle_01F3E650();
         if (n & 0x1010) {
             func_battle_01F0E338(env);
@@ -208,6 +210,7 @@ int func_battle_01F141B0(BtUnit *unit, int *p)
     func_001526F0((int) unit->x2C, n);
     func_00161070();
     func_battle_01F59510(func_battle_01F41378(0), 0, (char *) D_battle_01F62778);
+    DESKTOP_BACK(1);
     for (i = 0; i < p[0]; i++) {
         r = p[i + 1];
         k = func_battle_01F41378(r);

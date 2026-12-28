@@ -6,11 +6,8 @@
 
 #define DEFAULTS { \
     .vsync = 1, .card = 1, .widescreen = 1, .volume = 100, .vibration = 100, .fast_speed = 2, \
-    .key = {SDL_SCANCODE_1, SDL_SCANCODE_3, SDL_SCANCODE_Q, SDL_SCANCODE_E, SDL_SCANCODE_I, SDL_SCANCODE_RETURN, \
-            SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_J, SDL_SCANCODE_TAB, SDL_SCANCODE_LSHIFT, SDL_SCANCODE_RSHIFT, \
-            SDL_SCANCODE_SPACE, SDL_SCANCODE_UP, SDL_SCANCODE_RIGHT, SDL_SCANCODE_DOWN, SDL_SCANCODE_LEFT, SDL_SCANCODE_F, \
-            SDL_SCANCODE_A, SDL_SCANCODE_D, SDL_SCANCODE_W, SDL_SCANCODE_S, \
-            SDL_SCANCODE_KP_4, SDL_SCANCODE_KP_6, SDL_SCANCODE_KP_8, SDL_SCANCODE_KP_2}, \
+    .key = {SDL_SCANCODE_W, SDL_SCANCODE_A, SDL_SCANCODE_S, SDL_SCANCODE_D, SDL_SCANCODE_LSHIFT, SDL_SCANCODE_CAPSLOCK, \
+            SDL_SCANCODE_SPACE, SDL_SCANCODE_Q, SDL_SCANCODE_TAB, SDL_SCANCODE_M, SDL_SCANCODE_E, SDL_SCANCODE_F}, \
     .pad = {PAD_TRIGGER + SDL_GAMEPAD_AXIS_LEFT_TRIGGER, PAD_TRIGGER + SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, \
             SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, SDL_GAMEPAD_BUTTON_NORTH, \
             SDL_GAMEPAD_BUTTON_EAST, SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_WEST, SDL_GAMEPAD_BUTTON_BACK, \
@@ -21,11 +18,12 @@
 Options options = DEFAULTS;
 const Options options_default = DEFAULTS;
 
-const char *const press_names[PRESSES] = {
+const char *const press_names[PAD_PRESSES] = {
     "L2", "R2", "L1", "R1", "Triangle", "Circle", "Cross", "Square", "Select", "L3", "R3", "Start",
     "Up", "Right", "Down", "Left", "Fast-forward",
-    "Left stick left", "Left stick right", "Left stick up", "Left stick down",
-    "Right stick left", "Right stick right", "Right stick up", "Right stick down",
+};
+const char *const action_names[KEY_ACTIONS] = {
+    "Up", "Left", "Down", "Right", "Run", "Always run", "Confirm", "Back, skip", "Status menu", "Whole map", "Next Eva", "Fast-forward",
 };
 
 static const struct { const char *name; int *value, min, max; } numbers[] = {
@@ -52,11 +50,13 @@ static void set(const char *name, const char *value)
     for (unsigned i = 0; i < SDL_arraysize(numbers); i++)
         if (!strcmp(name, numbers[i].name) && end != value && n >= numbers[i].min && n <= numbers[i].max)
             *numbers[i].value = n;
-    for (int i = 0; i < PRESSES; i++) {
-        SDL_Scancode key = SDL_GetScancodeFromName(value);
-        if (!strncmp(name, "key ", 4) && !strcmp(name + 4, press_names[i]) && key != SDL_SCANCODE_UNKNOWN)
+    /* "key", not "keyboard", was for the keys until 2026-12-27, which were named after buttons. */
+    SDL_Scancode key = SDL_GetScancodeFromName(value);
+    for (int i = 0; i < KEY_ACTIONS; i++)
+        if (!strncmp(name, "keyboard ", 9) && !strcmp(name + 9, action_names[i]) && key != SDL_SCANCODE_UNKNOWN)
             options.key[i] = key;
-        if (i >= PAD_PRESSES || strncmp(name, "pad ", 4) || strcmp(name + 4, press_names[i]))
+    for (int i = 0; i < PAD_PRESSES; i++) {
+        if (strncmp(name, "pad ", 4) || strcmp(name + 4, press_names[i]))
             continue;
         SDL_GamepadButton button = SDL_GetGamepadButtonFromString(value);
         SDL_GamepadAxis axis = SDL_GetGamepadAxisFromString(value);
@@ -86,8 +86,8 @@ bool options_save(const char *path)
         return false;
     for (unsigned i = 0; i < SDL_arraysize(numbers); i++)
         SDL_IOprintf(to, "%s = %d\n", numbers[i].name, *numbers[i].value);
-    for (int i = 0; i < PRESSES; i++)
-        SDL_IOprintf(to, "key %s = %s\n", press_names[i], SDL_GetScancodeName(options.key[i]));
+    for (int i = 0; i < KEY_ACTIONS; i++)
+        SDL_IOprintf(to, "keyboard %s = %s\n", action_names[i], SDL_GetScancodeName(options.key[i]));
     for (int i = 0; i < PAD_PRESSES; i++)
         SDL_IOprintf(to, "pad %s = %s\n", press_names[i], options.pad[i] >= PAD_TRIGGER ?
                      SDL_GetGamepadStringForAxis(options.pad[i] - PAD_TRIGGER) : SDL_GetGamepadStringForButton(options.pad[i]));

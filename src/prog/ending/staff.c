@@ -1,6 +1,7 @@
 #include "common.h"
 #include "hahig/hhobject.h"
 #include "prog.h"
+#include "desktop_pointer.h"
 
 /* The staff roll: lines of one or two text sprites, some underlined, scroll up over a 3D scene. */
 
@@ -301,6 +302,10 @@ Staff *staff = NULL;
 void func_ending_01F001B0(void)
 {
     int i;
+#ifdef EVA2_DESKTOP
+    extern unsigned short D_00215808;
+    int held = 0;
+#endif
 
     func_00169BB0(4);
     func_ending_01F002B8();
@@ -314,6 +319,12 @@ void func_ending_01F001B0(void)
     for (i = 0; i < 8640; i++) {
         if (func_0012A358(0) & 0x800)
             goto end;
+#ifdef EVA2_DESKTOP
+        /* The key or the mouse button for back leaves it too, held for a second. */
+        held = desktop_using() != USING_PAD && (D_00215808 & 0x40) ? held + 1 : 0;
+        if (held == 60)
+            goto end;
+#endif
         func_ending_01F00988();
         hhTaskTrans();
     }

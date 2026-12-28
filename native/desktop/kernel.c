@@ -2,6 +2,7 @@
  * PC thread. The few PS2 threads are contexts that run until they wait. */
 #include "movie.h"
 #include "platform.h"
+#include "desktop_pointer.h"
 
 typedef struct {
     int count, max, initial, waiting;
@@ -216,12 +217,15 @@ int sceGsSyncV(int mode)
     return *(volatile unsigned long long *)0x12001000 >> 13 & 1;
 }
 
-/* A movie: a picture every two display periods, until the end or the start button. */
+/* A movie: a picture every two display periods, until the end or the start button. The keyboard's
+ * and the mouse's buttons for going on and back end it too. */
 int func_00183668(void);
+extern unsigned short D_00215804;
+static int skipped(void) { return desktop_using() != USING_PAD && (D_00215804 & 0x60); }
 void desktop_movie(unsigned lsn, unsigned size)
 {
     desktop_movie_open(lsn, size);
-    for (int due = 2, on = 1; on && !func_00183668();) {
+    for (int due = 2, on = 1; on && !func_00183668() && !skipped();) {
         for (; on && due >= 2; due -= 2)
             on = desktop_movie_next();
         int passed = desktop_vblank_wait();

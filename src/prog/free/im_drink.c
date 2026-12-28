@@ -1,6 +1,7 @@
 #include "common.h"
 #include "im.h"
 #include "im_trace.h"
+#include "desktop_pointer.h"
 
 /* Taking a drink from the refrigerator. */
 
@@ -51,6 +52,7 @@ int func_free_01F13078(int ino)
     else
         func_00161178(0, "ビールを飲む");
     func_00161178(1, "冷蔵庫を閉める");
+    DESKTOP_BACK(1);
     n = func_00161348();
     func_001614C8();
     return n;
