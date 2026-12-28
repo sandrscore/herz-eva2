@@ -461,12 +461,16 @@ tried it all in play, with a real controller, and it works.
   the steps, turns, pushing, exits and events are the game's own.
   - *What is under the pointer.* In the picture after a click, `aim_at` in `hhmodel.c` looks through the models for the nearest one there. Models seen from the back are not drawn and do not count (the ceiling of Rei's
     bathroom), and `b6 >> 7` of a material says which have no back.
-  - *Where a click leads* (`choose`), in this order. A person: beside them. The floor: there. An exit: into it, if the line of sight goes out
-    through its doorway (its area and 30 cm around, 2.2 m high) and nothing stands more than 0.5 m before it. So the door, the wall
-    beside it and what is seen through it all count. `outwards` is for cameras that look in through the door (Rei's flat). The goal lies well inside the exit's
-    area (`gate_cell`), as the game does not notice who stops at its edge. After "No" the player stands at that edge (`plan_from`). Something with floor
-    behind it: that floor, unless a wall is between them; the next picture tests two lines at 1.75 and 2.05 m, above furniture, for that
-    (`desktop_aim.line`). Else the nearest floor within 1 m. Only what is higher than 2.2 m, or has no floor near, is refused.
+  - *Where a click leads* (`choose`). A person: beside them. A way out (`leaves`): the doorway, its shut door, or what is seen through it, but
+    only with the camera on the room's side of it. A line of sight that merely goes through the exit's area is not enough: the classroom's front
+    camera stands above the stairs, and every desk led out of the school. In a passage wider than a door the side walls do not count.
+    Seen from outside (Rei's flat) the last 80 cm of floor before the door count too. The floor: there. Anything else: beside it (`stand`),
+    1.6 m away at most. Of a wall or another large flat side, on the side it faces, never behind. Of small things, rather the camera's side.
+    On top of tables and shelves, the nearest side, with a little for the length of the way so that nobody walks around for a few cm. Behind
+    windows: the last floor on the line of sight below 2.6 m. Ceilings and places without floor are refused. An earlier version went to the
+    floor *behind* furniture if there was some and else beside it, and that felt random.
+    The goal in a way out lies well inside its area (`gate_cell`), as the game does not notice who stops at its edge. After "No" the player
+    stands at that edge (`plan_from`).
   - *Held* for more than 18 pictures, the button leads (`lead`): four times a second to the place under the pointer. Once there, 1.6 m
     at a time in the direction of the pointer from the feet, so the player gets to where the camera does not look yet. After another camera takes
     over they keep the direction until the pointer moves or they cannot go on. No mark, and letting go stops.
@@ -482,7 +486,7 @@ tried it all in play, with a real controller, and it works.
   - *The mark* is the choice bubbles' A.T. Field, a `hhPrim` on the floor. It writes no depth, so the lighting does not see it. When the
     place may be out of sight, a second one shows through what hides it. That is drawn after the models (0x80, see-through ones 0x7E).
     `hhPrim` does not clip: a mark behind the camera covered the picture with orange polygons, so `mark_ahead` leaves it out.
-  - Exits: 39 clicks on doors, the walls beside them and what is seen through them, in the 11 rooms that have one, walking and running. All brought up
+  - Exits: 40 clicks on doors, their frames and what is seen through them, in the 11 rooms that have one, walking and running. All brought up
     the question. Not tested: someone starting a conversation on the way.
   - Checked with random walks to about 500 places in all 19 rooms, walking and running, with and without people, and from the 53 places where the game puts who comes in: all reached. The clickable places were
     compared with pictures of 12 rooms.

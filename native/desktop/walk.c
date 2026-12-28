@@ -718,9 +718,9 @@ void desktop_walk_stop(void)
     desktop_aim.on = 0;
 }
 
-/* Where a click leads. Models may hide the floor, so there are several ways to mean a place. */
-enum { NOWHERE, SEEN, HIDDEN, WAIT };           /* WAIT for one more picture */
-enum { BESIDE = 100 / CELL };                   /* how far from a thing or a wall one may have to stay */
+/* Where a click leads: the floor clicked, a way out, or beside the thing clicked, on the side that is seen */
+enum { NOWHERE, SEEN };
+enum { BESIDE = 160 / CELL };                   /* how far from a thing one may have to stay */
 
 static int visited(int cell) { return cell >= 0 && plan.kind[cell] != WALL && plan.dist[cell] >= 0; }
 
@@ -735,17 +735,22 @@ static int floor_at(float x, float z)
     return best;
 }
 
+static int cell_near(float x, float z)
+{
+    int j = (int)floorf((x * 100.0f - plan.x0) / CELL), k = (int)floorf((z * 100.0f - plan.z0) / CELL);
+
+    return around(k, plan.h - 1) * plan.w + around(j, plan.w - 1);
+}
+
 static int nearest_floor(float x, float z, int reach)
 {
     int room = plan.w * plan.h, best = -1, i;
     float least = 1000.0f;
 
     for (i = 0; i < plan.layers; i++) {
-        int j = (int)floorf((x * 100.0f - plan.x0) / CELL), k = (int)floorf((z * 100.0f - plan.z0) / CELL), cell;
+        int cell = nearest(i * room + cell_near(x, z), reach, 1);
         float dx, dz;
 
-        j = around(j, plan.w - 1), k = around(k, plan.h - 1);
-        cell = nearest((i * plan.h + k) * plan.w + j, reach, 1);
         if (cell < 0)
             continue;
         dx = spot_of(cell).x - x, dz = spot_of(cell).z - z;
@@ -805,141 +810,178 @@ static int person_cell(int who)
     return best;
 }
 
-/* Where the line of sight gets into a doorway: the door and the room before and behind it, up to its top */
-static int enters(float *eye, float *far, float *x0, float *x1, float *at)
+/* Which side of a way out the room is on: 0 and 1 for smaller and larger x, 2 and 3 for z; or -1 */
+static int room_side(int way)
 {
-    float in = 0.0f, out = 1000.0f;
-    int k;
-
-    for (k = 0; k < 3; k++) {
-        float way = far[k] - eye[k], a, b;
-
-        if (way > -1e-6f && way < 1e-6f) {
-            if (eye[k] < x0[k] || eye[k] > x1[k])
-                return 0;
-            continue;
-        }
-        a = (x0[k] - eye[k]) / way, b = (x1[k] - eye[k]) / way;
-        in = a < b ? a > in ? a : in : b > in ? b : in;
-        out = a < b ? b < out ? b : out : a < out ? a : out;
-    }
-    *at = in;
-    return in < out;
-}
-
-static int inside(float *p, float *x0, float *x1)
-{
-    return p[0] > x0[0] && p[0] < x1[0] && p[1] > x0[1] - 0.1f && p[1] < x1[1] && p[2] > x0[2] && p[2] < x1[2];
-}
-
-/* Whether a line of sight goes out through a way out, not in: some cameras stand outside the door */
-static int outwards(int way, float *eye, float *far)
-{
-    int i, room = plan.w * plan.h, first = -1;
-    Spot a, b;
-    float dx, dz;
+    int i, room = plan.w * plan.h, cell = -1, side = -1;
+    float out[4], most = 0.0f;
+    Spot at;
 
     for (i = 0; i < room; i++)
-        if (plan.gate[i] == plan.way[way].gate && visited(i) && (first < 0 || plan.dist[i] < plan.dist[first]))
-            first = i;
-    if (first < 0 || plan.from[first] < 0)
-        return 0;
-    a = spot_of(plan.from[first]), b = spot_of(first);          /* the step into it */
-    dx = a.x < plan.way[way].x0 ? 1.0f : a.x > plan.way[way].x1 ? -1.0f : 0.0f;
-    dz = a.z < plan.way[way].z0 ? 1.0f : a.z > plan.way[way].z1 ? -1.0f : 0.0f;
-    if (dx == 0.0f && dz == 0.0f)
-        dx = b.x - a.x, dz = b.z - a.z;
-    return dx * (far[0] - eye[0]) + dz * (far[2] - eye[2]) > 0.0f;
+        if (plan.gate[i] == plan.way[way].gate && visited(i) && (cell < 0 || plan.dist[i] < plan.dist[cell]))
+            cell = i;
+    if (cell < 0)
+        return -1;
+    for (i = 0; i < 10 && plan.from[cell] >= 0 && plan.from[cell] < room; i++)
+        cell = plan.from[cell];
+    at = spot_of(cell);                         /* where the player comes from */
+    out[0] = plan.way[way].x0 - at.x, out[1] = at.x - plan.way[way].x1;
+    out[2] = plan.way[way].z0 - at.z, out[3] = at.z - plan.way[way].z1;
+    for (i = 0; i < 4; i++)
+        if (out[i] > most)
+            most = out[i], side = i;
+    return side;
 }
 
-/* The way out a click is on, or 0. end: what the click is on. */
-static int gate_at(float *eye, float *far, float *end, int start, int exits)
+/* Whether a click is on a way out: on the doorway, on its shut door, or on what is seen through it from the room.
+ * It is not enough that the line of sight goes through it, as cameras also stand in or behind one. In a passage,
+ * wider than a door, the walls along the sides do not count. */
+static int leaves(int way, float *eye, float *end)
 {
-    int i, best = 0, own = plan.kind[start] <= DOOR ? plan.gate[start] : 0;
-    float at, least = desktop_aim.w < 1e18f ? desktop_aim.w + 0.5f : 1e18f;     /* a shut door stands before it */
+    int side = room_side(way), axis = side / 2 * 2, over = 2 - axis, from_room;
+    float low[3], high[3], edge, front, t, across, up;
 
-    for (i = 0; i < plan.ways; i++) {
-        float x0[3], x1[3];
+    if (side < 0)
+        return 0;
+    low[0] = plan.way[way].x0, low[2] = plan.way[way].z0, high[0] = plan.way[way].x1, high[2] = plan.way[way].z1;
+    edge = high[over] - low[over] > 1.5f ? 0.25f : -0.15f;      /* a door's frame counts */
+    front = side & 1 ? high[axis] : low[axis];
+    across = end[over];
+    t = side & 1 ? front - end[axis] : end[axis] - front;       /* how far beyond its front */
+    if ((t < high[axis] - low[axis] || edge > 0.0f) && (across < low[over] + edge || across > high[over] - edge))
+        return 0;
+    from_room = (side & 1 ? eye[axis] - front : front - eye[axis]) > 0.0f;
+    if (t > (from_room ? -0.35f : -0.8f) && t < high[axis] - low[axis])     /* it, or its door: the floor only in it, but */
+        return end[1] < 2.2f && (t > -0.05f || end[1] > 0.1f || !from_room);        /* seen from outside not much of it shows */
+    if (t < 0.0f || !from_room)
+        return 0;
+    t = (front - eye[axis]) / (end[axis] - eye[axis]);
+    across = eye[over] + (end[over] - eye[over]) * t, up = eye[1] + (end[1] - eye[1]) * t;
+    return across > low[over] + edge && across < high[over] - edge && up > -0.1f && up < 2.2f;
+}
 
-        x0[0] = plan.way[i].x0 - 0.3f, x0[1] = 0.0f, x0[2] = plan.way[i].z0 - 0.3f;
-        x1[0] = plan.way[i].x1 + 0.3f, x1[1] = 2.2f, x1[2] = plan.way[i].z1 + 0.3f;
-        if (plan.way[i].gate != own && plan.way[i].exit == exits && enters(eye, far, x0, x1, &at) && at < least &&
-            ((end && inside(end, x0, x1)) || outwards(i, eye, far)) && gate_cell(plan.way[i].gate) >= 0)
-            least = at, best = plan.way[i].gate;
+static int gate_at(float *eye, float *end, int start)
+{
+    int i, own = plan.kind[start] <= DOOR ? plan.gate[start] : 0;
+
+    for (i = 0; i < plan.ways; i++)
+        if (plan.way[i].exit && plan.way[i].gate != own && leaves(i, eye, end))
+            return gate_cell(plan.way[i].gate);
+    return -1;
+}
+
+/* Which way what was clicked faces, as seen from the eye, and how large the triangle is (m2) */
+static float facing_of(float *eye, float *hit, float *n)
+{
+    float p[3][3], a[3], b[3], size, d = 0.0f;
+    int i, k;
+
+    n[0] = n[1] = n[2] = 0.0f;
+    for (i = 0; i < 3; i++) {
+        float *c = desktop_aim.corner[i];
+
+        if (c[2] < 0.01f || !unproject(desktop_aim.screen, c[0] / c[2], c[1] / c[2], c[2], p[i]))
+            return 0.0f;
     }
+    for (k = 0; k < 3; k++)
+        a[k] = p[1][k] - p[0][k], b[k] = p[2][k] - p[0][k];
+    n[0] = a[1] * b[2] - a[2] * b[1], n[1] = a[2] * b[0] - a[0] * b[2], n[2] = a[0] * b[1] - a[1] * b[0];
+    size = sqrtf(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+    if (size < 1e-9f)
+        return 0.0f;
+    for (k = 0; k < 3; k++)
+        d += n[k] * (eye[k] - hit[k]);
+    for (k = 0; k < 3; k++)
+        n[k] /= d < 0.0f ? -size : size;
+    return size / 2.0f;
+}
+
+/* The place to stand beside something. n: the way it faces. In front of a wall, or anything as flat and large, never
+ * behind it. Small things have sides all around, and the one towards the camera is preferred. Beside what lies flat, as
+ * on a table, the nearest, but not the far side when the player is almost as close on this one. */
+static int stand(float *eye, float *hit, float *n, float size)
+{
+    int first = cell_near(hit[0], hit[2]), room = plan.w * plan.h, best = -1, i, j, k;
+    float least = 1e18f, cx = eye[0] - hit[0], cz = eye[2] - hit[2], c = sqrtf(cx * cx + cz * cz);
+    int flat = n[1] > 0.7f || n[1] < -0.7f, wall = !flat && size > 0.1f;
+
+    if (c > 0.0f)
+        cx /= c, cz /= c;
+    for (k = 0; k < plan.layers; k++)
+        for (j = -BESIDE; j <= BESIDE; j++)
+            for (i = -BESIDE; i <= BESIDE; i++) {
+                int x = first % plan.w + i, z = first / plan.w + j, cell = k * room + z * plan.w + x;
+                float dx, dz, d;
+                Spot at;
+
+                if (x < 0 || z < 0 || x >= plan.w || z >= plan.h || !visited(cell) || plan.kind[cell] <= DOOR || plan.person[cell] & SOMEONE)
+                    continue;
+                at = spot_of(cell), dx = at.x - hit[0], dz = at.z - hit[2];
+                d = sqrtf(dx * dx + dz * dz);
+                if (d > BESIDE * CELL / 100.0f || (wall && dx * n[0] + dz * n[2] < 0.0f))
+                    continue;
+                if (!flat && !wall && dx * cx + dz * cz < 0.0f)
+                    d -= (dx * cx + dz * cz) * 0.7f;
+                if (!wall)                      /* not around it for a few cm */
+                    d += plan.dist[cell] < 600 ? plan.dist[cell] * 0.001f : 0.6f;
+                if (plan.kind[cell] == TIGHT)
+                    d += 0.08f;
+                if (d < least)
+                    least = d, best = cell;
+            }
     return best;
 }
 
-/* A place as the models' corners are, from the middle of the screen */
-static void project(float *out, float x, float y, float z)
+/* What was clicked is not in the room, as behind a window: the last floor on the way there, no higher than people reach */
+static int last_floor(float *eye, float *far)
 {
-    float (*m)[4] = desktop_aim.screen;
-    float w = m[0][3] * x + m[1][3] * y + m[2][3] * z + m[3][3];
+    float x, y, z, way = sqrtf((far[0] - eye[0]) * (far[0] - eye[0]) + (far[2] - eye[2]) * (far[2] - eye[2]));
+    float end = desktop_aim.w < 40.0f ? desktop_aim.w : 40.0f, t, step = way > 0.05f ? 0.05f / way : 1.0f;
+    int best = -1, cell;
 
-    out[0] = m[0][0] * x + m[1][0] * y + m[2][0] * z + m[3][0] - 2048.0f * w;
-    out[1] = m[0][1] * x + m[1][1] * y + m[2][1] * z + m[3][1] - 2048.0f * w;
-    out[2] = w;
+    for (t = 0.0f; t < end; t += step) {
+        x = eye[0] + (far[0] - eye[0]) * t, y = eye[1] + (far[1] - eye[1]) * t, z = eye[2] + (far[2] - eye[2]) * t;
+        if (y < 0.0f)
+            break;
+        if (y < 2.6f && (cell = floor_at(x, z)) >= 0 && plan.kind[cell] > DOOR)
+            best = cell;
+    }
+    return best;
 }
 
 /* Finds the square for the click whose picture has told what is there. */
 static int choose(int cid, int *to)
 {
-    float eye[3], far[3], at[3], hit[3], *end, back, dx, dz;
-    int hits = desktop_aim.w < 1e18f, start = plan_from(cid), below, cell, gate, i;
+    float eye[3], far[3], at[3], hit[3], n[3], size;
+    int hits = desktop_aim.w < 1e18f, start = plan_from(cid), below, cell, floor;
 
     *to = -1;
     if (start < 0 || !unproject(desktop_aim.screen, desktop_aim.x, desktop_aim.y, 1e-4f, eye) ||
         !unproject(desktop_aim.screen, desktop_aim.x, desktop_aim.y, 1.0f, far))
         return NOWHERE;
     find_way(start, NULL, ANYWHERE);
+    if (desktop_aim.who)
+        return (*to = person_cell(desktop_aim.who)) >= 0 ? SEEN : NOWHERE;
     below = unproject(desktop_aim.screen, desktop_aim.x, desktop_aim.y, 0.0f, at);
     if (hits)
         unproject(desktop_aim.screen, desktop_aim.x, desktop_aim.y, desktop_aim.w, hit);
-    end = hits ? hit : below ? at : NULL;
-    if (desktop_aim.who && !desktop_aim.line)
-        return (*to = person_cell(desktop_aim.who)) >= 0 ? SEEN : NOWHERE;
-    cell = below ? floor_at(at[0], at[2]) : -1;
-    if (below && (!hits || hit[1] < 0.1f)) {                    /* the floor itself */
-        for (i = 0; cell >= 0 && i < plan.ways; i++)            /* in or just before a way out */
-            if (plan.way[i].exit && at[0] > plan.way[i].x0 - 0.3f && at[0] < plan.way[i].x1 + 0.3f && at[2] > plan.way[i].z0 - 0.3f &&
-                at[2] < plan.way[i].z1 + 0.3f && (gate = gate_at(eye, far, end, start, 1)) && (*to = gate_cell(gate)) >= 0)
-                return SEEN;
-        if (cell >= 0) {
-            walk.goal.x = at[0], walk.goal.z = at[2];
-            *to = cell;
+    floor = below && (!hits || hit[1] < 0.1f);
+    if ((hits || below) && (*to = gate_at(eye, floor ? at : hit, start)) >= 0)
+        return SEEN;
+    cell = floor ? floor_at(at[0], at[2]) : -1;
+    if (cell >= 0 && plan.kind[cell] > DOOR) {
+        walk.goal.x = at[0], walk.goal.z = at[2];
+        *to = cell;
+        return SEEN;
+    }
+    if (hits) {
+        size = facing_of(eye, hit, n);
+        if (n[1] > -0.7f && hit[1] < 3.0f && (*to = stand(eye, hit, n, size)) >= 0)
             return SEEN;
-        }
+        if (n[1] <= -0.7f)
+            return NOWHERE;                     /* a ceiling */
     }
-    if ((gate = gate_at(eye, far, end, start, 1)) || (gate = gate_at(eye, far, end, start, 0)))
-        return (*to = gate_cell(gate)) >= 0 ? SEEN : NOWHERE;
-    if (hits && hit[1] >= 0.1f && cell >= 0) {                  /* floor behind something: not if that is a wall */
-        if (!desktop_aim.line) {
-            for (i = 0; i < 2; i++) {
-                project(desktop_aim.from[i], hit[0] + (eye[0] - hit[0]) * 0.02f, 1.75f + 0.3f * i, hit[2] + (eye[2] - hit[2]) * 0.02f);
-                project(desktop_aim.to[i], at[0], 1.75f + 0.3f * i, at[2]);
-            }
-            desktop_aim.line = desktop_aim.on = 1;
-            desktop_aim.seen = desktop_aim.blocked = 0;
-            return WAIT;
-        }
-        if (!desktop_aim.blocked) {
-            walk.goal.x = at[0], walk.goal.z = at[2];
-            *to = cell;
-            return HIDDEN;
-        }
-    }
-    if (!hits) {                                                /* no floor is drawn there, but there may be some */
-        if (!below)
-            return NOWHERE;
-        hit[0] = at[0], hit[1] = 0.0f, hit[2] = at[2];
-    }
-    if (hit[1] > 2.2f)
-        return NOWHERE;
-    dx = eye[0] - hit[0], dz = eye[2] - hit[2];
-    back = sqrtf(dx * dx + dz * dz);
-    back = back > 0.1f ? 0.1f / back : 0.0f;                    /* on this side of a wall */
-    *to = nearest_floor(hit[0] + dx * back, hit[2] + dz * back, hits ? BESIDE : SNAP);
-    return *to >= 0 ? SEEN : NOWHERE;
+    return (*to = last_floor(eye, far)) >= 0 ? SEEN : NOWHERE;
 }
 
 static void clicked(int cid)
@@ -950,10 +992,6 @@ static void clicked(int cid)
     desktop_aim.on = 0;
     walk.goal.x = 1000.0f;
     found = choose(cid, &to);
-    if (found == WAIT) {
-        walk = before;
-        return;
-    }
     if (found != NOWHERE) {
         beside = walk.goal.x == 1000.0f;        /* not the very place of the click: it may be out of sight */
         if (beside)
@@ -961,7 +999,7 @@ static void clicked(int cid)
         walk.tries = 0;
         if (follow(cid, to)) {
             walk.on = 1;
-            mark_show(found == HIDDEN || beside);
+            mark_show(beside);
             return;
         }
     }
@@ -1012,7 +1050,7 @@ static void aim(int cid, int x, int y)
     desktop_aim.y = y + 2048.0f - 224.0f + 0.5f;
     desktop_aim.w = 1e19f;
     desktop_aim.skip = cid;
-    desktop_aim.seen = desktop_aim.line = desktop_aim.who = 0;
+    desktop_aim.seen = desktop_aim.who = 0;
     desktop_aim.on = 1;
 }
 
@@ -1034,8 +1072,8 @@ static void lead(int cid, Vec4 *pos, int x, int y)
         desktop_aim.on = 0;
         walk.goal.x = 1000.0f;
         found = choose(cid, &cell);
-        if (found == WAIT || found == NOWHERE || plan.dist[cell] < 40)
-            walk = before, hold.aimed = hold.aimed && found == WAIT;
+        if (found == NOWHERE || plan.dist[cell] < 40)
+            walk = before, hold.aimed = 0;
         else {
             if (walk.goal.x == 1000.0f)
                 walk.goal = spot_of(cell);

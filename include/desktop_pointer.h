@@ -44,15 +44,13 @@ extern void desktop_walk_frame(void);
 extern void desktop_walk_hand(int radius);
 extern void desktop_walk_stick(int *angle, short *radius);
 extern void desktop_walk_stop(void);
-/* What a click is on: while `on`, hhmodel.c looks for the nearest model at a place of the screen. Or, with
- * `line`, whether something is between two points. Those are (x, y, w) from the middle of the screen. */
+/* What a click is on: while `on`, hhmodel.c looks for the nearest model at a place of the screen. */
 typedef struct DesktopPick {
     int on, seen;                   /* seen: a picture was drawn since */
     int skip;                       /* not this person */
     float x, y, w;                  /* w: the distance */
     int who;                        /* the person it is, or 0 */
-    int line, blocked;
-    float from[2][3], to[2][3];     /* two lines */
+    float corner[3][3];             /* the triangle: x, y and w of its corners, x and y times w */
     float screen[4][4];             /* the camera */
 } DesktopPick;
 extern DesktopPick desktop_aim;
