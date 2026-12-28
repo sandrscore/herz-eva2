@@ -3,6 +3,7 @@
 #include "hahig/hhmem.h"
 #include "hahig/hhobject.h"
 #include "desktop_place.h"
+#include "desktop_light.h"
 
 #define NULL ((void *)0)
 
@@ -15,6 +16,9 @@ void desktop_place_object(HHObject *obj, int place)
     if (obj->objtype == 0x5053)     /* a sprite, drawn by its primitive */
         obj->child->place = place;
 }
+
+void desktop_light_mark(HHObject *obj, int kind) { obj->light = kind; }
+int desktop_light_kind(HHObject *obj) { return obj->light; }
 
 /* Show something in the wider picture although the game hides it, until the game shows or
  * hides it the next time. The game's own state stays as it is. */

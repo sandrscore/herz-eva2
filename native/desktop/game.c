@@ -312,6 +312,7 @@ static void apply_options(void)
     render_use_card(options.card && gpu_device());
     gs_hud_middle = options.hud_middle;
     gs_whole_stills = options.whole_stills;
+    render_lighting = options.lighting;
     SDL_GetRenderVSync(renderer, &vsync);
     sound_volume(options.volume);
     /* A 60 Hz screen shows 1 picture in 1000 twice if the game keeps to 59.94. Follow the
@@ -725,6 +726,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--card")) test_card = true;
         else if (!strcmp(a, "--hud-middle")) options.hud_middle = gs_hud_middle = true;
         else if (!strcmp(a, "--whole-stills")) options.whole_stills = gs_whole_stills = true;
+        else if (!strcmp(a, "--lighting")) options.lighting = render_lighting = true;
         else if (!strcmp(a, "--cross-confirms")) options.cross_confirms = true;
         else if (!strcmp(a, "--prompts") && left) options.prompts = (unsigned)atoi(argv[++i]) % PROMPTS_COUNT;
         else if (!strcmp(a, "--margin") && left) i++, test_margin = SDL_clamp(atoi(argv[i]), 0, MARGIN_MAX);

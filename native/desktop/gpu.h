@@ -37,8 +37,9 @@ typedef struct {
 } GpuState;
 enum { BLEND_NONE, BLEND_MIX, BLEND_ADD, BLEND_SUBTRACT };
 
-/* within: the least and greatest texture position, the same for a whole primitive */
-typedef struct { float x, y; unsigned z; unsigned char color[4]; float at[4], within[4]; } GpuVertex;
+/* within: the least and greatest texture position, the same for a whole primitive
+ * facing: as in prim.frag, for a highlight */
+typedef struct { float x, y; unsigned z; unsigned char color[4]; float at[4], within[4], facing[4]; } GpuVertex;
 
 /* Memory for the pixels of a new texture. Only write to it: reading can be very slow. Then end
  * makes the texture, or drops the memory and returns NULL. */
@@ -51,6 +52,7 @@ void gpu_texture_free(SDL_GPUTexture *texture);
 bool gpu_is_target(int page);
 void gpu_state(const GpuState *state);
 void gpu_triangle(const GpuVertex *a, const GpuVertex *b, const GpuVertex *c);
+void gpu_world(void);                       /* what was just drawn is solid and in the 3D world, for light.h */
 void gpu_field(int page, int field);        /* the target becomes every other line of the picture */
 void gpu_submit(bool sides);                /* or black where the PS2 shows nothing */
 

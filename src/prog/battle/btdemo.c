@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle.h"
+#include "desktop_light.h"
 
 void func_battle_01F24EF8(void)
 {
@@ -266,6 +267,9 @@ extern void func_001101D0(int n);
 void func_battle_01F25A28(void)
 {
     int i;
+#ifdef EVA2_DESKTOP
+    desktop_light_attack = 0;
+#endif
     func_001101D0(-1);
     for (i = 0; i < 8; i++) {
         D_battle_01F79748[i] = -1;
@@ -1220,6 +1224,9 @@ void func_battle_01F26C30(BtDemotInfo *arg0)
         D_battle_01F79738 = NULL;
     }
     D_battle_01F79714 = 1;
+#ifdef EVA2_DESKTOP
+    desktop_light_attack = 1;
+#endif
     D_battle_01F603D8 = 0;
 }
 

@@ -1,6 +1,8 @@
 /* DMA, VIF and GIF packets from the game, and the picture on display. */
 #include "render.h"
+#include "desktop_light.h"
 #include "gs.h"
+#include "light.h"
 #include "vu.h"
 #include <SDL3/SDL.h>
 #include <emmintrin.h>
@@ -103,7 +105,7 @@ static void waiting_release(bool all)
  * order and runs the vertex programs, which turns vertex data into GIF packets. The
  * drawing thread takes what comes out of that. */
 
-typedef struct { enum { GIF_SEND, GIF_CHAIN, VIF_CHAIN, PACKETS, PRESENT } kind; bool skip; unsigned char *data; size_t size, room; } Command;
+typedef struct { enum { GIF_SEND, GIF_CHAIN, VIF_CHAIN, PACKETS, PRESENT, LIGHT } kind; bool skip; unsigned char *data; size_t size, room; } Command;
 enum { COMMANDS = 16 };
 typedef struct { Command commands[COMMANDS]; unsigned added, taken; SDL_Semaphore *used, *free; } Queue;
 static Queue from_game, from_vertices;
@@ -147,7 +149,7 @@ static void join(Command *c, const void *data, size_t size)
 }
 
 /* What a VIF chain leads to, in order. Each piece has a header of 16 bytes. */
-enum { PATH1, PATH2, MASK_PATH3, UNMASK_PATH3, CHAIN_END };
+enum { PATH1, PATH2, MASK_PATH3, UNMASK_PATH3, CHAIN_END, HIGHLIGHTS };
 typedef struct { unsigned kind, qwc, unused[2]; } Piece;
 static Command *pieces;
 
@@ -159,6 +161,64 @@ static void piece_begin(int kind, unsigned qwc)
         pieces = command_begin(&from_vertices, PACKETS, skip);
     }
     join(pieces, &(Piece){.kind = kind, .qwc = qwc}, sizeof(Piece));
+}
+
+static int highlight;                   /* what the running program is, from LIGHT_HIGHLIGHT on, or 0 */
+
+/* The vertex programs work out the highlight of an armour only at its corners: how far each faces a direction
+ * between the lamp and the camera, to the 16th or 32nd power. The picture then fades to white, or at night to
+ * dark grey, by that much. Enhanced lighting does the same in every pixel, so this finds which way the corners
+ * face, seen from that direction. The program's input is still in its memory. */
+static bool highlights(const Vu *vu, unsigned packet)
+{
+    const float (*data)[4] = (const void *)vu->data;
+    const int (*whole)[4] = (const void *)vu->data;
+    unsigned wrap = vu->words - 1, top = vu->top, count = whole[(top + 1) & wrap][0] & 0x7FFF, out = packet + 6;
+    int power = highlight & 2 ? 32 : 16;
+    const float *h = data[26];
+    float size = SDL_sqrtf(h[0] * h[0] + h[1] * h[1] + h[2] * h[2]), z[3], x[3], y[3], strength = data[(top + 2) & wrap][2];
+    if (!(size > 0) || !count || count > 256)
+        return false;
+    for (int k = 0; k < 3; k++)
+        z[k] = h[k] / size;
+    int least = SDL_fabsf(z[0]) < 0.6f ? 0 : 1;
+    for (int k = 0; k < 3; k++)
+        x[k] = (k == least) - z[least] * z[k];
+    float across = SDL_sqrtf(x[0] * x[0] + x[1] * x[1] + x[2] * x[2]);
+    for (int k = 0; k < 3; k++)
+        x[k] /= across;
+    for (int k = 0; k < 3; k++)
+        y[k] = z[(k + 1) % 3] * x[(k + 2) % 3] - z[(k + 2) % 3] * x[(k + 1) % 3];
+    strength *= SDL_powf(size, power);
+    piece_begin(HIGHLIGHTS, count * 2);
+    for (unsigned i = 0; i < count; i++) {
+        const int *place = whole[(top + whole[28][0] + i) & wrap], *facing = whole[(top + whole[28][1] + i) & wrap];
+        const int *part = whole[(top + whole[28][2] + i) & wrap];
+        float n[3] = {facing[0], facing[1], facing[2]};
+        if (highlight & 1) {
+            float to[3] = {0};
+            for (int b = 0; b < (part[3] ? 2 : 1); b++) {
+                unsigned bone = top + whole[29][1] + (b ? facing[3] : place[3]) + 32;
+                for (int k = 0; k < 3; k++)
+                    for (int c = 0; c < 3; c++)
+                        to[c] += data[(bone + k) & wrap][c] * n[k] * part[2 + b];
+            }
+            memcpy(n, to, sizeof(n));
+        }
+        float v[8] = {n[0] * x[0] + n[1] * x[1] + n[2] * x[2], n[0] * y[0] + n[1] * y[1] + n[2] * y[2], n[0] * z[0] + n[1] * z[1] + n[2] * z[2],
+                      power == 32 ? -strength : strength, 255};
+        if (highlight & 4) {            /* its depth before the division, as the program has it */
+            int z = whole[(out + i * 3 + 2) & wrap][2];
+            float depth = z / 16.0f / data[(out + i * 3) & wrap][2];
+            if (z != SDL_MAX_SINT32 && z != SDL_MIN_SINT32)     /* or it is at the camera, where nothing fades */
+                v[4] = 255 * SDL_clamp((depth - data[30][1]) * data[30][0], 0, 1);
+        }
+        float length = SDL_sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+        for (int k = 0; k < 3 && length > 0; k++)
+            v[k] /= length;
+        join(pieces, v, sizeof(v));
+    }
+    return true;
 }
 
 /* A vertex program sends a packet from its memory, which may wrap around. */
@@ -174,7 +234,10 @@ static void kick(Vu *vu, unsigned address)
     }
     size = size < words ? size : words;
     unsigned first = size < words - address ? size : words - address;
-    piece_begin(PATH1, size);
+    if (highlight && highlights(vu, address))       /* must stay in one block with the packet */
+        join(pieces, &(Piece){.kind = PATH1, .qwc = size}, sizeof(Piece));
+    else
+        piece_begin(PATH1, size);
     join(pieces, vu->data[address], first * 16);
     join(pieces, vu->data[0], (size - first) * 16);
 }
@@ -191,12 +254,13 @@ static void run_pieces(const Command *c)
             _mm_setcsr(0x7F80 | 0x8040);        /* rounds like the vertex programs */
             gs_world = true;
             gif_stream(&paths[0], c->data + at, p.qwc, true, 0);
-            gs_world = false;
+            gs_world = false, gs_highlight = NULL;
             _mm_setcsr(0x1F80);
             break;
         case PATH2: gif_stream(&paths[1], c->data + at, p.qwc, false, 0); break;
         case MASK_PATH3: waiting.masked = true; break;
         case UNMASK_PATH3: waiting.masked = false, waiting_release(false); break;
+        case HIGHLIGHTS: gs_highlight = (const void *)(c->data + at); break;
         case CHAIN_END:
             if (!waiting.masked)
                 waiting_release(true);
@@ -321,6 +385,12 @@ static void vif_run(Vif *v, int at)
     v->second = !v->second;
     v->tops = v->base + (v->second ? v->offset : 0);
     v->vu.keep_all = gs_far;
+    if (v == &vifs[1] && at >= 0) {     /* another program, or the same for another model */
+        int word;
+        memcpy(&word, &v->vu.data[30][3], 4);
+        highlight = word >= LIGHT_HIGHLIGHT && word < LIGHT_HIGHLIGHT + 8 ? word : 0;
+        memset(&v->vu.data[30][3], 0, 4);
+    }
     if (v == &vifs[0] || !pieces->skip)
         vu_run(&v->vu, at < 0 ? v->vu.pc : (unsigned)at);
 }
@@ -433,9 +503,31 @@ static int SDLCALL vertex_thread(void *arg)
 
 static void present(const unsigned char *fields, unsigned qwc);
 
+static bool drawing_card;               /* the drawing thread's */
 static unsigned shown;                  /* pictures asked for */
 static SDL_AtomicInt pictures;          /* pictures made */
 static SDL_Semaphore *picture_done;
+
+/* A camera is a header and its matrix, a model a header, the lamps, the corners and the triangles. */
+typedef struct { int corners, triangles, kind, unused; } LightHeader;
+
+static void light_read(const unsigned char *p, size_t size)
+{
+    const unsigned char *end = p + size;
+    while (p < end) {
+        LightHeader h;
+        memcpy(&h, p, sizeof(h));
+        p += sizeof(h);
+        if (!h.corners) {
+            light_camera((const void *)p);
+            p += 64;
+            continue;
+        }
+        const unsigned char *corner = p + 7 * 16, *triangle = corner + h.corners * 16;
+        light_model(h.kind, (const void *)corner, h.corners, (const void *)triangle, h.triangles, (const void *)p);
+        p = triangle + ((h.triangles * 6 + 15) & ~15);
+    }
+}
 
 static int SDLCALL drawing_thread(void *arg)
 {
@@ -461,6 +553,10 @@ static int SDLCALL drawing_thread(void *arg)
             SDL_AddAtomicInt(&pictures, 1);
             SDL_SignalSemaphore(picture_done);
             break;
+        case LIGHT:
+            if (drawing_card && !gs_skip)
+                light_read(c->data, c->size);
+            break;
         case VIF_CHAIN: break;
         }
         command_done(&from_vertices);
@@ -483,6 +579,43 @@ CROSS void desktop_gif_chain(const void *tag)
     command_end(&from_game);
 }
 
+/* Enhanced lighting (include/desktop_light.h). The game sends what it drew only after the picture
+ * before that is shown, so this waits for the first transfer after it. */
+bool render_lighting;
+static bool camera_known, light_due;
+static Command light;                   /* for the picture the game is drawing */
+
+CROSS int desktop_lighting(void) { return render_lighting && render_on_card && light_works; }
+
+CROSS void desktop_light_camera(const float (*screen)[4])
+{
+    static float last[4][4];
+    if (camera_known && !memcmp(last, screen, sizeof(last)))
+        return;
+    camera_known = true;
+    memcpy(last, screen, sizeof(last));
+    join(&light, &(LightHeader){0}, sizeof(LightHeader)), join(&light, last, sizeof(last));
+}
+
+CROSS void desktop_light_model(int kind, const float (*corner)[4], int corners, const unsigned short (*triangle)[3], int triangles, const float (*lamp)[4])
+{
+    static const char pad[16];
+    if (corners < 1 || triangles < 1 || light.size > 0x400000)
+        return;
+    join(&light, &(LightHeader){.corners = corners, .triangles = triangles, .kind = kind}, sizeof(LightHeader));
+    join(&light, lamp, 7 * 16), join(&light, corner, corners * 16), join(&light, triangle, triangles * 6);
+    join(&light, pad, -(triangles * 6) & 15);
+}
+
+static void light_send(void)
+{
+    if (light.size) {
+        join(command_begin(&from_game, LIGHT, skip_drawing), light.data, light.size);
+        command_end(&from_game);
+    }
+    light.size = 0, camera_known = light_due = false;
+}
+
 CROSS void desktop_vif_chain(int unit, const void *tag)
 {
     static Command vu0;
@@ -492,6 +625,8 @@ CROSS void desktop_vif_chain(int unit, const void *tag)
         vif_stream(&vifs[0], vu0.data, vu0.data + vu0.size);
         return;
     }
+    if (light_due)
+        light_send();
     join_chain(command_begin(&from_game, VIF_CHAIN, skip_drawing), tag, true);
     command_end(&from_game);
 }
@@ -508,7 +643,6 @@ CROSS void desktop_vu0(int address, float *out, float (*in)[4], int count)
  * field at a time. Here both fields are copied and their lines put together. */
 static unsigned picture[WIDTH * HEIGHT];
 static SDL_AtomicInt use_card;
-static bool drawing_card;               /* the drawing thread's */
 bool render_on_card;
 void render_use_card(bool on) { SDL_SetAtomicInt(&use_card, on); }
 
@@ -537,7 +671,7 @@ CROSS void desktop_present(const void *even, const void *odd, int qwc)
     Command *c = command_begin(&from_game, PRESENT, skip_drawing);
     join(c, even, qwc * 16), join(c, odd, qwc * 16);
     command_end(&from_game);
-    shown++;
+    shown++, light_due = true;
 }
 
 const unsigned *render_picture(int *width, int *height)

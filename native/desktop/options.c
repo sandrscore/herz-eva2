@@ -36,6 +36,7 @@ static const struct { const char *name; int *value, min, max; } numbers[] = {
     {"widescreen", &options.widescreen, 0, 1},
     {"hud in the middle", &options.hud_middle, 0, 1},
     {"whole story backgrounds", &options.whole_stills, 0, 1},
+    {"enhanced lighting", &options.lighting, 0, 1},
     {"volume", &options.volume, 0, 100},
     {"cross confirms", &options.cross_confirms, 0, 1},
     {"button prompts", &options.prompts, 0, PROMPTS_COUNT - 1},

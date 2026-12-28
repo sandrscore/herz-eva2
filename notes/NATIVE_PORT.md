@@ -647,6 +647,47 @@ secrets and state pages, the Tokyo-3 map, the battle map and attack scenes. In 2
 these. Windows under Wine draws the same as Linux. Not looked at: the shop, the mission result pages, other
 places and battles.
 
+### Enhanced lighting (2026-12-28, a pilot)
+
+"Lighting" on the Picture page: Original (the default) or Enhanced, on the graphics card only. The light of
+the rooms and the city is painted into their models, so nothing is lit again. It adds two things that only darken
+and smooths one the game has: the shadows of people (in place of the round spot under them), Evas, angels and what they hold, and soft dark
+where surfaces meet (ambient occlusion), and the highlights on Evas and angels. With Original, 29 pictures of a room and three attack scenes are the
+same, byte for byte, as before.
+
+- **Where.** `light.c` runs after the last draw in the 3D world that writes both color and depth
+  (`gpu_world`), so later effects, the HUD and the menus are not darkened. In attack scenes the glows
+  that only add light come between solid parts, so `gpu_submit` draws them after it.
+- **What the game gives** (`include/desktop_light.h`): `HahiGModelDraw` passes the camera's matrix and each
+  posed model with its lamps. `fvCharaSummonArchive` marks which models are people and which is the spot.
+  In attack scenes (`desktop_light_attack`, set in btdemo.c) every model with lamps casts a shadow, also
+  outside the picture, except see-through ones (mesh flag 1). The city has its lamps switched off.
+- **What shines** is never darkened and darkens nothing: models with a glow around them (`i400`: eyes, blades), and
+  the sky and the views from windows, known by their shape (`light_is_sky`). Without that the seams of the
+  sky show as dark lines.
+- **One picture later.** The game shows a picture, then sends what it drew for the next. The camera and
+  models wait in `render.c` for the first transfer after `desktop_present`. Sent at once they are a
+  picture early, and people running towards the camera get their own shadow on their face.
+- **Bones** are made in the middle of `HahiGModelDraw`. Read before that they are two pictures old, which
+  gives moving angels dark patches, so `light_model` makes them first.
+- **Shadows** fall away from the lamps, weighted by brightness, but steeply (`steep`): the game's lamps are low
+  in rooms and right above in attack scenes. People get no shadow from themselves, as the game shades them
+  already. Evas and angels do. They share one map of everything and a finer one of what the picture shows.
+- **Highlights.** The game has them on models with mesh flag 4, which is all of an Eva's armour: (half . normal)^16,
+  or ^32 for mesh kinds 5 and up, with one half vector per model from its first lamp and the camera. It fades the
+  model to the fog color by that much, white by day and dark grey at night. The vertex programs do it at the corners
+  only, which gives blotches. `HahiGModelDraw` marks such models in a free word of the programs' memory
+  (`LIGHT_HIGHLIGHT` in word 30), `highlights` in `render.c` reads which way the corners face from the same
+  memory, and `prim.frag` does the sum in every pixel. At the corners the result is the game's own, to within one
+  step of 255, for 6.4 million corners in four scenes. Attack scenes only.
+- **Limits.** Up to 16 people a picture. No shadow from a person outside the picture, or from things
+  that are not part of the body, such as glasses. Buildings cast none.
+
+`--lighting` with `--card` tests this. Looked at: Shinji's and Asuka's rooms and the hallway outside them, at 1x to
+4x and in 16:9, and 28 attack scenes with most Evas and angels, two of them in the evening and two at night. Not
+looked at: other rooms, crowds, story events. Its cost was not measured. The Windows version builds, but was not
+run with it.
+
 ### Next steps
 
 1. Exercise the build on real Windows.

@@ -372,6 +372,7 @@ int func_free_01F61D18(int cid, int model, int unused)
 }
 
 #include "hh_assert.h"
+#include "desktop_light.h"
 
 #define FVCHARA_MODEL_NODE_MAX 16
 #define CHARA_ASSERTMSG(line, e, text, msg) \
@@ -506,6 +507,12 @@ int fvCharaSummonArchive(int cid, int archive, int model)
         func_00122E30(env->turn_node, (void (*)(HHObject *, void *))func_free_01F623A0, func_001234C8(env->turn_node));
         func_001214E0(env->turn_node, NULL);
     }
+#ifdef EVA2_DESKTOP
+    for (i = 0; i < env->model_count; i++)
+        desktop_light_mark((HHObject *)env->models[i], LIGHT_PERSON);
+    if (env->turn_node)
+        desktop_light_mark(env->turn_node, LIGHT_BLOB);
+#endif
     env->nodes = func_0014A420(48 * sizeof(*env->nodes));
     env->node_pos = func_0014A420(48 * sizeof(*env->node_pos));
     env->node_count = 48;

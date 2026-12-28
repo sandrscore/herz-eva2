@@ -1,6 +1,7 @@
 #define EVA2_NO_HHMODEL /* header block is the warning only */
 #include "common.h"
 #include "desktop_place.h"
+#include "desktop_light.h"
 
 extern int D_001D7FD4;
 int func_0011A0C0(void)
@@ -1069,6 +1070,110 @@ static int beside_rand(void)
     seed = seed * 1103515245 + 12345;
     return seed >> 16;
 }
+
+int desktop_light_attack;
+
+/* A model as posed for this picture. Each corner follows the model, or one or two of the eight bones its
+ * block uses, as in the vertex programs (notes/vu1_1cce10.md). */
+static void light_model(HHModel *self, HHModelWork *md, int kind, float (*lamp)[4])
+{
+    static float corner[8192][4];
+    static unsigned short triangle[8192][3];
+    HHMesh *mh = md->mesh;
+    short (*ver)[4] = md->ver, (*uv)[4] = md->uv;
+    signed char (*nor)[4] = md->nor;
+    sceVu0FMATRIX *bone = &md->bonemtx[mh->local * D_00215828];
+    sceVu0FMATRIX whole;
+    int b, i, j, k, count = 0;
+
+    if (kind == LIGHT_GIANT && mh->local) {         /* the bones for this picture. Drawing makes them only later. */
+        static sceVu0FMATRIX dir;
+
+        func_00135180(self, (float *)dir);
+    }
+    if (mh->nver > 8192)
+        return;
+    if (!mh->local)
+        hhVu0MulMatrix(whole, func_00111B20(func_00139138()->camera), func_00121C00(self));
+    for (b = 0; b < mh->n6; b++) {
+        HHMeshBlock *block = (HHMeshBlock *)((char *)mh + mh->blk[b]);
+        int first = block->start, end = first + block->range.fields.count;
+
+        for (i = first; i < end && i < mh->nver; i++) {
+            float p[3];
+
+            for (j = 0; j < 3; j++)
+                p[j] = ver[i][j] * mh->scale + mh->ofs[j];
+            for (k = 0; k < 4; k++)
+                corner[i][k] = 0;
+            for (j = 0; j < (mh->local ? 2 : 1); j++) {
+                float weight = mh->local ? uv[i][2 + j] * (1.0f / 4096.0f) : 1.0f;
+                float (*m)[4] = whole;
+
+                if (mh->local) {
+                    int which = block->bone[((j ? nor[i][3] : ver[i][3]) >> 2) & 7];
+
+                    if (uv[i][2 + j] == 0 || which == 255)
+                        continue;
+                    m = bone[which];
+                }
+                for (k = 0; k < 4; k++)
+                    corner[i][k] += (m[0][k] * p[0] + m[1][k] * p[1] + m[2][k] * p[2] + m[3][k]) * weight;
+            }
+            if (i < first + 2 || count == 8192)
+                continue;
+            for (k = 0; k < 3; k++)     /* strips repeat a corner to go on elsewhere */
+                if (*(int *)&ver[i - k][0] == *(int *)&ver[i - (k + 1) % 3][0] && ver[i - k][2] == ver[i - (k + 1) % 3][2])
+                    break;
+            if (k < 3)
+                continue;
+            triangle[count][0] = i - 2;
+            triangle[count][1] = i - 1;
+            triangle[count++][2] = i;
+        }
+    }
+    desktop_light_model(kind, corner, mh->nver, triangle, count, lamp);
+}
+
+/* In attack scenes the Evas, the angels and what they hold have lamps. The city has its light painted in. */
+static void light_giant(HHModel *self, HHModelWork *md, HHMeshMat *mats)
+{
+    unsigned int block[84] __attribute__((aligned(16))) = {0};
+    unsigned int *pkt = block;
+    float lamp[7][4];
+
+    HHMO_DRAW_LIGHT(0);
+    HHMO_DRAW_LIGHT(1);
+    HHMO_DRAW_LIGHT(2);
+    func_001BCF94(lamp[0], pkt + 20, 48);
+    func_001BCF94(lamp[3], pkt + 68, 48);
+    lamp[6][0] = 1.0f;
+    light_model(self, md, LIGHT_GIANT, lamp);
+}
+
+/* The sky and the views from windows are painted on shells around everything else: as wide as they
+ * are far, with nothing near the middle. */
+static int light_is_sky(HHMesh *mh, short (*ver)[4])
+{
+    float size = mh->scale * 32768.0f, near = 1e18f, far = 0.0f;
+    int i, k;
+
+    if (mh->local || size < 5.0f)
+        return 0;
+    for (i = 0; i < mh->nver; i++) {
+        float r = 0.0f;
+
+        for (k = 0; k < 3; k++) {
+            float p = ver[i][k] * mh->scale + mh->ofs[k];
+            r += p * p;
+        }
+        if (r < size * size * 0.25f)
+            return 0;
+        near = r < near ? r : near;
+        far = r > far ? r : far;
+    }
+    return size * size > far * 0.49f && near > far * 0.25f;
+}
 #endif
 
 void HahiGModelDraw(HHModel *self, HHModelWork *md)
@@ -1089,6 +1194,8 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
     int i, k, f, j;
 #ifdef EVA2_DESKTOP
     int beside = (self->flags & 0x30) != 0x10 || md != self->work;  /* only for the wider picture */
+    int light = LIGHT_NONE;
+    float lamp[7][4];
 #endif
 
 #line 2850
@@ -1097,7 +1204,28 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
     HH_CHECK(self->objtype == HHMO_OBJTYPE);
     if (md->mesh == NULL || (func_00134040(md->mat[0]) >> 24) == 0)
         return;
+#ifdef EVA2_DESKTOP
+    if (desktop_lighting()) {
+        light = desktop_light_kind((struct HHObject *)self);
+        if (light == LIGHT_BLOB && md->i400 <= 0)
+            return;
+    }
+#endif
     mh = md->mesh;
+#ifdef EVA2_DESKTOP
+    if (desktop_lighting()) {                       /* also what the picture does not show, for its shadow */
+        desktop_light_camera(func_00111B20(func_00139138()->camera));
+        mats = (HHMeshMat *)(mh->tbl + mh->n6 + mh->texturecount);
+        if (desktop_light_attack && md->i400 <= 0 && !(mats->flags & 2) && (md->light[0] || md->light[1] || md->light[2])) {
+            if (!(mh->flags & 1) && (func_00134040(md->mat[0]) >> 24) >= 0x60)      /* 1: see-through, like a lens */
+                light_giant(self, md, mats);
+        } else if (md->i400 > 0 ? desktop_light_attack : light_is_sky(mh, md->ver)) {   /* i400: a glow around it */
+            static float none[7][4];
+
+            light_model(self, md, LIGHT_SHINES, none);
+        }
+    }
+#endif
     if ((self->flags >> 1) & 1) {
         float w, r, rad;
 
@@ -1166,6 +1294,12 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
     HHMO_DRAW_LIGHT(0);
     HHMO_DRAW_LIGHT(1);
     HHMO_DRAW_LIGHT(2);
+#ifdef EVA2_DESKTOP
+    if (light == LIGHT_PERSON) {
+        func_001BCF94(lamp[0], pkt + 20, 48);
+        func_001BCF94(lamp[3], pkt + 68, 48);
+    }
+#endif
     if (mh->flags & 4) {
         float (*cm)[4] = func_00121C00(func_00139138()->camera);
         float (*om)[4] = func_00121C00(self);
@@ -1205,6 +1339,14 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
     if (mh->local)
         func_00135180(self, (float *)lightdir);
     hhVu0CopyMatrix((float (*)[4])(pkt + 36), func_00111B20(func_00139138()->camera));
+#ifdef EVA2_DESKTOP
+    if (desktop_lighting()) {
+        if (light == LIGHT_PERSON && mh->local && mh->kind < 5) {
+            lamp[6][0] = ((float *)pkt)[83];
+            light_model(self, md, LIGHT_PERSON, lamp);
+        }
+    }
+#endif
     if (!mh->local)
         hhVu0CopyMatrix((float (*)[4])(pkt + 52), func_00111B38(func_00139138()->camera));
     else {
@@ -1219,6 +1361,11 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
     }
     last = NULL;
     ((float *)pkt)[125] = 1677700.0f - func_0013C880();
+#ifdef EVA2_DESKTOP
+    if (mh->flags & 4)          /* see func_0011A0E0 */
+        pkt[127] = desktop_lighting() && desktop_light_attack && md->f424 == 0.0f && md->i400 <= 0 && (mh->local || !(mh->flags & 2)) ?
+                   LIGHT_HIGHLIGHT + (mh->local != 0) + (mh->kind < 5 ? 0 : 2) + (md->i412 ? 4 : 0) : 0;
+#endif
     {
         unsigned int *prog = (unsigned int *)func_0011A0E0(self);
         pkt += 136;

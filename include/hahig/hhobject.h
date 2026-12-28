@@ -41,6 +41,7 @@ typedef struct HHObject {
 #ifdef EVA2_DESKTOP
     int beside;                 /* hidden on the PS2, but the wider picture shows it */
     int place;                  /* desktop_place.h */
+    int light;                  /* desktop_light.h */
 #endif
 } HHObject;
 

@@ -9,6 +9,7 @@
  * All places are in PS2 pixels until the card draws them, `scale` times larger and
  * `margin` PS2 pixels further to the right. */
 #include "gpu.h"
+#include "light.h"
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -44,6 +45,8 @@ static Upload *uploads;
 static Uint32 vertex_count, vertex_room, draw_count, draw_room, upload_count, upload_room, buffer_room;
 static SDL_GPUBuffer *vertex_buffer;
 static SDL_GPUTransferBuffer *vertex_transfer;
+static bool can_light;
+static Uint32 world_end;                    /* 1 + the last draw with something solid in the 3D world, or 0 */
 
 static _Noreturn void fail(const char *what)
 {
@@ -78,7 +81,7 @@ static SDL_GPUTexture *make_texture(SDL_GPUTextureFormat format, SDL_GPUTextureU
 
 static SDL_GPUTexture *make_target(bool depth, int width, int height, int by)
 {
-    return depth ? make_texture(SDL_GPU_TEXTUREFORMAT_D32_FLOAT, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET, width * by, height * by) :
+    return depth ? make_texture(SDL_GPU_TEXTUREFORMAT_D32_FLOAT, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER, width * by, height * by) :
         make_texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER, width * by, height * by);
 }
 
@@ -91,6 +94,7 @@ static SDL_GPUGraphicsPipeline *pipeline(int blend, int z_test, bool z_write, bo
         {2, 0, SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4, offsetof(GpuVertex, color)},
         {3, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4, offsetof(GpuVertex, at)},
         {4, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4, offsetof(GpuVertex, within)},
+        {5, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4, offsetof(GpuVertex, facing)},
     };
     SDL_GPUGraphicsPipeline **p = &pipelines[blend][z_test][z_write][color_write];
     if (*p)
@@ -135,6 +139,9 @@ bool gpu_init(void)
         field_pipeline = SDL_CreateGPUGraphicsPipeline(device, &(SDL_GPUGraphicsPipelineCreateInfo){
             .vertex_shader = all, .fragment_shader = half, .primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
             .target_info = {.color_target_descriptions = &(SDL_GPUColorTargetDescription){.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM}, .num_color_targets = 1}});
+    can_light = field_pipeline && light_init(device, all);
+    if (field_pipeline && !can_light)
+        fprintf(stderr, "No enhanced lighting: %s\n", SDL_GetError());
     if (all)
         SDL_ReleaseGPUShader(device, all);
     if (half)
@@ -334,6 +341,8 @@ void gpu_triangle(const GpuVertex *a, const GpuVertex *b, const GpuVertex *c)
     draws[draw_count - 1].count += 3;
 }
 
+void gpu_world(void) { world_end = draw_count; }
+
 void gpu_field(int page, int field)
 {
     Draw *d = draw_add();
@@ -429,6 +438,8 @@ static void show(SDL_GPUCommandBuffer *commands, int page, int field, bool whole
     SDL_EndGPURenderPass(pass);
 }
 
+static bool is_glow(const Draw *d) { return !d->field && d->count && d->state.shader.blend == 2 && d->state.z_test > 1; }
+
 void gpu_submit(bool sides)
 {
     SDL_LockMutex(busy);
@@ -436,9 +447,12 @@ void gpu_submit(bool sides)
     if (!commands)
         fail("commands");
     upload(commands);
-    SDL_PushGPUVertexUniformData(commands, 0, (float[4]){WIDTH + 2 * margin, HEIGHT, 0.5f / scale, margin}, 16);
+    const float size[4] = {WIDTH + 2 * margin, HEIGHT, 0.5f / scale, margin};
+    SDL_PushGPUVertexUniformData(commands, 0, size, sizeof(size));
     SDL_GPURenderPass *pass = NULL;
     int target = -1, depth = -1, scene = find_scene(), shown = draw_count ? draws[draw_count - 1].page : 0;
+    /* The glow of an A.T. Field or a blade is no surface to be darkened. It only adds light, so it can come later. */
+    bool glows = can_light && light_giants();
     for (const Draw *d = draws; d < draws + draw_count; d++) {
         if (!d->field && (!d->count || (scene >= 0 && d->state.target == shown)))
             continue;
@@ -453,7 +467,17 @@ void gpu_submit(bool sides)
         }
         if (!pass)
             pass = pass_begin(commands, &d->state), target = d->state.target, depth = d->state.depth;
-        draw(commands, pass, d);
+        if (!glows || !is_glow(d) || d >= draws + world_end)
+            draw(commands, pass, d);
+        if (can_light && d + 1 == draws + world_end && light_wanted()) {
+            SDL_EndGPURenderPass(pass), pass = NULL;
+            light_draw(commands, ready(targets, target)->texture, ready(depths, depth)->texture, (WIDTH + 2 * margin) * scale, HEIGHT * scale, scale, margin);
+            SDL_PushGPUVertexUniformData(commands, 0, size, sizeof(size));     /* the lighting has its own */
+            pass = pass_begin(commands, &d->state);
+            for (const Draw *g = draws; glows && g <= d; g++)
+                if (is_glow(g) && g->state.target == target && g->state.depth == depth)
+                    draw(commands, pass, g);
+        }
     }
     if (pass)
         SDL_EndGPURenderPass(pass);
@@ -466,7 +490,8 @@ void gpu_submit(bool sides)
     if (fences[oldest])
         SDL_ReleaseGPUFence(device, fences[oldest]);
     fences[oldest] = fence, oldest = !oldest;
-    vertex_count = draw_count = 0;
+    vertex_count = draw_count = world_end = 0;
+    light_forget();
     SDL_UnlockMutex(busy);
 }
 

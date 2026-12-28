@@ -29,7 +29,7 @@ CLANG = ["-w", "-std=gnu89", "-DEVA2_GAME", *(f"-Wno-{w}" for w in """int-conver
          incompatible-function-pointer-types implicit-function-declaration return-mismatch""".split())]
 OVERLAYS = ["title", "free", "battle", "ending", "mini"]
 GAME = ["gamelib", "libc", "kernel", "vector", "hig", "tasks", "backdrop"]
-PC = ["platform", "game", "input", "disc", "card", "render", "vu", "gs", "hd", "sound", "movie", "math", "english", "options", "overlay", "pointer", "prompts", "gpu", "stills"]
+PC = ["platform", "game", "input", "disc", "card", "render", "vu", "gs", "hd", "sound", "movie", "math", "english", "options", "overlay", "pointer", "prompts", "gpu", "light", "stills"]
 
 
 def symbols(nm, objects):
@@ -137,7 +137,7 @@ def main():
                 subprocess.run([glslc, "-O", "-mfmt=num", src, "-o", inc], check=True)
                 made = True
         if made:
-            (OUT / "gpu.o").unlink(missing_ok=True)
+            [(OUT / o).unlink(missing_ok=True) for o in ("gpu.o", "light.o")]
 
     def pc(name):
         obj = OUT / (name + ".o")

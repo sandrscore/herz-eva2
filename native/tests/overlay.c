@@ -52,6 +52,8 @@ static void walk(void)
     assert(options.hud_middle);
     down(1), key(SDL_SCANCODE_RIGHT);
     assert(options.whole_stills);
+    down(1), key(SDL_SCANCODE_RIGHT);
+    assert(options.lighting);
     down(2), key(SDL_SCANCODE_RIGHT);
     assert(options.sharp);
     down(1), key(SDL_SCANCODE_LEFT);

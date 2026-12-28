@@ -103,6 +103,7 @@ static const Layout *layout(unsigned psm)
 static GsWord reg[128];
 static bool changed = true;             /* a register used by drawing */
 static bool card;                       /* the graphics card draws */
+const float *gs_highlight;
 bool gs_world, gs_hud_middle, gs_whole_stills, gs_far;
 static int gs_place;                    /* desktop_place.h */
 static bool world;                      /* this picture has some of the 3D world */
@@ -339,7 +340,7 @@ struct State {
     int left, top, right, bottom;       /* scissor, inclusive */
 };
 
-typedef struct { int x, y; float s, t, q, u, v, f, c[4]; u32 z; } Vertex;   /* x, y in 1/16 pixels */
+typedef struct { int x, y; float s, t, q, u, v, f, c[4], n[4]; u32 z; } Vertex;   /* x, y in 1/16 pixels */
 
 /* Colors, texture position and depth change evenly over a primitive. */
 struct Prim {
@@ -992,6 +993,11 @@ static GpuVertex card_vertex(const Vertex *v, const Vertex *color, float x16, fl
     GpuVertex g = {.x = x16 / 16, .y = y16 / 16, .z = v->z, .color = {color->c[0], color->c[1], color->c[2], color->c[3]},
                    .within = {-1e9f, -1e9f, 1e9f, 1e9f}};
     _mm_storeu_ps(g.at, place_of(state, v));
+    if (v->n[3]) {                      /* times q, it changes evenly across the picture */
+        for (int i = 0; i < 3; i++)
+            g.facing[i] = v->n[i] * v->q;
+        g.facing[3] = v->n[3];
+    }
     return g;
 }
 
@@ -1211,6 +1217,8 @@ static void card_draw_at(int kind, int place, const Vertex *a, const Vertex *b, 
     card_piece(&g[0], &g[1], &g[2]);
     if (kind != TRIANGLE)
         card_piece(&g[2], &g[1], &g[3]);
+    if (gs_world && state->z_write && !(state->frame_mask & 0xFFFFFF))
+        gpu_world();
     if (outside)
         gpu_state(&art_state);
 }
@@ -1221,7 +1229,7 @@ static GpuVertex between(const GpuVertex *a, const GpuVertex *b, float x)
     float k = (x - a->x) / (b->x - a->x);
     g.x = x, g.y += (b->y - a->y) * k;
     for (int i = 0; i < 4; i++)
-        g.at[i] += (b->at[i] - a->at[i]) * k, g.color[i] += (b->color[i] - a->color[i]) * k;
+        g.at[i] += (b->at[i] - a->at[i]) * k, g.facing[i] += (b->facing[i] - a->facing[i]) * k, g.color[i] += (b->color[i] - a->color[i]) * k;
     return g;
 }
 
@@ -1357,7 +1365,7 @@ static Vertex cut_near(const Vertex *a, const Vertex *b)    /* where the edge fr
     v.q = q, v.f = a->f + (b->f - a->f) * k;
     v.z = SDL_min(a->z * wa * q, 16777215.0);
     for (int i = 0; i < 4; i++)
-        v.c[i] = a->c[i] + (b->c[i] - a->c[i]) * k;
+        v.c[i] = a->c[i] + (b->c[i] - a->c[i]) * k, v.n[i] = a->n[i] + (b->n[i] - a->n[i]) * k;
     return v;
 }
 
@@ -1518,6 +1526,12 @@ void gs_vertex(float x16, float y16, unsigned z, int fog, int draw_it)
     now.z = z;
     if (fog >= 0)
         now.f = fog;
+    now.n[3] = 0;
+    if (gs_highlight) {
+        if (card)
+            memcpy(now.n, gs_highlight, sizeof(now.n)), now.f = gs_highlight[4];
+        gs_highlight += 8;
+    }
     if (!needs[kind])
         return;
     if (corners == 3)                   /* strips and fans: make room */

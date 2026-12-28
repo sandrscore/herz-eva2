@@ -1,0 +1,33 @@
+#version 450
+/* Evens out the grain along one axis, but not over edges. The second time it gives what to
+ * multiply the picture by. */
+layout(location = 0) out vec4 result;
+layout(set = 2, binding = 0) uniform sampler2D image;
+layout(set = 2, binding = 1) uniform sampler2D depths;
+layout(set = 3, binding = 0) uniform Way { ivec4 way; };    /* step, 1 for the last time, resolution */
+
+void main()
+{
+    ivec2 p = ivec2(gl_FragCoord.xy), step = way.xy, last = textureSize(image, 0) - 1;
+    float z = texelFetch(depths, p, 0).r;
+    /* Over a flat surface the depth changes evenly from pixel to pixel. */
+    float a = z - texelFetch(depths, clamp(p - step, ivec2(0), last), 0).r, b = texelFetch(depths, clamp(p + step, ivec2(0), last), 0).r - z;
+    float slope = abs(a) < abs(b) ? a : b, weight = 1;
+    vec2 sum = texelFetch(image, p, 0).rg;
+    int reach = clamp(way.w + 1, 2, 5);
+    for (int i = -reach; i <= reach; i++) {
+        ivec2 q = p + step * i;
+        if (i == 0 || any(lessThan(q, ivec2(0))) || any(greaterThan(q, last)))
+            continue;
+        float k = max(0, 1 - abs(texelFetch(depths, q, 0).r - z - slope * i) / (z * 0.01 + 1e-12)) * exp(-float(i * i) / float(reach * reach));
+        sum += texelFetch(image, q, 0).rg * k;
+        weight += k;
+    }
+    sum /= weight;
+    if (way.z == 0) {
+        result = vec4(sum, 0, 0);
+        return;
+    }
+    /* Dark places keep a little of the room's own light, which is cooler than the lamps'. */
+    result = vec4(mix(vec3(0.36, 0.36, 0.42), vec3(1), sum.x) * mix(vec3(0.44, 0.44, 0.5), vec3(1), sum.y), 1);
+}
