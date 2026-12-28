@@ -484,6 +484,8 @@ SDL_GPUTexture *hd_artwork(HdPicture *picture)
     return e->page;
 }
 
+bool hd_on(void) { return pack && !SDL_GetAtomicInt(&want_off); }
+
 bool hd_switch(void)
 {
     if (!pack)

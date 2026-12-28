@@ -104,6 +104,7 @@ static GsWord reg[128];
 static bool changed = true;             /* a register used by drawing */
 static bool card;                       /* the graphics card draws */
 const float *gs_highlight;
+unsigned gs_lamps;
 bool gs_world, gs_hud_middle, gs_whole_stills, gs_far;
 static int gs_place;                    /* desktop_place.h */
 static bool world;                      /* this picture has some of the 3D world */
@@ -340,7 +341,7 @@ struct State {
     int left, top, right, bottom;       /* scissor, inclusive */
 };
 
-typedef struct { int x, y; float s, t, q, u, v, f, c[4], n[4]; u32 z; } Vertex;   /* x, y in 1/16 pixels */
+typedef struct { int x, y; float s, t, q, u, v, f, c[4], n[4]; u32 z, lamps; } Vertex;   /* x, y in 1/16 pixels */
 
 /* Colors, texture position and depth change evenly over a primitive. */
 struct Prim {
@@ -990,10 +991,10 @@ static int up16(int v) { return (v + 15) >> 4; }            /* first pixel at or
 
 static GpuVertex card_vertex(const Vertex *v, const Vertex *color, float x16, float y16)
 {
-    GpuVertex g = {.x = x16 / 16, .y = y16 / 16, .z = v->z, .color = {color->c[0], color->c[1], color->c[2], color->c[3]},
+    GpuVertex g = {.x = x16 / 16, .y = y16 / 16, .z = v->z, .color = {color->c[0], color->c[1], color->c[2], color->c[3]}, .lamps = v->lamps,
                    .within = {-1e9f, -1e9f, 1e9f, 1e9f}};
     _mm_storeu_ps(g.at, place_of(state, v));
-    if (v->n[3]) {                      /* times q, it changes evenly across the picture */
+    if (v->lamps) {                     /* times q, it changes evenly across the picture */
         for (int i = 0; i < 3; i++)
             g.facing[i] = v->n[i] * v->q;
         g.facing[3] = v->n[3];
@@ -1526,10 +1527,12 @@ void gs_vertex(float x16, float y16, unsigned z, int fog, int draw_it)
     now.z = z;
     if (fog >= 0)
         now.f = fog;
-    now.n[3] = 0;
+    now.lamps = 0;
     if (gs_highlight) {
-        if (card)
-            memcpy(now.n, gs_highlight, sizeof(now.n)), now.f = gs_highlight[4];
+        if (card) {
+            memcpy(now.n, gs_highlight, sizeof(now.n)), memcpy(now.c, gs_highlight + 5, 3 * sizeof(float));
+            now.f = gs_highlight[4] < 0 ? now.f : gs_highlight[4], now.lamps = gs_lamps;
+        }
         gs_highlight += 8;
     }
     if (!needs[kind])

@@ -9,7 +9,7 @@ layout(set = 3, binding = 0) uniform State {
     vec4 view;          /* resolution, margin, the floor's height, how much it mirrors */
     vec4 hard;          /* where the hard floor is: from and to on x, from and to on z */
     vec4 soft[2];       /* mats on it */
-    ivec4 part;         /* how many pixels across have one place here */
+    ivec4 part;         /* how many pixels across have one place here. Third: how bright the walls are beside the floor, of 100. */
 };
 
 float depth_at(ivec2 p) { return texelFetch(depths, clamp(p, ivec2(0), textureSize(depths, 0) - 1), 0).r * 4294967296.0; }
@@ -41,8 +41,18 @@ void main()
     if (!is_hard(here))
         return;
     vec3 way = normalize(here.xyz);
-    float strong = view.w * mix(0.3, 1.0, pow(1 - abs(way.y), 1.5)), turn = noise(floor(gl_FragCoord.xy));
+    /* Polished floors reflect a cone. Vary the ray across neighbouring pixels so
+     * the smoothing pass keeps contact detail and diffuses distant shapes. */
+    vec2 pixel = floor(gl_FragCoord.xy);
+    float turn = noise(pixel), angle = 6.2831853 * noise(pixel.yx);
+    float grazing = 1 - clamp(abs(way.y), 0, 1);
+    float strong = view.w * mix(0.21, 0.9, pow(grazing, 2.5));
     way.y = -way.y;
+    vec3 across = abs(way.y) > 0.999 ? vec3(1, 0, 0) : normalize(vec3(way.z, 0, -way.x));
+    float radius = 0.095 * sqrt(noise(pixel * vec2(-1, 1)));
+    way = normalize(way + radius * (cos(angle) * across + sin(angle) * cross(way, across)));
+    if (way.y <= 0)
+        return;
     const int COUNT = 48;
     const float REACH = 9;
     float last = 0;
@@ -57,28 +67,35 @@ void main()
         ivec2 q = ivec2(s * size);
         float there = depth_at(q), away = there <= 0 || there > 16777216 ? 1e9 : place(q, there).w;
         if (h.w > away + 0.01) {
-            if (h.w - away > 0.1 + (t - last) * 1.1)       /* behind something: this is not what it hides */
-                { last = t; continue; }
-            float near = last, far = t;
+            /* A foreground obstruction is not a hit. Keep looking along this ray. */
+            if (h.w - away > 0.05 + (t - last) * 1.1) {
+                last = t;
+                continue;
+            }
+            float near = last, far = t, thick = 0.05 + (t - last) * 1.1;
             for (int k = 0; k < 5; k++) {
                 float half_way = (near + far) / 2;
                 vec4 m = to * vec4(here.xyz + way * half_way, 1);
                 ivec2 c = ivec2(vec2(m.x / m.w + 1, 1 - m.y / m.w) / 2 * size);
-                float d = depth_at(c);
-                if (d > 0 && d <= 16777216 && m.w > place(c, d).w + 0.005) far = half_way, at = c; else near = half_way;
+                float d = depth_at(c), behind = d > 0 && d <= 16777216 ? m.w - place(c, d).w : 0;
+                if (behind > 0.005 && behind < thick) far = half_way, at = c; else near = half_way;
             }
             if (at.x < 0)
-                at = q;
+                return;
+            /* Fade uncertain crossings at silhouettes and all four screen edges. */
+            float error = (to * vec4(here.xyz + way * far, 1)).w - place(at, depth_at(at)).w;
+            if (error > 0.06)
+                return;
+            vec2 border = min(s, 1 - s);
             last = far;
-            edge = smoothstep(0.0, 0.08, min(s.x, min(1 - s.x, s.y)));
+            edge = smoothstep(0.0, 0.08, min(border.x, border.y)) * (1 - smoothstep(0.02, 0.06, error));
             break;
         }
-        last = t, at = ivec2(-1);
-        if (i == COUNT - 1)                 /* the far wall or the window */
-            at = q, edge = smoothstep(0.0, 0.08, min(s.x, min(1 - s.x, s.y))) * 0.8;
+        last = t;
     }
     if (at.x < 0)
         return;
-    strong *= edge * (1 - 0.6 * smoothstep(0.0, REACH, last));
-    result = vec4(texelFetch(colors, clamp(at, ivec2(0), size - 1), 0).rgb * strong, strong);
+    strong *= edge * (1 - smoothstep(0.0, REACH, last)) / (1 + 0.35 * last);
+    /* The floor gives up only as much of its own light as an ordinary wall gives back. Else it gets duller as a whole. */
+    result = vec4(texelFetch(colors, clamp(at, ivec2(0), size - 1), 0).rgb * strong, strong * part.z / 100.0);
 }

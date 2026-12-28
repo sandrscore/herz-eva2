@@ -1077,7 +1077,7 @@ int desktop_light_attack;
  * block uses, as in the vertex programs (notes/vu1_1cce10.md). */
 static void light_model(HHModel *self, HHModelWork *md, int kind, float (*lamp)[4])
 {
-    static float corner[8192][4];
+    static float corner[8192][4], facing[8192][4];
     static unsigned short triangle[8192][3];
     HHMesh *mh = md->mesh;
     short (*ver)[4] = md->ver, (*uv)[4] = md->uv;
@@ -1105,7 +1105,7 @@ static void light_model(HHModel *self, HHModelWork *md, int kind, float (*lamp)[
             for (j = 0; j < 3; j++)
                 p[j] = ver[i][j] * mh->scale + mh->ofs[j];
             for (k = 0; k < 4; k++)
-                corner[i][k] = 0;
+                corner[i][k] = facing[i][k] = 0;
             for (j = 0; j < (mh->local ? 2 : 1); j++) {
                 float weight = mh->local ? uv[i][2 + j] * (1.0f / 4096.0f) : 1.0f;
                 float (*m)[4] = whole;
@@ -1117,8 +1117,10 @@ static void light_model(HHModel *self, HHModelWork *md, int kind, float (*lamp)[
                         continue;
                     m = bone[which];
                 }
-                for (k = 0; k < 4; k++)
+                for (k = 0; k < 4; k++) {
                     corner[i][k] += (m[0][k] * p[0] + m[1][k] * p[1] + m[2][k] * p[2] + m[3][k]) * weight;
+                    facing[i][k] += (m[0][k] * nor[i][0] + m[1][k] * nor[i][1] + m[2][k] * nor[i][2]) * weight;
+                }
             }
             if (i < first + 2 || count == 8192)
                 continue;
@@ -1132,7 +1134,7 @@ static void light_model(HHModel *self, HHModelWork *md, int kind, float (*lamp)[
             triangle[count++][2] = i;
         }
     }
-    desktop_light_model(kind, corner, mh->nver, triangle, count, lamp);
+    desktop_light_model(kind, corner, kind == LIGHT_GIANT ? facing : 0, mh->nver, triangle, count, lamp);
 }
 
 /* In attack scenes the Evas, the angels and what they hold have lamps. The city has its light painted in. */
@@ -1371,9 +1373,9 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
     last = NULL;
     ((float *)pkt)[125] = 1677700.0f - func_0013C880();
 #ifdef EVA2_DESKTOP
-    if (mh->flags & 4)          /* see func_0011A0E0 */
-        pkt[127] = desktop_lighting() && desktop_light_attack && md->f424 == 0.0f && md->i400 <= 0 && (mh->local || !(mh->flags & 2)) ?
-                   LIGHT_HIGHLIGHT + (mh->local != 0) + (mh->kind < 5 ? 0 : 2) + (md->i412 ? 4 : 0) : 0;
+    pkt[127] = desktop_lighting() && desktop_light_attack && md->f424 == 0.0f && md->i400 <= 0 && (mh->local || !(mh->flags & 2)) &&
+               ((mh->flags & 4) || md->light[0] || md->light[1] || md->light[2]) ?         /* see func_0011A0E0 */
+               LIGHT_HIGHLIGHT + (mh->local != 0) + (mh->kind < 5 ? 0 : 2) + (md->i412 ? 4 : 0) + (mh->flags & 4 ? 0 : 8) : 0;
 #endif
     {
         unsigned int *prog = (unsigned int *)func_0011A0E0(self);

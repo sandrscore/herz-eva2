@@ -1,25 +1,30 @@
 #version 450
-/* How much lamp light reaches each place (red: 1 is all), how much sun (green), and how much sunlit air there is before
- * it (alpha). In air there is only the last. */
+/* How much lamp light reaches each place (red: 1 is all), how much sun (green), how much of what shines in the room (blue), and
+ * how much sunlit air there is before it (alpha). In air there is only the last. */
 layout(location = 0) out vec4 result;
 layout(set = 2, binding = 0) uniform sampler2D depths;
 layout(set = 2, binding = 1) uniform sampler2D marks;
 layout(set = 2, binding = 2) uniform sampler2D shadows;
 layout(set = 2, binding = 3) uniform sampler2D air;
 layout(set = 2, binding = 4) uniform sampler2D sun_depths;
+layout(set = 2, binding = 5) uniform sampler2D painted;
+layout(set = 2, binding = 6) uniform sampler2D turns;     /* which way giants face, and 1 */
 layout(set = 3, binding = 0) uniform State {
     mat4 back;          /* from PS2 pixels and depth to the world around the camera */
     vec4 view;          /* resolution, margin, pixels across for a metre at distance 1, people */
     mat4 person_to[16]; /* from the world to 0..1 in a tile of the shadows */
     vec4 lamp[16];      /* direction towards it, how solid the person is */
     vec4 size[16];      /* the tile in metres. 1: all giants, near and then all of them */
-    vec4 tile[16];      /* its place in the shadows, and how large */
-    ivec4 part;         /* how many pixels across have one place in air, and 1 to make that */
+    vec4 tile[16];      /* its place in the shadows, and how large. How high the person's feet are. */
+    ivec4 part;         /* air spacing, air pass, Advanced, ceiling fixtures */
     mat4 sun_to;        /* from the world to 0..1 in what the sun sees */
     vec4 sun;           /* direction towards it, how many windows */
     vec4 sun_size;      /* what it sees, in metres. How much haze there is. */
     vec4 pane[8];       /* the windows: from and to on z, from and to on y */
-    vec4 wall[8];       /* x of each */
+    vec4 wall[8];       /* x of each. Store also carries daylight and pavement y. */
+    mat4 above_to;      /* from the world to 0..1 in what a shining ceiling sees */
+    vec4 above;         /* that in metres, and 1 if there is one */
+    vec4 panel[3];      /* what shines: a corner and 1 if there is any, its two sides */
 };
 const int GIANT = 200, SHINES = 255;           /* marks */
 const float TAU = 6.2831853, GOLDEN = 2.3999632;
@@ -59,41 +64,37 @@ vec2 spread(int k, int count, float turn)   /* evenly over a disc */
     return vec2(cos(angle), sin(angle)) * sqrt((k + 0.5) / count);
 }
 
-/* A lamp has a size, so a shadow is sharp at the feet and soft further from what casts it. The room
- * throws light back from everywhere, so there is also a wide faint one that keeps feet on the floor. */
+/* The underside of a person blocks more of the room light near contact. Sample three
+ * overlapping height ranges with progressively wider discs, all in metres. */
 float lit_by(int i, vec3 here, vec3 n, float turn)
 {
     vec3 at = (person_to[i] * vec4(here, 1)).xyz;
-    if (any(lessThan(at.xy, vec2(0))) || any(greaterThan(at.xy, vec2(1))) || at.z < 0)
+    if (any(lessThan(at.xy, vec2(0))) || any(greaterThan(at.xy, vec2(1))) || at.z < 0 || n.y <= 0)
         return 1;
-    const float GAP = 0.02, WIDE = 0.35;    /* metres */
-    float sum = 0, close = 0, found = 0, deep = size[i].z;
-    for (int k = 0; k < 24; k++) {
-        vec2 by = spread(k, 24, turn) * WIDE;
-        float d = shadow_depth(i, at.xy + by / size[i].xy), apart = (at.z - d) * deep;
-        if (d == 1 || apart <= GAP)
-            continue;
-        found++;
-        if (k < 8)                          /* these are within 0.2 */
-            sum += apart, close++;
+    float dark = 0;
+    for (int k = 0; k < 16; k++) {
+        vec2 offset = spread(k, 16, turn) / size[i].xy;
+        for (int j = 0; j < 3; j++) {
+            float radius = j == 0 ? 0.035 : j == 1 ? 0.115 : 0.34;
+            float d = shadow_depth(i, at.xy + offset * radius);
+            if (d == 1)
+                continue;
+            float gap = (at.z + d - 1) * size[i].z;
+            float low = smoothstep(0.035, 0.16, gap), high = smoothstep(0.16, 0.55, gap);
+            float weight = j == 0 ? 1 - low : j == 1 ? low - high : high;
+            dark += weight * smoothstep(-0.06, -0.01, gap) / (1 + 2.5 * max(gap, 0));
+        }
     }
-    if (found == 0)
-        return 1;
-    float apart = close > 0 ? sum / close : 1, soft = clamp(apart * 0.07, 0.006, 0.1), dark = 0;
-    for (int k = 0; close > 0 && k < 24; k++) {
-        float d = shadow_depth(i, at.xy + spread(k, 24, turn) * soft / size[i].xy);
-        dark += d < 1 && (at.z - d) * deep > GAP ? 1.0 / 24 : 0;
-    }
-    dark = max(dark, 0) * 0.7 + min(found / 24 * 1.4, 1) * 0.45;
-    dark *= smoothstep(0.0, 0.3, dot(n, lamp[i].xyz)) * (1 - smoothstep(1.5, 3.5, apart)) * lamp[i].w;
-    return 1 - min(dark, 1);
+    /* Leave held objects alone. */
+    float held = smoothstep(0.74, 0.79, here.y - tile[i].w);
+    return 1 - min(dark / 16, 1) * 0.85 * smoothstep(0.1, 0.8, n.y) * (1 - held) * lamp[i].w;
 }
 
 /* The same for giants, who also shade themselves. What the game's own shading already turns away from the
- * lamp is left as it is. */
-float giants_by(int i, vec3 here, vec3 n, float turn, bool own)
+ * lamp is left as it is. `round`: which way the place faces without the edges between polygons */
+float giants_by(int i, vec3 here, vec3 n, vec3 round, float turn, bool own)
 {
-    float facing = dot(n, lamp[i].xyz);
+    float facing = dot(round, lamp[i].xyz);
     if (facing <= 0)
         return 1;
     vec3 at = (person_to[i] * vec4(here, 1)).xyz;
@@ -103,8 +104,10 @@ float giants_by(int i, vec3 here, vec3 n, float turn, bool own)
     if (any(lessThan(at.xy, vec2(0))) || any(greaterThan(at.xy, vec2(1))) || at.z < 0)
         return 1;
     float texel = max(size[i].x, size[i].y) / tile[i].z, deep = size[i].z;
-    at = (person_to[i] * vec4(here + n * (0.02 + texel * 1.5), 1)).xyz;
-    float gap = 0.02 + texel, sum = 0, found = 0;
+    at = (person_to[i] * vec4(here + round * (0.02 + texel * 1.5), 1)).xyz;
+    /* A flat polygon can be turned away where the round shape it stands for is not. The far side of the same part is
+     * then in the way, which is no shadow. */
+    float gap = 0.02 + texel + (own ? smoothstep(0.25, 0.0, dot(n, lamp[i].xyz)) : 0), sum = 0, found = 0;
     for (int k = 0; k < 16; k++) {
         float apart = (at.z - shadow_depth(i, at.xy + spread(k, 16, turn) * 0.12 / size[i].xy)) * deep;
         if (apart > gap)
@@ -152,13 +155,12 @@ bool window(vec3 here)
 float sun_depth(vec2 at) { return texelFetch(sun_depths, clamp(ivec2(at * textureSize(sun_depths, 0)), ivec2(0), textureSize(sun_depths, 0) - 1), 0).r; }
 
 /* The sun has a size too: what the window frame leaves is softer than the shadow of a desk. */
-float sunlit(vec3 here, vec3 n, float turn)
+float sun_visibility(vec3 here, vec3 n, float turn)
 {
-    float side = dot(n, sun.xyz);
-    if (side <= 0 || !window(here))
-        return 0;
     const float GAP = 0.02;
     vec3 at = (sun_to * vec4(here + n * 0.02, 1)).xyz;
+    if (any(lessThan(at, vec3(0))) || any(greaterThan(at, vec3(1))))
+        return 1;
     float sum = 0, found = 0, light = 0;
     for (int k = 0; k < 12; k++) {
         float apart = (at.z - sun_depth(at.xy + spread(k, 12, turn) * 0.07 / sun_size.xy)) * sun_size.z;
@@ -168,7 +170,97 @@ float sunlit(vec3 here, vec3 n, float turn)
     float soft = found > 0 ? clamp(sum / found * 0.014, 0.006, 0.07) : 0.006;
     for (int k = 0; k < 24; k++)
         light += (at.z - sun_depth(at.xy + spread(k, 24, turn) * soft / sun_size.xy)) * sun_size.z > GAP ? 0 : 1.0 / 24;
-    return light * smoothstep(0.0, 0.45, side);
+    return light;
+}
+
+/* What a shining ceiling can see of a place. It is wide, so its shadows are only sharp right under something. */
+float below(vec3 here, vec3 n, float turn)
+{
+    vec3 at = (above_to * vec4(here + n * 0.05, 1)).xyz;
+    if (any(lessThan(at.xy, vec2(0))) || any(greaterThan(at.xy, vec2(1))))
+        return 0;                           /* not in the room */
+    const float SIDE = 2048, GAP = 0.03;
+    float sum = 0, found = 0, light = 0;
+    for (int pass = 0; pass < 2; pass++) {
+        float wide = pass == 0 ? 0.45 : clamp(sum / max(found, 1) * 0.55, 0.03, 0.45);
+        for (int k = 0; k < 24; k++) {
+            vec2 q = clamp(at.xy + spread(k, 24, turn) * wide / above.xy, vec2(0), vec2(0.9999));
+            float apart = (at.z - texelFetch(shadows, ivec2(q * SIDE) + ivec2(0, SIDE), 0).r) * above.z;
+            if (pass == 0 && apart > GAP)
+                sum += apart, found++;
+            if (pass == 1)
+                light += apart > GAP ? 0 : 1.0 / 24;
+        }
+        if (found == 0)
+            return 1;
+    }
+    return light;
+}
+
+/* How much of what this place sees is the panel. People are many small flat faces: it is more even on them. */
+float shone_on(vec3 here, vec3 n, float turn, bool person)
+{
+    vec3 out_of = normalize(cross(panel[1].xyz, panel[2].xyz));
+    if (dot(here - panel[0].xyz, out_of) <= 0)
+        return 0;
+    const ivec2 COUNT = ivec2(6, 6);
+    float sum = 0, area = length(panel[1].xyz) * length(panel[2].xyz) / (COUNT.x * COUNT.y);
+    for (int i = 0; i < COUNT.x * COUNT.y; i++) {
+        vec3 to = panel[0].xyz + panel[1].xyz * ((i % COUNT.x + 0.5) / COUNT.x) + panel[2].xyz * ((i / COUNT.x + 0.5) / COUNT.y) - here;
+        float far = dot(to, to), side = max(dot(n, to) / sqrt(far), 0);
+        sum += (person ? mix(side, 0.5, 0.7) : side) * max(-dot(out_of, to) / sqrt(far), 0) / (far + 0.2);
+    }
+    sum = min(sum * area / 3.1415927, 1);
+    return above.w > 0 && sum > 0 ? sum * below(here, n, turn) : sum;
+}
+
+/* The ceiling light projects x and z into a square four times the drop.
+ * Compare in metres. For a sloping receiver, intersect each ray with its
+ * tangent plane so the wide filter does not shadow the surface itself. */
+float lamp_blocker(int i, vec2 slope, vec3 n, float plane)
+{
+    vec2 uv = 0.5 + 0.25 * slope;
+    ivec2 pixel = clamp(ivec2(uv * 1024), ivec2(0), ivec2(1023));
+    float depth = texelFetch(shadows, pixel + ivec2(i * 1024, 2048), 0).r;
+    float receiver = plane / max(n.y - dot(n.xz, slope), 0.001);
+    return receiver - 0.12 / max(1 - depth, 0.00001);
+}
+
+float fixture(int i, vec3 here, vec3 n, float turn, bool person)
+{
+    vec3 to = panel[i].xyz - here;
+    if (panel[i].w == 0 || to.y <= 0.12)
+        return 0;
+    float plane = dot(n, to), distance2 = dot(to, to);
+    float facing = max(0, plane * inversesqrt(distance2));
+    float power = panel[i].w * smoothstep(0.12, 0.56, to.y) * 4.5 / (2.6 + distance2);
+    if (person)
+        return power * (0.35 + 0.38 * facing);
+    if (plane <= 0)
+        return 0;
+    vec2 slope = -to.xz / to.y;
+    /* The game paints leaf silhouettes and wall shadows into its textures.
+     * Only resolve sharp shadows on upward facing surfaces. Fade towards
+     * grazing angles where the projection runs out of resolution. */
+    float cone = 1 - smoothstep(0.6, 1.95, length(slope));
+    float strength = power * facing * (0.38 + 0.62 * cone);
+    float sharp = smoothstep(0.2, 0.8, n.y) * cone;
+    if (sharp <= 0)
+        return strength;
+    float gap = 0, count = 0;
+    for (int k = 0; k < 12; k++) {
+        float d = lamp_blocker(i, slope + spread(k, 12, turn) * 0.11, n, plane);
+        if (d > 0.028)
+            gap += d, count++;
+    }
+    float shade = 0;
+    if (count > 0) {
+        gap /= count;
+        float radius = clamp(0.17 * gap / max(to.y - gap, 0.15) / to.y, 0.008, 0.16);
+        for (int k = 0; k < 24; k++)
+            shade += lamp_blocker(i, slope + spread(k, 24, turn) * radius, n, plane) > 0.028 ? 1.0 / 24 : 0;
+    }
+    return strength * (1 - shade * sharp);
 }
 
 /* Dust in the air shows where the sun comes in. The way there, in metres, of 4. */
@@ -206,11 +298,34 @@ void main()
         result.a = part.x > 1 && part.y == 0 ? air_near(here, n) : haze(here.xyz, turn);
     if (part.y == 1)
         return;
-    if (sun.w > 0)
-        result.g = sunlit(here.xyz, n, turn);
+    if (sun.w > 0) {
+        float side = dot(n, sun.xyz);
+        if (side > 0 && window(here.xyz))
+            result.g = sun_visibility(here.xyz, n, turn) * smoothstep(0.0, 0.45, side);
+        /* Outside the shop the sun is painted in. Only subtract the part
+         * that a passer-by blocks, leaving the person and the glass alone. */
+        if (wall[0].y > 0 && here.x > wall[0].x && mark == 0 && n.y > 0.8 && abs(here.y - wall[0].z) < 0.04)
+            result.r = 1 - 0.62 * wall[0].y * (1 - sun_visibility(here.xyz, n, turn));
+    }
+    if (part.w != 0) {
+        bool person = mark > 0 && mark <= 16;
+        result.b = fixture(0, here.xyz, n, turn, person) + fixture(1, here.xyz, n, turn, person);
+    } else if (panel[0].w > 0)
+        result.b = shone_on(here.xyz, n, turn, mark > 0 && mark <= 16);
+    /* Leave room for the painted highlights. Use one weight for all channels to keep the light's hue. */
+    if ((part.z == 0 && result.g > 0) || (part.w == 0 && result.b > 0)) {
+        vec3 base = texelFetch(painted, p, 0).rgb;
+        float peak = max(base.r, max(base.g, base.b));
+        float weight = 1 - smoothstep(0.32, 1.0, peak);
+        if (part.z == 0)
+            result.g *= weight;
+        if (part.w == 0)
+            result.b *= weight;
+    }
     for (int i = 0; i < int(view.w); i++) {
         if (size[i].w > 0) {
-            result.r = min(result.r, giants_by(i, here.xyz, n, turn, mark == GIANT));
+            vec4 round = mark == GIANT ? texelFetch(turns, p, 0) : vec4(0);
+            result.r = min(result.r, giants_by(i, here.xyz, n, round.w > 0 ? round.xyz : n, turn, mark == GIANT));
             break;                          /* the next is for the same */
         }
         if (i + 1 != mark)

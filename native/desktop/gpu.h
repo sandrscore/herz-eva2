@@ -37,9 +37,13 @@ typedef struct {
 } GpuState;
 enum { BLEND_NONE, BLEND_MIX, BLEND_ADD, BLEND_SUBTRACT };
 
+/* The lamps of a model: the way to each and its colour, the light that comes from everywhere, and the way its highlight
+ * is seen from. As in prim.frag. */
+typedef struct { float to[3][4], color[3][4], ambient[4], half[4]; } GpuLamps;
+
 /* within: the least and greatest texture position, the same for a whole primitive
- * facing: as in prim.frag, for a highlight */
-typedef struct { float x, y; unsigned z; unsigned char color[4]; float at[4], within[4], facing[4]; } GpuVertex;
+ * facing: as in prim.frag. lamps: from gpu_lamps, or 0 if the color is lit already */
+typedef struct { float x, y; unsigned z; unsigned char color[4]; float at[4], within[4], facing[4]; unsigned lamps; } GpuVertex;
 
 /* Memory for the pixels of a new texture. Only write to it: reading can be very slow. Then end
  * makes the texture, or drops the memory and returns NULL. */
@@ -51,6 +55,7 @@ void gpu_glyph(SDL_GPUTexture *page, int x, int y, int size, const unsigned *pix
 void gpu_texture_free(SDL_GPUTexture *texture);
 bool gpu_is_target(int page);
 void gpu_state(const GpuState *state);
+unsigned gpu_lamps(const GpuLamps *lamps);  /* until gpu_submit */
 void gpu_triangle(const GpuVertex *a, const GpuVertex *b, const GpuVertex *c);
 void gpu_world(void);                       /* what was just drawn is solid and in the 3D world, for light.h */
 void gpu_field(int page, int field);        /* the target becomes every other line of the picture */

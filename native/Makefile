@@ -39,7 +39,7 @@ $(G)/%.o: native/tests/%.c FORCE
 
 BASE := $(G)/gamelib.o native/desktop/platform.c
 TASKS := $(G)/tasks.o $(G)/gmmain.o $(BASE)
-INPUT := $(G)/menu.o $(G)/pad.o $(G)/debug.o $(TASKS) native/desktop/input.c native/desktop/options.c native/desktop/pointer.c native/desktop/prompts.c
+INPUT := $(G)/menu.o $(G)/pad.o $(G)/debug.o $(TASKS) native/desktop/input.c native/desktop/options.c native/desktop/pointer.c native/desktop/prompts.c native/desktop/symbols.c
 SESSION := $(G)/cdfile.o $(G)/clock.o $(G)/saveload.o $(INPUT) native/desktop/session.c
 ARCHIVE := $(G)/hhdprint.o native/desktop/archive.c
 

@@ -6,6 +6,7 @@
 #include "options.h"
 #include "platform.h"
 #include "prompts.h"
+#include "symbols.h"
 #include <math.h>
 #include <string.h>
 
@@ -168,6 +169,7 @@ static const Color AMBER = {1, 0.82f, 0.13f, 1}, FIELD = {1, 0.56f, 0.12f, 1}, D
 static SDL_Renderer *to;
 static float left, top, across, down;           /* the picture's corner, and pixels in a unit */
 static float shown;                             /* seconds since the mark appeared */
+static bool sharp, low;                         /* pointer_draw's */
 
 static float light = 1;                 /* less under a fade to black */
 static Color faded(Color c, float a) { return (Color){c.r * light, c.g * light, c.b * light, c.a * SDL_clamp(a, 0, 1)}; }
@@ -267,18 +269,6 @@ static void pointer_shape(float x, float y)
     stroke(shape, 4, true, 1.3f, AMBER);
 }
 
-/* Letters of lines: x and y of each point, 0 to 4 and 0 to 6. A space lifts the pen. */
-static const char *const letters[] = {
-    "062046 1434", "00063645443303 3342413000", "4130100105163645", "00062644422000", "40000646 0333", "400006 0333",
-    "41301001051636454323", "0006 4046 0343", "1030 2026 1636", "4045361605", "0006 400346", "000646", "0600234046", "06004640",
-    "103041453616050110", "06003041423303", "103041453616050110 2446", "06003041423303 2346", "413010010213334445361605",
-    "0040 2026", "000516364540", "002640", "0016233640", "0046 4006", "002340 2326", "00400646",
-};
-static const char *const digits[] = {
-    "103041453616050110", "112026 1636", "01103041420646", "004022334445361605", "36300444", "400003334445361605",
-    "30100105163645443303", "004016", "103041423313020110 1304051636454433", "43130201103041453616",
-};
-
 static void lines_of(const char *s, float x, float y, float size, Color c)
 {
     P last = {0, 0};
@@ -295,10 +285,11 @@ static void lines_of(const char *s, float x, float y, float size, Color c)
     }
 }
 
-static const char *letter(char c)
+/* The middle of a symbol, for those of symbols.c */
+static SymbolPlace place(float x, float y, float alpha)
 {
-    c = SDL_toupper(c);
-    return c >= 'A' && c <= 'Z' ? letters[c - 'A'] : c >= '0' && c <= '9' ? digits[c - '0'] : "";
+    P p = pixel((P){x, y});
+    return (SymbolPlace){to, p.x, p.y, across * 1.25f, down * 480 / 448, alpha, light, low && options.sharp};
 }
 
 /* Half transparent, it still has to hide the symbol under it. */
@@ -382,7 +373,7 @@ static void small(const char *s, float x, float y, Color ink)
     int n = SDL_min(strlen(s), 3);
     float size = n < 2 ? 1.75f : n == 2 ? 1.45f : 1.1f, step = size * 5.6f;
     for (int i = 0; i < n; i++)
-        lines_of(letter(s[i]), x + (i - (n - 1) / 2.0f) * step, y, size, ink);
+        lines_of(symbols_lines(s[i]), x + (i - (n - 1) / 2.0f) * step, y, size, ink);
 }
 
 /* An input of a controller, in place of `was`, the PS2's own symbol. */
@@ -393,6 +384,11 @@ static void button(int input, char was, float x, float y, float alpha)
     const Color ink = faded(ink_of(prompts_pad_style(), *mark), alpha);
     if (*mark == was)
         return;
+    if (!sharp) {
+        SymbolPlace at = place(x, y, alpha);
+        symbols_button(&at, mark, prompts_pad_style() == PROMPTS_XBOX);
+        return;
+    }
     disc(x, y, alpha);
     if (!mark[1] && large(*mark, x, y, ink))
         return;
@@ -414,6 +410,11 @@ static void mouse(bool right, float x, float y, float alpha)
     const P body[8] = {{x - 4, y - 9}, {x + 4, y - 9}, {x + 7, y - 5}, {x + 7, y + 5}, {x + 4, y + 9}, {x - 4, y + 9}, {x - 7, y + 5}, {x - 7, y - 5}};
     const Color ink = faded((Color){1, 0.93f, 0.72f, 1}, alpha);
     float s = right ? 1 : -1;
+    if (!sharp) {
+        SymbolPlace at = place(x, y, alpha);
+        symbols_mouse(&at, right);
+        return;
+    }
     disc(x, y, alpha);
     fill(body, 8, faded((Color){0.13f, 0.12f, 0.1f, 1}, plate(alpha)));
     fill((P[]){{x, y - 9}, {x + s * 4, y - 9}, {x + s * 7, y - 5}, {x + s * 7, y - 1}, {x, y - 1}}, 5, faded(AMBER, alpha));
@@ -427,6 +428,11 @@ static void cap(SDL_Scancode code, float x, float y, float alpha)
     const Color ink = faded((Color){1, 0.93f, 0.72f, 1}, alpha);
     const float w = 13.6f, h = 11.8f, c = 3;
     char name[4] = "";
+    if (!sharp) {
+        SymbolPlace at = place(x, y, alpha);
+        symbols_key(&at, code);
+        return;
+    }
     fill((P[]){{x - w + c, y - h}, {x + w - c, y - h}, {x + w, y - h + c}, {x + w, y + h - c},
                {x + w - c, y + h}, {x - w + c, y + h}, {x - w, y + h - c}, {x - w, y - h + c}}, 8, faded((Color){0.13f, 0.12f, 0.1f, 1}, plate(alpha)));
     octagon(x - w + 0.7f, y - h + 0.7f, 2 * w - 1.4f, 2 * h - 1.4f, c, 1.3f, ink);
@@ -438,11 +444,7 @@ static void cap(SDL_Scancode code, float x, float y, float alpha)
         stroke((P[]){{x + 6, y - 4}, {x + 6, y + 2}, {x - 5, y + 2}}, 3, false, 1.6f, ink);
         chevron(x - 5, y + 2, 3, 2, 1.6f, ink);
     } else {                                    /* "Tab", "F10", and "LSh" for Left Shift */
-        const char *whole = SDL_GetScancodeName(code), *last = strrchr(whole, ' ');
-        if (last && last[1])
-            SDL_snprintf(name, sizeof(name), "%c%.2s", *whole, last + 1);
-        else
-            SDL_strlcpy(name, whole, sizeof(name));
+        symbols_key_name(code, name);
         small(name, x, y, ink);
     }
 }
@@ -469,8 +471,15 @@ static void arrow(const Arrow *a, float view)
 {
     static const int press[4] = {PRESS_CIRCLE, PRESS_CROSS, PRESS_SQUARE, PRESS_TRIANGLE};
     float x = view / 2 + (a->x - 256.7f) * 1.25f, y = a->y * 480 / 448, alpha = a->alpha / 128.0f;
+    if (low && !sharp)                          /* where the plates are then, rounded to whole pixels */
+        x += 0.7f * 1.25f, y += 0.55f * 480 / 448;
     if (prompts_style() != PROMPTS_KEYS) {
         button(options.pad[press[a->way]], "oxst"[a->way], x, y, alpha);
+        return;
+    }
+    if (!sharp) {
+        SymbolPlace at = place(x, y, alpha);
+        symbols_arrow(&at, a->way);
         return;
     }
     float dx = a->way == 0 ? 1 : a->way == 2 ? -1 : 0, dy = a->way == 1 ? 1 : a->way == 3 ? -1 : 0;
@@ -486,12 +495,13 @@ static void begin(SDL_Renderer *renderer, SDL_FRect area, float view)
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
 }
 
-void pointer_draw(SDL_Renderer *renderer, SDL_FRect area, float view)
+void pointer_draw(SDL_Renderer *renderer, SDL_FRect area, float view, bool hd, bool low_picture)
 {
     static float was_x, was_y;
     static unsigned since;
     const Hot *h = awake ? find(mouse_x, mouse_y) : NULL;
     begin(renderer, area, view);
+    sharp = hd, low = low_picture;
     for (int i = 0; i < arrows_shown[0]; i++)
         arrow(&arrow_shown[0][i], view);
     for (int i = 0; i < keys_shown[0]; i++)

@@ -3,9 +3,13 @@
 layout(location = 0) noperspective in vec4 color_in;
 layout(location = 1) noperspective in vec4 at;
 layout(location = 2) flat in vec4 within;   /* least and greatest place in the texture */
-layout(location = 3) noperspective in vec4 facing;  /* z: towards the highlight. w: its strength, negative for a small one, or 0 */
+layout(location = 3) noperspective in vec4 facing;  /* w: how strongly, normally 1 */
+layout(location = 4) flat in uint which;    /* its model's lamps, or 0 */
 layout(location = 0) out vec4 result;
 layout(set = 2, binding = 0) uniform sampler2D image;
+struct Lamps { vec4 to[3], color[3], ambient, middle; };    /* middle: between the first lamp and the camera.
+                                                             * Its w: how strong the highlight is, negative for a small one, or 0 */
+layout(std430, set = 2, binding = 1) readonly buffer All { Lamps lamps[]; };
 layout(set = 3, binding = 0) uniform State {
     ivec4 size;         /* texture width and height, wrap modes */
     ivec4 region;       /* min u, max u, min v, max v */
@@ -105,6 +109,15 @@ bool passes(int alpha)
 void main()
 {
     ivec4 color = ivec4(color_in + 0.01);
+    /* The vertex programs add up the lamps' light at the corners only, so every polygon has its own even shade. This
+     * is the same sum for every pixel. */
+    vec3 n = facing.xyz / max(length(facing.xyz), 1e-9) * facing.w;
+    if (which != 0) {
+        vec3 light = lamps[which].ambient.rgb;
+        for (int i = 0; i < 3; i++)
+            light += lamps[which].color[i].rgb * max(dot(n, lamps[which].to[i].xyz), 0);
+        color.rgb = ivec3(min(color_in.rgb * light, 255) + 0.01);
+    }
     if (texture_mode.x != 0) {
         vec2 place = at.xy / at.z;
         vec2 across = dFdx(place) * artwork_scale(), down = dFdy(place) * artwork_scale();
@@ -175,9 +188,10 @@ void main()
         discard;
     if (fog.w != 0) {
         float clear = at.w;
-        if (facing.w != 0) {
-            float d = max(facing.z / max(length(facing.xyz), 1e-9), 0);
-            clear *= 1 - min(abs(facing.w) * pow(d, facing.w < 0 ? 32 : 16), 1);
+        if (which != 0) {
+            float strength = lamps[which].middle.w;
+            float d = max(dot(n, lamps[which].middle.xyz), 0);
+            clear *= 1 - min(abs(strength) * pow(d, strength < 0 ? 32 : 16), 1);
         }
         int f = clamp(int(clear), 0, 255);
         color.rgb = color.rgb * f + fog.rgb * (256 - f) >> 8;

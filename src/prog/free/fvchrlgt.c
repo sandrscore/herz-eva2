@@ -278,8 +278,8 @@ static inline void add_direction(Vec4 *direction, Vec4 *dir)
 }
 
 #ifdef EVA2_DESKTOP
-/* The game's main light on people hangs on the camera in every room. With enhanced lighting it comes from the room's
- * windows by day and from the ceiling otherwise, with some of the camera's left so that faces do not go dark. */
+/* The game's main light on people hangs on the camera in every room. With enhanced lighting some of it comes from
+ * the room's windows by day. The rest stays, as it is what gives each room its tone: green in Unit-01's cage. */
 static const struct { int first, last; float x, y, z, area; } window_lights[] = {
     {1, 1, 3.45f, 1.2f, -1.62f, 3.0f},      /* Misato's living room */
     {1, 1, 3.45f, 1.2f, 0.48f, 3.0f},
@@ -297,38 +297,30 @@ static const struct { int first, last; float x, y, z, area; } window_lights[] = 
 static void place_main_light(int map, Vec4 *pos, Vec4 *dir, float *r, float *g, float *b)
 {
     float day = (func_free_01F5CF98(map, 1) + func_free_01F5CF98(map, 2) + func_free_01F5CF98(map, 3)) / 1000.0f;
-    float x = 0.0f, y = 0.0f, z = 0.0f, open = 0.0f, size, bright;
+    float x = 0.0f, y = 0.0f, z = 0.0f, open = 0.0f, size, bright, part;
     int i;
 
     for (i = 0; i < (int)(sizeof(window_lights) / sizeof(window_lights[0])); i++) {
         float dx = window_lights[i].x - pos->x, dy = window_lights[i].y + 0.5f - 1.2f, dz = window_lights[i].z - pos->z;
-        float far2 = dx * dx + dy * dy + dz * dz + 0.5f, far = sqrtf(far2), part;
+        float far2 = dx * dx + dy * dy + dz * dz + 0.5f, far = sqrtf(far2), much;
 
         if (map < window_lights[i].first || map > window_lights[i].last)
             continue;
-        part = window_lights[i].area * (fabsf(dx) / far * 0.8f + 0.2f) / far2;
-        open += part;
-        x -= dx / far * part;
-        y -= dy / far * part;
-        z -= dz / far * part;
+        much = window_lights[i].area * (fabsf(dx) / far * 0.8f + 0.2f) / far2;
+        open += much;
+        x -= dx / far * much;
+        y -= dy / far * much;
+        z -= dz / far * much;
     }
     size = sqrtf(dir->x * dir->x + dir->y * dir->y + dir->z * dir->z);
-    if (size < 0.001f)
+    day = func_001523F0(day, 0.0f, 1.0f);
+    if (size < 0.001f || open <= 0.0f || day <= 0.0f)
         return;
-    if (open > 0.0f) {
-        float ceiling = 1.0f - day;
-
-        x = x / open * day;
-        y = y / open * day - ceiling;
-        z = z / open * day;
-        bright = 1.0f + day * (func_001523F0(0.75f + open * 0.6f, 0.75f, 1.6f) - 1.0f);
-    } else {
-        y = -1.0f;
-        bright = 1.0f;
-    }
-    dir->x = x + dir->x / size * 0.35f;
-    dir->y = y + dir->y / size * 0.35f;
-    dir->z = z + dir->z / size * 0.35f;
+    part = day * func_001523F0(0.25f + open * 0.35f, 0.25f, 0.6f);       /* of the window */
+    dir->x = x / open * part + dir->x / size * (1.0f - part);
+    dir->y = y / open * part + dir->y / size * (1.0f - part);
+    dir->z = z / open * part + dir->z / size * (1.0f - part);
+    bright = 1.0f + part * 0.8f;
     *r *= bright;
     *g *= bright;
     *b *= bright;

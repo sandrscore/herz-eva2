@@ -9,11 +9,11 @@
 extern bool light_works;            /* the card can do it */
 bool light_init(SDL_GPUDevice *device, SDL_GPUShader *whole);   /* whole: field.vert */
 /* As in desktop_light.h. 32 bytes. */
-typedef struct { int map; float minute, level[5]; int unused; } LightRoom;
+typedef struct { int map; float minute, level[5]; int advanced; } LightRoom;
 bool light_windows(const LightRoom *room);  /* on any thread */
 void light_camera(const float screen[4][4], const LightRoom *room);
 /* As in desktop_light.h. The data is used at once. */
-void light_model(int kind, const float (*corner)[4], int corners, const unsigned short (*triangle)[3], int triangles, const float lamp[7][4]);
+void light_model(int kind, const float (*corner)[4], const float (*facing)[4], int corners, const unsigned short (*triangle)[3], int triangles, const float lamp[7][4]);
 bool light_wanted(void);                    /* the picture has a camera */
 bool light_giants(void);                    /* it is an attack scene */
 /* Sizes in pixels. Between two passes. */

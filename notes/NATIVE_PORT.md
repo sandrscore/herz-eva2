@@ -491,6 +491,11 @@ Keyboard. Automatic follows what was used last: keys, the mouse, or the kind of 
 controllers count as Xbox. The choice is `button prompts` in `options.txt`, and `--prompts N` for pictures.
 
 - `prompts.c` picks the style and names the buttons, also for the settings menu. `pointer.c` draws the symbols over the finished picture.
+- There are two sets, and `game.c` says which for each picture, so F10 switches them with the textures. With the HD pack on,
+  `pointer.c` draws sharp shapes at the window's resolution. Without it, and with software drawing, `symbols.c` draws them like the PS2's own:
+  21 by 21 PS2 pixels, the same disc, one flat colour, lines two pixels wide (one for names of three letters). Upright and level lines lie on
+  whole pixels, slanted ones are blended. They are enlarged softly like the game's textures, or as square pixels at the PS2's
+  resolution with Scaling set to Sharp. At that resolution the plates of the bubbles land half a pixel further right and down (`arrow`).
 - Only two things in the game show buttons: the symbols in texts (`func_00131AF8` in `hhtext.c`) and the choice bubbles
   (`desktop_pick_symbols` in `unk_209240.c`). The triangle in `fvmenu.c` is never shown on the PS2 either.
 - A symbol in a text stands for what it does, so it follows "Confirm with" and the bindings. A symbol on a bubble stands for its place,
@@ -649,12 +654,12 @@ places and battles.
 
 ### Enhanced lighting (2026-12-28, a pilot)
 
-"Lighting" on the Picture page: Original (the default) or Enhanced, on the graphics card only. F9 switches it
+On the graphics card the Picture page offers Original (the default), Enhanced and Advanced. F9 cycles through them
 while the game runs, and is saved like the setting (`lighting_key` in `game.c`). The light of
 the rooms and the city is painted into their models, so that stays. It adds the shadows of people (in place of the round spot under them),
 Evas, angels and what they hold, sunlight through the windows and hard floors that mirror a little, and smooths the
-game's highlights on Evas and angels. With Original, 29 pictures of a room and three attack scenes are the
-same, byte for byte, as before.
+game's light and highlights on Evas and angels. Original looks as before: in 29 pictures of four attack scenes at most
+3 pixels differ, by one step of 255, since the shader that draws the models is compiled anew.
 
 - **Where.** `light.c` runs after the last draw in the 3D world that writes both color and depth
   (`gpu_world`), so later effects, the HUD and the menus are not darkened. In attack scenes the glows
@@ -671,16 +676,22 @@ same, byte for byte, as before.
   picture early, and people running towards the camera get their own shadow on their face.
 - **Bones** are made in the middle of `HahiGModelDraw`. Read before that they are two pictures old, which
   gives moving angels dark patches, so `light_model` makes them first.
-- **Shadows** fall away from the lamps, weighted by brightness, but steeply (`steep`): the game's lamps are low
-  in rooms and right above in attack scenes. People get no shadow from themselves, as the game shades them
-  already. Evas and angels do. They share one map of everything and a finer one of what the picture shows.
-- **Highlights.** The game has them on models with mesh flag 4, which is all of an Eva's armour: (half . normal)^16,
-  or ^32 for mesh kinds 5 and up, with one half vector per model from its first lamp and the camera. It fades the
-  model to the fog color by that much, white by day and dark grey at night. The vertex programs do it at the corners
-  only, which gives blotches. `HahiGModelDraw` marks such models in a free word of the programs' memory
-  (`LIGHT_HIGHLIGHT` in word 30), `highlights` in `render.c` reads which way the corners face from the same
-  memory, and `prim.frag` does the sum in every pixel. At the corners the result is the game's own, to within one
-  step of 255, for 6.4 million corners in four scenes. Attack scenes only.
+- **Shadows.** In attack scenes shadows fall away from the lamps, weighted by brightness and steepened
+  (`steep`). Evas and angels shade themselves. They share one map of everything and a finer one of what
+  the picture shows. For people in rooms see below. A giant's own shadow follows the round shape that the corners'
+  directions stand for (`turn.frag` draws them), not the flat polygons, which gave every polygon its own shade. A
+  polygon can be turned away from a lamp where the round shape is not. There `giants_by` leaves out what is less than 1
+  behind the place, which is the far side of the same fin or blade, or the whole polygon goes dark.
+- **Light and highlights in every pixel.** The vertex programs add up a model's lamps at its corners only, and mix in
+  between, which gives bands and diamonds on Evas and angels. Highlights are on models with mesh flag 4, which is all of
+  an Eva's armour: (half . normal)^16, or ^32 for mesh kinds 5 and up, with one half vector per model from its first lamp
+  and the camera. The model fades to the fog color by that much, white by day and dark grey at night.
+  `HahiGModelDraw` marks models with lamps in a free word of the programs' memory (`LIGHT_HIGHLIGHT` in word 30),
+  `highlights` in `render.c` reads the lamps, the corners' own colors and which way they face from the same memory,
+  and `prim.frag` does both sums in every pixel, with the lamps in a table (`gpu_lamps`). The directions are not of length 1,
+  and the light needs their length. In the programs with bones and no highlight, the bones already have the lamps in
+  them, so there a corner's direction is how far it faces each lamp. At the corners the light is the game's own to within
+  one step of 255, checked for over 5 million corners in four scenes. Attack scenes only.
 - **Limits.** Up to 16 people a picture. No shadow from a person outside the picture, or from things
   that are not part of the body, such as glasses. Buildings cast none.
 
@@ -702,32 +713,133 @@ same, byte for byte, as before.
   comes with its fraction from the clock's own frame counter (`D_003176E0`) and the levels follow evenly. `sun_at` makes the direction (5:00 to 19:30, from -z to +z), the colour and the
   strength, so it fades with the room's own colours. `windows` in `light.c` has the openings: Misato's flat,
   the offices, the classroom and the store. The room's models (LIGHT_ROOM) and the people are drawn once from the
-  sun, so frames, curtains, desks and people cast its shadows. What is outside casts none (`out`): a balcony
-  wall kept a low sun out, and a plant's flat leaves made a jagged edge. The rest of the room gets 8% darker.
+  sun, so frames, curtains, desks and people cast its shadows. Outside scenery casts none (`out`): a balcony
+  wall kept a low sun out, and a plant's flat leaves made a jagged edge. The rest
+  of the room used to get 8% darker. The owner found that it dulls the mood, so now the sun only adds light and all it does not reach keeps
+  the game's brightness. Keep it so: compare the median with Original.
 - **Hard floors mirror** a little (`mirror.frag`, `floors`): it looks things up in the finished picture, so what
   the picture does not show is missing. In the cage it is what Unit-01 stands in. `floors` says where on the map the hard
   floor is and which mats lie on it. Paper lies 5 mm higher, which is how `is_hard` leaves it out. By height alone
-  the mats, the street and the carpet in the next room mirrored too.
-  Both take 9 to 10 ms on the card in the rooms measured, at 5x in 16:9, instead of 2 to 3. No measurable cost for the processor.
-- **The light on people comes from the room.** The game gives each person one main light, and in every room with people
-  it hangs on the camera (`relative` 2 in the table `func_free_01F6D630` reads). It lights them the same wherever they stand and turns
-  with the view, and so did their shadows. `place_main_light` (fvchrlgt.c) puts it at the windows by day, stronger near them,
-  and at the ceiling otherwise, with a third of the camera's left for the faces. Colours stay the game's. Rooms do not change,
-  as their light is painted in. The map models also have lamps with places, about 50 in Misato's flat, but each room lights only
+  the mats, the street and the carpet in the next room mirrored too. A floor gives up only as much of its own light as
+  a usual wall gives back (`wall`), or it gets darker as a whole: the kitchen's did, by 5%.
+  Neighbouring pixels trace slightly different directions around the reflected ray, so the floor softens distant
+  shapes more than nearby ones. A foreground object used to shift the search sideways by up to a quarter of the
+  picture. Now each ray stays on course and fades at uncertain depth crossings, at screen edges and at long range.
+  Missing rays contribute nothing. The result can still lose detail behind foreground objects.
+- **The light on people comes partly from the windows.** The game gives each person one main light, and in every room with people
+  it hangs on the camera (`relative` 2 in the table `func_free_01F6D630` reads). `place_main_light` (fvchrlgt.c) turns it 25 to 60%
+  towards the windows by day, more near them. At night and in rooms without windows it stays the game's. An earlier version put it
+  at the ceiling there, and the owner saw people lose the room's tone, like the green in Unit-01's cage. Colours stay the
+  game's. The map models also have lamps with places, about 50 in Misato's flat, but each room lights only
   one or none, so choosing the nearest (`func_free_01F5C890`) would change nothing.
+- **People's shadows.** Only the sun map casts a long silhouette through a window. For diffuse room light,
+  the person's tile is drawn straight down with depth reversed, so it stores the underside of the posed model.
+  This lets feet shade the floor even below shoulders. `lit_by` blends three disc sizes by height above the
+  surface. The shadow widens and fades as a foot lifts. Held objects and the person's own body are excluded.
+- **Highlights in rooms.** `light.frag` uses the brightest painted channel to taper added sun and panel light.
+  Check the white tiles and the face at the store entrance in the morning. Also checked the apartment entrance
+  at night with people standing and walking, at 2x with 80 pixels of margin. The Windows build compiled.
+- **What shines in a room** (`panels` in light.c): the offices' whole ceiling and the fronts of the drink machines, at all
+  hours. `shone_on` in `light.frag` sums the panel in 36 parts. Under a ceiling the room is drawn once more from above, into the half of
+  the shadows that giants use, so it stays dark under desks. It only adds: offices get 10 to 18% brighter. All rooms were looked at in the
+  morning, by day and at night for more. The food in the cafeteria and the store have theirs painted in, and the
+  flats and the classroom have no lamp that is on.
 - **Faces.** Some people's faces are models of their own (LIGHT_PART), without bones. They were not known to belong to the
   person, so Misato's hair threw a grey patch on hers. Now the mark has the person's number.
 - A wall far from its model's middle was taken for the sky (`light_is_sky`) and got no shadows. Fixed.
 
 `--lighting` with `--card` tests this. Looked at: all 19 rooms on the disc (the other numbers have none, 25 is
 empty), two spots for each camera, and five of them with three to five people; 28 attack scenes with most Evas and
-angels, two of them in the evening and two at night. That was with the soft dark and before the sunlight. Since then: 11 rooms and one attack scene. Story scenes are drawings: eight events were the same byte for byte. The fire behind the
+angels, two of them in the evening and two at night. That was with the soft dark and before the sunlight. Since then: all rooms at 6:15, 13:45 and 21:15, and one attack scene. Story scenes are drawings: eight events were the same byte for byte. The fire behind the
 credits is a 3D model, so the lighting runs there, and changes 0.1% of the pixels by 1 of 255. The Windows
 version builds, but was not run with it.
 
 To visit rooms, build with a patch that sets the map in `func_free_01F43868` and everyone's with
 `func_00152EB0`, then moves people with `fmCharaPosSet`. Not everyone has clothes for every room, and the game
 stops without them.
+
+### Advanced lighting (2026-12-28)
+
+Choose Advanced in Picture or use `--advanced --card` with `--frames`. The existing settings key
+`enhanced lighting` takes 0, 1 or 2. The choice travels with the camera in `LightRoom` so it reaches
+the drawing thread with the matching geometry.
+
+- Rooms with windows or local sources use the Enhanced passes plus 64 by 64 by 12 light probes
+  at 20 cm spacing, up to 29 cm in larger rooms. `set_grid` anchors them in world coordinates. `draw_overhead` draws furniture and people
+  into the bottom right quarter of the shadow atlas. Unprofiled maps, attacks and
+  scenes with more than eight people keep Enhanced lighting.
+- `probes.frag` recomputes the grid each frame. It samples the sky through six patches per opening
+  or eighteen for the wide storefront.
+  For each patch it follows the sun direction into the room using the sun shadow map. The first
+  surface hit returns warm light to nearby probes. A separate opening carries diffuse light through
+  the kitchen doorway. The overhead depth map estimates which paths are clear. It represents only
+  the highest surface at each point, so narrow walls can leak light and tables can block too much.
+- The apartment has approximate area lights above the occupied room. In the kitchen, switching the
+  lights off took level 4 from 1 to 0 and level 0 from 0 to 1. Use level 4 for their power.
+- `indirect.frag` interpolates the probes, keeping the game's shading on people and adding light
+  before reflections. The low table at 0.33 m and dining table at 0.70 m have different finishes.
+  The low table has a broad sheen from the balcony and lamps. Only hard floors and the cage pool
+  use screen pixels for reflections of objects. Bounce colour is an estimate, and the original painted illumination remains.
+- Checked the living room and kitchen in the morning, the apartment entrance with lights on and off
+  at night, and the store in the morning. At period 4200 on the walk to the balcony, Original and
+  Enhanced each matched its own pre-Advanced frame byte for byte. F9 during drawing switched Enhanced
+  to Advanced. Windows compiled. The menu test covers cycling and saving the selection.
+
+The first pass could only brighten the painted scene. The owner saw little beyond that and the
+table reflection. Advanced now reserves part of the painted brightness for directional light.
+Enhanced keeps its original treatment. Both modes use the same two smoothing passes. In Advanced,
+the second writes the filtered channels to `light[0]` and `indirect.frag` combines them with the
+painted scene and the probes. This keeps direct sunlight warm and skylight cooler in shade, with
+less change on faces and at the back of the room. The exterior beyond the window wall is excluded.
+
+`draw_lamp` draws the room from each active local source into a 1024 square
+in the lower left of the atlas. The offices use this space for their ceiling instead.
+`fixture` in `light.frag` measures distance to the blocker to soften the shadow. Only upward
+facing surfaces take detailed lamp shadows. On walls the game's flat cards for leaves cast solid
+rectangles, so walls use diffuse lamp falloff and the probes. Checked the walk past the dining
+table at night, the light switch, the balcony and the morning store. Original and Enhanced each
+still matched their earlier period 4200 capture.
+
+The `sources` table in light.c places diffuse daylight near openings and electric light near
+ceiling fixtures. Channel 4 powers the fixtures except in the store, whose strips stay on.
+The second shadow tile fades between the daylight source and an auxiliary bulb where needed.
+Keep the office panels separate from these tiles. The cage uses spill from the catwalk and pool
+heights directly. The shader follows the game's dawn and dusk weights. Its colours and the
+positions of the lights are estimates. The doorway spill only knows the current room's state.
+
+Compared Original with Advanced using a separate test build with fixed map and clock at dawn,
+day, evening and night on maps 1–7, 9–12, 14, 15, 19–21, 23, 26 and 27. Checked the balcony
+walk, the kitchen at night and the switch with ordinary game input. The table no longer traces
+screen reflections, which shimmered when people crossed the windows.
+
+On map 23 the sliding frame could cover a probe ray and abruptly dim the register and shelves
+for a few frames. `on_door_track` identifies the thin moving frames by the track bounds. Advanced
+samples the stationary sun depth map first, then loads it again to add doors and people for direct
+sunlight. The overhead map still sees people. The sun projection includes the pavement, where
+both modes subtract occluded sunlight from the painted surface. Advanced fades the indoor light
+at the threshold and keeps contact shadows outside, including at night.
+
+Checked the morning store walk at 2-period intervals, entering and returning to the door. In the
+register crop the green average dropped from 129.8 to 123.5 on reopening and recovered two
+captures later. After the fix it stayed within 0.1 over the same interval. Checked pavement
+shadows using a test build with a second character positioned outside the store.
+
+The owner then found three faults in Advanced, now fixed:
+
+- **The cage** was darker than Original: a flat quarter was taken from the painted light and the spill gave it back only near
+  the catwalk and the pool. Now nothing is taken. The pool's red spill stays low, as higher up it took the green out of the walls.
+- **The flat with its lamps on** looked white. The lamps' warmth is painted in, and a blue shade with orange light over it came
+  out pinkish grey. Both are now near neutral (`electric` in `indirect.frag`). Compare the walls' blue over red with
+  Original's: the living room had 0.84 and Advanced 1.01.
+- **Fridges and drink machines** (`glows` in light.c) shine and light what is before them: the drinks along the store's back wall,
+  the open case along its side, and the machines on maps 14 and 15. The casing stays dark (`frame`). Shelves are not looked up,
+  so the light ends at `reach`. The owner found the first strengths far too much: keep it faint. A test of which way a surface faces made dashes on the open case's thin shelves: leave it out there.
+
+- **Washed out colours.** Light was added to each channel by itself, which lifts the weakest most, and dimming what is painted
+  white made it grey. Saturation fell by 7 to 11% in the store, the drink machines' room and the offices. `lighten` in
+  `indirect.frag` keeps the surface's hue, and bright paint is not dimmed. Compare saturation with Original's in all rooms.
+
+To stand anywhere on a map, call `fmCharaPosSet` in every frame, as in `send_sun`. The entrance overrides one call.
 
 ### Next steps
 

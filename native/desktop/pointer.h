@@ -23,8 +23,9 @@ typedef struct {
 } PointerFrame;
 PointerFrame pointer_frame(bool click);
 
-/* Over the finished picture, which fills `area` and is `view` wide when it is 480 high. */
-void pointer_draw(SDL_Renderer *renderer, SDL_FRect area, float view);
+/* Over the finished picture, which fills `area` and is `view` wide when it is 480 high. The symbols of buttons go with
+ * its textures: sharp with the HD pack, or like the PS2's own. `low`: the picture has the PS2's own resolution. */
+void pointer_draw(SDL_Renderer *renderer, SDL_FRect area, float view, bool hd, bool low);
 /* In the settings menu: only the pointer itself, at a place of that menu. */
 void pointer_draw_plain(SDL_Renderer *renderer, SDL_FRect area, float view, float x, float y);
 

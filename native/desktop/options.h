@@ -14,13 +14,15 @@ enum {
 };
 enum { PAD_TRIGGER = 0x100 };           /* added to an SDL axis, in Options.pad */
 
+enum { LIGHTING_ORIGINAL, LIGHTING_ENHANCED, LIGHTING_ADVANCED, LIGHTING_COUNT };
+
 typedef struct {
     int fullscreen, vsync, sharp, card;      /* card: the graphics card draws */
     int resolution;                     /* its pixels for each of the PS2's, 0 to match the screen */
     int widescreen;                     /* as wide as the window */
     int hud_middle;                     /* in widescreen, the HUD stays in the 4:3 middle */
     int whole_stills;                   /* and story backgrounds are not cut, with black sides */
-    int lighting;                       /* enhanced: sunlight, shadows and reflections, on the graphics card */
+    int lighting;                       /* LIGHTING_*, on the graphics card */
     int volume;                         /* percent */
     int cross_confirms;                 /* on a controller */
     int prompts;                        /* the buttons shown: PROMPTS_AUTO and so on, in prompts.h */

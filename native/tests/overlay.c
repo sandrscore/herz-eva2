@@ -53,7 +53,13 @@ static void walk(void)
     down(1), key(SDL_SCANCODE_RIGHT);
     assert(options.whole_stills);
     down(1), key(SDL_SCANCODE_RIGHT);
-    assert(options.lighting);
+    assert(options.lighting == LIGHTING_ENHANCED);
+    key(SDL_SCANCODE_RIGHT);
+    assert(options.lighting == LIGHTING_ADVANCED);
+    key(SDL_SCANCODE_RIGHT);
+    assert(options.lighting == LIGHTING_ORIGINAL);
+    key(SDL_SCANCODE_LEFT);
+    assert(options.lighting == LIGHTING_ADVANCED);
     down(2), key(SDL_SCANCODE_RIGHT);
     assert(options.sharp);
     down(1), key(SDL_SCANCODE_LEFT);

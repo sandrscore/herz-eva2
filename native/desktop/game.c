@@ -396,8 +396,11 @@ static SDL_FRect window_area(void)
 static void draw_pointer(void)
 {
     SDL_FRect area = picture_area();
+    float width, height = 0;
+    if (last_screen)
+        SDL_GetTextureSize(last_screen, &width, &height);
     SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
-    pointer_draw(renderer, area, view_width());
+    pointer_draw(renderer, area, view_width(), render_on_card && hd_on(), height <= PICTURE_HEIGHT);
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
 }
 
@@ -442,7 +445,7 @@ static void show(void)
         SDL_Surface *s = SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_XBGR8888, (void *)pixels, width * 4);
         SDL_Renderer *r = keys ? SDL_CreateSoftwareRenderer(s) : NULL;
         if (r) {
-            pointer_draw(r, (SDL_FRect){0, 0, width, height}, view_width());
+            pointer_draw(r, (SDL_FRect){0, 0, width, height}, view_width(), render_on_card && hd_on(), height <= PICTURE_HEIGHT);
             SDL_FlushRenderer(r);
             SDL_DestroyRenderer(r);
         }
@@ -502,7 +505,7 @@ static bool lighting_key(const SDL_Event *e)
 {
     if (e->type != SDL_EVENT_KEY_DOWN || e->key.scancode != SDL_SCANCODE_F9 || e->key.repeat || !render_on_card || !light_works)
         return false;
-    options.lighting = !options.lighting;
+    options.lighting = (options.lighting + 1) % LIGHTING_COUNT;
     render_lighting = options.lighting;
     keep_options();
     return true;
@@ -714,6 +717,8 @@ static void usage(void)
           "  --then MODE    after the title screen, go to minigame or ending:N\n"
           "  --wav FILE     record the sound\n"
           "  --card         draw on the graphics card, with --frames\n"
+          "  --lighting     enhanced lighting with --card\n"
+          "  --advanced     advanced lighting with --card\n"
           "  --scale N      and N times as large\n"
           "  --margin N     and N PS2 pixels wider on both sides\n"
           "  --hud-middle   and the HUD in the 4:3 middle\n"
@@ -738,7 +743,8 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--card")) test_card = true;
         else if (!strcmp(a, "--hud-middle")) options.hud_middle = gs_hud_middle = true;
         else if (!strcmp(a, "--whole-stills")) options.whole_stills = gs_whole_stills = true;
-        else if (!strcmp(a, "--lighting")) options.lighting = render_lighting = true;
+        else if (!strcmp(a, "--lighting")) options.lighting = render_lighting = LIGHTING_ENHANCED;
+        else if (!strcmp(a, "--advanced")) options.lighting = render_lighting = LIGHTING_ADVANCED;
         else if (!strcmp(a, "--cross-confirms")) options.cross_confirms = true;
         else if (!strcmp(a, "--prompts") && left) options.prompts = (unsigned)atoi(argv[++i]) % PROMPTS_COUNT;
         else if (!strcmp(a, "--margin") && left) i++, test_margin = SDL_clamp(atoi(argv[i]), 0, MARGIN_MAX);

@@ -42,6 +42,10 @@ typedef struct { SDL_GPUTexture *to; SDL_GPUTransferBuffer *from; int x, y, widt
 static GpuVertex *vertices;
 static Draw *draws;
 static Upload *uploads;
+static GpuLamps *lamps;                     /* the first is for none */
+static Uint32 lamp_count = 1, lamp_room, lamp_buffer_room;
+static SDL_GPUBuffer *lamp_buffer;
+static SDL_GPUTransferBuffer *lamp_transfer;
 static Uint32 vertex_count, vertex_room, draw_count, draw_room, upload_count, upload_room, buffer_room;
 static SDL_GPUBuffer *vertex_buffer;
 static SDL_GPUTransferBuffer *vertex_transfer;
@@ -65,11 +69,11 @@ static void *grow(void *list, Uint32 count, Uint32 *room, size_t size)
     return list;
 }
 
-static SDL_GPUShader *shader(const Uint32 *code, size_t size, SDL_GPUShaderStage stage, int samplers, int uniforms)
+static SDL_GPUShader *shader(const Uint32 *code, size_t size, SDL_GPUShaderStage stage, int samplers, int buffers, int uniforms)
 {
     return SDL_CreateGPUShader(device, &(SDL_GPUShaderCreateInfo){
         .code = (const Uint8 *)code, .code_size = size, .entrypoint = "main", .format = SDL_GPU_SHADERFORMAT_SPIRV,
-        .stage = stage, .num_samplers = samplers, .num_uniform_buffers = uniforms});
+        .stage = stage, .num_samplers = samplers, .num_storage_buffers = buffers, .num_uniform_buffers = uniforms});
 }
 
 static SDL_GPUTexture *make_texture(SDL_GPUTextureFormat format, SDL_GPUTextureUsageFlags usage, int width, int height)
@@ -95,6 +99,7 @@ static SDL_GPUGraphicsPipeline *pipeline(int blend, int z_test, bool z_write, bo
         {3, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4, offsetof(GpuVertex, at)},
         {4, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4, offsetof(GpuVertex, within)},
         {5, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4, offsetof(GpuVertex, facing)},
+        {6, 0, SDL_GPU_VERTEXELEMENTFORMAT_UINT, offsetof(GpuVertex, lamps)},
     };
     SDL_GPUGraphicsPipeline **p = &pipelines[blend][z_test][z_write][color_write];
     if (*p)
@@ -126,10 +131,10 @@ bool gpu_init(void)
     if (!device)
         return false;
     busy = SDL_CreateMutex();
-    vertex_shader = shader(prim_vert, sizeof(prim_vert), SDL_GPU_SHADERSTAGE_VERTEX, 0, 1);
-    fragment_shader = shader(prim_frag, sizeof(prim_frag), SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
-    SDL_GPUShader *all = shader(field_vert, sizeof(field_vert), SDL_GPU_SHADERSTAGE_VERTEX, 0, 0);
-    SDL_GPUShader *half = shader(field_frag, sizeof(field_frag), SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
+    vertex_shader = shader(prim_vert, sizeof(prim_vert), SDL_GPU_SHADERSTAGE_VERTEX, 0, 0, 1);
+    fragment_shader = shader(prim_frag, sizeof(prim_frag), SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1, 1);
+    SDL_GPUShader *all = shader(field_vert, sizeof(field_vert), SDL_GPU_SHADERSTAGE_VERTEX, 0, 0, 0);
+    SDL_GPUShader *half = shader(field_frag, sizeof(field_frag), SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0, 1);
     sampler = SDL_CreateGPUSampler(device, &(SDL_GPUSamplerCreateInfo){         /* only for blurring; the rest reads single pixels */
         .min_filter = SDL_GPU_FILTER_LINEAR, .mag_filter = SDL_GPU_FILTER_LINEAR,
         .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE, .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE});
@@ -341,6 +346,15 @@ void gpu_triangle(const GpuVertex *a, const GpuVertex *b, const GpuVertex *c)
     draws[draw_count - 1].count += 3;
 }
 
+unsigned gpu_lamps(const GpuLamps *l)
+{
+    if (lamp_count > 1 && !memcmp(&lamps[lamp_count - 1], l, sizeof(*l)))
+        return lamp_count - 1;
+    lamps = grow(lamps, lamp_count, &lamp_room, sizeof(*lamps));
+    lamps[lamp_count] = *l;
+    return lamp_count++;
+}
+
 void gpu_world(void) { world_end = draw_count; }
 
 void gpu_field(int page, int field)
@@ -358,7 +372,25 @@ static void upload(SDL_GPUCommandBuffer *commands)
         vertex_buffer = SDL_CreateGPUBuffer(device, &(SDL_GPUBufferCreateInfo){SDL_GPU_BUFFERUSAGE_VERTEX, buffer_room * sizeof(GpuVertex), 0});
         vertex_transfer = SDL_CreateGPUTransferBuffer(device, &(SDL_GPUTransferBufferCreateInfo){SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, buffer_room * sizeof(GpuVertex), 0});
     }
+    if (lamp_count > lamp_buffer_room) {
+        if (lamp_buffer)
+            SDL_ReleaseGPUBuffer(device, lamp_buffer), SDL_ReleaseGPUTransferBuffer(device, lamp_transfer);
+        lamp_buffer_room = SDL_max(lamp_room, 256);
+        lamp_buffer = SDL_CreateGPUBuffer(device, &(SDL_GPUBufferCreateInfo){SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ, lamp_buffer_room * sizeof(GpuLamps), 0});
+        lamp_transfer = SDL_CreateGPUTransferBuffer(device, &(SDL_GPUTransferBufferCreateInfo){SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, lamp_buffer_room * sizeof(GpuLamps), 0});
+        if (!lamp_buffer || !lamp_transfer)
+            fail("lamps");
+    }
     SDL_GPUCopyPass *pass = SDL_BeginGPUCopyPass(commands);
+    if (lamp_count > 1) {
+        void *to = SDL_MapGPUTransferBuffer(device, lamp_transfer, true);
+        if (!to)
+            fail("lamps");
+        memcpy(to, lamps, lamp_count * sizeof(GpuLamps));
+        SDL_UnmapGPUTransferBuffer(device, lamp_transfer);
+        SDL_UploadToGPUBuffer(pass, &(SDL_GPUTransferBufferLocation){lamp_transfer, 0},
+                              &(SDL_GPUBufferRegion){lamp_buffer, 0, lamp_count * sizeof(GpuLamps)}, true);
+    }
     if (vertex_count) {
         void *to = vertex_transfer ? SDL_MapGPUTransferBuffer(device, vertex_transfer, true) : NULL;
         if (!to || !vertex_buffer)
@@ -386,6 +418,7 @@ static SDL_GPURenderPass *pass_begin(SDL_GPUCommandBuffer *commands, const GpuSt
                                          .store_op = SDL_GPU_STOREOP_STORE});
     color->used = depth->used = true;
     SDL_BindGPUVertexBuffers(pass, 0, &(SDL_GPUBufferBinding){vertex_buffer, 0}, 1);
+    SDL_BindGPUFragmentStorageBuffers(pass, 0, &lamp_buffer, 1);
     return pass;
 }
 
@@ -492,7 +525,7 @@ void gpu_submit(bool sides)
     if (fences[oldest])
         SDL_ReleaseGPUFence(device, fences[oldest]);
     fences[oldest] = fence, oldest = !oldest;
-    vertex_count = draw_count = world_end = 0;
+    vertex_count = draw_count = world_end = 0, lamp_count = 1;
     light_forget();
     SDL_UnlockMutex(busy);
 }

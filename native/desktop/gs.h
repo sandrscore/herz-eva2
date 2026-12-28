@@ -15,9 +15,10 @@ extern bool gs_hud_middle;              /* PLACE_HUD_LEFT and _RIGHT stay in the
 extern bool gs_whole_stills;            /* PLACE_FILL cuts nothing */
 extern bool gs_far;                     /* the 3D world comes with corners beyond the PS2's 4096 pixels */
 extern bool gs_world;                   /* what comes now is the 3D world, not a flat picture */
-/* For each corner to come from now on: which way it faces and how strong its highlight is, as in prim.frag,
- * its fog without the highlight, and three unused. Or NULL. */
+/* For each corner to come from now on: which way it faces and how strongly, as in prim.frag, its fog
+ * without the highlight or -1, and its color without the light of gs_lamps (from gpu_lamps). Or NULL. */
 extern const float *gs_highlight;
+extern unsigned gs_lamps;
 void gs_register(int address, GsWord value);
 /* The packed forms of vertex registers. */
 void gs_vertex(float x16, float y16, unsigned z, int fog, int draw);    /* x16, y16: 1/16 pixels */
