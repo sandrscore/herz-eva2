@@ -218,7 +218,7 @@ known outlines.
 
 ## Lettering and panels
 
-`panels.py` draws the result screens, lessons, credits, episode titles, day cards
+`panels.py` draws the result screens, lessons, episode titles, day cards
 and eyecatches at 4x. `INKS` names every picture and its flat colors. Pictures that are not listed keep the
 disc's art.
 
@@ -241,6 +241,16 @@ Each picture is split into the share of every pixel that an ink covers and the g
 
 `panels/report.csv` lists how far each picture is from the disc when it is shrunk to the disc's size.
 Look at the pictures too, because a letter can be close in every pixel and still have a wrong corner.
+
+## Credits
+
+`credits.py` sets the credits in fonts at 4x. Traced from the disc their small letters looked enlarged, and
+the owner asked for real fonts. `WORDS` has every line, in the order of the cells of its sheet.
+
+- The names are in Noto Serif CJK Black, Latin letters in SemiBold, the headings in Noto Sans CJK Medium.
+- `hud_letters.fit` finds where the disc has every letter. The Japanese then gets one size and an even pitch,
+  as the disc's typesetter had it. The fits are kept in `hud/letters`; the first run takes several minutes.
+- The glow is blurred again from the new letters. `BLUR`, `GLOW` and `BLUE` were measured on the disc.
 
 ## The battle display
 

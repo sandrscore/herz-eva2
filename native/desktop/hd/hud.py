@@ -13,6 +13,7 @@ import clock
 import contour_stills
 import controls
 import copies
+import credits
 import faces
 import gauge
 import ja_map
@@ -236,7 +237,7 @@ def render(folder, glyphs=None):
     # override a scene even when no stills directory is included.
     native = story_references(rows)
     custom = [(key, png) for key, png in custom if key not in native]
-    for tool in (redraws, contour_stills, cards, panels, battle_hud, ja_map, maker, loading):
+    for tool in (redraws, contour_stills, cards, panels, credits, battle_hud, ja_map, maker, loading):
         art = tool.finished(folder)
         if not art:
             print(f"No pictures from {tool.__name__}.py. Run it first to include them.")

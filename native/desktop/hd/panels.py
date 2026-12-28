@@ -1,4 +1,4 @@
-"""Draw the lettering and panels of the battles, credits and episode titles at 4x from the disc.
+"""Draw the lettering and panels of the battles and episode titles at 4x from the disc.
 
 A panel is one or more flat inks (letters, frames, digits) over a soft ground: a gradient, a glow, or
 nothing. The share of each pixel that an ink covers is traced like the letters of the text cards
@@ -71,7 +71,6 @@ INKS = {
         "study15": [(253, 226, 40)],
     },
     "GAME/SCREEN.HAR": {"tutorial": ONE, **dict.fromkeys((f"icon_y0{i}" for i in range(5)), [ORANGE])},
-    "GAME/STAFF.HAR": dict.fromkeys((f"staff{i:02}" for i in range(1, 18)), [WHITE]),
     "GAME/SUBTITLE.HAR": {
         **dict.fromkeys((f"st_{way}{i:02}" for way in "xy" for i in range(1, 21)), RIMMED),
         **dict.fromkeys((f"day{i:02}" for i in range(13)), ONE),
