@@ -675,10 +675,14 @@ void func_00160AC8(void)
 /* The choice under the pointer is highlighted, and the others get darker. */
 static struct {
     int cur, back;                  /* -1: none */
+    int swap;                       /* Cross confirms: the right and the bottom choice change places */
     int level[4];                   /* brightness, 128 full */
 } pick;
 
 void desktop_choice_back(int slot) { pick.back = slot; }
+
+/* Where the choice of a slot stands */
+static int desktop_place(int slot) { return pick.swap && (slot == 0 || slot == 1) ? 1 - slot : slot; }
 
 /* Arrows over the symbols of the buttons, for the keyboard. d: how far out they are while they open */
 static void desktop_pick_arrows(int d, int fade, int closing)
@@ -703,8 +707,7 @@ static int desktop_pick_used(int slot)
 }
 
 /* A choice made with the mouse or the keyboard: its slot, CHOICE_LEAVE, or -1. Each direction takes
- * the choice that lies there. Confirm is the one under the pointer, or else the right one, as
- * Circle is. */
+ * the choice that lies there. Confirm is the one under the pointer, or else the one of Circle. */
 static int desktop_pick(void)
 {
     static const struct { short x, y; } box[4] = { { 303, 195 }, { 160, 290 }, { 17, 195 }, { 160, 101 } };
@@ -717,7 +720,7 @@ static int desktop_pick(void)
             made = i;
     }
     if (keys & 0x20)
-        made = pick.cur >= 0 ? pick.cur : 0;
+        made = pick.cur >= 0 ? pick.cur : desktop_place(0);
     for (i = 0; i < 4; i++) {
         if (!desktop_pick_used(i))
             continue;
@@ -732,7 +735,7 @@ static int desktop_pick(void)
     pick.cur = over;
     if (keys & 0x40) {
         if (pick.back >= 0)
-            made = pick.back;
+            made = desktop_place(pick.back);
         else
             func_0010FBB0(0x3E);
     }
@@ -864,6 +867,7 @@ void func_00161070(void)
     choice.w.sound = 1;
 #ifdef EVA2_DESKTOP
     pick.cur = pick.back = -1;
+    pick.swap = (D_001DCCC8[0] & 0x40) != 0;    /* set by input.c */
     pick.level[0] = pick.level[1] = pick.level[2] = pick.level[3] = 128;
 #endif
     for (i = 0; i < 4; i++) {
@@ -889,12 +893,19 @@ int func_00161178(int slot, const char *text)
 int func_00161198(int slot, int value, const char *text)
 {
     int i;
+#ifdef EVA2_DESKTOP
+    int chosen;
+#endif
 
     if (choice.cur == NULL || text == NULL)
         return slot;
     if (slot == -1) {
         for (i = 0; i < 4; i++) {
+#ifdef EVA2_DESKTOP
+            if (choice.cur->used[desktop_place(D_001DCC98[i])] == 0) {
+#else
             if (choice.cur->used[D_001DCC98[i]] == 0) {
+#endif
                 slot = D_001DCC98[i];
                 break;
             }
@@ -902,6 +913,10 @@ int func_00161198(int slot, int value, const char *text)
     }
     if (value == -1)
         value = slot;
+#ifdef EVA2_DESKTOP
+    chosen = slot;
+    slot = desktop_place(slot);
+#endif
     if (slot != -1) {
         choice.cur->used[slot] = CHOICE_SLOT_USED;
         choice.cur->value[slot] = value;
@@ -909,6 +924,9 @@ int func_00161198(int slot, int value, const char *text)
         func_0014D1B8(choice.cur->text[slot]);
         func_0014D1F8(choice.cur->text[slot], text);
     }
+#ifdef EVA2_DESKTOP
+    slot = chosen;
+#endif
     return slot;
 }
 
@@ -1033,7 +1051,11 @@ int func_00161628(unsigned int slot)
     int i;
 
     if (slot < 4)
+#ifdef EVA2_DESKTOP
+        return choice.cur->used[desktop_place(slot)] == 0;
+#else
         return choice.cur->used[slot] == 0;
+#endif
     if (slot == -1) {
         for (i = 0; i < 4; i++) {
             if (choice.cur->used[i] == 0)

@@ -484,7 +484,7 @@ CROSS int scePadRead(int port, int slot, unsigned char *data)
         held = (held & ~(CIRCLE | CROSS_)) | (held & CIRCLE ? CROSS_ : 0) | (held & CROSS_ ? CIRCLE : 0);
 #ifdef EVA2_GAME
     /* The bubbles of a choice stand where their buttons are, so there the right button of a
-     * controller must stay the right one. */
+     * controller must stay the right one. The choices change places instead (desktop_place). */
     D_001DCCC8[0] = 0x2000 | (options.cross_confirms ? CROSS_ : CIRCLE);
     D_001DCCC8[1] = 0x4000 | (options.cross_confirms ? CIRCLE : CROSS_);
 #endif

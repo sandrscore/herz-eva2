@@ -409,7 +409,9 @@ keyboard bindings, fast-forward and quitting. `options.c` keeps the choices in
   once, and draws every picture, because some effects reuse the one before. The sound steps with the
   game and is silent, so a voice ends after as many periods as at normal speed.
 - **Confirm with Cross** swaps Circle and Cross on controllers only. The choice bubbles go by position, so
-  `scePadRead` also changes their button table (`D_001DCCC8`) to suit the device last used. The
+  `scePadRead` also changes their button table (`D_001DCCC8`). The right and the bottom choice change places
+  (`desktop_place` in `unk_209240.c`), because the one on Cross is mostly the way out. This goes for the keyboard and the
+  mouse too. The
   prompts drawn by the game still show the original buttons on a controller.
 - **Vibration.** `scePadInfoAct` now reports two motors, so the original set-up step runs and a
   controller is ready one tick later, as on PS2. Byte 0 is the small motor, byte 1 the large one.
