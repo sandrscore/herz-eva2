@@ -499,8 +499,9 @@ coordinates, and pictures that touched the 4:3 edge while sliding were smeared t
   reach both sides, whole, with black above and below. The owner does not want them cut. Backgrounds, 384 or
   448 high, fill the picture and lose 6% or 13% at the top and bottom in 16:9, at most a quarter in wider
   windows, which then get black sides. The danger sign is stretched. The scene's black bars are only drawn in
-  4:3 (PLACE_NARROW). Cards with lettering continue their near-black to the sides. The message window is at the
-  same height as everywhere else. Movies and other full-size 4:3 pictures have black sides.
+  4:3 (PLACE_NARROW). Cards with lettering continue their near-black to the sides. The NERV logo of the
+  opening is fitted like a still. The message window opens 42 lines lower than in the rooms
+  (`desktop_message_lower`), where the gauges and the clock end that a scene does not have. Movies and other full-size 4:3 pictures have black sides.
 - The title's backdrop is a mesh that ends beside 4:3; `backdrop.c` continues it.
 - The Alfa System logo is a white picture with a line across it. Both go on to the sides (`PLACE_BAR`).
 

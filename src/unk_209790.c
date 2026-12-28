@@ -99,6 +99,14 @@ extern struct PadWork D_00215800;
 
 #define msg D_0031BC60
 
+#ifdef EVA2_DESKTOP
+int desktop_message_lower;              /* how much lower the next window opens (evseq.c) */
+static int lowered;                     /* and this one, whose face can change */
+#define WINDOW_Y (D_0031BC7C + lowered)
+#else
+#define WINDOW_Y D_0031BC7C
+#endif
+
 void func_00161928(void);
 void func_00161CE0(void);
 void func_00162548(int who, MsgFunc talk, MsgFunc stop);
@@ -128,11 +136,14 @@ void func_00161830(int face)
     char *name;
 
     if (msg.win == -1) {
+#ifdef EVA2_DESKTOP
+        lowered = desktop_message_lower;
+#endif
         name = func_00161788(face);
         msg.win = func_0014C5D0(0, 0, 1, 1, D_0031BC80);
-        msg.text = func_0014CFB0(106, D_0031BC7C + 1, 17, 3, D_0031BC80);
-        msg.face = func_0014B898(name, 16, D_0031BC7C - 30, D_0031BC80);
-        func_0014C2F0(msg.win, 16, D_0031BC7C);
+        msg.text = func_0014CFB0(106, WINDOW_Y + 1, 17, 3, D_0031BC80);
+        msg.face = func_0014B898(name, 16, WINDOW_Y - 30, D_0031BC80);
+        func_0014C2F0(msg.win, 16, WINDOW_Y);
         func_0014C408(msg.win, 480, 72);
         func_0014B410(msg.face);
         msg.who = -1;
@@ -159,7 +170,7 @@ void func_00161988(int face)
         return;
     name = func_00161788(face);
     func_0014B988(msg.face);
-    msg.face = func_0014B898(name, 16, D_0031BC7C - 30, D_0031BC80);
+    msg.face = func_0014B898(name, 16, WINDOW_Y - 30, D_0031BC80);
     func_0014B410(msg.face);
 }
 

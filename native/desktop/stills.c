@@ -12,6 +12,8 @@
 
 /* The danger sign: flat bands with small labels in the corners */
 static const char *const stretched[] = {"f013_11a", "f013_11b", "f013_11c", "f013_11d"};
+/* 384 high, but no background: the NERV logo, whole and at a still's size */
+static const char *const fitted[] = {"s001_15a"};
 /* 448 high. The others of this size are lettering on black, menus and maps. */
 static const char *const screens[] = {
     "e002_16a", "e002_18a", "ev099_01", "ev099_02", "f006_01a", "fm008a", "fm033a", "im033102", "im035901", "im035902",
@@ -50,5 +52,5 @@ CROSS int desktop_still_place(const char *name, int width, int height)
         return PLACE_MIDDLE;
     if (height == 448)
         return LISTED(name, screens) ? PLACE_FILL : lettering(name) ? PLACE_BAR : PLACE_MIDDLE;
-    return height < 384 ? PLACE_STILL : LISTED(name, stretched) ? PLACE_COVER : PLACE_FILL;
+    return height < 384 || LISTED(name, fitted) ? PLACE_STILL : LISTED(name, stretched) ? PLACE_COVER : PLACE_FILL;
 }
