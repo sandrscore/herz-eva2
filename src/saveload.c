@@ -35,6 +35,8 @@ typedef struct McDir {
 
 #include "game/save_info.h"
 #include "desktop_pointer.h"
+#include "desktop_place.h"
+#include "desktop_saves.h"
 
 #ifdef EVA2_DESKTOP
 static int menu_lit;                /* what is chosen is highlighted */
@@ -102,6 +104,45 @@ typedef struct SaveWork {
     int spr;                        /* +0x960 banner sprite */
     char unk964[0x1C];
 } SaveWork;
+
+#ifdef EVA2_DESKTOP
+/* Each scenario has 99 files instead of a card's 11, and its list goes round. Only the files in
+ * sight have sprites. The two cursors of the PS2 are not used. */
+enum { SLOTS = SAVE_FILES };
+static SaveSlot slots[SLOTS];
+static SaveFile files[SLOTS];
+static char made[SLOTS];            /* it has sprites */
+static int digits[SLOTS][4];        /* of its number, -1 where the painted one is used */
+static int scenario;                /* whose list it is */
+static int list_top, list_row;      /* the cursor in it */
+static int last_file[SAVE_SCENARIOS + 1]; /* loaded or saved last in each, from 1 */
+static int bar_name = -1;           /* the scenario's name on the bar at the bottom */
+#define SLOT(i) slots[i]
+#define WRAP(i) (((i) + SLOTS) % SLOTS)
+static int is_next(int from, int to)
+{
+    return to == WRAP(from + 1);
+}
+#define IS_NEXT(from, to) is_next(from, to)
+#define HAS_ABOVE(top) 1
+#define HAS_BELOW(top) 1
+extern int func_0014BA18(int spr);                              /* height */
+extern void func_0014BA90(int spr, float scale);
+extern void func_0014BD80(int spr, int *rect);                  /* the part of its sheet */
+extern void func_0014BE90(int sheet, int part, int *rect);
+extern void func_0014BDF0(int spr, unsigned char *color);
+extern void func_0014DCE0(int menu, int value, const char *item);
+extern const char *func_001695D8(int who, int whom);            /* character name */
+extern const char *func_title_01F03638(int scenario);           /* scenario name */
+extern void desktop_bar_blank(int part);                        /* unk_20d4a0.c */
+#else
+#define SLOTS 11
+#define SLOT(i) D_0031E7C0.slot[i]
+#define WRAP(i) (i)
+#define IS_NEXT(from, to) ((from) < (to))
+#define HAS_ABOVE(top) ((top) > 0)
+#define HAS_BELOW(top) ((top) < 8)
+#endif
 
 extern SaveWork D_0031E7C0;
 extern SaveCursor D_0031F140;                                   /* list cursors */
@@ -341,6 +382,16 @@ void func_0017C838(const char *msg)
 {
     WinRect r;
     int sheet;
+#ifdef EVA2_DESKTOP
+    char line[80];
+    int i;
+
+    /* the second line is about the memory card */
+    for (i = 0; msg[i] && msg[i] != '\n' && i < (int)sizeof(line) - 1; i++)
+        line[i] = msg[i];
+    line[i] = 0;
+    msg = line;
+#endif
 
     func_00147E38(&r, msg);
     sheet = func_0014BF30(D_002101A0);
@@ -517,6 +568,7 @@ int func_0017CC70(McDate *a, McDate *b)
     return 0;
 }
 
+#ifndef EVA2_DESKTOP
 int func_0017CD38(int a, int b)
 {
     return func_0017CC70(&D_0031E7C0.list[a].modified, &D_0031E7C0.list[b].modified);
@@ -557,9 +609,25 @@ void func_0017CDD0(void)
     }
 }
 
+#else
+void func_0017CD68(int pos)
+{
+    last_file[scenario] = pos + 1;
+}
+#endif
+
 /* Puts the cursor on the newest save. */
 void func_0017CE30(void)
 {
+#ifdef EVA2_DESKTOP
+    int i, best = -1;
+
+    for (i = 0; i < SLOTS; i++)
+        if (files[i].state == SAVE_GOOD && (best == -1 || files[i].time > files[best].time))
+            best = i;
+    list_top = best == -1 ? 0 : best;
+    list_row = 0;
+#else
     int i, best = -1;
 
     for (i = 0; i < 11; i++) {
@@ -571,6 +639,7 @@ void func_0017CE30(void)
         }
     }
     func_0017CD68(best);
+#endif
 }
 
 int func_0017CEE0(const char *path, void *buf, int size)
@@ -736,6 +805,25 @@ int func_0017D368(const char *name)
 }
 
 /* Read the card's save directories and count the valid slots. */
+#ifdef EVA2_DESKTOP
+int func_0017D388(void)
+{
+    int i, count;
+
+    desktop_save_folder(scenario);
+    count = desktop_saves(scenario, files);
+    for (i = 0; i < SLOTS; i++) {
+        SaveSlot *s = &slots[i];
+
+        s->info = files[i].info;
+        s->exist = files[i].state;
+        s->file = s->exist == SAVE_GOOD ? i : -1;
+        s->press = s->exist == SAVE_GOOD ? 1 : !D_0031E7C0.saving ? 0 : s->exist == SAVE_BROKEN ? 4 : 3;
+        s->mode = s->exist == SAVE_GOOD ? 0 : s->exist == SAVE_BROKEN ? 4 : !D_0031E7C0.saving ? 1 : 3;
+    }
+    return count;
+}
+#else
 int func_0017D388(void)
 {
     int i, r;
@@ -816,6 +904,7 @@ int func_0017D388(void)
                       D_0031E7C0.slot[i].press, D_0031E7C0.slot[i].exist);
     return count;
 }
+#endif
 
 int func_0017D6A0(void)
 {
@@ -895,12 +984,13 @@ void func_0017D978(void)
 {
     int i;
 
-    for (i = 0; i < 11; i++) {
-        if (D_0031E7C0.slot[i].file >= 0)
-            D_00333A30.head.flags |= D_0031E7C0.slot[i].info.flags;
+    for (i = 0; i < SLOTS; i++) {
+        if (SLOT(i).file >= 0)
+            D_00333A30.head.flags |= SLOT(i).info.flags;
     }
 }
 
+#ifndef EVA2_DESKTOP
 /* Checks the card in a port and lists it (debug); returns a func_0017CAF8 code, 0 when
  * the slots are read. */
 int func_0017D9C0(int port)
@@ -993,14 +1083,151 @@ int func_0017DBB0(int port)
     return port;
 }
 
+#else
+/* The pictures of the names and the title screen have different orders. */
+static int name_picture(int n)
+{
+    static const signed char picture[12] = {0, 1, 2, 3, 5, 4, 6, 8, 9, 7, 10, 11};
+
+    return n < 12 ? picture[n] : 12;
+}
+
+/* Puts the scenario's name on the bar, where the PS2 has the number of the card. */
+static void name_bar(void)
+{
+    static unsigned char color[4] = {0x80, 0x78, 0x50, 0x80};
+
+    desktop_bar_blank(3);
+    bar_name = func_0014BB88(D_0031E7C0.charas, name_picture(scenario), 7, 0x19B, 0x2F);
+    func_0014BDF0(bar_name, color);
+    func_0014BA90(bar_name, 0.42f);
+    func_0014B410(bar_name);
+}
+
+/* The bar without a name. */
+static void plain_bar(void)
+{
+    func_0014BCF8(bar_name);
+    bar_name = -1;
+    func_0016AB18(2);
+}
+
+/* Reads the list to load from, and first asks which scenario's if there can be several. `start` is
+ * the one the menu starts at, or 0 for the one with the newest save. Returns 0 to leave. */
+static int choose_scenario(int several, int start)
+{
+    int with[SAVE_SCENARIOS];       /* those with a save */
+    long long newest = 0;
+    int menu, i, n, at = 0, count = 0;
+
+    if (!several) {
+        scenario = 1;
+        if (func_0017D388() > 0)
+            return 1;
+        func_0017CAF8(4);
+        return 0;
+    }
+    for (scenario = 1; scenario <= SAVE_SCENARIOS; scenario++) {
+        if (func_0017D388() == 0)
+            continue;
+        for (i = 0; i < SLOTS; i++) {
+            if (!start && files[i].state == SAVE_GOOD && files[i].time > newest) {
+                newest = files[i].time;
+                at = count;
+            }
+        }
+        if (scenario == start)
+            at = count;
+        with[count++] = scenario;
+    }
+    if (!count) {
+        func_0017CAF8(4);
+        return 0;
+    }
+    menu = func_0014DAB0(0x28, 0x40, 13, count < 12 ? count : 12, -1);
+    for (i = 0; i < count; i++) {
+        const char *name = func_title_01F03638(with[i]);
+
+        if (with[i] >= 12) {        /* one for each character */
+            func_001BE248(D_0031E7C0.buf, "%s: %s", name, func_001695D8(0, with[i] - 11));
+            name = D_0031E7C0.buf;
+        }
+        func_0014DCE0(menu, with[i], name);
+    }
+    n = func_0014DDF8(menu, at);
+    func_0014DC50(menu);
+    if (n < 0)
+        return 0;
+    scenario = n;
+    return func_0017D388() > 0;
+}
+
+/* FILE 10 and later are put together from the digits of the others. The leaning digits reach over
+ * each other there, so the second one is cut out in two halves with different left ends. */
+enum { DIGIT_TENS = 41, DIGIT_END = 57, DIGIT_WIDTH = 8, DIGIT_UPPER = 11 };
+
+/* Where half h of digit d begins in the picture it is taken from. */
+static int digit_from(int d, int h)
+{
+    if (d == 0)
+        return DIGIT_TENS;          /* the first one of FILE 01 */
+    return 50 - h - (d % 3 == 0 || (d == 4 && h == 0));
+}
+
+static void make_number(int i)
+{
+    int r[4], k;
+
+    for (k = 0; k < 4; k++)
+        digits[i][k] = -1;
+    if (i < 9)
+        return;
+    for (k = 0; k < 4; k++) {       /* the halves of the first, then of the second */
+        int d = k < 2 ? (i + 1) / 10 : (i + 1) % 10, h = k & 1, from = digit_from(d, h);
+
+        digits[i][k] = func_0014BB88(D_0031E7C0.sheet, d ? d : 1, 0, 0, 0x32);
+        func_0014BE90(D_0031E7C0.sheet, d ? d : 1, r);
+        r[0] += from;
+        r[2] = d ? DIGIT_END - from : DIGIT_WIDTH;
+        r[1] += h ? DIGIT_UPPER : 0;
+        r[3] = h ? r[3] - DIGIT_UPPER : DIGIT_UPPER;
+        func_0014BD80(digits[i][k], r);
+        desktop_piece_sprite(digits[i][k]);
+    }
+    func_0014BE90(D_0031E7C0.sheet, 1, r);
+    r[2] = DIGIT_TENS;
+    func_0014BD80(SLOT(i).spr[SL_SPR_FRAME], r);
+}
+
+static void move_number(int i, int x, int y)
+{
+    int k;
+
+    for (k = 0; k < 4; k++) {
+        int d = k < 2 ? (i + 1) / 10 : (i + 1) % 10, h = k & 1;
+        int by = k < 2 ? (d ? -DIGIT_WIDTH : 0) : d ? 0 : DIGIT_WIDTH;
+
+        func_0014B5A0(digits[i][k], x + digit_from(d, h) + by, y + (h ? DIGIT_UPPER : 0));
+    }
+}
+#endif
+
 /* Creates the sprites and caption of slot i. */
 void func_0017DD70(int i)
 {
-    SaveSlot *s = &D_0031E7C0.slot[i];
+    SaveSlot *s = &SLOT(i);
 
+#ifdef EVA2_DESKTOP
+    made[i] = 1;
+    s->spr[SL_SPR_FRAME] = func_0014BB88(D_0031E7C0.sheet, i < 9 ? i + 1 : 1, 0, 0, 0x32);
+#else
     s->spr[SL_SPR_FRAME] = func_0014BB88(D_0031E7C0.sheet, i + 1, 0, 0, 0x32);
+#endif
     s->text = func_0016B728(0, 0, 0x1C, 4, s->spr[SL_SPR_FRAME], 0x32);
     func_0016BEC0(s->text, 0x35);
+#ifdef EVA2_DESKTOP
+    make_number(i);
+#endif
     if (s->file >= 0) {
         s->spr[SL_SPR_CHARA] = func_0014BB88(D_0031E7C0.charas, func_0014FBD0(s->info.chara, 1, 12), 0, 0, 0x33);
         func_001BE248(D_0031E7C0.buf, "facesv%02d", func_0014FBD0(s->info.face, 1, 16));
@@ -1016,57 +1243,116 @@ void func_0017DD70(int i)
 
 void func_0017DEC8(int i)
 {
-    func_0016B740(D_0031E7C0.slot[i].text);
-    func_0014BCF8(D_0031E7C0.slot[i].spr[SL_SPR_FACE]);
-    func_0014BCF8(D_0031E7C0.slot[i].spr[SL_SPR_CHARA]);
-    func_0014BCF8(D_0031E7C0.slot[i].spr[SL_SPR_FRAME]);
+#ifdef EVA2_DESKTOP
+    int k;
+
+#endif
+    func_0016B740(SLOT(i).text);
+    func_0014BCF8(SLOT(i).spr[SL_SPR_FACE]);
+    func_0014BCF8(SLOT(i).spr[SL_SPR_CHARA]);
+    func_0014BCF8(SLOT(i).spr[SL_SPR_FRAME]);
+#ifdef EVA2_DESKTOP
+    for (k = 0; k < 4; k++)
+        func_0014BCF8(digits[i][k]);
+    made[i] = 0;
+#endif
 }
 
 void func_0017DF38(int i)
 {
-    func_0014B410(D_0031E7C0.slot[i].spr[SL_SPR_FRAME]);
-    func_0014B410(D_0031E7C0.slot[i].spr[SL_SPR_CHARA]);
-    func_0014B410(D_0031E7C0.slot[i].spr[SL_SPR_FACE]);
-    func_0016B8A0(D_0031E7C0.slot[i].text);
+#ifdef EVA2_DESKTOP
+    int k;
+
+#endif
+    func_0014B410(SLOT(i).spr[SL_SPR_FRAME]);
+    func_0014B410(SLOT(i).spr[SL_SPR_CHARA]);
+    func_0014B410(SLOT(i).spr[SL_SPR_FACE]);
+    func_0016B8A0(SLOT(i).text);
+#ifdef EVA2_DESKTOP
+    for (k = 0; k < 4; k++)
+        func_0014B410(digits[i][k]);
+#endif
 }
 
 void func_0017DFB0(int i)
 {
-    func_0014B458(D_0031E7C0.slot[i].spr[SL_SPR_FRAME]);
-    func_0014B458(D_0031E7C0.slot[i].spr[SL_SPR_CHARA]);
-    func_0014B458(D_0031E7C0.slot[i].spr[SL_SPR_FACE]);
-    func_0016B930(D_0031E7C0.slot[i].text);
+#ifdef EVA2_DESKTOP
+    int k;
+
+#endif
+    func_0014B458(SLOT(i).spr[SL_SPR_FRAME]);
+    func_0014B458(SLOT(i).spr[SL_SPR_CHARA]);
+    func_0014B458(SLOT(i).spr[SL_SPR_FACE]);
+    func_0016B930(SLOT(i).text);
+#ifdef EVA2_DESKTOP
+    for (k = 0; k < 4; k++)
+        func_0014B458(digits[i][k]);
+#endif
 }
 
 void func_0017E028(int i, int x, int y)
 {
-    func_0014B5A0(D_0031E7C0.slot[i].spr[SL_SPR_FRAME], x, y);
-    func_0014B5A0(D_0031E7C0.slot[i].spr[SL_SPR_CHARA], x, y);
-    func_0014B5A0(D_0031E7C0.slot[i].spr[SL_SPR_FACE], x + 0xF8, y - 8);
-    func_0016BA68(D_0031E7C0.slot[i].text, x, y);
+    func_0014B5A0(SLOT(i).spr[SL_SPR_FRAME], x, y);
+    func_0014B5A0(SLOT(i).spr[SL_SPR_CHARA], x, y);
+    func_0014B5A0(SLOT(i).spr[SL_SPR_FACE], x + 0xF8, y - 8);
+    func_0016BA68(SLOT(i).text, x, y);
+#ifdef EVA2_DESKTOP
+    /* the box has moved the frame */
+    move_number(i, x - 2, y - 8 - func_0014BA18(SLOT(i).spr[SL_SPR_FRAME]));
+#endif
 }
 
 void func_0017E0D0(int i, int z)
 {
-    func_0014B838(D_0031E7C0.slot[i].spr[SL_SPR_FRAME], z);
-    func_0014B838(D_0031E7C0.slot[i].spr[SL_SPR_CHARA], z);
-    func_0014B838(D_0031E7C0.slot[i].spr[SL_SPR_FACE], z);
-    func_0016B9C0(D_0031E7C0.slot[i].text, z);
+#ifdef EVA2_DESKTOP
+    int k;
+
+#endif
+    func_0014B838(SLOT(i).spr[SL_SPR_FRAME], z);
+    func_0014B838(SLOT(i).spr[SL_SPR_CHARA], z);
+    func_0014B838(SLOT(i).spr[SL_SPR_FACE], z);
+    func_0016B9C0(SLOT(i).text, z);
+#ifdef EVA2_DESKTOP
+    for (k = 0; k < 4; k++)
+        func_0014B838(digits[i][k], z);
+#endif
 }
+
+#ifdef EVA2_DESKTOP
+/* Keeps sprites for n slots from top only. */
+static void keep_slots(int top, int n)
+{
+    int i;
+
+    for (i = 0; i < SLOTS; i++)
+        if (made[i] && WRAP(i - top) >= n)
+            func_0017DEC8(i);
+    for (i = 0; i < n; i++) {
+        if (!made[WRAP(top + i)]) {
+            func_0017DD70(WRAP(top + i));
+            func_0017DFB0(WRAP(top + i));
+        }
+    }
+}
+#endif
 
 /* Shows three slots from top, the one at row in front. */
 void func_0017E160(int top, int row)
 {
     int i;
 
+#ifdef EVA2_DESKTOP
+    keep_slots(top, 3);
+#else
     for (i = 0; i < 11; i++)
         func_0017DFB0(i);
+#endif
     for (i = 0; i < 3; i++) {
-        func_0017DF38(top + i);
-        func_0017E028(top + i, 0x20, 0x50 + i * 0x78);
-        func_0017E0D0(top + i, 0x40);
+        func_0017DF38(WRAP(top + i));
+        func_0017E028(WRAP(top + i), 0x20, 0x50 + i * 0x78);
+        func_0017E0D0(WRAP(top + i), 0x40);
     }
-    func_0017E0D0(top + row, menu_lit ? 0x80 : 0x40);
+    func_0017E0D0(WRAP(top + row), menu_lit ? 0x80 : 0x40);
 }
 
 /* Scrolls the list from showing slots from..from+2 to to..to+2 (one row). */
@@ -1074,36 +1360,40 @@ void func_0017E210(int from, int to)
 {
     int i, t;
 
-    if (from < to) {
+#ifdef EVA2_DESKTOP
+    keep_slots(IS_NEXT(from, to) ? from : to, 4);
+#endif
+    if (IS_NEXT(from, to)) {
         for (t = 0; t < 4; t++) {
-            func_0017DF38(from + t);
-            func_0017E0D0(from + t, 0x40);
+            func_0017DF38(WRAP(from + t));
+            func_0017E0D0(WRAP(from + t), 0x40);
         }
         for (t = 1; t < 13; t++) {
             for (i = 0; i < 4; i++)
-                func_0017E028(from + i, 0x20, 0x50 - t * 10 + i * 0x78);
+                func_0017E028(WRAP(from + i), 0x20, 0x50 - t * 10 + i * 0x78);
             if (t != 12)
                 hhTaskTrans();
         }
         func_0017DFB0(from);
-        func_0017E0D0(from + 3, menu_lit ? 0x80 : 0x40);
+        func_0017E0D0(WRAP(from + 3), menu_lit ? 0x80 : 0x40);
     }
-    if (to < from) {
+    if (IS_NEXT(to, from)) {
         for (t = 0; t < 4; t++) {
-            func_0017DF38(to + t);
-            func_0017E0D0(to + t, 0x40);
+            func_0017DF38(WRAP(to + t));
+            func_0017E0D0(WRAP(to + t), 0x40);
         }
         for (t = 1; t < 13; t++) {
             for (i = 0; i < 4; i++)
-                func_0017E028(to + i, 0x20, t * 10 - 0x28 + i * 0x78);
+                func_0017E028(WRAP(to + i), 0x20, t * 10 - 0x28 + i * 0x78);
             if (t != 12)
                 hhTaskTrans();
         }
-        func_0017DFB0(to + 3);
+        func_0017DFB0(WRAP(to + 3));
         func_0017E0D0(to, menu_lit ? 0x80 : 0x40);
     }
 }
 
+#ifndef EVA2_DESKTOP
 void func_0017E3D0(void)
 {
     int i;
@@ -1121,15 +1411,19 @@ void func_0017E410(void)
     for (i = 0; i < 11; i++)
         func_0017DEC8(i);
 }
+#endif
 
 void func_0017E450(void)
 {
+#ifdef EVA2_DESKTOP
+    keep_slots(0, 0);
+    menu_lit = desktop_menu_opens();
+    func_0017E160(list_top, list_row);
+#else
     func_0017E410();
     func_0017E3D0();
-#ifdef EVA2_DESKTOP
-    menu_lit = desktop_menu_opens();
-#endif
     func_0017E160(D_0031F150.top, D_0031F150.row);
+#endif
 }
 
 void func_0017E488(void)
@@ -1166,11 +1460,11 @@ void func_0017E5D0(void)
 /* Shows the arrows that can scroll from top row. */
 void func_0017E600(int top)
 {
-    if (top > 0)
+    if (HAS_ABOVE(top))
         func_0014B410(D_0031E7C0.up);
     else
         func_0014B458(D_0031E7C0.up);
-    if (top < 8)
+    if (HAS_BELOW(top))
         func_0014B410(D_0031E7C0.down);
     else
         func_0014B458(D_0031E7C0.down);
@@ -1184,6 +1478,11 @@ int func_0017E680(void)
     int port = func_00140B10();
     int r;
 
+#ifdef EVA2_DESKTOP
+    top = otop = list_top;
+    row = orow = list_row;
+    menu_lit = desktop_menu_opens();
+#else
     if (!D_0031E7C0.saving) {
         if (port == D_0031F140.port) {
             top = D_0031F140.top;
@@ -1199,6 +1498,7 @@ int func_0017E680(void)
             otop = top;
         }
     }
+#endif
     func_0017E160(top, row);
     func_0017E600(top);
     for (;;) {
@@ -1210,26 +1510,35 @@ int func_0017E680(void)
             goto done;
         }
 #ifdef EVA2_DESKTOP
-        /* The save under the pointer is the chosen one. The wheel and the arrows move the list. */
+        /* The save under the pointer is the chosen one. The wheel and the arrows move the list,
+         * and left and right go through it faster. */
         {
-            int i, on = 0, to = top + desktop_wheel();
+            int i, on = 0, lines = desktop_wheel();
 
-            if (top > 0 && desktop_hot(HOT_SCROLL, 0, 0x1DA, 0x36, 32, 28) == 2)
-                to = top - 1;
-            if (top < 8 && desktop_hot(HOT_SCROLL, 0, 0x1DA, 0x182, 32, 28) == 2)
-                to = top + 1;
-            to = to < 0 ? 0 : to > 8 ? 8 : to;
-            if (to != top) {
+            if (desktop_hot(HOT_SCROLL, 0, 0x1DA, 0x36, 32, 28) == 2)
+                lines = -1;
+            if (desktop_hot(HOT_SCROLL, 0, 0x1DA, 0x182, 32, 28) == 2)
+                lines = 1;
+            if (lines) {
                 func_0010FBB0(0x3F);
-                while (top != to) {
-                    int from = top;
+                if (lines < -3 || lines > 3) {  /* a fast wheel does not wait for the scrolling */
+                    top = WRAP(top + lines % SLOTS);
+                    lines = 0;
+                }
+                while (lines) {
+                    int from = top, step = lines > 0 ? 1 : -1;
 
-                    top += to > top ? 1 : -1;
-                    func_0017E600(top);
+                    top = WRAP(top + step);
+                    lines -= step;
                     func_0017E210(from, top);
                 }
                 otop = top;
                 func_0017E160(top, row);
+            }
+            if (D_00215814 & 0xA000) {
+                top = otop = WRAP(top + (D_00215814 & 0x2000 ? 10 : -10));
+                func_0017E160(top, row);
+                func_0010FBB0(0x3F);
             }
             for (i = 0; i < 3; i++) {
                 if (desktop_hot(HOT_ITEM, 0x20, 22, 47 + i * 0x78, 468, 111)) {
@@ -1252,9 +1561,13 @@ int func_0017E680(void)
         if (buttons & 0x43)
             break;
         if (buttons & 0x2C) {
-            int k = top + row;
+            int k = WRAP(top + row);
             SaveWork *w = &D_0031E7C0;
+#ifdef EVA2_DESKTOP
+            int *press = &slots[k].press;
+#else
             int *press = &w->slot[k].press;
+#endif
 
             if (*press) {
                 func_0017E5D0();
@@ -1291,14 +1604,14 @@ int func_0017E680(void)
         if (D_00215814 & 0x1000) {
             if (orow > 0)
                 row = orow - 1;
-            else if (otop > 0)
-                top = otop - 1;
+            else if (HAS_ABOVE(otop))
+                top = WRAP(otop - 1);
         }
         if (D_00215814 & 0x4000) {
             if (orow < 2)
                 row = orow + 1;
-            else if (otop < 8)
-                top = otop + 1;
+            else if (HAS_BELOW(otop))
+                top = WRAP(otop + 1);
         }
         if (otop != top) {
             func_0017E600(top);
@@ -1316,6 +1629,10 @@ int func_0017E680(void)
     r = -1;
 done:
     func_0017E5D0();
+#ifdef EVA2_DESKTOP
+    list_top = top;
+    list_row = row;
+#endif
     if (r >= 0) {
         D_0031F150.port = port;
         D_0031F150.pos = top + row;
@@ -1332,10 +1649,17 @@ int func_0017E950(int k)
     int size = sizeof(D_00333A30);
     int r = desktop_read_slot(k, &D_00333A30, size);
 #else
+#ifdef EVA2_DESKTOP
+    char name[16];
+#else
     char *name = D_0031E7C0.list[D_0031E7C0.slot[k].file].name;
+#endif
     int r;
     int size = 0x66EE8;                 /* the whole game state */
 
+#ifdef EVA2_DESKTOP
+    func_001BE248(name, "%s-%02d", D_002108A0, k + 1);
+#endif
     func_001BE248(D_0031E7C0.buf, "/%s/%s", name, name);
     func_0017C838("データをロードしています。\nメモリーカード（ＰＳ２）を抜かないでください。");
     r = func_0017CEE0(D_0031E7C0.buf, &D_00333A30, size);
@@ -1500,7 +1824,7 @@ int func_0017EF98(int k)
     int r;
 
     func_0017C838("データをセーブしています。\nメモリーカード（ＰＳ２）を抜かないでください。");
-    switch (D_0031E7C0.slot[k].exist) {
+    switch (SLOT(k).exist) {
     case 2:
         no = k + 1;
         r = func_0017EBD8(no);
@@ -1560,6 +1884,88 @@ void func_0017F158(void)
 }
 
 /* The load screen; returns 1 when a save was loaded. */
+#ifdef EVA2_DESKTOP
+int func_0017F1B0(void)
+{
+    int several = func_0017F700() != 0;     /* the player knows of the scenarios */
+    int start = 0, done = 0;
+    int k, r;
+
+    func_0017D2A8();
+    func_0017F0C0();
+    while (!done && choose_scenario(several, start)) {
+        start = scenario;
+        name_bar();
+        func_0017CE30();
+        func_0017CFC0();
+        k = func_0017E680();
+        func_0017CFE8();
+        if (k >= 0) {
+            func_0017C9F0();
+            r = func_0017E950(k);
+            func_0017CAF8(r);
+            if (r == 0) {
+                done = 1;
+                func_0017CA08();
+                func_0017F410(1);
+            }
+        }
+        keep_slots(0, 0);
+        plain_bar();
+        if (k < 0 && !several)
+            break;
+    }
+    func_0017F158();
+    func_0017D328();
+    return done;
+}
+
+/* The save screen; returns 1 when the game was saved. */
+int func_0017F2D0(void)
+{
+    int done = 0;
+    int k, r;
+
+    func_0017D260();
+    func_0017F0C0();
+    func_0017C9B8();
+    scenario = func_0014FBD0(func_0017B428(), 1, SAVE_SCENARIOS);
+    func_0017D388();
+    /* on the file in use, or the first empty one, or the newest */
+    func_0017CE30();
+    for (k = SLOTS - 1; k >= 0; k--)
+        if (slots[k].exist == SAVE_NONE)
+            list_top = k;
+    if (last_file[scenario])
+        list_top = last_file[scenario] - 1;
+    name_bar();
+    while (!done) {
+        func_0017CFC0();
+        k = func_0017E680();
+        func_0017CFE8();
+        if (k == -1 && !func_0017C928())
+            break;
+        if (k >= 0) {
+            r = func_0017EF98(k);
+            if (r == 0) {
+                done = 1;
+                func_0017E450();
+                D_0031F160 = 1;
+            }
+            func_0017CAF8(r);
+            if (r) {
+                keep_slots(0, 0);
+                func_0017D388();
+            }
+        }
+    }
+    keep_slots(0, 0);
+    plain_bar();
+    func_0017F158();
+    func_0017D2E8();
+    return done;
+}
+#else
 int func_0017F1B0(void)
 {
     int port = 0;
@@ -1638,6 +2044,7 @@ int func_0017F2D0(void)
     func_0017D2E8();
     return done;
 }
+#endif
 
 int func_0017F400(void)
 {
@@ -1650,6 +2057,17 @@ void func_0017F410(int loaded)
 }
 
 /* Start-up card check: asks again while no port has a usable card. */
+#ifdef EVA2_DESKTOP
+void func_0017F420(void)
+{
+    func_0017D260();
+    for (scenario = 1; scenario <= SAVE_SCENARIOS; scenario++)
+        if (func_0017D388() > 0)
+            func_0017D978();                /* what they have unlocked counts everywhere */
+    D_0031F160 = 1;
+    func_0017D2E8();
+}
+#else
 void func_0017F420(void)
 {
     char str[16];
@@ -1694,6 +2112,7 @@ done:
         func_0017CA08();
     func_0017D2E8();
 }
+#endif
 
 void func_0017F5C0(void)
 {

@@ -1,9 +1,17 @@
-/* Memory card in slot 1: a folder with the card's files, as other tools export
- * them (BISLPS-25299-01/BISLPS-25299-01 and so on). Commands finish at once. */
+/* The saves, and the memory card library on top of them. Each scenario has a folder of its own with
+ * the files as other tools export them (scenario 01/BISLPS-25299-01/BISLPS-25299-01 and so on).
+ * The game's card in slot 1 is the folder of one scenario. Commands finish at once. */
 #include "card.h"
 #include "platform.h"
+#include "desktop_saves.h"
 #include <SDL3/SDL.h>
+#include <stddef.h>
 #include <string.h>
+#ifdef _WIN32
+#include <sys/utime.h>
+#else
+#include <utime.h>
+#endif
 
 /* sceMcTblGetDir */
 typedef struct {
@@ -14,20 +22,203 @@ typedef struct {
     char name[32];
 } Entry;
 _Static_assert(sizeof(Entry) == 64, "library layout");
+_Static_assert(sizeof(SaveFile) == 80 && offsetof(SaveFile, time) == 72, "the same in the game's code");
 
 enum { OPEN = 2, CLOSE, SEEK, READ, WRITE, FLUSH = 0xA, MKDIR, CHDIR, GETDIR, FILEINFO, DELETE, FORMAT,
        UNFORMAT, SPACE, RENAME, NO_ENTRY = -4, DENIED = -5, OTHER_SLOT = -10 };
 
-static char *root;
+#define SAVE "BISLPS-25299-"
+#define SAVE_SIZE 0xACED8       /* the game state and the four files of its icon */
+#define SCENARIO_AT 0x58726     /* the scenario's number in the game state */
+
+static char *root, *card;       /* the folder of all saves, and the one of the scenario */
 static char current[256];
 static SDL_IOStream *open_files[4];
 static int command, outcome;
 
-bool card_open(const char *path)
+static char *text(const char *format, ...)
+{
+    char *out = NULL;
+    va_list list;
+    va_start(list, format);
+    SDL_vasprintf(&out, format, list);
+    va_end(list);
+    return out;
+}
+
+static char *save_path(int scenario, int number)
+{
+    return text("%s/scenario %02d/" SAVE "%02d", root, scenario, number);
+}
+
+static bool exists(const char *path) { return SDL_GetPathInfo(path, NULL); }
+
+/* Gives a copy the date of the original. */
+static void copy_time(const char *from, const char *to)
+{
+    SDL_PathInfo info;
+    if (!SDL_GetPathInfo(from, &info))
+        return;
+#ifdef _WIN32
+    struct __utimbuf64 t = {SDL_NS_TO_SECONDS(info.modify_time), SDL_NS_TO_SECONDS(info.modify_time)};
+    wchar_t *wide = (wchar_t *)SDL_iconv_string("UTF-16LE", "UTF-8", to, strlen(to) + 1);
+    if (wide)
+        _wutime64(wide, &t);
+    SDL_free(wide);
+#else
+    struct utimbuf t = {SDL_NS_TO_SECONDS(info.modify_time), SDL_NS_TO_SECONDS(info.modify_time)};
+    utime(to, &t);
+#endif
+}
+
+/* Copies a folder of files. One that is there is completed. */
+static bool copy_folder(const char *from, const char *to)
+{
+    int count = 0;
+    char **names = SDL_GlobDirectory(from, NULL, 0, &count);
+    bool good = names && SDL_CreateDirectory(to);
+    for (int i = 0; good && i < count; i++) {
+        char *a = text("%s/%s", from, names[i]), *b = text("%s/%s", to, names[i]);
+        SDL_PathInfo info;
+        good = SDL_GetPathInfo(a, &info);
+        if (good && info.type == SDL_PATHTYPE_DIRECTORY)
+            good = SDL_CreateDirectory(b);
+        else if (good && (good = SDL_CopyFile(a, b)))
+            copy_time(a, b);
+        SDL_free(a);
+        SDL_free(b);
+    }
+    SDL_free(names);
+    copy_time(from, to);
+    return good;
+}
+
+static int by_name(const void *a, const void *b) { return strcmp(*(char *const *)a, *(char *const *)b); }
+
+/* Moves a save from the folder of all saves to the end of its scenario's list. One without a
+ * readable scenario goes to the first, where it shows as broken. */
+static bool sort_save(const char *name)
+{
+    char *from = text("%s/%s", root, name);
+    int count = 0, scenario = 1;
+    char **inside = SDL_GlobDirectory(from, SAVE "??", 0, &count);
+    char *file = count ? text("%s/%s", from, inside[0]) : NULL;
+    SDL_IOStream *in = file ? SDL_IOFromFile(file, "rb") : NULL;
+    unsigned char n;
+    if (in && SDL_SeekIO(in, SCENARIO_AT, SDL_IO_SEEK_SET) == SCENARIO_AT && SDL_ReadIO(in, &n, 1) == 1 &&
+        n >= 1 && n <= SAVE_SCENARIOS)
+        scenario = n;
+    if (in)
+        SDL_CloseIO(in);
+
+    int last = 0, gap = 0;
+    for (int i = 1; i <= SAVE_FILES; i++) {
+        char *to = save_path(scenario, i);
+        if (exists(to))
+            last = i;
+        else if (!gap)
+            gap = i;
+        SDL_free(to);
+    }
+    int number = last < SAVE_FILES ? last + 1 : gap;
+    bool good = false;
+    if (number) {
+        /* The file has its folder's name. If only its name gets changed, the next start goes on from there. */
+        char *folder = text("%s/scenario %02d", root, scenario), *renamed = text("%s/" SAVE "%02d", from, number);
+        char *to = save_path(scenario, number);
+        good = SDL_CreateDirectory(folder) && (!file || !strcmp(file, renamed) || SDL_RenamePath(file, renamed)) &&
+               SDL_RenamePath(from, to);
+        SDL_free(folder);
+        SDL_free(renamed);
+        SDL_free(to);
+    }
+    SDL_free(file);
+    SDL_free(inside);
+    SDL_free(from);
+    return good;
+}
+
+/* Saves that are not in a scenario's folder are from before there were any, or were put there by
+ * the player. The first time, "backup" gets a copy of them all. */
+static bool sort_saves(void)
+{
+    int count = 0;
+    char **names = SDL_GlobDirectory(root, SAVE "??", 0, &count);
+    bool good = true;
+    if (count) {
+        char *backup = text("%s/backup", root), *part = text("%s/backup.part", root);
+        SDL_qsort(names, count, sizeof(*names), by_name);
+        if (!exists(backup)) {
+            for (int i = 0; good && i < count; i++) {
+                char *from = text("%s/%s", root, names[i]), *to = text("%s/%s", part, names[i]);
+                good = copy_folder(from, to);
+                SDL_free(from);
+                SDL_free(to);
+            }
+            good = good && SDL_RenamePath(part, backup);
+        }
+        for (int i = 0; good && i < count; i++)
+            if (!sort_save(names[i]))
+                SDL_Log("%s could not be moved to its scenario: %s", names[i], SDL_GetError());
+        SDL_free(backup);
+        SDL_free(part);
+    }
+    SDL_free(names);
+    return good;
+}
+
+const char *card_open(const char *path)
 {
     SDL_free(root);
+    SDL_free(card);
     root = SDL_strdup(path);
-    return SDL_CreateDirectory(path);
+    card = SDL_strdup(path);
+    if (!SDL_CreateDirectory(path))
+        return "The save folder could not be opened.";
+    return sort_saves() ? NULL : "The saves could not be copied to a backup. Is the disk full?";
+}
+
+CROSS void desktop_save_folder(int scenario)
+{
+    SDL_free(card);
+    card = text("%s/scenario %02d", root, scenario);
+    current[0] = 0;
+}
+
+CROSS int desktop_saves(int scenario, SaveFile *files)
+{
+    int good = 0;
+    char *folder = text("%s/scenario %02d", root, scenario);
+    memset(files, 0, SAVE_FILES * sizeof(*files));
+    for (int i = 0; i < SAVE_FILES && exists(folder); i++) {
+        SaveFile *f = &files[i];
+        char *path = save_path(scenario, i + 1), *file = text("%s/" SAVE "%02d", path, i + 1);
+        SDL_PathInfo info;
+        if (SDL_GetPathInfo(path, &info)) {
+            int count = 0;
+            Sint64 size = 0;
+            char **names = SDL_GlobDirectory(path, NULL, 0, &count);
+            for (int k = 0; k < count; k++) {
+                char *one = text("%s/%s", path, names[k]);
+                if (SDL_GetPathInfo(one, &info))
+                    size += info.size;
+                SDL_free(one);
+            }
+            SDL_free(names);
+            SDL_IOStream *in = SDL_IOFromFile(file, "rb");
+            bool read = in && SDL_ReadIO(in, &f->info, sizeof(f->info)) == sizeof(f->info);
+            if (in)
+                SDL_CloseIO(in);
+            f->state = read && size == SAVE_SIZE && f->info.magic == 0x20030729 ? SAVE_GOOD : SAVE_BROKEN;
+            if (SDL_GetPathInfo(file, &info))
+                f->time = info.modify_time;
+            good += f->state == SAVE_GOOD;
+        }
+        SDL_free(path);
+        SDL_free(file);
+    }
+    SDL_free(folder);
+    return good;
 }
 
 static int done(int which, int value)
@@ -43,7 +234,7 @@ static char *full(const char *name)
     char *path = NULL;
     if (strstr(name, ".."))
         name = "";
-    SDL_asprintf(&path, "%s/%s%s%s", root, *name == '/' ? "" : current, *current && *name != '/' ? "/" : "",
+    SDL_asprintf(&path, "%s/%s%s%s", card, *name == '/' ? "" : current, *current && *name != '/' ? "/" : "",
                  name + (*name == '/'));
     return path;
 }
@@ -66,7 +257,6 @@ CROSS int sceMcSync(int mode, int *which, int *result)
 
 CROSS int sceMcGetInfo(int port, int slot, int *type, int *space, int *format)
 {
-    static int known[2];
     bool here = port == 0 && slot == 0;
     if (type)
         *type = here ? 2 : 0;
@@ -74,9 +264,7 @@ CROSS int sceMcGetInfo(int port, int slot, int *type, int *space, int *format)
         *space = here ? 7900 : 0;
     if (format)
         *format = here;
-    int first = here && !known[0] ? -1 : 0;     /* -1: a formatted card was inserted */
-    known[0] |= here;
-    return done(1, here ? first : OTHER_SLOT);
+    return done(1, here ? 0 : OTHER_SLOT);     /* the same card as before */
 }
 
 CROSS int sceMcChdir(int port, int slot, const char *name, char *now)
@@ -86,7 +274,7 @@ CROSS int sceMcChdir(int port, int slot, const char *name, char *now)
     SDL_PathInfo info;
     int result = port ? OTHER_SLOT : SDL_GetPathInfo(path, &info) && info.type == SDL_PATHTYPE_DIRECTORY ? 0 : NO_ENTRY;
     if (!result) {
-        size_t skip = strlen(root) + 1;
+        size_t skip = strlen(card) + 1;
         SDL_strlcpy(current, strlen(path) > skip ? path + skip : "", sizeof(current));
         for (size_t n = strlen(current); n && current[n - 1] == '/'; n--)
             current[n - 1] = 0;

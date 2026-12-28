@@ -461,6 +461,29 @@ tried it all in play, with a real controller, and it works.
   back. A click while it is hidden moves a text on, but chooses nothing in a menu.
 - **Settings file.** The lines are now `keyboard Confirm = Space`. The old `key Circle = ...` lines are ignored.
 
+#### Saves by scenario
+
+There is no memory card screen. The saves folder has a folder for each scenario, with up to 99 saves in it:
+`scenario 01/BISLPS-25299-01/BISLPS-25299-01`. The save files are the PS2's.
+
+- **The scenario's number** is its place in the title's selection (1 to 27, `func_0017B428`, byte 0x58726 of a
+  save). `chara` in the head of a save is something else: the number of its painted name, with 4/5 and 7/8/9 in
+  another order and 12 for all of 12 to 27.
+- **Loading** starts with a list of the scenarios that have saves, in the window of the old card menu. A player
+  who has not unlocked anything goes straight to the first scenario's saves. **Saving** goes straight to the
+  list of the scenario being played, on the file loaded or saved last or else the first empty one.
+- **The lists** go round after 99. Left and right move by 10. Only the files in sight have sprites, because
+  there are 16 text boxes. All of this is in `saveload.c` behind `EVA2_DESKTOP`, with its own arrays: the PS2's
+  work area has room for 11 files and cannot grow.
+- **FILE 10 to 99** are made of the painted digits of FILE 01 to 09. These lean over each other, so each is cut
+  out in two halves (`make_number`).
+- **The bar at the bottom** has the scenario's painted name instead of the card's number (`desktop_bar_blank`).
+- **Older saves** lie directly in the saves folder. At the start `card.c` moves them to the end of their
+  scenario's list, in order, and the first time copies them all to `backup`. PS2 saves can be added the same
+  way. `make -f native/Makefile test-card` tests this.
+- What saves have unlocked is collected from all of them at the start, as on the PS2.
+- The newest save goes by the date of the save file. The folder's date does not change when one is overwritten.
+
 #### Button prompts
 
 Settings, Controls, "Buttons shown": Automatic, PlayStation, Xbox (coloured letters), Steam and Switch (white letters) or

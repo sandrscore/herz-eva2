@@ -102,8 +102,8 @@ def main():
     def tinfl():
         run(cc, "-O2", "-w", "-I", mini, "-c", mini / "miniz_tinfl.c", "-o", OUT / "miniz_tinfl.o")
         return OUT / "miniz_tinfl.o"
-    sources = ["platform", "input", "options", "pointer", "prompts", "session", "archive", "main", "monitor"]
-    tests = ["cpmoney", "tasks", "input", "session", "archive", "pointers"]
+    sources = ["platform", "input", "options", "pointer", "prompts", "session", "archive", "main", "monitor", "card"]
+    tests = ["cpmoney", "tasks", "input", "session", "archive", "pointers", "card"]
     pcs = {n: pool.submit(pc, f"native/desktop/{n}.c") for n in sources}
     checks = {n: pool.submit(pc, f"native/tests/{n}.c") for n in tests}
     inflate = pool.submit(tinfl)
@@ -128,6 +128,7 @@ def main():
         ("test-input", checks["input"], pad + " pad_wait", *keys),
         ("test-session", checks["session"], session, *keys, pcs["session"].result()),
         ("test-archive", checks["archive"], "hhdprint", *archive),
+        ("test-card", checks["card"], "", pcs["card"].result()),
         ("input-monitor", pcs["monitor"], pad + " pad_wait", *keys),
         ("eva2-desktop", pcs["main"], session + " hhdprint", *keys, pcs["session"].result(), *archive),
     ]

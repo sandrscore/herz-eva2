@@ -419,11 +419,20 @@ void func_0016AAF0(void)
     func_0016A4C8();
 }
 
+#ifdef EVA2_DESKTOP
+enum { BAR_CORNER = 150, BAR_EDGE = 15 };   /* the words are left of and above these */
+static int bar_corner = -1;
+#endif
+
 /* Swaps the right part for another part of the sheet. */
 void func_0016AB18(int part)
 {
     WinRect r;
 
+#ifdef EVA2_DESKTOP
+    func_0014BCF8(bar_corner);
+    bar_corner = -1;
+#endif
     if (D_0031D0A8.s[1].img != -1) {
         func_0014B988(D_0031D0A8.s[1].img);
         func_0014BE90(D_0031D0A8.sheet, part, &r);
@@ -434,6 +443,35 @@ void func_0016AB18(int part)
         func_0014B410(D_0031D0A8.s[1].img);
     }
 }
+
+#ifdef EVA2_DESKTOP
+/* The same without the words in the dark corner at its left, where the caller puts others. The bar
+ * is then in two pieces, so another part must be back before it slides out. */
+void desktop_bar_blank(int part)
+{
+    WinRect r, piece;
+
+    func_0016AB18(part);
+    if (D_0031D0A8.s[1].img == -1)
+        return;
+    r = D_0031D0A8.s[1].r;
+    piece = r;
+    piece.x += BAR_CORNER;
+    piece.w -= BAR_CORNER;
+    piece.h = BAR_EDGE;
+    PLACE(BAR_RIGHT);
+    bar_corner = func_0014BB88(D_0031D0A8.sheet, part, 0, 0, D_0031D0A8.prio);
+    PLACE(MIDDLE);
+    func_0014BD80(bar_corner, &piece);
+    func_0014B5A0(bar_corner, BAR_CORNER, 0x1C0 - r.h);
+    func_0014B410(bar_corner);
+    piece = r;
+    piece.y += BAR_EDGE;
+    piece.h -= BAR_EDGE;
+    func_0014BD80(D_0031D0A8.s[1].img, &piece);
+    func_0014B5A0(D_0031D0A8.s[1].img, 0, 0x1C0 - piece.h);
+}
+#endif
 
 /* A rank 0 (best) to 4 for a value out of 100. */
 int func_0016ABA8(int v)

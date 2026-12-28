@@ -11,8 +11,8 @@ GAMECC := python3 tools/gamecc.py --cc $(CC) -Wall -Werror $(CFLAGS)
 LINK := -no-pie -Wl,--gc-sections
 SDL_FLAGS = $(shell pkg-config --cflags --libs sdl3)
 
-.PHONY: test test-tasks test-money test-input test-overlay test-session test-archive test-hd test-pointers input-monitor desktop FORCE
-test: test-tasks test-money test-input test-overlay test-session test-archive test-hd test-pointers
+.PHONY: test test-tasks test-money test-input test-overlay test-session test-card test-archive test-hd test-pointers input-monitor desktop FORCE
+test: test-tasks test-money test-input test-overlay test-session test-card test-archive test-hd test-pointers
 
 # The game source is old C. These warnings do not point at pointer problems.
 $(G)/hhdprint.o: WARN := -Wno-unused
@@ -63,6 +63,10 @@ test-overlay: native/tests/overlay.c native/desktop/overlay.c $(INPUT)
 test-session: native/tests/session.c $(SESSION)
 	$(CC) $(HOST_FLAGS) $^ $(LINK) $(SDL_FLAGS) -lm -o $(OUT)/test-session
 	SDL_VIDEODRIVER=dummy $(OUT)/test-session
+
+test-card: native/tests/card.c native/desktop/card.c $(BASE)
+	$(CC) $(HOST_FLAGS) $^ $(LINK) $(SDL_FLAGS) -o $(OUT)/test-card
+	$(OUT)/test-card $(OUT)/test-saves
 
 test-archive: native/tests/archive.c $(ARCHIVE) $(BASE)
 	$(CC) $(HOST_FLAGS) $^ $(LINK) $(SDL_FLAGS) -lz -o $(OUT)/test-archive

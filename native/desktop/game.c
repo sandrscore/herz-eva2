@@ -765,8 +765,8 @@ int main(int argc, char **argv)
     else if ((problem = open_game(files, exe)))
         quit(problem);
     char *folder = saves ? SDL_strdup(saves) : SDL_GetPrefPath("eva2-desktop", "saves");
-    if (!folder || !card_open(folder))
-        quit("The save folder could not be opened.");
+    if ((problem = folder ? card_open(folder) : "The save folder could not be opened."))
+        quit(problem);
     SDL_free(folder);
     if (frames_left < 0) {
         options_load(options_file = choice_file("options.txt"));
