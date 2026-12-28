@@ -495,12 +495,12 @@ coordinates, and pictures that touched the 4:3 edge while sliding were smeared t
   whole. Stretching the silhouette's last column made a flat block. Gauges and names stay in the middle.
 - The area screens (Tokyo-3 and NERV, `fmcatgor.c`) hold the names and the photo just outside the 4:3 picture
   while the background fades in. `BESIDE_WIDTH` starts them outside the wider one, in the same number of frames.
-- Story pictures (`native/desktop/stills.c`): 512 wide and 256, 384 or 448 high. They fill the picture and
-  lose a little at two edges: 6% at the top and bottom of a 384 in 16:9, 12% at the sides of a 256, at most a
-  quarter in wider windows, which then get black sides. The scene's black bars are only drawn in 4:3
-  (PLACE_NARROW). About 30 pictures with writing or people at the sides stay whole, and the danger sign is
-  stretched. Cards with lettering continue their near-black to the sides. The message window is at the same
-  height as everywhere else. Movies and other full-size 4:3 pictures have black sides.
+- Story pictures (`native/desktop/stills.c`) are 512 wide. The stills, 256 high, are wider than 16:9: they
+  reach both sides, whole, with black above and below. The owner does not want them cut. Backgrounds, 384 or
+  448 high, fill the picture and lose 6% or 13% at the top and bottom in 16:9, at most a quarter in wider
+  windows, which then get black sides. The danger sign is stretched. The scene's black bars are only drawn in
+  4:3 (PLACE_NARROW). Cards with lettering continue their near-black to the sides. The message window is at the
+  same height as everywhere else. Movies and other full-size 4:3 pictures have black sides.
 - The title's backdrop is a mesh that ends beside 4:3; `backdrop.c` continues it.
 - The Alfa System logo is a white picture with a line across it. Both go on to the sides (`PLACE_BAR`).
 
