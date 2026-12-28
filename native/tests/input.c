@@ -232,6 +232,35 @@ static void mouse(void)
     desktop_input_event(&wheel), desktop_input_event(&wheel);
     desktop_wheel(), desktop_hot(HOT_ITEM, 0x20, 90, 90, 50, 20), frame();
     assert(desktop_wheel() == 2 && desktop_wheel() == 0 && !p->held);
+    /* In a room the left button is for walking (walk.c), and the right one opens the choices. */
+    desktop_stick_read(), desktop_walk(1), frame();
+    for (int i = 0; i < 2; i++) {
+        desktop_stick_read(), desktop_walk(1);
+        assert(desktop_hot(HOT_FLOOR, 0, -600, 0, 1712, 448) == 1 + i);
+        if (!i)
+            button(SDL_BUTTON_LEFT, true), button(SDL_BUTTON_LEFT, false);
+        frame();
+        assert(!p->held);
+    }
+    assert(!desktop_running());
+    key(SDL_SCANCODE_LSHIFT, true);             /* does not hide the pointer: it goes with a click */
+    assert(desktop_running() && desktop_pointer(&(int){0}, &(int){0}));
+    key(SDL_SCANCODE_LSHIFT, false);
+    desktop_stick_read(), desktop_walk(1), desktop_hot(HOT_FLOOR, 0, -600, 0, 1712, 448);
+    button(SDL_BUTTON_RIGHT, true);
+    frame();
+    assert(p->trig == 0x20);
+    button(SDL_BUTTON_RIGHT, false);
+    frame();
+    button(SDL_BUTTON_RIGHT, true);             /* held from skipping something: not then */
+    frame();
+    for (int i = 0; i < 4; i++) {
+        desktop_stick_read(), desktop_walk(1), desktop_hot(HOT_FLOOR, 0, -600, 0, 1712, 448), frame();
+        assert(!(p->held & 0x20));
+    }
+    button(SDL_BUTTON_RIGHT, false);
+    for (int i = 0; i < 40; i++)
+        frame();
     /* A pointer left alone goes away. A click does not bring it back and presses nothing in a menu,
      * but a text goes on. A nudge is not enough either. */
     assert(desktop_lit(1) && !desktop_lit(0));

@@ -2,6 +2,7 @@
 #include "common.h"
 #include "desktop_place.h"
 #include "desktop_light.h"
+#include "desktop_pointer.h"
 
 extern int D_001D7FD4;
 int func_0011A0C0(void)
@@ -1073,16 +1074,54 @@ static int beside_rand(void)
 
 int desktop_light_attack;
 
+/* Whether the point of a click is on the model, and nearer than the last one there was. Most models are not
+ * drawn where they are seen from the back, as a room's ceiling from above. */
+static void aim_at(float (*corner)[4], float (*facing)[4], unsigned char *both, unsigned short (*triangle)[3], int count)
+{
+    int i, j, k;
+
+    for (i = 0; i < count; i++) {
+        float part[3], sum = 0.0f, whole = 0.0f;
+        int sides = 0;
+
+        for (j = 0; j < 3; j++) {               /* how much of the triangle's other corners is at the point */
+            float *a = corner[triangle[i][(j + 1) % 3]], *b = corner[triangle[i][(j + 2) % 3]];
+            float ax = a[0] - desktop_aim.x * a[3], ay = a[1] - desktop_aim.y * a[3];
+            float bx = b[0] - desktop_aim.x * b[3], by = b[1] - desktop_aim.y * b[3];
+
+            part[j] = ax * by - ay * bx;
+            sides |= part[j] > 0.0f ? 1 : part[j] < 0.0f ? 2 : 0;
+            sum += part[j];
+        }
+        if (sides != 1 && sides != 2)
+            continue;
+        if (!both[triangle[i][0]]) {
+            float *a = corner[triangle[i][0]], *b = corner[triangle[i][1]], *c = corner[triangle[i][2]], *n = facing[triangle[i][0]];
+            float px = b[0] - a[0], py = b[1] - a[1], pw = b[3] - a[3], qx = c[0] - a[0], qy = c[1] - a[1], qw = c[3] - a[3];
+            float x = py * qw - pw * qy, y = pw * qx - px * qw, w = px * qy - py * qx;
+
+            if ((x * n[0] + y * n[1] + w * n[3] > 0.0f) != (x * a[0] + y * a[1] + w * a[3] < 0.0f))
+                continue;
+        }
+        for (k = 0; k < 3; k++)
+            whole += part[k] / sum * corner[triangle[i][k]][3];
+        if (whole > 0.05f && whole < desktop_aim.w)
+            desktop_aim.w = whole;
+    }
+}
+
 /* A model as posed for this picture. Each corner follows the model, or one or two of the eight bones its
- * block uses, as in the vertex programs (notes/vu1_1cce10.md). */
+ * block uses, as in the vertex programs (notes/vu1_1cce10.md). For the lighting, or without lamps for a click. */
 static void light_model(HHModel *self, HHModelWork *md, int kind, float (*lamp)[4])
 {
     static float corner[8192][4], facing[8192][4];
     static unsigned short triangle[8192][3];
+    static unsigned char both[8192];            /* seen from both sides */
     HHMesh *mh = md->mesh;
     short (*ver)[4] = md->ver, (*uv)[4] = md->uv;
     signed char (*nor)[4] = md->nor;
     sceVu0FMATRIX *bone = &md->bonemtx[mh->local * D_00215828];
+    HHMeshMat *mats = (HHMeshMat *)(mh->tbl + mh->n6 + mh->texturecount);
     sceVu0FMATRIX whole;
     int b, i, j, k, count = 0;
 
@@ -1104,6 +1143,7 @@ static void light_model(HHModel *self, HHModelWork *md, int kind, float (*lamp)[
 
             for (j = 0; j < 3; j++)
                 p[j] = ver[i][j] * mh->scale + mh->ofs[j];
+            both[i] = mats[block->mat].b6 >> 7;
             for (k = 0; k < 4; k++)
                 corner[i][k] = facing[i][k] = 0;
             for (j = 0; j < (mh->local ? 2 : 1); j++) {
@@ -1134,7 +1174,10 @@ static void light_model(HHModel *self, HHModelWork *md, int kind, float (*lamp)[
             triangle[count++][2] = i;
         }
     }
-    desktop_light_model(kind, corner, kind == LIGHT_GIANT ? facing : 0, mh->nver, triangle, count, lamp);
+    if (lamp == NULL)
+        aim_at(corner, facing, both, triangle, count);
+    else
+        desktop_light_model(kind, corner, kind == LIGHT_GIANT ? facing : 0, mh->nver, triangle, count, lamp);
 }
 
 /* In attack scenes the Evas, the angels and what they hold have lamps. The city has its light painted in. */
@@ -1356,6 +1399,15 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
             lamp[6][0] = ((float *)pkt)[83];
             light_model(self, md, mh->local ? who : who - LIGHT_PERSON + LIGHT_PART, lamp);
         }
+    }
+    if (desktop_aim.on && md->i400 <= 0 && !(mats->flags & 1)) {
+        int kind = desktop_light_kind((struct HHObject *)self);
+
+        if (!desktop_aim.seen)
+            hhVu0CopyMatrix(desktop_aim.screen, func_00111B20(func_00139138()->camera));
+        desktop_aim.seen = 1;
+        if (kind != LIGHT_BLOB && kind != (LIGHT_PERSON | desktop_aim.skip << 8) && !light_is_sky(mh, md->ver))
+            light_model(self, md, LIGHT_NONE, NULL);
     }
 #endif
     if (!mh->local)

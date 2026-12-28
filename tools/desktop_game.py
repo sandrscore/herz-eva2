@@ -29,7 +29,7 @@ SKIP = {"src/crt0.c", "src/hahig/hhtask.c"}         # tasks.c includes hhtask.c
 CLANG = ["-w", "-std=gnu89", "-DEVA2_GAME", *(f"-Wno-{w}" for w in """int-conversion incompatible-pointer-types return-type implicit-int
          incompatible-function-pointer-types implicit-function-declaration return-mismatch""".split())]
 OVERLAYS = ["title", "free", "battle", "ending", "mini"]
-GAME = ["gamelib", "libc", "kernel", "vector", "hig", "tasks", "backdrop"]
+GAME = ["gamelib", "libc", "kernel", "vector", "hig", "tasks", "backdrop", "walk"]
 PC = ["platform", "game", "motion", "input", "disc", "card", "render", "vu", "gs", "hd", "sound", "movie", "math", "english", "options", "overlay", "pointer", "prompts", "symbols", "gpu", "light", "stills"]
 
 

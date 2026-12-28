@@ -16,7 +16,8 @@ enum {
     HOT_LIST,                       /* the list these belong to: back to it */
     HOT_UNIT,                       /* something on the battle map */
     HOT_MAP,                        /* its ground: the direction keys still move the cursor */
-    HOT_SCROLL                      /* the arrows of a list */
+    HOT_SCROLL,                     /* the arrows of a list */
+    HOT_FLOOR                       /* a room, to walk there: right click opens the choices */
 };
 enum { USING_PAD, USING_KEYS, USING_MOUSE };
 
@@ -35,7 +36,21 @@ extern CROSS int desktop_choice(void);
 extern CROSS void desktop_arrow(int way, int x, int y, int alpha); /* the symbol on a choice: right, down, left, up */
 extern CROSS void desktop_key(int symbol, int x, int y, int bright); /* a symbol in a text: circle, cross, square, triangle */
 extern CROSS void desktop_stick_read(void);           /* the direction keys are the stick now */
-extern CROSS void desktop_walk(int room);             /* and walk: in a room, slowly unless the player runs */
+extern CROSS int desktop_walk(int room);              /* and walk: in a room, slowly unless the player runs. Returns the picture's number */
+extern CROSS int desktop_running(void);               /* whether the player runs */
+/* Walking to where the player clicked (walk.c). Whatever takes the player out of walking stops it. */
+extern void desktop_walk_frame(void);
+extern void desktop_walk_hand(int radius);
+extern void desktop_walk_stick(int *angle, short *radius);
+extern void desktop_walk_stop(void);
+/* What a click is on: while `on`, hhmodel.c looks for the nearest model at a place of the screen. */
+typedef struct DesktopPick {
+    int on, seen;                   /* seen: a picture was drawn since */
+    int skip;                       /* not this person */
+    float x, y, w;                  /* w: the distance */
+    float screen[4][4];             /* the camera */
+} DesktopPick;
+extern DesktopPick desktop_aim;
 /* What to call Start in a text. 0: as it is, 1: the name of a button, 2: of a key */
 extern CROSS int desktop_start_name(char *name, int size);
 /* Where the pointer is. 0 if the mouse is not in use. */
@@ -56,10 +71,18 @@ extern int desktop_map_arrived(void);
 #define DESKTOP_BACK(slot) desktop_choice_back(slot)
 #define DESKTOP_NEXT() desktop_hot(HOT_NEXT, 0x20, -300, 0, 1112, 448)
 #define DESKTOP_WALK(room) desktop_walk(room)
+#define DESKTOP_WALK_FRAME() desktop_walk_frame()
+#define DESKTOP_WALK_HAND(stick) desktop_walk_hand((stick)->radius)
+#define DESKTOP_WALK_STICK(stick) desktop_walk_stick(&(stick)->angle, &(stick)->radius)
+#define DESKTOP_WALK_STOP() desktop_walk_stop()
 #else
 #define DESKTOP_BACK(slot) ((void)0)
 #define DESKTOP_NEXT() ((void)0)
 #define DESKTOP_WALK(room) ((void)0)
+#define DESKTOP_WALK_FRAME() ((void)0)
+#define DESKTOP_WALK_HAND(stick) ((void)0)
+#define DESKTOP_WALK_STICK(stick) ((void)0)
+#define DESKTOP_WALK_STOP() ((void)0)
 #define MAP_STICK(env, mover, angle, push) func_battle_01F3E670((BtMapView *) (angle), (int) (push))
 #define MAP_ARRIVED() 0
 #endif

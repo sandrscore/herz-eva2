@@ -161,7 +161,7 @@ void desktop_input_init(bool keyboard)
     discover();
     let_go();
     pointer_reset();
-    reads = 0, stick_at = walk_at = choice_at = items_at = LONG_AGO, lit = false;
+    reads = 0, stick_at = walk_at = choice_at = items_at = LONG_AGO, room = 1, lit = false;
     using = keyboard && !pads[0] ? USING_KEYS : USING_PAD;
     always_run = false, script = 0;
     check_lock();
@@ -224,7 +224,8 @@ void desktop_input_event(const SDL_Event *e)
             taps |= 1u << action;
             if (action == DO_ALWAYS_RUN)
                 always_run = !always_run;
-            use(USING_KEYS);
+            if (using != USING_MOUSE || !(1u << action & (DO(RUN) | DO(ALWAYS_RUN))))   /* they go with a click too */
+                use(USING_KEYS);
         }
         break;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
@@ -286,7 +287,11 @@ CROSS int desktop_menu_opens(void)
     return using == USING_PAD;
 }
 CROSS void desktop_stick_read(void) { stick_at = reads; }
-CROSS void desktop_walk(int in_room) { walk_at = reads, room = in_room; }
+CROSS int desktop_walk(int in_room)
+{
+    walk_at = reads, room = in_room;
+    return reads;
+}
 CROSS int desktop_choice(void)
 {
     choice_at = reads;
@@ -342,6 +347,9 @@ static unsigned keys_held(void)
             held |= 1u << action_of(also[i].key);
     return held;
 }
+
+bool desktop_input_rooms(void) { return room; }
+CROSS int desktop_running(void) { return !(keys_held() & DO(RUN)) == always_run; }
 
 bool desktop_input_fast(void)
 {
@@ -433,20 +441,22 @@ static void keys_stick(unsigned held, bool slow, unsigned char *data)
 }
 
 /* What the keyboard and the mouse press. Where the game reads the stick, the directions go there
- * instead, and `back` does nothing while walking: like any button it would open the actions. */
+ * instead, and `back` does nothing while walking: like any button it would open the actions. The right
+ * mouse button does open them, as the left one is for walking. */
 static unsigned typed(unsigned char *left_stick)
 {
     unsigned raw = keys_held(), tapped = taps, press = 0;
     PointerFrame pointer = pointer_frame(tapped & DO(CLICK));
     bool choice = reads - choice_at < 2, stick_now = !choice && !pointer.menu && !D_00215BC0[0].cfg && reads - stick_at < 30;
-    static bool stick_was;
+    bool rooms = room && reads - walk_at < 3;   /* a left click there is for walk.c */
+    static bool stick_was, opening;
     taps &= DO(FAST);
     stale &= raw;
     if (stick_was && !stick_now)
         stale |= raw & WAYS & ~tapped;
     stick_was = stick_now;
     if (tapped & DO(CLICK))
-        click_press = pointer.hit ? pointer.press : pointer.menu ? 0 : CIRCLE;
+        click_press = pointer.hit ? pointer.press : pointer.menu || rooms ? 0 : CIRCLE;
     if (choice) {
         for (int k = 0; k < ACTIONS; k++)
             if (tapped & 1u << k)
@@ -466,12 +476,15 @@ static unsigned typed(unsigned char *left_stick)
             stale |= raw & choosing, held &= ~choosing;
         }
     }
+    opening = raw & DO(CLICK_BACK) && opening;
     if (stick_now) {
         bool slow = room && reads - walk_at < 30 && !(held & DO(RUN)) == !always_run;
+        opening |= rooms && tapped & DO(CLICK_BACK);    /* not when it is still held from skipping something */
         keys_stick(held | (raw & WAYS), slow, left_stick);
         held &= ~WAYS;
         if (reads - walk_at < 30)
             held &= ~(DO(BACK) | DO(CLICK_BACK));
+        press |= opening ? CIRCLE : 0;
     }
     for (int k = 0; k < ACTIONS; k++)
         if (held & 1u << k)

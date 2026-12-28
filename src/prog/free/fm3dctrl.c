@@ -68,6 +68,8 @@ int fm3DManualMove_impl(int cid)
     fmCharaPosGet(cid, start);
     do {
         done = 0;
+        if (phase > 2)
+            DESKTOP_WALK_STOP();
         switch (phase) {
         case 0:
             phase = fm_3dctrl_at_stop(cid);
@@ -446,6 +448,7 @@ int func_free_01F51BD8(void)
     func_free_01F51B28();
     event = func_free_01F40AF8();
     hhTaskTrans();
+    DESKTOP_WALK_FRAME();
     return event > 0;
 }
 
@@ -480,7 +483,7 @@ static inline void read_move_stick(MoveStick *stick)
     stick->angle = 0;
     stick->radius = 0;
     held = func_0012A390(0);
-    DESKTOP_WALK(1);
+    DESKTOP_WALK_FRAME();
     left = func_0012A3C8(0, 0);
     func_0012A3C8(0, 1);
     which = left < 50;
@@ -491,7 +494,10 @@ static inline void read_move_stick(MoveStick *stick)
     }
     if (stick->radius >= 50 && (held & 2))
         stick->radius = 114;
+    DESKTOP_WALK_HAND(stick);
+    DESKTOP_WALK_STICK(stick);
     func_free_01F51F68(stick);
+    DESKTOP_WALK_STICK(stick);         /* that may have changed the camera */
 }
 
 void func_free_01F51CC8(MoveStick *stick)
@@ -614,6 +620,7 @@ int func_free_01F520B8(int cid, int count)
 int fm_3dctrl_out3dmap(int cid, int map)
 {
     int count, result;
+    DESKTOP_WALK_STOP();
     if (!func_free_01F42CC0(map, cid))
         return 1;
     fcAIStateNPCPauseStart();

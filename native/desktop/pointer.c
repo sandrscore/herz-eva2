@@ -2,6 +2,7 @@
  * under it themselves. Only the four choices have no highlight in the game and get one here, drawn
  * over the finished picture in the full resolution of the window. */
 #include "pointer.h"
+#include "input.h"
 #include "desktop_pointer.h"
 #include "options.h"
 #include "platform.h"
@@ -60,7 +61,7 @@ static bool over(const Hot *h, float x, float y)
     return x >= h->x && y >= h->y && x < h->x + h->w && y < h->y + h->h;
 }
 
-static bool on_map(const Hot *h) { return h->kind == HOT_MAP || h->kind == HOT_UNIT; }
+static bool on_map(const Hot *h) { return h->kind == HOT_MAP || h->kind == HOT_UNIT || h->kind == HOT_FLOOR; }
 
 /* A little beside a thing counts too, if there is nothing else. */
 static bool beside(const Hot *h, float x, float y)
@@ -449,7 +450,8 @@ static void cap(SDL_Scancode code, float x, float y, float alpha)
     }
 }
 
-/* The symbol of a button in a line of text */
+/* The symbol of a button in a line of text. The left mouse button does not open the choices in a room, and the
+ * text may be about that, so there it is the key. */
 static void key(const Key *k, float view)
 {
     static const int does[5] = {0, DO_CONFIRM, DO_BACK, DO_NEXT, DO_MAP};
@@ -459,7 +461,7 @@ static void key(const Key *k, float view)
     light = k->light;
     if (prompts_style() != PROMPTS_KEYS)
         button(options.pad[press[swapped]], " oxst"[k->symbol], x, y, 1);
-    else if (desktop_using() == USING_MOUSE && k->symbol <= 2)
+    else if (desktop_using() == USING_MOUSE && k->symbol <= 2 && !(does[k->symbol] == DO_CONFIRM && desktop_input_rooms()))
         mouse(k->symbol == 2, x, y, 1);
     else
         cap(options.key[does[k->symbol]], x, y, 1);

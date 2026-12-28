@@ -431,6 +431,8 @@ tried it all in play, with a real controller, and it works.
 | Caps Lock | Always run, on or off |
 | Space, Enter, left click | Confirm, next text |
 | Q, Backspace, right click | Back. Hold to skip a scene, or the credits after a second |
+| Left click in a room | Walk there. Shift or Caps Lock runs |
+| Right click in a room | The choice bubbles, as Space does. In them: back |
 | Tab | Status menu (Start) |
 | M | Whole map, UN forces (Triangle) |
 | E | Next Eva (Square) |
@@ -444,7 +446,7 @@ tried it all in play, with a real controller, and it works.
 - **What can be clicked.** `include/desktop_pointer.h` is the game's side. In every frame, after `hhTaskTrans` and before it reads
   the buttons, a menu calls `desktop_hot(kind, press, x, y, w, h)` for each thing. A click presses `press`, so the
   menu's own code does the rest, with its sounds. With press 0 the call returns 2 instead. While something can be
-  clicked, a click elsewhere does nothing. With nothing to click it is Circle, which is how texts go on. A new menu
+  clicked, a click elsewhere does nothing. With nothing to click it is Circle, which is how texts go on (not in a room). A new menu
   needs these calls, or a click only confirms there.
 - **Highlights.** Menus use only the game's own highlights. With the mouse a thing has its highlight only while the pointer
   is on it. With the keyboard a menu opens with nothing highlighted, and the first key only shows what is chosen. With a
@@ -454,10 +456,27 @@ tried it all in play, with a real controller, and it works.
   the others get darker. On the keyboard each direction takes the choice that lies there with one press. Space takes the one
   under the pointer, or else the right one, as Circle does (`desktop_pick` in `unk_209240.c`). `DESKTOP_BACK(slot)` before a choice names
   the one that means no, for Q and right click. Controllers work as before.
+- **Walking with the mouse (2026-12-28, on trial).** `walk.c`, with calls in `fm3dctrl.c` (`DESKTOP_WALK_...`). It only turns the stick, so
+  the steps, turns, pushing, exits and events are the game's own.
+  - *What is under the pointer.* In the picture after a click, `aim_at` in `hhmodel.c` looks through the models for the nearest one there. More
+    than 10 cm above the floor is no place to walk to. Models seen from the back are not drawn and do not count (the ceiling of Rei's
+    bathroom), and `b6 >> 7` of a material says which have no back.
+  - *The way* goes over squares of 5 cm: the game's floor mesh without what `func_free_01F53130` pushes the player out of. Wide of walls and people if
+    it can, then straightened. `func_free_01F6E460` returns 0 *inside* an outline, but the outlines of things are made so that it is not 0 in
+    them. The game stops only who comes into such an area, not someone in it who leaves: the player enters the shop inside one.
+    A click takes 3 ms, 11 at most.
+  - *Rooms of a flat* share one plan, so a click through an open doorway goes on in the next room. Shut doors are opened with
+    the bubbles, and until then there is no way behind them. The way out to map 5 leads to map 3 at times (`leads_to`).
+  - *It ends* there, at any key or stick for walking, when bubbles, a question or an event take over (`DESKTOP_WALK_STOP`, or no
+    `desktop_walk_frame` for 4 pictures) or when the player cannot get on. A click that leads nowhere plays the sound of a choice that is not
+    available (0x3E) and leaves the old goal.
+  - *The mark* is the choice bubbles' A.T. Field, a `hhPrim` on the floor. It writes no depth, so the lighting does not see it.
+  - Checked with random walks to about 500 places in all 19 rooms, walking and running, with and without people, and from the 53 places where the game puts who comes in: all reached. The clickable places were
+    compared with pictures of 12 rooms.
 - **Battle map.** A click on the ground moves the view there through the stick's own code, and the edges of the picture push it.
   A click on an Eva or the Angel is Circle on it (`desktop_map_unit` in `btviewer.c`).
 - **Prompts.** See "Button prompts" below.
-- **Pointer.** It hides when a key or a controller is used, and after a while without moving. Only moving the mouse brings it
+- **Pointer.** It hides when a key (not Shift or Caps Lock) or a controller is used, and after a while without moving. Only moving the mouse brings it
   back. A click while it is hidden moves a text on, but chooses nothing in a menu.
 - **Settings file.** The lines are now `keyboard Confirm = Space`. The old `key Circle = ...` lines are ignored.
 
@@ -500,6 +519,8 @@ controllers count as Xbox. The choice is `button prompts` in `options.txt`, and 
   (`desktop_pick_symbols` in `unk_209240.c`). The triangle in `fvmenu.c` is never shown on the PS2 either.
 - A symbol in a text stands for what it does, so it follows "Confirm with" and the bindings. A symbol on a bubble stands for its place,
   so it follows only the bindings. If the PlayStation symbol is already right, nothing is drawn.
+- With the mouse, Circle in a text is the left button on the battle map and the Confirm key elsewhere: the help about
+  the choice bubbles would be wrong with a left click.
 - What the game draws reaches the picture two frames after it says where it is, so the symbols wait as long. With one frame less
   the PS2 symbol shows for a moment when a text goes away.
 - The word START in the submenu lesson becomes MENU, + or the key (`desktop_start` in `unk_2110a0.c`). The spoken lessons
