@@ -49,7 +49,7 @@ static UiFont bar_font(void) { return settings_japanese ? UI_TITLE : UI_ITALIC; 
 static SDL_FRect place(Page p, int i)
 {
     if (p == BAR) {
-        float x = FIRST;
+        float x = (wide - 640) / 2 + FIRST;         /* where they are in 4:3 */
         for (int k = 0; k < i; k++)
             x += ui_width(bar_font(), TEXT, SAY(bar_items[k].label)) + 2 * SIDE;
         return (SDL_FRect){x, 2.2f, ui_width(bar_font(), TEXT, SAY(bar_items[i].label)) + 2 * SIDE, HIGH};
