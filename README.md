@@ -1,67 +1,61 @@
-# eva2-decomp
+<p align="center"><img src="native/desktop/icon/herz.png" width="160" alt="HERZ"></p>
 
-Matching decompilation of Shin Seiki Evangelion 2 (SLPS-25299), main ELF. Local only, never pushed.
-The game ELF is symlinked as `eva2.elf` (gitignored); generated assembly (`asm/`) and all
-toolchains (`tools/compilers`, `tools/bin`, `.venv`) are not committed.
+# HERZ
 
-## Native PC port
+An unofficial PC port of *Shin Seiki Evangelion 2* (PlayStation 2, 2003) for Windows and Linux, built from a matching
+decompilation of the game.
 
-The [desktop roadmap](notes/NATIVE_PORT.md) targets standalone Windows and Linux
-builds. The [standalone desktop](notes/NATIVE_PORT.md#standalone-desktop)
-can browse a folder-format memory card, load a save, display portraits from
-SAVE.HAR and run the clock in memory. It has no gameplay yet.
-On Linux, `make -f native/Makefile test` runs standalone tests of
-task scheduling, keyboard and gamepad input, and money routines. Install
-GCC, glibc, pkg-config, zlib and SDL3 development files or use the ps2dev container.
-Try the standalone input monitor without a game image.
+> This readme is a placeholder. Screenshots and a proper introduction are to come.
+
+**You need your own copy of the game** (SLPS-25299). Neither this repository nor the downloads contain its disc image or files.
+
+## Features
+
+- The whole game as a native program, with the gameplay of the original
+- Widescreen, higher resolutions and smooth motion
+- Keyboard and mouse, or a controller
+- Mods: translations, texture packs and more
+
+## Playing
+
+1. Download the archive for your system from the Releases page and unpack it to a folder you can write to.
+2. Start `herz.exe` on Windows or `herz` on Linux.
+3. Choose the disc image (`.iso`) of your game when it asks.
+
+Saves, settings and mods stay in that folder. It needs 64-bit Windows 10 or 11, or a 64-bit Linux with glibc 2.35 or newer.
+
+Mods go into the `mods` folder as they are, zipped or not, and are switched on under Options, Mods. [How to make
+one](notes/MODS.md).
+
+## Building
+
+With Python 3.12 or newer and podman, this builds both downloads into `build/release`. It fetches all else it needs:
 
 ```sh
-distrobox enter ps2dev -- make -f native/Makefile input-monitor
-distrobox enter ps2dev -- build/native/input-monitor
+python3 tools/release.py            # or name one: linux, windows
 ```
 
-F1 and F2 select ports. F3 opens the stick settings menu. Escape closes the window. See the
-[control mappings](notes/NATIVE_PORT.md#desktop-input).
-
-## Build
+To work on the port on Linux, install GCC, SDL3, zlib, pkg-config and glslc, then:
 
 ```sh
-.venv/bin/python configure.py --split   # objcopy ROM image, splat split, write build.ninja
-tools/ok.sh                             # rebuild and check the full ROM image, prints "BUILD OK"
-.venv/bin/python tools/progress.py      # functions/bytes in C
+python3 tools/desktop_game.py                       # build/native/herz/herz
+make -f native/Makefile check                       # tests that need no game files
 ```
 
-`configure.py` without `--split` only regenerates `build.ninja`. After changing the TU map
-(`config/c_files.txt`, `config/manual_tus.txt`), run `.venv/bin/python tools/split.py` followed by
-`.venv/bin/python configure.py --split`.
+## Finding your way
 
-## How the build works
-
-| Piece | What it does |
+| | |
 |---|---|
-| `eva2.yaml` | splat config; TU subsegments between `# BEGIN TU` markers are written by `tools/split.py` |
-| `tools/split.py` | per-TU `.text`/`.rodata` split (see notes/BUILD.md); `--rescan` refreshes the cached function/ref scan |
-| `config/c_files.txt` | TUs built from C. `name` = whole file in C; `name text` = mixed C + `INCLUDE_ASM` |
-| `config/manual_tus.txt` | splits the automatic rules cannot see (e.g. Sony HiG library, other compiler) |
-| `config/undefined_syms.txt` | symbols now emitted by C but still referenced by assembly |
-| `tools/cc.sh` | original EE compiler + its own assembler; Shift-JIS escaping; original `__FILE__` paths |
-| `tools/as.sh` | splat `.s` → Shift-JIS → modern decompals `as` |
-| `tools/match.py` | single-function byte matcher with `NON_MATCHING` enabled |
-| `tools/ok.sh` | removes the previous success marker and verifies the rebuilt ROM image before a commit |
+| `src`, `include`, `config` | the decompiled game |
+| `native/desktop` | the PC side: graphics, sound, input, menus, mods |
+| `native/release`, `tools/release.py` | the downloads |
+| [notes/NATIVE_PORT.md](notes/NATIVE_PORT.md) | how the port works |
+| [notes/PS2_BUILD.md](notes/PS2_BUILD.md) | the build that matches the PS2 game byte for byte |
 
-## Converting a function
+## Licence
 
-1. Add the TU to `config/c_files.txt` as `name text`, run `tools/split.py`, `configure.py --split`.
-   splat writes `src/<name>.c` with one `INCLUDE_ASM` per function and migrates each function's
-   rodata into its `.s`; `configure.py` drops the common-header block (it comes from `include/common.h`).
-2. Replace the `INCLUDE_ASM(...)` line with C. Iterate with
-   `.venv/bin/python tools/match.py src/<name>.c FUNC`. Keep a near-match in a
-   `NON_MATCHING` guard with the original assembly fallback and a short note about the difference.
-3. If the C emits string literals that other, still-assembly functions reference, remove their
-   `INCLUDE_RODATA` lines and add the symbols to `config/undefined_syms.txt`.
-4. Run `tools/ok.sh` and confirm it prints `BUILD OK` before committing.
+The original work in this repository, such as the PC port, its tools and notes, is under the [MIT licence](LICENSE). This does not cover
+the decompiled game code and data, which belong to their owners. Fonts and libraries have licences of their own, listed in
+[THIRD_PARTY.md](THIRD_PARTY.md).
 
-Compilers: game code `ee-gcc2.96` (`-O2 -G0`); the Sony HiG library `ee-gcc2.9-991111-01`
-(per-file override in `config/manual_tus.txt`).
-
-See `notes/SPIKE.md` (compiler identification, matching sample) and `notes/BUILD.md` (layout findings).
+This is a fan project. It is not connected with or endorsed by the makers or owners of the game or of Evangelion.

@@ -1,0 +1,49 @@
+# The matching PS2 build
+
+The source in `src/` compiles to the same bytes as the game's program (SLPS-25299) and its five overlays. This build is the
+reference for the desktop port. It needs your own copy of the game: `eva2.elf` is a link to its SLPS_252.99 and `disc` one to a
+folder with the disc's files. The original compilers go into `tools/compilers` and the tools into `tools/bin` and `.venv`. None of these
+are in the repository.
+
+## Build
+
+```sh
+.venv/bin/python configure.py --split   # objcopy ROM image, splat split, write build.ninja
+tools/ok.sh                             # rebuild and check the full ROM image, prints "BUILD OK"
+.venv/bin/python tools/progress.py      # functions/bytes in C
+```
+
+`configure.py` without `--split` only regenerates `build.ninja`. After changing the TU map
+(`config/c_files.txt`, `config/manual_tus.txt`), run `.venv/bin/python tools/split.py` followed by
+`.venv/bin/python configure.py --split`.
+
+## How the build works
+
+| Piece | What it does |
+|---|---|
+| `eva2.yaml` | splat config; TU subsegments between `# BEGIN TU` markers are written by `tools/split.py` |
+| `tools/split.py` | per-TU `.text`/`.rodata` split (see BUILD.md); `--rescan` refreshes the cached function/ref scan |
+| `config/c_files.txt` | TUs built from C. `name` = whole file in C; `name text` = mixed C + `INCLUDE_ASM` |
+| `config/manual_tus.txt` | splits the automatic rules cannot see (e.g. Sony HiG library, other compiler) |
+| `config/undefined_syms.txt` | symbols now emitted by C but still referenced by assembly |
+| `tools/cc.sh` | original EE compiler + its own assembler; Shift-JIS escaping; original `__FILE__` paths |
+| `tools/as.sh` | splat `.s` → Shift-JIS → modern decompals `as` |
+| `tools/match.py` | single-function byte matcher with `NON_MATCHING` enabled |
+| `tools/ok.sh` | removes the previous success marker and verifies the rebuilt ROM image before a commit |
+
+## Converting a function
+
+1. Add the TU to `config/c_files.txt` as `name text`, run `tools/split.py`, `configure.py --split`.
+   splat writes `src/<name>.c` with one `INCLUDE_ASM` per function and migrates each function's
+   rodata into its `.s`; `configure.py` drops the common-header block (it comes from `include/common.h`).
+2. Replace the `INCLUDE_ASM(...)` line with C. Iterate with
+   `.venv/bin/python tools/match.py src/<name>.c FUNC`. Keep a near-match in a
+   `NON_MATCHING` guard with the original assembly fallback and a short note about the difference.
+3. If the C emits string literals that other, still-assembly functions reference, remove their
+   `INCLUDE_RODATA` lines and add the symbols to `config/undefined_syms.txt`.
+4. Run `tools/ok.sh` and confirm it prints `BUILD OK` before committing.
+
+Compilers: game code `ee-gcc2.96` (`-O2 -G0`); the Sony HiG library `ee-gcc2.9-991111-01`
+(per-file override in `config/manual_tus.txt`).
+
+See `SPIKE.md` (compiler identification, matching sample) and `BUILD.md` (layout findings).
