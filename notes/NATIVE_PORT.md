@@ -458,8 +458,8 @@ the measures of the disc's items. The same tool draws the sharp one for the HD p
 - **Fast-forward.** F, or the first right paddle. The game takes the same steps, never two periods at
   once, and draws every picture, because some effects reuse the one before. The sound steps with the
   game and is silent, so a voice ends after as many periods as at normal speed.
-  The sign (`fast.c`) is made like the clock: same height, border and numerals, 倍速 and a sideways SPEED. It is in the middle below
-  y 62, the one place free in rooms, battles and the whole map. Runs with `--frames` never fast-forward; for pictures of the sign set
+  The icon (`fast.c`) is a small one of its own in the top right corner, above the game's displays.
+  Runs with `--frames` never fast-forward; for pictures of the icon set
   `'game.c'::fast` to 1 with gdb and use `--shots 1`, as only one picture is drawn in 20 ms.
 - **Confirm with Cross** swaps Circle and Cross on controllers only. The choice bubbles go by position, so
   `scePadRead` also changes their button table (`D_001DCCC8`). The right and the bottom choice change places

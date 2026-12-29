@@ -21,7 +21,7 @@ void ui_fill(const SDL_FPoint *points, int n, SDL_FColor c);   /* the first poin
 void ui_band(const float *x, const float *high, const float *low, const SDL_FColor *c, int n);
 
 /* A text's letters come from ui_font.inc. y: the line they stand on. align: 0 starts at x, 1 ends there. Returns the width. */
-typedef enum { UI_SERIF, UI_ITALIC, UI_MONO, UI_TITLE, UI_SIGN, UI_FONTS } UiFont;       /* UI_TITLE: the serifs, slanted. UI_SIGN: only for fast.c */
+typedef enum { UI_SERIF, UI_ITALIC, UI_MONO, UI_TITLE, UI_FONTS } UiFont;       /* UI_TITLE: the serifs, slanted */
 float ui_text(UiFont font, float size, float x, float y, float align, SDL_FColor c, const char *text);
 void ui_glow(UiFont font, float size, float blur, float x, float y, float align, SDL_FColor c, const char *text);      /* only its light, spread by `blur` units */
 float ui_width(UiFont font, float size, const char *text);

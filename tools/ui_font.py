@@ -14,17 +14,16 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parents[1]
-SIGN = "倍速"       # in fast.c, as heavy and narrow as the words on the game's clock
 SOURCES = ["overlay.c", "settings.c", "options.c"]
 LATIN = [*range(0x20, 0x7F), *range(0xA1, 0x100)]
 END = 32767         # before each contour
 
 
-def outline(font, glyphs, name, narrow):
+def outline(font, glyphs, name):
     """Contours of x, y points in 1/1000 of the font's size, y down. x * 2 + 1 marks the control point of a curve."""
     scale = 1000 / font["head"].unitsPerEm
     pen = DecomposingRecordingPen(glyphs)
-    glyphs[name].draw(Cu2QuPen(TransformPen(pen, Transform(scale * narrow, 0, 0, -scale, 0, 0)), 1, all_quadratic=True))
+    glyphs[name].draw(Cu2QuPen(TransformPen(pen, Transform(scale, 0, 0, -scale, 0, 0)), 1, all_quadratic=True))
     out, last = [], None
 
     def point(p, curve=0):
@@ -63,19 +62,18 @@ def main():
         "SERIF": [(args.noto / "NotoSerif-Bold.ttf", LATIN), (args.cjk / "NotoSerifCJK-Bold.ttc", wide)],
         "ITALIC": [(args.noto / "NotoSerif-BoldItalic.ttf", LATIN)],
         "MONO": [(mono, LATIN), (args.cjk / "NotoSansCJK-Bold.ttc", wide)],
-        "SIGN": [(args.cjk / "NotoSerifCJK-Black.ttc", sorted(map(ord, SIGN)))],
     }
     points, tables = [], []
     for name, parts in fonts.items():
-        rows, narrow = [], 0.86 if name == "SIGN" else 1
+        rows = []
         for path, codes in parts:
             font = TTFont(path, fontNumber=0)       # the first of a collection is the Japanese one
             cmap, glyphs = font.getBestCmap(), font.getGlyphSet()
             for code in codes:
                 if code not in cmap:
                     raise SystemExit(f"{path.name} has no U+{code:04X}")
-                shape = outline(font, glyphs, cmap[code], narrow)
-                advance = round(font["hmtx"][cmap[code]][0] * narrow * 1000 / font["head"].unitsPerEm)
+                shape = outline(font, glyphs, cmap[code])
+                advance = round(font["hmtx"][cmap[code]][0] * 1000 / font["head"].unitsPerEm)
                 rows.append(f"{{{code},{advance},{len(points)},{len(shape)}}},")
                 points += shape
         tables.append((name, rows))

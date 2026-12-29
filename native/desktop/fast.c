@@ -1,68 +1,35 @@
-/* The sign for fast-forward: the game's clock with other words. Everything in it has the clock's size and weight. */
+/* The icon for fast-forward: two arrows and a digit like those that count down an Eva's battery */
 #include "fast.h"
 #include "ui.h"
 
 typedef SDL_FPoint P;
-/* The clock is drawn in the PS2's pixels, which are wider than high. */
-static const float ACROSS = 640 / 512.0f, DOWN = 480 / 448.0f;
-enum { WIDTH = 144, TOP = 62, FADE = 8, BEAT = 48 };    /* below the battle's bars and the map's keys. The last two in display periods */
+enum { FADE = 8, BEAT = 48 };           /* in display periods */
+/* Above the game's own displays, and in line with their right end */
+static const float RIGHT = 10, TOP = 3, HIGH = 11, ARROW = 8, DIGIT = 7, LINE = 1.9f, RIM = 1.25f;
 
-/* The numerals are the clock's own (hd/clock.py), each in a cell 20 wide and 30 high. */
-static const char *const digits[] = {
-    [2] = "M7.8 12.9 C8.5 4.6 17.1 5.8 17.1 12 C17.1 17.7 8.3 21.8 7.9 27 H18",
-    [3] = "M7.9 11.2 C9.5 4.5 16.9 6.8 16.9 11.8 C16.9 14.7 15.3 16.2 12.1 16.2 C20.1 16.2 18.4 27.2 12.6 27.2 C10.2 27.2 8.6 25.6 7.9 22.3",
-    [4] = "M18.4 21.6 H6.6 V20 L13.9 7.1 V28",
+typedef struct { int n; P p[6]; } Line;
+/* In halves of the height, joined, as the gaps between a display's segments would only blur at this size */
+static const Line digits[][2] = {
+    [2] = {{6, {{0, 0}, {1, 0}, {1, 1}, {0, 1}, {0, 2}, {1, 2}}}},
+    [3] = {{2, {{0, 1}, {1, 1}}}, {4, {{0, 0}, {1, 0}, {1, 2}, {0, 2}}}},
+    [4] = {{3, {{0, 0}, {0, 1}, {1, 1}}}, {2, {{1, 0}, {1, 2}}}},
 };
-static const char times_sign[] = "M0 0 L6 7 M6 0 L0 7";
-/* SPEED, as large as TIME: 27 wide and 13 high */
-static const char speed_word[] =
-    "M4.3 3.6 C4.3 0 .9 0 .9 3.5 C.9 6.8 4.4 6.2 4.4 9.5 C4.4 13 .8 13 .8 9.3 "
-    "M6.5 13 V.9 H8 C10.8 .9 10.8 7.3 8 7.3 H6.5 "
-    "M15.6 .9 H12 V12.1 H15.7 M12 6.3 H15.3 "
-    "M21 .9 H17.4 V12.1 H21.1 M17.4 6.3 H20.7 "
-    "M22.8 .9 H23.8 C26.9 .9 26.9 12.1 23.8 12.1 H22.8 Z";
 
-/* Draws lines given like an SVG path: M, L, H, V, C and Z, with places from the start. They start at x, y in the clock's pixels.
- * upwards: they are read from below. */
-static void trace(const char *path, float x, float y, bool upwards, float width, SDL_FColor c)
+/* more: how far the lines go on at both ends */
+static void draw_digit(float x, int digit, float width, float more, SDL_FColor c)
 {
-    enum { MOST = 64, STEPS = 10 };
-    P line[MOST], at = {0, 0};
-    int n = 0;
-    for (;;) {
-        while (*path == ' ')
-            path++;
-        const char what = *path;
-        if ((what == 'M' || !what) && n) {
-            ui_stroke(line, n, false, width, c);
-            n = 0;
+    for (int i = 0; i < 2 && digits[digit][i].n; i++) {
+        const int n = digits[digit][i].n;
+        P p[6];
+        for (int k = 0; k < n; k++)
+            p[k] = (P){x + LINE / 2 + digits[digit][i].p[k].x * (DIGIT - LINE), TOP + LINE / 2 + digits[digit][i].p[k].y * (HIGH - LINE) / 2};
+        for (int k = 0; k < 2; k++) {
+            P *end = &p[k ? n - 1 : 0];
+            const P next = p[k ? n - 2 : 1];
+            const float dx = end->x - next.x, dy = end->y - next.y, by = (LINE / 2 + more) / (SDL_fabsf(dx) + SDL_fabsf(dy));
+            end->x += dx * by, end->y += dy * by;
         }
-        if (!what)
-            return;
-        path++;
-        if (what == 'Z') {
-            ui_stroke(line, n, true, width, c);
-            n = 0;
-            continue;
-        }
-        float v[6];
-        const int count = what == 'C' ? 6 : what == 'H' || what == 'V' ? 1 : 2;
-        for (int i = 0; i < count; i++) {
-            char *end;
-            v[i] = SDL_strtod(path, &end), path = end;
-        }
-        const P from = at;
-        at = what == 'H' ? (P){v[0], from.y} : what == 'V' ? (P){from.x, v[0]} : (P){v[count - 2], v[count - 1]};
-        for (int i = what == 'C' ? 1 : STEPS; i <= STEPS && n < MOST; i++) {
-            const float t = i / (float)STEPS, s = 1 - t;
-            P p = at;
-            if (i < STEPS)
-                p = (P){s * s * s * from.x + 3 * s * s * t * v[0] + 3 * s * t * t * v[2] + t * t * t * at.x,
-                        s * s * s * from.y + 3 * s * s * t * v[1] + 3 * s * t * t * v[3] + t * t * t * at.y};
-            if (upwards)
-                p = (P){p.y, -p.x};
-            line[n++] = (P){(x + p.x) * ACROSS, (y + p.y) * DOWN};
-        }
+        ui_stroke(p, n, false, width, c);
     }
 }
 
@@ -71,6 +38,7 @@ void fast_draw(float view, int times)
     static float in;
     static int shown;
     static Uint64 drawn_at;
+    static const SDL_FColor amber = {1, 0.56f, 0, 1}, shade = {0, 0, 0, 0.8f};
     const Uint64 now = ui_ticks();
     const float step = SDL_min(now - drawn_at, 50) * 0.06f / FADE;
     drawn_at = now;
@@ -79,19 +47,17 @@ void fast_draw(float view, int times)
         shown = times;
     if (in <= 0)
         return;
-    const float x = (view - WIDTH) / 2, left = x / ACROSS, top = TOP / DOWN, middle = TOP + 16.5f * DOWN;
+    const float digit = view - RIGHT - DIGIT, first = digit - 2.5f - 2 * ARROW;
     ui_fade(in);
-    ui_window((SDL_FRect){x + 1, TOP + 1, WIDTH - 2, 33 * DOWN - 2});
-    ui_text(UI_SIGN, 28.5f, x + 6.5f, middle + 10.6f, 0, ui_yellow, "倍速");
-    trace(speed_word, left + 47.5f, top + 30, true, 2.1f, ui_yellow);
-    for (int i = 0; i < 2; i++) {               /* a light runs along the arrows */
-        const float a = x + 82 + i * 12, beat = SDL_fmodf(now * 0.06f / BEAT - i * 0.25f + 1, 1);
-        const P arrow[] = {{a, middle - 7.5f}, {a + 10.5f, middle}, {a, middle + 7.5f}};
-        const SDL_FColor c = ui_mixed(ui_yellow, (SDL_FColor){0, 0, 0, 1}, 0.6f * beat);
-        ui_fill(arrow, 3, c);
-        ui_stroke(arrow, 3, true, 1, c);        /* for soft edges */
+    for (int front = 0; front < 2; front++) {           /* a dark rim first, to be seen on anything */
+        for (int i = 0; i < 2; i++) {                   /* a light runs along the arrows */
+            const float x = first + i * ARROW, beat = SDL_fmodf(now * 0.06f / BEAT - i * 0.25f + 1, 1);
+            const P arrow[] = {{x + 0.5f, TOP + 0.5f}, {x + ARROW - 0.8f, TOP + HIGH / 2}, {x + 0.5f, TOP + HIGH - 0.5f}};
+            const SDL_FColor c = front ? ui_mixed(amber, (SDL_FColor){0, 0, 0, 1}, 0.45f * beat) : shade;
+            ui_fill(arrow, 3, c);
+            ui_stroke(arrow, 3, true, front ? 1 : 1 + 2 * RIM, c);
+        }
+        draw_digit(digit, shown, front ? LINE : LINE + 2 * RIM, front ? 0 : RIM, front ? amber : shade);
     }
-    trace(times_sign, left + 86.7f, top + 20, false, 2, ui_yellow);
-    trace(digits[shown], left + 90.5f, top - 0.5f, false, 2.3f, ui_yellow);
     ui_plain();
 }
