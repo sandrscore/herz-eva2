@@ -21,12 +21,20 @@ static SDL_Texture *small;
 static SDL_FRect whole;
 static bool enlarged;
 
+/* Nothing is drawn beside the picture, or above and below these heights. */
+static void within(float view, float high, float low)
+{
+    const int x = SDL_lroundf(left), y = SDL_lroundf(top + high * ui_down);
+    SDL_SetRenderClipRect(to, &(SDL_Rect){x, y, SDL_lroundf(left + view * ui_across) - x, SDL_lroundf(top + low * ui_down) - y});
+}
+
 void ui_begin(SDL_Renderer *renderer, SDL_FRect area, float view, bool low)
 {
     to = renderer, left = area.x, top = area.y, ui_across = area.w / view, ui_down = area.h / 480;
     ui_plain();
     SDL_SetRenderDrawBlendMode(to, SDL_BLENDMODE_BLEND);
     enlarged = low;
+    within(view, 0, 480);
     if (!low)
         return;
     const int width = SDL_lroundf(view * 0.8f), height = 448;
@@ -39,6 +47,7 @@ void ui_begin(SDL_Renderer *renderer, SDL_FRect area, float view, bool low)
         return;
     }
     whole = area, left = top = 0, ui_across = width / view, ui_down = height / 480.0f;
+    SDL_SetRenderClipRect(to, NULL);
     SDL_SetRenderTarget(to, small);
     SDL_SetRenderDrawColor(to, 0, 0, 0, 0);
     SDL_RenderClear(to);
@@ -47,6 +56,7 @@ void ui_begin(SDL_Renderer *renderer, SDL_FRect area, float view, bool low)
 
 void ui_end(void)
 {
+    SDL_SetRenderClipRect(to, NULL);
     if (!enlarged)
         return;
     enlarged = false;
@@ -394,6 +404,7 @@ void ui_backdrop(float view, float in, float frames)
     box((SDL_FRect){0, BLACK_LINES, view, 480 - 2 * BLACK_LINES}, high, high, low, low);
     if (frames < 0)
         return;
+    within(view, BLACK_LINES, 480 - BLACK_LINES);
     const float down = 480 / 14.0f, half = down / 2;
     const int first = (int)((265 - view / 2) / 40) - 2, last = (int)((265 + view / 2) / 40) + 1;
     for (int column = first; column <= last; column++)
@@ -410,6 +421,7 @@ void ui_backdrop(float view, float in, float frames)
             if (any)
                 stroke(p, 4, false, 1.1f, c, true);
         }
+    within(view, 0, 480);
 }
 
 /* A box with round corners. Returns how many points. */

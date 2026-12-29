@@ -1033,6 +1033,7 @@ static _Noreturn void direct(void)
             start_game(START_LOAD);
             break;
         case GO_BACK:
+            sound_cut();                    /* it comes back with the picture */
             keep_back(held.keep), keep_game(held.keep), keep_free(held.keep);
             gpu_give(held.picture, render_draws_on_card());
             platform_give(held.run);

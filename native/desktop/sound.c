@@ -458,13 +458,13 @@ static void event(int track)
  * for the left and right side. */
 
 enum { ROOM = 0x6FE0 / 2 };
-static float room[ROOM];
-static int room_at;
+typedef struct { float at[ROOM]; int first; float back[2], last_back[2]; } Room;       /* back: what comes out of it */
+static Room room, own_room;             /* the game's, and that of the bar's and the settings' own sounds */
 static float wet_left, wet_right;       /* return level */
 
-static inline float *in_room(int at) { return &room[(unsigned)(room_at + at + ROOM) % ROOM]; }
+static inline float *in_room(Room *r, int at) { return &r->at[(unsigned)(r->first + at + ROOM) % ROOM]; }
 
-static void reverb(float left, float right, float *out)
+static void reverb(Room *r, float left, float right)
 {
     static const float comb[4] = {0x4FA8 / 32768.0f, (0xBCE0 - 0x10000) / 32768.0f, 0x4510 / 32768.0f, (0xBEF0 - 0x10000) / 32768.0f};
     static const float iir = 0x6F60 / 32768.0f, wall = (0xA680 - 0x10000) / 32768.0f, all[2] = {0x5680 / 32768.0f, 0x52C0 / 32768.0f};
@@ -475,24 +475,24 @@ static void reverb(float left, float right, float *out)
     static const int all_at[2][2] = {{0x31C * X, 0x154 * X}, {0x238 * X, 0xAA * X}}, all_back[2] = {0xE3 * X, 0xA9 * X};
     const float in[2] = {-left, -right};
     for (int s = 0; s < 2; s++) {
-        float old = *in_room(same[s] - 1);
-        *in_room(same[s]) = (in[s] + *in_room(same_from[s]) * wall - old) * iir + old;
-        old = *in_room(cross[s] - 1);
-        *in_room(cross[s]) = (in[s] + *in_room(cross_from[s]) * wall - old) * iir + old;
+        float old = *in_room(r, same[s] - 1);
+        *in_room(r, same[s]) = (in[s] + *in_room(r, same_from[s]) * wall - old) * iir + old;
+        old = *in_room(r, cross[s] - 1);
+        *in_room(r, cross[s]) = (in[s] + *in_room(r, cross_from[s]) * wall - old) * iir + old;
     }
     for (int s = 0; s < 2; s++) {
         float v = 0;
         for (int k = 0; k < 4; k++)
-            v += comb[k] * *in_room(taps[s][k]);
+            v += comb[k] * *in_room(r, taps[s][k]);
         for (int k = 0; k < 2; k++) {
-            float old = *in_room(all_at[s][k] - all_back[k]);
+            float old = *in_room(r, all_at[s][k] - all_back[k]);
             v -= all[k] * old;
-            *in_room(all_at[s][k]) = v;
+            *in_room(r, all_at[s][k]) = v;
             v = v * all[k] + old;
         }
-        out[s] = v;
+        r->last_back[s] = r->back[s], r->back[s] = v;
     }
-    room_at = (room_at + 1) % ROOM;
+    r->first = (r->first + 1) % ROOM;
 }
 
 /* Streamed music: the game refills a 16 KB buffer per channel when it is empty. */
@@ -642,14 +642,15 @@ static float voice_sample(Voice *v)
 
 /* The game's own sound is this loud, without the bar's and the settings' */
 static float level = 1, level_goal = 1;
+static bool aside;                      /* the game's sound waits */
 
 /* One millisecond */
 static void mix(short *out)
 {
     enum { FADE = 100 };                /* at most this fast, in ms, so that a step is not heard */
     level += SDL_clamp(level_goal - level, -1.0f / FADE, 1.0f / FADE);
-    static float dry[CHUNK][2], wet[CHUNK][2], back[2], last_back[2];
-    memset(dry, 0, sizeof(dry)), memset(wet, 0, sizeof(wet));
+    static float dry[CHUNK][2], wet[CHUNK][2], own_wet[CHUNK][2];
+    memset(dry, 0, sizeof(dry)), memset(wet, 0, sizeof(wet)), memset(own_wet, 0, sizeof(own_wet));
     for (int i = 0; i < TRACKS; i++) {
         Track *t = &tracks[i];
         if (!t->playing)
@@ -663,11 +664,12 @@ static void mix(short *out)
             continue;
         update(v);
         const float part = v->own ? 1 : level;
+        float (*into)[2] = v->own ? own_wet : wet;
         for (int i = 0; i < CHUNK && v->on; i++) {
-            float s = voice_sample(v) * part;
-            dry[i][0] += s * v->left, dry[i][1] += s * v->right;
+            float s = voice_sample(v);
+            dry[i][0] += s * part * v->left, dry[i][1] += s * part * v->right;
             if (v->wet)
-                wet[i][0] += s * v->left, wet[i][1] += s * v->right;
+                into[i][0] += s * v->left, into[i][1] += s * v->right;
         }
     }
     for (int i = 0; i < CHUNK; i++) {
@@ -680,12 +682,18 @@ static void mix(short *out)
             dry[i][0] += s, dry[i][1] += s;
         }
         if (i & 1) {
-            last_back[0] = back[0], last_back[1] = back[1];
-            reverb((wet[i][0] + wet[i - 1][0]) / 2, (wet[i][1] + wet[i - 1][1]) / 2, back);
+            if (!aside)
+                reverb(&room, (wet[i][0] + wet[i - 1][0]) / 2, (wet[i][1] + wet[i - 1][1]) / 2);
+            reverb(&own_room, (own_wet[i][0] + own_wet[i - 1][0]) / 2, (own_wet[i][1] + own_wet[i - 1][1]) / 2);
         }
-        float half_way = i & 1 ? 0.5f : 1.0f;
-        float l = (dry[i][0] + (last_back[0] + (back[0] - last_back[0]) * half_way) * wet_left) * master_left;
-        float r = (dry[i][1] + (last_back[1] + (back[1] - last_back[1]) * half_way) * wet_right) * master_right;
+        /* What the game's room still rings with fades too. */
+        const float half_way = i & 1 ? 0.5f : 1.0f;
+        float back[2];
+        for (int s = 0; s < 2; s++)
+            back[s] = (aside ? 0 : level * (room.last_back[s] + (room.back[s] - room.last_back[s]) * half_way)) +
+                      own_room.last_back[s] + (own_room.back[s] - own_room.last_back[s]) * half_way;
+        float l = (dry[i][0] + back[0] * wet_left) * master_left;
+        float r = (dry[i][1] + back[1] * wet_right) * master_right;
         if (movie_on && movie_count) {  /* the player sets the volume to full */
             const short *s = movie[movie_first];
             l += s[0] * level, r += s[1] * level;
@@ -741,6 +749,13 @@ void sound_level(float to)
 {
     SDL_LockMutex(lock);
     level_goal = to;
+    SDL_UnlockMutex(lock);
+}
+
+void sound_cut(void)
+{
+    SDL_LockMutex(lock);
+    level = level_goal = 0;
     SDL_UnlockMutex(lock);
 }
 
@@ -972,7 +987,7 @@ NOTHING(func_001ABA60) NOTHING(func_001ABA68) NOTHING(func_001AC638) NOTHING(fun
 void sound_aside(bool on)
 {
     static Voice kept_voices[VOICES];
-    static bool playing[TRACKS], was_streaming, was_clip, was_movie, aside;
+    static bool playing[TRACKS], was_streaming, was_clip, was_movie;
     SDL_LockMutex(lock);
     if (on && !aside) {
         memcpy(kept_voices, voices, sizeof(voices));
@@ -1011,7 +1026,7 @@ void sound_keep(Keep *k)
 {
     SDL_LockMutex(lock);
     KEEP(k, iop), KEEP(k, spu), KEEP(k, used), KEEP(k, used_count), KEEP(k, banks), KEEP(k, voices), KEEP(k, tracks), KEEP(k, sequences);
-    KEEP(k, room), KEEP(k, room_at), KEEP(k, wet_left), KEEP(k, wet_right), KEEP(k, stream), KEEP(k, streaming), KEEP(k, stream_channels);
+    KEEP(k, room), KEEP(k, wet_left), KEEP(k, wet_right), KEEP(k, stream), KEEP(k, streaming), KEEP(k, stream_channels);
     KEEP(k, movie), KEEP(k, movie_first), KEEP(k, movie_count), KEEP(k, movie_on);
     KEEP(k, master_left), KEEP(k, master_right), KEEP(k, settings), KEEP(k, effect);
     u8 *data = clip.data;

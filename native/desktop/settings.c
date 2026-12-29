@@ -25,6 +25,7 @@ typedef struct {
     const Choice *choices;
     int count;              /* of choices, or the highest percentage */
     const bool *only;       /* it is there only if this is set */
+    bool below_on;          /* its first choice stands in the middle below ON */
 } Row;
 
 #define CHOICES(...) .choices = (const Choice[]){__VA_ARGS__}, .count = SDL_arraysize(((const Choice[]){__VA_ARGS__}))
@@ -47,7 +48,7 @@ static const Row picture_rows[] = {
     {CHOICE, {"Story backgrounds", "イベントの背景"}, {"Show whole: nothing is cut off, but the sides are black.", "全体を表示すると、左右が黒くなります。"},
      &options.whole_stills, CHOICES({{"Fill screen", "画面いっぱい"}, 0}, {{"Show whole", "全体"}, 1})},
     {CHOICE, {"Scaling", "拡大の方法"}, {"Sharp keeps the edges of the pixels.", "くっきりにすると、ドットの形が残ります。"},
-     &options.sharp, CHOICES({{"Smooth", "なめらか"}, 0}, {{"Sharp", "くっきり"}, 1})},
+     &options.sharp, CHOICES({{"Smooth", "なめらか"}, 0}, {{"Sharp", "くっきり"}, 1}), .below_on = true},
 };
 static const Row graphics_rows[] = {
     {CHOICE, {"Resolution", "解像度"}, {"Of the 3D picture, in the PS2's own or a multiple of it.", "３Ｄ画面の細かさを設定できます。"},
@@ -313,6 +314,10 @@ static float choices_start(const Row *r)
     float start = ALIGNED;
     if (!strcmp(r->choices[0].name.en, "ON"))
         return start;
+    if (r->below_on) {
+        const Row on = {SWITCH};
+        return start + (choices_width(&on, SIZE, 1) - choices_width(r, choice_size(r), 1)) / 2;
+    }
     for (int i = 0; i < tabs[tab].count; i++) {
         const Row other = row_at(tab, i);
         if (other.kind == CHOICE && there(tab, i) && side_by_side(&other))
@@ -615,23 +620,6 @@ static void draw_hint(void)
     draw_text(x, y + (*name ? 25 : 0), WIDTH - 26, SAY(r.hint));
 }
 
-/* What the buttons do, in the lower bar */
-static void draw_help(void)
-{
-    float x, y;
-    char text[160];
-    const int yes = options.cross_confirms ? SDL_GAMEPAD_BUTTON_SOUTH : SDL_GAMEPAD_BUTTON_EAST;
-    const int no = options.cross_confirms ? SDL_GAMEPAD_BUTTON_EAST : SDL_GAMEPAD_BUTTON_SOUTH;
-    if (command_mouse(&x, &y))
-        snprintf(text, sizeof(text), "%s", settings_japanese ? "左クリック：変更　右クリック：閉じる" : "Left click: change    Right click: close");
-    else if (prompts_style() == PROMPTS_KEYS)
-        snprintf(text, sizeof(text), settings_japanese ? "Ｔａｂ：次の項目　%s：決定　Ｅｓｃ：閉じる" : "Tab: next page    %s: choose    Esc: close", SDL_GetScancodeName(options.key[DO_CONFIRM]));
-    else
-        snprintf(text, sizeof(text), settings_japanese ? "%s %s：次の項目　%s：決定　%s：閉じる" : "%s %s: other pages    %s: choose    %s: close",
-                 prompts_name(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER), prompts_name(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER), prompts_name(yes), prompts_name(no));
-    ui_text(UI_MONO, 11, view - 22, 466, 1, ui_ink, text);
-}
-
 static void draw_tabs(bool lit)
 {
     const SDL_FRect gap = tab_place(tab);
@@ -665,7 +653,6 @@ void settings_draw(float wide)
     ui_wipe(in, view, true);
     ui_gold(true, view, 1);
     ui_text(UI_ITALIC, 16, left - 12, 454, 0, ui_cream, "OPTION");
-    draw_help();
     ui_plain(), ui_fade(gone);
     if (!leaving)
         ui_wipe((age - 10) / WIPE, view, false);

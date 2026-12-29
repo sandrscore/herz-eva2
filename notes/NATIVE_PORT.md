@@ -419,11 +419,14 @@ no use for it. Quit asks first: main menu, desktop or cancel, with the harmless 
     open tab is weaker while the choice is among the rows, like that of the topics under Secrets.
   - All of the game's top bars have one outline, and `ui_gold` has the same to the pixel, so the bar covers one that is there already. Its names stand on the
     gold in the slanted letters of the tabs, with their red mark.
-  - On a settings page the first choices begin below each other, where the longest row needs it. ON and OFF have their own place.
+  - On a settings page the first choices begin below each other, where the longest row needs it. ON and OFF have their own place, and
+    a row with `below_on` has its first choice centred below ON.
+  - Nothing is drawn beside the picture, and the hexagons end at the black lines (`within`). The lower bar has no button hints (the owner's wish).
   - Questions are the game's black window with the answers at the lower right. A percentage is drawn like the A.T. gauge.
   - Order on the way in: picture and sound go dark over 30 periods, bars, rows, window. Out: rows over 16 periods, bars, then the game over 30.
 - **Sound.** `sound_level` fades the game alone, over 30 periods like its own songs before the option screen; the bar's and the settings' own effects
-  (`Voice.own`) stay as loud. The load screen has no song when it comes from the bar (the owner's wish).
+  (`Voice.own`) stay as loud and have a reverb of their own (`own_room`). The game's reverb is faded where it comes out: fading only what goes in
+  let the echo ring on and then stop dead. Coming back from the load screen starts from silence (`sound_cut`). The load screen has no song when it comes from the bar (the owner's wish).
 - **Load** starts the program a second time inside itself (`step_out`, `direct` and `keep_game` in `game.c`). The game's memory and what each
   part of the port knows (its `..._keep` function, on `keep.c`) are set aside, and the title screen starts at its load screen
   (`include/desktop_start.h`). Backing out puts everything back, also in the middle of a movie or a sound. Choosing a save drops it.
