@@ -72,6 +72,13 @@ it is opened, so `textures.hd` and movies should be stored without compression, 
 ## Ours
 
 The English translation and the HD textures are mods like any other. They hold parts of the game's files, so they are not in the repository.
+The source of the translation is in its own, `herz-translation-en`, without any. The tools look for it in `mods/translation-en`:
+
+```sh
+mkdir -p mods && ln -s ../../herz-translation-en mods/translation-en    # with both repositories side by side
+```
+
+This builds the mods:
 
 ```sh
 python3 tools/english.py        # mods/translation-en beside the program

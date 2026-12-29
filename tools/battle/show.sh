@@ -1,3 +1,0 @@
-# show.sh ADDR...: draft body (last function only, capped), stored diff and compact asm
-S=/tmp/claude-1000/s/614999242243/scratchpad
-for a in "$@"; do U=$(echo ${a#1f} | tr a-f A-F); awk -v u="$U" '{L[NR]=$0; if ($0 ~ "func_battle_01F" u "\\(" && $0 !~ /;$/) n=NR; if ($0 ~ "@" u "\\(" && $0 !~ /;$/) n=NR} END{for(i=(n>14?n-14:1);i<=NR && i<n+90;i++) print L[i]}' $S/hand_$a.t | sed 's/^    //;s/func_battle_01F/@/g;s/D_battle_01F/D@/g'; bash $S/dd.sh $a | cut -c1-900 | head -40; bash $S/asm.sh $a | sed 's/.*glabel [a-zA-Z_0-9]*;*//;s/D_battle_01F/D@/g;s/\$//g;s/func_battle_01F/@/g;s/func_00/f_/g;s/, /,/g' | cut -c1-6000; done

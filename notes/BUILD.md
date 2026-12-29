@@ -4683,8 +4683,9 @@ The `__asm__(".align 3");` lines that worked around this were removed on
 `func_free_01F21D48` in dbgmenu.c stays, because it reproduces 8 bytes of
 padding.
 
-`tools/battle` is a snapshot of the scripts that drafted and tested these
-functions. They have a scratch directory path written in and need its generated
+`tools/battle` was a snapshot of the scripts that drafted and tested these
+functions. It was removed on 2026-12-29 and is still in the git history
+(`git log -- tools/battle`). They have a scratch directory path written in and need its generated
 files, so treat them as a reference. The checked-in sources are the authority.
 The most useful are `rob.py` and `roba.py` (test variants inside the real file),
 `chunk.py` (rank many variants), `perm.py` (store orders), `ldump2.py` (compiler

@@ -18,3 +18,5 @@ build.ninja
 tools/decomp-permuter/
 tools/m2c/
 disc
+# The mods have repositories of their own (notes/MODS.md)
+/mods/

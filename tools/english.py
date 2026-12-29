@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Build the English translation (mods/translation-en) as a mod for the desktop game.
+"""Build the English translation as a mod for the desktop game. Its repository, herz-translation-en, has to be at or linked from
+mods/translation-en.
 
 It reads the game files from disc/ and eva2.elf and writes the folder mods/translation-en next to the
 game, which uses it from then on. Run it again after changing the translation. tools/pack_mod.py makes
@@ -30,6 +31,8 @@ def write(built, target):
 
 
 def main():
+    if not (SOURCE / "mod.json").exists():
+        raise SystemExit("mods/translation-en is missing, see notes/MODS.md")
     built = eva2_mod.build([eva2_mod.Mod(SOURCE)], log=lambda text: print(text, file=sys.stderr))
     for program in "build/native/herz/herz", "build/windows/herz/herz.exe":
         if (ROOT / program).exists():

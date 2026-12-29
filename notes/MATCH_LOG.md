@@ -49,7 +49,7 @@ counts, open functions and next steps here are history. Current rules are in AGE
   too. No permuter results were used in BATTLE.
 - Five functions use exceptions the owner approved (notes/MATCH_AUDIT.md). See
   “BATTLE overlay” at the end of notes/BUILD.md for the source patterns, how to
-  read gcc's loop dump and the scripts in tools/battle.
+  read gcc's loop dump and the scripts in tools/battle (removed since, see there).
 - After header changes, a function that matched before can fail in the full
   build. See “Header order” in the same section.
 
