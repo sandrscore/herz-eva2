@@ -240,10 +240,12 @@ static void clicks(void)
     assert(options.volume == 45);
     picture("mouse");
     settings_changed = false;
-    mouse(SDL_BUTTON_LEFT, 560, FIRST + ROW);        /* "OFF", beside "ON" */
-    assert(settings_changed && settings_game[GAME_VOICES] == 1);
-    mouse(SDL_BUTTON_LEFT, 10, FIRST + ROW);        /* beside the rows */
-    assert(settings_game[GAME_VOICES] == 1);
+    mouse(SDL_BUTTON_LEFT, METER + 115, FIRST + ROW), mouse(SDL_BUTTON_LEFT, METER, FIRST + 3 * ROW);
+    assert(options.voices == 50 && options.sounds == 100 && options.music == 0);
+    mouse(SDL_BUTTON_LEFT, 560, FIRST + 4 * ROW);   /* "MONO", beside "STEREO" */
+    assert(settings_changed && settings_game[GAME_OUTPUT] == 1);
+    mouse(SDL_BUTTON_LEFT, 10, FIRST + 4 * ROW);    /* beside the rows */
+    assert(settings_game[GAME_OUTPUT] == 1);
     mouse(SDL_BUTTON_RIGHT, 100, FIRST);
     assert(closes());
     /* A long page: its arrow is there only if there is more. */
@@ -263,6 +265,12 @@ static void clicks(void)
     assert(options.fast_speed == 3);
     key(SDL_SCANCODE_S), key(SDL_SCANCODE_S), key(SDL_SCANCODE_SPACE);
     assert(options.skip_opening);
+    settings_translated = true;
+    key(SDL_SCANCODE_S), key(SDL_SCANCODE_SPACE);
+    assert(settings_japanese);
+    key(SDL_SCANCODE_SPACE);
+    assert(!settings_japanese);
+    settings_translated = false;
     draw(30);
     key(SDL_SCANCODE_Q);
     assert(closes());

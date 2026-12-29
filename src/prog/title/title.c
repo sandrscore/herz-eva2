@@ -90,7 +90,10 @@ int func_title_01F00000(void)
 #endif
     do {
 #ifdef EVA2_DESKTOP
-        if (start == START_MOVIE)
+        if (start == START_MENU) {
+            sel = eTitleOption;
+            desktop_start_settings();
+        } else if (start == START_MOVIE)
             func_00183618("movie/opening.pss");
         else if (start != START_TITLE)
 #endif

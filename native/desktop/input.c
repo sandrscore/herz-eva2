@@ -122,11 +122,11 @@ static void let_go(void)
     taps = clicks = click_press = stale = 0;
 }
 
-/* With Caps Lock, the light on the keyboard and the game agree. */
+/* With Caps Lock, the light on the keyboard says it, or the opposite if the player likes. */
 static void check_lock(void)
 {
     if (options.key[DO_ALWAYS_RUN] == SDL_SCANCODE_CAPSLOCK)
-        always_run = SDL_GetModState() & SDL_KMOD_CAPS;
+        always_run = ((SDL_GetModState() & SDL_KMOD_CAPS) != 0) != options.caps_walks;
 }
 
 static void attach(SDL_JoystickID id)

@@ -260,6 +260,13 @@ static void mouse(void)
     }
     assert(!desktop_click_held());
     assert(!desktop_running());
+    for (int walks = 0; walks < 2; walks++)                     /* what Caps Lock means is the player's choice */
+        for (int lock = 0; lock < 2; lock++) {
+            options.caps_walks = walks, SDL_SetModState(lock ? SDL_KMOD_CAPS : SDL_KMOD_NONE);
+            desktop_input_resume();
+            assert(desktop_running() == (lock != walks));
+        }
+    options.caps_walks = 0, SDL_SetModState(SDL_KMOD_NONE), desktop_input_resume();
     key(SDL_SCANCODE_LSHIFT, true);             /* does not hide the pointer: it goes with a click */
     assert(desktop_running() && desktop_pointer(&(int){0}, &(int){0}));
     key(SDL_SCANCODE_LSHIFT, false);

@@ -49,7 +49,8 @@ static bool show_log, hidden;
 static int frames_left = -1, shot_every, shot_count, period, draw_from, draw_last;
 static bool not_drawing;
 static const char *shot_path, *keys, *then;
-static char *english;                       /* the translation's folder, if it is used */
+static char *translation, *english;         /* the translation's folder, and that again if the running game uses it */
+static char *game_files, *game_exe;         /* what open_game had */
 static char *options_file;                  /* NULL in tests: they use the defaults */
 static u64 next_period, length = 1000000000ull * 1001 / 60000;
 static bool in_step;                        /* the screen shows a whole number of refreshes each period */
@@ -57,7 +58,7 @@ static bool fast, fast_pressed;
 static bool leaving;                        /* to the desktop */
 static float dark;                          /* 1: nothing is seen */
 /* A game that waits while the player looks at the load screen of another one */
-static struct { Keep *keep; PlatformRun *run; GpuKept *picture; } held;
+static struct { Keep *keep; PlatformRun *run; GpuKept *picture; bool english; } held;
 static Keep *first;                         /* the game before its start */
 
 static _Noreturn void quit(const char *problem)
@@ -152,8 +153,12 @@ static const char *load_image(const char *path)
 static const char *open_game(const char *files, const char *exe)
 {
     const char *problem = disc_open(files) ? load_image(exe) : "The game files could not be opened.";
-    if (problem)
+    if (problem) {
         disc_close();
+    } else if (files != game_files) {
+        SDL_free(game_files), SDL_free(game_exe);
+        game_files = SDL_strdup(files), game_exe = exe ? SDL_strdup(exe) : NULL;
+    }
     return problem;
 }
 
@@ -236,11 +241,13 @@ static void choose_language(const char *language)
     SDL_asprintf(&folder, "%senglish", SDL_GetBasePath());
     bool built = SDL_GetPathInfo(folder, &info);
     if (language ? !strcmp(language, "english") : built && frames_left < 0 && (!last || strcmp(last, "japanese"))) {
-        english = folder;
+        english = translation = folder;
         const char *problem = english_strings(english);
         if (problem)
             quit(problem);
         disc_replace(english);
+    } else if (built) {
+        translation = folder;
     } else {
         SDL_free(folder);
     }
@@ -266,6 +273,24 @@ OVERLAYS(DECLARE)
 static struct { const char *file; char *data, *data_end, *bss, *bss_end, *first; const u32 *pointers; const Function *functions; } overlays[] = {
     OVERLAYS(ENTRY)
 };
+
+/* The game in the other language, as it is before it has run */
+static void use_language(bool translated)
+{
+    const char *problem = NULL;
+    english = translated ? translation : NULL;
+    if (translated)
+        problem = english_strings(english);
+    else
+        english_leave();
+    disc_close();
+    disc_replace(english);
+    if (problem || (problem = open_game(game_files, game_exe)))
+        quit(problem);
+    for (unsigned i = 0; i < SDL_arraysize(overlays); i++)      /* with the new texts */
+        if (overlays[i].first)
+            memcpy(overlays[i].first, overlays[i].data, overlays[i].data_end - overlays[i].data);
+}
 
 CROSS int desktop_overlay_reset(const char *name)
 {
@@ -316,6 +341,8 @@ static void apply_options(void)
     const double rate = 60000 / 1001.0;
     int vsync = 0;
     length = 1000000000ull * 1001 / 60000, in_step = false;
+    sound_parts(options.voices, options.sounds, options.music);
+    hd_use(options.hd);
     if (!renderer)
         return;
     shape_window();
@@ -327,7 +354,6 @@ static void apply_options(void)
     gs_whole_stills = options.whole_stills;
     render_lighting = options.lighting;
     render_motion = options.motion;
-    hd_use(options.hd);
     SDL_GetRenderVSync(renderer, &vsync);
     sound_volume(options.volume);
     /* A 60 Hz screen shows 1 picture in 1000 twice if the game keeps to 59.94. Follow the
@@ -430,7 +456,7 @@ static void draw_front(SDL_Renderer *r, SDL_FRect area, bool low)
     float x, y;
     if (!settings_are_open())
         pointer_draw(r, area, view, render_on_card && hd_on(), low);
-    ui_begin(r, r == renderer ? front_area(area) : area, view, low);
+    ui_begin(r, r == renderer ? front_area(area) : area, view, low || !hd_on());      /* like the game's own menus */
     if (settings_are_open())
         settings_draw(view);
     overlay_draw(view);
@@ -593,13 +619,15 @@ static bool lighting_key(const SDL_Event *e)
 /* The bar, the settings and starting over. What the player chose there is done once the picture is dark and the game
  * waits for the next display period, outside of its own stacks (`direct`). */
 
-typedef enum { NOTHING, HOLD_AND_LOAD, GO_BACK, HAS_LOADED, START_AT_TITLE } Wish;
+typedef enum { NOTHING, HOLD_AND_LOAD, GO_BACK, HAS_LOADED, START_AT_TITLE, START_AT_MENU } Wish;
 static Wish wish;
 static int dark_until;                      /* the picture (render_count) that may be seen again */
 static bool hurry;                          /* a new game on its way to the load screen */
 static bool snaps;                          /* the picture is there again at once: the title screen has fades of its own */
 static bool settings_next;                  /* the bar opens the settings once the picture is dark, and the game waits */
 static int request;                         /* desktop_start_request */
+static int carried[GAME_SETTINGS];          /* the game's settings go on when the title starts again in another language */
+static bool carries;
 
 static void take_input(void)
 {
@@ -626,11 +654,14 @@ CROSS void desktop_quit(void) { leaving = true; }
 
 CROSS int desktop_settings_game(int *settings)
 {
-    bool changed = settings_changed;
+    const int silent = !options.voices;     /* at 0% the voices are off, as on the PS2 */
+    int changed = settings_changed ? SETTINGS_CHOSEN : 0;
     if (changed)
         memcpy(settings, settings_game, sizeof(settings_game));
     else
         memcpy(settings_game, settings, sizeof(settings_game));
+    if (settings[GAME_VOICES] != silent)
+        settings[GAME_VOICES] = settings_game[GAME_VOICES] = silent, changed |= SETTINGS_FOLLOWED;
     settings_changed = false;
     return changed;
 }
@@ -690,13 +721,32 @@ static bool front_event(const SDL_Event *e)
     return true;
 }
 
+static void keep_language(void)
+{
+    static int kept = -1;
+    if (kept < 0)
+        kept = !english;
+    if (!options_file || settings_japanese == kept)
+        return;
+    char *file = choice_file("language.txt");
+    const char *name = settings_japanese ? "japanese" : "english";
+    if (!file || !SDL_SaveFile(file, name, strlen(name)))
+        fprintf(stderr, "The language could not be saved: %s\n", SDL_GetError());
+    else
+        kept = settings_japanese;
+    SDL_free(file);
+}
+
 /* The settings close by themselves, once their bars are gone. */
 static void settings_left(void)
 {
     static bool there;
     const bool now = settings_are_open();
-    if (there && !now)
-        keep_options(), take_input();
+    if (there && !now) {
+        keep_options(), keep_language(), take_input();
+        if (settings_japanese == !!english && !playing())
+            wish = START_AT_MENU, dark = 1;         /* the settings have left a black picture */
+    }
     there = now;
 }
 
@@ -1016,10 +1066,19 @@ static CROSS void run_game(void)
     quit(NULL);
 }
 
-/* Another game from the beginning */
-static void start_game(int how)
+static void begin(bool translated)
 {
     keep_back(first), keep_game(first);
+    if (translated == !!english)
+        return;
+    use_language(translated);
+    keep_free(first), first = keep_new(), keep_game(first);
+}
+
+/* Another game from the beginning, in the language the player wants by now */
+static void start_game(int how)
+{
+    begin(translation && !settings_japanese);
     platform_start(run_game);
     request = how, hurry = true;
     if (frames_left < 0)
@@ -1049,12 +1108,14 @@ static _Noreturn void direct(void)
         switch (wish) {
         case HOLD_AND_LOAD:
             held.keep = keep_new(), keep_game(held.keep);
-            held.run = platform_take(), held.picture = gpu_take();
+            held.run = platform_take(), held.picture = gpu_take(), held.english = english;
             movie_aside(true);
             start_game(START_LOAD);
             break;
         case GO_BACK:
             sound_cut();                    /* it comes back with the picture */
+            if (held.english != !!english)
+                begin(held.english);
             keep_back(held.keep), keep_game(held.keep), keep_free(held.keep);
             gpu_give(held.picture, render_draws_on_card());
             platform_give(held.run);
@@ -1064,12 +1125,14 @@ static _Noreturn void direct(void)
         case HAS_LOADED:
             drop_held();
             break;
-        case START_AT_TITLE:
+        case START_AT_TITLE: case START_AT_MENU:
+            carries = wish == START_AT_MENU && (desktop_options_chosen || settings_changed);
+            memcpy(carried, settings_game, sizeof(carried));
             overlay_hide();
             drop_held();
             desktop_movie_close();
             gpu_drop(gpu_take());
-            start_game(START_TITLE);
+            start_game(wish == START_AT_MENU ? START_MENU : START_TITLE);
             break;
         case NOTHING: break;
         }
@@ -1092,6 +1155,13 @@ CROSS int desktop_start_request(void)
         take_input();
     }
     return how;
+}
+
+CROSS void desktop_start_settings(void)
+{
+    if (carries)
+        memcpy(settings_game, carried, sizeof(carried)), settings_changed = true;
+    carries = false;
 }
 
 CROSS void desktop_start_loaded(void) { wish = HAS_LOADED, dark = 1, snaps = true, step_out(); }
@@ -1130,6 +1200,7 @@ static void usage(void)
           "  --prompts N    buttons shown: 1 PlayStation, 2 Xbox, 3 Steam, 4 Switch, 5 keyboard\n"
           "  --whole-stills and story backgrounds not cut\n"
           "  --skip-opening start at the title screen\n"
+          "  --levels V,S,M voices, sounds and music in percent\n"
           "  --hidden       no window\n", stderr);
     exit(2);
 }
@@ -1148,6 +1219,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--card")) test_card = true;
         else if (!strcmp(a, "--hud-middle")) options.hud_middle = gs_hud_middle = true;
         else if (!strcmp(a, "--whole-stills")) options.whole_stills = gs_whole_stills = true;
+        else if (!strcmp(a, "--levels") && left && sscanf(argv[i + 1], "%d,%d,%d", &options.voices, &options.sounds, &options.music) == 3) i++;
         else if (!strcmp(a, "--skip-opening")) options.skip_opening = true;
         else if (!strcmp(a, "--lighting")) options.lighting = render_lighting = LIGHTING_ENHANCED;
         else if (!strcmp(a, "--advanced")) options.lighting = render_lighting = LIGHTING_ADVANCED;
@@ -1202,13 +1274,14 @@ int main(int argc, char **argv)
     } else {
         render_use_card(test_card && gpu_device());
     }
+    sound_parts(options.voices, options.sounds, options.music);
     render_init();
     desktop_input_init(true);
     if (renderer)
         SDL_HideCursor();                       /* pointer.c draws one */
     next_period = SDL_GetTicksNS();
 
-    settings_japanese = !english, settings_pack = hd_pack();
+    settings_japanese = !english, settings_translated = translation, settings_pack = hd_pack();
     request = options.skip_opening ? START_TITLE : START_NORMAL;
     direct();
 }

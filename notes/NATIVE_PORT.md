@@ -435,6 +435,14 @@ the measures of the disc's items. The same tool draws the sharp one for the HD p
 - **Sound.** `sound_level` fades the game alone, over 30 periods like its own songs before the option screen; the bar's and the settings' own effects
   (`Voice.own`) stay as loud and have a reverb of their own (`own_room`). The game's reverb is faded where it comes out: fading only what goes in
   let the echo ring on and then stop dead. Coming back from the load screen starts from silence (`sound_cut`). The load screen has no song when it comes from the bar (the owner's wish).
+  Master volume is the device's; voices, sounds and music have a level each in `mix` (`sound_parts`, `--levels V,S,M` in tests). Clips are voices, notes with an id
+  are effects (the menus' own too), the rest of the notes, the streams and the one movie are music. At 0% the game's own voice setting, which is part of the
+  save, is off, else on (`desktop_settings_game`), so a save made with voices off does not silence them.
+- **PS2 look.** Without the pack's pictures (F10, Custom textures, or no pack) the bar and the settings are drawn in the PS2's resolution like the game's own
+  menus. So the switch shows at once on the settings screen, which covers the game.
+- **Text language** changes the port's menus at once. The game reads its language only when it starts, so `start_game` puts it in the wanted one (`use_language`: texts of
+  the C source, data tables, disc files) at every new start: Load, Main menu, or right after the settings close at the title, which then starts again at its
+  menu with the settings chosen there (`START_MENU`). Backing out of Load goes back to the language of the game that waits. The choice is in `settings/language.txt`.
 - **Load** starts the program a second time inside itself (`step_out`, `direct` and `keep_game` in `game.c`). The game's memory and what each
   part of the port knows (its `..._keep` function, on `keep.c`) are set aside, and the title screen starts at its load screen
   (`include/desktop_start.h`). Backing out puts everything back, also in the middle of a movie or a sound. Choosing a save drops it.
@@ -445,7 +453,7 @@ the measures of the disc's items. The same tool draws the sharp one for the HD p
 - **Vsync.** When the screen's rate is within 0.3 Hz of a multiple of 59.94, a display period follows
   the screen (`in_step` in `game.c`), so a 60 Hz screen does not show a picture twice now and then.
   Other screens keep to 59.94.
-- **HD textures.** With a pack (`textures.hd` beside the program, or `--hd FILE`), F10 switches between it and
+- **HD textures** ("Custom textures" on the Graphics page, as a player brings a pack of their own; the row is there only with one). With a pack (`textures.hd` beside the program, or `--hd FILE`), F10 switches between it and
   the originals while the game runs. The drawing thread takes it up between two pictures (`hd_switch` in `hd.c`). The choice is kept.
 - **Fast-forward.** F, or the first right paddle. The game takes the same steps, never two periods at
   once, and draws every picture, because some effects reuse the one before. The sound steps with the
@@ -470,7 +478,7 @@ In a hidden 60 Hz display the game ran at 60, 120 and 240 periods a second at no
 |---|---|
 | WASD or arrows | Walk, move the map, choose |
 | Left Shift | Run while held. While always running: walk |
-| Caps Lock | Always run, on or off |
+| Caps Lock | Always run while it is on, or while it is off (Controls page, `caps_walks`) |
 | Space, Enter, left click | Confirm, next text |
 | Q, Backspace, right click | Back. Hold to skip a scene, or the credits after a second |
 | Left click in a room | Walk there, or out through a door. Shift or Caps Lock runs |

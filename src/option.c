@@ -407,10 +407,12 @@ void func_0017C3F8(void);
 
 void desktop_options_frame(void)
 {
-    if (desktop_settings_game(D_0038DA78)) {
+    int changed = desktop_settings_game(D_0038DA78);
+
+    if (changed & SETTINGS_CHOSEN)
         desktop_options_chosen = 1;
+    if (changed)
         func_0017C3F8();
-    }
 }
 
 /* The settings screen of the port, which has the four of the original too. */

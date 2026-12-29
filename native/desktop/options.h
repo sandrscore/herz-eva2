@@ -25,11 +25,12 @@ typedef struct {
     int hd;                             /* the HD pack's textures, if there is one */
     int lighting;                       /* LIGHTING_*, on the graphics card */
     int motion;                         /* pictures between the game's steps for a fast screen, on the graphics card */
-    int volume;                         /* percent */
+    int volume, voices, sounds, music;  /* percent. volume: of all of it */
     int cross_confirms;                 /* on a controller */
     int prompts;                        /* the buttons shown: PROMPTS_AUTO and so on, in prompts.h */
     int dead_zone, vibration;           /* percent */
     int fast_speed, fast_toggle;
+    int caps_walks;                     /* with Caps Lock on the player walks, and runs with it off */
     int skip_opening;                   /* the program starts at the title screen */
     int key[KEY_ACTIONS];               /* SDL_Scancode */
     int pad[PAD_PRESSES];               /* SDL_GamepadButton, or a trigger */

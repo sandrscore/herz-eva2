@@ -52,7 +52,11 @@ static void add_file(char *path, unsigned lsn, unsigned size)
     files[file_count++] = (File){path, lsn, size};
 }
 
-void disc_replace(const char *path) { replacements = SDL_strdup(path); }
+void disc_replace(const char *path)
+{
+    SDL_free(replacements);
+    replacements = path ? SDL_strdup(path) : NULL;
+}
 
 static int by_name(const void *a, const void *b) { return strcmp(*(char *const *)a, *(char *const *)b); }
 

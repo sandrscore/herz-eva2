@@ -15,6 +15,7 @@ typedef struct { const char *where, *old, *new; u32 where_size, old_size, new_si
 
 int desktop_word_wrap;                      /* hhtext.c breaks lines between words */
 static bool ascii_numbers;
+static char *japanese;                      /* what the texts were, one after the other */
 
 static void *load(const char *folder, const char *name, size_t *size)
 {
@@ -38,9 +39,35 @@ static int by_text(const void *a, const void *b)
     return d ? d : compare(x->old, x->old_size, y->old, y->old_size);
 }
 
+/* Every text of the C source with its room, to `japanese` or back */
+static void keep_texts(bool back)
+{
+    size_t size = 0;
+    for (const Text *t = __start_texts_data; t < __stop_texts_data; t++)
+        size += t->text ? t->room : 0;
+    if (!japanese)
+        japanese = SDL_malloc(size + 1);
+    char *at = japanese;
+    for (const Text *t = __start_texts_data; t < __stop_texts_data; t++) {
+        char *text = (char *)(uintptr_t)t->text;
+        if (!text)
+            continue;
+        memcpy(back ? text : at, back ? at : text, t->room);
+        at += t->room;
+    }
+}
+
+void english_leave(void)
+{
+    if (japanese)
+        keep_texts(true);
+    desktop_word_wrap = ascii_numbers = false;
+}
+
 const char *english_strings(const char *folder)
 {
     size_t size, at = 12;
+    keep_texts(false);
     char *features = load(folder, "eva2.runtime", &size);
     if (features) {
         desktop_word_wrap = strstr(features, "word-wrap") != NULL;

@@ -13,8 +13,9 @@
 typedef struct { const char *en, *ja; } Text;
 #define SAY(t) (settings_japanese ? (t).ja : (t).en)
 
-int settings_game[GAME_SETTINGS];
-bool settings_changed, settings_japanese, settings_pack;
+int settings_game[GAME_SETTINGS], settings_japanese;
+bool settings_changed, settings_pack, settings_translated;
+static bool caps_runs;                  /* Caps Lock is the key to always run */
 
 typedef enum { CHOICE, PERCENT, BIND_PAD, BIND_KEY, RESET } Kind;
 typedef struct { Text name; int value; } Choice;       /* beside its row it stands in capitals */
@@ -41,6 +42,8 @@ static const Row game_rows[] = {
      &options.fast_toggle, CHOICES({{"Hold", "押す間"}, 0}, {{"Press once", "切り替え"}, 1})},
     {CHOICE, {"Skip opening", "オープニング省略"}, {"Starts at the title, without the logos and movie.", "起動時にロゴとムービーを省略し、タイトル画面から始めます。"},
      &options.skip_opening, SWITCH},
+    {CHOICE, {"Text language", "テキスト言語"}, {"The game itself changes at the title screen, or when you load a save.", "ゲームの文字は、タイトル画面に戻るかロードすると切り替わります。"},
+     &settings_japanese, CHOICES({{"English", "English"}, 0}, {{"日本語", "日本語"}, 1}), .only = &settings_translated},
 };
 static const Row picture_rows[] = {
     {CHOICE, {"Fullscreen", "全画面表示"}, {"F11 also switches.", "Ｆ１１キーでも切り替えられます。"}, &options.fullscreen, SWITCH},
@@ -55,7 +58,7 @@ static const Row picture_rows[] = {
 static const Row graphics_rows[] = {
     {CHOICE, {"Resolution", "解像度"}, {"Of the 3D picture, in the PS2's own or a multiple of it.", "３Ｄ画面の細かさを設定できます。"},
      &options.resolution, CHOICES({{"Match screen", "画面に合わせる"}, 0}, {{"Original", "オリジナル"}, 1}, {{"2x", "２倍"}, 2}, {{"3x", "３倍"}, 3}, {{"4x", "４倍"}, 4})},
-    {CHOICE, {"HD textures", "ＨＤテクスチャ"}, {"The redrawn pictures, or the disc's own. F10 also switches.", "描き直した画像か、元の画像を使います。Ｆ１０キーでも切り替えられます。"},
+    {CHOICE, {"Custom textures", "カスタムテクスチャ"}, {"From your texture pack, textures.hd beside the game. F10 also switches.", "追加したテクスチャパックの画像を使います。Ｆ１０キーでも切り替えられます。"},
      &options.hd, SWITCH, .only = &settings_pack},
     {CHOICE, {"Lighting", "ライティング"}, {"Advanced adds bounced light in rooms. F9 also switches.", "高度にすると、部屋の中に反射光が加わります。Ｆ９キーでも切り替えられます。"},
      &options.lighting, CHOICES({{"Original", "オリジナル"}, LIGHTING_ORIGINAL}, {{"Enhanced", "強化"}, LIGHTING_ENHANCED}, {{"Advanced", "高度"}, LIGHTING_ADVANCED})},
@@ -65,8 +68,10 @@ static const Row graphics_rows[] = {
      &options.card, CHOICES({{"Processor", "ＣＰＵ"}, 0}, {{"Graphics card", "ＧＰＵ"}, 1})},
 };
 static const Row sound_rows[] = {
-    {PERCENT, {"Volume", "音量"}, {"Everything you hear.", "全体の音量を設定できます。"}, &options.volume, .count = 100},
-    {CHOICE, {"Voices", "ボイス"}, {"Whether the characters speak. Kept in your save.", "キャラボイスの有／無を設定できます。"}, &settings_game[GAME_VOICES], GAME_SWITCH},
+    {PERCENT, {"Master volume", "全体の音量"}, {"Everything you hear.", "全体の音量を設定できます。"}, &options.volume, .count = 100},
+    {PERCENT, {"Voices", "ボイス"}, {"What the characters say.", "キャラボイスの音量を設定できます。"}, &options.voices, .count = 100},
+    {PERCENT, {"Sounds", "効果音"}, {"Effects, and the sounds of the menus.", "効果音とメニューの音量を設定できます。"}, &options.sounds, .count = 100},
+    {PERCENT, {"Music", "音楽"}, {"Songs, and the opening movie.", "ＢＧＭとオープニングの音量を設定できます。"}, &options.music, .count = 100},
     {CHOICE, {"Sound output", "音声出力"}, {"Kept in your save.", "音声のステレオ／モノラルを設定できます。"},
      &settings_game[GAME_OUTPUT], CHOICES({{"Stereo", "ステレオ"}, 0}, {{"Mono", "モノラル"}, 1})},
 };
@@ -75,6 +80,8 @@ static const Row control_rows[] = {
     {CHOICE, {"Buttons shown", "ボタンの表示"}, {"Automatic: those of what you used last.", "自動にすると、最後に使った機器のボタンを表示します。"},
      &options.prompts, CHOICES({{"Automatic", "自動"}, PROMPTS_AUTO}, {{"PlayStation", "PlayStation"}, PROMPTS_PLAYSTATION}, {{"Xbox", "Xbox"}, PROMPTS_XBOX},
                                {{"Steam", "Steam"}, PROMPTS_STEAM}, {{"Switch", "Switch"}, PROMPTS_SWITCH}, {{"Keyboard", "キーボード"}, PROMPTS_KEYS})},
+    {CHOICE, {"With Caps Lock on", "ＣａｐｓＬｏｃｋ中"}, {"When the run key is not held. Holding it does the opposite.", "走るキーを押していないときの動きです。押している間は逆になります。"},
+     &options.caps_walks, CHOICES({{"Run", "走る"}, 0}, {{"Walk", "歩く"}, 1}), .only = &caps_runs},
     {PERCENT, {"Stick dead zone", "スティックの遊び"}, {"Raise it if you walk by yourself.", "勝手に歩いてしまうときに上げてください。"}, &options.dead_zone, .count = 40},
     {CHOICE, {"Vibration", "振動機能"}, {"Kept in your save.", "振動機能のＯＮ／ＯＦＦを設定できます。"}, &settings_game[GAME_VIBRATION], GAME_SWITCH},
     {PERCENT, {"Vibration strength", "振動の強さ"}, {"While vibration is on.", "振動機能がＯＮのときの強さです。"}, &options.vibration, .count = 100},
@@ -118,7 +125,11 @@ static Row row_at(Tab tab, int i)
         (Row){.kind = BIND_PAD, .label = press_labels[i], .hint = {"Taken buttons change places.", "使用中のボタンとは入れ替わります。"}};
 }
 
-static bool there(Tab tab, int i) { return !row_at(tab, i).only || *row_at(tab, i).only; }
+static bool there(Tab tab, int i)
+{
+    caps_runs = options.key[DO_ALWAYS_RUN] == SDL_SCANCODE_CAPSLOCK;
+    return !row_at(tab, i).only || *row_at(tab, i).only;
+}
 
 /* The game's option screen with tabs: names on plates at the left, values on a rule at the right, and a window that says more.
  * Long pages are one of its lists instead. */

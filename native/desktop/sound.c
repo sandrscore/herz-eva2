@@ -642,6 +642,9 @@ static float voice_sample(Voice *v)
 
 /* The game's own sound is this loud, without the bar's and the settings' */
 static float level = 1, level_goal = 1;
+/* The player's levels for each kind of sound */
+enum { VOICES_PART, SOUNDS_PART, MUSIC_PART, PARTS };
+static float part_level[PARTS] = {1, 1, 1}, part_goal[PARTS] = {1, 1, 1};
 static bool aside;                      /* the game's sound waits */
 
 /* One millisecond */
@@ -649,6 +652,8 @@ static void mix(short *out)
 {
     enum { FADE = 100 };                /* at most this fast, in ms, so that a step is not heard */
     level += SDL_clamp(level_goal - level, -1.0f / FADE, 1.0f / FADE);
+    for (int i = 0; i < PARTS; i++)
+        part_level[i] += SDL_clamp(part_goal[i] - part_level[i], -1.0f / FADE, 1.0f / FADE);
     static float dry[CHUNK][2], wet[CHUNK][2], own_wet[CHUNK][2];
     memset(dry, 0, sizeof(dry)), memset(wet, 0, sizeof(wet)), memset(own_wet, 0, sizeof(own_wet));
     for (int i = 0; i < TRACKS; i++) {
@@ -666,7 +671,7 @@ static void mix(short *out)
         const float part = v->own ? 1 : level;
         float (*into)[2] = v->own ? own_wet : wet;
         for (int i = 0; i < CHUNK && v->on; i++) {
-            float s = voice_sample(v);
+            float s = voice_sample(v) * part_level[v->id < 0 ? MUSIC_PART : SOUNDS_PART];
             dry[i][0] += s * part * v->left, dry[i][1] += s * part * v->right;
             if (v->wet)
                 into[i][0] += s * v->left, into[i][1] += s * v->right;
@@ -674,11 +679,11 @@ static void mix(short *out)
     }
     for (int i = 0; i < CHUNK; i++) {
         for (int k = 0; streaming && k < stream_channels; k++) {
-            float s = stream_sample(&stream[k]) * level;
+            float s = stream_sample(&stream[k]) * level * part_level[MUSIC_PART];
             dry[i][0] += s * stream[k].left, dry[i][1] += s * stream[k].right;
         }
         if (clip.on) {
-            float s = clip_sample() * level;
+            float s = clip_sample() * level * part_level[VOICES_PART];
             dry[i][0] += s, dry[i][1] += s;
         }
         if (i & 1) {
@@ -694,9 +699,9 @@ static void mix(short *out)
                       own_room.last_back[s] + (own_room.back[s] - own_room.last_back[s]) * half_way;
         float l = (dry[i][0] + back[0] * wet_left) * master_left;
         float r = (dry[i][1] + back[1] * wet_right) * master_right;
-        if (movie_on && movie_count) {  /* the player sets the volume to full */
+        if (movie_on && movie_count) {  /* the game sets the volume to full. The only movie is a song */
             const short *s = movie[movie_first];
-            l += s[0] * level, r += s[1] * level;
+            l += s[0] * level * part_level[MUSIC_PART], r += s[1] * level * part_level[MUSIC_PART];
             movie_first = (movie_first + 1) % SDL_arraysize(movie), movie_count--;
         }
         if (!settings[0x71])
@@ -763,6 +768,13 @@ void sound_volume(int percent)
 {
     if (to)
         SDL_SetAudioStreamGain(to, percent / 100.0f);
+}
+
+void sound_parts(int voices, int sounds, int music)
+{
+    SDL_LockMutex(lock);
+    part_goal[VOICES_PART] = voices / 100.0f, part_goal[SOUNDS_PART] = sounds / 100.0f, part_goal[MUSIC_PART] = music / 100.0f;
+    SDL_UnlockMutex(lock);
 }
 
 void sound_pause(bool on)
