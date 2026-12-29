@@ -421,7 +421,8 @@ no use for it. Quit asks first: main menu, desktop or cancel, with the harmless 
     gold in the slanted letters of the tabs, with their red mark.
   - On a settings page the first choices begin below each other, where the longest row needs it. ON and OFF have their own place, and
     a row with `below_on` has its first choice centred below ON.
-  - Nothing is drawn beside the picture, and the hexagons end at the black lines (`within`). The lower bar has no button hints (the owner's wish).
+  - Nothing is drawn beside the picture, and the hexagons end at the black lines (`within`). In widescreen all of it reaches the window's edges
+    (`front_area`), as the game's picture does: at 1920x1080 the area by itself would begin half a pixel in, and the game showed there. The lower bar has no button hints (the owner's wish).
   - Questions are the game's black window with the answers at the lower right. A percentage is drawn like the A.T. gauge.
   - Order on the way in: picture and sound go dark over 30 periods, bars, rows, window. Out: rows over 16 periods, bars, then the game over 30.
 - **Sound.** `sound_level` fades the game alone, over 30 periods like its own songs before the option screen; the bar's and the settings' own effects

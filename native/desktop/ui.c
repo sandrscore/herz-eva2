@@ -24,8 +24,9 @@ static bool enlarged;
 /* Nothing is drawn beside the picture, or above and below these heights. */
 static void within(float view, float high, float low)
 {
-    const int x = SDL_lroundf(left), y = SDL_lroundf(top + high * ui_down);
-    SDL_SetRenderClipRect(to, &(SDL_Rect){x, y, SDL_lroundf(left + view * ui_across) - x, SDL_lroundf(top + low * ui_down) - y});
+    /* The pixels whose middle is inside, as for the shapes themselves */
+    const int x = SDL_ceilf(left - 0.5f), y = SDL_ceilf(top + high * ui_down - 0.5f);
+    SDL_SetRenderClipRect(to, &(SDL_Rect){x, y, (int)SDL_ceilf(left + view * ui_across - 0.5f) - x, (int)SDL_ceilf(top + low * ui_down - 0.5f) - y});
 }
 
 void ui_begin(SDL_Renderer *renderer, SDL_FRect area, float view, bool low)

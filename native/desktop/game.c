@@ -397,6 +397,21 @@ static SDL_FRect picture_area(void)
     return area;
 }
 
+/* The same for what covers the picture. view_width() has no fractions, so the picture may end a little before the window does. The
+ * game's is drawn slightly wider and fills that, and so must this. */
+static SDL_FRect front_area(SDL_FRect area)
+{
+    int width, height;
+    const float unit = area.h / 480;
+    if (!SDL_GetRenderOutputSize(renderer, &width, &height))
+        return area;
+    if (area.x < unit)
+        area.x = 0, area.w = width;
+    if (area.y < unit)
+        area.y = 0, area.h = height;
+    return area;
+}
+
 /* The same in the window's own units, which its mouse events use */
 static SDL_FRect window_area(void)
 {
@@ -415,7 +430,7 @@ static void draw_front(SDL_Renderer *r, SDL_FRect area, bool low)
     float x, y;
     if (!settings_are_open())
         pointer_draw(r, area, view, render_on_card && hd_on(), low);
-    ui_begin(r, area, view, low);
+    ui_begin(r, r == renderer ? front_area(area) : area, view, low);
     if (settings_are_open())
         settings_draw(view);
     overlay_draw(view);
