@@ -1,7 +1,7 @@
 #ifndef DESKTOP_START_H
 #define DESKTOP_START_H
 
-/* The bar's Load, Reset and Quit, and the settings screen (native/desktop/game.c). The PS2 build has none of it. */
+/* The bar's Load and Quit, and the settings screen (native/desktop/game.c). The PS2 build has none of it. */
 #ifdef EVA2_DESKTOP
 #include "platform.h"
 
@@ -10,8 +10,6 @@ enum { START_NORMAL, START_TITLE, START_LOAD };     /* with the logos, at the ti
 extern CROSS int desktop_start_request(void);
 extern CROSS void desktop_start_loaded(void);       /* after START_LOAD: the game goes on with that save */
 extern CROSS void desktop_start_cancelled(void);    /* or not: back to the game before it, so this does not return */
-
-extern int desktop_load_only;                       /* saveload.c: the load screen was opened from the bar */
 
 /* The settings screen in place of the options. The game's tasks go on under it. */
 extern CROSS void desktop_settings_open(void);

@@ -338,7 +338,7 @@ float ui_text(UiFont font, float size, float x, float y, float align, SDL_FColor
 
 #define RGB(r, g, b) {(r) / 255.0f, (g) / 255.0f, (b) / 255.0f, 1}
 const SDL_FColor ui_cream = RGB(255, 228, 128), ui_yellow = RGB(249, 210, 47), ui_grey = RGB(190, 190, 190), ui_ink = RGB(46, 34, 4), ui_white = RGB(255, 255, 255);
-static const SDL_FColor line_left = RGB(240, 208, 32), line_right = RGB(160, 128, 32);
+static const SDL_FColor line_left = RGB(240, 208, 32), line_right = RGB(160, 128, 32), red_high = RGB(80, 0, 0), red_low = RGB(40, 0, 0);
 
 static SDL_FColor mixed(SDL_FColor a, SDL_FColor b, float t)
 {
@@ -354,23 +354,27 @@ static void box(SDL_FRect r, SDL_FColor a, SDL_FColor b, SDL_FColor c, SDL_FColo
     SDL_RenderGeometry(to, NULL, v, 4, (int[]){0, 1, 2, 1, 3, 2}, 6);
 }
 
-void ui_gold(bool bottom, float view, float at)
+/* The PS2's picture has two black lines above and below. */
+#define BLACK_LINES (2 * 480 / 448.0f)
+
+void ui_gold(bool bottom, float view, float bright)
 {
-    static const SDL_FColor gold = RGB(195, 175, 38), brown = RGB(155, 95, 33), rim = RGB(240, 194, 6);
+    static const SDL_FColor gold = RGB(195, 175, 38), brown = RGB(155, 95, 33), rim = RGB(240, 194, 6), dark = RGB(0, 0, 0);
     enum { PARTS = 12, POINTS = 2 * PARTS + 2 };        /* many, for the soft edge of a wipe */
+    const float thick = 37.5f, thin = 20.35f, notch = 20, at = view / 2 + (bottom ? 72 : 96.5f);       /* the middle of the rim */
     float place[POINTS], edges[POINTS], low[POINTS];
     SDL_FColor c[POINTS];
     P rims[POINTS];
     for (int i = 0; i < POINTS; i++) {
         /* x from the thick end, y from the edge of the screen */
-        const float x = i <= PARTS ? at * i / PARTS : at + UI_NOTCH + (view - at - UI_NOTCH) * (i - PARTS - 1) / PARTS;
-        const float y = i <= PARTS ? UI_THICK : UI_THIN;
-        place[i] = bottom ? view - x : x, edges[i] = bottom ? 480 : 0, low[i] = bottom ? 480 - y : y;
-        c[i] = mixed(gold, brown, (x - view / 2 + 290) / 590);
-        rims[i] = (P){place[i], low[i] + (bottom ? 1 : -1)};
+        const float x = i <= PARTS ? at * i / PARTS : at + notch + (view - at - notch) * (i - PARTS - 1) / PARTS;
+        const float y = i <= PARTS ? thick : thin;
+        place[i] = bottom ? view - x : x, edges[i] = bottom ? 480 - BLACK_LINES : BLACK_LINES, low[i] = bottom ? 480 - y : y;
+        c[i] = mixed(dark, mixed(gold, brown, (x - view / 2 + 290) / 590), bright);
+        rims[i] = (P){place[i], low[i]};
     }
     ui_band(place, edges, low, c, POINTS);
-    ui_stroke(rims, POINTS, false, 2.4f, rim);
+    ui_stroke(rims, POINTS, false, 2.15f, mixed(dark, rim, (1 + bright) / 2));
 }
 
 /* The light: a slanted band that goes from the lower right corner to the upper left one in 4 of its 5 seconds */
@@ -385,7 +389,9 @@ void ui_backdrop(float view, float in, float frames)
     static const SDL_FColor slate = RGB(85, 104, 125), net = RGB(166, 164, 162);
     /* An even color, and a shadow that is full at the top and a quarter at the bottom. Both fade in, over black. */
     const SDL_FColor high = mixed((SDL_FColor){0, 0, 0, 1}, slate, in * (1 - in)), low = mixed((SDL_FColor){0, 0, 0, 1}, slate, in * (1 - in / 4));
-    box((SDL_FRect){0, 0, view, 480}, high, high, low, low);
+    const SDL_FColor black = {0, 0, 0, 1};
+    box((SDL_FRect){0, 0, view, 480}, black, black, black, black);
+    box((SDL_FRect){0, BLACK_LINES, view, 480 - 2 * BLACK_LINES}, high, high, low, low);
     if (frames < 0)
         return;
     const float down = 480 / 14.0f, half = down / 2;
@@ -476,8 +482,7 @@ void ui_frame(SDL_FRect r)
 
 void ui_red(SDL_FRect r)
 {
-    static const SDL_FColor high = RGB(80, 0, 0), low = RGB(40, 0, 0);
-    box(r, high, high, low, low);
+    box(r, red_high, red_high, red_low, red_low);
 }
 
 void ui_rule(float x, float y, float width) { box((SDL_FRect){x, y, width, 2}, line_left, line_left, line_left, line_left); }
@@ -509,14 +514,23 @@ void ui_folder(SDL_FRect r, SDL_FRect gap, bool line_only)
     box((SDL_FRect){r.x + r.w - side, r.y, side, r.h}, line_right, line_right, line_right, line_right);
 }
 
+/* Corners from above left, clockwise */
+static void red_shape(const P *p, float red)
+{
+    const SDL_FColor high = ui_faded(red_high, red), low = ui_faded(red_low, red);
+    fan(p, 4, (SDL_FColor[]){high, high, low, low}, true);
+}
+
+void ui_red_slanted(SDL_FRect r, float lean, float red)
+{
+    red_shape((P[]){{r.x + lean, r.y}, {r.x + r.w + lean, r.y}, {r.x + r.w, r.y + r.h}, {r.x, r.y + r.h}}, red);
+}
+
 void ui_tab(SDL_FRect r, float red)
 {
     const P p[4] = {{r.x, r.y}, {r.x + r.w, r.y}, {r.x + r.w + UI_SLANT, r.y + r.h}, {r.x, r.y + r.h}};
     ui_fill(p, 4, (SDL_FColor){0, 0, 0, 0.75f});
-    if (red > 0) {
-        const SDL_FColor high = ui_faded((SDL_FColor)RGB(80, 0, 0), red), low = ui_faded((SDL_FColor)RGB(40, 0, 0), red);
-        fan(p, 4, (SDL_FColor[]){high, high, low, low}, true);
-    }
+    red_shape(p, red);
     ui_stroke((P[]){{r.x + 1.2f, r.y + r.h + 1}, {r.x + 1.2f, r.y + 1}, {r.x + r.w, r.y + 1}, {r.x + r.w + UI_SLANT, r.y + r.h + 1}}, 4, false, 2.1f, line_left);
 }
 

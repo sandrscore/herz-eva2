@@ -7,21 +7,16 @@
 typedef struct { const char *en, *ja; } Text;
 #define SAY(t) (settings_japanese ? (t).ja : (t).en)
 
-typedef enum { BAR, ASK_RESET, ASK_QUIT, PAGES } Page;
+typedef enum { BAR, ASK_QUIT, PAGES } Page;
 typedef struct { Text label; Page page; OverlayChoice choice; } Item;      /* page: where it leads, if not to a choice */
 static const Item bar_items[] = {
-    {{"Settings", "設定"}, BAR, OVERLAY_SETTINGS}, {{"Load", "ロード"}, BAR, OVERLAY_LOAD},
-    {{"Reset", "リセット"}, ASK_RESET, OVERLAY_NOTHING}, {{"Quit", "終了"}, ASK_QUIT, OVERLAY_NOTHING},
-};
-static const Item reset_items[] = {
-    {{"Yes", "はい"}, BAR, OVERLAY_RESET}, {{"No", "いいえ"}, BAR, OVERLAY_NOTHING},
+    {{"SETTINGS", "設定"}, BAR, OVERLAY_SETTINGS}, {{"LOAD", "ロード"}, BAR, OVERLAY_LOAD}, {{"QUIT", "終了"}, ASK_QUIT, OVERLAY_NOTHING},
 };
 static const Item quit_items[] = {
     {{"Main menu", "タイトル画面"}, BAR, OVERLAY_TITLE}, {{"Desktop", "デスクトップ"}, BAR, OVERLAY_QUIT}, {{"Cancel", "キャンセル"}, BAR, OVERLAY_NOTHING},
 };
 static const struct { const Item *items; int count; Text ask, more; } pages[PAGES] = {
-    [BAR] = {bar_items, 4, {0}, {0}},
-    [ASK_RESET] = {reset_items, 2, {"Reset the game?", "リセットしますか？"}, {"Progress you have not saved will be lost.", "セーブしていない内容は失われます。"}},
+    [BAR] = {bar_items, SDL_arraysize(bar_items), {0}, {0}},
     [ASK_QUIT] = {quit_items, 3, {"Quit the game?", "ゲームを終了しますか？"}, {"Progress you have not saved will be lost.", "セーブしていない内容は失われます。"}},
 };
 
@@ -29,8 +24,6 @@ static bool showing;
 static Page page;
 static int chosen[PAGES];
 static float in, asked, wide = 640;         /* in: how much of the bar is there. asked: 1 with a question in full */
-static float moved[4];                      /* how far a chosen plate has come down */
-static Page last_ask = ASK_RESET;           /* while it fades */
 static Uint64 drawn_at;
 
 void overlay_open(void)
@@ -43,18 +36,21 @@ void overlay_open(void)
 void overlay_close(void) { showing = false; }
 bool overlay_is_open(void) { return showing; }
 
-/* The bar has the game's plates. A question is one of its windows, with the answers at the lower right. */
-enum { TEXT = 16, FIRST = 20, GAP = 14, SIDE = 13, HIGH = 26, DOWN = 5 };
+/* The bar's names lean like the label at the bottom of the game's screens. What is chosen is marked as in its lists. A question is
+ * one of its windows, with the answers at the lower right. */
+enum { TEXT = 17, FIRST = 12, SIDE = 15, HIGH = 34, LEAN = 9 };
 enum { BOX_WIDTH = 500, BOX_HEIGHT = 92, ASK = 17, LINE = 25 };
 enum { WIPE = 18, WINDOW = 8 };             /* display periods. The game's own bars take 36 */
+
+static UiFont bar_font(void) { return settings_japanese ? UI_TITLE : UI_ITALIC; }
 
 static SDL_FRect place(Page p, int i)
 {
     if (p == BAR) {
         float x = FIRST;
         for (int k = 0; k < i; k++)
-            x += ui_width(UI_SERIF, TEXT, SAY(bar_items[k].label)) + 2 * SIDE + GAP;
-        return (SDL_FRect){x, 3 + moved[i] * DOWN, ui_width(UI_SERIF, TEXT, SAY(bar_items[i].label)) + 2 * SIDE, HIGH};
+            x += ui_width(bar_font(), TEXT, SAY(bar_items[k].label)) + 2 * SIDE;
+        return (SDL_FRect){x, 2.2f, ui_width(bar_font(), TEXT, SAY(bar_items[i].label)) + 2 * SIDE, HIGH};
     }
     float x = (wide + BOX_WIDTH) / 2 - 12;
     for (int k = pages[p].count - 1; k >= i; k--)
@@ -97,7 +93,7 @@ static OverlayChoice choose(void)
         showing = false, page = BAR;
         return item->choice;
     }
-    page = last_ask = item->page;
+    page = item->page;
     chosen[page] = pages[page].count - 1;       /* the harmless one */
     return OVERLAY_NOTHING;
 }
@@ -142,25 +138,20 @@ bool overlay_draw(float view)
     if (showing)
         act(command_repeat());
     const bool lit = command_lit(pointed() >= 0);
-    const SDL_FRect last = place(BAR, 3);
     if (asked > 0)
         ui_fill((SDL_FPoint[]){{0, 0}, {view, 0}, {view, 480}, {0, 480}}, 4, (SDL_FColor){0, 0, 0, 0.6f * asked});
     ui_wipe(in, view, false);
-    ui_gold(false, view, last.x + last.w + 16);
-    for (int i = 0; i < 4; i++) {
-        const bool on = showing && chosen[BAR] == i && (page != BAR || lit);
-        moved[i] = nearer(moved[i], on, step / 4);
+    ui_gold(false, view, 0.9f);
+    for (int i = 0; i < pages[BAR].count; i++) {
         const SDL_FRect r = place(BAR, i);
-        /* A dark edge, as gold on gold has none */
-        ui_fill((SDL_FPoint[]){{r.x - 1, r.y - 1}, {r.x + r.w + 1, r.y - 1}, {r.x + r.w + 1, r.y + r.h + 1}, {r.x - 1, r.y + r.h + 1}}, 4, ui_faded(ui_ink, 0.8f));
-        ui_plate(r);
-        ui_label(TEXT, r.x + SIDE, r.y + 19, SAY(bar_items[i].label));
-        if (on && page == BAR)
-            ui_frame(r);
+        const bool on = showing && chosen[BAR] == i && (page != BAR || lit);
+        if (on)
+            ui_red_slanted(r, LEAN, 1);
+        ui_text(bar_font(), TEXT, r.x + (r.w + LEAN) / 2, r.y + 23, 0.5f, on ? ui_white : ui_ink, SAY(bar_items[i].label));
     }
     ui_plain();
     if (asked > 0) {
-        const Page p = page != BAR ? page : last_ask;
+        const Page p = ASK_QUIT;            /* also while it fades */
         const SDL_FRect box = {view / 2 - BOX_WIDTH / 2, 240 - BOX_HEIGHT / 2, BOX_WIDTH, BOX_HEIGHT};
         ui_fade(asked);
         ui_window(box);

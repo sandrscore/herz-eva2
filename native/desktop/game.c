@@ -578,7 +578,7 @@ static bool lighting_key(const SDL_Event *e)
 /* The bar, the settings and starting over. What the player chose there is done once the picture is dark and the game
  * waits for the next display period, outside of its own stacks (`direct`). */
 
-typedef enum { NOTHING, HOLD_AND_LOAD, GO_BACK, HAS_LOADED, START_OVER, START_AT_TITLE } Wish;
+typedef enum { NOTHING, HOLD_AND_LOAD, GO_BACK, HAS_LOADED, START_AT_TITLE } Wish;
 static Wish wish;
 static int dark_until;                      /* the picture (render_count) that may be seen again */
 static bool hurry;                          /* a new game on its way to the load screen */
@@ -648,7 +648,6 @@ static void choose(OverlayChoice choice)
     switch (choice) {
     case OVERLAY_SETTINGS: settings_next = true; break;
     case OVERLAY_LOAD: wish = held.keep ? NOTHING : HOLD_AND_LOAD; break;       /* it is open already */
-    case OVERLAY_RESET: wish = START_OVER; break;
     case OVERLAY_TITLE: wish = START_AT_TITLE; break;
     case OVERLAY_QUIT: leaving = true; break;
     case OVERLAY_NOTHING: break;
@@ -1001,8 +1000,8 @@ static void start_game(int how)
 {
     keep_back(first), keep_game(first);
     platform_start(run_game);
-    request = how, hurry = how != START_NORMAL;
-    if (hurry && frames_left < 0)
+    request = how, hurry = true;
+    if (frames_left < 0)
         sound_fast(true);
 }
 
@@ -1043,11 +1042,11 @@ static _Noreturn void direct(void)
         case HAS_LOADED:
             drop_held();
             break;
-        case START_OVER: case START_AT_TITLE:
+        case START_AT_TITLE:
             drop_held();
             desktop_movie_close();
             gpu_drop(gpu_take());
-            start_game(wish == START_OVER ? START_NORMAL : START_TITLE);
+            start_game(START_TITLE);
             break;
         case NOTHING: break;
         }

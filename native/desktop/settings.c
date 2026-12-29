@@ -306,14 +306,28 @@ static float choice_size(const Row *r)
 
 static bool side_by_side(const Row *r) { return choice_size(r) >= SMALLEST; }
 
-/* Its letters. Short ones begin below each other. */
+/* Where the first choice begins, from the rule's end. ON and OFF have a place of their own; all others on a page begin below each
+ * other, where the longest has to. */
+static float choices_start(const Row *r)
+{
+    float start = ALIGNED;
+    if (!strcmp(r->choices[0].name.en, "ON"))
+        return start;
+    for (int i = 0; i < tabs[tab].count; i++) {
+        const Row other = row_at(tab, i);
+        if (other.kind == CHOICE && there(tab, i) && side_by_side(&other))
+            start = SDL_min(start, RULE_WIDTH - EDGE - choices_width(&other, choice_size(&other), other.count) - (other.count - 1) * SPACE);
+    }
+    return start;
+}
+
+/* Its letters. The last choice ends where the rule does. */
 static SDL_FRect choice_place(const Row *r, int i, SDL_FRect row, float *space)
 {
-    const float size = choice_size(r), all = choices_width(r, size, r->count), end = row.x + RULE + RULE_WIDTH - EDGE;
-    const float from = SDL_min(row.x + RULE + ALIGNED, end - all - (r->count - 1) * SPACE);
+    const float size = choice_size(r), all = choices_width(r, size, r->count), start = choices_start(r);
     Name name;
-    *space = (end - from - all) / SDL_max(r->count - 1, 1);
-    return (SDL_FRect){from + choices_width(r, size, i) + i * *space, row.y, ui_width(UI_SERIF, size, choice_name(r, i, true, name)), row.h};
+    *space = (RULE_WIDTH - EDGE - start - all) / SDL_max(r->count - 1, 1);
+    return (SDL_FRect){row.x + RULE + start + choices_width(r, size, i) + i * *space, row.y, ui_width(UI_SERIF, size, choice_name(r, i, true, name)), row.h};
 }
 
 static SDL_FRect meter_place(SDL_FRect row) { return (SDL_FRect){row.x + RULE + EDGE, row.y + 4, 230, 17}; }
@@ -646,10 +660,10 @@ void settings_draw(float wide)
     const float gone = leaving ? 1 - ui_frames(left_at) / ROWS_GO : 1;      /* the rows go before the bars */
     ui_backdrop(view, in, leaving ? -1 : age - WIPE);
     ui_wipe(in, view, false);
-    ui_gold(false, view, view / 2 + 96);
-    ui_text(UI_TITLE, 37, view / 2 + 302, 56, 1, ui_cream, "オプション");
+    ui_gold(false, view, 1);
+    ui_text(UI_TITLE, 32, view / 2 + 302, 52, 1, ui_cream, "オプション");
     ui_wipe(in, view, true);
-    ui_gold(true, view, view / 2 + 71);
+    ui_gold(true, view, 1);
     ui_text(UI_ITALIC, 16, left - 12, 454, 0, ui_cream, "OPTION");
     draw_help();
     ui_plain(), ui_fade(gone);

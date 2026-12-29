@@ -395,9 +395,9 @@ English pictures.
 
 ### The bar and the settings (2026-12-28)
 
-Escape, or Select (View, Minus) on a controller, brings in a bar at the top: Settings, Load, Reset, Quit. The game goes on under
+Escape, or Select (View, Minus) on a controller, brings in a bar at the top: Settings, Load, Quit. The game goes on under
 it but gets no input. The mouse, the direction keys with Space, or the D-pad work it. Select no longer reaches the game, which has
-no use for it. Reset and Quit ask first, with the harmless answer chosen.
+no use for it. Quit asks first: main menu, desktop or cancel, with the harmless answer chosen.
 
 - **Files.** `overlay.c` is the bar and its questions, `settings.c` the settings, `command.c` turns keys, buttons and the mouse into
   commands for both. `ui.c` draws them in the game's style at the window's resolution, or at the PS2's when the picture has that.
@@ -417,16 +417,18 @@ no use for it. Reset and Quit ask first, with the harmless answer chosen.
     moves 20 units to the right in 8 periods and has the green frame, which does not pulse. Windows fade in over 8.
   - Long pages are one of the game's lists: slanted tabs, a red bar that jumps, and yellow arrows that bob where there is more. The red mark of the
     open tab is weaker while the choice is among the rows, like that of the topics under Secrets.
+  - All of the game's top bars have one outline, and `ui_gold` has the same to the pixel, so the bar covers one that is there already. Its names stand on the
+    gold in the slanted letters of the tabs, with their red mark.
+  - On a settings page the first choices begin below each other, where the longest row needs it. ON and OFF have their own place.
   - Questions are the game's black window with the answers at the lower right. A percentage is drawn like the A.T. gauge.
   - Order on the way in: picture and sound go dark over 30 periods, bars, rows, window. Out: rows over 16 periods, bars, then the game over 30.
 - **Sound.** `sound_level` fades the game alone, over 30 periods like its own songs before the option screen; the bar's and the settings' own effects
-  (`Voice.own`) stay as loud. Load from the bar plays the title's song, as the load screen does there.
+  (`Voice.own`) stay as loud. The load screen has no song when it comes from the bar (the owner's wish).
 - **Load** starts the program a second time inside itself (`step_out`, `direct` and `keep_game` in `game.c`). The game's memory and what each
   part of the port knows (its `..._keep` function, on `keep.c`) are set aside, and the title screen starts at its load screen
   (`include/desktop_start.h`). Backing out puts everything back, also in the middle of a movie or a sound. Choosing a save drops it.
   **A new static variable that changes while the game runs must go into its file's `_keep` function.**
-- **Reset** starts from the logos, like the console's button. **Main menu** goes straight to the title's menu. Both wait until a save being written
-  is finished.
+- **Main menu** goes straight to the title's menu, once a save being written is finished.
 - **Vsync.** When the screen's rate is within 0.3 Hz of a multiple of 59.94, a display period follows
   the screen (`in_step` in `game.c`), so a 60 Hz screen does not show a picture twice now and then.
   Other screens keep to 59.94.

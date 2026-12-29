@@ -36,9 +36,10 @@ void ui_plain(void);                            /* neither of them any more */
 float ui_frames(Uint64 since);
 SDL_FColor ui_faded(SDL_FColor c, float alpha);
 extern const SDL_FColor ui_cream, ui_yellow, ui_grey, ui_ink, ui_white;
-/* Gold from edge to edge, thick on one side of a notch at x and thin on the other. At the bottom it is turned around. */
-enum { UI_THICK = 38, UI_THIN = 21, UI_NOTCH = 21 };
-void ui_gold(bool bottom, float view, float x);
+/* The bar at the top, or the one at the bottom, exactly where the game has them: gold from edge to edge, thick on one side of a
+ * notch. The game's own differ a little in brightness. 1: as on its option screen. */
+enum { UI_THICK = 38 };
+void ui_gold(bool bottom, float view, float bright);
 /* From black to slate. A band of light goes over a net of hexagons, which cannot be seen without it. in: 0 is
  * black, 1 all there. frames: since the light started; less than 0 for none yet. */
 void ui_backdrop(float view, float in, float frames);
@@ -52,6 +53,7 @@ void ui_rule(float x, float y, float width);    /* values stand on it */
 enum { UI_SLANT = 9 };
 void ui_folder(SDL_FRect r, SDL_FRect gap, bool line_only);
 void ui_tab(SDL_FRect r, float red);            /* red: how strongly it is marked as chosen */
+void ui_red_slanted(SDL_FRect r, float lean, float red);       /* leaning to the right by that much */
 typedef enum { UI_UP, UI_RIGHT, UI_DOWN, UI_LEFT } UiWay;
 void ui_arrow(float x, float y, UiWay way);     /* there is more. x, y: its middle */
 float ui_bob(void);                             /* how far the arrows of a list have moved out */

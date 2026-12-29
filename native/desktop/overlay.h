@@ -3,8 +3,8 @@
 #include <SDL3/SDL.h>
 #include <stdbool.h>
 
-/* The bar over the running game: Escape, or Select on a controller. Its Settings, Load, Reset and Quit are done by game.c. */
-typedef enum { OVERLAY_NOTHING, OVERLAY_SETTINGS, OVERLAY_LOAD, OVERLAY_RESET, OVERLAY_TITLE, OVERLAY_QUIT } OverlayChoice;
+/* The bar over the running game: Escape, or Select on a controller. Its Settings, Load and Quit are done by game.c. */
+typedef enum { OVERLAY_NOTHING, OVERLAY_SETTINGS, OVERLAY_LOAD, OVERLAY_TITLE, OVERLAY_QUIT } OverlayChoice;
 void overlay_open(void);
 void overlay_close(void);
 bool overlay_is_open(void);             /* and takes all input */

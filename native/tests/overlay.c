@@ -103,10 +103,9 @@ static void bar(void)
     overlay_open();
     times(3, SDL_SCANCODE_RIGHT);
     assert(key(SDL_SCANCODE_SPACE) == OVERLAY_NOTHING && overlay_is_open());    /* asks */
-    picture("reset");
     assert(key(SDL_SCANCODE_SPACE) == OVERLAY_NOTHING && overlay_is_open());    /* no: back to the bar */
-    key(SDL_SCANCODE_SPACE), key(SDL_SCANCODE_A);
-    assert(key(SDL_SCANCODE_SPACE) == OVERLAY_RESET && !overlay_is_open());
+    key(SDL_SCANCODE_SPACE), times(2, SDL_SCANCODE_A);
+    assert(key(SDL_SCANCODE_SPACE) == OVERLAY_TITLE && !overlay_is_open());
     /* With a controller. The right button confirms unless the player wants the bottom one. */
     overlay_open();
     pad(SDL_GAMEPAD_BUTTON_DPAD_LEFT);
