@@ -11,6 +11,7 @@
 #include "gpu.h"
 #include "light.h"
 #include "motion.h"
+#include "platform.h"
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -74,8 +75,9 @@ static bool taken;                          /* gpu_take */
 
 static _Noreturn void fail(const char *what)
 {
-    fprintf(stderr, "Graphics card: %s: %s\n", what, SDL_GetError());
-    abort();
+    char text[500];
+    SDL_snprintf(text, sizeof(text), "graphics card: %s: %s", what, SDL_GetError());
+    platform_fail(__FILE__, __LINE__, text);
 }
 
 static void *grow(void *list, Uint32 count, Uint32 *room, size_t size)

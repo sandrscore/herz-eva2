@@ -370,8 +370,9 @@ python3 tools/desktop_game.py --windows     # MINGW_CC, SDL3_DIR and MINIZ_DIR a
 build/windows/herz/herz.exe GAME_FILES
 ```
 
-Copy `herz.exe` and `SDL3.dll` together. The program is loaded at 0x400000, below the
-device registers at 0x10000000. Under Wine it drew the same 208 pictures as Linux, bit
+Copy `herz.exe` and `SDL3.dll` together. The program is loaded at 0x400000. An empty 80 MB section of it lies over the device registers at
+0x10000000 and 0x12000000: real Windows fills the free memory from below before `main` starts, and versions 0.9.0 and 0.9.1 ended there at
+every start, though they ran under Wine. `.github/workflows/build.yml` now starts the program on real Windows too. Under Wine it drew the same 208 pictures as Linux, bit
 for bit, in a room, a battle up to period 24000, an ending and the minigame, wrote the same
 save and took about as long per picture. It has not run on real Windows.
 

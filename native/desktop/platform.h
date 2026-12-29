@@ -31,6 +31,8 @@ CROSS void platform_context_switch(int from, int to);
 CROSS int platform_context_current(void);
 
 #ifndef __ILP32__
+extern void (*platform_failed)(const char *text);      /* tells the player, before platform_fail ends the program */
+
 /* Ordinary memory at the addresses of the scratchpad and the device registers
  * the game still reads. Call before the first platform_alloc. */
 void platform_map_hardware(void);

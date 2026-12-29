@@ -39,9 +39,40 @@ jobs:
           path: build/release/HERZ-*-x86_64*
           if-no-files-found: error
 
+  # Wine lays out the memory differently, so only real Windows shows whether the program starts there. It has no game to start.
+  windows:
+    needs: build
+    strategy:
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: downloads
+      - name: Install and start
+        run: ./native/tests/windows_start.ps1
+      - name: The memory, if it failed
+        if: failure()
+        run: |
+          gcc -O1 native/tests/windows_start.c -o windows_start.exe -lpsapi
+          ./windows_start.exe 10 "$env:LOCALAPPDATA/Programs/HERZ/herz.exe" --version
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: screen-${{ matrix.os }}
+          path: screen.png
+
   release:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: build
+    needs: [build, windows]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

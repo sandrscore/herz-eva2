@@ -193,6 +193,10 @@ def main():
         # below the PS2 device registers at 0x10000000, like the Linux program
         subprocess.run([cc, *args.flags, *pcs, *objects, listing.with_suffix(".o"), "-L", sdl / "lib", "-lSDL3", "-lshell32", "-lwinhttp", "-mwindows",
                         "-Wl,--image-base=0x400000,--disable-dynamicbase", "-o", OUT / "herz.exe"], check=True)
+        found = re.search(r"^(\w+) \w platform_hardware_space$", subprocess.run([nm, OUT / "herz.exe"], capture_output=True, text=True, check=True).stdout, re.M)
+        space = int(found[1], 16)
+        if not (space <= 0x10000000 and space + 0x5000000 >= 0x12010000):       # see platform.c
+            raise SystemExit(f"the device registers are not in the program's own space, which begins at {space:#x}")
         shutil.copy2(sdl / "bin/SDL3.dll", OUT)
         print(f"{OUT / 'herz.exe'} ({len(objects)} game files, {stubs} functions missing)")
         return

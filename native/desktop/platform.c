@@ -2,6 +2,7 @@
 /* Low memory, low stacks and context switches for game code. */
 #include "platform.h"
 #undef main
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,9 +19,15 @@
 
 enum { PAGE = 0x10000, TASK_STACK = 256 * 1024, MAIN_STACK = 8 * 1024 * 1024 };
 
+void (*platform_failed)(const char *text);
+
 void platform_fail(const char *file, int line, const char *what)
 {
+    char text[600];
     fprintf(stderr, "%s:%d failed %s\n", file, line, what);
+    snprintf(text, sizeof(text), "HERZ had to stop.\n\n%s\n%s, line %d", what, file, line);
+    if (platform_failed)
+        platform_failed(text);
     abort();
 }
 
@@ -48,6 +55,18 @@ void *platform_alloc(unsigned size)
     return p;
 }
 
+#ifdef _WIN32
+/* Windows itself takes whatever is free below 2 GB before main starts, and 0x10000000 is always among it. Only the program's own
+ * file comes earlier. So this empty space in it lies over the first two addresses; tools/desktop_game.py checks that. */
+char platform_hardware_space[0x5000000] __attribute__((section("hardware")));
+
+static bool have_space(uintptr_t at, unsigned size)
+{
+    const uintptr_t space = (uintptr_t)platform_hardware_space;
+    return at >= space && at + size <= space + sizeof(platform_hardware_space);
+}
+#endif
+
 void platform_map_hardware(void)
 {
     static const struct { uintptr_t at; unsigned size; } maps[] = {
@@ -56,12 +75,12 @@ void platform_map_hardware(void)
     for (unsigned i = 0; i < sizeof(maps) / sizeof(*maps); i++) {
         void *at = (void *)maps[i].at, *p;
 #ifdef _WIN32
-        p = VirtualAlloc(at, maps[i].size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+        p = have_space(maps[i].at, maps[i].size) ? at : VirtualAlloc(at, maps[i].size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
 #else
         p = mmap(at, maps[i].size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
 #endif
         if (p != at)
-            platform_fail(__FILE__, __LINE__, "hardware memory");
+            platform_fail(__FILE__, __LINE__, i ? i > 1 ? "memory at 0x70000000" : "memory at 0x12000000" : "memory at 0x10000000");
     }
 }
 

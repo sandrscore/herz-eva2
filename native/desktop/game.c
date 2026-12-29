@@ -70,6 +70,8 @@ static float dark;                          /* 1: nothing is seen */
 static struct { Keep *keep; PlatformRun *run; GpuKept *picture; ModList mods; } held;
 static Keep *first;                         /* the game before its start */
 
+static void show_failure(const char *text) { SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "HERZ", text, NULL); }
+
 static _Noreturn void quit(const char *problem)
 {
     if (problem && !hidden)
@@ -1290,6 +1292,7 @@ int main(int argc, char **argv)
 {
     const char *files = NULL, *exe = NULL, *saves = NULL, *wav = NULL, *language = NULL, *problem;
     bool again = false;
+    platform_failed = show_failure;
     platform_map_hardware();                    /* before anything else can take the place */
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i];
@@ -1328,6 +1331,8 @@ int main(int argc, char **argv)
         else if (*a != '-' && !files) files = a;
         else usage();
     }
+    if (hidden || frames_left >= 0)
+        platform_failed = NULL;
     if (!files && hidden)
         usage();
     if (hidden && test_card)            /* SDL's graphics card support wants a video driver */
