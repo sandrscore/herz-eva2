@@ -10,7 +10,7 @@ typedef struct { const char *en, *ja; } Text;
 typedef enum { BAR, ASK_QUIT, PAGES } Page;
 typedef struct { Text label; Page page; OverlayChoice choice; } Item;      /* page: where it leads, if not to a choice */
 static const Item bar_items[] = {
-    {{"SETTINGS", "設定"}, BAR, OVERLAY_SETTINGS}, {{"LOAD", "ロード"}, BAR, OVERLAY_LOAD}, {{"QUIT", "終了"}, ASK_QUIT, OVERLAY_NOTHING},
+    {{"OPTIONS", "オプション"}, BAR, OVERLAY_SETTINGS}, {{"LOAD", "ロード"}, BAR, OVERLAY_LOAD}, {{"QUIT", "終了"}, ASK_QUIT, OVERLAY_NOTHING},
 };
 static const Item quit_items[] = {
     {{"Main menu", "タイトル画面"}, BAR, OVERLAY_TITLE}, {{"Desktop", "デスクトップ"}, BAR, OVERLAY_QUIT}, {{"Cancel", "キャンセル"}, BAR, OVERLAY_NOTHING},

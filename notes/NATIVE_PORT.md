@@ -395,7 +395,7 @@ English pictures.
 
 ### The bar and the settings (2026-12-28)
 
-Escape, or Select (View, Minus) on a controller, brings in a bar at the top: Settings, Load, Quit. The game goes on under
+Escape, or Select (View, Minus) on a controller, brings in a bar at the top: Options, Load, Quit. The game goes on under
 it but gets no input. The mouse, the direction keys with Space, or the D-pad work it. Select no longer reaches the game, which has
 no use for it. Quit asks first: main menu, desktop or cancel, with the harmless answer chosen.
 The bar opens only while a scenario is played, not over the logos, the opening movie or the title's menus (`playing` in `game.c`:
