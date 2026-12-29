@@ -3,10 +3,11 @@
 #include <SDL3/SDL.h>
 #include <stdbool.h>
 
-/* The bar over the running game: Escape, or Select on a controller. Its Settings, Load and Quit are done by game.c. */
+/* The bar over the running game, not over the title screen: Escape, or Select on a controller. Its Settings, Load and Quit are done by game.c. */
 typedef enum { OVERLAY_NOTHING, OVERLAY_SETTINGS, OVERLAY_LOAD, OVERLAY_TITLE, OVERLAY_QUIT } OverlayChoice;
 void overlay_open(void);
 void overlay_close(void);
+void overlay_hide(void);                /* the same, but it is gone at once */
 bool overlay_is_open(void);             /* and takes all input */
 /* Give it every event while it is open, the mouse's in units of ui.h. It closes itself on a choice. */
 OverlayChoice overlay_event(const SDL_Event *event);

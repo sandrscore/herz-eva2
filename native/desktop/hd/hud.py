@@ -22,6 +22,7 @@ import logo
 import maker
 import menus
 import panels
+import quit_item
 import redraws
 import rooms
 from pack import compile_pack, load_catalog
@@ -242,11 +243,12 @@ def render(folder, glyphs=None):
         if not art:
             print(f"No pictures from {tool.__name__}.py. Run it first to include them.")
         custom += art
-    write_preview(folder, custom, glyphs)
+    row, art = quit_item.finished(folder)       # not on the disc
+    write_preview(folder, [*custom, (row["rgba"], art)], glyphs, [row])
 
 
-def write_preview(folder, custom, glyphs):
-    compile_pack(folder, [], custom, folder / "preview.hd", glyphs)
+def write_preview(folder, custom, glyphs, more):
+    compile_pack(folder, [], custom, folder / "preview.hd", glyphs, more)
     masters = {key: file.relative_to(folder).with_suffix("").as_posix() for key, file in custom}
     (folder / "masters.js").write_text("const masters=" + json.dumps(masters) + ";\n")
     (folder / "index.html").write_bytes(Path(__file__).with_name("index.html").read_bytes())

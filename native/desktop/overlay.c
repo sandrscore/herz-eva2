@@ -34,6 +34,7 @@ void overlay_open(void)
 }
 
 void overlay_close(void) { showing = false; }
+void overlay_hide(void) { showing = false, in = asked = 0; }
 bool overlay_is_open(void) { return showing; }
 
 /* The bar's names lean like the label at the bottom of the game's screens. What is chosen is marked as in its lists. A question is

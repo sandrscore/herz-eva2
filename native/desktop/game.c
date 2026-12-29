@@ -622,6 +622,7 @@ static void sync_options(void)
 
 CROSS void desktop_settings_open(void) { overlay_close(), settings_open(), take_input(); }
 CROSS int desktop_settings_busy(void) { return settings_are_open(); }
+CROSS void desktop_quit(void) { leaving = true; }
 
 CROSS int desktop_settings_game(int *settings)
 {
@@ -641,6 +642,9 @@ void menu_sound(int number)
     if (*(u32 *)(bank + 0x28) == 2)
         sound_effect(*(u32 *)(bank + 0x20), number, bank[0x2C], bank[0x2D]);
 }
+
+/* Whether a scenario is being played: the logos, the opening movie, the title screen and its menus are the first mode. */
+static bool playing(void) { return *(int *)(desktop_ram + 0x317BE8) > 1; }
 
 /* Escape, or whatever is Select on the controller */
 static bool opens_bar(const SDL_Event *e)
@@ -662,7 +666,7 @@ static void choose(OverlayChoice choice)
 {
     switch (choice) {
     case OVERLAY_SETTINGS: settings_next = true; break;
-    case OVERLAY_LOAD: wish = held.keep ? NOTHING : HOLD_AND_LOAD; break;       /* it is open already */
+    case OVERLAY_LOAD: wish = HOLD_AND_LOAD; break;
     case OVERLAY_TITLE: wish = START_AT_TITLE; break;
     case OVERLAY_QUIT: leaving = true; break;
     case OVERLAY_NOTHING: break;
@@ -677,7 +681,7 @@ static bool front_event(const SDL_Event *e)
         settings_event(e);
     else if (overlay_is_open())
         choose(overlay_event(e));
-    else if (opens_bar(e) && wish == NOTHING && !hurry && !settings_next)
+    else if (opens_bar(e) && playing() && wish == NOTHING && !hurry && !settings_next)
         overlay_open();
     else
         return false;
@@ -955,6 +959,8 @@ CROSS int desktop_vblank_wait(void)
     render_skip(not_drawing || hurry);
     scripted_keys();
     settings_left();
+    if (overlay_is_open() && !playing())        /* the game went on to the title screen under it */
+        overlay_close(), take_input();
     darken();
     *(volatile u64 *)0x12001000 ^= 1 << 13;     /* GS CSR: the field shown */
     if (frames_left >= 0 || hurry) {
@@ -1059,6 +1065,7 @@ static _Noreturn void direct(void)
             drop_held();
             break;
         case START_AT_TITLE:
+            overlay_hide();
             drop_held();
             desktop_movie_close();
             gpu_drop(gpu_take());

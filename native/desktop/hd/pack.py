@@ -56,7 +56,8 @@ def prepare(folder, key, row, file, name):
     return packfile.pack_entry(w, h, check["scale"], source, art), report
 
 
-def compile_pack(folder, selections, custom, output, glyphs=None):
+def compile_pack(folder, selections, custom, output, glyphs=None, more=()):
+    """`more` are rows like the catalog's, for pictures that are not on the disc."""
     report = {}
     pending = set(selections)
     overrides = dict(custom)
@@ -64,7 +65,7 @@ def compile_pack(folder, selections, custom, output, glyphs=None):
         raise ValueError("conflicting custom artwork for one reference")
     missing = set(overrides)
     entries = {}
-    for row in load_catalog(folder):
+    for row in [*load_catalog(folder), *more]:
         key = row.get("rgba")
         for ref in row.get("refs", {}).values():
             name = ref["reg"]

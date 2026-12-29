@@ -10,6 +10,12 @@ static int menu_lit;                /* what is chosen is highlighted */
 #define menu_lit 1
 #endif
 
+#ifdef EVA2_DESKTOP
+#define MENU_ROWS 4                 /* with Quit */
+#else
+#define MENU_ROWS 3
+#endif
+
 /* Maker logos, the opening movie and the title menu with its ring cursor effect. */
 
 /* An expanding ring drawn by a plain object with a primitive object as its brush. */
@@ -28,7 +34,7 @@ typedef struct TitleSpr {
     int logo;                       /* +0x00 */
     int parts;                      /* +0x04 sheet the menu items are cut from */
     int start;                      /* +0x08 "press start" */
-    int item[3];                    /* +0x0C */
+    int item[MENU_ROWS];            /* +0x0C */
     int black;                      /* +0x18 */
     int trail[5];                   /* +0x1C afterimages of the logo */
 } TitleSpr;
@@ -56,6 +62,8 @@ extern int func_title_01F02708(void);
 #ifdef EVA2_DESKTOP
 extern void desktop_backdrop_open(const char *name);            /* makes it wide enough */
 extern void desktop_backdrop_close(void);
+extern int desktop_quit_item(int sheet, int x, int y, int prio);
+extern CROSS void desktop_quit(void);                           /* once picture and sound have faded */
 #endif
 
 void func_title_01F01058(TitleSpr *s, int *item);
@@ -316,7 +324,7 @@ void func_title_01F00AA0(int x, int y)
 int func_title_01F00B40(int sel)
 {
     TitleSpr s;
-    int item[3];
+    int item[MENU_ROWS];
     int i, j, t, cur, r;
 
     func_00169BB0(4);
@@ -331,6 +339,9 @@ int func_title_01F00B40(int sel)
     s.item[0] = -1;
     s.item[1] = -1;
     s.item[2] = -1;
+#ifdef EVA2_DESKTOP
+    s.item[3] = -1;
+#endif
     func_title_01F009E0();
 #ifdef EVA2_DESKTOP
     desktop_backdrop_open("game/title01.har");
@@ -370,8 +381,8 @@ int func_title_01F00B40(int sel)
         func_0014B5A0(s.start, 0xA0, 0x12C);
         func_title_01F01148(&s);
         func_title_01F01058(&s, item);
-        for (i = 0; i < 31; i++) {
-            for (j = 0; j < 3; j++)
+        for (i = 0; i < 16 + 5 * MENU_ROWS; i++) {
+            for (j = 0; j < MENU_ROWS; j++)
                 func_0014B4A0(item[j], func_0014FAA0(0x200 + 100 * j, 0x138, i, 20 + 5 * j));
             hhTaskTrans();
         }
@@ -383,22 +394,22 @@ int func_title_01F00B40(int sel)
     while (1) {
         if (D_00215814 & 0x1000) {
             if (--cur < 0)
-                cur = 2;
+                cur = MENU_ROWS - 1;
             func_0010FBB0(0x3F);
         }
         if (D_00215814 & 0x4000) {
-            if (++cur > 2)
+            if (++cur > MENU_ROWS - 1)
                 cur = 0;
             func_0010FBB0(0x3F);
         }
-        for (j = 0; j < 3; j++)
+        for (j = 0; j < MENU_ROWS; j++)
             func_0014B6C8(item[j], cur == j && menu_lit ? 0x80 : 0x40);
         if (D_00215804[0] & 0x2C)
             break;
         hhTaskTrans();
 #ifdef EVA2_DESKTOP
         menu_lit = 0;
-        for (j = 0; j < 3; j++) {
+        for (j = 0; j < MENU_ROWS; j++) {
             if (desktop_hot(HOT_ITEM, 0x20, 0x138, 200 + 60 * j, func_0014B9D8(item[j]), func_0014BA18(item[j]))) {
                 if (cur != j)
                     func_0010FBB0(0x3F);
@@ -414,6 +425,13 @@ int func_title_01F00B40(int sel)
     func_0010FBB0(0x3D);
     hhTaskSleep(10);
     func_0014B5A0(item[cur], 0x138, 200 + 60 * cur);
+#ifdef EVA2_DESKTOP
+    if (cur == 3) {
+        desktop_quit();
+        while (1)
+            hhTaskTrans();
+    }
+#endif
     r = title_item(cur);
 end:
     func_00169C48(4, 0x30);
@@ -429,6 +447,9 @@ end:
         func_0014BCF8(s.item[1]);
     if (s.item[2] != -1)
         func_0014BCF8(s.item[2]);
+#ifdef EVA2_DESKTOP
+    func_0014BCF8(s.item[3]);
+#endif
     func_0014B988(s.black);
     func_0014B988(s.parts);
     func_0014B988(s.logo);
@@ -452,7 +473,10 @@ void func_title_01F01058(TitleSpr *s, int *item)
     item[0] = s->item[0];
     item[1] = s->item[1];
     item[2] = s->item[2];
-    for (i = 0; i < 3; i++) {
+#ifdef EVA2_DESKTOP
+    item[3] = s->item[3] = desktop_quit_item(s->parts, 0x138, 380, 0x40);
+#endif
+    for (i = 0; i < MENU_ROWS; i++) {
         func_0014B410(item[i]);
         func_0014B6C8(item[i], 0x40);
     }

@@ -398,6 +398,12 @@ English pictures.
 Escape, or Select (View, Minus) on a controller, brings in a bar at the top: Settings, Load, Quit. The game goes on under
 it but gets no input. The mouse, the direction keys with Space, or the D-pad work it. Select no longer reaches the game, which has
 no use for it. Quit asks first: main menu, desktop or cancel, with the harmless answer chosen.
+The bar opens only while a scenario is played, not over the logos, the opening movie or the title's menus (`playing` in `game.c`:
+the game's mode is 2 or more).
+
+The title menu has a Quit of its own below Option (`MENU_ROWS` in `opening.c`). It does not ask, as nothing can be lost there.
+`quit_item.c` makes its texture from `quit_item.inc`, which `hd/quit_item.py` draws in the PS2's resolution with the weight and
+the measures of the disc's items. The same tool draws the sharp one for the HD pack. A pack without it shows the PS2's.
 
 - **Files.** `overlay.c` is the bar and its questions, `settings.c` the settings, `command.c` turns keys, buttons and the mouse into
   commands for both. `ui.c` draws them in the game's style at the window's resolution, or at the PS2's when the picture has that.
