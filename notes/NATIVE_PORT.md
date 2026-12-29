@@ -460,6 +460,9 @@ the measures of the disc's items. The same tool draws the sharp one for the HD p
   with the game and are silent, so a voice ends after as many periods as at normal speed. Music plays on at its own speed (`LIVE` in
   `sound.c`): nothing in the game waits for a song to end. The staff roll's song and the opening movie's step with the picture instead, in
   silence, so that they still end with it.
+  Shown is every nth step, the least n that the screen can follow: 120 pictures a second at 2x and 4x on a 144 Hz screen, 90 at 3x, 60 on
+  a 60 Hz one. It was 40 to 47. When the game stays behind, n grows up to 25 ms (`shows_fast` in `game.c`), as with Advanced
+  lighting in the highest resolution at 4x, which reaches 3.4x. Measured without a window with `gamescope --backend headless -r 144`.
   The icon (`fast.c`) is a small one of its own in the top right corner, above the game's displays.
   Runs with `--frames` never fast-forward; for pictures of the icon set
   `'game.c'::fast` to 1 with gdb and use `--shots 1`, as only one picture is drawn in 20 ms.

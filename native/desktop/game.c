@@ -976,6 +976,29 @@ static void darken(void)
         step_out();
 }
 
+/* Whether fast-forward shows this step: always the same number of them apart, as few as the screen can show. If the game stays
+ * behind they get further apart, up to 25 ms, and after a while on time it tries again with more. */
+static bool shows_fast(void)
+{
+    enum { WAIT = 300, TRY = 5000 };        /* in ms */
+    static int left, fewer;
+    static u64 changed, on_time;
+    const u64 now = SDL_GetTicksNS();
+    const double steps = 1e9 / length * options.fast_speed;
+    if (--left > 0)
+        return false;
+    const int least = (int)SDL_ceil(steps / (refresh > 0 ? refresh : 60) - 0.02), most = SDL_max((int)(steps / 40 + 0.02), least);
+    if (now <= next_period + length)
+        on_time = now;
+    if (now - on_time > WAIT * 1000000ull)
+        fewer++, changed = on_time = now;
+    else if (now - changed > TRY * 1000000ull)
+        fewer--, changed = now;
+    fewer = SDL_clamp(fewer, 0, most - least);
+    left = least + fewer;
+    return true;
+}
+
 /* The end of a display period: show the picture, read the PC's events and wait. */
 CROSS int desktop_vblank_wait(void)
 {
@@ -983,7 +1006,7 @@ CROSS int desktop_vblank_wait(void)
     int passed = 1;
     bool between = false;
 
-    if (hurry ? SDL_GetTicksNS() - shown_at > 50000000 && frames_left < 0 : !fast || SDL_GetTicksNS() - shown_at > 20000000) {      /* seldom enough not to wait for the screen */
+    if (hurry ? SDL_GetTicksNS() - shown_at > 50000000 && frames_left < 0 : !fast || shows_fast()) {
         if (hurry)
             present();
         else
@@ -1011,8 +1034,8 @@ CROSS int desktop_vblank_wait(void)
         sound_run(1);
         if (now < next_period)
             SDL_DelayPrecise(next_period - now);
-        else
-            next_period = now;
+        else if (now - next_period > 2 * length)
+            next_period = now - 2 * length;     /* what is less late than that is made up for */
         next_period += length / options.fast_speed;
         return 1;
     }
