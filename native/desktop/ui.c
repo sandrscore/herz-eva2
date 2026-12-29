@@ -9,7 +9,7 @@ typedef struct { int code, advance, first, count; } Outline;
 #include "ui_font.inc"
 static const struct { const Outline *letters; int count; } fonts[UI_FONTS] = {
 #define FONT(list) {list, SDL_arraysize(list)}
-    [UI_SERIF] = FONT(serif_letters), [UI_ITALIC] = FONT(italic_letters), [UI_MONO] = FONT(mono_letters), [UI_TITLE] = FONT(serif_letters),
+    [UI_SERIF] = FONT(serif_letters), [UI_ITALIC] = FONT(italic_letters), [UI_MONO] = FONT(mono_letters), [UI_TITLE] = FONT(serif_letters), [UI_SIGN] = FONT(sign_letters),
 };
 
 static SDL_Renderer *to;

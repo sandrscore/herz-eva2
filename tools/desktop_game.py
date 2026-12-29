@@ -30,7 +30,7 @@ CLANG = ["-w", "-std=gnu89", "-DEVA2_GAME", *(f"-Wno-{w}" for w in """int-conver
          incompatible-function-pointer-types implicit-function-declaration return-mismatch""".split())]
 OVERLAYS = ["title", "free", "battle", "ending", "mini"]
 GAME = ["gamelib", "libc", "kernel", "vector", "hig", "tasks", "backdrop", "walk", "quit_item"]
-PC = ["platform", "game", "motion", "input", "disc", "card", "render", "vu", "gs", "hd", "sound", "movie", "math", "english", "command", "keep", "options", "overlay", "settings", "ui", "pointer", "prompts", "symbols", "gpu", "light", "stills"]
+PC = ["platform", "game", "motion", "input", "disc", "card", "render", "vu", "gs", "hd", "sound", "movie", "math", "english", "command", "keep", "options", "overlay", "settings", "fast", "ui", "pointer", "prompts", "symbols", "gpu", "light", "stills"]
 
 
 def symbols(nm, objects):

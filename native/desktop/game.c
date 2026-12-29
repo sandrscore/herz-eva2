@@ -2,6 +2,7 @@
 #include "card.h"
 #include "disc.h"
 #include "english.h"
+#include "fast.h"
 #include "gpu.h"
 #include "gs.h"
 #include "hd.h"
@@ -457,6 +458,7 @@ static void draw_front(SDL_Renderer *r, SDL_FRect area, bool low)
     if (!settings_are_open())
         pointer_draw(r, area, view, render_on_card && hd_on(), low);
     ui_begin(r, r == renderer ? front_area(area) : area, view, low || !hd_on());      /* like the game's own menus */
+    fast_draw(view, fast ? options.fast_speed : 0);
     if (settings_are_open())
         settings_draw(view);
     overlay_draw(view);
@@ -489,13 +491,6 @@ static void present(void)
     if (!renderer)
         return;
     draw_screen();
-    if (fast) {
-        SDL_SetRenderDrawColor(renderer, 255, 144, 0, 255);
-        SDL_SetRenderScale(renderer, 2, 2);
-        SDL_RenderDebugTextFormat(renderer, view_width() / 2 - 28, 12, ">>%d", options.fast_speed);
-        SDL_SetRenderScale(renderer, 1, 1);
-        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-    }
     float width, height = 0;
     SDL_FRect area = picture_area();
     if (last_screen)
