@@ -448,7 +448,8 @@ end:
     if (s.item[2] != -1)
         func_0014BCF8(s.item[2]);
 #ifdef EVA2_DESKTOP
-    func_0014BCF8(s.item[3]);
+    if (s.item[3] != -1)
+        func_0014BCF8(s.item[3]);
 #endif
     func_0014B988(s.black);
     func_0014B988(s.parts);

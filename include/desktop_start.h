@@ -5,7 +5,8 @@
 #ifdef EVA2_DESKTOP
 #include "platform.h"
 
-enum { START_NORMAL, START_TITLE, START_LOAD };     /* with the logos, at the title menu, or at its load screen */
+/* With the logos and the movie, at "PUSH ANY BUTTON", at the load screen, or with the movie alone (only title.c uses that one) */
+enum { START_NORMAL, START_TITLE, START_LOAD, START_MOVIE };
 /* What the title screen should begin with. Asked once: after that it is START_NORMAL. */
 extern CROSS int desktop_start_request(void);
 extern CROSS void desktop_start_loaded(void);       /* after START_LOAD: the game goes on with that save */

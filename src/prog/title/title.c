@@ -38,6 +38,9 @@ void func_title_01F002C8(void);
 void func_title_01F00368(void);
 void func_title_01F00378(void);
 extern int func_title_01F00570(void);           /* logos and opening movie */
+#ifdef EVA2_DESKTOP
+extern void func_00183618(const char *name);    /* play a movie */
+#endif
 extern int func_title_01F005B8(int sel);        /* title menu */
 extern int func_title_01F00608(void);           /* option screen */
 extern int func_title_01F01498(void);           /* load screen */
@@ -87,9 +90,9 @@ int func_title_01F00000(void)
 #endif
     do {
 #ifdef EVA2_DESKTOP
-        if (start == START_TITLE)
-            sel = eTitleStart;
-        else
+        if (start == START_MOVIE)
+            func_00183618("movie/opening.pss");
+        else if (start != START_TITLE)
 #endif
         func_title_01F00570();
         func_title_01F014E0();
@@ -122,7 +125,7 @@ int func_title_01F00000(void)
         }
         func_title_01F01500();
 #ifdef EVA2_DESKTOP
-        start = START_NORMAL;
+        start = START_MOVIE;                    /* nobody pressed a button: the disc repeats the logos, too */
 #endif
     } while (next == 1);
     func_title_01F014C8();

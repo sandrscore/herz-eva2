@@ -439,7 +439,8 @@ the measures of the disc's items. The same tool draws the sharp one for the HD p
   part of the port knows (its `..._keep` function, on `keep.c`) are set aside, and the title screen starts at its load screen
   (`include/desktop_start.h`). Backing out puts everything back, also in the middle of a movie or a sound. Choosing a save drops it.
   **A new static variable that changes while the game runs must go into its file's `_keep` function.**
-- **Main menu** goes straight to the title's menu, once a save being written is finished.
+- **Main menu** goes to the title's "PUSH ANY BUTTON", once a save being written is finished. After 30 seconds without a button there the
+  opening movie plays, however the title was reached. The disc shows the two logos again before it; the port leaves them out (the owner's wish).
 - **Vsync.** When the screen's rate is within 0.3 Hz of a multiple of 59.94, a display period follows
   the screen (`in_step` in `game.c`), so a 60 Hz screen does not show a picture twice now and then.
   Other screens keep to 59.94.
