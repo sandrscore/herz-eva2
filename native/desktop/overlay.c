@@ -23,6 +23,7 @@ static const struct { const Item *items; int count; Text ask, more; } pages[PAGE
 static bool showing;
 static Page page;
 static int chosen[PAGES];
+static float light[SDL_arraysize(bar_items)];       /* how much each name glows */
 static float in, asked, wide = 640;         /* in: how much of the bar is there. asked: 1 with a question in full */
 static Uint64 drawn_at;
 
@@ -37,8 +38,8 @@ void overlay_close(void) { showing = false; }
 void overlay_hide(void) { showing = false, in = asked = 0; }
 bool overlay_is_open(void) { return showing; }
 
-/* The bar's names lean like the label at the bottom of the game's screens. What is chosen is marked as in its lists. A question is
- * one of its windows, with the answers at the lower right. */
+/* The bar's names lean like the label at the bottom of the game's screens. What is chosen glows. A question is
+ * one of the game's windows, with the answers at the lower right. */
 enum { TEXT = 17, FIRST = 12, SIDE = 15, HIGH = 34, LEAN = 9 };
 enum { BOX_WIDTH = 500, BOX_HEIGHT = 92, ASK = 17, LINE = 25 };
 enum { WIPE = 18, WINDOW = 8 };             /* display periods. The game's own bars take 36 */
@@ -131,6 +132,7 @@ bool overlay_draw(float view)
 {
     const Uint64 now = ui_ticks();
     const float step = SDL_min(now - drawn_at, 50) * 0.06f;
+    static const SDL_FColor far = {1, 0.92f, 0.45f, 1}, near = {1, 0.84f, 0.2f, 1};
     drawn_at = now, wide = view;
     in = nearer(in, showing, step / WIPE);
     asked = nearer(asked, showing && page != BAR, step / WINDOW);
@@ -146,9 +148,16 @@ bool overlay_draw(float view)
     for (int i = 0; i < pages[BAR].count; i++) {
         const SDL_FRect r = place(BAR, i);
         const bool on = showing && chosen[BAR] == i && (page != BAR || lit);
-        if (on)
-            ui_red_slanted(r, LEAN, 1);
-        ui_text(bar_font(), TEXT, r.x + (r.w + LEAN) / 2, r.y + 23, 0.5f, on ? ui_white : ui_ink, SAY(bar_items[i].label));
+        const float x = r.x + (r.w + LEAN) / 2, y = r.y + 23;
+        const char *name = SAY(bar_items[i].label);
+        light[i] = nearer(light[i], on, step / WINDOW);
+        for (int k = 0; k < 2 && light[i] > 0; k++) {           /* twice, as one is too faint on the gold */
+            ui_glow(bar_font(), TEXT, 4.5f, x, y, 0.5f, ui_faded(far, light[i]), name);
+            ui_glow(bar_font(), TEXT, 1.6f, x, y, 0.5f, ui_faded(near, light[i]), name);
+        }
+        ui_text(bar_font(), TEXT, x, y, 0.5f, ui_ink, name);
+        if (light[i] > 0)
+            ui_text(bar_font(), TEXT, x, y, 0.5f, ui_faded(ui_white, light[i]), name);
     }
     ui_plain();
     if (asked > 0) {

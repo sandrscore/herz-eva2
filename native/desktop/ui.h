@@ -23,6 +23,7 @@ void ui_band(const float *x, const float *high, const float *low, const SDL_FCol
 /* A text's letters come from ui_font.inc. y: the line they stand on. align: 0 starts at x, 1 ends there. Returns the width. */
 typedef enum { UI_SERIF, UI_ITALIC, UI_MONO, UI_TITLE, UI_FONTS } UiFont;       /* UI_TITLE: the serifs, slanted */
 float ui_text(UiFont font, float size, float x, float y, float align, SDL_FColor c, const char *text);
+void ui_glow(UiFont font, float size, float blur, float x, float y, float align, SDL_FColor c, const char *text);      /* only its light, spread by `blur` units */
 float ui_width(UiFont font, float size, const char *text);
 bool ui_has(UiFont font, const char *text);     /* all letters, for tests. The slanted one has no Japanese. */
 
@@ -53,7 +54,6 @@ void ui_rule(float x, float y, float width);    /* values stand on it */
 enum { UI_SLANT = 9 };
 void ui_folder(SDL_FRect r, SDL_FRect gap, bool line_only);
 void ui_tab(SDL_FRect r, float red);            /* red: how strongly it is marked as chosen */
-void ui_red_slanted(SDL_FRect r, float lean, float red);       /* leaning to the right by that much */
 typedef enum { UI_UP, UI_RIGHT, UI_DOWN, UI_LEFT } UiWay;
 void ui_arrow(float x, float y, UiWay way);     /* there is more. x, y: its middle */
 float ui_bob(void);                             /* how far the arrows of a list have moved out */

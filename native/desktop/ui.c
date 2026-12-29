@@ -158,7 +158,7 @@ void ui_band(const float *x, const float *high, const float *low, const SDL_FCol
 /* Letters. Each is worked out once for a size, into one large texture. */
 
 enum { SHEET = 1024, GLYPHS = 1024 };
-typedef struct { short font, size; int code; short x, y, w, h, dx, dy; } Glyph;     /* size: 1/4 pixels. dx, dy: from the pen */
+typedef struct { short font, size, blur; int code; short x, y, w, h, dx, dy; } Glyph;      /* size and blur: 1/4 pixels. dx, dy: from the pen */
 static SDL_Texture *sheet;
 static Glyph glyphs[GLYPHS];
 static int glyph_count, sheet_x, sheet_y, sheet_row;
@@ -221,11 +221,29 @@ static P curve(P a, P c, P b, float t)
 
 static P outline_point(const short *p, float sx, float sy, float slant) { return (P){((p[0] >> 1) - p[1] * slant) * sx, p[1] * sy}; }
 
-static const Glyph *glyph(int font, const Outline *o, float size)
+/* Spreads what is covered along one row or column of n pixels, `step` apart. sigma: in pixels */
+static void spread(float *line, int n, int step, float sigma, float *spare)
 {
-    const int quarter = SDL_lroundf(size * ui_down * 4);
+    const int reach = (int)ceilf(sigma * 3);
+    float all = 0;
+    for (int i = 0; i < n; i++)
+        spare[i] = line[i * step], line[i * step] = 0;
+    for (int k = -reach; k <= reach; k++) {
+        const float part = expf(-k * k / (2 * sigma * sigma));
+        all += part;
+        for (int i = SDL_max(0, -k); i < SDL_min(n, n - k); i++)
+            line[i * step] += spare[i + k] * part;
+    }
+    for (int i = 0; i < n; i++)
+        line[i * step] /= all;
+}
+
+/* blur: in units, 0 for a sharp one */
+static const Glyph *glyph(int font, const Outline *o, float size, float blur)
+{
+    const int quarter = SDL_lroundf(size * ui_down * 4), soft = blur > 0 ? SDL_max(SDL_lroundf(blur * ui_down * 4), 1) : 0;
     for (int i = 0; i < glyph_count; i++)
-        if (glyphs[i].code == o->code && glyphs[i].font == font && glyphs[i].size == quarter)
+        if (glyphs[i].code == o->code && glyphs[i].font == font && glyphs[i].size == quarter && glyphs[i].blur == soft)
             return &glyphs[i];
     const float sy = quarter / 4000.0f, sx = sy * ui_across / ui_down, slant = font == UI_TITLE ? 0.25f : 0;
     const short *points = outline_points + o->first, *end = points + o->count;
@@ -236,10 +254,11 @@ static const Glyph *glyph(int font, const Outline *o, float size)
         P at = outline_point(p, sx, sy, slant);
         x0 = SDL_min(x0, at.x), x1 = SDL_max(x1, at.x), y0 = SDL_min(y0, at.y), y1 = SDL_max(y1, at.y);
     }
-    Glyph g = {.font = font, .size = quarter, .code = o->code};
+    Glyph g = {.font = font, .size = quarter, .blur = soft, .code = o->code};
+    const int around = 1 + (soft * 3 + 3) / 4;
     if (o->count) {
-        g.dx = (int)floorf(x0) - 1, g.dy = (int)floorf(y0) - 1;
-        g.w = (int)ceilf(x1) + 2 - g.dx, g.h = (int)ceilf(y1) + 2 - g.dy;
+        g.dx = (int)floorf(x0) - around, g.dy = (int)floorf(y0) - around;
+        g.w = (int)ceilf(x1) + around + 1 - g.dx, g.h = (int)ceilf(y1) + around + 1 - g.dy;
     }
     if (sheet_x + g.w > SHEET)
         sheet_x = 0, sheet_y += sheet_row, sheet_row = 0;
@@ -276,8 +295,16 @@ static const Glyph *glyph(int font, const Outline *o, float size)
         for (int y = 0; y < g.h; y++) {
             float sum = 0;
             for (int x = 0; x < g.w; x++)
-                sum += cover[y * g.w + x], pixels[y * g.w + x] = (Uint32)(SDL_min(fabsf(sum), 1) * 255 + 0.5f) << 24 | 0xFFFFFF;
+                sum += cover[y * g.w + x], cover[y * g.w + x] = SDL_min(fabsf(sum), 1);
         }
+        float *spare = soft ? malloc(SDL_max(g.w, g.h) * sizeof(*spare)) : NULL;
+        for (int y = 0; spare && y < g.h; y++)
+            spread(cover + y * g.w, g.w, 1, soft / 4.0f, spare);
+        for (int x = 0; spare && x < g.w; x++)
+            spread(cover + x, g.h, g.w, soft / 4.0f, spare);
+        free(spare);
+        for (int i = 0; i < g.w * g.h; i++)
+            pixels[i] = (Uint32)(cover[i] * 255 + 0.5f) << 24 | 0xFFFFFF;
         SDL_UpdateTexture(sheet, &(SDL_Rect){g.x, g.y, g.w, g.h}, pixels, g.w * 4);
     }
     free(cover), free(pixels);
@@ -309,7 +336,7 @@ bool ui_has(UiFont font, const char *text)
     return true;
 }
 
-float ui_text(UiFont font, float size, float x, float y, float align, SDL_FColor c, const char *text)
+static float draw_letters(UiFont font, float size, float blur, float x, float y, float align, SDL_FColor c, const char *text)
 {
     const float width = ui_width(font, size, text);
     P pen = ui_pixel((P){x - width * align, y});
@@ -326,7 +353,7 @@ float ui_text(UiFont font, float size, float x, float y, float align, SDL_FColor
     pen.y = roundf(pen.y);
     while (*text) {
         const Outline *o = next_letter(font, &text);
-        const Glyph *g = glyph(font, o, size);
+        const Glyph *g = glyph(font, o, size, blur);
         const SDL_FRect at = {roundf(pen.x) + g->dx, pen.y + g->dy, g->w, g->h};
         if (g->w && !wipe_by)
             SDL_RenderTexture(to, sheet, &(SDL_FRect){g->x, g->y, g->w, g->h}, &at);
@@ -344,6 +371,9 @@ float ui_text(UiFont font, float size, float x, float y, float align, SDL_FColor
     }
     return width;
 }
+
+float ui_text(UiFont font, float size, float x, float y, float align, SDL_FColor c, const char *text) { return draw_letters(font, size, 0, x, y, align, c, text); }
+void ui_glow(UiFont font, float size, float blur, float x, float y, float align, SDL_FColor c, const char *text) { draw_letters(font, size, blur, x, y, align, c, text); }
 
 /* The game's menus. Sizes, colors and steps are taken from pictures of its own screens and from its code. */
 
@@ -534,10 +564,6 @@ static void red_shape(const P *p, float red)
     fan(p, 4, (SDL_FColor[]){high, high, low, low}, true);
 }
 
-void ui_red_slanted(SDL_FRect r, float lean, float red)
-{
-    red_shape((P[]){{r.x + lean, r.y}, {r.x + r.w + lean, r.y}, {r.x + r.w, r.y + r.h}, {r.x, r.y + r.h}}, red);
-}
 
 void ui_tab(SDL_FRect r, float red)
 {
