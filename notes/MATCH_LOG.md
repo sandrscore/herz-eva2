@@ -1,7 +1,7 @@
 # Matching log (archive)
 
-Session notes moved from AGENTS.md on 2026-12-22, newest first. Matching is finished, so the
-counts, open functions and next steps here are history. Current rules are in AGENTS.md.
+Session notes up to 2026-12-22, newest first. Matching is finished, so the
+counts, open functions and next steps here are history.
 
 ## Tools and matching rules before the move
 
