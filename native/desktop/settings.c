@@ -17,7 +17,7 @@ int settings_game[GAME_SETTINGS];
 bool settings_changed, settings_japanese, settings_pack;
 
 typedef enum { CHOICE, PERCENT, BIND_PAD, BIND_KEY, RESET } Kind;
-typedef struct { Text name; int value; } Choice;
+typedef struct { Text name; int value; } Choice;       /* beside its row it stands in capitals */
 typedef struct {
     Kind kind;
     Text label, hint;
@@ -28,52 +28,52 @@ typedef struct {
 } Row;
 
 #define CHOICES(...) .choices = (const Choice[]){__VA_ARGS__}, .count = SDL_arraysize(((const Choice[]){__VA_ARGS__}))
-#define OFF_ON CHOICES({{"OFF", "ＯＦＦ"}, 0}, {{"ON", "ＯＮ"}, 1})
-#define ON_OFF CHOICES({{"OFF", "ＯＦＦ"}, 1}, {{"ON", "ＯＮ"}, 0})      /* the game's own way */
+#define SWITCH CHOICES({{"ON", "ＯＮ"}, 1}, {{"OFF", "ＯＦＦ"}, 0})
+#define GAME_SWITCH CHOICES({{"ON", "ＯＮ"}, 0}, {{"OFF", "ＯＦＦ"}, 1})      /* the game's own way */
 
 static const Row game_rows[] = {
     {CHOICE, {"Passage of time", "時間経過速度"}, {"How fast time goes by in the game. Battles are not affected. Kept in your save.", "ゲーム中の時間経過速度を設定できます。戦闘の速度には関係ありません。"},
-     &settings_game[GAME_SPEED], CHOICES({{"SLOW", "遅い"}, 2}, {{"NORMAL", "普通"}, 0}, {{"FAST", "速い"}, 1})},
+     &settings_game[GAME_SPEED], CHOICES({{"Fast", "速い"}, 1}, {{"Normal", "普通"}, 0}, {{"Slow", "遅い"}, 2})},
     {CHOICE, {"Fast-forward speed", "早送りの速さ"}, {"Busy scenes may not reach the higher ones.", "場面によっては速くならないことがあります。"},
      &options.fast_speed, CHOICES({{"2x", "２倍"}, 2}, {{"3x", "３倍"}, 3}, {{"4x", "４倍"}, 4})},
     {CHOICE, {"Fast-forward button", "早送りの操作"}, {"Hold it down, or press once to start and once to stop.", "押している間だけ、または押すたびに切り替えます。"},
-     &options.fast_toggle, CHOICES({{"HOLD", "押す間"}, 0}, {{"PRESS ONCE", "切り替え"}, 1})},
+     &options.fast_toggle, CHOICES({{"Hold", "押す間"}, 0}, {{"Press once", "切り替え"}, 1})},
 };
 static const Row picture_rows[] = {
-    {CHOICE, {"Fullscreen", "全画面表示"}, {"F11 also switches.", "Ｆ１１キーでも切り替えられます。"}, &options.fullscreen, OFF_ON},
-    {CHOICE, {"Widescreen", "ワイド画面"}, {"Fills a wide window. Movies stay 4:3.", "横長の画面いっぱいに表示します。ムービーは４：３のままです。"}, &options.widescreen, OFF_ON},
+    {CHOICE, {"Fullscreen", "全画面表示"}, {"F11 also switches.", "Ｆ１１キーでも切り替えられます。"}, &options.fullscreen, SWITCH},
+    {CHOICE, {"Widescreen", "ワイド画面"}, {"Fills a wide window. Movies stay 4:3.", "横長の画面いっぱいに表示します。ムービーは４：３のままです。"}, &options.widescreen, SWITCH},
     {CHOICE, {"HUD in widescreen", "ワイド時の計器"}, {"Where the A.T. bars, the clock and the small map go.", "ゲージや時計、小さな地図の位置を設定できます。"},
-     &options.hud_middle, CHOICES({{"SCREEN EDGES", "画面の端"}, 0}, {{"4:3 AREA", "４：３の中"}, 1})},
+     &options.hud_middle, CHOICES({{"Screen edges", "画面の端"}, 0}, {{"4:3 area", "４：３の中"}, 1})},
     {CHOICE, {"Story backgrounds", "イベントの背景"}, {"Show whole: nothing is cut off, but the sides are black.", "全体を表示すると、左右が黒くなります。"},
-     &options.whole_stills, CHOICES({{"FILL SCREEN", "画面いっぱい"}, 0}, {{"SHOW WHOLE", "全体"}, 1})},
+     &options.whole_stills, CHOICES({{"Fill screen", "画面いっぱい"}, 0}, {{"Show whole", "全体"}, 1})},
     {CHOICE, {"Scaling", "拡大の方法"}, {"Sharp keeps the edges of the pixels.", "くっきりにすると、ドットの形が残ります。"},
-     &options.sharp, CHOICES({{"SMOOTH", "なめらか"}, 0}, {{"SHARP", "くっきり"}, 1})},
+     &options.sharp, CHOICES({{"Smooth", "なめらか"}, 0}, {{"Sharp", "くっきり"}, 1})},
 };
 static const Row graphics_rows[] = {
     {CHOICE, {"Resolution", "解像度"}, {"Of the 3D picture, in the PS2's own or a multiple of it.", "３Ｄ画面の細かさを設定できます。"},
-     &options.resolution, CHOICES({{"MATCH SCREEN", "画面に合わせる"}, 0}, {{"ORIGINAL", "オリジナル"}, 1}, {{"2x", "２倍"}, 2}, {{"3x", "３倍"}, 3}, {{"4x", "４倍"}, 4})},
+     &options.resolution, CHOICES({{"Match screen", "画面に合わせる"}, 0}, {{"Original", "オリジナル"}, 1}, {{"2x", "２倍"}, 2}, {{"3x", "３倍"}, 3}, {{"4x", "４倍"}, 4})},
     {CHOICE, {"HD textures", "ＨＤテクスチャ"}, {"The redrawn pictures, or the disc's own. F10 also switches.", "描き直した画像か、元の画像を使います。Ｆ１０キーでも切り替えられます。"},
-     &options.hd, OFF_ON, .only = &settings_pack},
+     &options.hd, SWITCH, .only = &settings_pack},
     {CHOICE, {"Lighting", "ライティング"}, {"Advanced adds bounced light in rooms. F9 also switches.", "高度にすると、部屋の中に反射光が加わります。Ｆ９キーでも切り替えられます。"},
-     &options.lighting, CHOICES({{"ORIGINAL", "オリジナル"}, LIGHTING_ORIGINAL}, {{"ENHANCED", "強化"}, LIGHTING_ENHANCED}, {{"ADVANCED", "高度"}, LIGHTING_ADVANCED})},
-    {CHOICE, {"Frame interpolation", "フレーム補間"}, {"Smoother motion on screens above 60 Hz. F8 also switches.", "６０Ｈｚを超える画面で動きがなめらかになります。Ｆ８キーでも切り替えられます。"}, &options.motion, OFF_ON},
-    {CHOICE, {"Vsync", "垂直同期"}, {"Even motion, without torn pictures.", "画面の乱れを防ぎます。"}, &options.vsync, OFF_ON},
+     &options.lighting, CHOICES({{"Original", "オリジナル"}, LIGHTING_ORIGINAL}, {{"Enhanced", "強化"}, LIGHTING_ENHANCED}, {{"Advanced", "高度"}, LIGHTING_ADVANCED})},
+    {CHOICE, {"Frame interpolation", "フレーム補間"}, {"Smoother motion on screens above 60 Hz. F8 also switches.", "６０Ｈｚを超える画面で動きがなめらかになります。Ｆ８キーでも切り替えられます。"}, &options.motion, SWITCH},
+    {CHOICE, {"Vsync", "垂直同期"}, {"Even motion, without torn pictures.", "画面の乱れを防ぎます。"}, &options.vsync, SWITCH},
     {CHOICE, {"Drawn by", "描画"}, {"The processor draws only the original size, in 4:3.", "ＣＰＵでは元の解像度と４：３だけになります。"},
-     &options.card, CHOICES({{"PROCESSOR", "ＣＰＵ"}, 0}, {{"GRAPHICS CARD", "ＧＰＵ"}, 1})},
+     &options.card, CHOICES({{"Processor", "ＣＰＵ"}, 0}, {{"Graphics card", "ＧＰＵ"}, 1})},
 };
 static const Row sound_rows[] = {
     {PERCENT, {"Volume", "音量"}, {"Everything you hear.", "全体の音量を設定できます。"}, &options.volume, .count = 100},
-    {CHOICE, {"Voices", "ボイス"}, {"Whether the characters speak. Kept in your save.", "キャラボイスの有／無を設定できます。"}, &settings_game[GAME_VOICES], ON_OFF},
+    {CHOICE, {"Voices", "ボイス"}, {"Whether the characters speak. Kept in your save.", "キャラボイスの有／無を設定できます。"}, &settings_game[GAME_VOICES], GAME_SWITCH},
     {CHOICE, {"Sound output", "音声出力"}, {"Kept in your save.", "音声のステレオ／モノラルを設定できます。"},
-     &settings_game[GAME_OUTPUT], CHOICES({{"STEREO", "ステレオ"}, 0}, {{"MONO", "モノラル"}, 1})},
+     &settings_game[GAME_OUTPUT], CHOICES({{"Stereo", "ステレオ"}, 0}, {{"Mono", "モノラル"}, 1})},
 };
 static const Row control_rows[] = {
     {CHOICE, {"Confirm with", "決定ボタン"}, {"On a controller. The other one cancels.", "コントローラーの決定ボタンです。もう一方はキャンセルになります。"}, &options.cross_confirms, CHOICES({{"", ""}, 0}, {{"", ""}, 1})},
     {CHOICE, {"Buttons shown", "ボタンの表示"}, {"Automatic: those of what you used last.", "自動にすると、最後に使った機器のボタンを表示します。"},
-     &options.prompts, CHOICES({{"AUTOMATIC", "自動"}, PROMPTS_AUTO}, {{"PLAYSTATION", "PlayStation"}, PROMPTS_PLAYSTATION}, {{"XBOX", "Xbox"}, PROMPTS_XBOX},
-                               {{"STEAM", "Steam"}, PROMPTS_STEAM}, {{"SWITCH", "Switch"}, PROMPTS_SWITCH}, {{"KEYBOARD", "キーボード"}, PROMPTS_KEYS})},
+     &options.prompts, CHOICES({{"Automatic", "自動"}, PROMPTS_AUTO}, {{"PlayStation", "PlayStation"}, PROMPTS_PLAYSTATION}, {{"Xbox", "Xbox"}, PROMPTS_XBOX},
+                               {{"Steam", "Steam"}, PROMPTS_STEAM}, {{"Switch", "Switch"}, PROMPTS_SWITCH}, {{"Keyboard", "キーボード"}, PROMPTS_KEYS})},
     {PERCENT, {"Stick dead zone", "スティックの遊び"}, {"Raise it if you walk by yourself.", "勝手に歩いてしまうときに上げてください。"}, &options.dead_zone, .count = 40},
-    {CHOICE, {"Vibration", "振動機能"}, {"Kept in your save.", "振動機能のＯＮ／ＯＦＦを設定できます。"}, &settings_game[GAME_VIBRATION], ON_OFF},
+    {CHOICE, {"Vibration", "振動機能"}, {"Kept in your save.", "振動機能のＯＮ／ＯＦＦを設定できます。"}, &settings_game[GAME_VIBRATION], GAME_SWITCH},
     {PERCENT, {"Vibration strength", "振動の強さ"}, {"While vibration is on.", "振動機能がＯＮのときの強さです。"}, &options.vibration, .count = 100},
 };
 
@@ -117,26 +117,41 @@ static Row row_at(Tab tab, int i)
 
 static bool there(Tab tab, int i) { return !row_at(tab, i).only || *row_at(tab, i).only; }
 
-enum { WIDTH = 600, TABS_TOP = 54, TAB = 25, TOP = 96, STEP = 27, SHOWN = 10, HINT = 382, ON_TABS = -1 };
-static bool showing;
+/* The game's option screen with tabs: names on plates at the left, values on a rule at the right, and a window that says more.
+ * Long pages are one of its lists instead. */
+enum { WIDTH = 600, TABS_TOP = 60, TABS_LINE = 84, TOP = 98, STEP = 39, PLATE = 190, HIGH = 27, GLIDE = 20, RULE = 250, RULE_WIDTH = 320 };
+enum { LIST_TOP = 93, LIST_STEP = 26, LIST_SHOWN = 8, LIST_END = 306, HINT = 335, HINT_HIGH = 86, MOST = 32 };
+enum { ON_TABS = -1 };
+enum { WIPE = 36, WINDOW = 8, ROWS_GO = 16 };           /* display periods, as in the game */
+static bool showing, leaving;
+static float left_from;                 /* how much of the bars was in when the player left */
 static Tab tab;
-static int chosen, top;                 /* the row, or ON_TABS. top: the first one shown */
+static int chosen, top;                 /* the row, or ON_TABS. top: the first one shown of a list */
 static bool catching;                   /* the next key or button is bound */
 static bool sliding;                    /* the mouse holds a percentage */
-static float view = 640, shift;         /* shift: the rows slide in from the side after another tab */
-static Uint64 opened_at, drawn_at;
+static bool turned;                     /* to another tab since it opened */
+static float view = 640, glide[MOST];   /* glide: how far the chosen plate has moved to the right */
+static Uint64 opened_at, left_at, turned_at, drawn_at;
 
 void settings_open(void)
 {
-    showing = true, tab = GAME, chosen = top = 0, catching = sliding = false, shift = 0;
+    showing = true, tab = GAME, chosen = top = 0, leaving = catching = sliding = turned = false;
+    memset(glide, 0, sizeof(glide));
     opened_at = drawn_at = ui_ticks();
     command_start();
 }
 
+/* How much of the bars is in */
+static float bars(void)
+{
+    return leaving ? left_from - ui_frames(left_at) / WIPE : SDL_min(ui_frames(opened_at) / WIPE, 1);
+}
+
 void settings_close(void) { showing = false; }
-bool settings_are_open(void) { return showing; }
+bool settings_are_open(void) { return showing && !(leaving && bars() <= 0); }
 
 static float left_edge(void) { return (view - WIDTH) / 2; }
+static bool listed(void) { return !tabs[tab].rows; }
 
 /* Only rows that are there, one below the other */
 static int shown_rows(int *list)
@@ -150,33 +165,47 @@ static int shown_rows(int *list)
 
 static int line_of(int row)
 {
-    int list[32], n = shown_rows(list);
+    int list[MOST], n = shown_rows(list);
     for (int i = 0; i < n; i++)
         if (list[i] == row)
             return i;
     return -1;
 }
 
-static SDL_FRect row_place(int line) { return (SDL_FRect){left_edge() + 6, TOP + (line - top) * STEP, WIDTH - 12, STEP - 2}; }
+static SDL_FRect row_place(int line)
+{
+    if (listed())
+        return (SDL_FRect){left_edge() + 9, LIST_TOP + (line - top) * LIST_STEP, WIDTH - 18, LIST_STEP - 2};
+    return (SDL_FRect){left_edge(), TOP + line * STEP, WIDTH, HIGH};
+}
+
+static UiFont tab_font(void) { return settings_japanese ? UI_TITLE : UI_ITALIC; }
 
 static SDL_FRect tab_place(int i)
 {
-    const float gap = 5, width = (WIDTH - gap * (TABS - 1)) / TABS;
-    return (SDL_FRect){left_edge() + i * (width + gap), TABS_TOP, width, TAB};
+    enum { ROOM = 562 };
+    const float size = 13.5f;
+    float all = 0, before = 0;
+    for (int k = 0; k < TABS; k++) {
+        const float width = ui_width(tab_font(), size, SAY(tabs[k].name));
+        all += width, before += k < i ? width : 0;
+    }
+    const float extra = (ROOM - all) / TABS;
+    return (SDL_FRect){left_edge() + before + i * extra, TABS_TOP, ui_width(tab_font(), size, SAY(tabs[i].name)) + extra - UI_SLANT - 2, TABS_LINE - TABS_TOP};
 }
 
 static bool inside(SDL_FRect r, float x, float y) { return SDL_PointInRectFloat(&(SDL_FPoint){x, y}, &r); }
 
 static void scroll(int to)
 {
-    int list[32], n = shown_rows(list);
-    top = SDL_clamp(to, 0, SDL_max(n - SHOWN, 0));
+    int list[MOST], n = shown_rows(list);
+    top = listed() ? SDL_clamp(to, 0, SDL_max(n - LIST_SHOWN, 0)) : 0;
 }
 
 static void go_to(int to)
 {
-    const int by = to > (int)tab ? 1 : -1;
-    tab = (to + TABS) % TABS, top = 0, shift = by, sliding = false;
+    tab = (to + TABS) % TABS, top = 0, sliding = false, turned = true, turned_at = ui_ticks();
+    memset(glide, 0, sizeof(glide));
     if (chosen != ON_TABS)
         chosen = 0;
     menu_sound(SOUND_MOVE);
@@ -184,12 +213,14 @@ static void go_to(int to)
 
 static void move(int by)
 {
-    int list[32], n = shown_rows(list), at = chosen == ON_TABS ? -1 : line_of(chosen);
+    int list[MOST], n = shown_rows(list), at = chosen == ON_TABS ? -1 : line_of(chosen);
     at += by;
     if (at < -1)
         at = n - 1;
-    chosen = at < 0 || at >= n ? ON_TABS : list[at];
-    scroll(chosen == ON_TABS ? 0 : at - SHOWN / 2);
+    if (at >= n)
+        at = -1;
+    chosen = at < 0 ? ON_TABS : list[at];
+    scroll(at < 0 ? 0 : SDL_clamp(top, at - LIST_SHOWN + 1, at));
     menu_sound(SOUND_MOVE);
 }
 
@@ -244,44 +275,64 @@ static void choose(void)
     }
 }
 
-static const char *choice_name(const Row *r, int i)
+/* A choice's name, as in a sentence or in capitals. "2x" stays as it is. */
+typedef char Name[48];
+static const char *choice_name(const Row *r, int i, bool capitals, Name out)
 {
-    if (r->value == &options.cross_confirms)            /* what it is called on this controller */
-        return prompts_name(i ? SDL_GAMEPAD_BUTTON_SOUTH : SDL_GAMEPAD_BUTTON_EAST);
-    return SAY(r->choices[i].name);
+    const bool confirm = r->value == &options.cross_confirms;       /* what it is called on this controller */
+    SDL_strlcpy(out, confirm ? prompts_name(i ? SDL_GAMEPAD_BUTTON_SOUTH : SDL_GAMEPAD_BUTTON_EAST) : SAY(r->choices[i].name), sizeof(Name));
+    for (char *c = out; capitals && *c; c++)
+        if (c == out || !SDL_isdigit(c[-1]))
+            *c = (char)SDL_toupper(*c);
+    return out;
 }
 
-/* Values: all choices beside each other if there is room, or the one between two arrows. A percentage is a bar. */
-enum { SIZE = 13, VALUES = 330, SPACE = 9, ARROW = 16 };
-static bool side_by_side(const Row *r)
+/* Values: all choices beside each other, as large as there is room for, or the one between two arrows. A percentage is a meter. */
+enum { SIZE = 17, SMALLEST = 11, SPACE = 14, EDGE = 10, ALIGNED = 110, MARKS = 40 };
+static float choices_width(const Row *r, float size, int count)
 {
     float width = 0;
-    for (int i = 0; i < r->count; i++)
-        width += ui_width(UI_MONO, SIZE, choice_name(r, i)) + 2 * SPACE;
-    return width <= VALUES;
+    Name name;
+    for (int i = 0; i < count; i++)
+        width += ui_width(UI_SERIF, size, choice_name(r, i, true, name));
+    return width;
 }
 
-static SDL_FRect choice_place(const Row *r, int i, SDL_FRect row)
+static float choice_size(const Row *r)
 {
-    float x = row.x + row.w;
-    for (int k = r->count - 1; k >= i; k--)
-        x -= ui_width(UI_MONO, SIZE, choice_name(r, k)) + 2 * SPACE;
-    return (SDL_FRect){x, row.y, ui_width(UI_MONO, SIZE, choice_name(r, i)) + 2 * SPACE, row.h};
+    const float room = RULE_WIDTH - 2 * EDGE - (r->count - 1) * SPACE;
+    return SDL_min(SIZE, SIZE * room / choices_width(r, SIZE, r->count));
 }
 
-static SDL_FRect bar_place(SDL_FRect row) { return (SDL_FRect){row.x + row.w - 232, row.y + 8, 170, row.h - 16}; }
+static bool side_by_side(const Row *r) { return choice_size(r) >= SMALLEST; }
+
+/* Its letters. Short ones begin below each other. */
+static SDL_FRect choice_place(const Row *r, int i, SDL_FRect row, float *space)
+{
+    const float size = choice_size(r), all = choices_width(r, size, r->count), end = row.x + RULE + RULE_WIDTH - EDGE;
+    const float from = SDL_min(row.x + RULE + ALIGNED, end - all - (r->count - 1) * SPACE);
+    Name name;
+    *space = (end - from - all) / SDL_max(r->count - 1, 1);
+    return (SDL_FRect){from + choices_width(r, size, i) + i * *space, row.y, ui_width(UI_SERIF, size, choice_name(r, i, true, name)), row.h};
+}
+
+static SDL_FRect meter_place(SDL_FRect row) { return (SDL_FRect){row.x + RULE + EDGE, row.y + 4, 230, 17}; }
 
 static void slide(float x)
 {
     Row r = row_at(tab, chosen);
-    SDL_FRect bar = bar_place(row_place(line_of(chosen)));
+    SDL_FRect bar = meter_place(row_place(line_of(chosen)));
     set(r.value, SDL_clamp((int)lroundf((x - bar.x) / bar.w * r.count / 5) * 5, 0, r.count));
 }
 
 static int pointed_line(float x, float y)
 {
-    int list[32], n = shown_rows(list), line = top + (int)floorf((y - TOP) / STEP);
-    return x >= left_edge() && x < left_edge() + WIDTH && y >= TOP && line < SDL_min(n, top + SHOWN) ? line : -1;
+    int list[MOST], n = shown_rows(list);
+    const int first = listed() ? LIST_TOP : TOP - 5, step = listed() ? LIST_STEP : STEP;
+    const int line = (int)floorf((y - first) / step);
+    if (x < left_edge() || x >= left_edge() + WIDTH || y < first || (listed() && line >= LIST_SHOWN))
+        return -1;
+    return top + line < n ? top + line : -1;
 }
 
 static int pointed_tab(float x, float y)
@@ -292,17 +343,35 @@ static int pointed_tab(float x, float y)
     return -1;
 }
 
-static bool over(void)                  /* something the mouse can click */
+/* The arrows of a list, where there is more */
+static SDL_FPoint arrow_place(int way) { return (SDL_FPoint){left_edge() + WIDTH - 19, way < 0 ? TABS_LINE + 1 : LIST_END - 1}; }
+static bool more(int way)
+{
+    int list[MOST];
+    return listed() && (way < 0 ? top > 0 : top + LIST_SHOWN < shown_rows(list));
+}
+
+static int pointed_arrow(float x, float y)
+{
+    for (int way = -1; way <= 1; way += 2) {
+        const SDL_FPoint at = arrow_place(way);
+        if (more(way) && fabsf(x - at.x) < 13 && fabsf(y - (at.y + way * 4)) < 13)
+            return way;
+    }
+    return 0;
+}
+
+static bool over(void)                  /* a row or a tab, which light up */
 {
     float x, y;
-    return command_mouse(&x, &y) && (pointed_line(x, y) >= 0 || pointed_tab(x, y) >= 0);
+    return command_mouse(&x, &y) && !pointed_arrow(x, y) && (pointed_line(x, y) >= 0 || pointed_tab(x, y) >= 0);
 }
 
 static void point(void)
 {
     float x, y;
-    int list[32];
-    if (!command_mouse(&x, &y))
+    int list[MOST];
+    if (!command_mouse(&x, &y) || pointed_arrow(x, y))
         return;
     shown_rows(list);
     const int line = pointed_line(x, y);
@@ -317,6 +386,11 @@ static void click(void)
     float x, y;
     if (!command_mouse(&x, &y))
         return;
+    if (pointed_arrow(x, y)) {
+        scroll(top + pointed_arrow(x, y) * LIST_SHOWN / 2);
+        menu_sound(SOUND_MOVE);
+        return;
+    }
     if (pointed_tab(x, y) >= 0) {
         if (pointed_tab(x, y) != (int)tab)
             go_to(pointed_tab(x, y));
@@ -328,19 +402,22 @@ static void click(void)
     Row r = row_at(tab, chosen);
     SDL_FRect row = row_place(line_of(chosen));
     if (r.kind == PERCENT) {
-        SDL_FRect bar = bar_place(row);
+        SDL_FRect bar = meter_place(row);
         sliding = x >= bar.x - 8 && x <= bar.x + bar.w + 8;
         if (sliding)
             slide(x);
     } else if (r.kind == CHOICE && side_by_side(&r)) {
-        for (int i = 0; i < r.count; i++)
-            if (inside(choice_place(&r, i, row), x, y)) {
+        for (int i = 0; i < r.count; i++) {
+            float space;
+            const SDL_FRect at = choice_place(&r, i, row, &space);
+            if (x >= at.x - space / 2 && x < at.x + at.w + space / 2) {
                 set(r.value, r.choices[i].value);
                 return;
             }
+        }
         change(1);
     } else if (r.kind == CHOICE) {          /* left of the middle of the value goes back */
-        change(x > row.x + row.w - VALUES && x < row.x + row.w - VALUES / 2 ? -1 : 1);
+        change(x > row.x + RULE && x < row.x + RULE + RULE_WIDTH / 2 ? -1 : 1);
     } else {
         choose();
     }
@@ -349,7 +426,7 @@ static void click(void)
 static void leave(void)
 {
     menu_sound(SOUND_NO);
-    showing = false;
+    left_from = bars(), leaving = true, left_at = ui_ticks();
 }
 
 static void act(Command c)
@@ -373,9 +450,8 @@ static void act(Command c)
             point();
         break;
     case COMMAND_WHEEL_UP: case COMMAND_WHEEL_DOWN: {
-        int list[32];
         const int by = c == COMMAND_WHEEL_UP ? 1 : -1;
-        if (shown_rows(list) > SHOWN)
+        if (listed())
             scroll(top - by), point();
         else if (over() && chosen != ON_TABS && row_at(tab, chosen).kind == PERCENT)
             change(by);
@@ -412,7 +488,7 @@ static void caught(const SDL_Event *e)
 
 void settings_event(const SDL_Event *e)
 {
-    if (!showing)
+    if (!showing || leaving)
         return;
     if (catching)
         caught(e);
@@ -420,42 +496,109 @@ void settings_event(const SDL_Event *e)
         act(command_of(e));
 }
 
-static void arrow(float x, float y, float way, SDL_FColor c)
+/* All of it is drawn at its place plus `off`: rows come in from the sides. */
+static void draw_value(const Row *r, SDL_FRect row, float off)
 {
-    ui_fill((SDL_FPoint[]){{x + way * 4, y}, {x - way * 3, y - 5}, {x - way * 3, y + 5}}, 3, c);
+    const float rule = row.x + RULE + off, line = row.y + 17;
+    row.x += off;
+    ui_rule(rule, row.y + HIGH - 1, RULE_WIDTH);
+    if (r->kind == PERCENT) {
+        char text[8];
+        snprintf(text, sizeof(text), "%d%%", *r->value);
+        ui_meter(meter_place(row), MARKS, (float)*r->value / r->count);
+        ui_text(UI_SERIF, SIZE, rule + RULE_WIDTH - EDGE, line, 1, ui_cream, text);
+        return;
+    }
+    Name name;
+    if (side_by_side(r)) {
+        for (int k = 0; k < r->count; k++) {
+            float space;
+            const SDL_FRect at = choice_place(r, k, row, &space);
+            ui_text(UI_SERIF, choice_size(r), at.x, line, 0, ui_faded(ui_cream, r->choices[k].value == *r->value ? 1 : 0.5f), choice_name(r, k, true, name));
+        }
+    } else {
+        ui_text(UI_SERIF, SIZE, rule + RULE_WIDTH / 2, line, 0.5f, ui_cream, choice_name(r, index_of(r), true, name));
+        ui_arrow(rule + EDGE + 10, row.y + 12, UI_LEFT), ui_arrow(rule + RULE_WIDTH - EDGE - 10, row.y + 12, UI_RIGHT);
+    }
 }
 
-static void draw_value(const Row *r, int i, SDL_FRect row, bool on)
+/* What a key or button row is bound to */
+static const char *bound(const Row *r, int i)
 {
-    static const SDL_FColor dim = {0.42f, 0.42f, 0.42f, 1}, white = {1, 1, 1, 1};
-    const float line = row.y + 17, right = row.x + row.w;
-    char text[80];
-    if (r->kind == PERCENT) {
-        const SDL_FRect bar = bar_place(row);
-        const float part = (float)*r->value / r->count;
-        ui_fill((SDL_FPoint[]){{bar.x, bar.y}, {bar.x + bar.w, bar.y}, {bar.x + bar.w, bar.y + bar.h}, {bar.x, bar.y + bar.h}}, 4, (SDL_FColor){0.2f, 0.17f, 0.05f, 1});
-        if (part > 0)
-            ui_plate((SDL_FRect){bar.x, bar.y, SDL_max(bar.w * part, 8), bar.h}, 1);
-        ui_stroke((SDL_FPoint[]){{bar.x, bar.y}, {bar.x + bar.w, bar.y}, {bar.x + bar.w, bar.y + bar.h}, {bar.x, bar.y + bar.h}}, 4, true, 1, ui_faded(ui_yellow, on ? 1 : 0.6f));
-        snprintf(text, sizeof(text), "%d%%", *r->value);
-        ui_text(UI_MONO, SIZE, right - SPACE, line, 1, on ? white : ui_cream, text);
-    } else if (r->kind == CHOICE && side_by_side(r)) {
-        for (int k = 0; k < r->count; k++) {
-            const SDL_FRect p = choice_place(r, k, row);
-            const bool now = r->choices[k].value == *r->value;
-            if (now)
-                ui_stroke((SDL_FPoint[]){{p.x + SPACE, p.y + p.h - 4}, {p.x + p.w - SPACE, p.y + p.h - 4}}, 2, false, 2, ui_yellow);
-            ui_text(UI_MONO, SIZE, p.x + p.w / 2, line, 0.5f, now ? on ? white : ui_cream : dim, choice_name(r, k));
-        }
-    } else if (r->kind == CHOICE) {
-        const float from = right - VALUES + ARROW, to = right - ARROW;
-        ui_text(UI_MONO, SIZE, (from + to) / 2, line, 0.5f, on ? white : ui_cream, choice_name(r, index_of(r)));
-        arrow(from, row.y + row.h / 2, -1, on ? ui_yellow : dim), arrow(to, row.y + row.h / 2, 1, on ? ui_yellow : dim);
-    } else if (r->kind != RESET) {
-        const Text wait = {"PRESS NOW...", "押してください"};
-        snprintf(text, sizeof(text), "%s", on && catching ? SAY(wait) : r->kind == BIND_KEY ? SDL_GetScancodeName(options.key[i]) : prompts_name(options.pad[i]));
-        ui_text(UI_MONO, SIZE, right - SPACE, line, 1, on && catching ? ui_yellow : on ? white : ui_cream, *text ? text : "-");
+    const char *name = r->kind == BIND_KEY ? SDL_GetScancodeName(options.key[i]) : r->kind == BIND_PAD ? prompts_name(options.pad[i]) : "";
+    return *name || r->kind == RESET ? name : "-";
+}
+
+/* One of the game's lists: a red bar on the chosen line, and arrows that move where there is more */
+static void draw_list(const int *list, int n, bool lit)
+{
+    const float left = left_edge();
+    ui_folder((SDL_FRect){left, TABS_LINE, WIDTH, LIST_END - TABS_LINE}, tab_place(tab), false);
+    for (int line = top; line < n && line < top + LIST_SHOWN; line++) {
+        const Text wait = {"Press now...", "押してください"};
+        const Row r = row_at(tab, list[line]);
+        const bool on = lit && chosen == list[line];
+        const SDL_FRect row = row_place(line);
+        const SDL_FColor c = on ? ui_white : ui_grey;
+        if (on)
+            ui_red(row);
+        ui_text(UI_MONO, 17, row.x + 4, row.y + 18, 0, c, SAY(r.label));
+        ui_text(UI_MONO, 17, row.x + row.w - 6, row.y + 18, 1, on && catching ? ui_yellow : c, on && catching ? SAY(wait) : bound(&r, list[line]));
     }
+    for (int way = -1; way <= 1; way += 2)
+        if (more(way))
+            ui_arrow(arrow_place(way).x, arrow_place(way).y + way * ui_bob(), way < 0 ? UI_UP : UI_DOWN);
+}
+
+/* In lines of the given width. Japanese can break anywhere but before a stop. */
+static void draw_text(float x, float y, float width, const char *text)
+{
+    enum { TEXT = 17, NEXT = 25 };
+    while (*text) {
+        const char *at = text, *end = NULL;     /* end: of the line, where it last could */
+        char line[256];
+        for (;;) {
+            const char *before = at;
+            const Uint32 code = SDL_StepUTF8(&at, NULL);
+            const bool stop = code == 0x3001 || code == 0x3002;
+            if (!code || code == ' ' || (code > 0x2E80 && !stop && before > text))
+                end = before;
+            if (!code)
+                break;
+            SDL_strlcpy(line, text, SDL_min((size_t)(at - text) + 1, sizeof(line)));
+            if (!stop && end && ui_width(UI_MONO, TEXT, line) > width)
+                break;
+        }
+        SDL_strlcpy(line, text, SDL_min((size_t)(end - text) + 1, sizeof(line)));
+        ui_text(UI_MONO, TEXT, x, y, 0, ui_grey, line);
+        y += NEXT;
+        for (text = end; *text == ' '; text++) {}
+    }
+}
+
+/* What the chosen line is set to, and what it does */
+static void draw_hint(void)
+{
+    const Text key = {"Press a key. Escape cancels.", "キーを押してください。Ｅｓｃで取り消します。"};
+    const Text button = {"Press a button. Escape on the keyboard cancels.", "ボタンを押してください。キーボードのＥｓｃで取り消します。"};
+    const Text now = {"Current: %s", "現在の設定：%s"};
+    const float x = left_edge() + 13, y = HINT + 24;
+    const Row r = row_at(tab, chosen);
+    char text[80];
+    Name name = "";
+    if (catching) {
+        draw_text(x, y, WIDTH - 26, tab == KEYS ? SAY(key) : SAY(button));
+        return;
+    }
+    if (r.kind == PERCENT)
+        snprintf(name, sizeof(name), "%d%%", *r.value);
+    else if (r.kind == CHOICE)
+        choice_name(&r, index_of(&r), false, name);
+    else
+        SDL_strlcpy(name, bound(&r, chosen), sizeof(name));
+    if (*name)
+        snprintf(text, sizeof(text), SAY(now), name), draw_text(x, y, WIDTH, text);
+    draw_text(x, y + (*name ? 25 : 0), WIDTH - 26, SAY(r.hint));
 }
 
 /* What the buttons do, in the lower bar */
@@ -468,63 +611,78 @@ static void draw_help(void)
     if (command_mouse(&x, &y))
         snprintf(text, sizeof(text), "%s", settings_japanese ? "左クリック：変更　右クリック：閉じる" : "Left click: change    Right click: close");
     else if (prompts_style() == PROMPTS_KEYS)
-        snprintf(text, sizeof(text), settings_japanese ? "Ｔａｂ：次の項目　矢印：変更　%s：決定　Ｅｓｃ：閉じる" : "Tab: next page    Arrows: change    %s: choose    Esc: close", SDL_GetScancodeName(options.key[DO_CONFIRM]));
+        snprintf(text, sizeof(text), settings_japanese ? "Ｔａｂ：次の項目　%s：決定　Ｅｓｃ：閉じる" : "Tab: next page    %s: choose    Esc: close", SDL_GetScancodeName(options.key[DO_CONFIRM]));
     else
         snprintf(text, sizeof(text), settings_japanese ? "%s %s：次の項目　%s：決定　%s：閉じる" : "%s %s: other pages    %s: choose    %s: close",
                  prompts_name(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER), prompts_name(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER), prompts_name(yes), prompts_name(no));
-    ui_text(UI_MONO, 11, view - 22, 469, 1, ui_ink, text);
+    ui_text(UI_MONO, 11, view - 22, 466, 1, ui_ink, text);
+}
+
+static void draw_tabs(bool lit)
+{
+    const SDL_FRect gap = tab_place(tab);
+    float x, y;
+    const bool with_mouse = command_mouse(&x, &y);
+    ui_folder((SDL_FRect){left_edge(), TABS_LINE, WIDTH, 0}, gap, true);
+    for (int i = 0; i < TABS; i++) {
+        const SDL_FRect r = tab_place(i);
+        const bool open_one = i == (int)tab, on = with_mouse ? lit && pointed_tab(x, y) == i : open_one && lit && chosen == ON_TABS;
+        ui_tab(r, on ? 1 : open_one ? 0.55f : 0);
+        ui_text(tab_font(), 13.5f, r.x + (r.w + UI_SLANT / 2) / 2, r.y + 17.5f, 0.5f, on ? ui_white : ui_faded(ui_cream, open_one ? 1 : 0.5f), SAY(tabs[i].name));
+    }
 }
 
 void settings_draw(float wide)
 {
+    int list[MOST];
     const Uint64 now = ui_ticks();
-    const float seconds = now % 3600000 / 1000.0f, step = SDL_min(now - drawn_at, 50) / 1000.0f;
-    const float in = ui_ease((now - opened_at) / 250.0f);
-    int list[32];
+    const float step = SDL_min(now - drawn_at, 50) * 0.06f;
     drawn_at = now, view = wide;
-    if (showing && !catching)
+    if (!leaving && !catching)
         act(command_repeat());
-    shift *= SDL_max(1 - step * 14, 0);
+    const float in = SDL_clamp(bars(), 0, 1), age = ui_frames(opened_at), left = left_edge();
+    const bool lit = !leaving && (command_lit(over()) || catching || sliding);
     const int n = shown_rows(list);
-    const bool lit = command_lit(over()) || catching || sliding;
-    const float left = left_edge();
-    const Text title = {"SETTINGS", "設定"};
-    ui_backdrop(view, seconds, 1);
-    ui_gold(false, view, view * 0.62f, 1 - in), ui_gold(true, view, view * 0.72f, 1 - in);
-    ui_text(settings_japanese ? UI_SERIF : UI_ITALIC, 27, view - 24, 46, 1, ui_faded(ui_cream, in), SAY(title));
-    for (int i = 0; i < TABS; i++) {
-        const SDL_FRect r = tab_place(i);
-        const bool now_open = i == (int)tab;
-        ui_plate(r, now_open ? 1 : 0.4f);
-        float x, y;
-        const bool with_mouse = command_mouse(&x, &y), under = with_mouse && pointed_tab(x, y) == i;
-        if (with_mouse ? under : now_open && lit && chosen == ON_TABS)
-            ui_frame(r, seconds);
-        ui_text(UI_SERIF, 12.5f, r.x + r.w / 2, r.y + 17, 0.5f, ui_faded(ui_cream, now_open || under ? 1 : 0.65f), SAY(tabs[i].name));
-    }
-    ui_window((SDL_FRect){left, TOP - 6, WIDTH, SHOWN * STEP + 10}, 1);
-    for (int line = top; line < n && line < top + SHOWN; line++) {
-        const Row r = row_at(tab, list[line]);
-        const bool on = lit && chosen == list[line];
-        SDL_FRect row = row_place(line);
-        if (on)
-            ui_red(row, 1);
-        const float slid = shift * 26;
-        ui_text(UI_MONO, 14, row.x + 10 + slid, row.y + 17.5f, 0, ui_faded(on ? (SDL_FColor){1, 1, 1, 1} : ui_grey, 1 - fabsf(shift)), SAY(r.label));
-        row.x += slid;
-        draw_value(&r, list[line], row, on);
-    }
-    if (n > SHOWN) {                        /* where in the list this is */
-        const float all = SHOWN * STEP - 2, high = all * SHOWN / n, y = TOP + (all - high) * top / (n - SHOWN), x = left + WIDTH - 2.5f;
-        ui_stroke((SDL_FPoint[]){{x + 6, y}, {x + 6, y + high}}, 2, false, 3, ui_yellow);
-    }
-    const Text key = {"Press a key. Escape cancels.", "キーを押してください。Ｅｓｃで取り消します。"};
-    const Text button = {"Press a button. Escape on the keyboard cancels.", "ボタンを押してください。キーボードのＥｓｃで取り消します。"};
-    ui_window((SDL_FRect){left, HINT, WIDTH, 40}, 1);
-    if (catching || (lit && chosen != ON_TABS)) {
-        const char *hint = catching ? tab == KEYS ? SAY(key) : SAY(button) : SAY(row_at(tab, chosen).hint);
-        const float size = SDL_min(12.5f, 12.5f * (WIDTH - 28) / SDL_max(ui_width(UI_MONO, 12.5f, hint), 1));
-        ui_text(UI_MONO, size, left + 14, HINT + 24.5f, 0, ui_grey, hint);
-    }
+    const float gone = leaving ? 1 - ui_frames(left_at) / ROWS_GO : 1;      /* the rows go before the bars */
+    ui_backdrop(view, in, leaving ? -1 : age - WIPE);
+    ui_wipe(in, view, false);
+    ui_gold(false, view, view / 2 + 96);
+    ui_text(UI_TITLE, 37, view / 2 + 302, 56, 1, ui_cream, "オプション");
+    ui_wipe(in, view, true);
+    ui_gold(true, view, view / 2 + 71);
+    ui_text(UI_ITALIC, 16, left - 12, 454, 0, ui_cream, "OPTION");
     draw_help();
+    ui_plain(), ui_fade(gone);
+    if (!leaving)
+        ui_wipe((age - 10) / WIPE, view, false);
+    draw_tabs(lit);
+    ui_plain();
+    const float since = turned ? ui_frames(turned_at) : age;
+    if (listed()) {
+        ui_fade(leaving ? gone : since / WINDOW);
+        draw_list(list, n, lit);
+    } else {
+        for (int line = 0; line < n; line++) {
+            const Row r = row_at(tab, list[line]);
+            const bool on = lit && chosen == list[line];
+            const float come = turned ? since / (14 + 2 * line) : (since - WIPE / 2) / (24 + 3 * line), rest = 1 - ui_ease(come);
+            float *moved = &glide[list[line]];
+            *moved = SDL_clamp(*moved + (on ? step : -step) / 8, 0, 1);
+            const SDL_FRect row = row_place(line);
+            SDL_FRect plate = {left - 10 + *moved * GLIDE, row.y, PLATE, HIGH};
+            plate.x -= rest * (plate.x + PLATE + 10);
+            ui_fade(gone * (on ? 1 : 0.5f));
+            ui_plate(plate);
+            ui_label(SDL_min(16, 16 * (PLATE - 20) / ui_width(UI_SERIF, 16, SAY(r.label))), plate.x + 11, row.y + 19.5f, SAY(r.label));
+            ui_fade(gone);
+            if (on && come >= 1)
+                ui_frame(plate);
+            draw_value(&r, row, rest * (view - row.x - RULE + 10));
+        }
+    }
+    ui_fade(leaving ? 0 : (age - WIPE) / WINDOW);
+    ui_window((SDL_FRect){left, HINT, WIDTH, HINT_HIGH});
+    if (catching || (lit && chosen != ON_TABS))
+        draw_hint();
+    ui_plain();
 }

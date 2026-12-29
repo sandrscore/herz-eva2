@@ -9,7 +9,7 @@ typedef struct { int code, advance, first, count; } Outline;
 #include "ui_font.inc"
 static const struct { const Outline *letters; int count; } fonts[UI_FONTS] = {
 #define FONT(list) {list, SDL_arraysize(list)}
-    [UI_SERIF] = FONT(serif_letters), [UI_ITALIC] = FONT(italic_letters), [UI_MONO] = FONT(mono_letters),
+    [UI_SERIF] = FONT(serif_letters), [UI_ITALIC] = FONT(italic_letters), [UI_MONO] = FONT(mono_letters), [UI_TITLE] = FONT(serif_letters),
 };
 
 static SDL_Renderer *to;
@@ -24,6 +24,7 @@ static bool enlarged;
 void ui_begin(SDL_Renderer *renderer, SDL_FRect area, float view, bool low)
 {
     to = renderer, left = area.x, top = area.y, ui_across = area.w / view, ui_down = area.h / 480;
+    ui_plain();
     SDL_SetRenderDrawBlendMode(to, SDL_BLENDMODE_BLEND);
     enlarged = low;
     if (!low)
@@ -58,9 +59,23 @@ Uint64 ui_clock;
 Uint64 ui_ticks(void) { return ui_clock ? ui_clock : SDL_GetTicks(); }
 P ui_pixel(P p) { return (P){left + p.x * ui_across, top + p.y * ui_down}; }
 SDL_FColor ui_faded(SDL_FColor c, float alpha) { return (SDL_FColor){c.r, c.g, c.b, c.a * SDL_clamp(alpha, 0, 1)}; }
-float ui_ease(float t) { t = SDL_clamp(t, 0, 1); return 1 - (1 - t) * (1 - t) * (1 - t); }
+float ui_ease(float t) { t = SDL_clamp(t, 0, 1); return t * (2 - t); }
+float ui_frames(Uint64 since) { return (ui_ticks() - since) * 0.06f; }
 
-static SDL_Vertex vertex(P p, SDL_FColor c, float a) { return (SDL_Vertex){p, {c.r, c.g, c.b, c.a * a}, {0, 0}}; }
+static float fade = 1, wipe_from, wipe_by;       /* wipe_by: 0 without a wipe */
+void ui_fade(float alpha) { fade = SDL_clamp(alpha, 0, 1); }
+void ui_plain(void) { fade = 1, wipe_by = 0; }
+
+void ui_wipe(float t, float view, bool from_right)
+{
+    enum { SOFT = 80 };
+    const float front = (view + SOFT) * SDL_clamp(t, 0, 1);
+    wipe_from = from_right ? view - front : front, wipe_by = from_right ? 1.0f / SOFT : -1.0f / SOFT;
+}
+
+/* How much is seen at a pixel of the window */
+static float seen(float x) { return wipe_by ? fade * SDL_clamp(((x - left) / ui_across - wipe_from) * wipe_by, 0, 1) : fade; }
+static SDL_Vertex vertex(P p, SDL_FColor c, float a) { return (SDL_Vertex){p, {c.r, c.g, c.b, c.a * a * seen(p.x)}, {0, 0}}; }
 
 /* A line through the points, soft for one pixel on both sides */
 static void stroke(const P *points, int n, bool closed, float width, const SDL_FColor *c, bool many)
@@ -117,9 +132,10 @@ void ui_fill(const P *points, int n, SDL_FColor c) { fan(points, n, &c, false); 
 
 void ui_band(const float *x, const float *high, const float *low, const SDL_FColor *c, int n)
 {
-    SDL_Vertex v[40];
-    int index[120], count = 0;
-    n = SDL_min(n, 20);
+    enum { MOST = 40 };
+    SDL_Vertex v[MOST * 2];
+    int index[MOST * 6], count = 0;
+    n = SDL_min(n, MOST);
     for (int i = 0; i < n; i++)
         v[i * 2] = vertex(ui_pixel((P){x[i], high[i]}), c[i], 1), v[i * 2 + 1] = vertex(ui_pixel((P){x[i], low[i]}), c[i], 1);
     for (int i = 0; i + 1 < n; i++)
@@ -192,7 +208,7 @@ static P curve(P a, P c, P b, float t)
     return (P){s * s * a.x + 2 * s * t * c.x + t * t * b.x, s * s * a.y + 2 * s * t * c.y + t * t * b.y};
 }
 
-static P outline_point(const short *p, float sx, float sy) { return (P){(p[0] >> 1) * sx, p[1] * sy}; }
+static P outline_point(const short *p, float sx, float sy, float slant) { return (P){((p[0] >> 1) - p[1] * slant) * sx, p[1] * sy}; }
 
 static const Glyph *glyph(int font, const Outline *o, float size)
 {
@@ -200,13 +216,13 @@ static const Glyph *glyph(int font, const Outline *o, float size)
     for (int i = 0; i < glyph_count; i++)
         if (glyphs[i].code == o->code && glyphs[i].font == font && glyphs[i].size == quarter)
             return &glyphs[i];
-    const float sy = quarter / 4000.0f, sx = sy * ui_across / ui_down;
+    const float sy = quarter / 4000.0f, sx = sy * ui_across / ui_down, slant = font == UI_TITLE ? 0.25f : 0;
     const short *points = outline_points + o->first, *end = points + o->count;
     float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
     for (const short *p = points; p < end; p += 2) {
         if (*p == 32767)
             p++;
-        P at = outline_point(p, sx, sy);
+        P at = outline_point(p, sx, sy, slant);
         x0 = SDL_min(x0, at.x), x1 = SDL_max(x1, at.x), y0 = SDL_min(y0, at.y), y1 = SDL_max(y1, at.y);
     }
     Glyph g = {.font = font, .size = quarter, .code = o->code};
@@ -226,7 +242,7 @@ static const Glyph *glyph(int font, const Outline *o, float size)
     Uint32 *pixels = g.w ? malloc((size_t)g.w * g.h * 4) : NULL;
     if (cover && pixels) {
         P first = {0}, pen = {0};
-        #define AT(p) ((P){outline_point(p, sx, sy).x - g.dx, outline_point(p, sx, sy).y - g.dy})
+        #define AT(p) ((P){outline_point(p, sx, sy, slant).x - g.dx, outline_point(p, sx, sy, slant).y - g.dy})
         for (const short *p = points; p < end; p += 2) {
             if (*p == 32767) {
                 edge(cover, g.w, pen, first);
@@ -295,24 +311,34 @@ float ui_text(UiFont font, float size, float x, float y, float align, SDL_FColor
         SDL_SetTextureBlendMode(sheet, SDL_BLENDMODE_BLEND);
         SDL_SetTextureScaleMode(sheet, SDL_SCALEMODE_NEAREST);
     }
-    SDL_SetTextureColorModFloat(sheet, c.r, c.g, c.b), SDL_SetTextureAlphaModFloat(sheet, c.a);
+    SDL_SetTextureColorModFloat(sheet, c.r, c.g, c.b), SDL_SetTextureAlphaModFloat(sheet, c.a * fade);
     pen.y = roundf(pen.y);
     while (*text) {
         const Outline *o = next_letter(font, &text);
         const Glyph *g = glyph(font, o, size);
-        if (g->w)
-            SDL_RenderTexture(to, sheet, &(SDL_FRect){g->x, g->y, g->w, g->h}, &(SDL_FRect){roundf(pen.x) + g->dx, pen.y + g->dy, g->w, g->h});
+        const SDL_FRect at = {roundf(pen.x) + g->dx, pen.y + g->dy, g->w, g->h};
+        if (g->w && !wipe_by)
+            SDL_RenderTexture(to, sheet, &(SDL_FRect){g->x, g->y, g->w, g->h}, &at);
+        if (g->w && wipe_by) {
+            SDL_Vertex v[4];
+            for (int i = 0; i < 4; i++) {
+                const int right = i & 1, low = i >> 1;
+                v[i] = vertex((P){at.x + right * at.w, at.y + low * at.h}, c, 1);
+                v[i].tex_coord = (P){(float)(g->x + right * g->w) / SHEET, (float)(g->y + low * g->h) / SHEET};
+            }
+            SDL_SetTextureColorModFloat(sheet, 1, 1, 1), SDL_SetTextureAlphaModFloat(sheet, 1);
+            SDL_RenderGeometry(to, sheet, v, 4, (int[]){0, 1, 2, 1, 3, 2}, 6);
+        }
         pen.x += o->advance * size / 1000 * ui_across;
     }
     return width;
 }
 
-/* The game's menus. The colors are those of its screens. */
+/* The game's menus. Sizes, colors and steps are taken from pictures of its own screens and from its code. */
 
 #define RGB(r, g, b) {(r) / 255.0f, (g) / 255.0f, (b) / 255.0f, 1}
-const SDL_FColor ui_cream = RGB(255, 228, 128), ui_yellow = RGB(249, 210, 47), ui_grey = RGB(200, 200, 200), ui_ink = RGB(46, 34, 4);
-static const SDL_FColor gold = RGB(182, 166, 35), brown = RGB(141, 88, 31), rim = RGB(229, 187, 10);
-static const SDL_FColor plate_dark = RGB(80, 63, 0), plate_light = RGB(182, 147, 8), green = RGB(29, 233, 117);
+const SDL_FColor ui_cream = RGB(255, 228, 128), ui_yellow = RGB(249, 210, 47), ui_grey = RGB(190, 190, 190), ui_ink = RGB(46, 34, 4), ui_white = RGB(255, 255, 255);
+static const SDL_FColor line_left = RGB(240, 208, 32), line_right = RGB(160, 128, 32);
 
 static SDL_FColor mixed(SDL_FColor a, SDL_FColor b, float t)
 {
@@ -320,47 +346,63 @@ static SDL_FColor mixed(SDL_FColor a, SDL_FColor b, float t)
     return (SDL_FColor){a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t};
 }
 
-void ui_gold(bool bottom, float view, float at, float away)
+/* The corners' colors: above left, above right, below left, below right */
+static void box(SDL_FRect r, SDL_FColor a, SDL_FColor b, SDL_FColor c, SDL_FColor d)
 {
-    /* x from the thick end, y from the edge of the screen. The game's own fades to brown in this part of its width. */
-    const float from = at * 0.25f, until = at + (view - at) * 0.4f, up = away * (UI_THICK + 3);
-    const float x[] = {0, from, (from + at) / 2, at, at + UI_NOTCH, SDL_max(until, at + UI_NOTCH + 1), view};
-    float place[7], edges[7], high[7], low[7];
-    SDL_FColor c[7];
-    P rims[4];
-    for (int i = 0; i < 7; i++) {
-        float y = x[i] <= at ? UI_THICK : UI_THIN;
-        place[i] = bottom ? view - x[i] : x[i];
-        edges[i] = bottom ? 480 : 0;
-        y -= up;
-        high[i] = edges[i], low[i] = bottom ? 480 - SDL_max(y, 0) : SDL_max(y, 0);
-        c[i] = mixed(gold, brown, (x[i] - from) / (until - from));
-    }
-    ui_band(place, high, low, c, 7);
-    rims[0] = (P){place[0], low[0]}, rims[1] = (P){place[3], low[3]}, rims[2] = (P){place[4], low[4]}, rims[3] = (P){place[6], low[6]};
-    if (up < UI_THICK)
-        ui_stroke(rims, 4, false, 2, rim);
+    const SDL_Vertex v[4] = {vertex(ui_pixel((P){r.x, r.y}), a, 1), vertex(ui_pixel((P){r.x + r.w, r.y}), b, 1),
+                             vertex(ui_pixel((P){r.x, r.y + r.h}), c, 1), vertex(ui_pixel((P){r.x + r.w, r.y + r.h}), d, 1)};
+    SDL_RenderGeometry(to, NULL, v, 4, (int[]){0, 1, 2, 1, 3, 2}, 6);
 }
 
-/* From black to slate, with a net of hexagons that comes and goes */
-void ui_backdrop(float view, float seconds, float alpha)
+void ui_gold(bool bottom, float view, float at)
 {
-    static const SDL_FColor dark = RGB(5, 6, 8), slate = RGB(61, 77, 92), net = RGB(128, 122, 112);
-    const SDL_FColor c[2] = {ui_faded(dark, alpha), ui_faded(slate, alpha)};
-    SDL_Vertex v[4] = {vertex(ui_pixel((P){0, 0}), c[0], 1), vertex(ui_pixel((P){view, 0}), c[0], 1),
-                       vertex(ui_pixel((P){0, 480}), c[1], 1), vertex(ui_pixel((P){view, 480}), c[1], 1)};
-    SDL_RenderGeometry(to, NULL, v, 4, (int[]){0, 1, 2, 1, 3, 2}, 6);
-    const float across = 44, high = 34, slope = 9;
-    const float shift = fmodf(seconds * 3, across * 2);
-    for (int column = -2; column * across < view + 2 * across; column++)
-        for (int row = 0; row < 16; row++) {
-            float x = column * across + shift, y = row * high + (column & 1 ? high / 2 : 0);
-            float seen = sinf(seconds * 0.35f + x / view * 2.4f - y / 480 * 1.2f) * y / 480;
-            if (seen <= 0.02f)
-                continue;
-            /* Half of its six sides. The others belong to its neighbours. */
-            ui_stroke((P[]){{x + slope, y + high / 2}, {x, y}, {x + slope, y - high / 2}, {x + across, y - high / 2}}, 4, false, 1,
-                      ui_faded(net, seen * 0.5f * alpha));
+    static const SDL_FColor gold = RGB(195, 175, 38), brown = RGB(155, 95, 33), rim = RGB(240, 194, 6);
+    enum { PARTS = 12, POINTS = 2 * PARTS + 2 };        /* many, for the soft edge of a wipe */
+    float place[POINTS], edges[POINTS], low[POINTS];
+    SDL_FColor c[POINTS];
+    P rims[POINTS];
+    for (int i = 0; i < POINTS; i++) {
+        /* x from the thick end, y from the edge of the screen */
+        const float x = i <= PARTS ? at * i / PARTS : at + UI_NOTCH + (view - at - UI_NOTCH) * (i - PARTS - 1) / PARTS;
+        const float y = i <= PARTS ? UI_THICK : UI_THIN;
+        place[i] = bottom ? view - x : x, edges[i] = bottom ? 480 : 0, low[i] = bottom ? 480 - y : y;
+        c[i] = mixed(gold, brown, (x - view / 2 + 290) / 590);
+        rims[i] = (P){place[i], low[i] + (bottom ? 1 : -1)};
+    }
+    ui_band(place, edges, low, c, POINTS);
+    ui_stroke(rims, POINTS, false, 2.4f, rim);
+}
+
+/* The light: a slanted band that goes from the lower right corner to the upper left one in 4 of its 5 seconds */
+static float light(float x, float y, float frames)
+{
+    const float t = fmodf(frames, 300) / 240;
+    return t < 1 ? SDL_max(1 - fabsf(x + y - 3 + 4 * t), 0) : 0;
+}
+
+void ui_backdrop(float view, float in, float frames)
+{
+    static const SDL_FColor slate = RGB(85, 104, 125), net = RGB(166, 164, 162);
+    /* An even color, and a shadow that is full at the top and a quarter at the bottom. Both fade in, over black. */
+    const SDL_FColor high = mixed((SDL_FColor){0, 0, 0, 1}, slate, in * (1 - in)), low = mixed((SDL_FColor){0, 0, 0, 1}, slate, in * (1 - in / 4));
+    box((SDL_FRect){0, 0, view, 480}, high, high, low, low);
+    if (frames < 0)
+        return;
+    const float down = 480 / 14.0f, half = down / 2;
+    const int first = (int)((265 - view / 2) / 40) - 2, last = (int)((265 + view / 2) / 40) + 1;
+    for (int column = first; column <= last; column++)
+        for (int row = 0; row < 15; row++) {
+            /* Half of a hexagon's six sides. The others belong to its neighbours. */
+            const float x = view / 2 - 265 + column * 40, y = (row + (column & 1 ? 0.5f : 0)) * down;
+            const P p[4] = {{x - 13, y + half}, {x, y}, {x + 27, y}, {x + 40, y + half}};
+            SDL_FColor c[4];
+            bool any = false;
+            for (int i = 0; i < 4; i++) {
+                const float dim = 0.75f * SDL_clamp(p[i].y / 480, 0, 1), a = light(p[i].x / view, p[i].y / 480, frames);
+                c[i] = (SDL_FColor){net.r * dim, net.g * dim, net.b * dim, a}, any |= a > 0;
+            }
+            if (any)
+                stroke(p, 4, false, 1.1f, c, true);
         }
 }
 
@@ -377,42 +419,130 @@ static int rounded(SDL_FRect r, float round, P *p)
     return n;
 }
 
-void ui_window(SDL_FRect r, float alpha)
+void ui_window(SDL_FRect r)
 {
     P p[20];
     int n = rounded(r, 4, p);
-    ui_fill(p, n, ui_faded((SDL_FColor){0.01f, 0.012f, 0.015f, 0.93f}, alpha));
-    ui_stroke(p, n, true, 2, ui_faded(ui_yellow, alpha));
+    ui_fill(p, n, (SDL_FColor){0, 0, 0, 0.88f});
+    ui_stroke(p, n, true, 2, ui_yellow);
 }
 
-void ui_plate(SDL_FRect r, float bright)
+void ui_plate(SDL_FRect r)
 {
+    static const SDL_FColor dark = RGB(67, 58, 0), light = RGB(158, 131, 6), edge_dark = RGB(92, 76, 0), edge_light = RGB(184, 142, 4);
     P p[20];
-    SDL_FColor c[20], edge[20];
-    int n = rounded(r, 4, p);
-    for (int i = 0; i < n; i++) {
-        c[i] = ui_faded(mixed(plate_dark, plate_light, (p[i].x - r.x) / r.w), bright);
-        edge[i] = ui_faded(mixed(c[i], rim, p[i].y < r.y + 1 ? 0.6f : 0.1f), bright);
-    }
+    SDL_FColor c[20];
+    const int n = rounded(r, 3, p);
+    for (int i = 0; i < n; i++)
+        c[i] = mixed(dark, light, (p[i].x - r.x) / r.w);
     fan(p, n, c, true);
-    stroke(p, n, true, 1, edge, true);
+    box((SDL_FRect){r.x + 2, r.y, r.w - 3.5f, 2}, edge_dark, edge_light, edge_dark, edge_light);     /* lighter above and on the left */
+    box((SDL_FRect){r.x, r.y + 2, 2, r.h - 4}, edge_dark, edge_dark, edge_dark, edge_dark);
 }
 
-void ui_frame(SDL_FRect r, float seconds)
+void ui_label(float size, float x, float y, const char *text)
 {
-    P p[20];
-    const float pulse = 0.75f + 0.25f * sinf(seconds * 4);
-    for (int i = 3; i >= 0; i--) {
-        float out = 1.5f + i * 1.2f;
-        int n = rounded((SDL_FRect){r.x - out, r.y - out, r.w + 2 * out, r.h + 2 * out}, 4 + out, p);
-        ui_stroke(p, n, true, i ? 2.4f : 2, ui_faded(green, i ? pulse * 0.3f / i : 0.8f + 0.2f * pulse));
+    static const SDL_FColor shade = {0.2f, 0.17f, 0, 0.6f};
+    static const float round[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+    for (int i = 0; i < 4; i++)
+        ui_text(UI_SERIF, size, x + round[i][0], y + round[i][1], 0, shade, text);
+    ui_text(UI_SERIF, size, x, y, 0, ui_cream, text);
+}
+
+/* Between two of these around r, with a color for each */
+static void ring(SDL_FRect r, float from, SDL_FColor inner, float till, SDL_FColor outer)
+{
+    P in[20], out[20];
+    SDL_Vertex v[40];
+    int index[120], count = 0;
+    const int n = rounded((SDL_FRect){r.x - from, r.y - from, r.w + 2 * from, r.h + 2 * from}, 3 + from, in);
+    rounded((SDL_FRect){r.x - till, r.y - till, r.w + 2 * till, r.h + 2 * till}, 3 + till, out);
+    for (int i = 0; i < n; i++) {
+        const int a = i * 2, b = (i + 1) % n * 2, q[6] = {a, a + 1, b, a + 1, b + 1, b};
+        v[a] = vertex(ui_pixel(in[i]), inner, 1), v[a + 1] = vertex(ui_pixel(out[i]), outer, 1);
+        for (int k = 0; k < 6; k++)
+            index[count++] = q[k];
+    }
+    SDL_RenderGeometry(to, NULL, v, n * 2, index, count);
+}
+
+void ui_frame(SDL_FRect r)
+{
+    static const SDL_FColor green = RGB(29, 243, 122);
+    static const float out[] = {-0.6f, 0, 1.6f, 4, 5.5f}, alpha[] = {0, 1, 0.92f, 0.3f, 0};
+    for (unsigned i = 0; i + 1 < SDL_arraysize(out); i++)
+        ring(r, out[i], ui_faded(green, alpha[i]), out[i + 1], ui_faded(green, alpha[i + 1]));
+}
+
+void ui_red(SDL_FRect r)
+{
+    static const SDL_FColor high = RGB(80, 0, 0), low = RGB(40, 0, 0);
+    box(r, high, high, low, low);
+}
+
+void ui_rule(float x, float y, float width) { box((SDL_FRect){x, y, width, 2}, line_left, line_left, line_left, line_left); }
+
+/* A part of a folder's edge, which gets darker towards the right */
+static void folder_line(SDL_FRect folder, float from, float till, float y)
+{
+    const SDL_FColor a = mixed(line_left, line_right, (from - folder.x) / folder.w), b = mixed(line_left, line_right, (till - folder.x) / folder.w);
+    enum { PARTS = 8 };                         /* for a wipe */
+    for (int i = 0; i < PARTS; i++) {
+        const SDL_FColor c = mixed(a, b, (float)i / PARTS), d = mixed(a, b, (i + 1.0f) / PARTS);
+        box((SDL_FRect){from + (till - from) * i / PARTS, y, (till - from) / PARTS, 2.1f}, c, d, c, d);
     }
 }
 
-void ui_red(SDL_FRect r, float alpha)
+void ui_folder(SDL_FRect r, SDL_FRect gap, bool line_only)
 {
-    const SDL_FColor a = ui_faded((SDL_FColor){0.31f, 0, 0, 1}, alpha), b = ui_faded((SDL_FColor){0.13f, 0, 0, 1}, alpha);
-    SDL_Vertex v[4] = {vertex(ui_pixel((P){r.x, r.y}), a, 1), vertex(ui_pixel((P){r.x + r.w, r.y}), a, 1),
-                       vertex(ui_pixel((P){r.x, r.y + r.h}), b, 1), vertex(ui_pixel((P){r.x + r.w, r.y + r.h}), b, 1)};
-    SDL_RenderGeometry(to, NULL, v, 4, (int[]){0, 1, 2, 1, 3, 2}, 6);
+    const float side = 2.4f;
+    const SDL_FColor inside = {0, 0, 0, 0.75f};
+    if (!line_only)
+        box(r, inside, inside, inside, inside);
+    if (gap.x > r.x)
+        folder_line(r, r.x, gap.x + side, r.y);
+    folder_line(r, gap.x + gap.w + UI_SLANT, r.x + r.w, r.y);
+    if (line_only)
+        return;
+    folder_line(r, r.x, r.x + r.w, r.y + r.h - 2.1f);
+    box((SDL_FRect){r.x, r.y, side, r.h}, line_left, line_left, line_left, line_left);
+    box((SDL_FRect){r.x + r.w - side, r.y, side, r.h}, line_right, line_right, line_right, line_right);
+}
+
+void ui_tab(SDL_FRect r, float red)
+{
+    const P p[4] = {{r.x, r.y}, {r.x + r.w, r.y}, {r.x + r.w + UI_SLANT, r.y + r.h}, {r.x, r.y + r.h}};
+    ui_fill(p, 4, (SDL_FColor){0, 0, 0, 0.75f});
+    if (red > 0) {
+        const SDL_FColor high = ui_faded((SDL_FColor)RGB(80, 0, 0), red), low = ui_faded((SDL_FColor)RGB(40, 0, 0), red);
+        fan(p, 4, (SDL_FColor[]){high, high, low, low}, true);
+    }
+    ui_stroke((P[]){{r.x + 1.2f, r.y + r.h + 1}, {r.x + 1.2f, r.y + 1}, {r.x + r.w, r.y + 1}, {r.x + r.w + UI_SLANT, r.y + r.h + 1}}, 4, false, 2.1f, line_left);
+}
+
+void ui_arrow(float x, float y, UiWay way)
+{
+    P p[20];
+    const float w = 9.5f, h = 7.5f, turn[4][2] = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}}, *d = turn[way];
+    const float sx = 5.8f, sy = 4.8f;
+    ui_fill(p, rounded((SDL_FRect){x - w, y - h, 2 * w, 2 * h}, 2, p), ui_yellow);
+    ui_fill((P[]){{x + d[0] * sx, y + d[1] * sy}, {x + (d[1] - d[0]) * sx, y - (d[0] + d[1]) * sy}, {x - (d[0] + d[1]) * sx, y + (d[0] - d[1]) * sy}}, 3, (SDL_FColor){0, 0, 0, 1});
+}
+
+/* Out and back in 40 periods, resting a little at both ends */
+float ui_bob(void)
+{
+    const int t = (int)(ui_ticks() * 0.06f) % 40;
+    return SDL_clamp((t < 20 ? t : 39 - t) / 2 - 1, 0, 8) * 480 / 448.0f;
+}
+
+void ui_meter(SDL_FRect r, int marks, float part)
+{
+    static const SDL_FColor green = RGB(110, 255, 80), sea = RGB(90, 180, 165), blue = RGB(70, 105, 255);
+    const float step = r.w / marks;
+    for (int i = 0; i < marks; i++) {
+        const float t = (i + 0.5f) / marks;
+        const SDL_FColor c = ui_faded(t < 0.5f ? mixed(green, sea, t * 2) : mixed(sea, blue, t * 2 - 1), t < part ? 1 : 0.18f);
+        box((SDL_FRect){r.x + i * step, r.y, step * 0.55f, r.h}, c, c, c, c);
+    }
 }

@@ -11,6 +11,8 @@ extern CROSS int desktop_start_request(void);
 extern CROSS void desktop_start_loaded(void);       /* after START_LOAD: the game goes on with that save */
 extern CROSS void desktop_start_cancelled(void);    /* or not: back to the game before it, so this does not return */
 
+extern int desktop_load_only;                       /* saveload.c: the load screen was opened from the bar */
+
 /* The settings screen in place of the options. The game's tasks go on under it. */
 extern CROSS void desktop_settings_open(void);
 extern CROSS int desktop_settings_busy(void);

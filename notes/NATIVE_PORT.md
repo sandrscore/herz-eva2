@@ -408,6 +408,19 @@ no use for it. Reset and Quit ask first, with the harmless answer chosen.
   leads there too. The original's four settings (passage of time, voices, sound output, vibration) stay part of the save;
   `desktop_options_frame` in `option.c` hands them over. The rest is in `settings/options.txt` (`options.c`), which can be edited by
   hand. The texts are Japanese when the game is. `--frames` tests use the defaults.
+- **Look and movement** follow the game's own screens; the numbers come from pictures of them and from `unk_20d4a0.c`, `unk_20d3c8.c` and
+  `option.c`. All steps are display periods.
+  - The gold bars wipe in over 36 periods with a soft edge, the upper one from the left, the lower one from the right (`ui_wipe`). The bar over
+    the running game takes 18. The backdrop fades in with them. Its hexagons stand still, and are seen only where a diagonal
+    band of light passes: 4 seconds from the lower right to the upper left, then one of rest (`light`).
+  - Names slide in from the left and values from the right, each row a little later. What is not chosen has half the brightness. The chosen plate
+    moves 20 units to the right in 8 periods and has the green frame, which does not pulse. Windows fade in over 8.
+  - Long pages are one of the game's lists: slanted tabs, a red bar that jumps, and yellow arrows that bob where there is more. The red mark of the
+    open tab is weaker while the choice is among the rows, like that of the topics under Secrets.
+  - Questions are the game's black window with the answers at the lower right. A percentage is drawn like the A.T. gauge.
+  - Order on the way in: picture and sound go dark over 30 periods, bars, rows, window. Out: rows over 16 periods, bars, then the game over 30.
+- **Sound.** `sound_level` fades the game alone, over 30 periods like its own songs before the option screen; the bar's and the settings' own effects
+  (`Voice.own`) stay as loud. Load from the bar plays the title's song, as the load screen does there.
 - **Load** starts the program a second time inside itself (`step_out`, `direct` and `keep_game` in `game.c`). The game's memory and what each
   part of the port knows (its `..._keep` function, on `keep.c`) are set aside, and the title screen starts at its load screen
   (`include/desktop_start.h`). Backing out puts everything back, also in the middle of a movie or a sound. Choosing a save drops it.
@@ -431,8 +444,8 @@ no use for it. Reset and Quit ask first, with the harmless answer chosen.
 - **Bindings.** Binding a button that is in use swaps the two. The game never reads L3 and reads R3 in one place (`fcim.c`).
 
 `test-overlay` checks the bar, the settings, their file and `keep.c`, and leaves pictures in `build/native`. To check going back, a run that opened
-Load and backed out was compared with one that did not, in a room, a story scene, a battle, the Jet Alone chase and the opening movie. After the fade
-the pictures are the same, bit for bit. With advanced lighting some values differ by 1. The sound differs by at most 1.
+Load and backed out was compared with one that did not, in a room, a story scene, a battle, the Jet Alone chase and the opening movie; the settings were checked the same way in a room, a battle
+and the movie. After the fade the pictures are the same, bit for bit. With advanced lighting some values differ by 1. The sound differs by at most 1.
 Windows under Wine gave the same pictures and sound as Linux through Load, Settings and Quit.
 In a hidden 60 Hz display the game ran at 60, 120 and 240 periods a second at normal, 2x and 4x speed.
 

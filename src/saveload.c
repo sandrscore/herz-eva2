@@ -37,6 +37,7 @@ typedef struct McDir {
 #include "desktop_pointer.h"
 #include "desktop_place.h"
 #include "desktop_saves.h"
+#include "desktop_start.h"
 
 #ifdef EVA2_DESKTOP
 static int menu_lit;                /* what is chosen is highlighted */
@@ -1885,6 +1886,9 @@ void func_0017F158(void)
 
 /* The load screen; returns 1 when a save was loaded. */
 #ifdef EVA2_DESKTOP
+extern void func_00110AC8(int vol, int frames);      /* fades the song */
+int desktop_load_only;
+
 int func_0017F1B0(void)
 {
     int several = func_0017F700() != 0;     /* the player knows of the scenarios */
@@ -1915,6 +1919,8 @@ int func_0017F1B0(void)
         if (k < 0 && !several)
             break;
     }
+    if (desktop_load_only && !done)
+        func_00110AC8(0, 30);               /* the title's song ends with the screen */
     func_0017F158();
     func_0017D328();
     return done;

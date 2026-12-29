@@ -10,7 +10,7 @@ void overlay_close(void);
 bool overlay_is_open(void);             /* and takes all input */
 /* Give it every event while it is open, the mouse's in units of ui.h. It closes itself on a choice. */
 OverlayChoice overlay_event(const SDL_Event *event);
-/* Between ui_begin and ui_end, also when it is closed: it slides out. True if anything was drawn. */
+/* Between ui_begin and ui_end, also when it is closed: it goes out of sight. True if anything was drawn. */
 bool overlay_draw(float view);
 void menu_sound(int number);            /* game.c: one of the game's sound effects */
 enum { SOUND_MOVE = 0x3F, SOUND_YES = 0x3D, SOUND_NO = 0x4F };

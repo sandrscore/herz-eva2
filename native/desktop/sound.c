@@ -147,8 +147,10 @@ static u32 entry(const Bank *b, int part, u32 n)
 /* Voices */
 
 enum { ATTACK, DECAY, SUSTAIN, RELEASE };
+enum { OWN = 1 << 16 };                 /* the id of the bar's and the settings' own sounds. The game's are smaller */
 typedef struct {
     bool on, held, end;
+    bool own;                           /* of the bar or the settings, not of the game */
     int track, channel, key, id;        /* id: sound effects; -1 for a sequence */
     u32 wave, loop;                     /* SPU addresses */
     Decoder in;
@@ -267,7 +269,7 @@ static void play_sample(const Bank *b, int track, int channel, int id, const u8 
             v = &voices[i];
     }
     memset(v, 0, sizeof(*v));
-    v->on = true, v->track = track, v->channel = channel, v->key = key, v->id = id;
+    v->on = true, v->track = track, v->channel = channel, v->key = key, v->id = id, v->own = id == OWN;
     v->wave = v->loop = b->body + word(info);
     v->in.at = 28 << 12;                /* decode on the first step */
     v->adsr1 = sample[18] | sample[19] << 8, v->adsr2 = sample[20] | sample[21] << 8;
@@ -638,9 +640,14 @@ static float voice_sample(Voice *v)
     return s * v->level / 32768;
 }
 
+/* The game's own sound is this loud, without the bar's and the settings' */
+static float level = 1, level_goal = 1;
+
 /* One millisecond */
 static void mix(short *out)
 {
+    enum { FADE = 100 };                /* at most this fast, in ms, so that a step is not heard */
+    level += SDL_clamp(level_goal - level, -1.0f / FADE, 1.0f / FADE);
     static float dry[CHUNK][2], wet[CHUNK][2], back[2], last_back[2];
     memset(dry, 0, sizeof(dry)), memset(wet, 0, sizeof(wet));
     for (int i = 0; i < TRACKS; i++) {
@@ -655,8 +662,9 @@ static void mix(short *out)
         if (!v->on)
             continue;
         update(v);
+        const float part = v->own ? 1 : level;
         for (int i = 0; i < CHUNK && v->on; i++) {
-            float s = voice_sample(v);
+            float s = voice_sample(v) * part;
             dry[i][0] += s * v->left, dry[i][1] += s * v->right;
             if (v->wet)
                 wet[i][0] += s * v->left, wet[i][1] += s * v->right;
@@ -664,11 +672,11 @@ static void mix(short *out)
     }
     for (int i = 0; i < CHUNK; i++) {
         for (int k = 0; streaming && k < stream_channels; k++) {
-            float s = stream_sample(&stream[k]);
+            float s = stream_sample(&stream[k]) * level;
             dry[i][0] += s * stream[k].left, dry[i][1] += s * stream[k].right;
         }
         if (clip.on) {
-            float s = clip_sample();
+            float s = clip_sample() * level;
             dry[i][0] += s, dry[i][1] += s;
         }
         if (i & 1) {
@@ -680,7 +688,7 @@ static void mix(short *out)
         float r = (dry[i][1] + (last_back[1] + (back[1] - last_back[1]) * half_way) * wet_right) * master_right;
         if (movie_on && movie_count) {  /* the player sets the volume to full */
             const short *s = movie[movie_first];
-            l += s[0], r += s[1];
+            l += s[0] * level, r += s[1] * level;
             movie_first = (movie_first + 1) % SDL_arraysize(movie), movie_count--;
         }
         if (!settings[0x71])
@@ -728,6 +736,13 @@ void sound_fast(bool on)
 }
 
 static SDL_AudioStream *to;
+
+void sound_level(float to)
+{
+    SDL_LockMutex(lock);
+    level_goal = to;
+    SDL_UnlockMutex(lock);
+}
 
 void sound_volume(int percent)
 {
@@ -960,12 +975,22 @@ void sound_aside(bool on)
     static bool playing[TRACKS], was_streaming, was_clip, was_movie, aside;
     SDL_LockMutex(lock);
     if (on && !aside) {
-        memcpy(kept_voices, voices, sizeof(voices)), memset(voices, 0, sizeof(voices));
+        memcpy(kept_voices, voices, sizeof(voices));
+        for (int i = 0; i < VOICES; i++)
+            voices[i].on &= voices[i].own, kept_voices[i].on &= !kept_voices[i].own;
         for (int i = 0; i < TRACKS; i++)
             playing[i] = tracks[i].playing, tracks[i].playing = false;
         was_streaming = streaming, was_clip = clip.on, was_movie = movie_on;
         streaming = clip.on = movie_on = false;
     } else if (!on && aside) {
+        for (int i = 0, k = 0; i < VOICES; i++) {       /* the screen's last sound rings on */
+            if (!voices[i].on)
+                continue;
+            while (k < VOICES && kept_voices[k].on)
+                k++;
+            if (k < VOICES)
+                kept_voices[k] = voices[i];
+        }
         memcpy(voices, kept_voices, sizeof(voices));
         for (int i = 0; i < TRACKS; i++)
             tracks[i].playing = playing[i];
@@ -978,7 +1003,7 @@ void sound_aside(bool on)
 void sound_effect(int track, int number, int volume, int pan)
 {
     SDL_LockMutex(lock);
-    note_on(track & (TRACKS - 1), 0, 255, number >> 7 & 1, number & 127, volume & 127, pan);
+    note_on(track & (TRACKS - 1), 0, OWN, number >> 7 & 1, number & 127, volume & 127, pan);
     SDL_UnlockMutex(lock);
 }
 

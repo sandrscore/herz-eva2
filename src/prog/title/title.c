@@ -76,9 +76,13 @@ int func_title_01F00000(void)
     sel = eTitleDemo;
 #ifdef EVA2_DESKTOP
     if (start == START_LOAD) {
+        func_title_01F014E0();
+        desktop_load_only = 1;
         if (func_title_01F01498()) {
             next = func_0017F688() == 3 ? 4 : 2;
             func_title_01F00368();
+            func_title_01F01500();
+            desktop_load_only = 0;
             desktop_start_loaded();
         } else {
             desktop_start_cancelled();

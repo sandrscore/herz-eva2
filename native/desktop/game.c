@@ -419,7 +419,7 @@ static void draw_front(SDL_Renderer *r, SDL_FRect area, bool low)
     if (settings_are_open())
         settings_draw(view);
     overlay_draw(view);
-    if (dark > 0)
+    if (dark > 0 && !settings_are_open())
         ui_fill((SDL_FPoint[]){{0, 0}, {view, 0}, {view, 480}, {0, 480}}, 4, (SDL_FColor){.a = dark});
     ui_end();
     if ((settings_are_open() || overlay_is_open()) && command_mouse(&x, &y))
@@ -582,13 +582,14 @@ typedef enum { NOTHING, HOLD_AND_LOAD, GO_BACK, HAS_LOADED, START_OVER, START_AT
 static Wish wish;
 static int dark_until;                      /* the picture (render_count) that may be seen again */
 static bool hurry;                          /* a new game on its way to the load screen */
-static bool pausing;                        /* the settings came from the bar, so the game waits */
+static bool snaps;                          /* the picture is there again at once: the title screen has fades of its own */
+static bool settings_next;                  /* the bar opens the settings once the picture is dark, and the game waits */
 static int request;                         /* desktop_start_request */
 
 static void take_input(void)
 {
     static bool taken;
-    bool take = overlay_is_open() || settings_are_open() || wish != NOTHING || hurry;
+    bool take = overlay_is_open() || settings_are_open() || settings_next || wish != NOTHING || hurry;
     if (take != taken)
         desktop_input_take(taken = take);
 }
@@ -645,7 +646,7 @@ static bool opens_bar(const SDL_Event *e)
 static void choose(OverlayChoice choice)
 {
     switch (choice) {
-    case OVERLAY_SETTINGS: settings_open(), pausing = true; break;
+    case OVERLAY_SETTINGS: settings_next = true; break;
     case OVERLAY_LOAD: wish = held.keep ? NOTHING : HOLD_AND_LOAD; break;       /* it is open already */
     case OVERLAY_RESET: wish = START_OVER; break;
     case OVERLAY_TITLE: wish = START_AT_TITLE; break;
@@ -662,15 +663,23 @@ static bool front_event(const SDL_Event *e)
         settings_event(e);
     else if (overlay_is_open())
         choose(overlay_event(e));
-    else if (opens_bar(e) && wish == NOTHING && !hurry)
+    else if (opens_bar(e) && wish == NOTHING && !hurry && !settings_next)
         overlay_open();
     else
         return false;
     sync_options();
-    if (settings && !settings_are_open())
-        keep_options();
     take_input();
     return true;
+}
+
+/* The settings close by themselves, once their bars are gone. */
+static void settings_left(void)
+{
+    static bool there;
+    const bool now = settings_are_open();
+    if (there && !now)
+        keep_options(), take_input();
+    there = now;
 }
 
 /* An event of the window */
@@ -858,6 +867,7 @@ static void count_period(void)
 /* The settings from the bar: the game and its sound wait. */
 static void settings_pause(void)
 {
+    settings_open(), settings_left();
     sound_aside(true);
     while (settings_are_open()) {
         bool between = false;
@@ -873,8 +883,8 @@ static void settings_pause(void)
         SDL_Delay(options.vsync ? 1 : 8);
     }
     sound_aside(false);
-    menu_sound(SOUND_NO);                   /* the screen's own ended with it */
-    pausing = false;
+    settings_next = false;
+    settings_left();
     next_period = SDL_GetTicksNS();
 }
 
@@ -885,19 +895,24 @@ static void step_out(void)
     next_period = SDL_GetTicksNS();
 }
 
-/* The picture and the sound go, and come back once there is something to see. */
+/* The picture and the game's sound go, and come back once there is something to see. The game fades its songs in 30
+ * periods too when its own screens open. */
 static void darken(void)
 {
-    const float was = dark;
-    if (wish != NOTHING || leaving)
-        dark = SDL_min(dark + 1 / 14.0f, 1);
+    enum { FADE = 30 };
+    if (wish != NOTHING || leaving || settings_next)
+        dark = SDL_min(dark + 1.0f / FADE, 1);
     else if (hurry || render_count() < dark_until)
         dark = 1;
     else
-        dark = SDL_max(dark - 1 / 14.0f, 0);
-    if (dark != was)
-        sound_volume(options.volume * (1 - dark));
-    if (dark < 1 || card_busy())
+        dark = snaps ? 0 : SDL_max(dark - 1.0f / FADE, 0);
+    snaps &= dark > 0;
+    sound_level(1 - dark);
+    if (dark < 1)
+        return;
+    if (settings_next)
+        settings_pause();
+    if (card_busy())
         return;
     if (leaving)
         quit(NULL);
@@ -925,8 +940,7 @@ CROSS int desktop_vblank_wait(void)
     count_period();
     render_skip(not_drawing || hurry);
     scripted_keys();
-    if (pausing)
-        settings_pause();
+    settings_left();
     darken();
     *(volatile u64 *)0x12001000 ^= 1 << 13;     /* GS CSR: the field shown */
     if (frames_left >= 0 || hurry) {
@@ -1048,7 +1062,7 @@ CROSS int desktop_start_request(void)
     int how = request;
     request = START_NORMAL;
     if (hurry) {
-        hurry = false, dark_until = render_count() + 4;
+        hurry = false, snaps = true, dark_until = render_count() + 4;
         if (frames_left < 0)
             sound_fast(fast);
         render_skip(not_drawing);
@@ -1058,7 +1072,7 @@ CROSS int desktop_start_request(void)
     return how;
 }
 
-CROSS void desktop_start_loaded(void) { wish = HAS_LOADED, dark = 1, step_out(); }
+CROSS void desktop_start_loaded(void) { wish = HAS_LOADED, dark = 1, snaps = true, step_out(); }
 CROSS void desktop_start_cancelled(void) { wish = GO_BACK, dark = 1, step_out(); }
 
 static void usage(void)

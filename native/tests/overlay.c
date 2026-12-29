@@ -52,10 +52,9 @@ static OverlayChoice mouse(int which, float x, float y)
     return choice;
 }
 
-static void picture(const char *name)
+static void draw(int times)
 {
-    char path[100];
-    for (int i = 0; i < 30; i++) {              /* until nothing slides any more */
+    while (times--) {
         ui_clock += 20;
         SDL_SetRenderDrawColor(renderer, 60, 90, 120, 255);
         SDL_RenderClear(renderer);
@@ -66,8 +65,27 @@ static void picture(const char *name)
         ui_end();
         SDL_RenderPresent(renderer);
     }
+}
+
+static void picture(const char *name)
+{
+    char path[100];
+    draw(80);                                   /* until nothing moves but the light in the backdrop */
     snprintf(path, sizeof(path), "build/native/overlay-%s.bmp", name);
     assert(SDL_SaveBMP(surface, path));
+}
+
+/* The settings stay until their bars are gone, and take nothing more. */
+static bool closes(void)
+{
+    const int volume = options.volume;
+    if (!settings_are_open())
+        return false;
+    draw(10);
+    key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_RIGHT);
+    const bool still = settings_are_open();
+    draw(40);
+    return still && !settings_are_open() && options.volume == volume;
 }
 
 static void times(int n, SDL_Scancode code) { while (n--) key(code); }
@@ -128,9 +146,9 @@ static void pages(void)
     settings_open();
     key(SDL_SCANCODE_DOWN);                         /* shows */
     key(SDL_SCANCODE_RIGHT);                        /* one of the game's own */
-    assert(settings_changed && settings_game[GAME_SPEED] == 1);
+    assert(settings_changed && settings_game[GAME_SPEED] == 2);
     times(2, SDL_SCANCODE_LEFT);
-    assert(settings_game[GAME_SPEED] == 2);
+    assert(settings_game[GAME_SPEED] == 1);
     picture("game");
     key(SDL_SCANCODE_TAB), key(SDL_SCANCODE_RETURN);
     assert(options.fullscreen);
@@ -179,7 +197,7 @@ static void pages(void)
     assert(options.key[DO_CONFIRM] == SDL_SCANCODE_Q && options.key[DO_BACK] == SDL_SCANCODE_SPACE);
     picture("keys");
     key(SDL_SCANCODE_ESCAPE);
-    assert(!settings_are_open());
+    assert(closes());
     settings_japanese = true;
     settings_open();
     pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
@@ -209,32 +227,44 @@ static void file(void)
 
 static void clicks(void)
 {
-    enum { ROW = 27, FIRST = 96 + 12 };
+    enum { ROW = 39, FIRST = 98 + 12, METER = 20 + 260 };
     options = options_default;
     settings_open();
-    mouse(SDL_BUTTON_LEFT, 20 + 3.5f * 86, 66);     /* the Sound tab */
+    mouse(SDL_BUTTON_LEFT, 290, 72);                /* the Sound tab */
     picture("nothing");                             /* the pointer is on the tab, so no row is highlighted */
     mouse(SDL_BUTTON_LEFT, 100, FIRST);
     assert(options.volume == 100);
-    mouse(SDL_BUTTON_LEFT, 614 - 232 + 85, FIRST);  /* the middle of the bar */
+    mouse(SDL_BUTTON_LEFT, METER + 115, FIRST);     /* the middle of the meter */
     assert(options.volume == 50);
     SDL_Event wheel = {.wheel = {.type = SDL_EVENT_MOUSE_WHEEL, .y = -1}};
     settings_event(&wheel);
     assert(options.volume == 45);
     picture("mouse");
     settings_changed = false;
-    mouse(SDL_BUTTON_LEFT, 614 - 60, FIRST + ROW);  /* "OFF", beside "ON" */
+    mouse(SDL_BUTTON_LEFT, 560, FIRST + ROW);        /* "OFF", beside "ON" */
     assert(settings_changed && settings_game[GAME_VOICES] == 1);
-    mouse(SDL_BUTTON_LEFT, 10, FIRST + ROW);        /* beside the window */
+    mouse(SDL_BUTTON_LEFT, 10, FIRST + ROW);        /* beside the rows */
     assert(settings_game[GAME_VOICES] == 1);
     mouse(SDL_BUTTON_RIGHT, 100, FIRST);
-    assert(!settings_are_open());
+    assert(closes());
+    /* A long page: its arrow is there only if there is more. */
+    settings_open();
+    mouse(SDL_BUTTON_LEFT, 550, 72);
+    mouse(SDL_BUTTON_LEFT, 601, 85), mouse(SDL_BUTTON_LEFT, 601, 305);
+    mouse(SDL_BUTTON_LEFT, 100, 93 + 12);           /* the fifth line, where Run is */
+    SDL_Event press = {.key = {.type = SDL_EVENT_KEY_DOWN, .scancode = SDL_SCANCODE_R}};
+    settings_event(&press);
+    assert(options.key[DO_RUN] == SDL_SCANCODE_R);
+    picture("list");
+    settings_close();
+    options = options_default;
     /* The game's own keys work here too. */
     settings_open();
     key(SDL_SCANCODE_S), key(SDL_SCANCODE_S), key(SDL_SCANCODE_SPACE);
     assert(options.fast_speed == 3);
+    draw(30);
     key(SDL_SCANCODE_Q);
-    assert(!settings_are_open());
+    assert(closes());
 }
 
 /* A block that is mostly empty, one that moves, and going back twice */
