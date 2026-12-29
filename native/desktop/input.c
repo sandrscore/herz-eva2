@@ -77,7 +77,7 @@ static bool always_run;
 static int using;                       /* USING_PAD and so on */
 static int pad_used;                    /* its port */
 static unsigned script;                 /* the buttons a test holds */
-static int reads, stick_at, walk_at, choice_at, room;   /* when the game last asked, in pad reads */
+static int reads, stick_at, walk_at, choice_at, room;   /* when the game last asked, in pad reads; room: desktop_walk's */
 static unsigned choice_press;
 static bool lit;                        /* the keyboard has shown what is chosen in the menu */
 static int items_at;                    /* when there last was a menu that highlights */
@@ -349,7 +349,7 @@ static unsigned keys_held(void)
     return held;
 }
 
-bool desktop_input_rooms(void) { return room; }
+bool desktop_input_walks(void) { return room; }
 CROSS int desktop_click_held(void) { return clicks & DO(CLICK) ? click_number : 0; }
 CROSS int desktop_running(void) { return !(keys_held() & DO(RUN)) == always_run; }
 
@@ -450,7 +450,9 @@ static unsigned typed(unsigned char *left_stick)
     unsigned raw = keys_held(), tapped = taps, press = 0;
     PointerFrame pointer = pointer_frame(tapped & DO(CLICK));
     bool choice = reads - choice_at < 2, stick_now = !choice && !pointer.menu && !D_00215BC0[0].cfg && reads - stick_at < 30;
-    bool rooms = room && reads - walk_at < 3;   /* a left click there is for walk.c */
+    bool walks = room && reads - walk_at < 3;   /* a left click there is for walk.c or btviewer.c */
+    if (pointer.map)
+        room = 0;
     static bool stick_was, opening;
     taps &= DO(FAST);
     stale &= raw;
@@ -458,7 +460,7 @@ static unsigned typed(unsigned char *left_stick)
         stale |= raw & WAYS & ~tapped;
     stick_was = stick_now;
     if (tapped & DO(CLICK))
-        click_press = pointer.hit ? pointer.press : pointer.menu || rooms ? 0 : CIRCLE;
+        click_press = pointer.hit ? pointer.press : pointer.menu || walks ? 0 : CIRCLE;
     if (choice) {
         for (int k = 0; k < ACTIONS; k++)
             if (tapped & 1u << k)
@@ -480,8 +482,8 @@ static unsigned typed(unsigned char *left_stick)
     }
     opening = raw & DO(CLICK_BACK) && opening;
     if (stick_now) {
-        bool slow = room && reads - walk_at < 30 && !(held & DO(RUN)) == !always_run;
-        opening |= rooms && tapped & DO(CLICK_BACK);    /* not when it is still held from skipping something */
+        bool slow = room == 1 && reads - walk_at < 30 && !(held & DO(RUN)) == !always_run;
+        opening |= walks && tapped & DO(CLICK_BACK);    /* not when it is still held from skipping something */
         keys_stick(held | (raw & WAYS), slow, left_stick);
         held &= ~WAYS;
         if (reads - walk_at < 30)

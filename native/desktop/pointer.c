@@ -61,7 +61,7 @@ static bool over(const Hot *h, float x, float y)
     return x >= h->x && y >= h->y && x < h->x + h->w && y < h->y + h->h;
 }
 
-static bool on_map(const Hot *h) { return h->kind == HOT_MAP || h->kind == HOT_UNIT || h->kind == HOT_FLOOR; }
+static bool on_map(const Hot *h) { return h->kind == HOT_MAP || h->kind == HOT_FLOOR; }
 
 /* A little beside a thing counts too, if there is nothing else. */
 static bool beside(const Hot *h, float x, float y)
@@ -97,6 +97,7 @@ PointerFrame pointer_frame(bool click)
         wanted |= hot->kind != HOT_NONE && hot->kind != HOT_NEXT;
         f.items |= hot->kind == HOT_ITEM;
         f.menu |= !on_map(hot);
+        f.map |= hot->kind == HOT_MAP;
         list |= !on_map(hot) && hot->kind != HOT_NEXT;
         loose &= hot->kind == HOT_NONE || !over(hot, at_x, at_y);
     }
@@ -450,8 +451,8 @@ static void cap(SDL_Scancode code, float x, float y, float alpha)
     }
 }
 
-/* The symbol of a button in a line of text. The left mouse button does not open the choices in a room, and the
- * text may be about that, so there it is the key. */
+/* The symbol of a button in a line of text. The left mouse button does not open the choices in a room or
+ * a battle, and the text may be about that, so there it is the key. */
 static void key(const Key *k, float view)
 {
     static const int does[5] = {0, DO_CONFIRM, DO_BACK, DO_NEXT, DO_MAP};
@@ -461,7 +462,7 @@ static void key(const Key *k, float view)
     light = k->light;
     if (prompts_style() != PROMPTS_KEYS)
         button(options.pad[press[swapped]], " oxst"[k->symbol], x, y, 1);
-    else if (desktop_using() == USING_MOUSE && k->symbol <= 2 && !(does[k->symbol] == DO_CONFIRM && desktop_input_rooms()))
+    else if (desktop_using() == USING_MOUSE && k->symbol <= 2 && !(does[k->symbol] == DO_CONFIRM && desktop_input_walks()))
         mouse(k->symbol == 2, x, y, 1);
     else
         cap(options.key[does[k->symbol]], x, y, 1);
@@ -517,7 +518,7 @@ void pointer_draw(SDL_Renderer *renderer, SDL_FRect area, float view, bool hd, b
         shown = (frames - since) / (float)RATE;
         field((SDL_FRect){view / 2 + (h->x - 256) * 1.25f, h->y * 480 / 448, h->w * 1.25f, h->h * 480 / 448});
     }
-    if (awake)
+    if (awake && !(h && h->kind == HOT_MAP))     /* there the game's cursor is the pointer */
         pointer_shape(view / 2 + (mouse_x - 256) * 1.25f, mouse_y * 480 / 448);
 }
 

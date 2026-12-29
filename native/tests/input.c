@@ -164,8 +164,11 @@ static void walking(void)
     key(SDL_SCANCODE_S, false);
     /* On the battle map it still moves the cursor. */
     key(SDL_SCANCODE_W, true);
-    desktop_stick_read(), desktop_hot(HOT_MAP, 0, -86, 0, 684, 448), frame();
+    desktop_stick_read(), desktop_hot(HOT_MAP, 0x20, -86, 0, 684, 448), frame();
     assert(!p->held && p->l.ay < 0);
+    /* The Eva goes as fast as with the stick. */
+    desktop_stick_read(), desktop_walk(2), frame();
+    assert(!p->held && p->l.dist >= 120);
     key(SDL_SCANCODE_W, false);
     desktop_input_close();
 }
@@ -273,6 +276,31 @@ static void mouse(void)
         assert(!(p->held & 0x20));
     }
     button(SDL_BUTTON_RIGHT, false);
+    /* A battle is the same, and there nobody walks slowly. While an attack comes the game does not let the
+     * player walk, and the left button is Circle, which blocks it. */
+    for (int i = 0; i < 4; i++) {
+        desktop_stick_read(), desktop_walk(2), desktop_hot(HOT_FLOOR, 0, -600, 0, 1712, 448);
+        if (i < 2)
+            button(i ? SDL_BUTTON_RIGHT : SDL_BUTTON_LEFT, true);
+        frame();
+        assert(p->trig == (i == 1 ? 0x20 : 0) && desktop_input_walks());
+        button(SDL_BUTTON_LEFT, false), button(SDL_BUTTON_RIGHT, false);
+    }
+    for (int i = 0; i < 4; i++)
+        frame();
+    button(SDL_BUTTON_LEFT, true), frame();
+    assert(p->trig == 0x20);
+    button(SDL_BUTTON_LEFT, false), frame();
+    /* On the map the left button is Circle again, and Circle in a text is that button. */
+    for (int i = 0; i < 3; i++) {
+        desktop_stick_read();
+        desktop_hot(HOT_MAP, 0x20, -600, 0, 1712, 448);
+        if (i == 1)
+            button(SDL_BUTTON_LEFT, true);
+        frame();
+        assert(p->trig == (i == 1 ? 0x20 : 0) && !desktop_input_walks());
+    }
+    button(SDL_BUTTON_LEFT, false);
     for (int i = 0; i < 40; i++)
         frame();
     /* A pointer left alone goes away. A click does not bring it back and presses nothing in a menu,

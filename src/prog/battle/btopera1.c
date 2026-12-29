@@ -1046,18 +1046,6 @@ void func_battle_01F038A8(BtResWork *rw, BtEnv *env)
 {
     int a;
     float f;
-#ifdef EVA2_DESKTOP
-    BtUnit *to = desktop_map_unit(env, 0x1F);
-
-    if (to != NULL) {
-        func_battle_01F55F28(rw->x4, 0);
-        func_battle_01F0B0D8((BtUnitWork *) rw, env, to, -1);
-        func_battle_01F55F28(rw->x4, 1);
-        if (rw->x2C == to)
-            func_battle_01F03A20(rw, env);
-        return;
-    }
-#endif
     if (func_battle_01F3E770(0x202C) != 0) {
         func_battle_01F03A20(rw, env);
         return;
@@ -1074,7 +1062,9 @@ void func_battle_01F038A8(BtResWork *rw, BtEnv *env)
         func_battle_01F0B010(rw, env, 2);
         return;
     }
-    if (MAP_STICK(env, env->xA0, &a, &f) != 0) {
+    if (MAP_AIM(env, env->xA0)) {
+        func_battle_01F0AB98(rw, env);
+    } else if (func_battle_01F3E670((BtMapView *) &a, (int) &f) != 0) {
         func_battle_01F38118(env->xA0, (int) env, a, f);
         func_battle_01F0AB98(rw, env);
     }
@@ -1177,7 +1167,7 @@ void func_battle_01F03BD0(BtResWork *rw, BtEnv *env)
     for (;;) {
         hhTaskTrans();
         func_battle_01F04A40(env);
-        if (func_battle_01F3E770(0x202C) != 0 || MAP_ARRIVED()) {
+        if (func_battle_01F3E770(0x202C) != 0) {
             func_0010FBB0(0x3D);
             func_battle_01F0ADD0(rw, 0);
             func_battle_01F03EB8(t, buf, 2);
@@ -1201,10 +1191,10 @@ void func_battle_01F03BD0(BtResWork *rw, BtEnv *env)
             func_battle_01F0B010(rw, env, 2);
             func_battle_01F36ED8(cur, &t->x60);
         }
-#ifdef EVA2_DESKTOP
-        desktop_map_unit(env, 0);
-#endif
-        if (MAP_STICK(env, t, &a, &f) != 0) {
+        if (MAP_AIM(env, t)) {
+            func_battle_01F0AB98(rw, env);
+            func_battle_01F36ED8(cur, &t->x60);
+        } else if (func_battle_01F3E670((BtMapView *) &a, (int) &f) != 0) {
             func_battle_01F38118(t, (int) env, a, f);
             func_battle_01F0AB98(rw, env);
             func_battle_01F36ED8(cur, &t->x60);

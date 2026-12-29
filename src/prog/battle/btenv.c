@@ -1,5 +1,6 @@
 #include "common.h"
 #include "battle.h"
+#include "desktop_pointer.h"
 
 void func_battle_01F0C5A8(BtEnv *env, int b)
 {
@@ -214,6 +215,7 @@ void func_battle_01F0CC70(BtEnv *env)
     unit = env->xA0;
     if (unit != NULL) {
         pos = unit->x60;
+        MAP_VIEW(&pos);
         func_battle_01F4D468(&env->x10, (int) &pos);
     }
 }

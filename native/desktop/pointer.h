@@ -16,6 +16,7 @@ void pointer_wheel(float down);
 /* The start of a frame. What the game said in the last one counts now. */
 typedef struct {
     bool menu;                                  /* something can be clicked */
+    bool map;                                   /* the battle map is open */
     bool items;                                 /* and the menu highlights what is chosen */
     bool hit;                                   /* the click was on it */
     unsigned press;                             /* the buttons that presses */

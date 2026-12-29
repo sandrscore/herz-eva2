@@ -18,7 +18,13 @@ void func_battle_01F0FA20(BtEnv *env)
 
     info = env->x278;
     if (info != NULL) {
+#ifdef EVA2_DESKTOP
+        BtUnit centre = *env->xA0;      /* with the mouse the view does not follow it */
+        centre.x60 = env->x10.x20;
+        func_battle_01F4E750(info, &centre);
+#else
         func_battle_01F4E750(info, env->xA0);
+#endif
     }
 }
 

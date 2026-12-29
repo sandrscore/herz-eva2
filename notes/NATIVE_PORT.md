@@ -433,7 +433,9 @@ tried it all in play, with a real controller, and it works.
 | Q, Backspace, right click | Back. Hold to skip a scene, or the credits after a second |
 | Left click in a room | Walk there, or out through a door. Shift or Caps Lock runs |
 | Left button held in a room | Walk towards the pointer until let go |
-| Right click in a room | The choice bubbles, as Space does. In them: back |
+| Left button held in a battle | The Eva moves towards the pointer until let go |
+| Right click in a room or battle | The choice bubbles, as Space does. In them: back |
+| Mouse on the battle map | Is the map's cursor. Left click: Circle. The picture's edges move the view |
 | Tab | Status menu (Start) |
 | M | Whole map, UN forces (Triangle) |
 | E | Next Eva (Square) |
@@ -457,7 +459,7 @@ tried it all in play, with a real controller, and it works.
   the others get darker. On the keyboard each direction takes the choice that lies there with one press. Space takes the one
   under the pointer, or else the right one, as Circle does (`desktop_pick` in `unk_209240.c`). `DESKTOP_BACK(slot)` before a choice names
   the one that means no, for Q and right click. Controllers work as before.
-- **Walking with the mouse (2026-12-28, on trial).** `walk.c`, with calls in `fm3dctrl.c` (`DESKTOP_WALK_...`). It only turns the stick, so
+- **Walking with the mouse (2026-12-28).** `walk.c`, with calls in `fm3dctrl.c` (`DESKTOP_WALK_...`). It only turns the stick, so
   the steps, turns, pushing, exits and events are the game's own.
   - *What is under the pointer.* In the picture after a click, `aim_at` in `hhmodel.c` looks through the models for the nearest one there. Models seen from the back are not drawn and do not count (the ceiling of Rei's
     bathroom), and `b6 >> 7` of a material says which have no back.
@@ -499,8 +501,19 @@ tried it all in play, with a real controller, and it works.
     the question. Not tested: someone starting a conversation on the way.
   - Checked with random walks to about 500 places in all 19 rooms, walking and running, with and without people, and from the 53 places where the game puts who comes in: all reached. The clickable places were
     compared with pictures of 12 rooms.
-- **Battle map.** A click on the ground moves the view there through the stick's own code, and the edges of the picture push it.
-  A click on an Eva or the Angel is Circle on it (`desktop_map_unit` in `btviewer.c`).
+- **Battles (2026-12-28).** All in `btviewer.c`.
+  - *Steering.* `DESKTOP_STEER` stands where the player's Eva reads the stick (`bt35.c`). While the left button is down it gives the direction from
+    the Eva to the ground under the pointer, pushed all the way. The keys and the stick win. Only a click that began on the field
+    steers, not one on a text or a bubble (`desktop_click_held`). `desktop_walk(2)` tells `input.c` that a left click presses nothing there and
+    a right click is Circle. While an attack comes the game does not let the player move, so there a left click is Circle again and blocks.
+  - *The map.* With the mouse the pointer is the game's own cursor and the arrow is not drawn (`HOT_MAP`). `MAP_AIM` puts the cursor on the ground
+    under the pointer in every frame, in the whole map, the deployment before a battle, when placing a unit and in the
+    commander's battles. A click is Circle, so the game does the rest. On the PS2 the view follows the cursor (`func_battle_01F0CC70`). With the mouse it
+    has to stay, so `MAP_VIEW` holds it, and the edges of the picture move it with the stick's speed and limits. When a key, a controller or the
+    game moves the cursor, the view glides back to it.
+  - The marker that points to an Angel out of view goes by the middle of the view, not the cursor (`func_battle_01F0FA20`).
+  - Tested with the mouse alone: the first battle up to its end, the commander's lessons in "Women's Battle" with an order to move, and an
+    Eva placed before a battle. That screen comes in no early battle, so gdb went from `func_battle_01F06DA8` to `func_battle_01F04E68` instead.
 - **Prompts.** See "Button prompts" below.
 - **Pointer.** It hides when a key (not Shift or Caps Lock) or a controller is used, and after a while without moving. Only moving the mouse brings it
   back. A click while it is hidden moves a text on, but chooses nothing in a menu.
@@ -545,8 +558,8 @@ controllers count as Xbox. The choice is `button prompts` in `options.txt`, and 
   (`desktop_pick_symbols` in `unk_209240.c`). The triangle in `fvmenu.c` is never shown on the PS2 either.
 - A symbol in a text stands for what it does, so it follows "Confirm with" and the bindings. A symbol on a bubble stands for its place,
   so it follows only the bindings. If the PlayStation symbol is already right, nothing is drawn.
-- With the mouse, Circle in a text is the left button on the battle map and the Confirm key elsewhere: the help about
-  the choice bubbles would be wrong with a left click.
+- With the mouse, Circle in a text is the left button on the battle map and the Confirm key elsewhere, in battles too: the help about
+  the choice bubbles would be wrong with a left click (`desktop_input_walks`).
 - What the game draws reaches the picture two frames after it says where it is, so the symbols wait as long. With one frame less
   the PS2 symbol shows for a moment when a text goes away.
 - The word START in the submenu lesson becomes MENU, + or the key (`desktop_start` in `unk_2110a0.c`). The spoken lessons

@@ -44,7 +44,7 @@ void func_battle_01F13B20(BtUnit *unit, BtEnv *env)
         if (func_battle_01F35EC0((BtLaughInfo *) &w->x4) != 0) {
             return;
         }
-        DESKTOP_WALK(0);
+        DESKTOP_STEER_FRAME();
         n = func_battle_01F3E650();
         if (n & 0x1010) {
             func_battle_01F0E338(env);
@@ -61,7 +61,7 @@ void func_battle_01F13B20(BtUnit *unit, BtEnv *env)
         if (r == 0) {
             return;
         }
-        if (func_battle_01F3E670((BtMapView *) &c, (int) &f) != 0) {
+        if (DESKTOP_STEER(env, unit, &c, &f) != 0) {
             if (func_battle_01F37B98(unit, env, c, f) == 1) {
                 func_battle_01F1B1A8(unit, 1);
             } else {

@@ -14,10 +14,9 @@ enum {
     HOT_ITEM,                       /* something the menu itself can highlight */
     HOT_BUBBLE,                     /* one of the four choices, highlighted by pointer.c */
     HOT_LIST,                       /* the list these belong to: back to it */
-    HOT_UNIT,                       /* something on the battle map */
-    HOT_MAP,                        /* its ground: the direction keys still move the cursor */
+    HOT_MAP,                        /* the battle map: the pointer is its cursor, the direction keys still move it */
     HOT_SCROLL,                     /* the arrows of a list */
-    HOT_FLOOR                       /* a room, to walk there: right click opens the choices */
+    HOT_FLOOR                       /* a room or a battle, to walk there: right click opens the choices */
 };
 enum { USING_PAD, USING_KEYS, USING_MOUSE };
 
@@ -36,7 +35,7 @@ extern CROSS int desktop_choice(void);
 extern CROSS void desktop_arrow(int way, int x, int y, int alpha); /* the symbol on a choice: right, down, left, up */
 extern CROSS void desktop_key(int symbol, int x, int y, int bright); /* a symbol in a text: circle, cross, square, triangle */
 extern CROSS void desktop_stick_read(void);           /* the direction keys are the stick now */
-extern CROSS int desktop_walk(int room);              /* and walk: in a room, slowly unless the player runs. Returns the picture's number */
+extern CROSS int desktop_walk(int room);              /* and walk: 1 in a room, slowly unless the player runs, 2 in a battle. Returns the picture's number */
 extern CROSS int desktop_running(void);               /* whether the player runs */
 extern CROSS int desktop_click_held(void);            /* the number of the click while the left button is down, or 0 */
 /* Walking to where the player clicked (walk.c). Whatever takes the player out of walking stops it. */
@@ -61,16 +60,21 @@ extern CROSS int desktop_pointer(int *x, int *y);
 extern int desktop_answer(int sel, int cursor, int x, int y, int cw, int h); /* unk_205c98.c */
 extern void desktop_choice_back(int slot);      /* unk_209240.c: the choice that means no, or CHOICE_LEAVE */
 #define CHOICE_LEAVE 4
-/* The battle map (btviewer.c). desktop_map_unit says what can be clicked, and returns what was: kinds
- * are those of func_battle_01F0F788. A click on the ground sends `mover` there with MAP_STICK, as
- * the stick would; the picture's edges push it too. MAP_ARRIVED is true once when it is there. */
+/* Battles (btviewer.c). In every frame in which the player can move the Eva, desktop_steer_frame. Then
+ * desktop_steer is the stick, or the pointer while the left button is down. */
 struct BtEnv;
 struct BtUnit;
-extern struct BtUnit *desktop_map_unit(struct BtEnv *env, int kinds);
-extern int desktop_map_stick(struct BtEnv *env, struct BtUnit *mover, int *angle, float *push);
-extern int desktop_map_arrived(void);
-#define MAP_STICK(env, mover, angle, push) desktop_map_stick(env, mover, angle, push)
-#define MAP_ARRIVED() desktop_map_arrived()
+struct BtPos;
+extern void desktop_steer_frame(void);
+extern int desktop_steer(struct BtEnv *env, struct BtUnit *unit, int *angle, float *push);
+/* The map: with the mouse, puts `mover` under the pointer and returns 1. The view then stays
+ * (desktop_map_view, given where it would look). A click is Circle there. */
+extern int desktop_map_aim(struct BtEnv *env, struct BtUnit *mover);
+extern void desktop_map_view(struct BtPos *pos);
+#define DESKTOP_STEER_FRAME() desktop_steer_frame()
+#define DESKTOP_STEER(env, unit, angle, push) desktop_steer(env, unit, angle, push)
+#define MAP_AIM(env, mover) desktop_map_aim(env, mover)
+#define MAP_VIEW(pos) desktop_map_view(pos)
 #define DESKTOP_BACK(slot) desktop_choice_back(slot)
 #define DESKTOP_NEXT() desktop_hot(HOT_NEXT, 0x20, -300, 0, 1112, 448)
 #define DESKTOP_WALK(room) desktop_walk(room)
@@ -86,8 +90,10 @@ extern int desktop_map_arrived(void);
 #define DESKTOP_WALK_HAND(stick) ((void)0)
 #define DESKTOP_WALK_STICK(stick) ((void)0)
 #define DESKTOP_WALK_STOP() ((void)0)
-#define MAP_STICK(env, mover, angle, push) func_battle_01F3E670((BtMapView *) (angle), (int) (push))
-#define MAP_ARRIVED() 0
+#define DESKTOP_STEER_FRAME() ((void)0)
+#define DESKTOP_STEER(env, unit, angle, push) func_battle_01F3E670((BtMapView *) (angle), (int) (push))
+#define MAP_AIM(env, mover) 0
+#define MAP_VIEW(pos) ((void)0)
 #endif
 
 #endif

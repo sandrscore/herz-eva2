@@ -19,7 +19,7 @@ SDL_Gamepad *desktop_gamepad(int port);         /* NULL if none */
 SDL_Gamepad *desktop_gamepad_used(void);        /* the last one in use */
 
 /* Whether fast-forward is pressed, or was since the last call. */
-bool desktop_input_rooms(void);          /* in the rooms, or before anything else: not in a battle */
+bool desktop_input_walks(void);          /* a left click walks: in rooms, battles and before anything else, not on the battle map */
 bool desktop_input_fast(void);
 
 /* Around a pause: stop the motors, and then ignore what is still held. */
