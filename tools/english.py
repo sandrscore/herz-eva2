@@ -1,25 +1,40 @@
 #!/usr/bin/env python3
-"""Build the English translation (mods/translation-en) for the desktop game.
+"""Build the English translation (mods/translation-en) as a mod for the desktop game.
 
-It reads the game files from disc/ and eva2.elf and writes a folder "english" next to the
-game, which uses it from then on. Run it again after changing the translation."""
+It reads the game files from disc/ and eva2.elf and writes the folder mods/translation-en next to the
+game, which uses it from then on. Run it again after changing the translation. tools/pack_mod.py makes
+an archive of it."""
+import json
 from pathlib import Path
 import shutil
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "mods/translation-en"
 sys.path.insert(0, str(ROOT / "tools/translation"))
 import eva2_mod  # noqa: E402
 
 
+def write(built, target):
+    """The builder's folder as a mod (notes/MODS.md): the disc's files go into disc/."""
+    shutil.rmtree(target, ignore_errors=True)
+    target.mkdir(parents=True)
+    for path in built.iterdir():
+        if path.is_dir():
+            shutil.copytree(path, target / "disc" / path.name)
+        elif path.suffix != ".json":
+            shutil.copy2(path, target)
+    source = json.loads((SOURCE / "mod.json").read_text())
+    info = {key: source[key] for key in ("format", "id", "name", "version", "author", "description")}
+    (target / "mod.json").write_text(json.dumps({**info, "translation": True}, indent=2) + "\n")
+
+
 def main():
-    mod = eva2_mod.Mod(ROOT / "mods/translation-en")
-    built = eva2_mod.build([mod], log=lambda text: print(text, file=sys.stderr))
+    built = eva2_mod.build([eva2_mod.Mod(SOURCE)], log=lambda text: print(text, file=sys.stderr))
     for program in "build/native/eva2/eva2", "build/windows/eva2/eva2.exe":
         if (ROOT / program).exists():
-            target = (ROOT / program).with_name("english")
-            shutil.rmtree(target, ignore_errors=True)
-            shutil.copytree(built, target)
+            target = (ROOT / program).parent / "mods/translation-en"
+            write(built, target)
             print(target)
 
 

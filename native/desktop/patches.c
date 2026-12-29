@@ -1,9 +1,10 @@
-/* The English translation. Changed disc files are served by disc.c. The rest is here: the
+/* What mods change in the program (patches.h). Changed disc files are served by disc.c. The rest is here: the
  * program's data tables are patched when they are loaded, and the texts in the C source,
  * which gamecc.py lists and gives spare room, are replaced at the start. */
-#include "english.h"
+#include "patches.h"
 #include "platform.h"
 #include <SDL3/SDL.h>
+#include <stdio.h>
 #include <string.h>
 
 typedef unsigned char u8;
@@ -15,16 +16,7 @@ typedef struct { const char *where, *old, *new; u32 where_size, old_size, new_si
 
 int desktop_word_wrap;                      /* hhtext.c breaks lines between words */
 static bool ascii_numbers;
-static char *japanese;                      /* what the texts were, one after the other */
-
-static void *load(const char *folder, const char *name, size_t *size)
-{
-    char *path = NULL;
-    SDL_asprintf(&path, "%s/%s", folder, name);
-    void *data = SDL_LoadFile(path, size);
-    SDL_free(path);
-    return data;
-}
+static char *original;                      /* what the texts were, one after the other */
 
 static int compare(const char *a, u32 na, const char *b, u32 nb)
 {
@@ -39,15 +31,15 @@ static int by_text(const void *a, const void *b)
     return d ? d : compare(x->old, x->old_size, y->old, y->old_size);
 }
 
-/* Every text of the C source with its room, to `japanese` or back */
+/* Every text of the C source with its room, to `original` or back */
 static void keep_texts(bool back)
 {
     size_t size = 0;
     for (const Text *t = __start_texts_data; t < __stop_texts_data; t++)
         size += t->text ? t->room : 0;
-    if (!japanese)
-        japanese = SDL_malloc(size + 1);
-    char *at = japanese;
+    if (!original)
+        original = SDL_malloc(size + 1);
+    char *at = original;
     for (const Text *t = __start_texts_data; t < __stop_texts_data; t++) {
         char *text = (char *)(uintptr_t)t->text;
         if (!text)
@@ -57,39 +49,36 @@ static void keep_texts(bool back)
     }
 }
 
-void english_leave(void)
+void patches_leave(void)
 {
-    if (japanese)
+    if (original)
         keep_texts(true);
     desktop_word_wrap = ascii_numbers = false;
 }
 
-const char *english_strings(const char *folder)
+static bool replace_texts(const u8 *data, size_t size)
 {
-    size_t size, at = 12;
-    keep_texts(false);
-    char *features = load(folder, "eva2.runtime", &size);
-    if (features) {
-        desktop_word_wrap = strstr(features, "word-wrap") != NULL;
-        ascii_numbers = strstr(features, "ascii-numbers") != NULL;
-        SDL_free(features);
-    }
-    u8 *data = load(folder, "eva2.strings", &size);
-    if (!data || size < 12 || memcmp(data, "E2TEXT1", 8))
-        return "The English translation is missing. Build it with tools/english.py.";
-    u32 count = SDL_Swap32LE(*(u32 *)(data + 8));
-    Entry *entries = SDL_calloc(count + 1, sizeof(*entries));
-    for (u32 i = 0; i < count; i++) {
-        u32 n[3] = {0};
+    size_t at = 12;
+    if (size < 12 || memcmp(data, "E2TEXT1", 8))
+        return false;
+    const u32 count = SDL_Swap32LE(*(const u32 *)(data + 8));
+    Entry *entries = count <= size / 6 ? SDL_calloc(count + 1, sizeof(*entries)) : NULL;
+    for (u32 i = 0; entries && i < count; i++) {
+        u32 n[3];
         for (int k = 0; k < 3 && at + 6 <= size; k++)
             n[k] = data[at + 2 * k] | data[at + 2 * k + 1] << 8;
-        at += 6;
-        if (at + n[0] + n[1] + n[2] > size)
-            return "The English translation is damaged. Build it again with tools/english.py.";
-        const char *p = (char *)data + at;
+        if (at + 6 > size || (at += 6) + n[0] + n[1] + n[2] > size) {
+            SDL_free(entries);
+            return false;
+        }
+        const char *p = (const char *)data + at;
         entries[i] = (Entry){p, p + n[0], p + n[0] + n[1], n[0], n[1], n[2]};
         at += n[0] + n[1] + n[2];
     }
+    if (!entries)
+        return false;
+    if (!original)
+        keep_texts(false);
     SDL_qsort(entries, count, sizeof(*entries), by_text);
     for (const Text *t = __start_texts_data; t < __stop_texts_data; t++) {
         if (!t->text)                       /* the ends of the list */
@@ -104,36 +93,61 @@ const char *english_strings(const char *folder)
         }
         if (!e)
             continue;
-        if (e->new_size >= t->room)
-            platform_fail(where, 0, "an English text is too long");
+        if (e->new_size >= t->room) {
+            fprintf(stderr, "A text for %s has %u bytes, and there is room for %u\n", where, e->new_size, t->room - 1);
+            continue;
+        }
         memcpy(text, e->new, e->new_size);
         memset(text + e->new_size, 0, t->room - e->new_size);
     }
     SDL_free(entries);
-    SDL_free(data);
-    return NULL;
+    return true;
 }
 
-const char *english_patch(const char *folder, u8 *ram)
+bool patches_texts(const Mod *mod)
 {
-    const char *problem = "The English translation does not fit this game.";
-    size_t size, at = 12;
-    u8 *data = load(folder, "eva2.elf.patch", &size);
-    if (!data || size < 12 || memcmp(data, "E2PATCH1", 8))
-        return problem;
-    for (u32 left = SDL_Swap32LE(*(u32 *)(data + 8)); left; left--) {
-        u32 to[2];                          /* address and length, then the old and new bytes */
-        if (at + 8 > size)
-            return problem;
-        memcpy(to, data + at, 8);
-        at += 8;
-        if (to[0] >= 0x2000000 || to[1] > 0x100000 || at + 2 * to[1] > size || memcmp(ram + to[0], data + at, to[1]))
-            return problem;
-        memcpy(ram + to[0], data + at + to[1], to[1]);
-        at += 2 * to[1];
+    size_t size;
+    if (mod_file(mod, "eva2.strings")) {
+        u8 *data = mod_read(mod, "eva2.strings", &size);
+        const bool good = data && replace_texts(data, size);
+        SDL_free(data);
+        if (!good)
+            return false;
     }
-    SDL_free(data);
-    return NULL;
+    char *features = mod_read(mod, "eva2.runtime", &size);
+    if (features) {
+        desktop_word_wrap |= strstr(features, "word-wrap") != NULL;
+        ascii_numbers |= strstr(features, "ascii-numbers") != NULL;
+        SDL_free(features);
+    }
+    return true;
+}
+
+bool patches_data(const Mod *mod, u8 *data, const u8 *unpatched, u32 from, u32 room)
+{
+    size_t size;
+    if (!mod_file(mod, "eva2.elf.patch"))
+        return true;
+    u8 *patch = mod_read(mod, "eva2.elf.patch", &size);
+    bool good = patch && size >= 12 && !memcmp(patch, "E2PATCH1", 8);
+    for (int change = 0; good && change < 2; change++) {        /* only after all of it was looked at */
+        size_t at = 12;
+        for (u32 left = SDL_Swap32LE(*(u32 *)(patch + 8)); good && left; left--) {
+            u32 to[2];                      /* address and length, then the old and new bytes */
+            good = at + 8 <= size;
+            if (!good)
+                break;
+            memcpy(to, patch + at, 8);
+            at += 8;
+            good = to[0] >= from && to[1] <= room && to[0] - from <= room - to[1] && at + 2ull * to[1] <= size &&
+                !memcmp(unpatched + (to[0] - from), patch + at, to[1]);
+            if (good && change)
+                memcpy(data + (to[0] - from), patch + at + to[1], to[1]);
+            at += 2ull * to[1];
+        }
+    }
+    SDL_free(patch);
+    return good;
 }
 
 /* A number or area the game made for a text, in full-width characters: "Ｂ－１０" becomes "B-10". */

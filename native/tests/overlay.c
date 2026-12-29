@@ -2,6 +2,7 @@
 #include "command.h"
 #include "input.h"
 #include "keep.h"
+#include "mods.h"
 #include "options.h"
 #include "overlay.h"
 #include "platform.h"
@@ -229,7 +230,7 @@ static void clicks(void)
     enum { ROW = 39, FIRST = 98 + 12, METER = 20 + 260 };
     options = options_default;
     settings_open();
-    mouse(SDL_BUTTON_LEFT, 290, 72);                /* the Sound tab */
+    mouse(SDL_BUTTON_LEFT, 267, 72);                /* the Sound tab */
     picture("nothing");                             /* the pointer is on the tab, so no row is highlighted */
     mouse(SDL_BUTTON_LEFT, 100, FIRST);
     assert(options.volume == 100);
@@ -249,7 +250,7 @@ static void clicks(void)
     assert(closes());
     /* A long page: its arrow is there only if there is more. */
     settings_open();
-    mouse(SDL_BUTTON_LEFT, 550, 72);
+    mouse(SDL_BUTTON_LEFT, 498, 72);                /* the Keys tab */
     mouse(SDL_BUTTON_LEFT, 601, 85), mouse(SDL_BUTTON_LEFT, 601, 305);
     mouse(SDL_BUTTON_LEFT, 100, 93 + 12);           /* the fifth line, where Run is */
     SDL_Event press = {.key = {.type = SDL_EVENT_KEY_DOWN, .scancode = SDL_SCANCODE_R}};
@@ -264,15 +265,61 @@ static void clicks(void)
     assert(options.fast_speed == 3);
     key(SDL_SCANCODE_S), key(SDL_SCANCODE_S), key(SDL_SCANCODE_SPACE);
     assert(options.skip_opening);
-    settings_translated = true;
     key(SDL_SCANCODE_S), key(SDL_SCANCODE_SPACE);
     assert(settings_japanese);
     key(SDL_SCANCODE_SPACE);
     assert(!settings_japanese);
-    settings_translated = false;
     draw(30);
     key(SDL_SCANCODE_Q);
     assert(closes());
+}
+
+/* The list of mods: switched with a click or Confirm, moved by dragging or with left and right */
+static void mod_page(void)
+{
+    enum { LINE = 26, FIRST = 93 + 12 };
+    mods_look_in("build/native/test-mods");
+    settings_open();
+    key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_UP), key(SDL_SCANCODE_LEFT);       /* around to the last tab */
+    key(SDL_SCANCODE_DOWN);
+    assert(mods_count > 5 && mods[0]->on && !mods[0]->problem);
+    Mod *first = mods[0], *second = mods[1];
+    key(SDL_SCANCODE_SPACE);
+    assert(!first->on);
+    key(SDL_SCANCODE_RIGHT);
+    assert(mods[0] == second && mods[1] == first);
+    key(SDL_SCANCODE_SPACE);
+    assert(first->on && second->on);
+    picture("mods");
+    key(SDL_SCANCODE_LEFT), key(SDL_SCANCODE_LEFT);
+    assert(mods[0] == first);
+    mouse(SDL_BUTTON_LEFT, 200, FIRST);
+    assert(!first->on && mods[0] == first);
+    mouse(SDL_BUTTON_LEFT, 200, FIRST);
+    SDL_Event e = {.button = {.type = SDL_EVENT_MOUSE_BUTTON_DOWN, .button = SDL_BUTTON_LEFT, .x = 200, .y = FIRST}};
+    event(&e);
+    for (int line = 1; line <= 2; line++) {
+        SDL_Event moved = {.motion = {.type = SDL_EVENT_MOUSE_MOTION, .state = SDL_BUTTON_LMASK, .x = 200, .y = FIRST + line * LINE}};
+        event(&moved);
+    }
+    e.button.type = SDL_EVENT_MOUSE_BUTTON_UP;
+    event(&e);
+    assert(mods[2] == first && mods[0] == second && first->on);
+    /* One that cannot be used stays as it is, and says why. */
+    int bad = 0;
+    while (!mods[bad]->problem)
+        bad++;
+    const bool was = mods[bad]->on;
+    pad(SDL_GAMEPAD_BUTTON_DPAD_UP), pad(SDL_GAMEPAD_BUTTON_DPAD_UP);
+    for (int i = 0; i < bad; i++)
+        pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+    pad(SDL_GAMEPAD_BUTTON_EAST);
+    assert(mods[bad]->on == was);
+    picture("bad-mod");
+    for (int i = bad; i < mods_count; i++)
+        pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+    picture("mods-folder");
+    settings_close();
 }
 
 /* A block that is mostly empty, one that moves, and going back twice */
@@ -307,6 +354,7 @@ int main(int argc, char **argv)
     pages();
     file();
     clicks();
+    mod_page();
     copies();
     SDL_Quit();
     puts("Bar and settings tests passed");

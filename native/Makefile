@@ -11,8 +11,8 @@ GAMECC := python3 tools/gamecc.py --cc $(CC) -Wall -Werror $(CFLAGS)
 LINK := -no-pie -Wl,--gc-sections
 SDL_FLAGS = $(shell pkg-config --cflags --libs sdl3)
 
-.PHONY: test test-tasks test-money test-input test-overlay test-session test-card test-archive test-hd test-pointers input-monitor desktop FORCE
-test: test-tasks test-money test-input test-overlay test-session test-card test-archive test-hd test-pointers
+.PHONY: test test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd test-pointers input-monitor desktop FORCE
+test: test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd test-pointers
 
 # The game source is old C. These warnings do not point at pointer problems.
 $(G)/hhdprint.o: WARN := -Wno-unused
@@ -41,7 +41,7 @@ BASE := $(G)/gamelib.o native/desktop/platform.c native/desktop/keep.c
 TASKS := $(G)/tasks.o $(G)/gmmain.o $(BASE)
 INPUT := $(G)/menu.o $(G)/pad.o $(G)/debug.o $(TASKS) native/desktop/input.c native/desktop/options.c native/desktop/pointer.c native/desktop/prompts.c native/desktop/symbols.c
 SESSION := $(G)/cdfile.o $(G)/clock.o $(G)/saveload.o $(INPUT) native/desktop/session.c
-ARCHIVE := $(G)/hhdprint.o native/desktop/archive.c
+ARCHIVE := $(G)/hhdprint.o native/desktop/archive.c native/desktop/inflate.c
 
 test-money: native/tests/cpmoney.c $(G)/cpmoney.o $(BASE)
 	$(CC) $(HOST_FLAGS) $^ $(LINK) -o $(OUT)/cpmoney
@@ -56,8 +56,8 @@ test-input: native/tests/input.c $(INPUT)
 	SDL_VIDEODRIVER=dummy $(OUT)/test-input
 
 # Leaves pictures of the bar and the settings in build/native.
-test-overlay: native/tests/overlay.c $(addprefix native/desktop/,overlay.c settings.c command.c ui.c) $(INPUT)
-	$(CC) $(HOST_FLAGS) $^ $(LINK) $(SDL_FLAGS) -lm -o $(OUT)/test-overlay
+test-overlay: native/tests/overlay.c $(addprefix native/desktop/,overlay.c settings.c command.c ui.c mods.c inflate.c) $(INPUT) test-mods
+	$(CC) $(HOST_FLAGS) $(filter-out test-mods,$^) $(LINK) $(SDL_FLAGS) -lm -lz -o $(OUT)/test-overlay
 	SDL_VIDEODRIVER=dummy $(OUT)/test-overlay
 
 test-session: native/tests/session.c $(SESSION)
@@ -71,6 +71,11 @@ test-card: native/tests/card.c native/desktop/card.c $(BASE)
 test-archive: native/tests/archive.c $(ARCHIVE) $(BASE)
 	$(CC) $(HOST_FLAGS) $^ $(LINK) $(SDL_FLAGS) -lz -o $(OUT)/test-archive
 	$(OUT)/test-archive
+
+test-mods: native/tests/mods.c native/desktop/mods.c native/desktop/inflate.c
+	python3 native/tests/mods_data.py
+	$(CC) $(HOST_FLAGS) $< native/desktop/inflate.c $(LINK) $(SDL_FLAGS) -lz -o $(OUT)/test-mods-run
+	$(OUT)/test-mods-run 2>$(OUT)/test-mods.log
 
 test-hd: native/tests/hd.c native/desktop/hd.c
 	$(CC) $(HOST_FLAGS) $< $(LINK) $(SDL_FLAGS) -o $(OUT)/test-hd

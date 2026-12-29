@@ -309,7 +309,7 @@ endings 1, 2 and 4 (`ending:151` is variant 15 of ending 1), and playing as some
 ### The game on Windows (2026-12-22)
 
 ```sh
-python3 tools/desktop_game.py --windows     # MINGW_CC and SDL3_DIR as for desktop_windows.py
+python3 tools/desktop_game.py --windows     # MINGW_CC, SDL3_DIR and MINIZ_DIR as for desktop_windows.py
 build/windows/eva2/eva2.exe GAME_FILES
 ```
 
@@ -363,11 +363,11 @@ What differed between the compilers and systems:
 ### English (2026-12-22)
 
 ```sh
-python3 tools/english.py                            # writes build/native/eva2/english, 40 s
+python3 tools/english.py                            # writes build/native/eva2/mods/translation-en, 45 s
 build/native/eva2/eva2 --language japanese          # or english; kept for the next starts
 ```
 
-With the folder `english` next to it the game is English. `--frames` tests are Japanese unless
+With this [mod](#mods-2026-12-29) the game is English. `--frames` tests are Japanese unless
 they say `--language english`. The translation is `mods/translation-en`, its tools are
 `tools/translation`.
 
@@ -375,7 +375,7 @@ they say `--language english`. The translation is `mods/translation-en`, its too
   it gives them sectors after the image's end and changes the directory records it reads.
 - **Program text.** The data tables come from the player's program and are patched when loaded.
   For the C source, `japanese_texts` in `gamecc.py` moves each literal with Japanese to a
-  writable place with room for twice its length and lists it, and `english.c` replaces 1707 of the 2994.
+  writable place with room for twice its length and lists it, and `patches.c` replaces 1707 of the 2994.
   `__builtin_strcpy` is a real call (`builtin.h`), or short texts would be part of the code.
 - **Word wrap.** The game breaks lines at any character. `desktop_wrap` in `hhtext.c` starts a
   new line before a word that does not fit. The two typewriters tell it the text that follows.
@@ -409,7 +409,7 @@ the measures of the disc's items. The same tool draws the sharp one for the HD p
   commands for both. `ui.c` draws them in the game's style at the window's resolution, or at the PS2's when the picture has that.
   Its letters are outlines in `ui_font.inc`. After adding Japanese texts with new letters, run
   `build/native/hd/venv/bin/python tools/ui_font.py --noto /usr/share/fonts/noto --cjk /usr/share/fonts/noto-cjk`.
-- **Settings** are pages: Game, Screen, Graphics, Sound, Controls, Buttons, Keys. A new one is a line in a table in `settings.c`.
+- **Settings** are pages: Game, Screen, Graphics, Sound, Controls, Buttons, Keys, Mods. A new one is a line in a table in `settings.c`.
   Opened from the bar, the game and its sound pause. They also replace the game's own option screen (`func_0017C1A8`), so the title's Option
   leads there too. No setting belongs to a save (the owner's wish): all are in `settings/options.txt` (`options.c`), which can be edited by hand.
   The original keeps four in the save (passage of time, voices, sound output, vibration). `desktop_options_frame` in `option.c` puts the port's
@@ -440,7 +440,7 @@ the measures of the disc's items. The same tool draws the sharp one for the HD p
   else on (`desktop_settings_game`).
 - **PS2 look.** Without the pack's pictures (F10, Custom textures, or no pack) the bar and the settings are drawn in the PS2's resolution like the game's own
   menus. So the switch shows at once on the settings screen, which covers the game.
-- **Text language** changes the port's menus at once. The game reads its language only when it starts, so `start_game` puts it in the wanted one (`use_language`: texts of
+- **Text language** changes the port's menus at once. The game reads its language only when it starts, so `start_game` puts it in the wanted one (`use_mods`: texts of
   the C source, data tables, disc files) at every new start: Load, Main menu, or right after the settings close at the title, which then starts again at its
   menu (`START_MENU`). Backing out of Load goes back to the language of the game that waits. The choice is in `settings/language.txt`.
 - **Load** starts the program a second time inside itself (`step_out`, `direct` and `keep_game` in `game.c`). The game's memory and what each
@@ -453,7 +453,7 @@ the measures of the disc's items. The same tool draws the sharp one for the HD p
 - **Vsync.** When the screen's rate is within 0.3 Hz of a multiple of 59.94, a display period follows
   the screen (`in_step` in `game.c`), so a 60 Hz screen does not show a picture twice now and then.
   Other screens keep to 59.94.
-- **HD textures** ("Custom textures" on the Graphics page, as a player brings a pack of their own; the row is there only with one). With a pack (`textures.hd` beside the program, or `--hd FILE`), F10 switches between it and
+- **HD textures** ("Custom textures" on the Graphics page; the row is there only with a mod that has some, or `--hd FILE`): F10 switches between them and
   the originals while the game runs. The drawing thread takes it up between two pictures (`hd_switch` in `hd.c`). The choice is kept.
 - **Fast-forward.** F, or the first right paddle. The game takes the same steps, never two periods at
   once, and draws every picture, because some effects reuse the one before. Voices and effects step
@@ -479,6 +479,24 @@ Load and backed out was compared with one that did not, in a room, a story scene
 and the movie. After the fade the pictures are the same, bit for bit. With advanced lighting some values differ by 1. The sound differs by at most 1.
 Windows under Wine gave the same pictures and sound as Linux through Load, Settings and Quit.
 In a hidden 60 Hz display the game ran at 60, 120 and 240 periods a second at normal, 2x and 4x speed.
+
+### Mods (2026-12-29)
+
+[MODS.md](MODS.md) describes them for players and authors. The translation and the HD textures are mods.
+
+- **Files.** `mods.c` finds mods, reads archives and keeps the order. `mod_open` gives a file as a stream: from a folder, from inside the archive if it is stored, or from
+  memory if it is packed (`inflate.c`: zlib on Linux, miniz on Windows). `disc.c` serves the replaced files and keeps eight open, since opening a packed one unpacks it.
+  `patches.c` changes the data tables and the texts of the C source. `hd.c` has any number of packs.
+- **When.** `running` in `game.c` is what the game uses, `wanted_mods` what the player wants. `begin` changes from one to the other between two games, and back if the player
+  backs out of Load. The drawing thread takes up other packs between two pictures (`hd_packs`), and `hd_choice` makes `gs.c` look for artwork again.
+- **What does not fit** is left out with a reason in the menu (`ModProblem`), and the rest is used. A `Mod` is never freed, because the running game may still use one that was
+  changed or removed.
+- **The page** is a list: Confirm or a click switches a mod, left and right or dragging move it.
+- **Tests.** `test-mods` (archives, 64-bit ones too, the order, 1500 damaged archives) and `test-overlay` (the page). `--frames` runs use only the mods named with
+  `--mod`, and the translation with `--language english`.
+
+Checked against the version before: 40 pictures and the sound of a run in Japanese, English and English with the HD pack are the same bit for bit, with the mods
+as folders and as archives, from the disc's files and from an image.
 
 ### Keyboard and mouse (2026-12-27)
 

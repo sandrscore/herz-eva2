@@ -170,7 +170,7 @@ def overlay_sections(asm, name, windows=False):
 
 def japanese_texts(asm, where, windows):
     """List the texts with Japanese and give them spare room, so a translation can replace
-    them at the start (english.c)."""
+    them at the start (patches.c)."""
     out, listed, section, label = [], [], "\t.text", None
     lines = iter(asm.splitlines())
     for line in lines:

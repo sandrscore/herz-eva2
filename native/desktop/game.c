@@ -1,7 +1,6 @@
 /* The desktop game: loads the player's files, then runs the original main(). */
 #include "card.h"
 #include "disc.h"
-#include "english.h"
 #include "fast.h"
 #include "gpu.h"
 #include "gs.h"
@@ -9,9 +8,11 @@
 #include "input.h"
 #include "keep.h"
 #include "light.h"
+#include "mods.h"
 #include "movie.h"
 #include "options.h"
 #include "overlay.h"
+#include "patches.h"
 #include "platform.h"
 #include "pointer.h"
 #include "prompts.h"
@@ -43,23 +44,25 @@ enum { IMAGE = 0x100000, DATA = 0x1D2780, DATA_END = 0x215784, FILE_OFFSET = 0x1
 static SDL_Window *window;
 static SDL_Renderer *renderer;
 static SDL_Texture *screen, *card_screen, *between_screen, *last_screen;   /* from the processor, from the graphics card, between two of those, shown last */
-static bool test_card;
+static bool test_card, no_mods;
 static int test_scale = 1, test_margin, test_between;
 static float refresh;                       /* the screen's rate */
 static bool show_log, hidden;
 static int frames_left = -1, shot_every, shot_count, period, draw_from, draw_last;
 static bool not_drawing;
 static const char *shot_path, *keys, *then;
-static char *translation, *english;         /* the translation's folder, and that again if the running game uses it */
+static ModList running;                     /* the mods the game uses, textures not included */
+static bool misfit;                         /* one of them turned out not to fit */
+static HdPack *given_pack;                  /* --hd */
 static char *game_files, *game_exe;         /* what open_game had */
-static char *options_file;                  /* NULL in tests: they use the defaults */
+static char *options_file, *mods_file;      /* NULL in tests: they use the defaults */
 static u64 next_period, length = 1000000000ull * 1001 / 60000;
 static bool in_step;                        /* the screen shows a whole number of refreshes each period */
 static bool fast, fast_pressed;
 static bool leaving;                        /* to the desktop */
 static float dark;                          /* 1: nothing is seen */
 /* A game that waits while the player looks at the load screen of another one */
-static struct { Keep *keep; PlatformRun *run; GpuKept *picture; bool english; } held;
+static struct { Keep *keep; PlatformRun *run; GpuKept *picture; ModList mods; } held;
 static Keep *first;                         /* the game before its start */
 
 static _Noreturn void quit(const char *problem)
@@ -140,10 +143,10 @@ static const char *load_image(const char *path)
         return "SLPS_252.99 is not the expected game executable.";
     }
     memcpy(desktop_ram + IMAGE, file + FILE_OFFSET, DATA_END - IMAGE);
+    for (int i = running.count - 1; i >= 0; i--)        /* the first of the list has the last word */
+        if (!patches_data(running.mod[i], desktop_ram + IMAGE, file + FILE_OFFSET, IMAGE, DATA_END - IMAGE))
+            running.mod[i]->problem = MOD_MISFIT, misfit = true;
     SDL_free(file);
-    const char *problem = english ? english_patch(english, desktop_ram) : NULL;
-    if (problem)
-        return problem;
     fix_pointers(image_pointers, image_functions);
     fix_largest("image");
     if (show_log)
@@ -229,39 +232,64 @@ static void choose_game(const char *exe, bool again)
     SDL_free(path), SDL_free(file);
 }
 
-/* The game is English if the translation is there, until the player asks for Japanese.
- * Tests are Japanese unless they ask. */
+/* The menus are English until the player asks for Japanese, and the game is if there is a translation. Tests are Japanese unless
+ * they ask. */
 static void choose_language(const char *language)
 {
-    char *file = choice_file("language.txt"), *last = NULL, *folder = NULL;
-    SDL_PathInfo info;
+    char *file = choice_file("language.txt"), *last = NULL;
     if (frames_left < 0 && language && file)
         SDL_SaveFile(file, language, strlen(language));
     else if (frames_left < 0 && file)
         last = SDL_LoadFile(file, NULL);
-    SDL_asprintf(&folder, "%senglish", SDL_GetBasePath());
-    bool built = SDL_GetPathInfo(folder, &info);
-    if (language ? !strcmp(language, "english") : built && frames_left < 0 && (!last || strcmp(last, "japanese"))) {
-        english = translation = folder;
-        const char *problem = english_strings(english);
-        if (problem)
-            quit(problem);
-        disc_replace(english);
-    } else if (built) {
-        translation = folder;
-    } else {
-        SDL_free(folder);
-    }
+    settings_japanese = language || frames_left >= 0 ? !language || strcmp(language, "english") : last && !strcmp(last, "japanese");
     SDL_free(last), SDL_free(file);
 }
 
-/* The HD pack beside the program, if there is one. Tests name theirs. */
+/* The mods in the folder "mods" beside the program and in the player's own. Tests name theirs, but get the translations
+ * if they ask for English. */
+static void find_mods(void)
+{
+    char *own = SDL_GetPrefPath("eva2-desktop", "mods"), *beside = NULL;
+    settings_mods_folder = own;
+    if (SDL_asprintf(&beside, "%smods", SDL_GetBasePath()) > 0 && !no_mods && (frames_left < 0 || !settings_japanese))
+        mods_look_in(beside);
+    SDL_free(beside);
+    if (frames_left < 0 && !no_mods) {
+        if (own)
+            mods_look_in(own);
+        mods_load(mods_file = choice_file("mods.txt"));
+    }
+    Mod *named[MODS_MOST];
+    const int count = mods_count;
+    memcpy(named, mods, sizeof(named));
+    mods_scan();
+    for (int i = 0; frames_left >= 0 && i < mods_count; i++) {
+        bool stays = mods[i]->translation;
+        for (int k = 0; k < count; k++)
+            stays |= mods[i] == named[k];
+        mods[i]->on = stays;
+    }
+}
+
 static void choose_textures(void)
 {
-    char *file = NULL;
-    if (frames_left < 0 && SDL_asprintf(&file, "%stextures.hd", SDL_GetBasePath()) > 0 && SDL_GetPathInfo(file, NULL))
-        hd_open(file);
-    SDL_free(file);
+    HdPack *list[HD_PACKS];
+    int n = 0;
+    if (given_pack)
+        list[n++] = given_pack;
+    for (int i = 0; i < mods_count && n < HD_PACKS; i++) {
+        const ModFile *file = mods[i]->on && !mods[i]->problem ? mod_file(mods[i], "textures.hd") : NULL;
+        if (!file)
+            continue;
+        if (!mods[i]->textures)
+            mods[i]->textures = hd_open(mod_open(mods[i], file), mods[i]->path);
+        if (mods[i]->textures)
+            list[n++] = mods[i]->textures;
+        else
+            mods[i]->problem = MOD_DAMAGED;
+    }
+    hd_packs(list, n);
+    settings_pack = n;
 }
 
 /* The variables of the compiled overlays start over at each load. Tables that are
@@ -275,19 +303,34 @@ static struct { const char *file; char *data, *data_end, *bss, *bss_end, *first;
     OVERLAYS(ENTRY)
 };
 
-/* The game in the other language, as it is before it has run */
-static void use_language(bool translated)
+static ModList wanted_mods(void) { return mods_for_game(!settings_japanese); }
+
+/* The game's texts and files with these mods. One that does not fit is left out. */
+static void set_mods(const ModList *list)
 {
-    const char *problem = NULL;
-    english = translated ? translation : NULL;
-    if (translated)
-        problem = english_strings(english);
-    else
-        english_leave();
-    disc_close();
-    disc_replace(english);
-    if (problem || (problem = open_game(game_files, game_exe)))
-        quit(problem);
+    running.count = 0, misfit = false;
+    patches_leave();
+    for (int i = 0; i < list->count; i++) {
+        if (!list->mod[i]->problem && !patches_texts(list->mod[i]))
+            list->mod[i]->problem = MOD_DAMAGED;
+        if (!list->mod[i]->problem)
+            running.mod[running.count++] = list->mod[i];
+    }
+    disc_replace(&running);
+}
+
+/* The game with other mods, as it is before it has run */
+static void use_mods(const ModList *list)
+{
+    ModList now = *list;
+    do {
+        disc_close();
+        set_mods(&now);
+        const char *problem = open_game(game_files, game_exe);
+        if (problem)
+            quit(problem);
+        now = running;
+    } while (misfit);
     for (unsigned i = 0; i < SDL_arraysize(overlays); i++)      /* with the new texts */
         if (overlays[i].first)
             memcpy(overlays[i].first, overlays[i].data, overlays[i].data_end - overlays[i].data);
@@ -705,6 +748,11 @@ static bool front_event(const SDL_Event *e)
     else
         return false;
     sync_options();
+    if (settings) {
+        const ModList wanted = wanted_mods();
+        settings_waits = !mods_same(&wanted, &running) && playing();
+        choose_textures();
+    }
     take_input();
     return true;
 }
@@ -712,8 +760,6 @@ static bool front_event(const SDL_Event *e)
 static void keep_language(void)
 {
     static int kept = -1;
-    if (kept < 0)
-        kept = !english;
     if (!options_file || settings_japanese == kept)
         return;
     char *file = choice_file("language.txt");
@@ -732,7 +778,10 @@ static void settings_left(void)
     const bool now = settings_are_open();
     if (there && !now) {
         keep_options(), keep_language(), take_input();
-        if (settings_japanese == !!english && !playing())
+        if (mods_file && !mods_save(mods_file))
+            fprintf(stderr, "The mods could not be saved: %s\n", SDL_GetError());
+        const ModList wanted = wanted_mods();
+        if (!mods_same(&wanted, &running) && !playing())
             wish = START_AT_MENU, dark = 1;         /* the settings have left a black picture */
     }
     there = now;
@@ -1077,19 +1126,20 @@ static CROSS void run_game(void)
     quit(NULL);
 }
 
-static void begin(bool translated)
+static void begin(const ModList *list)
 {
     keep_back(first), keep_game(first);
-    if (translated == !!english)
+    if (mods_same(list, &running))
         return;
-    use_language(translated);
+    use_mods(list);
     keep_free(first), first = keep_new(), keep_game(first);
 }
 
-/* Another game from the beginning, in the language the player wants by now */
+/* Another game from the beginning, with the language and mods the player wants by now */
 static void start_game(int how)
 {
-    begin(translation && !settings_japanese);
+    const ModList wanted = wanted_mods();
+    begin(&wanted);
     platform_start(run_game);
     request = how, hurry = true;
     if (frames_left < 0)
@@ -1119,14 +1169,14 @@ static _Noreturn void direct(void)
         switch (wish) {
         case HOLD_AND_LOAD:
             held.keep = keep_new(), keep_game(held.keep);
-            held.run = platform_take(), held.picture = gpu_take(), held.english = english;
+            held.run = platform_take(), held.picture = gpu_take(), held.mods = running;
             movie_aside(true);
             start_game(START_LOAD);
             break;
         case GO_BACK:
             sound_cut();                    /* it comes back with the picture */
-            if (held.english != !!english)
-                begin(held.english);
+            if (!mods_same(&held.mods, &running))
+                begin(&held.mods);
             keep_back(held.keep), keep_game(held.keep), keep_free(held.keep);
             gpu_give(held.picture, render_draws_on_card());
             platform_give(held.run);
@@ -1178,8 +1228,9 @@ static void usage(void)
           "  --exe FILE     SLPS_252.99, if it is not with the game files\n"
           "  --language L   english or japanese, also for the next starts\n"
           "  --saves DIR    memory card folder\n"
-          "  --hd FILE      HD texture pack for the graphics card (F10: on and off). Without it the\n"
-          "                 program uses textures.hd from its own folder, if it is there\n"
+          "  --mod PATH     use this mod too, a folder or a .zip archive\n"
+          "  --no-mods      start without the mods in the mods folders\n"
+          "  --hd FILE      texture pack for the graphics card (F10: on and off)\n"
           "  --log          print the game's messages\n"
           "Testing:\n"
           "  --frames N     stop after N display periods, without waiting, on a fixed date\n"
@@ -1231,7 +1282,9 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--between") && left) i++, test_between = SDL_clamp(atoi(argv[i]), 0, 10), render_motion = true;
         else if (!strcmp(a, "--scale") && left) i++, test_scale = SDL_clamp(atoi(argv[i]), 1, SCALE_MAX);
         else if (!strcmp(a, "--vu-blocks") && left) vu_record = argv[++i];
-        else if (!strcmp(a, "--hd") && left) hd_open(argv[++i]);
+        else if (!strcmp(a, "--hd") && left) i++, given_pack = hd_open(SDL_IOFromFile(argv[i], "rb"), argv[i]);
+        else if (!strcmp(a, "--mod") && left) { if (!mods_add(argv[++i])) quit("The mod is not there."); }
+        else if (!strcmp(a, "--no-mods")) no_mods = true;
         else if (!strcmp(a, "--exe") && left) exe = argv[++i];
         else if (!strcmp(a, "--language") && left && (!strcmp(argv[i + 1], "english") || !strcmp(argv[i + 1], "japanese"))) language = argv[++i];
         else if (!strcmp(a, "--saves") && left) saves = argv[++i];
@@ -1261,11 +1314,16 @@ int main(int argc, char **argv)
     }
     sound_init(!hidden && frames_left < 0, wav);
     choose_language(language);
-    choose_textures();              /* --hd came first */
+    find_mods();
+    choose_textures();
+    const ModList wanted = wanted_mods();
+    set_mods(&wanted);
     if (!files)
         choose_game(exe, again);
     else if ((problem = open_game(files, exe)))
         quit(problem);
+    if (misfit)
+        use_mods(&running);
     char *folder = saves ? SDL_strdup(saves) : SDL_GetPrefPath("eva2-desktop", "saves");
     if ((problem = folder ? card_open(folder) : "The save folder could not be opened."))
         quit(problem);
@@ -1283,7 +1341,6 @@ int main(int argc, char **argv)
         SDL_HideCursor();                       /* pointer.c draws one */
     next_period = SDL_GetTicksNS();
 
-    settings_japanese = !english, settings_translated = translation, settings_pack = hd_pack();
     request = options.skip_opening ? START_TITLE : START_NORMAL;
     direct();
 }

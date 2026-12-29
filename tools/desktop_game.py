@@ -30,7 +30,7 @@ CLANG = ["-w", "-std=gnu89", "-DEVA2_GAME", *(f"-Wno-{w}" for w in """int-conver
          incompatible-function-pointer-types implicit-function-declaration return-mismatch""".split())]
 OVERLAYS = ["title", "free", "battle", "ending", "mini"]
 GAME = ["gamelib", "libc", "kernel", "vector", "hig", "tasks", "backdrop", "walk", "quit_item"]
-PC = ["platform", "game", "motion", "input", "disc", "card", "render", "vu", "gs", "hd", "sound", "movie", "math", "english", "command", "keep", "options", "overlay", "settings", "fast", "ui", "pointer", "prompts", "symbols", "gpu", "light", "stills"]
+PC = ["platform", "game", "motion", "input", "disc", "card", "render", "vu", "gs", "hd", "sound", "movie", "math", "mods", "inflate", "patches", "command", "keep", "options", "overlay", "settings", "fast", "ui", "pointer", "prompts", "symbols", "gpu", "light", "stills"]
 
 
 def symbols(nm, objects):
@@ -95,11 +95,11 @@ def main():
     checks, windows = [], args.windows
     if windows:
         cc = shutil.which(os.getenv("MINGW_CC", "x86_64-w64-mingw32-clang"))
-        if not cc or not os.getenv("SDL3_DIR"):
-            parser.error("set MINGW_CC and SDL3_DIR")
+        if not cc or not os.getenv("SDL3_DIR") or not os.getenv("MINIZ_DIR"):
+            parser.error("set MINGW_CC, SDL3_DIR and MINIZ_DIR")
         if args.check:
             parser.error("--check is for Linux")
-        sdl = Path(os.environ["SDL3_DIR"]).resolve()
+        sdl, miniz = (Path(os.environ[d]).resolve() for d in ("SDL3_DIR", "MINIZ_DIR"))
         args.cc, clang, OUT = cc, Path(cc).with_name("clang"), ROOT / "build/windows/eva2"
     if args.check:
         OUT, PC = ROOT / "build/native/eva2-check", [*PC, "check"]
@@ -152,7 +152,7 @@ def main():
             return obj
         command = [args.cc, "-std=gnu11", "-O2", "-g", "-Wall", "-Wextra", "-Wno-unused-parameter", "-Werror",
                    "-Iinclude", "-Inative/desktop", "-I", OUT, "-DEVA2_DESKTOP", "-DEVA2_GAME", *args.flags,
-                   *(["-I", sdl / "include"] if windows else ["-fno-pie"]), f"native/desktop/{name}.c", "-o"]
+                   *(["-DEVA2_MINIZ", "-I", sdl / "include", "-I", miniz] if windows else ["-fno-pie"]), f"native/desktop/{name}.c", "-o"]
         if windows:
             subprocess.run([*command, obj.with_suffix(".ll"), "-S", "-emit-llvm"], check=True)
         subprocess.run([*command, obj, "-c"], check=True)
@@ -177,14 +177,18 @@ def main():
     if args.list:
         print(" ".join(re.findall(r"^(\w+): leaq", text, re.M)))
     subprocess.run([args.cc, "-c", listing, "-o", listing.with_suffix(".o")], check=True)
-    if windows:     # below the PS2 device registers at 0x10000000, like the Linux program
+    if windows:
+        inflate = OUT / "miniz_tinfl.o"
+        subprocess.run([cc, "-O2", "-w", "-I", miniz, "-c", miniz / "miniz_tinfl.c", "-o", inflate], check=True)
+        pcs.append(inflate)
+        # below the PS2 device registers at 0x10000000, like the Linux program
         subprocess.run([cc, *args.flags, *pcs, *objects, listing.with_suffix(".o"), "-L", sdl / "lib", "-lSDL3", "-lshell32", "-mwindows",
                         "-Wl,--image-base=0x400000,--disable-dynamicbase", "-o", OUT / "eva2.exe"], check=True)
         shutil.copy2(sdl / "bin/SDL3.dll", OUT)
         print(f"{OUT / 'eva2.exe'} ({len(objects)} game files, {stubs} functions missing)")
         return
     libs = subprocess.run(["pkg-config", "--libs", "sdl3"], capture_output=True, text=True, check=True).stdout.split()
-    subprocess.run([args.cc, "-no-pie", *args.flags, *pcs, *objects, listing.with_suffix(".o"), *libs, "-lm",
+    subprocess.run([args.cc, "-no-pie", *args.flags, *pcs, *objects, listing.with_suffix(".o"), *libs, "-lz", "-lm",
                     "-o", OUT / "eva2"], check=True)
     print(f"{OUT / 'eva2'} ({len(objects)} game files, {stubs} functions missing)")
 

@@ -312,7 +312,7 @@ def apply_textures(archives, mod):
 
 
 def elf_patch(original, patched):
-    """The E2PATCH1 file (read by native/desktop/english.c) that turns the
+    """The E2PATCH1 file (read by native/desktop/patches.c) that turns the
     loaded `original` ELF's data into `patched`'s: changed byte runs, with their PS2
     addresses and the original bytes the game checks before writing."""
     from formats import elf_data_ranges
@@ -336,7 +336,7 @@ def elf_patch(original, patched):
 
 
 def strings_file(strings):
-    """The E2TEXT1 file (read by native/desktop/english.c): where a text is ("free", or "free/im0238" for one
+    """The E2TEXT1 file (read by native/desktop/patches.c): where a text is ("free", or "free/im0238" for one
     source file), the original and its replacement."""
     out = bytearray(b"E2TEXT1\0" + struct.pack("<I", len(strings)))
     for (where, old), new in sorted(strings.items()):

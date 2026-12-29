@@ -171,7 +171,7 @@ typedef struct Texture {
     int w, h;
     SDL_GPUTexture *on_card;
     HdPicture *hd;                      /* its artwork, and whether that was looked for */
-    bool hd_known;
+    unsigned hd_known;                  /* the hd_choice it was looked for with */
     unsigned char low, high;            /* the least and greatest alpha, once on the card */
     GsWord whole;                       /* all of TEX0 when it was last asked for */
     u32 *pixels;                        /* from texels(). With a graphics card they are only kept for a font sheet */
@@ -937,8 +937,8 @@ static void card_state(const State *s, int from, GsWord texa, GsWord frame, GsWo
     if (from >= 0)
         g.shader.picture_alpha = g.high = bits(texa, 0, 8), g.shader.black_clear = bits(texa, 15, 1), g.low = g.shader.black_clear ? 0 : g.high;
     else if (t) {
-        if (!t->hd_known)
-            ((Texture *)t)->hd = hd_find(t->w, t->h, texels(t)), ((Texture *)t)->hd_known = true;
+        if (t->hd_known != hd_choice)
+            ((Texture *)t)->hd = hd_find(t->w, t->h, texels(t)), ((Texture *)t)->hd_known = hd_choice;
         g.texture = t->hd ? hd_artwork(t->hd) : NULL;
         if (g.texture) {
             g.shader.artwork = t->hd->scale, g.low = t->hd->low, g.high = t->hd->high;

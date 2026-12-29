@@ -2,6 +2,7 @@
 #include "settings.h"
 #include "command.h"
 #include "input.h"
+#include "mods.h"
 #include "options.h"
 #include "overlay.h"
 #include "prompts.h"
@@ -14,10 +15,11 @@ typedef struct { const char *en, *ja; } Text;
 #define SAY(t) (settings_japanese ? (t).ja : (t).en)
 
 int settings_japanese;
-bool settings_pack, settings_translated;
+bool settings_pack, settings_waits;
+const char *settings_mods_folder;
 static bool caps_runs;                  /* Caps Lock is the key to always run */
 
-typedef enum { CHOICE, PERCENT, BIND_PAD, BIND_KEY, RESET } Kind;
+typedef enum { CHOICE, PERCENT, BIND_PAD, BIND_KEY, RESET, MOD, FOLDER } Kind;
 typedef struct { Text name; int value; } Choice;       /* beside its row it stands in capitals */
 typedef struct {
     Kind kind;
@@ -41,8 +43,8 @@ static const Row game_rows[] = {
      &options.fast_toggle, CHOICES({{"Hold", "押す間"}, 0}, {{"Press once", "切り替え"}, 1})},
     {CHOICE, {"Skip opening", "オープニング省略"}, {"Starts at the title, without the logos and movie.", "起動時にロゴとムービーを省略し、タイトル画面から始めます。"},
      &options.skip_opening, SWITCH},
-    {CHOICE, {"Text language", "テキスト言語"}, {"The game itself changes at the title screen, or when you load a save.", "ゲームの文字は、タイトル画面に戻るかロードすると切り替わります。"},
-     &settings_japanese, CHOICES({{"English", "English"}, 0}, {{"日本語", "日本語"}, 1}), .only = &settings_translated},
+    {CHOICE, {"Text language", "テキスト言語"}, {"The game itself needs a translation among your mods. It changes at the title screen, or when you load a save.", "ゲームの英語表示にはＭＯＤが必要です。タイトル画面に戻るかロードすると切り替わります。"},
+     &settings_japanese, CHOICES({{"English", "English"}, 0}, {{"日本語", "日本語"}, 1})},
 };
 static const Row picture_rows[] = {
     {CHOICE, {"Fullscreen", "全画面表示"}, {"F11 also switches.", "Ｆ１１キーでも切り替えられます。"}, &options.fullscreen, SWITCH},
@@ -57,7 +59,7 @@ static const Row picture_rows[] = {
 static const Row graphics_rows[] = {
     {CHOICE, {"Resolution", "解像度"}, {"Of the 3D picture, in the PS2's own or a multiple of it.", "３Ｄ画面の細かさを設定できます。"},
      &options.resolution, CHOICES({{"Match screen", "画面に合わせる"}, 0}, {{"Original", "オリジナル"}, 1}, {{"2x", "２倍"}, 2}, {{"3x", "３倍"}, 3}, {{"4x", "４倍"}, 4})},
-    {CHOICE, {"Custom textures", "カスタムテクスチャ"}, {"From your texture pack, textures.hd beside the game. F10 also switches.", "追加したテクスチャパックの画像を使います。Ｆ１０キーでも切り替えられます。"},
+    {CHOICE, {"Custom textures", "カスタムテクスチャ"}, {"Those of your mods. F10 also switches.", "ＭＯＤの画像を使います。Ｆ１０キーでも切り替えられます。"},
      &options.hd, SWITCH, .only = &settings_pack},
     {CHOICE, {"Lighting", "ライティング"}, {"Advanced adds bounced light in rooms. F9 also switches.", "高度にすると、部屋の中に反射光が加わります。Ｆ９キーでも切り替えられます。"},
      &options.lighting, CHOICES({{"Original", "オリジナル"}, LIGHTING_ORIGINAL}, {{"Enhanced", "強化"}, LIGHTING_ENHANCED}, {{"Advanced", "高度"}, LIGHTING_ADVANCED})},
@@ -86,12 +88,12 @@ static const Row control_rows[] = {
     {PERCENT, {"Vibration strength", "振動の強さ"}, {"While vibration is on.", "振動機能がＯＮのときの強さです。"}, &options.vibration, .count = 100},
 };
 
-typedef enum { GAME, PICTURE, GRAPHICS, SOUND, CONTROLS, BUTTONS, KEYS, TABS } Tab;
+typedef enum { GAME, PICTURE, GRAPHICS, SOUND, CONTROLS, BUTTONS, KEYS, MODS, TABS } Tab;
 #define ROWS(r) r, SDL_arraysize(r)
 static const struct { Text name; const Row *rows; int count; } tabs[TABS] = {
     [GAME] = {{"GAME", "ゲーム"}, ROWS(game_rows)}, [PICTURE] = {{"SCREEN", "画面"}, ROWS(picture_rows)}, [GRAPHICS] = {{"GRAPHICS", "映像"}, ROWS(graphics_rows)},
     [SOUND] = {{"SOUND", "音声"}, ROWS(sound_rows)}, [CONTROLS] = {{"CONTROLS", "操作"}, ROWS(control_rows)},
-    [BUTTONS] = {{"BUTTONS", "ボタン"}, NULL, PAD_PRESSES + 1}, [KEYS] = {{"KEYS", "キー"}, NULL, KEY_ACTIONS + 1},
+    [BUTTONS] = {{"BUTTONS", "ボタン"}, NULL, PAD_PRESSES + 1}, [KEYS] = {{"KEYS", "キー"}, NULL, KEY_ACTIONS + 1}, [MODS] = {{"MODS", "ＭＯＤ"}, NULL, 1},
 };
 
 static const Text press_labels[PAD_PRESSES] = {
@@ -114,10 +116,18 @@ static const Text action_hints[KEY_ACTIONS] = {
     [DO_FAST] = {"Its speed is under Game.", "速さは「ゲーム」で設定できます。"},
 };
 
+static int count_of(Tab tab) { return tabs[tab].count + (tab == MODS ? mods_count : 0); }
+
 static Row row_at(Tab tab, int i)
 {
     if (tabs[tab].rows)
         return tabs[tab].rows[i];
+    if (tab == MODS && i < mods_count)
+        return (Row){.kind = MOD, .label = {mods[i]->name, mods[i]->name}};
+    if (tab == MODS)
+        return (Row){.kind = FOLDER, .label = {"Open the mods folder", "ＭＯＤフォルダーを開く"},
+                     .hint = {"Put mods there, as .zip archives or folders. Left and right move a mod in the list. Where two change the same thing, the upper one counts.",
+                              "ＭＯＤの．ｚｉｐかフォルダーを入れてください。左右で順番を変えられます。同じものを変えるＭＯＤは、上のほうを使います。"}};
     if (i == tabs[tab].count - 1)
         return (Row){.kind = RESET, .label = {"Reset all", "すべて元に戻す"}, .hint = tab == KEYS ? (Text){"The keys from the start.", "初めのキーに戻します。"} : (Text){"The buttons from the start.", "初めのボタンに戻します。"}};
     return tab == KEYS ? (Row){.kind = BIND_KEY, .label = action_labels[i], .hint = action_hints[i]} :
@@ -133,7 +143,7 @@ static bool there(Tab tab, int i)
 /* The game's option screen with tabs: names on plates at the left, values on a rule at the right, and a window that says more.
  * Long pages are one of its lists instead. */
 enum { WIDTH = 600, TABS_TOP = 60, TABS_LINE = 84, TOP = 98, STEP = 39, PLATE = 190, HIGH = 27, GLIDE = 20, RULE = 250, RULE_WIDTH = 320 };
-enum { LIST_TOP = 93, LIST_STEP = 26, LIST_SHOWN = 8, LIST_END = 306, HINT = 335, HINT_HIGH = 86, MOST = 32 };
+enum { LIST_TOP = 93, LIST_STEP = 26, LIST_SHOWN = 8, LIST_END = 306, HINT = 335, HINT_HIGH = 86, MOST = MODS_MOST + 1 };
 enum { ON_TABS = -1 };
 enum { WIPE = 36, WINDOW = 8, ROWS_GO = 16 };           /* display periods, as in the game */
 static bool showing, leaving;
@@ -142,13 +152,15 @@ static Tab tab;
 static int chosen, top;                 /* the row, or ON_TABS. top: the first one shown of a list */
 static bool catching;                   /* the next key or button is bound */
 static bool sliding;                    /* the mouse holds a percentage */
+static bool holding, carried;           /* the mouse holds a mod, and has moved it */
 static bool turned;                     /* to another tab since it opened */
 static float view = 640, glide[MOST];   /* glide: how far the chosen plate has moved to the right */
 static Uint64 opened_at, left_at, turned_at, drawn_at;
 
 void settings_open(void)
 {
-    showing = true, tab = GAME, chosen = top = 0, leaving = catching = sliding = turned = false;
+    showing = true, tab = GAME, chosen = top = 0, leaving = catching = sliding = holding = turned = false;
+    mods_scan();
     memset(glide, 0, sizeof(glide));
     opened_at = drawn_at = ui_ticks();
     command_start();
@@ -170,7 +182,7 @@ static bool listed(void) { return !tabs[tab].rows; }
 static int shown_rows(int *list)
 {
     int n = 0;
-    for (int i = 0; i < tabs[tab].count; i++)
+    for (int i = 0; i < count_of(tab); i++)
         if (there(tab, i))
             list[n++] = i;
     return n;
@@ -194,17 +206,18 @@ static SDL_FRect row_place(int line)
 
 static UiFont tab_font(void) { return settings_japanese ? UI_TITLE : UI_ITALIC; }
 
+static const float tab_size = 12.5f;
+
 static SDL_FRect tab_place(int i)
 {
     enum { ROOM = 562 };
-    const float size = 13.5f;
     float all = 0, before = 0;
     for (int k = 0; k < TABS; k++) {
-        const float width = ui_width(tab_font(), size, SAY(tabs[k].name));
+        const float width = ui_width(tab_font(), tab_size, SAY(tabs[k].name));
         all += width, before += k < i ? width : 0;
     }
     const float extra = (ROOM - all) / TABS;
-    return (SDL_FRect){left_edge() + before + i * extra, TABS_TOP, ui_width(tab_font(), size, SAY(tabs[i].name)) + extra - UI_SLANT - 2, TABS_LINE - TABS_TOP};
+    return (SDL_FRect){left_edge() + before + i * extra, TABS_TOP, ui_width(tab_font(), tab_size, SAY(tabs[i].name)) + extra - UI_SLANT - 2, TABS_LINE - TABS_TOP};
 }
 
 static bool inside(SDL_FRect r, float x, float y) { return SDL_PointInRectFloat(&(SDL_FPoint){x, y}, &r); }
@@ -217,7 +230,7 @@ static void scroll(int to)
 
 static void go_to(int to)
 {
-    tab = (to + TABS) % TABS, top = 0, sliding = false, turned = true, turned_at = ui_ticks();
+    tab = (to + TABS) % TABS, top = 0, sliding = holding = false, turned = true, turned_at = ui_ticks();
     memset(glide, 0, sizeof(glide));
     if (chosen != ON_TABS)
         chosen = 0;
@@ -234,6 +247,18 @@ static void move(int by)
         at = -1;
     chosen = at < 0 ? ON_TABS : list[at];
     scroll(at < 0 ? 0 : SDL_clamp(top, at - LIST_SHOWN + 1, at));
+    menu_sound(SOUND_MOVE);
+}
+
+/* The chosen mod, up or down in the list */
+static void carry(int by)
+{
+    const int to = SDL_clamp(chosen + by, 0, mods_count - 1);
+    if (to == chosen)
+        return;
+    mods_move(chosen, to - chosen);
+    chosen = to;
+    scroll(SDL_clamp(top, to - LIST_SHOWN + 1, to));
     menu_sound(SOUND_MOVE);
 }
 
@@ -264,6 +289,8 @@ static void change(int by)
         set(r.value, r.choices[(index_of(&r) + by + r.count) % r.count].value);
     if (r.kind == PERCENT)
         set(r.value, SDL_clamp(*r.value + by * 5, 0, r.count));
+    if (r.kind == MOD)
+        carry(by);
 }
 
 static void choose(void)
@@ -282,6 +309,28 @@ static void choose(void)
             memcpy(options.pad, options_default.pad, sizeof(options.pad));
         menu_sound(SOUND_YES);
         break;
+    case MOD:
+        menu_sound(mods[chosen]->problem ? SOUND_NO : SOUND_YES);
+        mods[chosen]->on ^= !mods[chosen]->problem;
+        break;
+    case FOLDER: {
+        /* As an address. Letters outside ASCII and the like are written as numbers. */
+        char url[4096] = "file://";
+        size_t n = strlen(url);
+        const char *p = settings_mods_folder ? settings_mods_folder : "";
+        if (*p && *p != '/')
+            url[n++] = '/';                     /* C:\ */
+        for (; *p && n + 4 < sizeof(url); p++) {
+            const char c = *p == '\\' ? '/' : *p;
+            if (SDL_isalnum((Uint8)c) || strchr("/:-_.~", c))
+                url[n++] = c;
+            else
+                n += SDL_snprintf(url + n, 4, "%%%02X", (Uint8)c);
+        }
+        url[n] = 0;
+        menu_sound(SDL_OpenURL(url) ? SOUND_YES : SOUND_NO);
+        break;
+    }
     default: break;
     }
 }
@@ -445,6 +494,8 @@ static void click(void)
             }
         }
         change(1);
+    } else if (r.kind == MOD) {             /* it is switched when the button is let go, unless it was moved */
+        holding = true, carried = false;
     } else if (r.kind == CHOICE) {          /* left of the middle of the value goes back */
         change(x > row.x + RULE && x < row.x + RULE + RULE_WIDTH / 2 ? -1 : 1);
     } else {
@@ -472,7 +523,13 @@ static void act(Command c)
     case COMMAND_NO: case COMMAND_HIDE: leave(); break;
     case COMMAND_CLICK: click(); break;
     case COMMAND_MOVED:
-        sliding &= command_dragging();
+        sliding &= command_dragging(), holding &= command_dragging();
+        if (holding && command_mouse(&x, &y)) {
+            const int line = pointed_line(x, y);
+            if (line >= 0 && SDL_min(line, mods_count - 1) != chosen)
+                carry(line - chosen), carried = true;
+            break;
+        }
         if (sliding && command_mouse(&x, &y))
             slide(x);
         else
@@ -519,6 +576,15 @@ void settings_event(const SDL_Event *e)
 {
     if (!showing || leaving)
         return;
+    if (e->type == SDL_EVENT_WINDOW_FOCUS_GAINED) {     /* maybe from the mods folder */
+        mods_scan(), holding = false;
+        chosen = SDL_min(chosen, count_of(tab) - 1), scroll(top);
+    }
+    if (holding && e->type == SDL_EVENT_MOUSE_BUTTON_UP) {
+        holding = false;
+        if (!carried)
+            choose();
+    }
     if (catching)
         caught(e);
     else
@@ -554,8 +620,22 @@ static void draw_value(const Row *r, SDL_FRect row, float off)
 /* What a key or button row is bound to */
 static const char *bound(const Row *r, int i)
 {
+    const Text on = {"ON", "ＯＮ"}, off = {"OFF", "ＯＦＦ"}, not = {"Not usable", "使用不可"};
+    if (r->kind == MOD)
+        return SAY(mods[i]->problem ? not : mods[i]->on ? on : off);
     const char *name = r->kind == BIND_KEY ? SDL_GetScancodeName(options.key[i]) : r->kind == BIND_PAD ? prompts_name(options.pad[i]) : "";
-    return *name || r->kind == RESET ? name : "-";
+    return *name || r->kind == RESET || r->kind == FOLDER ? name : "-";
+}
+
+/* A text, cut off with dots if it is longer than `width` */
+static const char *fitted(const char *text, float size, float width, char *out, size_t room)
+{
+    SDL_strlcpy(out, text, room);
+    for (size_t n = strlen(out); n && ui_width(UI_MONO, size, out) > width;) {
+        while (n && (out[--n] & 0xC0) == 0x80) {}
+        SDL_strlcpy(out + n, "...", room - n);
+    }
+    return out;
 }
 
 /* One of the game's lists: a red bar on the chosen line, and arrows that move where there is more */
@@ -571,7 +651,8 @@ static void draw_list(const int *list, int n, bool lit)
         const SDL_FColor c = on ? ui_white : ui_grey;
         if (on)
             ui_red(row);
-        ui_text(UI_MONO, 17, row.x + 4, row.y + 18, 0, c, SAY(r.label));
+        char name[256];
+        ui_text(UI_MONO, 17, row.x + 4, row.y + 18, 0, c, fitted(SAY(r.label), 17, r.kind == FOLDER ? WIDTH : 440, name, sizeof(name)));
         ui_text(UI_MONO, 17, row.x + row.w - 6, row.y + 18, 1, on && catching ? ui_yellow : c, on && catching ? SAY(wait) : bound(&r, list[line]));
     }
     for (int way = -1; way <= 1; way += 2)
@@ -579,11 +660,11 @@ static void draw_list(const int *list, int n, bool lit)
             ui_arrow(arrow_place(way).x, arrow_place(way).y + way * ui_bob(), way < 0 ? UI_UP : UI_DOWN);
 }
 
-/* In lines of the given width. Japanese can break anywhere but before a stop. */
+/* In lines of the given width, no more than there is room for. Japanese can break anywhere but before a stop. */
 static void draw_text(float x, float y, float width, const char *text)
 {
     enum { TEXT = 17, NEXT = 25 };
-    while (*text) {
+    while (*text && y < HINT + HINT_HIGH) {
         const char *at = text, *end = NULL;     /* end: of the line, where it last could */
         char line[256];
         for (;;) {
@@ -598,11 +679,41 @@ static void draw_text(float x, float y, float width, const char *text)
             if (!stop && end && ui_width(UI_MONO, TEXT, line) > width)
                 break;
         }
+        if (!end || end == text)                /* one long word */
+            for (end = at - 1; (*end & 0xC0) == 0x80; end--) {}
         SDL_strlcpy(line, text, SDL_min((size_t)(end - text) + 1, sizeof(line)));
+        if (y + NEXT >= HINT + HINT_HIGH && *end)
+            fitted(text, TEXT, width, line, sizeof(line));
         ui_text(UI_MONO, TEXT, x, y, 0, ui_grey, line);
         y += NEXT;
         for (text = end; *text == ' '; text++) {}
     }
+}
+
+static void draw_mod(const Mod *m, float x, float y)
+{
+    static const Text problems[] = {
+        [MOD_NO_INFO] = {"It has no mod.json, so it is no mod for this game.", "ｍｏｄ．ｊｓｏｎがないため、使えません。"},
+        [MOD_DAMAGED] = {"It is damaged or cannot be read.", "壊れているか、読み込めません。"},
+        [MOD_NEWER] = {"It needs a newer version of the game.", "新しいバージョンが必要です。"},
+        [MOD_MISFIT] = {"It does not fit this version of the game.", "このバージョンには使えません。"},
+    };
+    const Text wait = {"From the next loaded game, or the main menu.", "次のロードかタイトル画面から変わります。"};
+    const Text japanese = {"Used while the text language is English.", "テキスト言語が英語のときに使います。"};
+    char line[256] = "";
+    if (m->problem)
+        SDL_strlcpy(line, SAY(problems[m->problem]), sizeof(line));
+    else if (settings_waits)
+        SDL_strlcpy(line, SAY(wait), sizeof(line));
+    else if (m->translation && m->on && settings_japanese)
+        SDL_strlcpy(line, SAY(japanese), sizeof(line));
+    else
+        snprintf(line, sizeof(line), "%s%s%s", m->version ? m->version : "", m->version && m->author ? ", " : "", m->author ? m->author : "");
+    char cut[256];
+    if (*line)
+        draw_text(x, y, WIDTH - 26, fitted(line, 17, WIDTH - 26, cut, sizeof(cut)));
+    if (m->about)
+        draw_text(x, y + (*line ? 25 : 0), WIDTH - 26, m->about);
 }
 
 /* What the chosen line is set to, and what it does */
@@ -617,6 +728,10 @@ static void draw_hint(void)
     Name name = "";
     if (catching) {
         draw_text(x, y, WIDTH - 26, tab == KEYS ? SAY(key) : SAY(button));
+        return;
+    }
+    if (r.kind == MOD) {
+        draw_mod(mods[chosen], x, y);
         return;
     }
     if (r.kind == PERCENT)
@@ -640,7 +755,7 @@ static void draw_tabs(bool lit)
         const SDL_FRect r = tab_place(i);
         const bool open_one = i == (int)tab, on = with_mouse ? lit && pointed_tab(x, y) == i : open_one && lit && chosen == ON_TABS;
         ui_tab(r, on ? 1 : open_one ? 0.55f : 0);
-        ui_text(tab_font(), 13.5f, r.x + (r.w + UI_SLANT / 2) / 2, r.y + 17.5f, 0.5f, on ? ui_white : ui_faded(ui_cream, open_one ? 1 : 0.5f), SAY(tabs[i].name));
+        ui_text(tab_font(), tab_size, r.x + (r.w + UI_SLANT / 2) / 2, r.y + 17.5f, 0.5f, on ? ui_white : ui_faded(ui_cream, open_one ? 1 : 0.5f), SAY(tabs[i].name));
     }
 }
 

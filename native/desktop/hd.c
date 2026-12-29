@@ -1,4 +1,4 @@
-/* Read a pack from hd/pack.py. hd/packfile.py describes the format. Only checksums of a few rows of
+/* Read packs from hd/pack.py. hd/packfile.py describes the format. Only checksums of a few rows of
  * each reference stay in memory. The drawing thread reads the whole reference and its artwork on
  * a GPU cache miss, and unpacks them with some helpers so that no frame comes late. */
 #include "hd.h"
@@ -18,11 +18,28 @@ typedef struct {
     struct { unsigned middle[2]; Uint64 sum; } sample[SAMPLES];     /* of rows at 1/4, 2/4 and 3/4 of the height */
     SDL_GPUTexture *page;           /* while it is on the card */
     unsigned used;                  /* the picture it was last drawn in */
+    struct HdPack *pack;
 } Entry;
 
-static SDL_IOStream *pack;
-static Entry *entries;
-static unsigned count, drawn = 1;
+typedef struct Glyph Glyph;
+enum { FONT_BUCKETS = 8192 };
+struct HdPack {
+    SDL_IOStream *file;
+    Entry *entries;
+    unsigned count;
+    Glyph *letters, *buckets[FONT_BUCKETS];
+    unsigned char *font_keys;
+    HdPack *next;                   /* of all that were opened */
+};
+
+static HdPack *opened_packs;
+static HdPack *packs[HD_PACKS];     /* those in use, the first counts. For the drawing thread, for a whole picture */
+static int pack_count;
+unsigned hd_choice = 1;
+static HdPack *next_packs[HD_PACKS];        /* what hd_packs wants from the next picture on */
+static SDL_AtomicInt next_count, changed;
+static SDL_SpinLock choosing;
+static unsigned drawn = 1;
 static size_t on_card;
 static SDL_AtomicInt want_off;      /* set by the player's key */
 static bool off;                    /* what the drawing thread goes by, for a whole picture */
@@ -186,12 +203,12 @@ static int SDLCALL helper(void *unused)
 }
 
 /* Reads `packed` bytes at the current place and unpacks a w by h picture into rows of `pitch`. */
-static bool read_picture(unsigned packed, unsigned w, unsigned h, unsigned *to, size_t pitch)
+static bool read_picture(SDL_IOStream *file, unsigned packed, unsigned w, unsigned h, unsigned *to, size_t pitch)
 {
-    static Buffer file, planes;
+    static Buffer whole, planes;
     unsigned strips = (h + STRIP - 1) / STRIP;
-    unsigned char *data = buffer(&file, packed);
-    if (!data || packed < strips * 4 || SDL_ReadIO(pack, data, packed) != packed)
+    unsigned char *data = buffer(&whole, packed);
+    if (!data || packed < strips * 4 || SDL_ReadIO(file, data, packed) != packed)
         return false;
     Uint64 total = strips * 4;
     for (unsigned i = 0; i < strips; i++)
@@ -215,34 +232,32 @@ static bool read_picture(unsigned packed, unsigned w, unsigned h, unsigned *to, 
 /* hgft glyphs are only known after hhfont.c composes the current sheet.
  * Keep the original 1-bit cells as keys. Pack a new GPU page in order of
  * first use, so common letters stay together even across sheet changes. */
-enum { FONT_BUCKETS = 8192, MAX_SIDE = 22, FONT_SCALE = 4 };
+enum { MAX_SIDE = 22, FONT_SCALE = 4 };
 
-typedef struct Glyph {
+struct Glyph {
     struct Glyph *next;
     const unsigned char *key;
     Sint64 offset;                  /* of its coverage in the pack */
     SDL_GPUTexture *page;
     int size, x, y;
-} Glyph;
-
-static Glyph *letters, *buckets[FONT_BUCKETS];
-static unsigned char *font_keys;
+};
 
 static unsigned bucket(const unsigned char *key, unsigned length)
 {
     return SDL_crc32(0, key, length) % FONT_BUCKETS;
 }
 
-static bool read_fonts(void)
+static bool read_fonts(HdPack *p)
 {
+    SDL_IOStream *const pack = p->file;
     unsigned n, length, checksum;
     if (!SDL_ReadU32LE(pack, &n) || !SDL_ReadU32LE(pack, &length) || !SDL_ReadU32LE(pack, &checksum) ||
         !n || n > 16384 || !length || length > 128 << 20)
         return false;
     enum { KEY = (MAX_SIDE * MAX_SIDE + 7) / 8 };
-    letters = calloc(n, sizeof(*letters));
-    font_keys = malloc(n * KEY);
-    if (!letters || !font_keys)
+    p->letters = calloc(n, sizeof(*p->letters));
+    p->font_keys = malloc(n * KEY);
+    if (!p->letters || !p->font_keys)
         return false;
     /* Only the keys. What the letters look like is read when they are first used. */
     unsigned pos = 0;
@@ -252,21 +267,21 @@ static bool read_fonts(void)
         if (SDL_SeekIO(pack, start + pos, SDL_IO_SEEK_SET) < 0 || !SDL_ReadU8(pack, &size) || (size != 16 && size != 22))
             return false;
         unsigned bytes = (size * size + 7) / 8, area = size * size * FONT_SCALE * FONT_SCALE;
-        unsigned char *key = font_keys + i * KEY;
+        unsigned char *key = p->font_keys + i * KEY;
         if (length - pos < 1 + bytes + area || SDL_ReadIO(pack, key, bytes) != bytes)
             return false;
-        Glyph *g = &letters[i];
+        Glyph *g = &p->letters[i];
         g->size = size, g->key = key, g->offset = start + pos + 1 + bytes;
         unsigned index = bucket(g->key, bytes);
-        g->next = buckets[index];
-        buckets[index] = g;
+        g->next = p->buckets[index];
+        p->buckets[index] = g;
         pos += 1 + bytes + area;
     }
     SDL_SeekIO(pack, start + pos, SDL_IO_SEEK_SET);
     return pos == length;
 }
 
-static Glyph *find_letter(const unsigned *sheet, int x, int y, int size)
+static Glyph *find_letter(const unsigned *sheet, int x, int y, int size, HdPack **from)
 {
     unsigned char key[(MAX_SIDE * MAX_SIDE + 7) / 8] = {0};
     int bit = 0;
@@ -280,18 +295,22 @@ static Glyph *find_letter(const unsigned *sheet, int x, int y, int size)
         }
     }
     unsigned bytes = (bit + 7) / 8;
-    for (Glyph *g = buckets[bucket(key, bytes)]; g; g = g->next)
-        if (g->size == size && !memcmp(g->key, key, bytes))
-            return g;
+    const unsigned index = bucket(key, bytes);
+    for (int i = 0; i < pack_count; i++)
+        for (Glyph *g = packs[i]->buckets[index]; g; g = g->next)
+            if (g->size == size && !memcmp(g->key, key, bytes)) {
+                *from = packs[i];
+                return g;
+            }
     return NULL;
 }
 
 /* False if it can't be read */
-static bool upload_letter(Glyph *g)
+static bool upload_letter(SDL_IOStream *file, Glyph *g)
 {
     unsigned char coverage[MAX_SIDE * MAX_SIDE * FONT_SCALE * FONT_SCALE];
     const int side = g->size * FONT_SCALE, area = side * side;
-    bool good = SDL_SeekIO(pack, g->offset, SDL_IO_SEEK_SET) >= 0 && SDL_ReadIO(pack, coverage, area) == (size_t)area;
+    bool good = SDL_SeekIO(file, g->offset, SDL_IO_SEEK_SET) >= 0 && SDL_ReadIO(file, coverage, area) == (size_t)area;
     for (int i = 0; good && i < area; i++)
         good = coverage[i] <= 128;
     if (!good) {
@@ -318,11 +337,17 @@ static bool upload_letter(Glyph *g)
     return true;
 }
 
-bool hd_fonts_enabled(void) { return letters && !off; }
+bool hd_fonts_enabled(void)
+{
+    for (int i = 0; i < pack_count; i++)
+        if (packs[i]->letters && !off)
+            return true;
+    return false;
+}
 
 SDL_GPUTexture *hd_glyph(const unsigned *sheet, GpuVertex vertices[3])
 {
-    if (!letters)
+    if (!hd_fonts_enabled())
         return NULL;
     int start[2], size = 0;
     for (int axis = 0; axis < 2; axis++) {
@@ -343,10 +368,11 @@ SDL_GPUTexture *hd_glyph(const unsigned *sheet, GpuVertex vertices[3])
         if (lo != start[axis] * 16 + 8 || start[axis] % size)
             return NULL;
     }
-    Glyph *g = find_letter(sheet, start[0], start[1], size);
+    HdPack *from = NULL;
+    Glyph *g = find_letter(sheet, start[0], start[1], size, &from);
     if (!g)
         return NULL;
-    if (!g->page && !upload_letter(g))
+    if (!g->page && !upload_letter(from->file, g))
         return NULL;
     for (int axis = 0; axis < 2; axis++) {
         int origin = (axis ? g->y : g->x) * 16;
@@ -387,8 +413,9 @@ static void start_helpers(void)
 
 /* The checksums are for hd/audit_pack.py: SDL takes 0.4 s for those of the index and fonts.
  * Here all sizes and places are checked instead, so a damaged pack can only look wrong. */
-static bool read_index(void)
+static bool read_index(HdPack *p)
 {
+    SDL_IOStream *const pack = p->file;
     char tag[8];
     unsigned n, length, checksum;
     Uint64 fonts, size = SDL_GetIOSize(pack);
@@ -400,15 +427,16 @@ static bool read_index(void)
         !SDL_ReadU32LE(pack, &checksum) || !SDL_ReadU64LE(pack, &fonts) || !n || n > 16384 ||
         length > n * (ENTRY + 1024u * 4 * SAMPLES))
         return false;
-    entries = calloc(n, sizeof(*entries));
+    p->entries = calloc(n, sizeof(*p->entries));
     static Buffer index;
     const unsigned char *pack_index = buffer(&index, length);
-    if (!entries || !pack_index || SDL_ReadIO(pack, index.data, length) != length)
+    if (!p->entries || !pack_index || SDL_ReadIO(pack, index.data, length) != length)
         return false;
     const unsigned char *at = pack_index, *end = at + length;
     Uint64 next = HEADER + (Uint64)length;
     for (unsigned i = 0; i < n; i++) {
-        Entry *e = &entries[i];
+        Entry *e = &p->entries[i];
+        e->pack = p;
         if (end - at < ENTRY)
             return false;
         /* at + 12 has the checksum of the reference */
@@ -429,33 +457,40 @@ static bool read_index(void)
     }
     free(index.data), index = (Buffer){0};
     if (at != end || (fonts && fonts != next) || SDL_SeekIO(pack, next, SDL_IO_SEEK_SET) < 0 ||
-        (fonts && !read_fonts()) || (Uint64)SDL_TellIO(pack) != size)
+        (fonts && !read_fonts(p)) || (Uint64)SDL_TellIO(pack) != size)
         return false;
-    count = n;
+    p->count = n;
     return true;
 }
 
-void hd_open(const char *path)
+HdPack *hd_open(SDL_IOStream *file, const char *name)
 {
-    if (pack)
-        return;
-    pack = SDL_IOFromFile(path, "rb");
-    if (pack && read_index()) {
+    HdPack *p = calloc(1, sizeof(*p));
+    p->file = file;
+    if (file && read_index(p)) {
         start_helpers();
-        fprintf(stderr, "HD: loaded %u references\n", count);
-        return;
+        fprintf(stderr, "HD: loaded %u references\n", p->count);
+        do
+            p->next = SDL_GetAtomicPointer((void **)&opened_packs);
+        while (!SDL_CompareAndSwapAtomicPointer((void **)&opened_packs, p->next, p));
+        return p;
     }
-    fprintf(stderr, "HD: cannot read %s, using originals\n", path);
-    free(font_keys);
-    font_keys = NULL;
-    free(letters);
-    letters = NULL;
-    memset(buckets, 0, sizeof(buckets));
-    free(entries);
-    entries = NULL;
-    if (pack)
-        SDL_CloseIO(pack);
-    pack = NULL;
+    fprintf(stderr, "HD: cannot read %s, using originals\n", name);
+    free(p->font_keys), free(p->letters), free(p->entries);
+    SDL_CloseIO(file);
+    free(p);
+    return NULL;
+}
+
+void hd_packs(HdPack *const *list, int count)
+{
+    SDL_LockSpinlock(&choosing);
+    count = SDL_min(count, HD_PACKS);
+    if (count != SDL_GetAtomicInt(&next_count) || memcmp(next_packs, list, count * sizeof(*list))) {
+        memcpy(next_packs, list, count * sizeof(*list));
+        SDL_SetAtomicInt(&next_count, count), SDL_SetAtomicInt(&changed, 1);
+    }
+    SDL_UnlockSpinlock(&choosing);
 }
 
 static bool matches(const Entry *e, unsigned width, unsigned height, const unsigned *pixels)
@@ -473,8 +508,8 @@ static bool matches(const Entry *e, unsigned width, unsigned height, const unsig
             return false;
     static Buffer space;
     unsigned *reference = (unsigned *)buffer(&space, w * h * 4);
-    bool same = reference && SDL_SeekIO(pack, e->offset, SDL_IO_SEEK_SET) >= 0 &&
-        read_picture(e->packed[0], w, h, reference, w);
+    bool same = reference && SDL_SeekIO(e->pack->file, e->offset, SDL_IO_SEEK_SET) >= 0 &&
+        read_picture(e->pack->file, e->packed[0], w, h, reference, w);
     for (unsigned y = 0; same && y < h; y++)
         same = !memcmp(pixels + y * width, reference + y * w, w * 4);
     return same;
@@ -482,14 +517,17 @@ static bool matches(const Entry *e, unsigned width, unsigned height, const unsig
 
 HdPicture *hd_find(int width, int height, const unsigned *pixels)
 {
-    Entry *found = NULL;
-    for (unsigned i = 0; i < count; i++)
-        if (matches(&entries[i], width, height, pixels)) {
-            if (found)
-                return NULL;
-            found = &entries[i];
-        }
-    return found ? &found->is : NULL;
+    for (int k = 0; k < pack_count; k++) {
+        const HdPack *p = packs[k];
+        Entry *found = NULL;
+        int times = 0;
+        for (unsigned i = 0; i < p->count; i++)
+            if (matches(&p->entries[i], width, height, pixels))
+                found = &p->entries[i], times++;
+        if (times == 1)
+            return &found->is;
+    }
+    return NULL;
 }
 
 static size_t bytes(const Entry *e) { return (size_t)e->is.w * e->is.h * e->is.scale * e->is.scale * 4; }
@@ -505,8 +543,8 @@ SDL_GPUTexture *hd_artwork(HdPicture *picture)
         return e->page;
     unsigned w = e->is.w * e->is.scale, h = e->is.h * e->is.scale;
     unsigned *to = gpu_texture_begin(w, h);
-    bool good = SDL_SeekIO(pack, e->offset + e->packed[0], SDL_IO_SEEK_SET) >= 0 &&
-        read_picture(e->packed[1], w, h, to, w);
+    bool good = SDL_SeekIO(e->pack->file, e->offset + e->packed[0], SDL_IO_SEEK_SET) >= 0 &&
+        read_picture(e->pack->file, e->packed[1], w, h, to, w);
     e->page = gpu_texture_end(good);
     if (good) {
         on_card += bytes(e);
@@ -520,11 +558,11 @@ SDL_GPUTexture *hd_artwork(HdPicture *picture)
     return e->page;
 }
 
-bool hd_on(void) { return pack && !SDL_GetAtomicInt(&want_off); }
+bool hd_on(void) { return hd_pack() && !SDL_GetAtomicInt(&want_off); }
 
 bool hd_switch(void)
 {
-    if (!pack)
+    if (!hd_pack())
         return false;
     SDL_SetAtomicInt(&want_off, !SDL_GetAtomicInt(&want_off));
     fprintf(stderr, "HD: %s\n", SDL_GetAtomicInt(&want_off) ? "off" : "on");
@@ -532,17 +570,25 @@ bool hd_switch(void)
 }
 
 void hd_use(bool on) { SDL_SetAtomicInt(&want_off, !on); }
-bool hd_pack(void) { return pack; }
+bool hd_pack(void) { return SDL_GetAtomicInt(&next_count); }
 
 void hd_trim(void)
 {
     off = SDL_GetAtomicInt(&want_off);
+    if (SDL_SetAtomicInt(&changed, 0)) {
+        SDL_LockSpinlock(&choosing);
+        pack_count = SDL_GetAtomicInt(&next_count);
+        memcpy(packs, next_packs, sizeof(packs));
+        SDL_UnlockSpinlock(&choosing);
+        hd_choice++;
+    }
     drawn++;
     while (on_card > ROOM) {
         Entry *oldest = NULL;
-        for (unsigned i = 0; i < count; i++)
-            if (entries[i].page && (!oldest || drawn - entries[i].used > drawn - oldest->used))
-                oldest = &entries[i];
+        for (HdPack *p = opened_packs; p; p = p->next)
+            for (unsigned i = 0; i < p->count; i++)
+                if (p->entries[i].page && (!oldest || drawn - p->entries[i].used > drawn - oldest->used))
+                    oldest = &p->entries[i];
         gpu_texture_free(oldest->page);
         oldest->page = NULL;
         on_card -= bytes(oldest);

@@ -3,10 +3,11 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include "keep.h"
+#include "mods.h"
 
 /* A folder with the disc's files, SLPS_252.99 in such a folder, or a disc image. */
 bool disc_open(const char *path);
-void disc_replace(const char *path);    /* a folder with files to use instead. Before disc_open */
+void disc_replace(const ModList *mods); /* whose files to use instead. Before disc_open */
 void disc_close(void);
 void disc_keep(Keep *k);
 void disc_read(unsigned lsn, unsigned sectors, void *buffer);

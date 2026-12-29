@@ -11,7 +11,8 @@ void settings_event(const SDL_Event *event);    /* every one while it is open, t
 void settings_draw(float view);                 /* between ui_begin and ui_end */
 
 extern int settings_japanese;                   /* the language of the menus here, and of the next game */
-extern bool settings_translated;                /* there is another one than Japanese */
-extern bool settings_pack;                      /* there is an HD pack */
+extern bool settings_pack;                      /* a mod with textures is in use */
+extern bool settings_waits;                     /* the running game does not use the chosen mods yet */
+extern const char *settings_mods_folder;        /* where the player puts mods */
 
 #endif

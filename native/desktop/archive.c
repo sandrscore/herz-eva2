@@ -1,11 +1,7 @@
 #include "archive.h"
+#include "inflate.h"
 #include "platform.h"
 #include <string.h>
-#ifdef EVA2_MINIZ
-#include <miniz_tinfl.h>
-#else
-#include <zlib.h>
-#endif
 
 extern CROSS int func_00113A60(char *archive, const char *name, int count);
 extern CROSS unsigned short func_001139F8(const char *name);
@@ -124,18 +120,8 @@ SDL_Surface *desktop_texture(void *archive, size_t bytes, const char *member)
     if (!body)
         return NULL;
     SDL_Surface *result = NULL;
-#ifdef EVA2_MINIZ
-    if (tinfl_decompress_mem_to_mem(body, size, file + 24, packed - 4, 0) == size)
+    if (desktop_inflate(body, size, file + 24, packed - 4))
         result = decode(body, size);
-#else
-    z_stream stream = {.next_in = file + 24, .avail_in = packed - 4,
-                       .next_out = body, .avail_out = size};
-    if (inflateInit2(&stream, -MAX_WBITS) == Z_OK) {
-        if (inflate(&stream, Z_FINISH) == Z_STREAM_END && stream.total_out == size)
-            result = decode(body, size);
-        inflateEnd(&stream);
-    }
-#endif
     SDL_free(body);
     return result;
 }

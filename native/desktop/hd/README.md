@@ -32,7 +32,7 @@ A URL ending in `#time_num.zpt` starts on the clock. The swatches show RGB with 
 original 0–128 alpha in the tooltip. The displayed image uses 0–255 alpha.
 
 For English, generate the translation with `python3 tools/english.py` and add
-`--english build/native/eva2/english` to catalog.py. English rows cover members of
+`--english build/native/eva2/mods/translation-en/disc` to catalog.py. English rows cover members of
 overridden files, including unchanged members. Unchanged archives use the base rows.
 
 Start each restoration from the disc artwork. Previous HD work is for comparison only.
@@ -669,7 +669,7 @@ Build the glyph dictionary after generating the translation. Install Noto Sans
 CJK JP Bold alongside the serif font. For a disc-only build omit --english.
 
 ```sh
-"$py" "$tool/glyphs.py" --english build/native/eva2/english
+"$py" "$tool/glyphs.py" --english build/native/eva2/mods/translation-en/disc
 "$py" "$tool/hud.py" --glyphs "$out/glyphs.bin"
 ```
 

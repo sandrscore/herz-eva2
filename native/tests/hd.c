@@ -1,4 +1,4 @@
-/* The HD pack loader, with small packs made here: matching, strips, repeats, damaged files. */
+/* The HD pack loader, with small packs made here: matching, strips, repeats, damaged files, several packs. */
 #include "../desktop/hd.c"
 #undef NDEBUG
 #include <assert.h>
@@ -127,20 +127,24 @@ static void make(const Picture *pictures, unsigned n)
     }
 }
 
+static HdPack *pack;
+
 static void reopen(const unsigned char *data, size_t size)
 {
     if (pack) {
-        SDL_CloseIO(pack);
-        for (unsigned i = 0; i < count; i++)
-            if (entries[i].page)
-                gpu_texture_free(entries[i].page);
+        SDL_CloseIO(pack->file);
+        for (unsigned i = 0; i < pack->count; i++)
+            if (pack->entries[i].page)
+                gpu_texture_free(pack->entries[i].page);
         on_card = 0;
-        free(entries);
-        pack = NULL, entries = NULL, count = 0;
+        free(pack->entries), free(pack);
+        opened_packs = NULL;
     }
     SDL_IOStream *f = SDL_IOFromFile("build/native/test.hd", "wb");
     assert(f && SDL_WriteIO(f, data, size) == size && SDL_CloseIO(f));
-    hd_open("build/native/test.hd");
+    pack = hd_open(SDL_IOFromFile("build/native/test.hd", "rb"), "test.hd");
+    hd_packs(&pack, pack != NULL);
+    hd_trim();
 }
 
 int main(int argc, char **argv)
@@ -162,7 +166,7 @@ int main(int argc, char **argv)
     }
     make(pictures, N);
     reopen(made, length);
-    assert(count == N && helpers <= HELPERS);
+    assert(pack->count == N && helpers <= HELPERS);
     for (int again = 0; again < 20; again++)
         for (unsigned i = 0; i < N; i++) {
             Picture *p = &pictures[i];
@@ -183,34 +187,55 @@ int main(int argc, char **argv)
             assert(!hd_find(widths[i], heights[i], screens[i]) || p->h == 1);
             screens[i][0] ^= 1;
             if (again % 4 == 3)     /* load it again next time */
-                gpu_texture_free(entries[i].page), entries[i].page = NULL, on_card -= bytes(&entries[i]);
+                gpu_texture_free(pack->entries[i].page), pack->entries[i].page = NULL, on_card -= bytes(&pack->entries[i]);
         }
     /* Too much on the card: the one not used for longest goes first. */
     assert(!living && !on_card);
     for (unsigned i = 0; i < N; i++)
-        hd_artwork(&entries[i].is), hd_trim();
+        hd_artwork(&pack->entries[i].is), hd_trim();
     assert(living == N);
-    hd_artwork(&entries[0].is);
-    size_t others = ROOM - on_card + bytes(&entries[1]) + bytes(&entries[2]);
+    hd_artwork(&pack->entries[0].is);
+    size_t others = ROOM - on_card + bytes(&pack->entries[1]) + bytes(&pack->entries[2]);
     on_card += others;
     hd_trim();
     on_card -= others;
-    assert(entries[0].page && !entries[1].page && !entries[2].page && entries[3].page && entries[N - 1].page);
-    assert(hd_artwork(&entries[1].is));
+    assert(pack->entries[0].page && !pack->entries[1].page && !pack->entries[2].page && pack->entries[3].page && pack->entries[N - 1].page);
+    assert(hd_artwork(&pack->entries[1].is));
 
     /* Switched off and on, between pictures only. What is on the card stays. */
-    SDL_GPUTexture *page = entries[1].page;
-    assert(hd_switch() && hd_artwork(&entries[1].is) == page);
+    SDL_GPUTexture *page = pack->entries[1].page;
+    assert(hd_switch() && hd_artwork(&pack->entries[1].is) == page);
     hd_trim();
-    assert(!hd_artwork(&entries[1].is) && hd_find(widths[1], heights[1], screens[1]) == &entries[1].is);
+    assert(!hd_artwork(&pack->entries[1].is) && hd_find(widths[1], heights[1], screens[1]) == &pack->entries[1].is);
     assert(hd_switch());
     hd_trim();
-    assert(hd_artwork(&entries[1].is) == page);
+    assert(hd_artwork(&pack->entries[1].is) == page);
 
-    /* Damaged packs may look wrong but must not crash or read elsewhere. */
+    /* Two packs. The first one counts, the other has what it lacks, and a change shows in hd_choice. */
+    HdPack *both[2] = {pack, pack}, *const old = pack;
+    Picture other = pictures[1];
+    other.art = draw(other.w * other.scale, other.h * other.scale, 500);
     size_t size = length;
     unsigned char *copy = malloc(size), *whole = malloc(size);
     memcpy(whole, made, size);
+    make(&other, 1);
+    both[0] = hd_open(SDL_IOFromConstMem(made, length), "other");
+    assert(both[0]);
+    unsigned choice = hd_choice;
+    hd_packs(both, 2);
+    assert(hd_choice == choice && hd_find(widths[1], heights[1], screens[1]) == &old->entries[1].is);
+    hd_trim();
+    assert(hd_choice != choice);
+    HdPicture *found = hd_find(widths[1], heights[1], screens[1]);
+    assert(found == &both[0]->entries[0].is && !memcmp(hd_artwork(found), other.art, other.w * other.h * other.scale * other.scale * 4));
+    assert(hd_find(widths[2], heights[2], screens[2]) == &old->entries[2].is);
+    choice = hd_choice, hd_packs(both, 2), hd_trim();
+    assert(hd_choice == choice);                    /* nothing new */
+    hd_packs(NULL, 0), hd_trim();
+    assert(!hd_pack() && !hd_on() && !hd_find(widths[1], heights[1], screens[1]));
+    gpu_texture_free(both[0]->entries[0].page), both[0]->entries[0].page = NULL;
+
+    /* Damaged packs may look wrong but must not crash or read elsewhere. */
     unsigned opened = 0;
     for (unsigned n = 0; n < 400; n++) {
         memcpy(copy, whole, size);

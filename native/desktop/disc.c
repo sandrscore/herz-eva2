@@ -5,22 +5,28 @@
 #include "disc.h"
 #include "platform.h"
 #include <SDL3/SDL.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 enum { SECTOR = 2048, TABLE_LSN = 20, DIRECTORIES = 32, FIRST_FILE = 400 };
 
 typedef struct {
-    char *path;
+    char *path;                         /* or, from a mod: */
+    const Mod *mod;
+    const ModFile *file;
     unsigned lsn, size;
 } File;
 
 static File *files;
 static int file_count, file_room;
-static SDL_IOStream *image, *open_file;
-static int open_index = -1;
+static SDL_IOStream *image;
+/* Files in use. A packed file of a mod is unpacked when it is opened, so a few of them stay open. */
+static struct { SDL_IOStream *f; int index; unsigned used; } opened[8];
+static unsigned use;
 static unsigned char *tables;           /* sectors 16 to FIRST_FILE - 1 */
-static char *folder, *replacements;
+static char *folder;
+static ModList replacements;
 typedef struct { unsigned sector, at, lsn, size; } Moved;       /* a directory record in the image */
 static Moved *moved;
 static unsigned moved_first, moved_last;
@@ -45,17 +51,46 @@ static unsigned char *put_record(unsigned char *base, unsigned *at, const char *
     return p;
 }
 
-static void add_file(char *path, unsigned lsn, unsigned size)
+static void add_file(File file)
 {
     if (file_count == file_room)
         files = realloc(files, (file_room = file_room * 2 + 256) * sizeof(*files));
-    files[file_count++] = (File){path, lsn, size};
+    files[file_count++] = file;
 }
 
-void disc_replace(const char *path)
+void disc_replace(const ModList *mods) { replacements = *mods; }
+
+/* The first mod with this file, as "disc/EVENT/F042.HAR" */
+static const ModFile *replaced(const char *name, const Mod **mod)
 {
-    SDL_free(replacements);
-    replacements = path ? SDL_strdup(path) : NULL;
+    for (int i = 0; i < replacements.count; i++) {
+        const ModFile *file = mod_file(replacements.mod[i], name);
+        if (file) {
+            *mod = replacements.mod[i];
+            return file;
+        }
+    }
+    return NULL;
+}
+
+static SDL_IOStream *open_file(int index)
+{
+    int oldest = 0;
+    for (int i = 0; i < (int)SDL_arraysize(opened); i++) {
+        if (opened[i].f && opened[i].index == index) {
+            opened[i].used = ++use;
+            return opened[i].f;
+        }
+        if (opened[i].used < opened[oldest].used)
+            oldest = i;
+    }
+    const File *file = &files[index];
+    SDL_CloseIO(opened[oldest].f);
+    opened[oldest].f = file->mod ? mod_open(file->mod, file->file) : SDL_IOFromFile(file->path, "rb");
+    if (!opened[oldest].f)
+        platform_fail(__FILE__, __LINE__, file->mod ? file->file->name : file->path);
+    opened[oldest].index = index, opened[oldest].used = ++use;
+    return opened[oldest].f;
 }
 
 static int by_name(const void *a, const void *b) { return strcmp(*(char *const *)a, *(char *const *)b); }
@@ -103,17 +138,16 @@ static bool open_folder(const char *path)
                 }
                 SDL_snprintf(upper, sizeof(upper), "%s;1", names[i]);
                 SDL_strupr(upper);
-                char *other = NULL;
-                SDL_asprintf(&other, "%s/%.8s/%.*s", replacements ? replacements : "", (char *)p + 8, (int)strlen(names[i]), upper);
-                SDL_PathInfo instead;
-                if (replacements && SDL_GetPathInfo(other, &instead) && instead.type == SDL_PATHTYPE_FILE)
-                    SDL_free(full), full = other, info = instead;
-                else
-                    SDL_free(other);
+                char other[40];
+                const Mod *mod = NULL;
+                SDL_snprintf(other, sizeof(other), "disc/%s/%s", dirs[d], names[i]);
+                const ModFile *instead = replaced(other, &mod);
+                if (instead)
+                    SDL_free(full), full = NULL, info.size = instead->size;
                 if (at + SECTOR >= (FIRST_FILE - next) * SECTOR)
                     platform_fail(__FILE__, __LINE__, "disc directory size");
                 put_record(base, &at, upper, strlen(upper), lsn, info.size, false);
-                add_file(full, lsn, info.size);
+                add_file((File){full, mod, instead, lsn, info.size});
                 lsn += (info.size + SECTOR - 1) / SECTOR;
             }
             unsigned sectors = at / SECTOR + 1;
@@ -138,30 +172,35 @@ static bool find(const char *path, unsigned *lsn, unsigned *size, Moved *record)
 /* Give the replaced files of a disc image a place after its end. */
 static void move_files(void)
 {
-    int count = 0, n = 0;
-    char **names = replacements ? SDL_GlobDirectory(replacements, "*/*", 0, &count) : NULL;
     unsigned next = SDL_GetIOSize(image) / SECTOR + 1;
-    Moved *all = malloc((count + 1) * sizeof(*all));
-    for (int i = 0; i < count; i++) {
-        unsigned lsn, size;
-        char *full = NULL, *name = SDL_strdup(names[i]);
-        SDL_PathInfo info;
-        SDL_asprintf(&full, "%s/%s", replacements, name);
-        for (char *p = name; *p; p++)
-            *p = *p == '/' ? '\\' : SDL_toupper(*p);
-        if (SDL_GetPathInfo(full, &info) && info.type == SDL_PATHTYPE_FILE && find(name, &lsn, &size, &all[n])) {
-            all[n].lsn = next, all[n].size = info.size;
-            add_file(full, next, info.size);
-            next += (info.size + SECTOR - 1) / SECTOR;
-            moved_first = n ? SDL_min(moved_first, all[n].sector) : all[n].sector;
-            moved_last = SDL_max(moved_last, all[n].sector);
-            n++;
-        } else {
-            SDL_free(full);
+    int n = 0, room = 1;
+    for (int i = 0; i < replacements.count; i++)
+        room += replacements.mod[i]->file_count;
+    Moved *all = malloc(room * sizeof(*all));
+    for (int i = 0; i < replacements.count; i++) {
+        const Mod *m = replacements.mod[i], *first;
+        const size_t inside = strlen(m->inside);
+        for (int k = 0; k < m->file_count; k++) {
+            const ModFile *file = &m->files[k];
+            unsigned lsn, size;
+            if (strlen(file->name) < inside || SDL_strncasecmp(file->name + inside, "disc/", 5) || replaced(file->name + inside, &first) != file)
+                continue;
+            char *name = SDL_strdup(file->name + inside + 5);
+            for (char *p = name; *p; p++)
+                *p = *p == '/' ? '\\' : SDL_toupper(*p);
+            if (strchr(name, '\\') && find(name, &lsn, &size, &all[n])) {
+                all[n].lsn = next, all[n].size = file->size;
+                add_file((File){NULL, m, file, next, file->size});
+                next += (file->size + SECTOR - 1) / SECTOR;
+                moved_first = n ? SDL_min(moved_first, all[n].sector) : all[n].sector;
+                moved_last = SDL_max(moved_last, all[n].sector);
+                n++;
+            } else {
+                fprintf(stderr, "Mod %s: the disc has no %s\n", m->id, name);
+            }
+            SDL_free(name);
         }
-        SDL_free(name);
     }
-    SDL_free(names);
     moved = all;                                /* disc_read uses it from here on */
 }
 
@@ -191,7 +230,9 @@ bool disc_open(const char *path)
 void disc_close(void)
 {
     SDL_CloseIO(image);
-    SDL_CloseIO(open_file);
+    for (unsigned i = 0; i < SDL_arraysize(opened); i++)
+        SDL_CloseIO(opened[i].f);
+    memset(opened, 0, sizeof(opened));
     for (int i = 0; i < file_count; i++)
         SDL_free(files[i].path);
     free(files);
@@ -199,8 +240,8 @@ void disc_close(void)
     free(moved);
     moved = NULL, moved_last = 0;
     SDL_free(folder);
-    image = open_file = NULL, files = NULL, tables = NULL, folder = NULL;
-    file_count = file_room = 0, open_index = -1;
+    image = NULL, files = NULL, tables = NULL, folder = NULL;
+    file_count = file_room = 0;
 }
 
 static bool read_at(SDL_IOStream *f, Sint64 at, void *out, size_t size)
@@ -243,14 +284,7 @@ void disc_read(unsigned lsn, unsigned sectors, void *buffer)
         unsigned length = (files[low].size + SECTOR - 1) / SECTOR, from = lsn - files[low].lsn, n = 1;
         if (from < length) {
             n = SDL_min(sectors, length - from);
-            if (open_index != low) {
-                SDL_CloseIO(open_file);
-                open_file = SDL_IOFromFile(files[low].path, "rb");
-                open_index = low;
-                if (!open_file)
-                    platform_fail(__FILE__, __LINE__, files[low].path);
-            }
-            read_at(open_file, (Sint64)from * SECTOR, out, (size_t)n * SECTOR);
+            read_at(open_file(low), (Sint64)from * SECTOR, out, (size_t)n * SECTOR);
         } else {
             memset(out, 0, SECTOR);
         }
