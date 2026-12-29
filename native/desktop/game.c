@@ -13,6 +13,7 @@
 #include "options.h"
 #include "overlay.h"
 #include "patches.h"
+#include "menu_entry.h"
 #include "places.h"
 #include "platform.h"
 #include "pointer.h"
@@ -779,7 +780,7 @@ static void settings_left(void)
     static bool there;
     const bool now = settings_are_open();
     if (there && !now) {
-        keep_options(), keep_language(), take_input();
+        keep_options(), keep_language(), take_input(), menu_entry_sync();
         if (mods_file && !mods_save(mods_file))
             fprintf(stderr, "The mods could not be saved: %s\n", SDL_GetError());
         const ModList wanted = wanted_mods();
@@ -1339,6 +1340,8 @@ int main(int argc, char **argv)
     sound_init(!hidden && frames_left < 0, wav);
     choose_language(language);
     find_mods();
+    if (frames_left < 0)
+        menu_entry_find(places_portable(), icons[0].data, icons[0].size);
     choose_textures();
     const ModList wanted = wanted_mods();
     set_mods(&wanted);

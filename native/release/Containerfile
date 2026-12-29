@@ -1,7 +1,7 @@
 # The system the Linux release is built on. Programs run on this version of glibc (2.36) and all later ones.
 FROM docker.io/library/debian:bookworm
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates curl gcc g++ binutils make cmake ninja-build pkg-config python3 glslc patchelf zlib1g-dev \
+    ca-certificates curl gcc g++ binutils make cmake ninja-build pkg-config python3 glslc patchelf nsis squashfs-tools desktop-file-utils zlib1g-dev \
     libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
     libwayland-dev wayland-protocols libdecor-0-dev libegl-dev libgl-dev libgles-dev libdrm-dev libgbm-dev \
     libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev libusb-1.0-0-dev \

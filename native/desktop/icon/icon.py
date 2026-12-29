@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the program's icon: herz.svg, herz.png, herz.ico for Windows and icon.inc for the window.
+"""Draw the program's icon: herz.svg, herz.png, herz.ico for Windows, icon.inc for the window and side.bmp for the installer.
 
 The bar of the H is a pulse, for the heart and for hertz, and the half disc is the game's. Small sizes have fewer and
 thicker parts, and 16 pixels are set one by one. Needs Pillow and rsvg-convert."""
@@ -68,10 +68,19 @@ def png(image):
     return out.getvalue()
 
 
+def side():
+    """The left of the installer's last page, at twice its size"""
+    svg = drawing(True).replace("</svg>", "").split("\n", 2)[2]
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 164 314"><rect width="164" height="314" fill="{BLACK}"/><g transform="translate(12 82) scale(.57)">{svg}</g></svg>'
+    data = subprocess.run(["rsvg-convert", "-w", "328", "-h", "628"], input=svg.encode(), capture_output=True, check=True).stdout
+    return Image.open(io.BytesIO(data)).convert("RGB").quantize(64, dither=Image.Dither.NONE)
+
+
 def main():
     files = {size: png(picture(size)) for size in SIZES}
     (HERE / "herz.svg").write_text(drawing(True))
     (HERE / "herz.png").write_bytes(files[256])
+    side().save(HERE / "side.bmp")
     at, head, body = 6 + 16 * len(SIZES), struct.pack("<HHH", 0, 1, len(SIZES)), b""
     for size, data in files.items():
         head += struct.pack("<BBBBHHII", size % 256, size % 256, 0, 0, 1, 32, len(data), at + len(body))

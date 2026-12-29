@@ -316,19 +316,27 @@ files for Windows and the window.
 python3 tools/release.py            # both platforms, or name one: linux, windows
 ```
 
-This writes `build/release/HERZ-VERSION-PLATFORM-x86_64.tar.gz` or `.zip`, each with one folder. A new platform is one more
+This writes `build/release/HERZ-VERSION-PLATFORM-x86_64` with these ends: `.tar.gz` (portable) and `.AppImage` for Linux, `.zip` (portable) and
+`-setup.exe` for Windows. A new platform is one more
 entry in `PLATFORMS` there. Both programs are built in a Debian 12 container (`native/release/Containerfile`, podman). The Linux one has
 its own SDL and needs glibc 2.35. The Windows tools come from the addresses in `TOOLCHAIN` and are checked against their checksums; they
-stay in `build/toolchain`, where `MINGW_CC`, `SDL3_DIR` and `MINIZ_DIR` can point too. No game files, mods or translation are in either archive.
+stay in `build/toolchain`, where `MINGW_CC`, `SDL3_DIR` and `MINIZ_DIR` can point too. No game files, mods or translation are in any of them.
 
 `places.c` decides where saves, settings and mods are. With `portable.txt` beside the program, as in the releases, that is the
 program's folder. Otherwise, or if that folder cannot be written to, it is `~/.local/share/herz` or `%APPDATA%\herz`. A folder with the
 old name `eva2-desktop` is renamed at the first start, and a copy of its saves and settings stays in `eva2-desktop-copy`.
 
+The installer (`native/release/windows.nsi`, NSIS) installs into `%LOCALAPPDATA%\Programs\HERZ` for one player. `/S` runs it silently: it then waits
+up to 30 seconds for a running HERZ to end. The uninstaller deletes only the files the installer made, by name, so a new file has to be added in both
+places. The AppImage is the program with the AppImage project's loader in front. `menu_entry.c` puts it, or the portable folder, into the
+applications menu if the player wants. An entry whose program is gone is changed to the one that runs.
+
+NSIS makes 32-bit installers. Wine copies without 32-bit support cannot run them, though they run `herz.exe`.
+
 Checked: with the same keys, the release programs gave the same 40 pictures and sound as this PC's build, bit for bit, on Linux
 and under Wine. The Linux one also ran on a bare Debian 12. Neither has run on real Windows.
 
-On GitHub, `.github/workflows/build.yml` runs the tests that need no game files (`make -f native/Makefile check`) and builds both
+On GitHub, `.github/workflows/build.yml` runs the tests that need no game files (`make -f native/Makefile check`) and builds the
 downloads for every push. For a release, set `native/release/VERSION`, commit, and push a tag with the same number, such as `v0.9.0`. That
 makes a draft release with the downloads, which is public only once you publish it.
 

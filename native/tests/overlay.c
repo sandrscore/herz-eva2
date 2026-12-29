@@ -198,8 +198,18 @@ static void pages(void)
     picture("keys");
     key(SDL_SCANCODE_ESCAPE);
     assert(closes());
+    settings_menu_entry = true;
+    settings_open();
+    key(SDL_SCANCODE_DOWN), times(2, SDL_SCANCODE_UP), key(SDL_SCANCODE_RETURN);
+    assert(settings_in_menu);
+    picture("menu-entry");
+    settings_close();
     settings_japanese = true;
     settings_open();
+    key(SDL_SCANCODE_DOWN);
+    picture("menu-entry-japanese");
+    settings_menu_entry = false;
+    settings_close(), settings_open();
     pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
     picture("japanese");
     settings_close();

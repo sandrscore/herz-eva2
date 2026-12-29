@@ -18,18 +18,25 @@ decompilation of the game.
 
 ## Playing
 
-1. Download the archive for your system from the Releases page and unpack it to a folder you can write to.
-2. Start `herz.exe` on Windows or `herz` on Linux.
-3. Choose the disc image (`.iso`) of your game when it asks.
+Get HERZ from the Releases page. It needs 64-bit Windows 10 or 11, or a 64-bit Linux with glibc 2.35 or newer.
 
-Saves, settings and mods stay in that folder. It needs 64-bit Windows 10 or 11, or a 64-bit Linux with glibc 2.35 or newer.
+| | Installed | Portable |
+|---|---|---|
+| Windows | `...-setup.exe`: run it. No administrator rights needed. | `....zip`: unpack it and start `herz.exe` |
+| Linux | `....AppImage`: allow it to run in its properties and start it. Options, Game can add it to the applications menu. | `....tar.gz`: unpack it and start `herz` |
 
-Mods go into the `mods` folder as they are, zipped or not, and are switched on under Options, Mods. [How to make
+Choose the disc image (`.iso`) of your game when it asks. Windows may warn that the program is not signed: choose "More info", then
+"Run anyway".
+
+The portable versions keep saves, settings and mods in their own folder. The others keep them in `%APPDATA%\herz` on Windows and
+`~/.local/share/herz` on Linux, where they stay when HERZ is updated or removed.
+
+Mods are switched on under Options, Mods, where a button also opens the folder to put them into, zipped or not. [How to make
 one](notes/MODS.md).
 
 ## Building
 
-With Python 3.12 or newer and podman, this builds both downloads into `build/release`. It fetches all else it needs:
+With Python 3.12 or newer and podman, this builds the downloads into `build/release`. It fetches all else it needs:
 
 ```sh
 python3 tools/release.py            # or name one: linux, windows

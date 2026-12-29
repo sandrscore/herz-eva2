@@ -15,7 +15,8 @@ typedef struct { const char *en, *ja; } Text;
 #define SAY(t) (settings_japanese ? (t).ja : (t).en)
 
 int settings_japanese;
-bool settings_pack, settings_waits;
+int settings_in_menu;
+bool settings_pack, settings_waits, settings_menu_entry;
 const char *settings_mods_folder;
 static bool caps_runs;                  /* Caps Lock is the key to always run */
 
@@ -45,6 +46,8 @@ static const Row game_rows[] = {
      &options.skip_opening, SWITCH},
     {CHOICE, {"Text language", "テキスト言語"}, {"The game itself needs a translation among your mods. It changes at the title screen, or when you load a save.", "ゲームの英語表示にはＭＯＤが必要です。タイトル画面に戻るかロードすると切り替わります。"},
      &settings_japanese, CHOICES({{"English", "English"}, 0}, {{"日本語", "日本語"}, 1})},
+    {CHOICE, {"Applications menu", "アプリ一覧"}, {"Puts HERZ into the menu of your desktop.", "デスクトップのアプリ一覧にＨＥＲＺを表示します。"},
+     &settings_in_menu, SWITCH, .only = &settings_menu_entry},
 };
 static const Row picture_rows[] = {
     {CHOICE, {"Fullscreen", "全画面表示"}, {"F11 also switches.", "Ｆ１１キーでも切り替えられます。"}, &options.fullscreen, SWITCH},

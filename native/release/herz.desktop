@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=HERZ
+Comment=An unofficial PC port of Shin Seiki Evangelion 2
+Exec=herz
+Icon=herz
+Categories=Game;
+StartupWMClass=herz
+Terminal=false

@@ -1,0 +1,3 @@
+The AppImage starts with the type 2 runtime of the AppImage project (MIT licence), which contains libfuse (LGPL 2.1),
+squashfuse (BSD), zlib, zstd and musl (MIT). Its source and licences: https://github.com/AppImage/type2-runtime
+HERZ itself is not linked with any of these. The files can be taken out with --appimage-extract.

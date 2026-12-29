@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the portable releases into build/release: a .tar.gz for Linux and a .zip for Windows, one folder in each.
+"""Build the downloads into build/release: for Linux a portable .tar.gz and an AppImage, for Windows a portable .zip and an installer.
 
 Both are built in a container (native/release/Containerfile), so the Linux program runs on older systems and the result does
 not depend on this PC. Needs podman. The unstripped programs stay in build/release/PLATFORM."""
@@ -20,7 +20,7 @@ FILES = ROOT / "native/release"
 VERSION = (FILES / "VERSION").read_text().strip()
 IMAGE = "localhost/herz-release"
 TOOLS = ROOT / "build/toolchain"
-TOOLCHAIN = {       # for Windows: address and SHA-256
+TOOLCHAIN = {       # address and SHA-256
     "llvm-mingw-20261006-ucrt-ubuntu-22.04-x86_64": (
         "https://github.com/mstorsjo/llvm-mingw/releases/download/20261006/llvm-mingw-20261006-ucrt-ubuntu-22.04-x86_64.tar.xz",
         "5f9c6ed95b2d4bdb2869a488c5fd5857fbdabcf288a0aa3eb1da43f6a08d8ab4"),
@@ -30,6 +30,9 @@ TOOLCHAIN = {       # for Windows: address and SHA-256
     "miniz-3.0.2": (
         "https://github.com/richgel999/miniz/archive/refs/tags/3.0.2.tar.gz",
         "c4b4c25a4eb81883448ff8924e6dba95c800094a198dc9ce66a292ac2ef8e018"),
+    "appimage-runtime-20251108": (
+        "https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64",
+        "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d"),
 }
 
 
@@ -44,7 +47,7 @@ def inside(log, *command, env=()):
 
 
 def fetch(name):
-    """The folder of a tool, downloaded and unpacked the first time."""
+    """The folder of a tool, or its only file, downloaded and unpacked the first time."""
     folder, (address, digest) = TOOLS / name, TOOLCHAIN[name]
     if not folder.exists():
         TOOLS.mkdir(parents=True, exist_ok=True)
@@ -54,6 +57,8 @@ def fetch(name):
         with open(archive, "rb") as f:
             if hashlib.file_digest(f, "sha256").hexdigest() != digest:
                 raise SystemExit(f"{archive} is not the expected file")
+        if ".tar." not in address:
+            return archive.rename(folder)
         part = TOOLS / f"{name}.part"
         shutil.rmtree(part, ignore_errors=True)
         with tarfile.open(archive) as t:
@@ -75,7 +80,7 @@ def linux(log, folder):
 
 def windows(log, folder):
     with ThreadPoolExecutor() as pool:
-        mingw, sdl, miniz = pool.map(fetch, TOOLCHAIN)
+        mingw, sdl, miniz = pool.map(fetch, [name for name in TOOLCHAIN if name.startswith(("llvm", "SDL3", "miniz"))])
     (miniz / "miniz_export.h").write_text("#define MINIZ_EXPORT\n")       # its own build makes this file
     there = "/src/build/toolchain"
     inside(log, "python3", "tools/desktop_game.py", "--windows", "--out", "build/release/windows", env=[
@@ -87,13 +92,38 @@ def windows(log, folder):
         shutil.copy(text, folder / f"licenses/{name}.txt")
 
 
-# platform: how to build it, its archive, and the words that differ in README.txt
+def appimage(log, folder, name):
+    """The program with a small loader in one file. It keeps the player's files in the player's own folder."""
+    runtime, inside_it = fetch("appimage-runtime-20251108"), OUT / "AppDir"
+    shutil.rmtree(inside_it, ignore_errors=True)
+    shutil.copytree(folder, inside_it, ignore=shutil.ignore_patterns("portable.txt", "README.txt"))
+    shutil.copy(FILES / "herz.desktop", inside_it)
+    shutil.copy(FILES / "appimage.txt", inside_it / "licenses/AppImage.txt")
+    (inside_it / "AppRun").symlink_to("herz")
+    (inside_it / ".DirIcon").symlink_to("herz.png")
+    inside(log, "sh", "-c", "cd build/release && desktop-file-validate AppDir/herz.desktop && chmod -R u=rwX,go=rX AppDir && mksquashfs AppDir AppDir.squashfs"
+           " -noappend -comp zstd -Xcompression-level 19 -root-owned -no-xattrs -all-time 946684800 -mkfs-time 946684800")
+    out, files = OUT / f"{name}.AppImage", OUT / "AppDir.squashfs"
+    out.write_bytes(runtime.read_bytes() + files.read_bytes())
+    out.chmod(0o755)
+    files.unlink()
+    return out
+
+
+def installer(log, folder, name):
+    out = f"{name}-setup.exe"
+    inside(log, "makensis", "-V2", "-WX", "-INPUTCHARSET", "UTF8", f"-DVERSION={VERSION}", f"-DFILES=/src/build/release/{folder.name}",
+           f"-DOUT=/src/build/release/{out}", "native/release/windows.nsi")
+    return OUT / out
+
+
+# platform: how to build it, its archive, the installer or the like, and the words that differ in README.txt
 PLATFORMS = {
-    "linux": (linux, "tar.gz", {"@PROGRAM@": "herz", "@USER@": "~/.local/share/herz", "@SYSTEM@": """
+    "linux": (linux, "tar.gz", appimage, {"@PROGRAM@": "herz", "@USER@": "~/.local/share/herz", "@SYSTEM@": """
   Needs a 64-bit PC with glibc 2.35 or newer (Debian 12, Ubuntu 22.04, Fedora 36
   and later).
 """}),
-    "windows": (windows, "zip", {"@PROGRAM@": "herz.exe", "@USER@": "%APPDATA%\\herz", "@SYSTEM@": """
+    "windows": (windows, "zip", installer, {"@PROGRAM@": "herz.exe", "@USER@": "%APPDATA%\\herz", "@SYSTEM@": """
   Needs 64-bit Windows 10 or 11. The program is not signed, so Windows may ask
   before the first start: choose "More info", then "Run anyway".
 """}),
@@ -119,7 +149,8 @@ def pack(folder, archive):
 
 
 def release(platform):
-    build, kind, words = PLATFORMS[platform]
+    build, kind, install, words = PLATFORMS[platform]
+    name = f"HERZ-{VERSION}-{platform}-x86_64"
     folder, log = OUT / f"HERZ-{platform}", OUT / f"{platform}.log"
     shutil.rmtree(folder, ignore_errors=True)
     (folder / "licenses").mkdir(parents=True)
@@ -134,9 +165,10 @@ def release(platform):
     shutil.copy(ROOT / "LICENSE", folder / "licenses/HERZ.txt")
     shutil.copy(FILES / "fonts.txt", folder / "licenses/fonts.txt")
     shutil.copy(FILES / "fdlibm.txt", folder / "licenses/fdlibm.txt")
-    archive = OUT / f"HERZ-{VERSION}-{platform}-x86_64.{kind}"
+    archive = OUT / f"{name}.{kind}"
     pack(folder, archive)
-    return f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}  {archive.stat().st_size / 1e6:.1f} MB"
+    return "\n".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}  {p.stat().st_size / 1e6:.1f} MB"
+                     for p in (archive, install(log, folder, name)))
 
 
 def main():
