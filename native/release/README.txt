@@ -21,4 +21,5 @@ UPDATING
   Unpack the new version over this folder. Your files stay.
 
 This project is not connected with the makers or owners of the game.
-The licences of the software and fonts it uses are in "licenses".
+Its licence and those of the software and fonts it uses are in "licenses".
+The MIT licence covers the work on the port, not the game itself.

@@ -56,7 +56,7 @@ copied card and extracted disc. Substitute your own paths as needed.
 
 ```sh
 distrobox enter ps2dev -- make -f native/Makefile test desktop
-distrobox enter ps2dev -- build/native/eva2-desktop build/native-audit/load02/mc0 ../eva2-deck/disc_data/GAME/SAVE.HAR
+distrobox enter ps2dev -- build/native/eva2-desktop build/native-audit/load02/mc0 disc/GAME/SAVE.HAR
 ```
 
 The first argument is a folder containing BISLPS-25299-01 through -11
@@ -313,12 +313,13 @@ the name eva2. `native/release/VERSION` holds the version. `native/desktop/icon/
 files for Windows and the window.
 
 ```sh
-python3 tools/release.py            # both platforms, or name one: linux, windows (needs MINGW_CC, SDL3_DIR, MINIZ_DIR)
+python3 tools/release.py            # both platforms, or name one: linux, windows
 ```
 
 This writes `build/release/HERZ-VERSION-PLATFORM-x86_64.tar.gz` or `.zip`, each with one folder. A new platform is one more
-entry in `PLATFORMS` there. The Linux program is built in a Debian 12 container (`native/release/Containerfile`, podman) with
-its own SDL and needs glibc 2.35. No game files, mods or translation are in either archive.
+entry in `PLATFORMS` there. Both programs are built in a Debian 12 container (`native/release/Containerfile`, podman). The Linux one has
+its own SDL and needs glibc 2.35. The Windows tools come from the addresses in `TOOLCHAIN` and are checked against their checksums; they
+stay in `build/toolchain`, where `MINGW_CC`, `SDL3_DIR` and `MINIZ_DIR` can point too. No game files, mods or translation are in either archive.
 
 `places.c` decides where saves, settings and mods are. With `portable.txt` beside the program, as in the releases, that is the
 program's folder. Otherwise, or if that folder cannot be written to, it is `~/.local/share/herz` or `%APPDATA%\herz`. A folder with the
@@ -326,6 +327,10 @@ old name `eva2-desktop` is renamed at the first start, and a copy of its saves a
 
 Checked: with the same keys, the release programs gave the same 40 pictures and sound as this PC's build, bit for bit, on Linux
 and under Wine. The Linux one also ran on a bare Debian 12. Neither has run on real Windows.
+
+On GitHub, `.github/workflows/build.yml` runs the tests that need no game files (`make -f native/Makefile check`) and builds both
+downloads for every push. For a release, set `native/release/VERSION`, commit, and push a tag with the same number, such as `v0.9.0`. That
+makes a draft release with the downloads, which is public only once you publish it.
 
 ### The game on Windows (2026-12-22)
 
@@ -389,8 +394,8 @@ build/native/herz/herz --language japanese          # or english; kept for the n
 ```
 
 With this [mod](#mods-2026-12-29) the game is English. `--frames` tests are Japanese unless
-they say `--language english`. The translation is `mods/translation-en`, its tools are
-`tools/translation`.
+they say `--language english`. The translation has its own repository, `herz-translation-en`, which has to be at or linked from
+`mods/translation-en`. Its tools are `tools/translation`.
 
 - **Disc files.** `disc.c` serves the folder's files in place of the disc's. For a disc image
   it gives them sectors after the image's end and changes the directory records it reads.

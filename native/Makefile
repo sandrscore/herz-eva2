@@ -1,4 +1,4 @@
-# Run from the repository root with make -f native/Makefile test
+# Run from the repository root with make -f native/Makefile test, or check without the game's files
 #
 # The program has two sides (native/desktop/platform.h). GAME objects have 4-byte
 # pointers and come from tools/gamecc.py. The rest is ordinary 64-bit C.
@@ -11,8 +11,9 @@ GAMECC := python3 tools/gamecc.py --cc $(CC) -Wall -Werror $(CFLAGS)
 LINK := -no-pie -Wl,--gc-sections
 SDL_FLAGS = $(shell pkg-config --cflags --libs sdl3)
 
-.PHONY: test test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd test-pointers input-monitor desktop FORCE
-test: test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd test-pointers
+.PHONY: test check test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd test-pointers input-monitor desktop FORCE
+test: check test-pointers
+check: test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd
 
 # The game source is old C. These warnings do not point at pointer problems.
 $(G)/hhdprint.o: WARN := -Wno-unused
