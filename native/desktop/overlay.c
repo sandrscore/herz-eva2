@@ -155,9 +155,8 @@ bool overlay_draw(float view)
             ui_glow(bar_font(), TEXT, 4.5f, x, y, 0.5f, ui_faded(far, light[i]), name);
             ui_glow(bar_font(), TEXT, 1.6f, x, y, 0.5f, ui_faded(near, light[i]), name);
         }
-        ui_text(bar_font(), TEXT, x, y, 0.5f, ui_ink, name);
-        if (light[i] > 0)
-            ui_text(bar_font(), TEXT, x, y, 0.5f, ui_faded(cream, light[i]), name);
+        /* Once, in the color between: cream over ink would have a dark, rough edge. */
+        ui_text(bar_font(), TEXT, x, y, 0.5f, ui_mixed(ui_ink, cream, light[i]), name);
     }
     ui_plain();
     if (asked > 0) {

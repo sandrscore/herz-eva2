@@ -381,7 +381,7 @@ void ui_glow(UiFont font, float size, float blur, float x, float y, float align,
 const SDL_FColor ui_cream = RGB(255, 228, 128), ui_yellow = RGB(249, 210, 47), ui_grey = RGB(190, 190, 190), ui_ink = RGB(46, 34, 4), ui_white = RGB(255, 255, 255);
 static const SDL_FColor line_left = RGB(240, 208, 32), line_right = RGB(160, 128, 32), red_high = RGB(80, 0, 0), red_low = RGB(40, 0, 0);
 
-static SDL_FColor mixed(SDL_FColor a, SDL_FColor b, float t)
+SDL_FColor ui_mixed(SDL_FColor a, SDL_FColor b, float t)
 {
     t = SDL_clamp(t, 0, 1);
     return (SDL_FColor){a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t};
@@ -411,11 +411,11 @@ void ui_gold(bool bottom, float view, float bright)
         const float x = i <= PARTS ? at * i / PARTS : at + notch + (view - at - notch) * (i - PARTS - 1) / PARTS;
         const float y = i <= PARTS ? thick : thin;
         place[i] = bottom ? view - x : x, edges[i] = bottom ? 480 - BLACK_LINES : BLACK_LINES, low[i] = bottom ? 480 - y : y;
-        c[i] = mixed(dark, mixed(gold, brown, (x - view / 2 + 290) / 590), bright);
+        c[i] = ui_mixed(dark, ui_mixed(gold, brown, (x - view / 2 + 290) / 590), bright);
         rims[i] = (P){place[i], low[i]};
     }
     ui_band(place, edges, low, c, POINTS);
-    ui_stroke(rims, POINTS, false, 2.15f, mixed(dark, rim, (1 + bright) / 2));
+    ui_stroke(rims, POINTS, false, 2.15f, ui_mixed(dark, rim, (1 + bright) / 2));
 }
 
 /* The light: a slanted band that goes from the lower right corner to the upper left one in 4 of its 5 seconds */
@@ -429,7 +429,7 @@ void ui_backdrop(float view, float in, float frames)
 {
     static const SDL_FColor slate = RGB(85, 104, 125), net = RGB(166, 164, 162);
     /* An even color, and a shadow that is full at the top and a quarter at the bottom. Both fade in, over black. */
-    const SDL_FColor high = mixed((SDL_FColor){0, 0, 0, 1}, slate, in * (1 - in)), low = mixed((SDL_FColor){0, 0, 0, 1}, slate, in * (1 - in / 4));
+    const SDL_FColor high = ui_mixed((SDL_FColor){0, 0, 0, 1}, slate, in * (1 - in)), low = ui_mixed((SDL_FColor){0, 0, 0, 1}, slate, in * (1 - in / 4));
     const SDL_FColor black = {0, 0, 0, 1};
     box((SDL_FRect){0, 0, view, 480}, black, black, black, black);
     box((SDL_FRect){0, BLACK_LINES, view, 480 - 2 * BLACK_LINES}, high, high, low, low);
@@ -483,7 +483,7 @@ void ui_plate(SDL_FRect r)
     SDL_FColor c[20];
     const int n = rounded(r, 3, p);
     for (int i = 0; i < n; i++)
-        c[i] = mixed(dark, light, (p[i].x - r.x) / r.w);
+        c[i] = ui_mixed(dark, light, (p[i].x - r.x) / r.w);
     fan(p, n, c, true);
     box((SDL_FRect){r.x + 2, r.y, r.w - 3.5f, 2}, edge_dark, edge_light, edge_dark, edge_light);     /* lighter above and on the left */
     box((SDL_FRect){r.x, r.y + 2, 2, r.h - 4}, edge_dark, edge_dark, edge_dark, edge_dark);
@@ -533,10 +533,10 @@ void ui_rule(float x, float y, float width) { box((SDL_FRect){x, y, width, 2}, l
 /* A part of a folder's edge, which gets darker towards the right */
 static void folder_line(SDL_FRect folder, float from, float till, float y)
 {
-    const SDL_FColor a = mixed(line_left, line_right, (from - folder.x) / folder.w), b = mixed(line_left, line_right, (till - folder.x) / folder.w);
+    const SDL_FColor a = ui_mixed(line_left, line_right, (from - folder.x) / folder.w), b = ui_mixed(line_left, line_right, (till - folder.x) / folder.w);
     enum { PARTS = 8 };                         /* for a wipe */
     for (int i = 0; i < PARTS; i++) {
-        const SDL_FColor c = mixed(a, b, (float)i / PARTS), d = mixed(a, b, (i + 1.0f) / PARTS);
+        const SDL_FColor c = ui_mixed(a, b, (float)i / PARTS), d = ui_mixed(a, b, (i + 1.0f) / PARTS);
         box((SDL_FRect){from + (till - from) * i / PARTS, y, (till - from) / PARTS, 2.1f}, c, d, c, d);
     }
 }
@@ -595,7 +595,7 @@ void ui_meter(SDL_FRect r, int marks, float part)
     const float step = r.w / marks;
     for (int i = 0; i < marks; i++) {
         const float t = (i + 0.5f) / marks;
-        const SDL_FColor c = ui_faded(t < 0.5f ? mixed(green, sea, t * 2) : mixed(sea, blue, t * 2 - 1), t < part ? 1 : 0.18f);
+        const SDL_FColor c = ui_faded(t < 0.5f ? ui_mixed(green, sea, t * 2) : ui_mixed(sea, blue, t * 2 - 1), t < part ? 1 : 0.18f);
         box((SDL_FRect){r.x + i * step, r.y, step * 0.55f, r.h}, c, c, c, c);
     }
 }

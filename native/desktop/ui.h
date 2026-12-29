@@ -36,6 +36,7 @@ void ui_plain(void);                            /* neither of them any more */
 /* The parts of the game's menus, as they look on its own screens. Its steps are display periods: ui_frames counts them. */
 float ui_frames(Uint64 since);
 SDL_FColor ui_faded(SDL_FColor c, float alpha);
+SDL_FColor ui_mixed(SDL_FColor a, SDL_FColor b, float t);        /* t: how much of b */
 extern const SDL_FColor ui_cream, ui_yellow, ui_grey, ui_ink, ui_white;
 /* The bar at the top, or the one at the bottom, exactly where the game has them: gold from edge to edge, thick on one side of a
  * notch. The game's own differ a little in brightness. 1: as on its option screen. */
