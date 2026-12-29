@@ -424,7 +424,7 @@ the measures of the disc's items. The same tool draws the sharp one for the HD p
   - Long pages are one of the game's lists: slanted tabs, a red bar that jumps, and yellow arrows that bob where there is more. The red mark of the
     open tab is weaker while the choice is among the rows, like that of the topics under Secrets.
   - All of the game's top bars have one outline, and `ui_gold` has the same to the pixel, so the bar covers one that is there already. Its names stand on the
-    gold in the slanted letters of the tabs. The chosen one is white and glows (`ui_glow`: the letters' own shapes, blurred), in and out over 8 periods.
+    gold in the slanted letters of the tabs. The chosen one is cream and glows gold (`ui_glow`: the letters' own shapes, blurred), in and out over 8 periods.
     The owner did not like buttons there, nor the tabs' red mark.
   - On a settings page the first choices begin below each other, where the longest row needs it. ON and OFF have their own place, and
     a row with `below_on` has its first choice centred below ON.

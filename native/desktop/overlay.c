@@ -132,7 +132,7 @@ bool overlay_draw(float view)
 {
     const Uint64 now = ui_ticks();
     const float step = SDL_min(now - drawn_at, 50) * 0.06f;
-    static const SDL_FColor far = {1, 0.92f, 0.45f, 1}, near = {1, 0.84f, 0.2f, 1};
+    static const SDL_FColor far = {1, 0.92f, 0.45f, 1}, near = {1, 0.84f, 0.2f, 1}, cream = {1, 0.98f, 0.85f, 1};
     drawn_at = now, wide = view;
     in = nearer(in, showing, step / WIPE);
     asked = nearer(asked, showing && page != BAR, step / WINDOW);
@@ -157,7 +157,7 @@ bool overlay_draw(float view)
         }
         ui_text(bar_font(), TEXT, x, y, 0.5f, ui_ink, name);
         if (light[i] > 0)
-            ui_text(bar_font(), TEXT, x, y, 0.5f, ui_faded(ui_white, light[i]), name);
+            ui_text(bar_font(), TEXT, x, y, 0.5f, ui_faded(cream, light[i]), name);
     }
     ui_plain();
     if (asked > 0) {
