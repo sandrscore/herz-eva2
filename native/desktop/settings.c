@@ -39,6 +39,8 @@ static const Row game_rows[] = {
      &options.fast_speed, CHOICES({{"2x", "２倍"}, 2}, {{"3x", "３倍"}, 3}, {{"4x", "４倍"}, 4})},
     {CHOICE, {"Fast-forward button", "早送りの操作"}, {"Hold it down, or press once to start and once to stop.", "押している間だけ、または押すたびに切り替えます。"},
      &options.fast_toggle, CHOICES({{"Hold", "押す間"}, 0}, {{"Press once", "切り替え"}, 1})},
+    {CHOICE, {"Skip opening", "オープニング省略"}, {"Starts at the title, without the logos and movie.", "起動時にロゴとムービーを省略し、タイトル画面から始めます。"},
+     &options.skip_opening, SWITCH},
 };
 static const Row picture_rows[] = {
     {CHOICE, {"Fullscreen", "全画面表示"}, {"F11 also switches.", "Ｆ１１キーでも切り替えられます。"}, &options.fullscreen, SWITCH},
@@ -289,7 +291,7 @@ static const char *choice_name(const Row *r, int i, bool capitals, Name out)
 }
 
 /* Values: all choices beside each other, as large as there is room for, or the one between two arrows. A percentage is a meter. */
-enum { SIZE = 17, SMALLEST = 11, SPACE = 14, EDGE = 10, ALIGNED = 110, MARKS = 40 };
+enum { SIZE = 17, SMALLEST = 11, SPACE = 14, EDGE = 10, NEAR = 8, ALIGNED = 110, MARKS = 40 };
 static float choices_width(const Row *r, float size, int count)
 {
     float width = 0;
@@ -308,12 +310,10 @@ static float choice_size(const Row *r)
 static bool side_by_side(const Row *r) { return choice_size(r) >= SMALLEST; }
 
 /* Where the first choice begins, from the rule's end. ON and OFF have a place of their own; all others on a page begin below each
- * other, where the longest has to. */
+ * other, where the longest has to. If that is almost the place of ON, it is theirs too. */
 static float choices_start(const Row *r)
 {
     float start = ALIGNED;
-    if (!strcmp(r->choices[0].name.en, "ON"))
-        return start;
     if (r->below_on) {
         const Row on = {SWITCH};
         return start + (choices_width(&on, SIZE, 1) - choices_width(r, choice_size(r), 1)) / 2;
@@ -323,6 +323,8 @@ static float choices_start(const Row *r)
         if (other.kind == CHOICE && there(tab, i) && side_by_side(&other))
             start = SDL_min(start, RULE_WIDTH - EDGE - choices_width(&other, choice_size(&other), other.count) - (other.count - 1) * SPACE);
     }
+    if (!strcmp(r->choices[0].name.en, "ON") && start < ALIGNED - NEAR)
+        return ALIGNED;
     return start;
 }
 

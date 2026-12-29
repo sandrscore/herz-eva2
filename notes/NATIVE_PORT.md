@@ -426,7 +426,7 @@ the measures of the disc's items. The same tool draws the sharp one for the HD p
   - All of the game's top bars have one outline, and `ui_gold` has the same to the pixel, so the bar covers one that is there already. Its names stand on the
     gold in the slanted letters of the tabs. In widescreen they keep their places of 4:3. The chosen one is cream and glows gold (`ui_glow`: the letters' own shapes, blurred), in and out over 8 periods.
     The owner did not like buttons there, nor the tabs' red mark.
-  - On a settings page the first choices begin below each other, where the longest row needs it. ON and OFF have their own place, and
+  - On a settings page the first choices begin below each other, where the longest row needs it. ON and OFF have their own place unless that is within 8 units, and
     a row with `below_on` has its first choice centred below ON.
   - Nothing is drawn beside the picture, and the hexagons end at the black lines (`within`). In widescreen all of it reaches the window's edges
     (`front_area`), as the game's picture does: at 1920x1080 the area by itself would begin half a pixel in, and the game showed there. The lower bar has no button hints (the owner's wish).
@@ -441,6 +441,7 @@ the measures of the disc's items. The same tool draws the sharp one for the HD p
   **A new static variable that changes while the game runs must go into its file's `_keep` function.**
 - **Main menu** goes to the title's "PUSH ANY BUTTON", once a save being written is finished. After 30 seconds without a button there the
   opening movie plays, however the title was reached. The disc shows the two logos again before it; the port leaves them out (the owner's wish).
+- **Skip opening** (Game page, off at first; `--skip-opening` in tests) starts the program there as well, without logos and movie.
 - **Vsync.** When the screen's rate is within 0.3 Hz of a multiple of 59.94, a display period follows
   the screen (`in_step` in `game.c`), so a 60 Hz screen does not show a picture twice now and then.
   Other screens keep to 59.94.

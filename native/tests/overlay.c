@@ -261,6 +261,8 @@ static void clicks(void)
     settings_open();
     key(SDL_SCANCODE_S), key(SDL_SCANCODE_S), key(SDL_SCANCODE_SPACE);
     assert(options.fast_speed == 3);
+    key(SDL_SCANCODE_S), key(SDL_SCANCODE_S), key(SDL_SCANCODE_SPACE);
+    assert(options.skip_opening);
     draw(30);
     key(SDL_SCANCODE_Q);
     assert(closes());

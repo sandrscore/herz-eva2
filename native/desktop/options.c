@@ -46,6 +46,7 @@ static const struct { const char *name; int *value, min, max; } numbers[] = {
     {"vibration", &options.vibration, 0, 100},
     {"fast-forward speed", &options.fast_speed, 2, 4},
     {"fast-forward toggles", &options.fast_toggle, 0, 1},
+    {"skip opening", &options.skip_opening, 0, 1},
 };
 
 static void set(const char *name, const char *value)

@@ -30,6 +30,7 @@ typedef struct {
     int prompts;                        /* the buttons shown: PROMPTS_AUTO and so on, in prompts.h */
     int dead_zone, vibration;           /* percent */
     int fast_speed, fast_toggle;
+    int skip_opening;                   /* the program starts at the title screen */
     int key[KEY_ACTIONS];               /* SDL_Scancode */
     int pad[PAD_PRESSES];               /* SDL_GamepadButton, or a trigger */
 } Options;

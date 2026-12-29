@@ -1129,6 +1129,7 @@ static void usage(void)
           "  --cross-confirms  with Cross as the confirm button\n"
           "  --prompts N    buttons shown: 1 PlayStation, 2 Xbox, 3 Steam, 4 Switch, 5 keyboard\n"
           "  --whole-stills and story backgrounds not cut\n"
+          "  --skip-opening start at the title screen\n"
           "  --hidden       no window\n", stderr);
     exit(2);
 }
@@ -1147,6 +1148,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--card")) test_card = true;
         else if (!strcmp(a, "--hud-middle")) options.hud_middle = gs_hud_middle = true;
         else if (!strcmp(a, "--whole-stills")) options.whole_stills = gs_whole_stills = true;
+        else if (!strcmp(a, "--skip-opening")) options.skip_opening = true;
         else if (!strcmp(a, "--lighting")) options.lighting = render_lighting = LIGHTING_ENHANCED;
         else if (!strcmp(a, "--advanced")) options.lighting = render_lighting = LIGHTING_ADVANCED;
         else if (!strcmp(a, "--cross-confirms")) options.cross_confirms = true;
@@ -1207,5 +1209,6 @@ int main(int argc, char **argv)
     next_period = SDL_GetTicksNS();
 
     settings_japanese = !english, settings_pack = hd_pack();
+    request = options.skip_opening ? START_TITLE : START_NORMAL;
     direct();
 }
