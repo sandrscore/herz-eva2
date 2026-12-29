@@ -90,10 +90,9 @@ int func_title_01F00000(void)
 #endif
     do {
 #ifdef EVA2_DESKTOP
-        if (start == START_MENU) {
+        if (start == START_MENU)
             sel = eTitleOption;
-            desktop_start_settings();
-        } else if (start == START_MOVIE)
+        else if (start == START_MOVIE)
             func_00183618("movie/opening.pss");
         else if (start != START_TITLE)
 #endif
@@ -110,10 +109,6 @@ int func_title_01F00000(void)
                         next = 2;
                     }
                 }
-#ifdef EVA2_DESKTOP
-                if (desktop_options_chosen)     /* from the bar, too */
-                    func_title_01F002C8();
-#endif
                 if (sel == eTitleLoad && func_title_01F01498()) {
                     next = func_0017F688() == 3 ? 4 : 2;
                     func_title_01F00368();
@@ -154,9 +149,6 @@ void func_title_01F00228(void)
 {
     __builtin_memcpy(&D_title_01F05600.opt, &D_0038DA78, sizeof(OptionSet));
     D_title_01F05600.changed = 0;
-#ifdef EVA2_DESKTOP
-    desktop_options_chosen = 0;
-#endif
     D_title_01F05600.loaded = 0;
 }
 

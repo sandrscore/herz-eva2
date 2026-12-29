@@ -10,19 +10,16 @@
 enum { START_NORMAL, START_TITLE, START_LOAD, START_MENU, START_MOVIE };
 /* What the title screen should begin with. Asked once: after that it is START_NORMAL. */
 extern CROSS int desktop_start_request(void);
-extern CROSS void desktop_start_settings(void);     /* after START_MENU: the game's settings are again what the player chose */
 extern CROSS void desktop_start_loaded(void);       /* after START_LOAD: the game goes on with that save */
 extern CROSS void desktop_start_cancelled(void);    /* or not: back to the game before it, so this does not return */
 
 /* The settings screen in place of the options. The game's tasks go on under it. */
 extern CROSS void desktop_settings_open(void);
 extern CROSS int desktop_settings_busy(void);
-/* The game's four settings, in every frame. Not 0 if they are different now: the player has chosen one, or the voices follow the
- * port's own setting. */
-enum { SETTINGS_CHOSEN = 1, SETTINGS_FOLLOWED = 2 };
+/* The original keeps four settings in the save: sound output (0 stereo, 1 mono), speed of time (0 normal, 1 fast, 2 slow), vibration
+ * and voices (0 on, 1 off). Here they are the port's, and the game gets them in every frame. 1 if one was different. */
 extern CROSS int desktop_settings_game(int *settings);
-extern void desktop_options_frame(void);            /* option.c: takes them over */
-extern int desktop_options_chosen;                  /* the player has changed one since this was last cleared */
+extern void desktop_options_frame(void);            /* option.c: applies them */
 #endif
 
 #endif

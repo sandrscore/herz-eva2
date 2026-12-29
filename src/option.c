@@ -401,17 +401,11 @@ INCLUDE_RODATA("asm/nonmatchings/option", D_0020FC60);
 INCLUDE_RODATA("asm/nonmatchings/option", D_0020FC90);
 
 #ifdef EVA2_DESKTOP
-int desktop_options_chosen;
-
 void func_0017C3F8(void);
 
 void desktop_options_frame(void)
 {
-    int changed = desktop_settings_game(D_0038DA78);
-
-    if (changed & SETTINGS_CHOSEN)
-        desktop_options_chosen = 1;
-    if (changed)
+    if (desktop_settings_game(D_0038DA78))
         func_0017C3F8();
 }
 
@@ -422,7 +416,7 @@ int func_0017C1A8(void)
     do {
         hhTaskTrans();
     } while (desktop_settings_busy());
-    return desktop_options_chosen;
+    return 0;                       /* nothing that a loaded save should not replace */
 }
 #else
 /* The option screen; 1 when the settings were kept. */

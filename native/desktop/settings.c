@@ -13,8 +13,8 @@
 typedef struct { const char *en, *ja; } Text;
 #define SAY(t) (settings_japanese ? (t).ja : (t).en)
 
-int settings_game[GAME_SETTINGS], settings_japanese;
-bool settings_changed, settings_pack, settings_translated;
+int settings_japanese;
+bool settings_pack, settings_translated;
 static bool caps_runs;                  /* Caps Lock is the key to always run */
 
 typedef enum { CHOICE, PERCENT, BIND_PAD, BIND_KEY, RESET } Kind;
@@ -31,11 +31,10 @@ typedef struct {
 
 #define CHOICES(...) .choices = (const Choice[]){__VA_ARGS__}, .count = SDL_arraysize(((const Choice[]){__VA_ARGS__}))
 #define SWITCH CHOICES({{"ON", "ＯＮ"}, 1}, {{"OFF", "ＯＦＦ"}, 0})
-#define GAME_SWITCH CHOICES({{"ON", "ＯＮ"}, 0}, {{"OFF", "ＯＦＦ"}, 1})      /* the game's own way */
 
 static const Row game_rows[] = {
-    {CHOICE, {"Passage of time", "時間経過速度"}, {"How fast time goes by in the game. Battles are not affected. Kept in your save.", "ゲーム中の時間経過速度を設定できます。戦闘の速度には関係ありません。"},
-     &settings_game[GAME_SPEED], CHOICES({{"Fast", "速い"}, 1}, {{"Normal", "普通"}, 0}, {{"Slow", "遅い"}, 2})},
+    {CHOICE, {"Passage of time", "時間経過速度"}, {"How fast time goes by in the game. Battles are not affected.", "ゲーム中の時間経過速度を設定できます。戦闘の速度には関係ありません。"},
+     &options.time_speed, CHOICES({{"Fast", "速い"}, 1}, {{"Normal", "普通"}, 0}, {{"Slow", "遅い"}, 2})},
     {CHOICE, {"Fast-forward speed", "早送りの速さ"}, {"Busy scenes may not reach the higher ones.", "場面によっては速くならないことがあります。"},
      &options.fast_speed, CHOICES({{"2x", "２倍"}, 2}, {{"3x", "３倍"}, 3}, {{"4x", "４倍"}, 4})},
     {CHOICE, {"Fast-forward button", "早送りの操作"}, {"Hold it down, or press once to start and once to stop.", "押している間だけ、または押すたびに切り替えます。"},
@@ -72,8 +71,8 @@ static const Row sound_rows[] = {
     {PERCENT, {"Voices", "ボイス"}, {"What the characters say.", "キャラボイスの音量を設定できます。"}, &options.voices, .count = 100},
     {PERCENT, {"Sounds", "効果音"}, {"Effects, and the sounds of the menus.", "効果音とメニューの音量を設定できます。"}, &options.sounds, .count = 100},
     {PERCENT, {"Music", "音楽"}, {"Songs, and the opening movie.", "ＢＧＭとオープニングの音量を設定できます。"}, &options.music, .count = 100},
-    {CHOICE, {"Sound output", "音声出力"}, {"Kept in your save.", "音声のステレオ／モノラルを設定できます。"},
-     &settings_game[GAME_OUTPUT], CHOICES({{"Stereo", "ステレオ"}, 0}, {{"Mono", "モノラル"}, 1})},
+    {CHOICE, {"Sound output", "音声出力"}, {"Mono plays the same on both sides.", "音声のステレオ／モノラルを設定できます。"},
+     &options.mono, CHOICES({{"Stereo", "ステレオ"}, 0}, {{"Mono", "モノラル"}, 1})},
 };
 static const Row control_rows[] = {
     {CHOICE, {"Confirm with", "決定ボタン"}, {"On a controller. The other one cancels.", "コントローラーの決定ボタンです。もう一方はキャンセルになります。"}, &options.cross_confirms, CHOICES({{"", ""}, 0}, {{"", ""}, 1})},
@@ -83,7 +82,7 @@ static const Row control_rows[] = {
     {CHOICE, {"With Caps Lock on", "ＣａｐｓＬｏｃｋ中"}, {"When the run key is not held. Holding it does the opposite.", "走るキーを押していないときの動きです。押している間は逆になります。"},
      &options.caps_walks, CHOICES({{"Run", "走る"}, 0}, {{"Walk", "歩く"}, 1}), .only = &caps_runs},
     {PERCENT, {"Stick dead zone", "スティックの遊び"}, {"Raise it if you walk by yourself.", "勝手に歩いてしまうときに上げてください。"}, &options.dead_zone, .count = 40},
-    {CHOICE, {"Vibration", "振動機能"}, {"Kept in your save.", "振動機能のＯＮ／ＯＦＦを設定できます。"}, &settings_game[GAME_VIBRATION], GAME_SWITCH},
+    {CHOICE, {"Vibration", "振動機能"}, {"On a controller.", "振動機能のＯＮ／ＯＦＦを設定できます。"}, &options.rumble, SWITCH},
     {PERCENT, {"Vibration strength", "振動の強さ"}, {"While vibration is on.", "振動機能がＯＮのときの強さです。"}, &options.vibration, .count = 100},
 };
 
@@ -243,8 +242,6 @@ static void set(int *value, int to)
     if (*value == to)
         return;
     *value = to;
-    if (value >= settings_game && value < settings_game + GAME_SETTINGS)
-        settings_changed = true;
     menu_sound(SOUND_MOVE);
 }
 

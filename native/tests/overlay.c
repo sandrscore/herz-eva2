@@ -145,9 +145,9 @@ static void pages(void)
     settings_open();
     key(SDL_SCANCODE_DOWN);                         /* shows */
     key(SDL_SCANCODE_RIGHT);                        /* one of the game's own */
-    assert(settings_changed && settings_game[GAME_SPEED] == 2);
+    assert(options.time_speed == 2);
     times(2, SDL_SCANCODE_LEFT);
-    assert(settings_game[GAME_SPEED] == 1);
+    assert(options.time_speed == 1);
     picture("game");
     key(SDL_SCANCODE_TAB), key(SDL_SCANCODE_RETURN);
     assert(options.fullscreen);
@@ -239,13 +239,12 @@ static void clicks(void)
     settings_event(&wheel);
     assert(options.volume == 45);
     picture("mouse");
-    settings_changed = false;
     mouse(SDL_BUTTON_LEFT, METER + 115, FIRST + ROW), mouse(SDL_BUTTON_LEFT, METER, FIRST + 3 * ROW);
     assert(options.voices == 50 && options.sounds == 100 && options.music == 0);
     mouse(SDL_BUTTON_LEFT, 560, FIRST + 4 * ROW);   /* "MONO", beside "STEREO" */
-    assert(settings_changed && settings_game[GAME_OUTPUT] == 1);
+    assert(options.mono);
     mouse(SDL_BUTTON_LEFT, 10, FIRST + 4 * ROW);    /* beside the rows */
-    assert(settings_game[GAME_OUTPUT] == 1);
+    assert(options.mono);
     mouse(SDL_BUTTON_RIGHT, 100, FIRST);
     assert(closes());
     /* A long page: its arrow is there only if there is more. */

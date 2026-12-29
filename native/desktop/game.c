@@ -626,8 +626,6 @@ static bool hurry;                          /* a new game on its way to the load
 static bool snaps;                          /* the picture is there again at once: the title screen has fades of its own */
 static bool settings_next;                  /* the bar opens the settings once the picture is dark, and the game waits */
 static int request;                         /* desktop_start_request */
-static int carried[GAME_SETTINGS];          /* the game's settings go on when the title starts again in another language */
-static bool carries;
 
 static void take_input(void)
 {
@@ -654,16 +652,11 @@ CROSS void desktop_quit(void) { leaving = true; }
 
 CROSS int desktop_settings_game(int *settings)
 {
-    const int silent = !options.voices;     /* at 0% the voices are off, as on the PS2 */
-    int changed = settings_changed ? SETTINGS_CHOSEN : 0;
-    if (changed)
-        memcpy(settings, settings_game, sizeof(settings_game));
-    else
-        memcpy(settings_game, settings, sizeof(settings_game));
-    if (settings[GAME_VOICES] != silent)
-        settings[GAME_VOICES] = settings_game[GAME_VOICES] = silent, changed |= SETTINGS_FOLLOWED;
-    settings_changed = false;
-    return changed;
+    const int now[] = {options.mono, options.time_speed, !options.rumble, !options.voices};     /* at 0% the voices are off */
+    if (!memcmp(settings, now, sizeof(now)))
+        return 0;
+    memcpy(settings, now, sizeof(now));
+    return 1;
 }
 
 /* As func_0010FBB0 plays it, but at once: the game may be waiting. Its first bank is loaded from the start. */
@@ -1126,8 +1119,6 @@ static _Noreturn void direct(void)
             drop_held();
             break;
         case START_AT_TITLE: case START_AT_MENU:
-            carries = wish == START_AT_MENU && (desktop_options_chosen || settings_changed);
-            memcpy(carried, settings_game, sizeof(carried));
             overlay_hide();
             drop_held();
             desktop_movie_close();
@@ -1155,13 +1146,6 @@ CROSS int desktop_start_request(void)
         take_input();
     }
     return how;
-}
-
-CROSS void desktop_start_settings(void)
-{
-    if (carries)
-        memcpy(settings_game, carried, sizeof(carried)), settings_changed = true;
-    carries = false;
 }
 
 CROSS void desktop_start_loaded(void) { wish = HAS_LOADED, dark = 1, snaps = true, step_out(); }

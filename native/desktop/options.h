@@ -26,9 +26,12 @@ typedef struct {
     int lighting;                       /* LIGHTING_*, on the graphics card */
     int motion;                         /* pictures between the game's steps for a fast screen, on the graphics card */
     int volume, voices, sounds, music;  /* percent. volume: of all of it */
+    int mono;
+    int time_speed;                     /* of the game's clock: 0 normal, 1 fast, 2 slow */
     int cross_confirms;                 /* on a controller */
     int prompts;                        /* the buttons shown: PROMPTS_AUTO and so on, in prompts.h */
-    int dead_zone, vibration;           /* percent */
+    int rumble;                         /* vibration, on or off */
+    int dead_zone, vibration;           /* percent. vibration: how strong */
     int fast_speed, fast_toggle;
     int caps_walks;                     /* with Caps Lock on the player walks, and runs with it off */
     int skip_opening;                   /* the program starts at the title screen */

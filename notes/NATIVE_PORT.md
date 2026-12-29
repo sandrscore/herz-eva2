@@ -411,9 +411,9 @@ the measures of the disc's items. The same tool draws the sharp one for the HD p
   `build/native/hd/venv/bin/python tools/ui_font.py --noto /usr/share/fonts/noto --cjk /usr/share/fonts/noto-cjk`.
 - **Settings** are pages: Game, Screen, Graphics, Sound, Controls, Buttons, Keys. A new one is a line in a table in `settings.c`.
   Opened from the bar, the game and its sound pause. They also replace the game's own option screen (`func_0017C1A8`), so the title's Option
-  leads there too. The original's four settings (passage of time, voices, sound output, vibration) stay part of the save;
-  `desktop_options_frame` in `option.c` hands them over. The rest is in `settings/options.txt` (`options.c`), which can be edited by
-  hand. The texts are Japanese when the game is. `--frames` tests use the defaults.
+  leads there too. No setting belongs to a save (the owner's wish): all are in `settings/options.txt` (`options.c`), which can be edited by hand.
+  The original keeps four in the save (passage of time, voices, sound output, vibration). `desktop_options_frame` in `option.c` puts the port's
+  in their place in every frame, so a loaded save changes none, and a new save has the values in use, as the PS2 expects. The texts are Japanese when the game is. `--frames` tests use the defaults.
 - **Look and movement** follow the game's own screens; the numbers come from pictures of them and from `unk_20d4a0.c`, `unk_20d3c8.c` and
   `option.c`. All steps are display periods.
   - The gold bars wipe in over 36 periods with a soft edge, the upper one from the left, the lower one from the right (`ui_wipe`). The bar over
@@ -436,13 +436,13 @@ the measures of the disc's items. The same tool draws the sharp one for the HD p
   (`Voice.own`) stay as loud and have a reverb of their own (`own_room`). The game's reverb is faded where it comes out: fading only what goes in
   let the echo ring on and then stop dead. Coming back from the load screen starts from silence (`sound_cut`). The load screen has no song when it comes from the bar (the owner's wish).
   Master volume is the device's; voices, sounds and music have a level each in `mix` (`sound_parts`, `--levels V,S,M` in tests). Clips are voices, notes with an id
-  are effects (the menus' own too), the rest of the notes, the streams and the one movie are music. At 0% the game's own voice setting, which is part of the
-  save, is off, else on (`desktop_settings_game`), so a save made with voices off does not silence them.
+  are effects (the menus' own too), the rest of the notes, the streams and the one movie are music. At 0% the game's own voice setting is off,
+  else on (`desktop_settings_game`).
 - **PS2 look.** Without the pack's pictures (F10, Custom textures, or no pack) the bar and the settings are drawn in the PS2's resolution like the game's own
   menus. So the switch shows at once on the settings screen, which covers the game.
 - **Text language** changes the port's menus at once. The game reads its language only when it starts, so `start_game` puts it in the wanted one (`use_language`: texts of
   the C source, data tables, disc files) at every new start: Load, Main menu, or right after the settings close at the title, which then starts again at its
-  menu with the settings chosen there (`START_MENU`). Backing out of Load goes back to the language of the game that waits. The choice is in `settings/language.txt`.
+  menu (`START_MENU`). Backing out of Load goes back to the language of the game that waits. The choice is in `settings/language.txt`.
 - **Load** starts the program a second time inside itself (`step_out`, `direct` and `keep_game` in `game.c`). The game's memory and what each
   part of the port knows (its `..._keep` function, on `keep.c`) are set aside, and the title screen starts at its load screen
   (`include/desktop_start.h`). Backing out puts everything back, also in the middle of a movie or a sound. Choosing a save drops it.
