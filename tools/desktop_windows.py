@@ -102,7 +102,7 @@ def main():
     def tinfl():
         run(cc, "-O2", "-w", "-I", mini, "-c", mini / "miniz_tinfl.c", "-o", OUT / "miniz_tinfl.o")
         return OUT / "miniz_tinfl.o"
-    sources = ["platform", "input", "options", "pointer", "prompts", "symbols", "session", "archive", "main", "monitor", "card"]
+    sources = ["platform", "keep", "input", "options", "pointer", "prompts", "symbols", "session", "archive", "main", "monitor", "card"]
     tests = ["cpmoney", "tasks", "input", "session", "archive", "pointers", "card"]
     pcs = {n: pool.submit(pc, f"native/desktop/{n}.c") for n in sources}
     checks = {n: pool.submit(pc, f"native/tests/{n}.c") for n in tests}
@@ -111,7 +111,7 @@ def main():
     def link(name, main_object, units, *others):
         # Game code holds the program's own addresses in 4 bytes.
         game = [game_objects[u] for u in ["gamelib", *units.split()]]
-        objects = [main_object.result(), pcs["platform"].result(), *game, *others]
+        objects = [main_object.result(), pcs["platform"].result(), pcs["keep"].result(), *game, *others]
         # Game code must not reach a library: it has no CROSS and 8-byte pointers.
         missing = set().union(*(symbols(nm, o)[1] for o in game)) - set().union(*(symbols(nm, o)[0] for o in objects))
         if missing:

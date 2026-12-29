@@ -157,13 +157,14 @@ def to_coff(asm):
 
 
 def overlay_sections(asm, name, windows=False):
-    """Collect an overlay's variables, so each load can give them their first values."""
+    """Collect the variables of an overlay, so each load can give them their first values, or
+    of the rest of the game ("main"), so it can start over."""
     def section(m):
         if windows:         # "$m" goes between the "$a" and "$z" of image.s
             return f'\t.section\t{name}_{"b$m" if "bss" in m[0] else "d$m"}'
         return f'\t.section\t{name}_{"bss" if "bss" in m[0] else "data"},"aw",@{"nobits" if "bss" in m[0] else "progbits"}'
     if re.search(r"^\s*\.(comm|lcomm)\b", asm, re.M):
-        raise SystemExit(f"{name}: common variable in an overlay")
+        raise SystemExit(f"{name}: common variable")
     return re.sub(r"^\s*\.(?:section\s+\.(?:data|bss)[^\n]*|data|bss)$", section, asm, flags=re.M)
 
 
@@ -201,7 +202,7 @@ def japanese_texts(asm, where, windows):
     return "\n".join(out) + "\n"
 
 
-def compile_unit(cc, src, obj, flags=(), windows=False, exports=None, overlay=None, checks=(), texts=None):
+def compile_unit(cc, src, obj, flags=(), windows=False, exports=None, overlay=None, checks=(), texts=None, part=None):
     clang = b"clang" in subprocess.run([cc, "--version"], capture_output=True, check=True).stdout
     if windows and not clang:
         raise SystemExit("the Windows build needs clang")
@@ -243,8 +244,8 @@ def compile_unit(cc, src, obj, flags=(), windows=False, exports=None, overlay=No
         # Sections keep static variables out of common storage, which would merge those of the same name.
         asm = run(cc, *mode, "-O2", "-mno-red-zone", "-fno-pic", "-fdata-sections", "-x", "ir", "-S", "-", "-o", "-", text=ir)
     asm = rename_library(asm)
-    if overlay:
-        asm = overlay_sections(asm, overlay, windows)
+    if part or overlay:
+        asm = overlay_sections(asm, part or overlay, windows)
     if texts:
         asm = japanese_texts(asm, texts, windows)
     listing = obj.with_suffix(".s")

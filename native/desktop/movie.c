@@ -551,8 +551,11 @@ CROSS void desktop_movie_close(void)
     open = showing = false;
 }
 
+static int aside;
+void movie_aside(int on) { aside = on; }
+
 const unsigned *movie_picture(int *width, int *height)
 {
     *width = WIDTH, *height = HEIGHT;
-    return open && showing ? picture : NULL;
+    return open && showing && !aside ? picture : NULL;
 }

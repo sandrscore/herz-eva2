@@ -3,13 +3,7 @@
  * per-item apply callbacks. */
 #include "common.h"
 #include "game_assert.h"
-#include "desktop_pointer.h"
-
-#ifdef EVA2_DESKTOP
-static int menu_lit;                /* what is chosen is highlighted */
-#else
-#define menu_lit 1
-#endif
+#include "desktop_start.h"
 
 #define NULL 0
 #define eOptionMax 5
@@ -236,7 +230,7 @@ void func_0017B950(Option *o)
 
     it = o->items;
     for (i = 0; i < o->count; i++, it++) {
-        if (o->cur == i && menu_lit) {
+        if (o->cur == i) {
             func_0014B6C8(o->title[i], o->alpha);
             func_0014B5A0(o->frame, o->x[i] - 6, o->y[i] - 6);
         } else {
@@ -266,7 +260,7 @@ void func_0017BBC8(Option *o)
     int i;
 
     for (i = 0; i < o->count; i++) {
-        if (o->cur == i && menu_lit) {
+        if (o->cur == i) {
             if (o->x[i] < 0x18) {
                 o->x[i] += 2;
             }
@@ -288,10 +282,6 @@ void func_0017BBC8(Option *o)
         o->shown = o->cur;
         o->shownsel = o->sel[o->cur];
     }
-#ifdef EVA2_DESKTOP
-    if (!menu_lit)
-        func_0014B458(o->frame);
-#endif
     func_0017B950(o);
 }
 
@@ -320,40 +310,6 @@ func_0017BD70(Option *o)
     } while (0);
 }
 
-#ifdef EVA2_DESKTOP
-/* The setting under the pointer is the chosen one. A click on a value takes it. */
-static void desktop_mouse(Option *o)
-{
-    int i, j, hot, at = o->cur, on = 0;
-
-    for (i = 0; i < o->count; i++) {
-        OptVal *v = o->items[i].val;
-
-        if (desktop_hot(HOT_ITEM, i == o->count - 1 ? 0x20 : 0x2000, o->x[i], o->y[i], func_0014B9D8(o->title[i]), func_0014BA18(o->title[i])))
-            at = i, on = 1;
-        for (j = 0; j < o->items[i].count; j++, v++) {
-            int no = o->val[v->slot];
-
-            hot = desktop_hot(HOT_ITEM, 0, o->vx[i] + v->x, o->y[i], func_0014B9D8(no), func_0014BA18(no));
-            if (hot)
-                at = i, on = 1;
-            if (hot == 2 && o->sel[i] != j) {
-                o->sel[i] = j;
-                func_0010FBB0(0x3D);
-            }
-        }
-    }
-    if (at != o->cur) {
-        o->cur = at;
-        func_0010FBB0(0x3F);
-    }
-    on = desktop_lit(on);
-    if (on && !menu_lit)
-        func_0014B410(o->frame);
-    menu_lit = on;
-}
-#endif
-
 /* Input loop: 1 to keep the new settings, 0 to discard them. */
 int func_0017BE80(Option *o)
 {
@@ -364,9 +320,6 @@ int func_0017BE80(Option *o)
     items = o->items;
     while (1) {
         hhTaskTrans();
-#ifdef EVA2_DESKTOP
-        desktop_mouse(o);
-#endif
         if (D_00215814 & 0x1000) {
             func_0010FBB0(0x3F);
             if (--o->cur < 0) {
@@ -447,6 +400,29 @@ INCLUDE_RODATA("asm/nonmatchings/option", D_0020FC60);
 
 INCLUDE_RODATA("asm/nonmatchings/option", D_0020FC90);
 
+#ifdef EVA2_DESKTOP
+int desktop_options_chosen;
+
+void func_0017C3F8(void);
+
+void desktop_options_frame(void)
+{
+    if (desktop_settings_game(D_0038DA78)) {
+        desktop_options_chosen = 1;
+        func_0017C3F8();
+    }
+}
+
+/* The settings screen of the port, which has the four of the original too. */
+int func_0017C1A8(void)
+{
+    desktop_settings_open();
+    do {
+        hhTaskTrans();
+    } while (desktop_settings_busy());
+    return desktop_options_chosen;
+}
+#else
 /* The option screen; 1 when the settings were kept. */
 int func_0017C1A8(void)
 {
@@ -457,9 +433,6 @@ int func_0017C1A8(void)
     int r;
 
     r = 0;
-#ifdef EVA2_DESKTOP
-    menu_lit = desktop_menu_opens();
-#endif
     bg = func_0014B898("sash21", 0, 0, 0x64);
     sheet = func_0014B898("option", 0, 0, 0x64);
     func_0016AAC0(bg, 0x30);
@@ -480,6 +453,7 @@ int func_0017C1A8(void)
     func_0014B988(sheet);
     return r;
 }
+#endif
 
 int func_0017C2B8(void)
 {

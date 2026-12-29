@@ -6,7 +6,7 @@
 #include <string.h>
 
 #define DEFAULTS { \
-    .vsync = 1, .card = 1, .widescreen = 1, .volume = 100, .vibration = 100, .fast_speed = 2, \
+    .vsync = 1, .card = 1, .hd = 1, .widescreen = 1, .volume = 100, .vibration = 100, .fast_speed = 2, \
     .key = {SDL_SCANCODE_W, SDL_SCANCODE_A, SDL_SCANCODE_S, SDL_SCANCODE_D, SDL_SCANCODE_LSHIFT, SDL_SCANCODE_CAPSLOCK, \
             SDL_SCANCODE_SPACE, SDL_SCANCODE_Q, SDL_SCANCODE_TAB, SDL_SCANCODE_M, SDL_SCANCODE_E, SDL_SCANCODE_F}, \
     .pad = {PAD_TRIGGER + SDL_GAMEPAD_AXIS_LEFT_TRIGGER, PAD_TRIGGER + SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, \
@@ -36,6 +36,7 @@ static const struct { const char *name; int *value, min, max; } numbers[] = {
     {"widescreen", &options.widescreen, 0, 1},
     {"hud in the middle", &options.hud_middle, 0, 1},
     {"whole story backgrounds", &options.whole_stills, 0, 1},
+    {"hd textures", &options.hd, 0, 1},
     {"enhanced lighting", &options.lighting, 0, LIGHTING_COUNT - 1},
     {"frame interpolation", &options.motion, 0, 1},
     {"volume", &options.volume, 0, 100},

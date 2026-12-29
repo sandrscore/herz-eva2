@@ -70,6 +70,7 @@ static SDL_GPUTransferBuffer *from_transfer;
 static Uint32 frame;                        /* counts them. `started` is the frame that `start` belongs to, by its last bit */
 static SDL_GPUTexture **freed;              /* to be freed once no kept frame has them */
 static Uint32 freed_count, freed_room;
+static bool taken;                          /* gpu_take */
 
 static _Noreturn void fail(const char *what)
 {
@@ -756,8 +757,99 @@ void gpu_submit(bool sides)
         SDL_ReleaseGPUFence(device, fences[oldest]);
     fences[oldest] = fence, oldest = !oldest;
     vertex_count = draw_count = world_end = 0, lamp_count = 1;
-    while (freed_count)
+    while (freed_count && !taken)       /* the picture put aside may have them */
         SDL_ReleaseGPUTexture(device, freed[--freed_count]);
+    SDL_UnlockMutex(busy);
+}
+
+struct GpuKept {
+    Target targets[TARGETS], depths[TARGETS];
+    SDL_GPUTexture *picture;
+    GpuVertex *vertices;
+    Draw *draws;
+    GpuLamps *lamps;
+    Uint32 vertex_count, vertex_room, draw_count, draw_room, lamp_count, lamp_room, world_end;
+    int scale, margin;
+};
+
+static void swap_out(GpuKept *k)
+{
+    memcpy(k->targets, targets, sizeof(targets)), memcpy(k->depths, depths, sizeof(depths));
+    memset(targets, 0, sizeof(targets)), memset(depths, 0, sizeof(depths));
+    k->picture = picture, k->scale = scale, k->margin = margin;
+    k->vertices = vertices, k->vertex_count = vertex_count, k->vertex_room = vertex_room;
+    k->draws = draws, k->draw_count = draw_count, k->draw_room = draw_room;
+    k->lamps = lamps, k->lamp_count = lamp_count, k->lamp_room = lamp_room, k->world_end = world_end;
+    vertices = NULL, draws = NULL, lamps = NULL;
+    vertex_count = vertex_room = draw_count = draw_room = lamp_room = world_end = 0, lamp_count = 1;
+}
+
+/* No picture in between shows what there was before a change like this. */
+static void forget_kept(void)
+{
+    kept.moves = kept.owed = false, kept.draw_count = kept.world_end = 0;
+    motion_forget();
+}
+
+GpuKept *gpu_take(void)
+{
+    if (!device)
+        return NULL;
+    GpuKept *k = calloc(1, sizeof(*k));
+    if (!k)
+        fail("out of memory");
+    SDL_LockMutex(busy);
+    draw_owed();
+    swap_out(k);
+    if (!(picture = make_target(false, PICTURE_WIDTH + 2 * margin, PICTURE_HEIGHT, scale)))
+        fail("picture");
+    forget_kept();
+    taken = true;
+    SDL_UnlockMutex(busy);
+    return k;
+}
+
+static void drop(GpuKept *k)
+{
+    for (int i = 0; i < 2 * TARGETS; i++) {
+        Target *t = i < TARGETS ? &k->targets[i] : &k->depths[i - TARGETS];
+        for (int n = 0; n < 2; n++)
+            SDL_ReleaseGPUTexture(device, t->texture[n]), SDL_ReleaseGPUTexture(device, t->start[n]);
+    }
+    SDL_ReleaseGPUTexture(device, k->picture);
+    free(k->vertices), free(k->draws), free(k->lamps), free(k);
+    taken = false;
+}
+
+void gpu_drop(GpuKept *k)
+{
+    if (!k)
+        return;
+    SDL_LockMutex(busy);
+    drop(k);
+    SDL_UnlockMutex(busy);
+}
+
+void gpu_give(GpuKept *k, bool drawing)
+{
+    if (!k)
+        return;
+    GpuKept *now = calloc(1, sizeof(*now));
+    if (!now)
+        fail("out of memory");
+    SDL_LockMutex(busy);
+    swap_out(now);
+    memcpy(targets, k->targets, sizeof(targets)), memcpy(depths, k->depths, sizeof(depths));
+    picture = k->picture, scale = k->scale, margin = k->margin;
+    vertices = k->vertices, vertex_room = k->vertex_room, draws = k->draws, draw_room = k->draw_room, lamps = k->lamps, lamp_room = k->lamp_room;
+    if (drawing)
+        vertex_count = k->vertex_count, draw_count = k->draw_count, lamp_count = k->lamp_count, world_end = k->world_end;
+    for (Uint32 i = 0; i < vertex_count; i++)
+        vertices[i].source = vertices[i].other = 0;         /* their numbers are gone */
+    forget_kept();
+    SDL_ReleaseGPUTexture(device, between), between = NULL;     /* it may have another size */
+    free(k);
+    drop(now);
     SDL_UnlockMutex(busy);
 }
 

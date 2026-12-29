@@ -3,6 +3,7 @@
 #include "desktop_light.h"
 #include "gpu.h"
 #include "gs.h"
+#include "keep.h"
 #include "light.h"
 #include "options.h"
 #include "vu.h"
@@ -107,7 +108,7 @@ static void waiting_release(bool all)
  * order and runs the vertex programs, which turns vertex data into GIF packets. The
  * drawing thread takes what comes out of that. */
 
-typedef struct { enum { GIF_SEND, GIF_CHAIN, VIF_CHAIN, PACKETS, PRESENT, LIGHT } kind; bool skip; unsigned char *data; size_t size, room; } Command;
+typedef struct { enum { GIF_SEND, GIF_CHAIN, VIF_CHAIN, PACKETS, PRESENT, LIGHT, REST } kind; bool skip; unsigned char *data; size_t size, room; } Command;
 enum { COMMANDS = 16 };
 typedef struct { Command commands[COMMANDS]; unsigned added, taken; SDL_Semaphore *used, *free; } Queue;
 static Queue from_game, from_vertices;
@@ -550,7 +551,7 @@ static void present(const unsigned char *fields, unsigned qwc);
 
 static unsigned shown;                  /* pictures asked for */
 static SDL_AtomicInt pictures;          /* pictures made */
-static SDL_Semaphore *picture_done;
+static SDL_Semaphore *picture_done, *rested;
 
 /* A camera is a header, its matrix and the room, a model a header, the lamps, the corners, perhaps
  * which way they face, and the triangles. */
@@ -605,6 +606,7 @@ static int SDLCALL drawing_thread(void *arg)
             if (drawing_card && !gs_skip)
                 light_read(c->data, c->size);
             break;
+        case REST: gs_finish(), SDL_SignalSemaphore(rested); break;
         case VIF_CHAIN: break;
         }
         command_done(&from_vertices);
@@ -708,6 +710,9 @@ static SDL_AtomicInt use_card;
 bool render_on_card;
 void render_use_card(bool on) { SDL_SetAtomicInt(&use_card, on); }
 
+static SDL_AtomicInt drawn;
+int render_count(void) { return SDL_GetAtomicInt(&drawn); }
+
 static void present(const unsigned char *fields, unsigned qwc)
 {
     if (gs_skip)
@@ -723,6 +728,7 @@ static void present(const unsigned char *fields, unsigned qwc)
     }
     if (drawing_card)
         gs_card_frame();
+    SDL_AddAtomicInt(&drawn, 1);
     render_on_card = drawing_card;
     drawing_card = SDL_GetAtomicInt(&use_card);
     gs_use_card(drawing_card);
@@ -744,6 +750,34 @@ const unsigned *render_picture(int *width, int *height)
     return shown && !render_on_card ? picture : NULL;
 }
 
+bool render_draws_on_card(void) { return drawing_card; }
+
+void render_rest(void)
+{
+    command_begin(&from_game, REST, skip_drawing);
+    command_end(&from_game);
+    SDL_WaitSemaphore(rested);
+}
+
+void render_keep(Keep *k)
+{
+    for (int i = 0; i < 2; i++) {
+        Vif *v = &vifs[i];
+        vu_keep(k, &v->vu);
+        keep(k, (char *)v + sizeof(v->vu), sizeof(*v) - sizeof(v->vu));
+    }
+    KEEP(k, drawing_card), gs_use_card(drawing_card);
+    KEEP(k, paths), KEEP(k, highlight), KEEP(k, light_due), KEEP(k, room);
+    KEEP(k, waiting.at), KEEP(k, waiting.end), KEEP(k, waiting.masked);
+    size_t have = waiting.room;
+    keep_block(k, (void **)&waiting.data, (size_t)waiting.end * 16, &have);
+    waiting.room = have;
+    KEEP(k, light.size), KEEP(k, camera_known);
+    keep_block(k, (void **)&light.data, light.size, &light.room);
+    camera_known = false;               /* the camera is sent again */
+    gs_keep(k);
+}
+
 static void no_kick(Vu *vu, unsigned address) { (void)vu; (void)address; }
 
 void render_init(void)
@@ -753,8 +787,8 @@ void render_init(void)
     vu_init(&vifs[1].vu, 1024, 2048, kick);
     from_game.used = SDL_CreateSemaphore(0), from_game.free = SDL_CreateSemaphore(COMMANDS);
     from_vertices.used = SDL_CreateSemaphore(0), from_vertices.free = SDL_CreateSemaphore(COMMANDS);
-    picture_done = SDL_CreateSemaphore(0);
-    if (!from_game.used || !from_game.free || !from_vertices.used || !from_vertices.free || !picture_done)
+    picture_done = SDL_CreateSemaphore(0), rested = SDL_CreateSemaphore(0);
+    if (!from_game.used || !from_game.free || !from_vertices.used || !from_vertices.free || !picture_done || !rested)
         platform_fail(__FILE__, __LINE__, SDL_GetError());
     SDL_Thread *vertices = SDL_CreateThread(vertex_thread, "vertices", NULL), *drawing = SDL_CreateThread(drawing_thread, "drawing", NULL);
     if (!vertices || !drawing)

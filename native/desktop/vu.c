@@ -9,6 +9,7 @@
  * the hardware would use the old value, but no program does that. Status flags and the P unit are left out, as no program uses them.
  *
  * The stretches in vu_blocks.txt are compiled: tools/vu_blocks.py makes C of their steps. All others are interpreted. */
+#include "keep.h"
 #include "platform.h"
 #include "vu.h"
 #include <emmintrin.h>
@@ -774,4 +775,13 @@ void vu_run(Vu *vu, unsigned at)
     }
     vu->q = run.q_next;
     _mm_setcsr(mode);
+}
+
+void vu_keep(Keep *k, Vu *vu)
+{
+    struct VuProgram *programs = vu->programs;      /* known ones stay known */
+    keep(k, vu, sizeof(*vu));
+    vu->programs = programs, vu->program = NULL;
+    keep(k, vu->data, vu->words * sizeof(*vu->data));
+    keep(k, vu->code, vu->pairs * sizeof(*vu->code));
 }

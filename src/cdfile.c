@@ -333,6 +333,7 @@ void func_001068C0(void)
 #ifdef EVA2_BROWSER
 #include "loop.h"
 #endif
+#include "desktop_start.h"
 
 void func_00106950(void)
 {
@@ -381,6 +382,9 @@ void func_00106950(void)
         while (n > 0) {
 #ifndef EVA2_BROWSER
             func_0012E410("GameTask");
+#ifdef EVA2_DESKTOP
+            desktop_options_frame();
+#endif
 #endif
             func_00137250();
 #ifndef EVA2_BROWSER

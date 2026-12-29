@@ -25,6 +25,8 @@ void gs_register(int address, GsWord value);
 void gs_vertex(float x16, float y16, unsigned z, int fog, int draw);    /* x16, y16: 1/16 pixels */
 void gs_image(const void *data, unsigned bytes);                        /* for the transfer in progress */
 void gs_finish(void);
+struct Keep;
+void gs_keep(struct Keep *k);
 /* Copy a 32-bit buffer out. Row y goes to out + y * stride. */
 void gs_read32(unsigned page, unsigned width64, int w, int h, unsigned *out, int stride);
 

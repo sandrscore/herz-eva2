@@ -1,6 +1,7 @@
 #ifndef EVA2_DESKTOP_SOUND_H
 #define EVA2_DESKTOP_SOUND_H
 #include <stdbool.h>
+#include "keep.h"
 
 /* Play through the PC's speakers, or with no device only on sound_run. `wav`
  * records everything if it is not NULL. */
@@ -12,6 +13,9 @@ void sound_volume(int percent);
  * that voices and songs end after as many display periods as at normal speed. */
 void sound_fast(bool on);
 void sound_close(void);
+void sound_aside(bool on);              /* the game's sound waits where it is */
+void sound_effect(int track, int number, int volume, int pan);     /* one of the game's, by itself */
+void sound_keep(Keep *k);
 
 /* The sound of a movie: 48 kHz, left and right. It is kept until play. */
 void sound_movie(const short *samples, int count);

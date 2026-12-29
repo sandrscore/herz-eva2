@@ -3,13 +3,16 @@
 #include <SDL3/SDL.h>
 #include <stdbool.h>
 
-/* The settings menu over the paused game. It changes `options` directly. */
+/* The bar over the running game: Escape, or Select on a controller. Its Settings, Load, Reset and Quit are done by game.c. */
+typedef enum { OVERLAY_NOTHING, OVERLAY_SETTINGS, OVERLAY_LOAD, OVERLAY_RESET, OVERLAY_TITLE, OVERLAY_QUIT } OverlayChoice;
 void overlay_open(void);
-typedef enum { OVERLAY_OPEN, OVERLAY_CLOSED, OVERLAY_QUIT } OverlayState;
-/* Give it every event, the mouse's in the renderer's logical size, then draw. That is 640x480 or wider. */
-OverlayState overlay_event(const SDL_Event *event);
-void overlay_draw(SDL_Renderer *renderer);
-/* Where to draw the pointer. False while the mouse is not in use. */
-bool overlay_pointer(float *x, float *y);
+void overlay_close(void);
+bool overlay_is_open(void);             /* and takes all input */
+/* Give it every event while it is open, the mouse's in units of ui.h. It closes itself on a choice. */
+OverlayChoice overlay_event(const SDL_Event *event);
+/* Between ui_begin and ui_end, also when it is closed: it slides out. True if anything was drawn. */
+bool overlay_draw(float view);
+void menu_sound(int number);            /* game.c: one of the game's sound effects */
+enum { SOUND_MOVE = 0x3F, SOUND_YES = 0x3D, SOUND_NO = 0x4F };
 
 #endif

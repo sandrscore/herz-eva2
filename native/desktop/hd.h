@@ -12,6 +12,8 @@ HdPicture *hd_find(int width, int height, const unsigned *pixels);
 SDL_GPUTexture *hd_artwork(HdPicture *picture);
 /* Between the originals and the pack, letters too, from the next picture on. Any thread. False without a pack. */
 bool hd_switch(void);
+void hd_use(bool on);                   /* the same, to one of them */
+bool hd_pack(void);                     /* there is one */
 bool hd_on(void);                       /* what the player wants, if there is a pack. Any thread. */
 /* Call after gpu_submit. Frees what was not used for longest if there is too much. */
 void hd_trim(void);

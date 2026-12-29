@@ -3,6 +3,7 @@
 
 #include <SDL3/SDL.h>
 #include "game/pad.h"
+#include "keep.h"
 
 /* Initialize SDL video and gamepad first. Forward events before stepping
  * input once per simulation tick, before the HiG tasks run. */
@@ -25,5 +26,8 @@ bool desktop_input_fast(void);
 /* Around a pause: stop the motors, and then ignore what is still held. */
 void desktop_input_pause(void);
 void desktop_input_resume(void);
+/* The bar over the running game takes all input. The game then finds nothing pressed. */
+void desktop_input_take(bool on);
+void input_keep(Keep *k);
 
 #endif

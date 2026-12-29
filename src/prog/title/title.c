@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_start.h"
 
 /* Title mode (PROG/TITLE.BIN): the overlay's entry runs the logos and the title menu and returns
  * the next mode for gmmain.c (2 free roam, 4 ending). */
@@ -53,6 +54,9 @@ int func_title_01F00000(void)
 {
     int next, sel;
     int har;
+#ifdef EVA2_DESKTOP
+    int start = desktop_start_request();
+#endif
 
     func_0011A0D0(2);
     func_0014ABA0();
@@ -70,7 +74,23 @@ int func_title_01F00000(void)
     har = func_001509E0("game/title.har");
     func_title_01F014B0();
     sel = eTitleDemo;
+#ifdef EVA2_DESKTOP
+    if (start == START_LOAD) {
+        if (func_title_01F01498()) {
+            next = func_0017F688() == 3 ? 4 : 2;
+            func_title_01F00368();
+            desktop_start_loaded();
+        } else {
+            desktop_start_cancelled();
+        }
+    } else
+#endif
     do {
+#ifdef EVA2_DESKTOP
+        if (start == START_TITLE)
+            sel = eTitleStart;
+        else
+#endif
         func_title_01F00570();
         func_title_01F014E0();
         if (next == 1) {
@@ -84,6 +104,10 @@ int func_title_01F00000(void)
                         next = 2;
                     }
                 }
+#ifdef EVA2_DESKTOP
+                if (desktop_options_chosen)     /* from the bar, too */
+                    func_title_01F002C8();
+#endif
                 if (sel == eTitleLoad && func_title_01F01498()) {
                     next = func_0017F688() == 3 ? 4 : 2;
                     func_title_01F00368();
@@ -97,6 +121,9 @@ int func_title_01F00000(void)
             }
         }
         func_title_01F01500();
+#ifdef EVA2_DESKTOP
+        start = START_NORMAL;
+#endif
     } while (next == 1);
     func_title_01F014C8();
     func_00150A50(har);
@@ -121,6 +148,9 @@ void func_title_01F00228(void)
 {
     __builtin_memcpy(&D_title_01F05600.opt, &D_0038DA78, sizeof(OptionSet));
     D_title_01F05600.changed = 0;
+#ifdef EVA2_DESKTOP
+    desktop_options_chosen = 0;
+#endif
     D_title_01F05600.loaded = 0;
 }
 

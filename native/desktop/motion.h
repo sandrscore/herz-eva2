@@ -21,5 +21,6 @@ void motion_shape_end(unsigned at);
 bool motion_finish(const GpuVertex *corners, unsigned count, GpuFrom *from);
 /* The camera did not jump: the pictures between two steps can go from one place to the other. After motion_finish. */
 bool motion_steady(void);
+void motion_forget(void);                   /* another scene. While no drawing thread is at work */
 
 #endif

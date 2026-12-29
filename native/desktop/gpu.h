@@ -23,6 +23,12 @@ bool gpu_behind(void);                      /* whether the card still has the la
 extern bool gpu_put_off;                    /* do not draw the picture itself yet, as those in between are shown instead */
 void gpu_finish(void);                      /* now it is needed */
 bool gpu_moves(void);                       /* or it would be NULL */
+/* Puts aside the picture being drawn, the last ones and what the game may still use of them, and begins without any.
+ * Giving it back ends what was drawn since, and dropping it frees it. While no drawing thread is at work (render_rest). */
+typedef struct GpuKept GpuKept;
+GpuKept *gpu_take(void);
+void gpu_give(GpuKept *kept, bool drawing);     /* drawing: on the graphics card */
+void gpu_drop(GpuKept *kept);
 bool gpu_read(SDL_GPUTexture *which, unsigned *pixels);      /* for tests. NULL: gpu_picture */
 void gpu_close(void);                       /* stops the drawing thread at its next call */
 

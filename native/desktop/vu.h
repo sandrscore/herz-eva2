@@ -22,4 +22,8 @@ void vu_load(Vu *vu, unsigned at, const void *code, unsigned pairs);
 void vu_run(Vu *vu, unsigned at);       /* until the program ends */
 extern const char *vu_record;           /* for tools/vu_blocks.py: a file that gets the stretches that are not compiled */
 
+/* Its memory, code and registers (keep.h) */
+struct Keep;
+void vu_keep(struct Keep *k, Vu *vu);
+
 #endif

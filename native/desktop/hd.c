@@ -531,6 +531,9 @@ bool hd_switch(void)
     return true;
 }
 
+void hd_use(bool on) { SDL_SetAtomicInt(&want_off, !on); }
+bool hd_pack(void) { return pack; }
+
 void hd_trim(void)
 {
     off = SDL_GetAtomicInt(&want_off);

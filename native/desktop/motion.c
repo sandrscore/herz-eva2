@@ -398,3 +398,9 @@ bool motion_finish(const GpuVertex *corners, unsigned count, GpuFrom *from)
 }
 
 bool motion_steady(void) { return steady; }
+
+void motion_forget(void)
+{
+    clear(&steps[0]), clear(&steps[1]);
+    motion_on = steady = false;
+}

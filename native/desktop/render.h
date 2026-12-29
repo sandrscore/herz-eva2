@@ -9,6 +9,8 @@ void render_init(void);
  * first one. */
 const unsigned *render_picture(int *width, int *height);
 
+int render_count(void);                 /* how many were drawn so far, not skipped */
+
 /* Draw on the graphics card from the next picture on, if gpu_init succeeded. Then
  * render_picture gives NULL and sets on_card, and the picture is gpu_picture(). */
 void render_use_card(bool on);
@@ -28,6 +30,13 @@ CROSS int desktop_motion(void);
 
 /* From now on, take the game's textures but draw nothing. For tests. */
 void render_skip(bool skip);
+
+bool render_draws_on_card(void);         /* the picture being made. While the threads rest */
+/* Waits until the drawing threads have done everything, so that they rest until the next transfer. Then render_keep
+ * may be called, and gpu_take and the like. */
+void render_rest(void);
+struct Keep;
+void render_keep(struct Keep *k);
 
 /* Transfers the game starts. Their data is copied, so to the game they are done at once. */
 CROSS void desktop_gif_send(const void *packet, int qwc);

@@ -2,7 +2,7 @@
  *
  * They are 512 pixels wide: 448 high for a whole PS2 screen, 384 for backgrounds between black bars.
  * Those fill the wider picture and lose a little at the top and bottom, or are shown whole with
- * black sides ("Story backgrounds" on the Picture page). The stills are 256 high,
+ * black sides ("Story backgrounds" on the Screen page). The stills are 256 high,
  * wider than 16:9 themselves. They reach both sides and are never cut. */
 #include <stdbool.h>
 #include <stddef.h>

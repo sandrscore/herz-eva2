@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "keep.h"
 #include "sound.h"
 
 typedef uint8_t u8;
@@ -534,7 +535,7 @@ static float stream_sample(StreamChannel *c)
 
 /* Voice clips (adpcm.c): VAG files at a place on the disc */
 
-static struct { Decoder in; u8 *data; u32 size, at, step; float volume; bool on; } clip = {.volume = 1};
+static struct { Decoder in; u8 *data; size_t room; u32 size, at, step; float volume; bool on; } clip = {.volume = 1};
 
 static u32 big(const u8 *p) { return (u32)p[0] << 24 | p[1] << 16 | p[2] << 8 | p[3]; }
 
@@ -542,20 +543,21 @@ CROSS int desktop_voice(int command, int argument)
 {
     u8 head[2048], *data = NULL;
     u32 size = 0, rate = 0;
+    size_t room = 0;
     int status;
     if (command == 0x60) {
         disc_read(argument, 1, head);
         size = big(head + 12), rate = big(head + 16);
         if (!memcmp(head, "VAGp", 4) && size < 32 << 20) {
             u32 sectors = (size + 0x40 + 2047) / 2048;
-            data = malloc(sectors * 2048);
+            data = malloc(room = sectors * 2048);
             disc_read(argument, sectors, data);
         }
     }
     SDL_LockMutex(lock);
     if (command == 0x60 || command == 0x80) {
         free(clip.data);
-        clip.data = data, clip.on = data != NULL, clip.size = size + 0x30, clip.at = 0x40;
+        clip.data = data, clip.room = room, clip.on = data != NULL, clip.size = size + 0x30, clip.at = 0x40;
         clip.step = (u32)(rate * 4096.0 / 48000);
         memset(&clip.in, 0, sizeof(clip.in));
         clip.in.at = 28 << 12;
@@ -905,14 +907,14 @@ CROSS int func_001ABD88(int target, int what, int value)
 CROSS int func_001ABE48(int target, int what) { (void)target; return settings[what & 255]; }
 
 /* The effect record the game reads, changes and writes back (sceSdEffectAttr). */
+static u32 effect[2][5];
 CROSS int sceSdRemote(int wait, int call, int core, u32 *attr)
 {
-    static u32 kept[2][5];
     (void)wait;
     if (call == 0x8140)
-        memcpy(attr, kept[core & 1], sizeof(kept[0]));
+        memcpy(attr, effect[core & 1], sizeof(effect[0]));
     if (call == 0x8130) {
-        memcpy(kept[core & 1], attr, sizeof(kept[0]));
+        memcpy(effect[core & 1], attr, sizeof(effect[0]));
         SDL_LockMutex(lock);
         wet_left = (short)attr[2] / 32768.0f, wet_right = (short)(attr[2] >> 16) / 32768.0f;
         SDL_UnlockMutex(lock);
@@ -950,3 +952,47 @@ CROSS int func_001ACE68(int track, int what, u8 *attr, int mode)
 
 #define NOTHING(name) CROSS int name(void) { return 0; }
 NOTHING(func_001ABA60) NOTHING(func_001ABA68) NOTHING(func_001AC638) NOTHING(func_001AC6E8) NOTHING(func_001AD440) NOTHING(func_001AD4A8)
+
+/* The settings screen: the game's sound stops where it is, and only the screen's own is heard. */
+void sound_aside(bool on)
+{
+    static Voice kept_voices[VOICES];
+    static bool playing[TRACKS], was_streaming, was_clip, was_movie, aside;
+    SDL_LockMutex(lock);
+    if (on && !aside) {
+        memcpy(kept_voices, voices, sizeof(voices)), memset(voices, 0, sizeof(voices));
+        for (int i = 0; i < TRACKS; i++)
+            playing[i] = tracks[i].playing, tracks[i].playing = false;
+        was_streaming = streaming, was_clip = clip.on, was_movie = movie_on;
+        streaming = clip.on = movie_on = false;
+    } else if (!on && aside) {
+        memcpy(voices, kept_voices, sizeof(voices));
+        for (int i = 0; i < TRACKS; i++)
+            tracks[i].playing = playing[i];
+        streaming = was_streaming, clip.on = was_clip, movie_on = was_movie;
+    }
+    aside = on;
+    SDL_UnlockMutex(lock);
+}
+
+void sound_effect(int track, int number, int volume, int pan)
+{
+    SDL_LockMutex(lock);
+    note_on(track & (TRACKS - 1), 0, 255, number >> 7 & 1, number & 127, volume & 127, pan);
+    SDL_UnlockMutex(lock);
+}
+
+void sound_keep(Keep *k)
+{
+    SDL_LockMutex(lock);
+    KEEP(k, iop), KEEP(k, spu), KEEP(k, used), KEEP(k, used_count), KEEP(k, banks), KEEP(k, voices), KEEP(k, tracks), KEEP(k, sequences);
+    KEEP(k, room), KEEP(k, room_at), KEEP(k, wet_left), KEEP(k, wet_right), KEEP(k, stream), KEEP(k, streaming), KEEP(k, stream_channels);
+    KEEP(k, movie), KEEP(k, movie_first), KEEP(k, movie_count), KEEP(k, movie_on);
+    KEEP(k, master_left), KEEP(k, master_right), KEEP(k, settings), KEEP(k, effect);
+    u8 *data = clip.data;
+    size_t have = clip.room;
+    KEEP(k, clip);
+    clip.data = data, clip.room = have;
+    keep_block(k, (void **)&clip.data, clip.data ? clip.size : 0, &clip.room);
+    SDL_UnlockMutex(lock);
+}

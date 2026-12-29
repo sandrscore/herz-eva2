@@ -22,6 +22,7 @@ typedef struct {
     int widescreen;                     /* as wide as the window */
     int hud_middle;                     /* in widescreen, the HUD stays in the 4:3 middle */
     int whole_stills;                   /* and story backgrounds are not cut, with black sides */
+    int hd;                             /* the HD pack's textures, if there is one */
     int lighting;                       /* LIGHTING_*, on the graphics card */
     int motion;                         /* pictures between the game's steps for a fast screen, on the graphics card */
     int volume;                         /* percent */

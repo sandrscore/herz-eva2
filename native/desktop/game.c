@@ -6,6 +6,7 @@
 #include "gs.h"
 #include "hd.h"
 #include "input.h"
+#include "keep.h"
 #include "light.h"
 #include "movie.h"
 #include "options.h"
@@ -14,8 +15,12 @@
 #include "pointer.h"
 #include "prompts.h"
 #include "render.h"
+#include "settings.h"
 #include "sound.h"
+#include "ui.h"
 #include "vu.h"
+#include "command.h"
+#include "desktop_start.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -49,6 +54,11 @@ static char *options_file;                  /* NULL in tests: they use the defau
 static u64 next_period, length = 1000000000ull * 1001 / 60000;
 static bool in_step;                        /* the screen shows a whole number of refreshes each period */
 static bool fast, fast_pressed;
+static bool leaving;                        /* to the desktop */
+static float dark;                          /* 1: nothing is seen */
+/* A game that waits while the player looks at the load screen of another one */
+static struct { Keep *keep; PlatformRun *run; GpuKept *picture; } held;
+static Keep *first;                         /* the game before its start */
 
 static _Noreturn void quit(const char *problem)
 {
@@ -317,6 +327,7 @@ static void apply_options(void)
     gs_whole_stills = options.whole_stills;
     render_lighting = options.lighting;
     render_motion = options.motion;
+    hd_use(options.hd);
     SDL_GetRenderVSync(renderer, &vsync);
     sound_volume(options.volume);
     /* A 60 Hz screen shows 1 picture in 1000 twice if the game keeps to 59.94. Follow the
@@ -397,16 +408,22 @@ static SDL_FRect window_area(void)
     return (SDL_FRect){(width - view * scale) / 2, (height - 480 * scale) / 2, view * scale, 480 * scale};
 }
 
-/* The pointer and its marks, as sharp as the window. Call it last. */
-static void draw_pointer(void)
+/* The pointer and its marks, the bar and the settings, as sharp as the window or in the PS2's own pixels like the picture */
+static void draw_front(SDL_Renderer *r, SDL_FRect area, bool low)
 {
-    SDL_FRect area = picture_area();
-    float width, height = 0;
-    if (last_screen)
-        SDL_GetTextureSize(last_screen, &width, &height);
-    SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
-    pointer_draw(renderer, area, view_width(), render_on_card && hd_on(), height <= PICTURE_HEIGHT);
-    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    const float view = view_width();
+    float x, y;
+    if (!settings_are_open())
+        pointer_draw(r, area, view, render_on_card && hd_on(), low);
+    ui_begin(r, area, view, low);
+    if (settings_are_open())
+        settings_draw(view);
+    overlay_draw(view);
+    if (dark > 0)
+        ui_fill((SDL_FPoint[]){{0, 0}, {view, 0}, {view, 480}, {0, 480}}, 4, (SDL_FColor){.a = dark});
+    ui_end();
+    if ((settings_are_open() || overlay_is_open()) && command_mouse(&x, &y))
+        pointer_draw_plain(r, area, view, x, y);
 }
 
 /* The last picture, in the middle */
@@ -428,6 +445,8 @@ static void draw_screen(void)
 /* The last picture with what goes over it */
 static void present(void)
 {
+    if (!renderer)
+        return;
     draw_screen();
     if (fast) {
         SDL_SetRenderDrawColor(renderer, 255, 144, 0, 255);
@@ -436,7 +455,13 @@ static void present(void)
         SDL_SetRenderScale(renderer, 1, 1);
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     }
-    draw_pointer();
+    float width, height = 0;
+    SDL_FRect area = picture_area();
+    if (last_screen)
+        SDL_GetTextureSize(last_screen, &width, &height);
+    SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
+    draw_front(renderer, area, height <= PICTURE_HEIGHT);
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderPresent(renderer);
 }
 
@@ -477,7 +502,8 @@ static void show(bool *between)
         SDL_Surface *s = SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_XBGR8888, (void *)pixels, width * 4);
         SDL_Renderer *r = keys ? SDL_CreateSoftwareRenderer(s) : NULL;
         if (r) {
-            pointer_draw(r, (SDL_FRect){0, 0, width, height}, view_width(), render_on_card && hd_on(), height <= PICTURE_HEIGHT);
+            draw_front(r, (SDL_FRect){0, 0, width, height}, height <= PICTURE_HEIGHT);
+            ui_close();
             SDL_FlushRenderer(r);
             SDL_DestroyRenderer(r);
         }
@@ -523,13 +549,22 @@ static void mouse_event(const SDL_Event *e)
         desktop_input_mouse(256 + ((x - area.x) / area.w - 0.5f) * view_width() * 0.8f, (y - area.y) / area.h * PICTURE_HEIGHT);
 }
 
+static bool switch_hd(void)
+{
+    if (!hd_switch())
+        return false;
+    options.hd = hd_on();
+    keep_options();
+    return true;
+}
+
 /* F10 shows the original textures or the pack's. Without a pack it is a key like any other. */
 static bool hd_key(const SDL_Event *e)
 {
-    return e->type == SDL_EVENT_KEY_DOWN && e->key.scancode == SDL_SCANCODE_F10 && !e->key.repeat && hd_switch();
+    return e->type == SDL_EVENT_KEY_DOWN && e->key.scancode == SDL_SCANCODE_F10 && !e->key.repeat && switch_hd();
 }
 
-/* F9 changes the lighting, as on the Picture page. Where it cannot be enhanced it is a key like any other. */
+/* F9 changes the lighting, as on the Graphics page. Where it cannot be enhanced it is a key like any other. */
 static bool lighting_key(const SDL_Event *e)
 {
     if (e->type != SDL_EVENT_KEY_DOWN || e->key.scancode != SDL_SCANCODE_F9 || e->key.repeat || !render_on_card || !light_works)
@@ -537,6 +572,133 @@ static bool lighting_key(const SDL_Event *e)
     options.lighting = (options.lighting + 1) % LIGHTING_COUNT;
     render_lighting = options.lighting;
     keep_options();
+    return true;
+}
+
+/* The bar, the settings and starting over. What the player chose there is done once the picture is dark and the game
+ * waits for the next display period, outside of its own stacks (`direct`). */
+
+typedef enum { NOTHING, HOLD_AND_LOAD, GO_BACK, HAS_LOADED, START_OVER, START_AT_TITLE } Wish;
+static Wish wish;
+static int dark_until;                      /* the picture (render_count) that may be seen again */
+static bool hurry;                          /* a new game on its way to the load screen */
+static bool pausing;                        /* the settings came from the bar, so the game waits */
+static int request;                         /* desktop_start_request */
+
+static void take_input(void)
+{
+    static bool taken;
+    bool take = overlay_is_open() || settings_are_open() || wish != NOTHING || hurry;
+    if (take != taken)
+        desktop_input_take(taken = take);
+}
+
+static void sync_options(void)
+{
+    static Options applied;
+    static bool any;
+    if (!any || memcmp(&applied, &options, sizeof(options))) {
+        if (any)
+            apply_options();
+        applied = options, any = true;
+    }
+}
+
+CROSS void desktop_settings_open(void) { overlay_close(), settings_open(), take_input(); }
+CROSS int desktop_settings_busy(void) { return settings_are_open(); }
+
+CROSS int desktop_settings_game(int *settings)
+{
+    bool changed = settings_changed;
+    if (changed)
+        memcpy(settings, settings_game, sizeof(settings_game));
+    else
+        memcpy(settings_game, settings, sizeof(settings_game));
+    settings_changed = false;
+    return changed;
+}
+
+/* As func_0010FBB0 plays it, but at once: the game may be waiting. Its first bank is loaded from the start. */
+void menu_sound(int number)
+{
+    const unsigned char *bank = desktop_ram + 0x287BE8;     /* SdInfo */
+    if (*(u32 *)(bank + 0x28) == 2)
+        sound_effect(*(u32 *)(bank + 0x20), number, bank[0x2C], bank[0x2D]);
+}
+
+/* Escape, or whatever is Select on the controller */
+static bool opens_bar(const SDL_Event *e)
+{
+    static bool out;
+    const int input = options.pad[PRESS_SELECT];
+    if (e->type == SDL_EVENT_KEY_DOWN)
+        return e->key.scancode == SDL_SCANCODE_ESCAPE && !e->key.repeat;
+    if (e->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN)
+        return e->gbutton.button == input;
+    if (e->type != SDL_EVENT_GAMEPAD_AXIS_MOTION || PAD_TRIGGER + e->gaxis.axis != input)
+        return false;
+    bool was = out;
+    out = e->gaxis.value >= 16384;
+    return out && !was;
+}
+
+static void choose(OverlayChoice choice)
+{
+    switch (choice) {
+    case OVERLAY_SETTINGS: settings_open(), pausing = true; break;
+    case OVERLAY_LOAD: wish = held.keep ? NOTHING : HOLD_AND_LOAD; break;       /* it is open already */
+    case OVERLAY_RESET: wish = START_OVER; break;
+    case OVERLAY_TITLE: wish = START_AT_TITLE; break;
+    case OVERLAY_QUIT: leaving = true; break;
+    case OVERLAY_NOTHING: break;
+    }
+}
+
+/* The bar or the settings take an event, whose place is in units of ui.h. False if neither is there. */
+static bool front_event(const SDL_Event *e)
+{
+    const bool settings = settings_are_open();
+    if (settings)
+        settings_event(e);
+    else if (overlay_is_open())
+        choose(overlay_event(e));
+    else if (opens_bar(e) && wish == NOTHING && !hurry)
+        overlay_open();
+    else
+        return false;
+    sync_options();
+    if (settings && !settings_are_open())
+        keep_options();
+    take_input();
+    return true;
+}
+
+/* An event of the window */
+static void any_event(const SDL_Event *e)
+{
+    SDL_Event at = *e;
+    SDL_FRect area = window_area();
+    float *x = e->type == SDL_EVENT_MOUSE_MOTION ? &at.motion.x : &at.button.x;
+    if ((e->type == SDL_EVENT_MOUSE_MOTION || e->type == SDL_EVENT_MOUSE_BUTTON_DOWN) && area.w > 0 && area.h > 0)
+        x[0] = (x[0] - area.x) * view_width() / area.w, x[1] = (x[1] - area.y) * 480 / area.h;
+    mouse_event(e), desktop_input_event(e);     /* also tells which device is in use */
+    front_event(&at);
+}
+
+/* A button of a test's controller. Its Circle always confirms. */
+static bool front_button(unsigned press)
+{
+    int button = -1;
+    for (int k = 0; k < 16; k++)
+        if (press == 1u << k)
+            button = options.pad[k];
+    if (options.cross_confirms && press & (1 << PRESS_CIRCLE | 1 << PRESS_CROSS))
+        button = options.pad[press == 1 << PRESS_CIRCLE ? PRESS_CROSS : PRESS_CIRCLE];
+    SDL_Event e = {.gbutton = {.type = SDL_EVENT_GAMEPAD_BUTTON_DOWN, .button = button}};
+    if (button < 0 || button >= SDL_GAMEPAD_BUTTON_COUNT || !front_event(&e))
+        return false;
+    e.type = SDL_EVENT_GAMEPAD_BUTTON_UP;
+    front_event(&e);
     return true;
 }
 
@@ -548,6 +710,7 @@ static void scripted_keys(void)
     static const struct { const char *name; unsigned press; } names[] = {
         {"start", 1 << PRESS_START}, {"circle", 1 << PRESS_CIRCLE}, {"cross", 1 << PRESS_CROSS},
         {"up", 1 << PRESS_UP}, {"down", 1 << PRESS_DOWN}, {"left", 1 << PRESS_LEFT}, {"right", 1 << PRESS_RIGHT},
+        {"select", 1 << PRESS_SELECT}, {"l1", 1 << PRESS_L1}, {"r1", 1 << PRESS_R1},
         {"triangle", 1 << PRESS_TRIANGLE}, {"square", 1 << PRESS_SQUARE},
         {"walkup", 0x10000 << DO_UP}, {"walkdown", 0x10000 << DO_DOWN}, {"walkleft", 0x10000 << DO_LEFT}, {"walkright", 0x10000 << DO_RIGHT},
     };
@@ -570,8 +733,11 @@ static void scripted_keys(void)
             e.button = (SDL_MouseButtonEvent){.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP,
                                               .button = strcmp(name, "back") ? SDL_BUTTON_LEFT : SDL_BUTTON_RIGHT};
         for (unsigned i = 0; !mouse && i < SDL_arraysize(names); i++)
-            if (!strcmp(names[i].name, name))
-                desktop_input_script(names[i].press, down), known = true;
+            if (!strcmp(names[i].name, name)) {
+                known = true;
+                if (!down || !front_button(names[i].press))
+                    desktop_input_script(names[i].press, down);
+            }
         if (!mouse && !known) {
             for (char *c = name; *c; c++)
                 if (*c == '_')
@@ -581,12 +747,21 @@ static void scripted_keys(void)
             if (e.key.scancode == SDL_SCANCODE_UNKNOWN)
                 quit("--keys was not understood");
         }
+        SDL_Event front = e;
+        const float unit_x = view_width() / 2.0f + (x - 256) * 1.25f, unit_y = y * 480 / 448.0f;
+        if (mouse && (overlay_is_open() || settings_are_open())) {
+            SDL_Event moved = {.motion = {.type = SDL_EVENT_MOUSE_MOTION, .x = unit_x, .y = unit_y}};
+            if (down && strcmp(name, "wheel"))
+                front_event(&moved);
+            if (e.type != SDL_EVENT_MOUSE_WHEEL)
+                front.button.x = unit_x, front.button.y = unit_y;
+        }
         if (e.type && !hd_key(&e) && !lighting_key(&e))
-            desktop_input_event(&e);
+            desktop_input_event(&e), front_event(&front);
     }
 }
 
-/* F8 switches frame interpolation, as on the Picture page. */
+/* F8 switches frame interpolation, as on the Graphics page. */
 static bool motion_key(const SDL_Event *e)
 {
     if (e->type != SDL_EVENT_KEY_DOWN || e->key.scancode != SDL_SCANCODE_F8 || e->key.repeat || !render_on_card)
@@ -608,61 +783,6 @@ static bool fullscreen_key(const SDL_Event *e)
     apply_options();
     keep_options();
     return true;
-}
-
-/* The settings menu. The game and its sound wait. */
-static void menu(void)
-{
-    if (!renderer)
-        quit(NULL);
-    sound_pause(true);
-    desktop_input_pause();
-    overlay_open();
-    for (OverlayState state = OVERLAY_OPEN; state == OVERLAY_OPEN; SDL_Delay(8)) {
-        SDL_Event e;
-        while (state == OVERLAY_OPEN && SDL_PollEvent(&e)) {
-            Options before = options;
-            if (e.type == SDL_EVENT_QUIT)
-                state = OVERLAY_QUIT;
-            if (e.type != SDL_EVENT_KEY_DOWN && e.type != SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.type != SDL_EVENT_MOUSE_BUTTON_DOWN &&
-                e.type != SDL_EVENT_MOUSE_WHEEL)
-                desktop_input_event(&e);        /* keys let go meanwhile, controllers */
-            mouse_event(&e);
-            SDL_FRect area = window_area();     /* the menu is as wide as the picture and 480 high */
-            float *x = e.type == SDL_EVENT_MOUSE_MOTION ? &e.motion.x : &e.button.x;
-            if (e.type == SDL_EVENT_MOUSE_MOTION || e.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
-                x[0] = (x[0] - area.x) * view_width() / area.w, x[1] = (x[1] - area.y) * 480 / area.h;
-            if (!fullscreen_key(&e) && state == OVERLAY_OPEN)
-                state = overlay_event(&e);
-            if (memcmp(&before, &options, sizeof(options)))
-                apply_options();
-        }
-        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-        draw_screen();
-        overlay_draw(renderer);
-        float x, y;
-        if (overlay_pointer(&x, &y)) {
-            SDL_FRect area = picture_area();
-            SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
-            pointer_draw_plain(renderer, area, view_width(), x, y);
-        }
-        SDL_RenderPresent(renderer);
-        if (state != OVERLAY_OPEN)
-            keep_options();
-        if (state == OVERLAY_QUIT)
-            quit(NULL);
-    }
-    desktop_input_resume();
-    sound_pause(false);
-    next_period = SDL_GetTicksNS();
-}
-
-/* Both sticks clicked. The game never uses the left one. */
-static bool menu_buttons(const SDL_Event *e)
-{
-    SDL_Gamepad *pad = e->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN ? SDL_GetGamepadFromID(e->gbutton.which) : NULL;
-    return pad && ((e->gbutton.button == SDL_GAMEPAD_BUTTON_LEFT_STICK && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_STICK)) ||
-                   (e->gbutton.button == SDL_GAMEPAD_BUTTON_RIGHT_STICK && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_STICK)));
 }
 
 static void fast_forward(void)
@@ -687,11 +807,10 @@ static void read_events(void)
             apply_options();
         if (fullscreen_key(&e) || hd_key(&e) || lighting_key(&e) || motion_key(&e))
             continue;
-        if ((e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_ESCAPE) || menu_buttons(&e))
-            menu();
-        else if (!keys)
-            mouse_event(&e), desktop_input_event(&e);
+        if (!keys)
+            any_event(&e);
     }
+    sync_options();
 }
 
 /* The pictures from the last step of the game to this one, until next_period: as many as the screen can show and the card
@@ -725,6 +844,67 @@ static void show_between(void)
     } while (at < until && next_period == until && options.motion && render_on_card && gpu_moves());
 }
 
+/* Tests stop here once they are through. */
+static void count_period(void)
+{
+    if (frames_left >= 0 && frames_left-- == 0)
+        quit(NULL);
+    period++;
+    if (frames_left >= 0)
+        ui_clock = 1000 + period * 1000ull / 60;
+    not_drawing = period < draw_from || (draw_last && period % shot_every && period % shot_every <= shot_every - draw_last);
+}
+
+/* The settings from the bar: the game and its sound wait. */
+static void settings_pause(void)
+{
+    sound_aside(true);
+    while (settings_are_open()) {
+        bool between = false;
+        read_events();
+        if (frames_left >= 0) {
+            show(&between);
+            count_period();
+            scripted_keys();
+            sound_run(1);
+            continue;
+        }
+        present();
+        SDL_Delay(options.vsync ? 1 : 8);
+    }
+    sound_aside(false);
+    menu_sound(SOUND_NO);                   /* the screen's own ended with it */
+    pausing = false;
+    next_period = SDL_GetTicksNS();
+}
+
+/* Out of the game, to do what the player wished for. It may never come back. */
+static void step_out(void)
+{
+    platform_stop();
+    next_period = SDL_GetTicksNS();
+}
+
+/* The picture and the sound go, and come back once there is something to see. */
+static void darken(void)
+{
+    const float was = dark;
+    if (wish != NOTHING || leaving)
+        dark = SDL_min(dark + 1 / 14.0f, 1);
+    else if (hurry || render_count() < dark_until)
+        dark = 1;
+    else
+        dark = SDL_max(dark - 1 / 14.0f, 0);
+    if (dark != was)
+        sound_volume(options.volume * (1 - dark));
+    if (dark < 1 || card_busy())
+        return;
+    if (leaving)
+        quit(NULL);
+    if (wish != NOTHING)
+        step_out();
+}
+
 /* The end of a display period: show the picture, read the PC's events and wait. */
 CROSS int desktop_vblank_wait(void)
 {
@@ -732,21 +912,24 @@ CROSS int desktop_vblank_wait(void)
     int passed = 1;
     bool between = false;
 
-    if (!fast || SDL_GetTicksNS() - shown_at > 20000000) {      /* seldom enough not to wait for the screen */
-        show(&between);
+    if (hurry ? SDL_GetTicksNS() - shown_at > 50000000 && frames_left < 0 : !fast || SDL_GetTicksNS() - shown_at > 20000000) {      /* seldom enough not to wait for the screen */
+        if (hurry)
+            present();
+        else
+            show(&between);
         if (between)
             show_between();
         shown_at = SDL_GetTicksNS();
     }
-    if (frames_left >= 0 && frames_left-- == 0)
-        quit(NULL);
     read_events();
-    period++;
-    not_drawing = period < draw_from || (draw_last && period % shot_every && period % shot_every <= shot_every - draw_last);
-    render_skip(not_drawing);
+    count_period();
+    render_skip(not_drawing || hurry);
     scripted_keys();
+    if (pausing)
+        settings_pause();
+    darken();
     *(volatile u64 *)0x12001000 ^= 1 << 13;     /* GS CSR: the field shown */
-    if (frames_left >= 0) {
+    if (frames_left >= 0 || hurry) {
         sound_run(1);
         return 1;
     }
@@ -772,6 +955,111 @@ CROSS int desktop_vblank_wait(void)
     next_period += passed * length;
     return passed;
 }
+
+/* Everything a running game is, apart from its stacks and what the graphics card has */
+extern char __start_main_data[], __stop_main_data[], __start_main_bss[], __stop_main_bss[];
+static void keep_game(Keep *k)
+{
+    static const u32 hardware[] = {0x10000000, 0x12000000, 0x70000000};
+    keep(k, desktop_ram, RAM_END);
+    keep(k, __start_main_data, __stop_main_data - __start_main_data);
+    keep(k, __start_main_bss, __stop_main_bss - __start_main_bss);
+    for (unsigned i = 0; i < SDL_arraysize(overlays); i++) {
+        keep(k, overlays[i].data, overlays[i].data_end - overlays[i].data);
+        keep(k, overlays[i].bss, overlays[i].bss_end - overlays[i].bss);
+    }
+    for (unsigned i = 0; i < SDL_arraysize(hardware); i++)
+        keep(k, (void *)(uintptr_t)hardware[i], 0x10000);
+    sound_keep(k), render_keep(k), card_keep(k), disc_keep(k), input_keep(k);
+}
+
+static CROSS void run_game(void)
+{
+    static char name[] = "eva2";
+    static u32 arguments[2];                    /* the game's 4-byte pointers */
+    arguments[0] = (u32)(uintptr_t)name;
+    func_00100310(1, (char **)arguments);
+    quit(NULL);
+}
+
+/* Another game from the beginning */
+static void start_game(int how)
+{
+    keep_back(first), keep_game(first);
+    platform_start(run_game);
+    request = how, hurry = how != START_NORMAL;
+    if (hurry && frames_left < 0)
+        sound_fast(true);
+}
+
+static void drop_held(void)
+{
+    if (!held.keep)
+        return;
+    desktop_movie_close(), movie_aside(false);
+    gpu_drop(held.picture), platform_drop(held.run), keep_free(held.keep);
+    memset(&held, 0, sizeof(held));
+}
+
+/* Runs the game, and between two of its steps does what the player wished for. */
+static _Noreturn void direct(void)
+{
+    first = keep_new(), keep_game(first);
+    platform_start(run_game);
+    for (;;) {
+        platform_go();
+        render_rest();
+        desktop_input_pause();
+        SDL_DestroyTexture(card_screen), SDL_DestroyTexture(between_screen);
+        card_screen = between_screen = last_screen = NULL;
+        switch (wish) {
+        case HOLD_AND_LOAD:
+            held.keep = keep_new(), keep_game(held.keep);
+            held.run = platform_take(), held.picture = gpu_take();
+            movie_aside(true);
+            start_game(START_LOAD);
+            break;
+        case GO_BACK:
+            keep_back(held.keep), keep_game(held.keep), keep_free(held.keep);
+            gpu_give(held.picture, render_draws_on_card());
+            platform_give(held.run);
+            movie_aside(false);
+            memset(&held, 0, sizeof(held));
+            break;
+        case HAS_LOADED:
+            drop_held();
+            break;
+        case START_OVER: case START_AT_TITLE:
+            drop_held();
+            desktop_movie_close();
+            gpu_drop(gpu_take());
+            start_game(wish == START_OVER ? START_NORMAL : START_TITLE);
+            break;
+        case NOTHING: break;
+        }
+        dark_until = render_count() + 4;
+        wish = NOTHING;
+        take_input();
+    }
+}
+
+CROSS int desktop_start_request(void)
+{
+    int how = request;
+    request = START_NORMAL;
+    if (hurry) {
+        hurry = false, dark_until = render_count() + 4;
+        if (frames_left < 0)
+            sound_fast(fast);
+        render_skip(not_drawing);
+        next_period = SDL_GetTicksNS();
+        take_input();
+    }
+    return how;
+}
+
+CROSS void desktop_start_loaded(void) { wish = HAS_LOADED, dark = 1, step_out(); }
+CROSS void desktop_start_cancelled(void) { wish = GO_BACK, dark = 1, step_out(); }
 
 static void usage(void)
 {
@@ -882,9 +1170,6 @@ int main(int argc, char **argv)
         SDL_HideCursor();                       /* pointer.c draws one */
     next_period = SDL_GetTicksNS();
 
-    static char name[] = "eva2";
-    static u32 arguments[2];                    /* the game's 4-byte pointers */
-    arguments[0] = (u32)(uintptr_t)name;
-    func_00100310(1, (char **)arguments);
-    quit(NULL);
+    settings_japanese = !english, settings_pack = hd_pack();
+    direct();
 }

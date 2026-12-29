@@ -52,6 +52,11 @@ void pointer_move(float x, float y)
 
 void pointer_leave(void) { inside = awake = false; }
 void pointer_sleep(void) { awake = false, rest_x = mouse_x, rest_y = mouse_y; }
+void pointer_keep(Keep *k)
+{
+    KEEP(k, said), KEEP(k, key_shown), KEEP(k, keys_shown), KEEP(k, arrow_shown), KEEP(k, arrows_shown), KEEP(k, quiet);
+}
+
 bool pointer_awake(void) { return awake; }
 bool pointer_on_item(void) { return said.on_item; }
 void pointer_wheel(float down) { turned += down; }

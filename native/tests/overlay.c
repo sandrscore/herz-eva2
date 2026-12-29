@@ -1,158 +1,191 @@
-/* The settings menu and the settings file. Leaves pictures to look at in build/native. */
+/* The bar, the settings and their file. Leaves pictures to look at in build/native. */
+#include "command.h"
 #include "input.h"
+#include "keep.h"
 #include "options.h"
 #include "overlay.h"
 #include "platform.h"
 #include "prompts.h"
+#include "settings.h"
+#include "ui.h"
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static SDL_Renderer *renderer;
 static SDL_Surface *surface;
+static int sounds;
+void menu_sound(int number) { (void)number, sounds++; }
 
-static OverlayState key(SDL_Scancode code)
+static OverlayChoice event(const SDL_Event *e)
 {
-    SDL_Event e = {.key = {.type = SDL_EVENT_KEY_DOWN, .scancode = code}};
-    return overlay_event(&e);
+    if (!settings_are_open())
+        return overlay_event(e);
+    settings_event(e);
+    return OVERLAY_NOTHING;
 }
 
-static OverlayState pad(SDL_GamepadButton button)
+static OverlayChoice key(SDL_Scancode code)
+{
+    SDL_Event e = {.key = {.type = SDL_EVENT_KEY_DOWN, .scancode = code}};
+    return event(&e);
+}
+
+static OverlayChoice pad(SDL_GamepadButton button)
 {
     SDL_Event e = {.gbutton = {.type = SDL_EVENT_GAMEPAD_BUTTON_DOWN, .button = button}};
-    OverlayState state = overlay_event(&e);
+    OverlayChoice choice = event(&e);
     e.type = SDL_EVENT_GAMEPAD_BUTTON_UP;
-    overlay_event(&e);
-    return state;
+    event(&e);
+    return choice;
+}
+
+static OverlayChoice mouse(int which, float x, float y)
+{
+    SDL_Event e = {.motion = {.type = SDL_EVENT_MOUSE_MOTION, .x = x, .y = y}};
+    event(&e);
+    e.button = (SDL_MouseButtonEvent){.type = SDL_EVENT_MOUSE_BUTTON_DOWN, .button = which, .x = x, .y = y};
+    OverlayChoice choice = event(&e);
+    e.button.type = SDL_EVENT_MOUSE_BUTTON_UP;
+    event(&e);
+    return choice;
 }
 
 static void picture(const char *name)
 {
     char path[100];
-    SDL_SetRenderDrawColor(renderer, 60, 90, 120, 255);
-    SDL_RenderClear(renderer);
-    overlay_draw(renderer);
-    SDL_RenderPresent(renderer);
+    for (int i = 0; i < 30; i++) {              /* until nothing slides any more */
+        ui_clock += 20;
+        SDL_SetRenderDrawColor(renderer, 60, 90, 120, 255);
+        SDL_RenderClear(renderer);
+        ui_begin(renderer, (SDL_FRect){0, 0, 1280, 960}, 640, false);
+        if (settings_are_open())
+            settings_draw(640);
+        overlay_draw(640);
+        ui_end();
+        SDL_RenderPresent(renderer);
+    }
     snprintf(path, sizeof(path), "build/native/overlay-%s.bmp", name);
     assert(SDL_SaveBMP(surface, path));
 }
 
-static void down(int n) { while (n--) key(SDL_SCANCODE_DOWN); }
+static void times(int n, SDL_Scancode code) { while (n--) key(code); }
 
-static void walk(void)
+static void bar(void)
 {
     overlay_open();
-    picture("main");
-    down(1), key(SDL_SCANCODE_RETURN);              /* Picture */
-    key(SDL_SCANCODE_RETURN);
+    assert(overlay_is_open());
+    picture("bar");
+    key(SDL_SCANCODE_D);                            /* the first key only shows what is chosen */
+    assert(key(SDL_SCANCODE_SPACE) == OVERLAY_SETTINGS && !overlay_is_open());
+    overlay_open();
+    times(2, SDL_SCANCODE_D);
+    assert(key(SDL_SCANCODE_SPACE) == OVERLAY_LOAD);
+    overlay_open();
+    times(3, SDL_SCANCODE_RIGHT);
+    assert(key(SDL_SCANCODE_SPACE) == OVERLAY_NOTHING && overlay_is_open());    /* asks */
+    picture("reset");
+    assert(key(SDL_SCANCODE_SPACE) == OVERLAY_NOTHING && overlay_is_open());    /* no: back to the bar */
+    key(SDL_SCANCODE_SPACE), key(SDL_SCANCODE_A);
+    assert(key(SDL_SCANCODE_SPACE) == OVERLAY_RESET && !overlay_is_open());
+    /* With a controller. The right button confirms unless the player wants the bottom one. */
+    overlay_open();
+    pad(SDL_GAMEPAD_BUTTON_DPAD_LEFT);
+    assert(pad(SDL_GAMEPAD_BUTTON_EAST) == OVERLAY_NOTHING);
+    picture("quit");
+    pad(SDL_GAMEPAD_BUTTON_DPAD_LEFT);
+    assert(pad(SDL_GAMEPAD_BUTTON_EAST) == OVERLAY_QUIT);
+    overlay_open();
+    options.cross_confirms = true;
+    pad(SDL_GAMEPAD_BUTTON_DPAD_LEFT), pad(SDL_GAMEPAD_BUTTON_SOUTH), pad(SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+    assert(pad(SDL_GAMEPAD_BUTTON_SOUTH) == OVERLAY_TITLE);
+    options.cross_confirms = false;
+    /* What opens it hides it, but a question first. */
+    overlay_open();
+    pad(SDL_GAMEPAD_BUTTON_DPAD_LEFT), pad(SDL_GAMEPAD_BUTTON_EAST), pad(SDL_GAMEPAD_BUTTON_BACK);
+    assert(overlay_is_open());
+    pad(SDL_GAMEPAD_BUTTON_BACK);
+    assert(!overlay_is_open());
+    overlay_open();
+    key(SDL_SCANCODE_ESCAPE);
+    assert(!overlay_is_open());
+    /* The mouse. A click does not bring the pointer back, and chooses nothing without it. */
+    float x, y;
+    overlay_open();
+    SDL_Event blind = {.button = {.type = SDL_EVENT_MOUSE_BUTTON_DOWN, .button = SDL_BUTTON_LEFT, .x = 60, .y = 15}};
+    assert(event(&blind) == OVERLAY_NOTHING && !command_mouse(&x, &y));
+    assert(mouse(SDL_BUTTON_LEFT, 500, 300) == OVERLAY_NOTHING && overlay_is_open());
+    assert(mouse(SDL_BUTTON_LEFT, 60, 0) == OVERLAY_SETTINGS);      /* at the very edge too */
+    overlay_open();
+    mouse(SDL_BUTTON_RIGHT, 60, 300);
+    assert(!overlay_is_open() && sounds);
+}
+
+static void pages(void)
+{
+    settings_pack = true;
+    settings_open();
+    key(SDL_SCANCODE_DOWN);                         /* shows */
+    key(SDL_SCANCODE_RIGHT);                        /* one of the game's own */
+    assert(settings_changed && settings_game[GAME_SPEED] == 1);
+    times(2, SDL_SCANCODE_LEFT);
+    assert(settings_game[GAME_SPEED] == 2);
+    picture("game");
+    key(SDL_SCANCODE_TAB), key(SDL_SCANCODE_RETURN);
     assert(options.fullscreen);
-    down(1), key(SDL_SCANCODE_RIGHT);
+    key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_LEFT);
     assert(!options.widescreen);
-    down(1), key(SDL_SCANCODE_RIGHT);
-    assert(options.hud_middle);
-    down(1), key(SDL_SCANCODE_RIGHT);
-    assert(options.whole_stills);
-    down(1), key(SDL_SCANCODE_RIGHT);
-    assert(options.lighting == LIGHTING_ENHANCED);
-    key(SDL_SCANCODE_RIGHT);
+    picture("screen");
+    key(SDL_SCANCODE_TAB), key(SDL_SCANCODE_LEFT);
+    assert(options.resolution == 4);
+    key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_RIGHT);
+    assert(!options.hd);
+    key(SDL_SCANCODE_DOWN), times(2, SDL_SCANCODE_RIGHT);
     assert(options.lighting == LIGHTING_ADVANCED);
     key(SDL_SCANCODE_RIGHT);
     assert(options.lighting == LIGHTING_ORIGINAL);
-    key(SDL_SCANCODE_LEFT);
-    assert(options.lighting == LIGHTING_ADVANCED);
-    down(1), key(SDL_SCANCODE_RIGHT);
-    assert(options.motion);
-    down(2), key(SDL_SCANCODE_RIGHT);
-    assert(options.sharp);
-    down(1), key(SDL_SCANCODE_LEFT);
-    assert(options.resolution == 4);
-    key(SDL_SCANCODE_RETURN), key(SDL_SCANCODE_RIGHT), key(SDL_SCANCODE_RIGHT);
-    assert(options.resolution == 2);
-    picture("picture");
-    key(SDL_SCANCODE_ESCAPE);
-    down(1), key(SDL_SCANCODE_RETURN);              /* Sound */
-    for (int i = 0; i < 30; i++)
-        key(SDL_SCANCODE_LEFT);
+    picture("graphics");
+    settings_pack = false;
+    key(SDL_SCANCODE_UP), key(SDL_SCANCODE_UP), key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_RIGHT);
+    assert(!options.hd && options.lighting == LIGHTING_ENHANCED);       /* without a pack its row is not there */
+    key(SDL_SCANCODE_TAB), times(30, SDL_SCANCODE_LEFT);
     assert(options.volume == 0);
     key(SDL_SCANCODE_RIGHT);
     assert(options.volume == 5);
-    key(SDL_SCANCODE_ESCAPE);
-    down(1), key(SDL_SCANCODE_RETURN);              /* Controls */
-    key(SDL_SCANCODE_LEFT);
+    picture("sound");
+    key(SDL_SCANCODE_TAB), key(SDL_SCANCODE_LEFT);
     assert(options.cross_confirms);
-    down(1), key(SDL_SCANCODE_LEFT);
-    assert(options.prompts == PROMPTS_KEYS);
-    key(SDL_SCANCODE_RIGHT), key(SDL_SCANCODE_RIGHT), key(SDL_SCANCODE_RIGHT);
+    key(SDL_SCANCODE_DOWN), times(2, SDL_SCANCODE_RIGHT);
     assert(options.prompts == PROMPTS_XBOX);
     picture("controls");
     /* Now the bottom button chooses and the right one goes back. */
-    pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN), pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN), pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN);
-    pad(SDL_GAMEPAD_BUTTON_SOUTH);                  /* Controller buttons */
-    for (int i = 0; i < PRESS_FAST; i++)
+    pad(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
+    for (int i = 0; i < PRESS_FAST - 1; i++)
         pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN);
-    pad(SDL_GAMEPAD_BUTTON_SOUTH);
+    pad(SDL_GAMEPAD_BUTTON_SOUTH);                  /* the row was the second one */
     picture("catching");
     key(SDL_SCANCODE_ESCAPE);
-    assert(options.pad[PRESS_FAST] == SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1);
-    pad(SDL_GAMEPAD_BUTTON_SOUTH), pad(SDL_GAMEPAD_BUTTON_LEFT_STICK);
+    assert(settings_are_open() && options.pad[PRESS_LEFT] == SDL_GAMEPAD_BUTTON_DPAD_LEFT);
+    pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN), pad(SDL_GAMEPAD_BUTTON_SOUTH), pad(SDL_GAMEPAD_BUTTON_LEFT_STICK);
     assert(options.pad[PRESS_FAST] == SDL_GAMEPAD_BUTTON_LEFT_STICK && options.pad[PRESS_L3] == SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1);
-    picture("buttons");
     pad(SDL_GAMEPAD_BUTTON_DPAD_UP), pad(SDL_GAMEPAD_BUTTON_SOUTH);
     SDL_Event trigger = {.gaxis = {.type = SDL_EVENT_GAMEPAD_AXIS_MOTION, .axis = SDL_GAMEPAD_AXIS_LEFT_TRIGGER, .value = 30000}};
-    overlay_event(&trigger);
+    settings_event(&trigger);
     assert(options.pad[PRESS_LEFT] == PAD_TRIGGER + SDL_GAMEPAD_AXIS_LEFT_TRIGGER && options.pad[PRESS_L2] == SDL_GAMEPAD_BUTTON_DPAD_LEFT);
-    pad(SDL_GAMEPAD_BUTTON_EAST);
-    down(1), key(SDL_SCANCODE_RETURN);              /* Keyboard keys */
-    down(DO_CONFIRM), key(SDL_SCANCODE_RETURN), key(SDL_SCANCODE_F9), key(SDL_SCANCODE_F11), key(SDL_SCANCODE_Q);
+    picture("buttons");
+    key(SDL_SCANCODE_TAB), times(DO_CONFIRM, SDL_SCANCODE_DOWN);
+    key(SDL_SCANCODE_RETURN), key(SDL_SCANCODE_F9), key(SDL_SCANCODE_F11), key(SDL_SCANCODE_Q);
     assert(options.key[DO_CONFIRM] == SDL_SCANCODE_Q && options.key[DO_BACK] == SDL_SCANCODE_SPACE);
-    down(DO_FAST - DO_CONFIRM);
     picture("keys");
-}
-
-static OverlayState click(float x, int row, int which)
-{
-    SDL_Event e = {.motion = {.type = SDL_EVENT_MOUSE_MOTION, .x = x, .y = 96 + 24 * row + 10}};
-    overlay_event(&e);
-    e.button = (SDL_MouseButtonEvent){.type = SDL_EVENT_MOUSE_BUTTON_DOWN, .button = which, .x = x, .y = 96 + 24 * row + 10};
-    return overlay_event(&e);
-}
-
-static void mouse(void)
-{
-    float x, y;
-    options = options_default;
-    overlay_open();
-    assert(!overlay_pointer(&x, &y));
-    click(100, 2, SDL_BUTTON_LEFT);                 /* Sound */
-    assert(overlay_pointer(&x, &y) && x == 100);
-    picture("nothing");                             /* the new page has no row there: none is highlighted */
-    click(100, 0, SDL_BUTTON_LEFT);
-    assert(options.volume == 100);
-    click(460, 0, SDL_BUTTON_LEFT);                 /* the arrow before the value */
-    assert(options.volume == 95);
-    SDL_Event wheel = {.wheel = {.type = SDL_EVENT_MOUSE_WHEEL, .y = -1}};
-    overlay_event(&wheel);
-    assert(options.volume == 90);
-    picture("mouse");
-    click(100, 0, SDL_BUTTON_RIGHT);
-    click(10, 1, SDL_BUTTON_LEFT);                  /* beside the menu */
-    click(100, 1, SDL_BUTTON_LEFT);                 /* Picture */
-    click(100, 0, SDL_BUTTON_LEFT);
-    assert(options.fullscreen);
-    click(100, 0, SDL_BUTTON_RIGHT);
-    assert(click(100, 0, SDL_BUTTON_RIGHT) == OVERLAY_CLOSED);
-    /* A click does not bring the pointer back, and chooses nothing without it. */
-    overlay_open();
-    SDL_Event blind = {.button = {.type = SDL_EVENT_MOUSE_BUTTON_DOWN, .button = SDL_BUTTON_LEFT, .x = 100, .y = 106}};
-    assert(overlay_event(&blind) == OVERLAY_OPEN && !overlay_pointer(&x, &y));
-    blind.button.button = SDL_BUTTON_RIGHT;
-    assert(overlay_event(&blind) == OVERLAY_CLOSED);
-    /* The game's own keys work here too. */
-    overlay_open();
-    key(SDL_SCANCODE_S), key(SDL_SCANCODE_S), key(SDL_SCANCODE_SPACE), key(SDL_SCANCODE_A);
-    assert(options.volume == 85);
-    key(SDL_SCANCODE_Q);
-    assert(key(SDL_SCANCODE_Q) == OVERLAY_CLOSED);
+    key(SDL_SCANCODE_ESCAPE);
+    assert(!settings_are_open());
+    settings_japanese = true;
+    settings_open();
+    pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
+    picture("japanese");
+    settings_close();
+    settings_japanese = false;
 }
 
 static void file(void)
@@ -174,21 +207,53 @@ static void file(void)
     SDL_RemovePath(path);
 }
 
-static void leave(void)
+static void clicks(void)
 {
-    overlay_open();
-    assert(key(SDL_SCANCODE_ESCAPE) == OVERLAY_CLOSED);
-    overlay_open();
-    assert(pad(SDL_GAMEPAD_BUTTON_START) == OVERLAY_CLOSED);
-    overlay_open();
-    assert(pad(SDL_GAMEPAD_BUTTON_SOUTH) == OVERLAY_CLOSED);
-    overlay_open();
-    key(SDL_SCANCODE_UP);
-    assert(key(SDL_SCANCODE_RETURN) == OVERLAY_OPEN);
-    picture("quit");
-    assert(key(SDL_SCANCODE_RETURN) == OVERLAY_OPEN);        /* Keep playing: back to the first page */
-    key(SDL_SCANCODE_RETURN), key(SDL_SCANCODE_DOWN);
-    assert(key(SDL_SCANCODE_RETURN) == OVERLAY_QUIT);
+    enum { ROW = 27, FIRST = 96 + 12 };
+    options = options_default;
+    settings_open();
+    mouse(SDL_BUTTON_LEFT, 20 + 3.5f * 86, 66);     /* the Sound tab */
+    picture("nothing");                             /* the pointer is on the tab, so no row is highlighted */
+    mouse(SDL_BUTTON_LEFT, 100, FIRST);
+    assert(options.volume == 100);
+    mouse(SDL_BUTTON_LEFT, 614 - 232 + 85, FIRST);  /* the middle of the bar */
+    assert(options.volume == 50);
+    SDL_Event wheel = {.wheel = {.type = SDL_EVENT_MOUSE_WHEEL, .y = -1}};
+    settings_event(&wheel);
+    assert(options.volume == 45);
+    picture("mouse");
+    settings_changed = false;
+    mouse(SDL_BUTTON_LEFT, 614 - 60, FIRST + ROW);  /* "OFF", beside "ON" */
+    assert(settings_changed && settings_game[GAME_VOICES] == 1);
+    mouse(SDL_BUTTON_LEFT, 10, FIRST + ROW);        /* beside the window */
+    assert(settings_game[GAME_VOICES] == 1);
+    mouse(SDL_BUTTON_RIGHT, 100, FIRST);
+    assert(!settings_are_open());
+    /* The game's own keys work here too. */
+    settings_open();
+    key(SDL_SCANCODE_S), key(SDL_SCANCODE_S), key(SDL_SCANCODE_SPACE);
+    assert(options.fast_speed == 3);
+    key(SDL_SCANCODE_Q);
+    assert(!settings_are_open());
+}
+
+/* A block that is mostly empty, one that moves, and going back twice */
+static void copies(void)
+{
+    enum { SIZE = 100000 };
+    static unsigned char big[SIZE], want[SIZE];
+    unsigned char *block = malloc(10);
+    size_t room = 10, used = 10;
+    big[5] = 1, big[SIZE - 1] = 2, memcpy(want, big, SIZE), memcpy(block, "012345678", 10);
+    Keep *k = keep_new();
+    KEEP(k, big), keep_block(k, (void **)&block, used, &room), KEEP(k, used);
+    for (int i = 0; i < 2; i++) {
+        memset(big, 7, SIZE), free(block), block = NULL, room = 0, used = 3;
+        keep_back(k);
+        KEEP(k, big), keep_block(k, (void **)&block, 0, &room), KEEP(k, used);
+        assert(!memcmp(big, want, SIZE) && !memcmp(block, "012345678", 10) && room == 10 && used == 10);
+    }
+    keep_free(k), free(block);
 }
 
 int main(int argc, char **argv)
@@ -196,12 +261,16 @@ int main(int argc, char **argv)
     assert(SDL_Init(SDL_INIT_VIDEO));
     surface = SDL_CreateSurface(1280, 960, SDL_PIXELFORMAT_XRGB8888);
     renderer = SDL_CreateSoftwareRenderer(surface);
-    assert(renderer && SDL_SetRenderLogicalPresentation(renderer, 640, 480, SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    walk();
+    assert(renderer);
+    desktop_input_init(true);                       /* with the keyboard, as no controller is looked for */
+    ui_clock = 1000;
+    assert(ui_has(UI_SERIF, "設定 Ä?") && ui_has(UI_MONO, "ＯＦＦ") && !ui_has(UI_SERIF, "鬱"));
+    bar();
+    pages();
     file();
-    mouse();
-    leave();
+    clicks();
+    copies();
     SDL_Quit();
-    puts("Settings menu tests passed");
+    puts("Bar and settings tests passed");
     return 0;
 }

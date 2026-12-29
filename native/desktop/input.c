@@ -67,6 +67,7 @@ static const struct { SDL_Scancode key; int action; } also[] = {
 
 static SDL_Gamepad *pads[PAD_MAX];
 static bool keyboard_enabled, focused;
+static bool taken;                      /* the bar has all input, and the game none */
 static bool keys[SDL_SCANCODE_COUNT];
 static unsigned clicks;                 /* the mouse buttons held, as actions */
 static int click_number;
@@ -219,6 +220,10 @@ void desktop_input_event(const SDL_Event *e)
         if (!focused || !keyboard_enabled || e->key.repeat ||
             (unsigned)e->key.scancode >= SDL_SCANCODE_COUNT)
             break;
+        if (taken) {
+            use(USING_KEYS);
+            break;
+        }
         keys[e->key.scancode] = e->type == SDL_EVENT_KEY_DOWN;
         if (e->type == SDL_EVENT_KEY_DOWN && action_of(e->key.scancode) >= 0) {
             int action = action_of(e->key.scancode);
@@ -233,7 +238,7 @@ void desktop_input_event(const SDL_Event *e)
     case SDL_EVENT_MOUSE_BUTTON_UP: {
         unsigned action = e->button.button == SDL_BUTTON_LEFT ? DO(CLICK) :
             e->button.button == SDL_BUTTON_RIGHT || e->button.button == SDL_BUTTON_X1 ? DO(CLICK_BACK) : 0;
-        if (!focused || !keyboard_enabled || !action)
+        if (!focused || taken || !keyboard_enabled || !action)
             break;
         clicks &= ~action;
         if (e->type == SDL_EVENT_MOUSE_BUTTON_DOWN)
@@ -241,7 +246,7 @@ void desktop_input_event(const SDL_Event *e)
         break;
     }
     case SDL_EVENT_MOUSE_WHEEL:
-        if (!focused || !keyboard_enabled)
+        if (!focused || taken || !keyboard_enabled)
             break;
         pointer_wheel(e->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? e->wheel.y : -e->wheel.y);
         use(USING_MOUSE);
@@ -251,7 +256,7 @@ void desktop_input_event(const SDL_Event *e)
             use_pad(e->gaxis.which);
         break;
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
-        for (int i = 0; focused && i < PAD_MAX; i++)
+        for (int i = 0; focused && !taken && i < PAD_MAX; i++)
             if (pads[i] && SDL_GetGamepadID(pads[i]) == e->gbutton.which)
                 for (int k = 0; k < PAD_PRESSES; k++)
                     if (options.pad[k] == e->gbutton.button)
@@ -263,7 +268,7 @@ void desktop_input_event(const SDL_Event *e)
 
 void desktop_input_mouse(float x, float y)
 {
-    if (!focused || !keyboard_enabled)
+    if (!focused || taken || !keyboard_enabled)
         return;
     pointer_move(x, y);
     if (pointer_awake())
@@ -356,7 +361,7 @@ CROSS int desktop_running(void) { return !(keys_held() & DO(RUN)) == always_run;
 bool desktop_input_fast(void)
 {
     unsigned held = 0;
-    if (!focused)
+    if (!focused || taken)
         return false;
     if (keyboard_enabled)
         held = (keys_held() | taps) & DO(FAST) ? FAST : 0, taps &= ~DO(FAST);
@@ -389,6 +394,24 @@ void desktop_input_resume(void)
     check_lock();
     for (int i = 0; i < PAD_MAX; i++)
         pad_taps[i] = 0, ignored[i] = pad_held(pads[i]), motors[i].again = 0;
+}
+
+void desktop_input_take(bool on)
+{
+    if (on) {
+        let_go(), pointer_sleep(), script = 0;
+        memset(pad_taps, 0, sizeof(pad_taps));
+    } else {
+        desktop_input_resume();
+    }
+    taken = on;
+}
+
+void input_keep(Keep *k)
+{
+    KEEP(k, reads), KEEP(k, stick_at), KEEP(k, walk_at), KEEP(k, choice_at), KEEP(k, items_at), KEEP(k, room);
+    KEEP(k, choice_press), KEEP(k, lit), KEEP(k, motors);
+    pointer_keep(k);
 }
 
 /* The game asks how many motors there are, says which byte drives which (0 the small
@@ -502,10 +525,10 @@ CROSS int scePadRead(int port, int slot, unsigned char *data)
 {
     if (!scePadGetState(port, slot))
         return 0;
-    SDL_Gamepad *pad = focused ? pads[port] : NULL;
+    SDL_Gamepad *pad = focused && !taken ? pads[port] : NULL;
     unsigned raw = pad_held(pad), held;
     ignored[port] &= raw;
-    held = (raw & ~ignored[port]) | pad_taps[port];
+    held = ((raw & ~ignored[port]) | pad_taps[port]) & ~(1u << PRESS_SELECT);     /* that is for the bar */
     pad_taps[port] &= FAST;
     if (options.cross_confirms)
         held = (held & ~(CIRCLE | CROSS_)) | (held & CIRCLE ? CROSS_ : 0) | (held & CROSS_ ? CIRCLE : 0);

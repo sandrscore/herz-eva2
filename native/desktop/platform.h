@@ -35,6 +35,17 @@ CROSS int platform_context_current(void);
  * the game still reads. Call before the first platform_alloc. */
 void platform_map_hardware(void);
 
+/* A run of the game: context 0 begins with `entry`, on a large low stack of its own. platform_go goes on with it until it
+ * calls platform_stop, in whichever context. Taking a run away leaves none, so that another can start. Giving it back
+ * ends the one there is, and dropping it keeps that one. */
+typedef struct PlatformRun PlatformRun;
+void platform_start(GameFunc entry);
+void platform_go(void);
+void platform_stop(void);
+PlatformRun *platform_take(void);
+void platform_give(PlatformRun *kept);
+void platform_drop(PlatformRun *kept);
+
 /* platform.c owns main and runs the program on a low stack. */
 #define main desktop_main
 int desktop_main(int argc, char **argv);

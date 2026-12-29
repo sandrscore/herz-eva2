@@ -35,6 +35,8 @@ static char *root, *card;       /* the folder of all saves, and the one of the s
 static char current[256];
 static SDL_IOStream *open_files[4];
 static int command, outcome;
+static int folder_of;           /* the scenario of `card`, or 0 */
+static Uint64 changed_at;       /* when the game last changed something */
 
 static char *text(const char *format, ...)
 {
@@ -181,8 +183,29 @@ const char *card_open(const char *path)
 CROSS void desktop_save_folder(int scenario)
 {
     SDL_free(card);
-    card = text("%s/scenario %02d", root, scenario);
+    card = scenario ? text("%s/scenario %02d", root, scenario) : SDL_strdup(root);
+    folder_of = scenario;
     current[0] = 0;
+}
+
+/* A save consists of several files, which the game writes one after the other. */
+bool card_busy(void)
+{
+    for (int i = 0; i < 4; i++)
+        if (open_files[i])
+            return true;
+    return changed_at && SDL_GetTicks() - changed_at < 500;
+}
+
+void card_keep(Keep *k)
+{
+    int folder = folder_of;
+    char now[sizeof(current)];
+    SDL_strlcpy(now, current, sizeof(now));
+    KEEP(k, command), KEEP(k, outcome), KEEP(k, folder), KEEP(k, now);
+    if (folder != folder_of)
+        desktop_save_folder(folder);
+    SDL_strlcpy(current, now, sizeof(current));
 }
 
 CROSS int desktop_saves(int scenario, SaveFile *files)
@@ -223,6 +246,8 @@ CROSS int desktop_saves(int scenario, SaveFile *files)
 
 static int done(int which, int value)
 {
+    if (which == MKDIR || which == DELETE || which == RENAME || which == WRITE)
+        changed_at = SDL_GetTicks();
     command = which;
     outcome = value;
     return 0;

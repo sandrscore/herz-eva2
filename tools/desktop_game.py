@@ -30,7 +30,7 @@ CLANG = ["-w", "-std=gnu89", "-DEVA2_GAME", *(f"-Wno-{w}" for w in """int-conver
          incompatible-function-pointer-types implicit-function-declaration return-mismatch""".split())]
 OVERLAYS = ["title", "free", "battle", "ending", "mini"]
 GAME = ["gamelib", "libc", "kernel", "vector", "hig", "tasks", "backdrop", "walk"]
-PC = ["platform", "game", "motion", "input", "disc", "card", "render", "vu", "gs", "hd", "sound", "movie", "math", "english", "options", "overlay", "pointer", "prompts", "symbols", "gpu", "light", "stills"]
+PC = ["platform", "game", "motion", "input", "disc", "card", "render", "vu", "gs", "hd", "sound", "movie", "math", "english", "command", "keep", "options", "overlay", "settings", "ui", "pointer", "prompts", "symbols", "gpu", "light", "stills"]
 
 
 def symbols(nm, objects):
@@ -72,12 +72,12 @@ def image_source(missing, functions, windows):
             data.append(f".globl {name}\n.set {name}, desktop_ram + {address:#x}")
         else:
             stubs.append(f'.globl {name}\n{name}: leaq 9f(%rip), %rdi\nsubq $8, %rsp\ncall desktop_missing\n9: .asciz "{name}"')
-    for name in [*OVERLAYS, "texts"] if windows else []:            # Linux linkers make these symbols
+    for name in [*OVERLAYS, "main", "texts"] if windows else []:            # Linux linkers make these symbols
         for part, kind in ("data", "dw"), ("bss", "bw"):
             for symbol, order in ("start", "a"), ("stop", "z"):
                 table += [f'.section {name}_{part[0]}${order},"{kind}"', ".balign 16", f".globl __{symbol}_{name}_{part}",
                           f"__{symbol}_{name}_{part}:", ".zero 16"]
-    for name in [] if windows else OVERLAYS:            # some have no variables in C
+    for name in [] if windows else [*OVERLAYS, "main"]: # some have no variables in C
         table += [f'.section {name}_data,"aw",@progbits', ".balign 8", ".long 0", f'.section {name}_bss,"aw",@nobits', ".balign 8", ".zero 8"]
     return "\n".join(data + stubs + table) + "\n", sum("9f" in s for s in stubs)
 
@@ -126,7 +126,7 @@ def main():
             flags = old
         obj = OUT / "game" / (name + ".o")
         return obj if current(obj, src) else gamecc.compile_unit(
-            clang if windows else args.cc, src, obj, flags + args.flags, windows, overlay=overlay, checks=checks,
+            clang if windows else args.cc, src, obj, flags + args.flags, windows, overlay=overlay, checks=checks, part=overlay or "main",
             texts=f"{overlay or 'elf'}/{Path(src).stem}" if src.startswith("src/") else None)
 
     def shaders():              # as numbers for gpu.c

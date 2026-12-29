@@ -393,18 +393,32 @@ they say `--language english`. The translation is `mods/translation-en`, its too
 Checked: 163 Japanese pictures are the same as before, bit for bit, and Linux and Wine draw the same
 English pictures.
 
-### Settings menu (2026-12-25)
+### The bar and the settings (2026-12-28)
 
-Escape, or both sticks clicked, pauses the game and opens the menu (`overlay.c`): fullscreen (also F11
-or Alt+Enter), vsync, scaling, volume, confirm button, stick dead zone, vibration, controller and
-keyboard bindings, fast-forward and quitting. `options.c` keeps the choices in
-`settings/options.txt`, which can be edited by hand. `--frames` tests use the defaults.
+Escape, or Select (View, Minus) on a controller, brings in a bar at the top: Settings, Load, Reset, Quit. The game goes on under
+it but gets no input. The mouse, the direction keys with Space, or the D-pad work it. Select no longer reaches the game, which has
+no use for it. Reset and Quit ask first, with the harmless answer chosen.
 
+- **Files.** `overlay.c` is the bar and its questions, `settings.c` the settings, `command.c` turns keys, buttons and the mouse into
+  commands for both. `ui.c` draws them in the game's style at the window's resolution, or at the PS2's when the picture has that.
+  Its letters are outlines in `ui_font.inc`. After adding Japanese texts with new letters, run
+  `build/native/hd/venv/bin/python tools/ui_font.py --noto /usr/share/fonts/noto --cjk /usr/share/fonts/noto-cjk`.
+- **Settings** are pages: Game, Screen, Graphics, Sound, Controls, Buttons, Keys. A new one is a line in a table in `settings.c`.
+  Opened from the bar, the game and its sound pause. They also replace the game's own option screen (`func_0017C1A8`), so the title's Option
+  leads there too. The original's four settings (passage of time, voices, sound output, vibration) stay part of the save;
+  `desktop_options_frame` in `option.c` hands them over. The rest is in `settings/options.txt` (`options.c`), which can be edited by
+  hand. The texts are Japanese when the game is. `--frames` tests use the defaults.
+- **Load** starts the program a second time inside itself (`step_out`, `direct` and `keep_game` in `game.c`). The game's memory and what each
+  part of the port knows (its `..._keep` function, on `keep.c`) are set aside, and the title screen starts at its load screen
+  (`include/desktop_start.h`). Backing out puts everything back, also in the middle of a movie or a sound. Choosing a save drops it.
+  **A new static variable that changes while the game runs must go into its file's `_keep` function.**
+- **Reset** starts from the logos, like the console's button. **Main menu** goes straight to the title's menu. Both wait until a save being written
+  is finished.
 - **Vsync.** When the screen's rate is within 0.3 Hz of a multiple of 59.94, a display period follows
   the screen (`in_step` in `game.c`), so a 60 Hz screen does not show a picture twice now and then.
   Other screens keep to 59.94.
 - **HD textures.** With a pack (`textures.hd` beside the program, or `--hd FILE`), F10 switches between it and
-  the originals while the game runs. The drawing thread takes it up between two pictures (`hd_switch` in `hd.c`). Not saved.
+  the originals while the game runs. The drawing thread takes it up between two pictures (`hd_switch` in `hd.c`). The choice is kept.
 - **Fast-forward.** F, or the first right paddle. The game takes the same steps, never two periods at
   once, and draws every picture, because some effects reuse the one before. The sound steps with the
   game and is silent, so a voice ends after as many periods as at normal speed.
@@ -414,13 +428,13 @@ keyboard bindings, fast-forward and quitting. `options.c` keeps the choices in
   mouse too.
 - **Vibration.** `scePadInfoAct` now reports two motors, so the original set-up step runs and a
   controller is ready one tick later, as on PS2. Byte 0 is the small motor, byte 1 the large one.
-- **Bindings.** Binding a button that is in use swaps the two. The game never reads L3 and reads R3 in
-  one place (`fcim.c`), which is why the two together open the menu.
+- **Bindings.** Binding a button that is in use swaps the two. The game never reads L3 and reads R3 in one place (`fcim.c`).
 
-`test-overlay` checks the menu and the file and leaves pictures in `build/native`. 40 pictures of a
-scripted run are the same as before. In a hidden 60 Hz display the game ran at 60, 120 and 240 periods
-a second at normal, 2x and 4x speed. The owner then
-tried it all in play, with a real controller, and it works.
+`test-overlay` checks the bar, the settings, their file and `keep.c`, and leaves pictures in `build/native`. To check going back, a run that opened
+Load and backed out was compared with one that did not, in a room, a story scene, a battle, the Jet Alone chase and the opening movie. After the fade
+the pictures are the same, bit for bit. With advanced lighting some values differ by 1. The sound differs by at most 1.
+Windows under Wine gave the same pictures and sound as Linux through Load, Settings and Quit.
+In a hidden 60 Hz display the game ran at 60, 120 and 240 periods a second at normal, 2x and 4x speed.
 
 ### Keyboard and mouse (2026-12-27)
 
@@ -441,6 +455,7 @@ tried it all in play, with a real controller, and it works.
 | E | Next Eva (Square) |
 | F | Fast-forward |
 | Wheel | Scroll a list |
+| Escape | The bar: settings, load, reset, quit |
 
 - **Actions, not buttons.** `input.c` turns keys into actions (`DO_...` in `options.h`), and actions into buttons or the
   left stick, depending on where the game is. A place that reads the stick calls `desktop_stick_read`, a room also
@@ -550,7 +565,7 @@ Settings, Controls, "Buttons shown": Automatic, PlayStation, Xbox (coloured lett
 Keyboard. Automatic follows what was used last: keys, the mouse, or the kind of controller that SDL reports. Unknown
 controllers count as Xbox. The choice is `button prompts` in `options.txt`, and `--prompts N` for pictures.
 
-- `prompts.c` picks the style and names the buttons, also for the settings menu. `pointer.c` draws the symbols over the finished picture.
+- `prompts.c` picks the style and names the buttons, also for the settings. `pointer.c` draws the symbols over the finished picture.
 - There are two sets, and `game.c` says which for each picture, so F10 switches them with the textures. With the HD pack on,
   `pointer.c` draws sharp shapes at the window's resolution. Without it, and with software drawing, `symbols.c` draws them like the PS2's own:
   21 by 21 PS2 pixels, the same disc, one flat colour, lines two pixels wide (one for names of three letters). Upright and level lines lie on
@@ -576,7 +591,7 @@ chase, which only the keys steer. Not looked at: the mission result pages, and a
 
 ### Drawing on the graphics card (2026-12-25)
 
-The game now draws on the graphics card by default ("Drawn by" on the menu's Picture page).
+The game now draws on the graphics card by default ("Drawn by" on the Graphics page).
 `gs.c` still reads the registers, takes uploads and decodes textures. `gpu.c` gets its states and
 primitives and draws them with SDL's GPU interface (Vulkan, on Windows too). Without a usable card the
 game says so and the processor draws, as before. The choice can change at any frame.
@@ -606,7 +621,7 @@ than under Wine, where it drew the same as on Linux.
 
 ### Higher resolutions (2026-12-25)
 
-"Resolution" on the Picture page: Original, 2x, 3x, 4x, or Match screen (the default), which takes the
+"Resolution" on the Graphics page: Original, 2x, 3x, 4x, or Match screen (the default), which takes the
 first whole number that is not smaller than the window, up to 8. `gpu_scale` in `gpu.c` makes the pictures
 larger; `gs.c` still gives all places in PS2 pixels. Original draws the same as before, pixel for pixel.
 Above Original these things are different on purpose:
@@ -630,7 +645,7 @@ map a period takes about 4.7 ms from 1x to 5x and 7 ms at 8x.
 
 ### Widescreen (2026-12-26)
 
-"Widescreen" on the Picture page (on by default) lets the picture follow the window between 4:3 and 32:9. It
+"Widescreen" on the Screen page (on by default) lets the picture follow the window between 4:3 and 32:9. It
 needs the graphics card. The game's camera and projection are untouched: the card keeps `margin` more PS2
 pixels left and right of the 512 (`gpu_size`; 86 for 16:9, 204 for 21:9, 428 for 32:9). `view_width` in
 `game.c` turns the window's shape into that margin.
@@ -642,7 +657,7 @@ moves the picture. Without a mark a picture stays in the middle. An earlier vers
 coordinates, and pictures that touched the 4:3 edge while sliding were smeared to the side for a frame.
 
 - HUD (A.T. bars, clock, notices, action prompts, pilot portraits, small map, LIVE and area signs): the edges of the picture, or
-  the 4:3 area with "HUD in widescreen" on the Picture page.
+  the 4:3 area with "HUD in widescreen" on the Screen page.
 - Menus: the background and the gold bars fill the width, the panels stay in the middle. The NERV emblem's
   black surroundings go on, so the emblem keeps its shape. Dialogue keeps its width, in the middle.
 - The battle's two status bars are each a bar with a panel, a silhouette and texts on it (`btstat.c`). The bar goes
@@ -653,7 +668,7 @@ coordinates, and pictures that touched the 4:3 edge while sliding were smeared t
 - Story pictures (`native/desktop/stills.c`) are 512 wide. The stills, 256 high, are wider than 16:9: they
   reach both sides, whole, with black above and below. The owner does not want them cut. Backgrounds, 384 or
   448 high, fill the picture and lose 6% or 13% at the top and bottom in 16:9, at most a quarter in wider
-  windows, which then get black sides. "Story backgrounds" on the Picture page shows them whole instead, with
+  windows, which then get black sides. "Story backgrounds" on the Screen page shows them whole instead, with
   black sides (`--whole-stills` in tests). Four pictures have black bars of their own, which do not count
   (`PLACE_BLACK`). The danger sign is stretched. The scene's black bars are only drawn in
   4:3 (PLACE_NARROW). Cards with lettering continue their near-black to the sides. The NERV logo of the
@@ -716,7 +731,7 @@ places and battles.
 
 ### Enhanced lighting (2026-12-28, a pilot)
 
-On the graphics card the Picture page offers Original (the default), Enhanced and Advanced. F9 cycles through them
+On the graphics card the Graphics page offers Original (the default), Enhanced and Advanced. F9 cycles through them
 while the game runs, and is saved like the setting (`lighting_key` in `game.c`). The light of
 the rooms and the city is painted into their models, so that stays. It adds the shadows of people (in place of the round spot under them),
 Evas, angels and what they hold, sunlight through the windows and hard floors that mirror a little, and smooths the
@@ -906,7 +921,7 @@ To stand anywhere on a map, call `fmCharaPosSet` in every frame, as in `send_sun
 
 ### Frame interpolation (2026-12-28)
 
-The game takes 59.94 steps a second and draws a picture for each. "Frame interpolation" on the Picture page (F8, off by
+The game takes 59.94 steps a second and draws a picture for each. "Frame interpolation" on the Graphics page (F8, off by
 default) draws more pictures in between for screens above 62 Hz, with the graphics card only. The game's steps, input and
 sound do not change. The idea is that of the Twilight Princess port Dusklight: keep the last two steps and draw what lies
 between them. The code is our own.
@@ -1079,7 +1094,7 @@ SDL gamepads use physical button positions. The keyboard shares port 1
 with the first gamepad and keeps it connected when that pad is removed.
 The monitor enables left stick as D-pad. The adapter latches digital
 presses between ticks, clears keyboard state on focus loss and maps the
-full signed axis range to 0–255. The [settings menu](#settings-menu-2026-12-25)
+full signed axis range to 0–255. The [settings](#the-bar-and-the-settings-2026-12-28)
 changes the keys and buttons.
 
 After SDL initialization call `desktop_input_init(true)`, forward SDL

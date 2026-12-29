@@ -37,7 +37,7 @@ $(G)/%.o: native/desktop/%.c FORCE
 $(G)/%.o: native/tests/%.c FORCE
 	$(GAMECC) $(WARN) $< -o $@
 
-BASE := $(G)/gamelib.o native/desktop/platform.c
+BASE := $(G)/gamelib.o native/desktop/platform.c native/desktop/keep.c
 TASKS := $(G)/tasks.o $(G)/gmmain.o $(BASE)
 INPUT := $(G)/menu.o $(G)/pad.o $(G)/debug.o $(TASKS) native/desktop/input.c native/desktop/options.c native/desktop/pointer.c native/desktop/prompts.c native/desktop/symbols.c
 SESSION := $(G)/cdfile.o $(G)/clock.o $(G)/saveload.o $(INPUT) native/desktop/session.c
@@ -55,8 +55,8 @@ test-input: native/tests/input.c $(INPUT)
 	$(CC) $(HOST_FLAGS) $^ $(LINK) $(SDL_FLAGS) -lm -o $(OUT)/test-input
 	SDL_VIDEODRIVER=dummy $(OUT)/test-input
 
-# Leaves pictures of the settings menu in build/native.
-test-overlay: native/tests/overlay.c native/desktop/overlay.c $(INPUT)
+# Leaves pictures of the bar and the settings in build/native.
+test-overlay: native/tests/overlay.c $(addprefix native/desktop/,overlay.c settings.c command.c ui.c) $(INPUT)
 	$(CC) $(HOST_FLAGS) $^ $(LINK) $(SDL_FLAGS) -lm -o $(OUT)/test-overlay
 	SDL_VIDEODRIVER=dummy $(OUT)/test-overlay
 

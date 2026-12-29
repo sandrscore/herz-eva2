@@ -95,8 +95,8 @@ __asm__(
 #endif
     "popq %r15\npopq %r14\npopq %r13\npopq %r12\npopq %rbx\npopq %rbp\nret\n");
 
-static void *saved[PLATFORM_CONTEXTS];
-static char *stacks[PLATFORM_CONTEXTS];
+struct PlatformRun { void *saved[PLATFORM_CONTEXTS]; char *stacks[PLATFORM_CONTEXTS]; int current; };
+static PlatformRun run;
 
 /* The lowest part of a stack is unreadable, so an overflow stops at once. */
 static char *make_stack(unsigned size)
@@ -133,18 +133,58 @@ void platform_context_make(int context, GameFunc entry)
 {
     if (context <= 0 || context >= PLATFORM_CONTEXTS)
         platform_fail(__FILE__, __LINE__, "context number");
-    if (!stacks[context])
-        stacks[context] = make_stack(TASK_STACK);
-    saved[context] = first_frame(stacks[context], TASK_STACK, entry);
+    if (!run.stacks[context])
+        run.stacks[context] = make_stack(TASK_STACK);
+    run.saved[context] = first_frame(run.stacks[context], TASK_STACK, entry);
 }
 
-static int current;
-int platform_context_current(void) { return current; }
+int platform_context_current(void) { return run.current; }
 
 void platform_context_switch(int from, int to)
 {
-    current = to;
-    platform_swap(&saved[from], saved[to]);
+    run.current = to;
+    platform_swap(&run.saved[from], run.saved[to]);
+}
+
+static void *outside;                   /* who called platform_go */
+
+void platform_start(GameFunc entry)
+{
+    for (int i = 0; i < PLATFORM_CONTEXTS; i++)
+        platform_free(run.stacks[i], i ? TASK_STACK : MAIN_STACK);
+    run = (PlatformRun){0};
+    run.stacks[0] = make_stack(MAIN_STACK);
+    run.saved[0] = first_frame(run.stacks[0], MAIN_STACK, entry);
+}
+
+void platform_go(void) { platform_swap(&outside, run.saved[run.current]); }
+void platform_stop(void) { platform_swap(&run.saved[run.current], outside); }
+
+PlatformRun *platform_take(void)
+{
+    PlatformRun *kept = malloc(sizeof(*kept));
+    if (!kept)
+        platform_fail(__FILE__, __LINE__, "out of memory");
+    *kept = run;
+    run = (PlatformRun){0};
+    return kept;
+}
+
+void platform_give(PlatformRun *kept)
+{
+    PlatformRun now = run;
+    run = *kept, *kept = now;
+    for (int i = 0; i < PLATFORM_CONTEXTS; i++)
+        platform_free(kept->stacks[i], i ? TASK_STACK : MAIN_STACK);
+    free(kept);
+}
+
+void platform_drop(PlatformRun *kept)
+{
+    PlatformRun *now = platform_take();
+    run = *kept;
+    platform_give(now);                 /* frees the other one */
+    free(kept);
 }
 
 static void *outer, *program;

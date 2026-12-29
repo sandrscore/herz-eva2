@@ -322,6 +322,7 @@ CROSS int sceCdRead(unsigned lsn, unsigned sectors, void *buffer, const void *mo
 }
 
 static unsigned stream;
+void disc_keep(Keep *k) { KEEP(k, stream); }
 typedef struct { unsigned lsn, size; char name[16]; unsigned char date[8]; unsigned flag; } CdFile;
 CROSS int sceCdSearchFile(CdFile *file, const char *path)
 {

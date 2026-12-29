@@ -10,4 +10,6 @@ CROSS void desktop_movie_close(void);
 /* The picture on display, like render_picture. NULL when no movie plays. */
 const unsigned *movie_picture(int *width, int *height);
 
+void movie_aside(int on);               /* it does not show: its game waits for another one */
+
 #endif

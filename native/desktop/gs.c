@@ -8,6 +8,7 @@
 #include "platform.h"
 #include "gpu.h"
 #include "gs.h"
+#include "keep.h"
 #include "hd.h"
 #include "motion.h"
 #include "desktop_motion.h"
@@ -1953,4 +1954,17 @@ void gs_init(void)
     work = SDL_CreateSemaphore(0), finished = SDL_CreateSemaphore(0);
     for (int i = 0; i < workers; i++)
         SDL_DetachThread(SDL_CreateThread(worker, "draw", NULL));
+}
+
+/* While no drawing thread is at work. Decoded textures stay: they go by what memory has, all of which counts as new. */
+void gs_keep(Keep *k)
+{
+    keep(k, memory, MEMORY);
+    KEEP(k, reg), KEEP(k, clut), KEEP(k, clut_from), KEEP(k, gs_place), KEEP(k, gs_lamps), KEEP(k, world), KEEP(k, margin), KEEP(k, gs_far);
+    KEEP(k, now), KEEP(k, corner), KEEP(k, corners), KEEP(k, copy_x), KEEP(k, copy_y), KEEP(k, part), KEEP(k, parts);
+    for (int i = 0; i < PAGES; i++)
+        written_at[i] = clock_now + 1;
+    clock_now += 2;
+    now.source = corner[0].source = corner[1].source = corner[2].source = 0;    /* motion_forget */
+    state = NULL, changed = true;
 }
