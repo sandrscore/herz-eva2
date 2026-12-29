@@ -215,7 +215,7 @@ void func_battle_01F0CC70(BtEnv *env)
     unit = env->xA0;
     if (unit != NULL) {
         pos = unit->x60;
-        MAP_VIEW(&pos);
+        MAP_VIEW(env, &pos);
         func_battle_01F4D468(&env->x10, (int) &pos);
     }
 }

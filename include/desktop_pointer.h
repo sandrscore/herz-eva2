@@ -70,11 +70,11 @@ extern int desktop_steer(struct BtEnv *env, struct BtUnit *unit, int *angle, flo
 /* The map: with the mouse, puts `mover` under the pointer and returns 1. The view then stays
  * (desktop_map_view, given where it would look). A click is Circle there. */
 extern int desktop_map_aim(struct BtEnv *env, struct BtUnit *mover);
-extern void desktop_map_view(struct BtPos *pos);
+extern void desktop_map_view(struct BtEnv *env, struct BtPos *pos);
 #define DESKTOP_STEER_FRAME() desktop_steer_frame()
 #define DESKTOP_STEER(env, unit, angle, push) desktop_steer(env, unit, angle, push)
 #define MAP_AIM(env, mover) desktop_map_aim(env, mover)
-#define MAP_VIEW(pos) desktop_map_view(pos)
+#define MAP_VIEW(env, pos) desktop_map_view(env, pos)
 #define DESKTOP_BACK(slot) desktop_choice_back(slot)
 #define DESKTOP_NEXT() desktop_hot(HOT_NEXT, 0x20, -300, 0, 1112, 448)
 #define DESKTOP_WALK(room) desktop_walk(room)
@@ -93,7 +93,7 @@ extern void desktop_map_view(struct BtPos *pos);
 #define DESKTOP_STEER_FRAME() ((void)0)
 #define DESKTOP_STEER(env, unit, angle, push) func_battle_01F3E670((BtMapView *) (angle), (int) (push))
 #define MAP_AIM(env, mover) 0
-#define MAP_VIEW(pos) ((void)0)
+#define MAP_VIEW(env, pos) ((void)0)
 #endif
 
 #endif

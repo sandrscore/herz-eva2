@@ -2,6 +2,10 @@
 #include "battle.h"
 #include "desktop_pointer.h"
 
+#ifdef EVA2_DESKTOP
+static BtVunitInfo3 *panel;         /* what is under the map's cursor, while the map is open */
+#endif
+
 void func_battle_01F0A978(BtResWork *rw, BtEnv *env)
 {
     void *w;
@@ -18,12 +22,18 @@ void func_battle_01F0A978(BtResWork *rw, BtEnv *env)
     rw->x4 = w;
     func_battle_01F0AC90(rw);
     func_battle_01F51910((BtEnv *) ((char *) rw + 8), 0x120, 0xF0);
+#ifdef EVA2_DESKTOP
+    panel = (BtVunitInfo3 *) ((char *) rw + 8);
+#endif
     func_battle_01F0AD60(rw);
     func_battle_01F0AB98(rw, env);
 }
 
 void func_battle_01F0AA30(BtUnitWork *uw)
 {
+#ifdef EVA2_DESKTOP
+    panel = NULL;
+#endif
     func_battle_01F51A48((BtEnv *) &uw->x8);
     func_battle_01F55ED0(uw->x4);
 }
@@ -103,6 +113,26 @@ static struct {
     BtPos centre, off, put;         /* put: where the pointer left the cursor */
 } view;
 
+/* The PS2 has the panel at a fixed place beside the cursor, which is always in the middle there. */
+static void panel_follow(BtEnv *env)
+{
+    enum { X = 0x120, Y = 0xF0, HIGH = 56 };
+    float x, y, middle_x, middle_y, wide, at_x = X, at_y = Y;
+
+    if (panel == NULL)
+        return;
+    if (view.loose && map_pixel(env, &env->xA0->x60, &x, &y) && map_pixel(env, &env->x10.x20, &middle_x, &middle_y)) {
+        wide = panel->x14->pos[0] + 47.0f;      /* func_battle_01F51B18: its text is 42 left of the end, the shadow 5 right */
+        at_x = (int) (x - middle_x + 2048.5f) - 2048 + X;
+        at_y = (int) (y - middle_y + 2048.5f) - 2048 + Y;
+        if (at_x + wide > 512 + desktop_margin())
+            at_x -= wide + 2 * (X - 256) - 16;  /* on the cursor's other side */
+        if (at_y + HIGH > 448)
+            at_y -= HIGH + 2 * (Y - 224);
+    }
+    btObjPosSet(panel->x10, at_x, at_y);
+}
+
 int desktop_map_aim(BtEnv *env, BtUnit *mover)
 {
     enum { EDGE = 10 };             /* the edges of the picture push the view */
@@ -134,19 +164,16 @@ int desktop_map_aim(BtEnv *env, BtUnit *mover)
     }
     view.put = mover->x60;
     view.loose = 1;
+    panel_follow(env);
     return 1;
 }
 
-void desktop_map_view(BtPos *pos)
+void desktop_map_view(BtEnv *env, BtPos *pos)
 {
     if (D_001D3A38 - view.seen > 30)
         view.loose = 0;
     view.seen = D_001D3A38;
-    if (view.loose == 1) {
-        if (desktop_using() == USING_MOUSE && pos->x == view.put.x && pos->z == view.put.z) {
-            *pos = view.centre;
-            return;
-        }
+    if (view.loose == 1 && (desktop_using() != USING_MOUSE || pos->x != view.put.x || pos->z != view.put.z)) {
         view.off.x = view.centre.x - pos->x, view.off.z = view.centre.z - pos->z;
         view.loose = 2;
     }
@@ -154,9 +181,12 @@ void desktop_map_view(BtPos *pos)
         view.off.x *= 0.85f, view.off.z *= 0.85f;
         if (view.off.x * view.off.x + view.off.z * view.off.z < 0.0001f)
             view.loose = 0;
-        else
-            pos->x += view.off.x, pos->z += view.off.z;
     }
+    panel_follow(env);
+    if (view.loose == 1)
+        *pos = view.centre;
+    else if (view.loose == 2)
+        pos->x += view.off.x, pos->z += view.off.z;
 }
 #endif
 

@@ -511,6 +511,8 @@ tried it all in play, with a real controller, and it works.
     commander's battles. A click is Circle, so the game does the rest. On the PS2 the view follows the cursor (`func_battle_01F0CC70`). With the mouse it
     has to stay, so `MAP_VIEW` holds it, and the edges of the picture move it with the stick's speed and limits. When a key, a controller or the
     game moves the cursor, the view glides back to it.
+  - *The panel* that names what is under the cursor stands at a fixed place on the PS2, beside the middle. `panel_follow` keeps it as far from the
+    cursor as there, and puts it on the other side where it would leave the picture on the right or at the bottom.
   - The marker that points to an Angel out of view goes by the middle of the view, not the cursor (`func_battle_01F0FA20`).
   - Tested with the mouse alone: the first battle up to its end, the commander's lessons in "Women's Battle" with an order to move, and an
     Eva placed before a battle. That screen comes in no early battle, so gdb went from `func_battle_01F06DA8` to `func_battle_01F04E68` instead.
