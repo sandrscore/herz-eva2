@@ -507,7 +507,7 @@ static const Frame *next_frame(void)
 /* Playing */
 
 static unsigned picture[WIDTH * HEIGHT];
-static bool open, showing;
+static bool is_open, showing;
 
 CROSS void desktop_movie_open(unsigned lsn, unsigned size)
 {
@@ -521,7 +521,7 @@ CROSS void desktop_movie_open(unsigned lsn, unsigned size)
     next_sector = lsn, sectors_left = (size + SECTOR - 1) / SECTOR;
     file.at = file.end = video.at = video.end = 0;
     sound_at = 0, sound_header = 40;
-    older = newer = NULL, in_picture = last_shown = showing = false, open = true;
+    older = newer = NULL, in_picture = last_shown = showing = false, is_open = true;
 }
 
 CROSS int desktop_movie_next(void)
@@ -548,7 +548,7 @@ CROSS void desktop_movie_close(void)
         free(frames[i]), frames[i] = NULL;
     free(file.data), free(video.data);
     memset(&file, 0, sizeof(file)), memset(&video, 0, sizeof(video));
-    open = showing = false;
+    is_open = showing = false;
 }
 
 static int aside;
@@ -557,5 +557,5 @@ void movie_aside(int on) { aside = on; }
 const unsigned *movie_picture(int *width, int *height)
 {
     *width = WIDTH, *height = HEIGHT;
-    return open && showing && !aside ? picture : NULL;
+    return is_open && showing && !aside ? picture : NULL;
 }
