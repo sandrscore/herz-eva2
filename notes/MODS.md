@@ -2,9 +2,9 @@
 
 A mod is a folder or a `.zip` archive. Put it into a mods folder and switch it on under Options, Mods:
 
-- the player's own: `~/.local/share/eva2-desktop/mods` on Linux, `%APPDATA%\eva2-desktop\mods` on Windows
+- the player's own: `~/.local/share/herz/mods` on Linux, `%APPDATA%\herz\mods` on Windows
   ("Open the mods folder" shows it)
-- `mods` beside the program
+- `mods` beside the program. With `portable.txt` there, as in the releases, it is the only one
 
 New mods are on and come first. Where two mods change the same thing, the one higher in the list counts. Textures change at
 once, everything else when the next game starts: Load, Main menu, or right away at the title. The list is kept in
@@ -60,7 +60,7 @@ original bytes too. If they are not the game's, the mod does not fit and is left
 ## Trying and packing
 
 ```sh
-build/native/eva2/eva2 --mod path/to/folder         # besides those in the mods folders, first in the list
+build/native/herz/herz --mod path/to/folder         # besides those in the mods folders, first in the list
 python3 tools/pack_mod.py path/to/folder            # writes ID-VERSION.zip
 ```
 
@@ -75,7 +75,7 @@ The English translation and the HD textures are mods like any other. They hold p
 
 ```sh
 python3 tools/english.py        # mods/translation-en beside the program
-mkdir -p build/native/eva2/mods/hd-textures
-cp native/desktop/hd/mod.json build/native/eva2/mods/hd-textures
-ln -s ../../../hd/preview.hd build/native/eva2/mods/hd-textures/textures.hd
+mkdir -p build/native/herz/mods/hd-textures
+cp native/desktop/hd/mod.json build/native/herz/mods/hd-textures
+ln -s ../../../hd/preview.hd build/native/herz/mods/hd-textures/textures.hd
 ```

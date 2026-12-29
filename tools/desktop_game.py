@@ -18,7 +18,8 @@ import gamecc
 import vu_blocks
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "build/native/eva2"
+OUT = ROOT / "build/native/herz"
+VERSION = (ROOT / "native/release/VERSION").read_text().strip()
 # The old C has many harmless warnings. gnu89 matches how ee-gcc read it.
 FLAGS = ["-w", "-std=gnu89", "-fpermissive", "-DEVA2_GAME"]
 # Assertion failures stop the program instead of showing the game's own screen.
@@ -30,7 +31,7 @@ CLANG = ["-w", "-std=gnu89", "-DEVA2_GAME", *(f"-Wno-{w}" for w in """int-conver
          incompatible-function-pointer-types implicit-function-declaration return-mismatch""".split())]
 OVERLAYS = ["title", "free", "battle", "ending", "mini"]
 GAME = ["gamelib", "libc", "kernel", "vector", "hig", "tasks", "backdrop", "walk", "quit_item"]
-PC = ["platform", "game", "motion", "input", "disc", "card", "render", "vu", "gs", "hd", "sound", "movie", "math", "mods", "inflate", "patches", "command", "keep", "options", "overlay", "settings", "fast", "ui", "pointer", "prompts", "symbols", "gpu", "light", "stills"]
+PC = ["platform", "game", "motion", "input", "disc", "card", "render", "vu", "gs", "hd", "sound", "movie", "math", "mods", "places", "inflate", "patches", "command", "keep", "options", "overlay", "settings", "fast", "ui", "pointer", "prompts", "symbols", "gpu", "light", "stills"]
 
 
 def symbols(nm, objects):
@@ -79,6 +80,8 @@ def image_source(missing, functions, windows):
                           f"__{symbol}_{name}_{part}:", ".zero 16"]
     for name in [] if windows else [*OVERLAYS, "main"]: # some have no variables in C
         table += [f'.section {name}_data,"aw",@progbits', ".balign 8", ".long 0", f'.section {name}_bss,"aw",@nobits', ".balign 8", ".zero 8"]
+    if not windows:
+        table.append('.section .note.GNU-stack,"",@progbits')
     return "\n".join(data + stubs + table) + "\n", sum("9f" in s for s in stubs)
 
 
@@ -86,8 +89,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cc", default=os.getenv("CC", "gcc"))
     parser.add_argument("--list", action="store_true", help="list what the game calls that is still missing")
-    parser.add_argument("--check", action="store_true", help="build build/native/eva2-check/eva2, which reports reads and writes past local arrays")
-    parser.add_argument("--windows", action="store_true", help="build build/windows/eva2/eva2.exe")
+    parser.add_argument("--check", action="store_true", help="build build/native/herz-check/herz, which reports reads and writes past local arrays")
+    parser.add_argument("--windows", action="store_true", help="build build/windows/herz/herz.exe")
+    parser.add_argument("--out", type=Path, help="folder for the program and its objects, for tools/release.py")
     parser.add_argument("flags", nargs="*", help="extra compiler flags, after --")
     args = parser.parse_args()
     os.chdir(ROOT)
@@ -100,15 +104,16 @@ def main():
         if args.check:
             parser.error("--check is for Linux")
         sdl, miniz = (Path(os.environ[d]).resolve() for d in ("SDL3_DIR", "MINIZ_DIR"))
-        args.cc, clang, OUT = cc, Path(cc).with_name("clang"), ROOT / "build/windows/eva2"
+        args.cc, clang, OUT = cc, Path(cc).with_name("clang"), ROOT / "build/windows/herz"
     if args.check:
-        OUT, PC = ROOT / "build/native/eva2-check", [*PC, "check"]
+        OUT, PC = ROOT / "build/native/herz-check", [*PC, "check"]
         checks = ["-fsanitize=kernel-address", "-fasan-shadow-offset=0x20000000", "--param=asan-stack=1", "--param=asan-globals=0",
                   "--param=asan-instrumentation-with-call-threshold=0"]
+    OUT = args.out.resolve() if args.out else OUT
     (OUT / "game").mkdir(parents=True, exist_ok=True)
     pool = ThreadPoolExecutor(os.cpu_count())
     shared = [p for d in ["include", "src", "native/desktop"] for p in Path(d).rglob("*") if p.suffix in (".h", ".inc") or ".inc." in p.name]
-    shared = max(p.stat().st_mtime for p in [*shared, Path("src/hahig/hhtask.c"), Path("tools/gamecc.py"), Path("tools/desktop_game.py")])
+    shared = max(p.stat().st_mtime for p in [*shared, Path("src/hahig/hhtask.c"), Path("tools/gamecc.py"), Path("tools/desktop_game.py"), Path("native/release/VERSION")])
     options = OUT / "options.txt"                       # objects from other options are not reused
     if not options.exists() or options.read_text() != repr((args.cc, args.flags)):
         shared = float("inf")
@@ -151,7 +156,7 @@ def main():
         if current(obj, f"native/desktop/{name}.c"):
             return obj
         command = [args.cc, "-std=gnu11", "-O2", "-g", "-Wall", "-Wextra", "-Wno-unused-parameter", "-Werror",
-                   "-Iinclude", "-Inative/desktop", "-I", OUT, "-DEVA2_DESKTOP", "-DEVA2_GAME", *args.flags,
+                   "-Iinclude", "-Inative/desktop", "-I", OUT, "-DEVA2_DESKTOP", "-DEVA2_GAME", f'-DHERZ_VERSION="{VERSION}"', *args.flags,
                    *(["-DEVA2_MINIZ", "-I", sdl / "include", "-I", miniz] if windows else ["-fno-pie"]), f"native/desktop/{name}.c", "-o"]
         if windows:
             subprocess.run([*command, obj.with_suffix(".ll"), "-S", "-emit-llvm"], check=True)
@@ -180,17 +185,21 @@ def main():
     if windows:
         inflate = OUT / "miniz_tinfl.o"
         subprocess.run([cc, "-O2", "-w", "-I", miniz, "-c", miniz / "miniz_tinfl.c", "-o", inflate], check=True)
-        pcs.append(inflate)
+        icon = OUT / "icon.o"
+        (OUT / "version.h").write_text(f'#define HERZ_VERSION "{VERSION}"\n#define HERZ_NUMBERS {VERSION.replace(".", ",")},0\n')
+        subprocess.run([Path(cc).with_name("x86_64-w64-mingw32-windres"), "-I", "native/desktop/icon", "-I", OUT,
+                        "native/desktop/icon/herz.rc", icon], check=True)
+        pcs += [inflate, icon]
         # below the PS2 device registers at 0x10000000, like the Linux program
         subprocess.run([cc, *args.flags, *pcs, *objects, listing.with_suffix(".o"), "-L", sdl / "lib", "-lSDL3", "-lshell32", "-mwindows",
-                        "-Wl,--image-base=0x400000,--disable-dynamicbase", "-o", OUT / "eva2.exe"], check=True)
+                        "-Wl,--image-base=0x400000,--disable-dynamicbase", "-o", OUT / "herz.exe"], check=True)
         shutil.copy2(sdl / "bin/SDL3.dll", OUT)
-        print(f"{OUT / 'eva2.exe'} ({len(objects)} game files, {stubs} functions missing)")
+        print(f"{OUT / 'herz.exe'} ({len(objects)} game files, {stubs} functions missing)")
         return
     libs = subprocess.run(["pkg-config", "--libs", "sdl3"], capture_output=True, text=True, check=True).stdout.split()
     subprocess.run([args.cc, "-no-pie", *args.flags, *pcs, *objects, listing.with_suffix(".o"), *libs, "-lz", "-lm",
-                    "-o", OUT / "eva2"], check=True)
-    print(f"{OUT / 'eva2'} ({len(objects)} game files, {stubs} functions missing)")
+                    "-o", OUT / "herz"], check=True)
+    print(f"{OUT / 'herz'} ({len(objects)} game files, {stubs} functions missing)")
 
 
 if __name__ == "__main__":

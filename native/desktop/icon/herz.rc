@@ -1,0 +1,26 @@
+#include <winver.h>
+#include "version.h"
+1 ICON "herz.ico"
+1 VERSIONINFO
+FILEVERSION HERZ_NUMBERS
+PRODUCTVERSION HERZ_NUMBERS
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "FileDescription", "HERZ"
+            VALUE "ProductName", "HERZ"
+            VALUE "Comments", "An unofficial PC port of Shin Seiki Evangelion 2"
+            VALUE "OriginalFilename", "herz.exe"
+            VALUE "FileVersion", HERZ_VERSION
+            VALUE "ProductVersion", HERZ_VERSION
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

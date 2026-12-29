@@ -154,12 +154,12 @@ it, when memory runs out. A larger heap would avoid it on desktop.
 
 ### The desktop game (2026-12-22)
 
-`tools/desktop_game.py` builds `build/native/eva2/eva2`: the original `main()`
+`tools/desktop_game.py` builds `build/native/herz/herz`: the original `main()`
 (`func_00100310`), every file in `src/` and `src/hahig/`, and the five overlays. Files that have not changed are not compiled again.
 
 ```sh
 distrobox enter ps2dev -- python3 tools/desktop_game.py
-distrobox enter ps2dev -- build/native/eva2/eva2 --saves SAVE_FOLDER GAME_FILES
+distrobox enter ps2dev -- build/native/herz/herz --saves SAVE_FOLDER GAME_FILES
 ```
 
 GAME_FILES is a disc image or a folder with the disc's files, with SLPS_252.99
@@ -221,7 +221,7 @@ endings 1, 2 and 4 (`ending:151` is variant 15 of ending 1), and playing as some
   The PC compiler takes them to return `int`, which put the battle camera at infinity.
   `builtin.h` declares them for every game file.
 - **Short arrays.** A local array guessed too small still matches when the PS2 stack has room.
-  `tools/desktop_game.py --check` builds `build/native/eva2-check/eva2`, which prints
+  `tools/desktop_game.py --check` builds `build/native/herz-check/herz`, which prints
   `CHECK` with the place and the array's name whenever game code leaves a local array
   (`check.c`). Run new parts of the game in it. The one report left, in `func_001176C0`,
   reads 16 bytes of a 12-byte vector and is harmless.
@@ -306,14 +306,35 @@ endings 1, 2 and 4 (`ending:151` is variant 15 of ending 1), and playing as some
 - **Open fidelity point.** The EE rounds floats toward zero and has no infinities.
   Game code on the PC rounds to nearest. Constants are truncated as ee-gcc did.
 
+### Name, icon and releases (2026-12-29)
+
+The desktop program is called **HERZ** (`herz`, `herz.exe`; the repository is to be `herz-eva2`). The PS2 build and tools keep
+the name eva2. `native/release/VERSION` holds the version. `native/desktop/icon/icon.py` draws the icon and writes the
+files for Windows and the window.
+
+```sh
+python3 tools/release.py            # both platforms, or name one: linux, windows (needs MINGW_CC, SDL3_DIR, MINIZ_DIR)
+```
+
+This writes `build/release/HERZ-VERSION-PLATFORM-x86_64.tar.gz` or `.zip`, each with one folder. A new platform is one more
+entry in `PLATFORMS` there. The Linux program is built in a Debian 12 container (`native/release/Containerfile`, podman) with
+its own SDL and needs glibc 2.35. No game files, mods or translation are in either archive.
+
+`places.c` decides where saves, settings and mods are. With `portable.txt` beside the program, as in the releases, that is the
+program's folder. Otherwise, or if that folder cannot be written to, it is `~/.local/share/herz` or `%APPDATA%\herz`. A folder with the
+old name `eva2-desktop` is renamed at the first start, and a copy of its saves and settings stays in `eva2-desktop-copy`.
+
+Checked: with the same keys, the release programs gave the same 40 pictures and sound as this PC's build, bit for bit, on Linux
+and under Wine. The Linux one also ran on a bare Debian 12. Neither has run on real Windows.
+
 ### The game on Windows (2026-12-22)
 
 ```sh
 python3 tools/desktop_game.py --windows     # MINGW_CC, SDL3_DIR and MINIZ_DIR as for desktop_windows.py
-build/windows/eva2/eva2.exe GAME_FILES
+build/windows/herz/herz.exe GAME_FILES
 ```
 
-Copy `eva2.exe` and `SDL3.dll` together. The program is loaded at 0x400000, below the
+Copy `herz.exe` and `SDL3.dll` together. The program is loaded at 0x400000, below the
 device registers at 0x10000000. Under Wine it drew the same 208 pictures as Linux, bit
 for bit, in a room, a battle up to period 24000, an ending and the minigame, wrote the same
 save and took about as long per picture. It has not run on real Windows.
@@ -363,8 +384,8 @@ What differed between the compilers and systems:
 ### English (2026-12-22)
 
 ```sh
-python3 tools/english.py                            # writes build/native/eva2/mods/translation-en, 45 s
-build/native/eva2/eva2 --language japanese          # or english; kept for the next starts
+python3 tools/english.py                            # writes build/native/herz/mods/translation-en, 45 s
+build/native/herz/herz --language japanese          # or english; kept for the next starts
 ```
 
 With this [mod](#mods-2026-12-29) the game is English. `--frames` tests are Japanese unless

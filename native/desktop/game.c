@@ -13,6 +13,7 @@
 #include "options.h"
 #include "overlay.h"
 #include "patches.h"
+#include "places.h"
 #include "platform.h"
 #include "pointer.h"
 #include "prompts.h"
@@ -23,6 +24,7 @@
 #include "vu.h"
 #include "command.h"
 #include "desktop_start.h"
+#include "icon/icon.inc"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -68,7 +70,7 @@ static Keep *first;                         /* the game before its start */
 static _Noreturn void quit(const char *problem)
 {
     if (problem && !hidden)
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Evangelion 2", problem, window);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "HERZ", problem, window);
     if (problem)
         fprintf(stderr, "%s\n", problem);
     sound_close();
@@ -169,7 +171,7 @@ static const char *open_game(const char *files, const char *exe)
 /* The player's choice of game files or language, kept for the next start. */
 static char *choice_file(const char *name)
 {
-    char *file = NULL, *dir = SDL_GetPrefPath("eva2-desktop", "settings");
+    char *file = NULL, *dir = place_of("settings");
     if (dir)
         SDL_asprintf(&file, "%s%s", dir, name);
     SDL_free(dir);
@@ -204,7 +206,7 @@ static char *pick_game(const char *last)
         SDL_Delay(16);
     }
     if (SDL_GetAtomicInt(&pick_state) == 2)
-        quit("No file dialog is available. Start the program with the disc image: eva2 GAME.iso");
+        quit("No file dialog is available. Start the program with the disc image: herz GAME.iso");
     if (!picked)
         quit(NULL);
     return picked;
@@ -225,7 +227,7 @@ static void choose_game(const char *exe, bool again)
         const char *problem = open_game(path, exe);
         if (!problem)
             break;
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Evangelion 2", problem, window);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "HERZ", problem, window);
     }
     if (!file || !SDL_SaveFile(file, path, strlen(path)))
         fprintf(stderr, "The choice could not be saved: %s\n", SDL_GetError());
@@ -249,9 +251,9 @@ static void choose_language(const char *language)
  * if they ask for English. */
 static void find_mods(void)
 {
-    char *own = SDL_GetPrefPath("eva2-desktop", "mods"), *beside = NULL;
+    char *own = frames_left < 0 ? place_of("mods") : NULL, *beside = NULL;
     settings_mods_folder = own;
-    if (SDL_asprintf(&beside, "%smods", SDL_GetBasePath()) > 0 && !no_mods && (frames_left < 0 || !settings_japanese))
+    if (SDL_asprintf(&beside, "%smods", SDL_GetBasePath()) > 0 && !no_mods && (frames_left < 0 || !settings_japanese) && !places_portable())
         mods_look_in(beside);
     SDL_free(beside);
     if (frames_left < 0 && !no_mods) {
@@ -1219,9 +1221,27 @@ CROSS int desktop_start_request(void)
 CROSS void desktop_start_loaded(void) { wish = HAS_LOADED, dark = 1, snaps = true, step_out(); }
 CROSS void desktop_start_cancelled(void) { wish = GO_BACK, dark = 1, step_out(); }
 
+/* Windows takes the icon from the program's file. */
+static void set_icon(void)
+{
+#ifndef _WIN32
+    SDL_Surface *icon = NULL;
+    for (unsigned i = 0; i < SDL_arraysize(icons); i++) {
+        SDL_Surface *s = SDL_LoadPNG_IO(SDL_IOFromConstMem(icons[i].data, icons[i].size), true);
+        if (icon)
+            SDL_AddSurfaceAlternateImage(icon, s), SDL_DestroySurface(s);
+        else
+            icon = s;
+    }
+    SDL_SetWindowIcon(window, icon);
+    SDL_DestroySurface(icon);
+#endif
+}
+
 static void usage(void)
 {
-    fputs("Usage: eva2 [options] [GAME_FILES]\n"
+    fputs("HERZ " HERZ_VERSION ", an unofficial PC port of Shin Seiki Evangelion 2\n"
+          "Usage: herz [options] [GAME_FILES]\n"
           "GAME_FILES is a disc image, or a folder with the disc's files. Without it the\n"
           "program uses the ones chosen last time, or asks.\n"
           "  --choose       ask for the game files again\n"
@@ -1232,6 +1252,7 @@ static void usage(void)
           "  --no-mods      start without the mods in the mods folders\n"
           "  --hd FILE      texture pack for the graphics card (F10: on and off)\n"
           "  --log          print the game's messages\n"
+          "  --version      print the version\n"
           "Testing:\n"
           "  --frames N     stop after N display periods, without waiting, on a fixed date\n"
           "  --shots N PRE  save every Nth picture as PRE0000.bmp and so on\n"
@@ -1267,6 +1288,7 @@ int main(int argc, char **argv)
         const char *a = argv[i];
         int left = argc - i - 1;
         if (!strcmp(a, "--log")) show_log = true;
+        else if (!strcmp(a, "--version")) { puts("HERZ " HERZ_VERSION); return 0; }
         else if (!strcmp(a, "--hidden")) hidden = true;
         else if (!strcmp(a, "--choose")) again = true;
         else if (!strcmp(a, "--card")) test_card = true;
@@ -1302,15 +1324,17 @@ int main(int argc, char **argv)
         usage();
     if (hidden && test_card)            /* SDL's graphics card support wants a video driver */
         SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
+    SDL_SetAppMetadata("HERZ", HERZ_VERSION, "herz");       /* also the name of herz.desktop, for the icon on Wayland */
     if (!SDL_Init(hidden ? SDL_INIT_EVENTS | (test_card ? SDL_INIT_VIDEO : 0) : SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_AUDIO))
         quit(SDL_GetError());
     if ((frames_left < 0 || test_card) && !gpu_init())
         fprintf(stderr, "The graphics card can't be used: %s\n", SDL_GetError());
     if (!hidden) {
-        window = SDL_CreateWindow("Evangelion 2", 1280, 960, SDL_WINDOW_RESIZABLE);
+        window = SDL_CreateWindow("HERZ", 1280, 960, SDL_WINDOW_RESIZABLE);
         renderer = !window ? NULL : gpu_device() ? SDL_CreateGPURenderer(gpu_device(), window) : SDL_CreateRenderer(window, NULL);
         if (!renderer)
             quit(SDL_GetError());
+        set_icon();
     }
     sound_init(!hidden && frames_left < 0, wav);
     choose_language(language);
@@ -1324,7 +1348,7 @@ int main(int argc, char **argv)
         quit(problem);
     if (misfit)
         use_mods(&running);
-    char *folder = saves ? SDL_strdup(saves) : SDL_GetPrefPath("eva2-desktop", "saves");
+    char *folder = saves ? SDL_strdup(saves) : place_of("saves");
     if ((problem = folder ? card_open(folder) : "The save folder could not be opened."))
         quit(problem);
     SDL_free(folder);

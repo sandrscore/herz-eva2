@@ -31,7 +31,7 @@ def write(built, target):
 
 def main():
     built = eva2_mod.build([eva2_mod.Mod(SOURCE)], log=lambda text: print(text, file=sys.stderr))
-    for program in "build/native/eva2/eva2", "build/windows/eva2/eva2.exe":
+    for program in "build/native/herz/herz", "build/windows/herz/herz.exe":
         if (ROOT / program).exists():
             target = (ROOT / program).parent / "mods/translation-en"
             write(built, target)
