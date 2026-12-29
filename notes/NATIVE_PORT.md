@@ -308,7 +308,7 @@ endings 1, 2 and 4 (`ending:151` is variant 15 of ending 1), and playing as some
 
 ### Name, icon and releases (2026-12-29)
 
-The desktop program is called **HERZ** (`herz`, `herz.exe`; the repository is to be `herz-eva2`). The PS2 build and tools keep
+The desktop program is called **HERZ** (`herz`, `herz.exe`; the repository is `herz-eva2`). The PS2 build and tools keep
 the name eva2. `native/release/VERSION` holds the version. `native/desktop/icon/icon.py` draws the icon and writes the
 files for Windows and the window.
 
@@ -339,6 +339,29 @@ and under Wine. The Linux one also ran on a bare Debian 12. Neither has run on r
 On GitHub, `.github/workflows/build.yml` runs the tests that need no game files (`make -f native/Makefile check`) and builds the
 downloads for every push. For a release, set `native/release/VERSION`, commit, and push a tag with the same number, such as `v0.9.0`. That
 makes a draft release with the downloads, which is public only once you publish it.
+
+#### Updates
+
+`update.c` asks GitHub for the newest published release (`/releases/latest`; drafts and prereleases do not count) at each start, unless
+"Look for updates" is off under Options, HERZ. The tab is called UPDATE while there is a newer one. Nothing is downloaded until
+the player chooses it there.
+
+- **AppImage:** the new one is written beside the old as `.part`, checked, and renamed over it. The file keeps its name, so a version in
+  the name stays the old one.
+- **Installed on Windows:** the installer goes to `updates` in the player's folder and runs with `/S` when the player quits. The next start deletes it.
+- **Portable versions:** it only opens the releases page. `place_of_program` in `places.c` tells the kinds apart.
+
+A download counts only if it comes from this repository's releases and has the size and SHA-256 that GitHub's answer lists. That
+guards against a damaged file, not against someone who can publish releases here. The names of the downloads (`HERZ-VERSION-...`) must
+not change, or older versions no longer find them.
+
+`http.c` uses the system's libcurl or WinHTTP. Without libcurl HERZ runs, but a check fails. `make -f native/Makefile test-update` runs the
+updater against a small server on this PC. To try a real update, put both files of a newer version in a folder and run
+`python3 native/tests/update_server.py --serve FOLDER VERSION`, then `herz --update-server http://127.0.0.1:8123/latest`.
+
+Checked this way from 0.9.0 to a 0.9.1: the AppImage in a Debian container and the installed version under Wine both offered it, downloaded it and
+were 0.9.1 at the next start, with the save still there. Both libraries also fetched a file from a real GitHub release and refused expired and
+wrong certificates and a redirection to http. Not tried on real Windows.
 
 ### The game on Windows (2026-12-22)
 

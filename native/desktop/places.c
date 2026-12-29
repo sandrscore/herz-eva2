@@ -100,3 +100,20 @@ char *place_of(const char *what)
 }
 
 bool places_portable(void) { return portable; }
+
+char *place_of_program(void)
+{
+    const char *base = SDL_GetBasePath();
+    char *path = NULL;
+    if (!base)
+        return NULL;
+#ifdef _WIN32
+    if (there(base, "uninstall.exe") && !there(base, "portable.txt"))
+        SDL_asprintf(&path, "%sherz.exe", base);
+#else   /* another AppImage that started this one leaves its own variables */
+    const char *image = SDL_getenv("APPIMAGE"), *mounted = SDL_getenv("APPDIR");
+    if (image && *image == '/' && mounted && *mounted && !strncmp(base, mounted, strlen(mounted)))
+        path = SDL_strdup(image);
+#endif
+    return path;
+}

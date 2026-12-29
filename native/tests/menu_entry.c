@@ -1,4 +1,4 @@
-/* The applications menu entry, in a folder of its own. SDL_GetBasePath is where this test is. */
+/* The applications menu entry, in a folder of its own. */
 #include "../desktop/menu_entry.c"
 #undef NDEBUG
 #include <assert.h>
@@ -7,6 +7,9 @@ bool settings_menu_entry;
 int settings_in_menu;
 
 static char *data;
+static const char *running;
+char *place_of_program(void) { return running ? SDL_strdup(running) : NULL; }
+bool places_portable(void) { return false; }
 
 static char *in(const char *name)
 {
@@ -18,11 +21,8 @@ static char *in(const char *name)
 static void start(const char *image)
 {
     is_in = settings_in_menu = settings_menu_entry = false, program = NULL;
-    if (image)
-        SDL_setenv_unsafe("APPIMAGE", image, 1), SDL_setenv_unsafe("APPDIR", SDL_GetBasePath(), 1);
-    else
-        SDL_unsetenv_unsafe("APPIMAGE"), SDL_unsetenv_unsafe("APPDIR");
-    menu_entry_find(false, "PNG", 3);
+    running = image;
+    menu_entry_find("PNG", 3);
 }
 
 static void set(int to) { settings_in_menu = to, menu_entry_sync(); }
@@ -45,8 +45,6 @@ int main(int argc, char **argv)
     assert(SDL_SaveFile(one, "", 0) && SDL_SaveFile(two, "", 0));
 
     start(NULL), assert(!settings_menu_entry);                      /* neither an AppImage nor portable */
-    SDL_setenv_unsafe("APPIMAGE", one, 1), SDL_setenv_unsafe("APPDIR", "/tmp/.mount_other", 1);
-    menu_entry_find(false, "PNG", 3), assert(!settings_menu_entry); /* started by another AppImage */
 
     start(one), assert(settings_menu_entry && !settings_in_menu && !SDL_GetPathInfo(file, NULL));
     set(1), assert(has("/one.AppImage\"\n") && has("\nX-HERZ-Path=/") && SDL_GetPathInfo(icon, NULL));

@@ -23,13 +23,15 @@ Get HERZ from the Releases page. It needs 64-bit Windows 10 or 11, or a 64-bit L
 | | Installed | Portable |
 |---|---|---|
 | Windows | `...-setup.exe`: run it. No administrator rights needed. | `....zip`: unpack it and start `herz.exe` |
-| Linux | `....AppImage`: allow it to run in its properties and start it. Options, Game can add it to the applications menu. | `....tar.gz`: unpack it and start `herz` |
+| Linux | `....AppImage`: allow it to run in its properties and start it. Options, HERZ can add it to the applications menu. | `....tar.gz`: unpack it and start `herz` |
 
 Choose the disc image (`.iso`) of your game when it asks. Windows may warn that the program is not signed: choose "More info", then
 "Run anyway".
 
 The portable versions keep saves, settings and mods in their own folder. The others keep them in `%APPDATA%\herz` on Windows and
 `~/.local/share/herz` on Linux, where they stay when HERZ is updated or removed.
+
+HERZ looks for a new version when it starts and shows it under Options, HERZ. There you can also download it, or switch this off.
 
 Mods are switched on under Options, Mods, where a button also opens the folder to put them into, zipped or not. [How to make
 one](notes/MODS.md).

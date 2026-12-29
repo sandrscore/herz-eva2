@@ -5,15 +5,15 @@
 OUT := build/native
 G := $(OUT)/game
 HOST_FLAGS := -std=gnu11 -O2 -g -fno-pie -Wall -Wextra -Wno-unused-parameter -Werror \
-	-Iinclude -Inative/desktop -DEVA2_DESKTOP $(CFLAGS)
+	-Iinclude -Inative/desktop -DEVA2_DESKTOP -DHERZ_VERSION='"$(shell cat native/release/VERSION)"' $(CFLAGS)
 GAMECC := python3 tools/gamecc.py --cc $(CC) -Wall -Werror $(CFLAGS)
 # Unused routines that touch PS2 hardware are dropped here.
 LINK := -no-pie -Wl,--gc-sections
 SDL_FLAGS = $(shell pkg-config --cflags --libs sdl3)
 
-.PHONY: test check test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd test-menu-entry test-pointers input-monitor desktop FORCE
+.PHONY: test check test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd test-menu-entry test-update test-pointers input-monitor desktop FORCE
 test: check test-pointers
-check: test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd test-menu-entry
+check: test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd test-menu-entry test-update
 
 # The game source is old C. These warnings do not point at pointer problems.
 $(G)/hhdprint.o: WARN := -Wno-unused
@@ -85,6 +85,11 @@ test-hd: native/tests/hd.c native/desktop/hd.c
 test-menu-entry: native/tests/menu_entry.c native/desktop/menu_entry.c
 	$(CC) $(HOST_FLAGS) $< $(LINK) $(SDL_FLAGS) -o $(OUT)/test-menu-entry
 	$(OUT)/test-menu-entry $(abspath $(OUT))/test-menu
+
+# A server on this PC stands in for GitHub.
+test-update: native/tests/update.c native/desktop/update.c native/desktop/http.c
+	$(CC) $(HOST_FLAGS) $< native/desktop/http.c $(LINK) $(SDL_FLAGS) -o $(OUT)/test-update-run
+	python3 native/tests/update_server.py $(OUT)/test-update-run
 
 # Needs the local game image and the split assembly.
 $(OUT)/pointer_data.s: native/tests/pointer_data.py asm/data/cod/data.data.s

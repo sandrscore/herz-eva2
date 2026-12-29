@@ -31,7 +31,7 @@ CLANG = ["-w", "-std=gnu89", "-DEVA2_GAME", *(f"-Wno-{w}" for w in """int-conver
          incompatible-function-pointer-types implicit-function-declaration return-mismatch""".split())]
 OVERLAYS = ["title", "free", "battle", "ending", "mini"]
 GAME = ["gamelib", "libc", "kernel", "vector", "hig", "tasks", "backdrop", "walk", "quit_item"]
-PC = ["platform", "game", "motion", "input", "disc", "card", "render", "vu", "gs", "hd", "sound", "movie", "math", "mods", "places", "menu_entry", "inflate", "patches", "command", "keep", "options", "overlay", "settings", "fast", "ui", "pointer", "prompts", "symbols", "gpu", "light", "stills"]
+PC = ["platform", "game", "motion", "input", "disc", "card", "render", "vu", "gs", "hd", "sound", "movie", "math", "mods", "places", "menu_entry", "http", "update", "inflate", "patches", "command", "keep", "options", "overlay", "settings", "fast", "ui", "pointer", "prompts", "symbols", "gpu", "light", "stills"]
 
 
 def symbols(nm, objects):
@@ -191,7 +191,7 @@ def main():
                         "native/desktop/icon/herz.rc", icon], check=True)
         pcs += [inflate, icon]
         # below the PS2 device registers at 0x10000000, like the Linux program
-        subprocess.run([cc, *args.flags, *pcs, *objects, listing.with_suffix(".o"), "-L", sdl / "lib", "-lSDL3", "-lshell32", "-mwindows",
+        subprocess.run([cc, *args.flags, *pcs, *objects, listing.with_suffix(".o"), "-L", sdl / "lib", "-lSDL3", "-lshell32", "-lwinhttp", "-mwindows",
                         "-Wl,--image-base=0x400000,--disable-dynamicbase", "-o", OUT / "herz.exe"], check=True)
         shutil.copy2(sdl / "bin/SDL3.dll", OUT)
         print(f"{OUT / 'herz.exe'} ({len(objects)} game files, {stubs} functions missing)")

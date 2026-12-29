@@ -18,7 +18,9 @@ MODS
   If a mod stops the game from starting, start it with --no-mods.
 
 UPDATING
-  Unpack the new version over this folder. Your files stay.
+  HERZ looks for a new version when it starts and shows it under Options, HERZ.
+  You can switch that off there. Unpack the new version over this folder. Your
+  files stay.
 
 This project is not connected with the makers or owners of the game.
 Its licence and those of the software and fonts it uses are in "licenses".

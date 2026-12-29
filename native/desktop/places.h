@@ -6,5 +6,7 @@
  * portable.txt is there. The folder is made if needed. Ends with a slash, for SDL_free. NULL if it can't be made. */
 char *place_of(const char *what);
 bool places_portable(void);
+/* The file the updater may replace, for SDL_free: the AppImage, or the program the Windows installer made. NULL for any other. */
+char *place_of_program(void);
 
 #endif

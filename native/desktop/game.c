@@ -22,6 +22,7 @@
 #include "settings.h"
 #include "sound.h"
 #include "ui.h"
+#include "update.h"
 #include "vu.h"
 #include "command.h"
 #include "desktop_start.h"
@@ -62,6 +63,7 @@ static char *options_file, *mods_file;      /* NULL in tests: they use the defau
 static u64 next_period, length = 1000000000ull * 1001 / 60000;
 static bool in_step;                        /* the screen shows a whole number of refreshes each period */
 static bool fast, fast_pressed;
+static const char *update_server;           /* for tests of the updater */
 static bool leaving;                        /* to the desktop */
 static float dark;                          /* 1: nothing is seen */
 /* A game that waits while the player looks at the load screen of another one */
@@ -74,9 +76,12 @@ static _Noreturn void quit(const char *problem)
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "HERZ", problem, window);
     if (problem)
         fprintf(stderr, "%s\n", problem);
+    const bool ended = update_finish();
     sound_close();
     desktop_input_close();
     gpu_close();
+    if (!ended)
+        _Exit(problem != NULL);
     SDL_Quit();
     exit(problem != NULL);
 }
@@ -1276,6 +1281,7 @@ static void usage(void)
           "  --whole-stills and story backgrounds not cut\n"
           "  --skip-opening start at the title screen\n"
           "  --levels V,S,M voices, sounds and music in percent\n"
+          "  --update-server A  ask there for a new version\n"
           "  --hidden       no window\n", stderr);
     exit(2);
 }
@@ -1309,6 +1315,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--mod") && left) { if (!mods_add(argv[++i])) quit("The mod is not there."); }
         else if (!strcmp(a, "--no-mods")) no_mods = true;
         else if (!strcmp(a, "--exe") && left) exe = argv[++i];
+        else if (!strcmp(a, "--update-server") && left) update_server = argv[++i];
         else if (!strcmp(a, "--language") && left && (!strcmp(argv[i + 1], "english") || !strcmp(argv[i + 1], "japanese"))) language = argv[++i];
         else if (!strcmp(a, "--saves") && left) saves = argv[++i];
         else if (!strcmp(a, "--frames") && left) frames_left = atoi(argv[++i]), disc_fixed_clock = true;
@@ -1341,7 +1348,7 @@ int main(int argc, char **argv)
     choose_language(language);
     find_mods();
     if (frames_left < 0)
-        menu_entry_find(places_portable(), icons[0].data, icons[0].size);
+        menu_entry_find(icons[0].data, icons[0].size);
     choose_textures();
     const ModList wanted = wanted_mods();
     set_mods(&wanted);
@@ -1358,6 +1365,7 @@ int main(int argc, char **argv)
     if (frames_left < 0) {
         options_load(options_file = choice_file("options.txt"));
         apply_options();
+        update_start(update_server, options.updates);
     } else {
         render_use_card(test_card && gpu_device());
     }

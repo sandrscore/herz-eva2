@@ -1,5 +1,6 @@
 /* The entry in the applications menu (menu_entry.h) */
 #include "menu_entry.h"
+#include "places.h"
 #include "settings.h"
 #include <SDL3/SDL.h>
 #include <stdio.h>
@@ -11,18 +12,6 @@ static char *program, *entry, *picture, *folder, *picture_folder;
 static const void *png;
 static size_t png_size;
 static int is_in;
-
-/* The AppImage's file, or the program in the portable folder. Another AppImage that started this one leaves its own variables. */
-static char *find_program(bool portable)
-{
-    const char *base = SDL_GetBasePath(), *image = SDL_getenv("APPIMAGE"), *mounted = SDL_getenv("APPDIR");
-    char *path = NULL;
-    if (base && image && mounted && *mounted && !strncmp(base, mounted, strlen(mounted)))
-        return *image == '/' ? SDL_strdup(image) : NULL;
-    if (portable && SDL_asprintf(&path, "%sherz", base) > 0)
-        return path;
-    return NULL;
-}
 
 /* In quotes, as the Desktop Entry Specification wants it */
 static char *quoted(const char *path)
@@ -58,11 +47,13 @@ static bool write_entry(void)
     return good;
 }
 
-void menu_entry_find(bool portable, const void *icon, size_t size)
+void menu_entry_find(const void *icon, size_t size)
 {
     const char *home = SDL_getenv("HOME"), *data = SDL_getenv("XDG_DATA_HOME");
     char *own = NULL;
-    program = strcmp(SDL_GetPlatform(), "Linux") ? NULL : find_program(portable);
+    program = strcmp(SDL_GetPlatform(), "Linux") ? NULL : place_of_program();
+    if (!program && places_portable() && !strcmp(SDL_GetPlatform(), "Linux"))
+        SDL_asprintf(&program, "%sherz", SDL_GetBasePath());
     if (!program || (!(data && *data == '/') && !home))
         return;
     if (data && *data == '/')

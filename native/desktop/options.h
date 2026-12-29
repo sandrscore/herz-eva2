@@ -35,6 +35,7 @@ typedef struct {
     int fast_speed, fast_toggle;
     int caps_walks;                     /* with Caps Lock on the player walks, and runs with it off */
     int skip_opening;                   /* the program starts at the title screen */
+    int updates;                        /* look for a new version at each start */
     int key[KEY_ACTIONS];               /* SDL_Scancode */
     int pad[PAD_PRESSES];               /* SDL_GamepadButton, or a trigger */
 } Options;

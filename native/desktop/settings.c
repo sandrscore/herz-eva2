@@ -7,6 +7,7 @@
 #include "overlay.h"
 #include "prompts.h"
 #include "ui.h"
+#include "update.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -20,7 +21,7 @@ bool settings_pack, settings_waits, settings_menu_entry;
 const char *settings_mods_folder;
 static bool caps_runs;                  /* Caps Lock is the key to always run */
 
-typedef enum { CHOICE, PERCENT, BIND_PAD, BIND_KEY, RESET, MOD, FOLDER } Kind;
+typedef enum { CHOICE, PERCENT, BIND_PAD, BIND_KEY, RESET, MOD, FOLDER, UPDATE } Kind;
 typedef struct { Text name; int value; } Choice;       /* beside its row it stands in capitals */
 typedef struct {
     Kind kind;
@@ -46,8 +47,6 @@ static const Row game_rows[] = {
      &options.skip_opening, SWITCH},
     {CHOICE, {"Text language", "テキスト言語"}, {"The game itself needs a translation among your mods. It changes at the title screen, or when you load a save.", "ゲームの英語表示にはＭＯＤが必要です。タイトル画面に戻るかロードすると切り替わります。"},
      &settings_japanese, CHOICES({{"English", "English"}, 0}, {{"日本語", "日本語"}, 1})},
-    {CHOICE, {"Applications menu", "アプリ一覧"}, {"Puts HERZ into the menu of your desktop.", "デスクトップのアプリ一覧にＨＥＲＺを表示します。"},
-     &settings_in_menu, SWITCH, .only = &settings_menu_entry},
 };
 static const Row picture_rows[] = {
     {CHOICE, {"Fullscreen", "全画面表示"}, {"F11 also switches.", "Ｆ１１キーでも切り替えられます。"}, &options.fullscreen, SWITCH},
@@ -91,12 +90,20 @@ static const Row control_rows[] = {
     {PERCENT, {"Vibration strength", "振動の強さ"}, {"While vibration is on.", "振動機能がＯＮのときの強さです。"}, &options.vibration, .count = 100},
 };
 
-typedef enum { GAME, PICTURE, GRAPHICS, SOUND, CONTROLS, BUTTONS, KEYS, MODS, TABS } Tab;
+static const Row herz_rows[] = {
+    {UPDATE, {"Version", "バージョン"}, .value = NULL},
+    {CHOICE, {"Look for updates", "更新の確認"}, {"Asks GitHub for a new version when HERZ starts.", "起動時に新しいバージョンがあるかＧｉｔＨｕｂで確認します。"}, &options.updates, SWITCH},
+    {CHOICE, {"Applications menu", "アプリ一覧"}, {"Puts HERZ into the menu of your desktop.", "デスクトップのアプリ一覧にＨＥＲＺを表示します。"},
+     &settings_in_menu, SWITCH, .only = &settings_menu_entry},
+};
+
+typedef enum { GAME, PICTURE, GRAPHICS, SOUND, CONTROLS, BUTTONS, KEYS, MODS, HERZ, TABS } Tab;
 #define ROWS(r) r, SDL_arraysize(r)
 static const struct { Text name; const Row *rows; int count; } tabs[TABS] = {
     [GAME] = {{"GAME", "ゲーム"}, ROWS(game_rows)}, [PICTURE] = {{"SCREEN", "画面"}, ROWS(picture_rows)}, [GRAPHICS] = {{"GRAPHICS", "映像"}, ROWS(graphics_rows)},
     [SOUND] = {{"SOUND", "音声"}, ROWS(sound_rows)}, [CONTROLS] = {{"CONTROLS", "操作"}, ROWS(control_rows)},
     [BUTTONS] = {{"BUTTONS", "ボタン"}, NULL, PAD_PRESSES + 1}, [KEYS] = {{"KEYS", "キー"}, NULL, KEY_ACTIONS + 1}, [MODS] = {{"MODS", "ＭＯＤ"}, NULL, 1},
+    [HERZ] = {{"HERZ", "ＨＥＲＺ"}, ROWS(herz_rows)},
 };
 
 static const Text press_labels[PAD_PRESSES] = {
@@ -178,6 +185,13 @@ static float bars(void)
 void settings_close(void) { showing = false; }
 bool settings_are_open(void) { return showing && !(leaving && bars() <= 0); }
 
+/* The last tab's name also tells of a new version. */
+static const char *tab_name(int i)
+{
+    const Text news = {"UPDATE", "更新"};
+    return i == HERZ && (update_state() == UPDATE_FOUND || update_state() == UPDATE_READY) ? SAY(news) : SAY(tabs[i].name);
+}
+
 static float left_edge(void) { return (view - WIDTH) / 2; }
 static bool listed(void) { return !tabs[tab].rows; }
 
@@ -209,18 +223,18 @@ static SDL_FRect row_place(int line)
 
 static UiFont tab_font(void) { return settings_japanese ? UI_TITLE : UI_ITALIC; }
 
-static const float tab_size = 12.5f;
+static const float tab_size = 11.6f;
 
 static SDL_FRect tab_place(int i)
 {
     enum { ROOM = 562 };
     float all = 0, before = 0;
     for (int k = 0; k < TABS; k++) {
-        const float width = ui_width(tab_font(), tab_size, SAY(tabs[k].name));
+        const float width = ui_width(tab_font(), tab_size, tab_name(k));
         all += width, before += k < i ? width : 0;
     }
     const float extra = (ROOM - all) / TABS;
-    return (SDL_FRect){left_edge() + before + i * extra, TABS_TOP, ui_width(tab_font(), tab_size, SAY(tabs[i].name)) + extra - UI_SLANT - 2, TABS_LINE - TABS_TOP};
+    return (SDL_FRect){left_edge() + before + i * extra, TABS_TOP, ui_width(tab_font(), tab_size, tab_name(i)) + extra - UI_SLANT - 2, TABS_LINE - TABS_TOP};
 }
 
 static bool inside(SDL_FRect r, float x, float y) { return SDL_PointInRectFloat(&(SDL_FPoint){x, y}, &r); }
@@ -304,6 +318,12 @@ static void choose(void)
     }
     switch (row_at(tab, chosen).kind) {
     case CHOICE: change(1); break;
+    case UPDATE: {
+        const UpdateState now = update_state();
+        menu_sound(now == UPDATE_CHECKING || now == UPDATE_LOADING || now == UPDATE_READY ? SOUND_NO : SOUND_YES);
+        update_go();
+        break;
+    }
     case BIND_PAD: case BIND_KEY: catching = true, menu_sound(SOUND_YES); break;
     case RESET:
         if (tab == KEYS)
@@ -594,12 +614,54 @@ void settings_event(const SDL_Event *e)
         act(command_of(e));
 }
 
+/* What there is to say of the version, beside its row and in the window below */
+static void draw_update(SDL_FRect row, float rule)
+{
+    static const Text values[] = {
+        [UPDATE_UNKNOWN] = {"%s", "%s"}, [UPDATE_CHECKING] = {"CHECKING...", "確認中"}, [UPDATE_NEWEST] = {"%s, THE NEWEST", "%s（最新）"},
+        [UPDATE_FOUND] = {"GET %s", "%sを入手"}, [UPDATE_READY] = {"%s IS READY", "%s（準備完了）"}, [UPDATE_FAILED] = {"TRY AGAIN", "再試行"},
+    };
+    const UpdateState now = update_state();
+    char text[64];
+    if (now == UPDATE_LOADING) {
+        snprintf(text, sizeof(text), "%d%%", update_percent());
+        ui_meter(meter_place(row), MARKS, update_percent() / 100.0f);
+        ui_text(UI_SERIF, SIZE, rule + RULE_WIDTH - EDGE, row.y + 17, 1, ui_cream, text);
+        return;
+    }
+    snprintf(text, sizeof(text), SAY(values[now]), now == UPDATE_FOUND || now == UPDATE_READY ? update_version() : HERZ_VERSION);
+    ui_text(UI_SERIF, SIZE, rule + RULE_WIDTH / 2, row.y + 17, 0.5f, ui_cream, text);
+}
+
+static const char *update_hint(void)
+{
+    const Text look = {"Choose it to look for a new version.", "選ぶと新しいバージョンを確認します。"};
+    const Text wait = {"Looking for a new version.", "新しいバージョンを確認しています。"};
+    const Text load = {"A new version is there. Choose it to download it. Your saves, settings and mods stay.", "新しいバージョンがあります。選ぶとダウンロードします。セーブ、設定、ＭＯＤはそのまま残ります。"};
+    const Text page = {"A new version is there. Choose it to open its page.", "新しいバージョンがあります。選ぶとダウンロードのページを開きます。"};
+    const Text loading = {"Downloading. You can go on playing.", "ダウンロードしています。このままゲームを続けられます。"};
+    const Text ready = {"You get it the next time you start HERZ.", "次にＨＥＲＺを起動すると新しいバージョンになります。"};
+    const Text failed = {"That did not work. Is there a connection to the internet?", "うまくいきませんでした。インターネットの接続を確認してください。"};
+    switch (update_state()) {
+    case UPDATE_CHECKING: return SAY(wait);
+    case UPDATE_FOUND: return update_by_hand() ? SAY(page) : SAY(load);
+    case UPDATE_LOADING: return SAY(loading);
+    case UPDATE_READY: return SAY(ready);
+    case UPDATE_FAILED: return SAY(failed);
+    default: return SAY(look);
+    }
+}
+
 /* All of it is drawn at its place plus `off`: rows come in from the sides. */
 static void draw_value(const Row *r, SDL_FRect row, float off)
 {
     const float rule = row.x + RULE + off, line = row.y + 17;
     row.x += off;
     ui_rule(rule, row.y + HIGH - 1, RULE_WIDTH);
+    if (r->kind == UPDATE) {
+        draw_update(row, rule);
+        return;
+    }
     if (r->kind == PERCENT) {
         char text[8];
         snprintf(text, sizeof(text), "%d%%", *r->value);
@@ -737,6 +799,10 @@ static void draw_hint(void)
         draw_mod(mods[chosen], x, y);
         return;
     }
+    if (r.kind == UPDATE) {
+        draw_text(x, y, WIDTH - 26, update_hint());
+        return;
+    }
     if (r.kind == PERCENT)
         snprintf(name, sizeof(name), "%d%%", *r.value);
     else if (r.kind == CHOICE)
@@ -758,7 +824,7 @@ static void draw_tabs(bool lit)
         const SDL_FRect r = tab_place(i);
         const bool open_one = i == (int)tab, on = with_mouse ? lit && pointed_tab(x, y) == i : open_one && lit && chosen == ON_TABS;
         ui_tab(r, on ? 1 : open_one ? 0.55f : 0);
-        ui_text(tab_font(), tab_size, r.x + (r.w + UI_SLANT / 2) / 2, r.y + 17.5f, 0.5f, on ? ui_white : ui_faded(ui_cream, open_one ? 1 : 0.5f), SAY(tabs[i].name));
+        ui_text(tab_font(), tab_size, r.x + (r.w + UI_SLANT / 2) / 2, r.y + 17.5f, 0.5f, on ? ui_white : ui_faded(ui_cream, open_one ? 1 : 0.5f), tab_name(i));
     }
 }
 

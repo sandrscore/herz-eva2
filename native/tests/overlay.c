@@ -9,6 +9,7 @@
 #include "prompts.h"
 #include "settings.h"
 #include "ui.h"
+#include "update.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,6 +19,14 @@ static SDL_Renderer *renderer;
 static SDL_Surface *surface;
 static int sounds;
 void menu_sound(int number) { (void)number, sounds++; }
+
+static UpdateState update_is;           /* the updater has a test of its own */
+static int updates_wanted;
+UpdateState update_state(void) { return update_is; }
+const char *update_version(void) { return "0.10.2"; }
+int update_percent(void) { return 42; }
+bool update_by_hand(void) { return false; }
+void update_go(void) { updates_wanted++; }
 
 static OverlayChoice event(const SDL_Event *e)
 {
@@ -200,17 +209,26 @@ static void pages(void)
     assert(closes());
     settings_menu_entry = true;
     settings_open();
-    key(SDL_SCANCODE_DOWN), times(2, SDL_SCANCODE_UP), key(SDL_SCANCODE_RETURN);
+    pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER), times(2, SDL_SCANCODE_DOWN), key(SDL_SCANCODE_RETURN);
     assert(settings_in_menu);
-    picture("menu-entry");
+    picture("herz");
+    times(2, SDL_SCANCODE_UP), key(SDL_SCANCODE_RETURN);
+    assert(updates_wanted == 1);
+    static const char *const names[] = {"unknown", "checking", "newest", "found", "loading", "ready", "failed"};
+    for (update_is = UPDATE_CHECKING; update_is <= UPDATE_FAILED; update_is++) {
+        char name[40];
+        snprintf(name, sizeof(name), "update-%s", names[update_is]);
+        picture(name);
+    }
+    update_is = UPDATE_FOUND;
     settings_close();
     settings_japanese = true;
     settings_open();
-    key(SDL_SCANCODE_DOWN);
-    picture("menu-entry-japanese");
-    settings_menu_entry = false;
-    settings_close(), settings_open();
     pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
+    picture("update-japanese");
+    settings_menu_entry = false, update_is = UPDATE_UNKNOWN;
+    settings_close(), settings_open();
+    pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER), pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
     picture("japanese");
     settings_close();
     settings_japanese = false;
@@ -240,7 +258,7 @@ static void clicks(void)
     enum { ROW = 39, FIRST = 98 + 12, METER = 20 + 260 };
     options = options_default;
     settings_open();
-    mouse(SDL_BUTTON_LEFT, 267, 72);                /* the Sound tab */
+    mouse(SDL_BUTTON_LEFT, 243, 72);                /* the Sound tab */
     picture("nothing");                             /* the pointer is on the tab, so no row is highlighted */
     mouse(SDL_BUTTON_LEFT, 100, FIRST);
     assert(options.volume == 100);
@@ -260,7 +278,7 @@ static void clicks(void)
     assert(closes());
     /* A long page: its arrow is there only if there is more. */
     settings_open();
-    mouse(SDL_BUTTON_LEFT, 498, 72);                /* the Keys tab */
+    mouse(SDL_BUTTON_LEFT, 457, 72);                /* the Keys tab */
     mouse(SDL_BUTTON_LEFT, 601, 85), mouse(SDL_BUTTON_LEFT, 601, 305);
     mouse(SDL_BUTTON_LEFT, 100, 93 + 12);           /* the fifth line, where Run is */
     SDL_Event press = {.key = {.type = SDL_EVENT_KEY_DOWN, .scancode = SDL_SCANCODE_R}};
@@ -290,7 +308,7 @@ static void mod_page(void)
     enum { LINE = 26, FIRST = 93 + 12 };
     mods_look_in("build/native/test-mods");
     settings_open();
-    key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_UP), key(SDL_SCANCODE_LEFT);       /* around to the last tab */
+    key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_UP), times(2, SDL_SCANCODE_LEFT);  /* around to the last tab but one */
     key(SDL_SCANCODE_DOWN);
     assert(mods_count > 5 && mods[0]->on && !mods[0]->problem);
     Mod *first = mods[0], *second = mods[1];
