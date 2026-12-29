@@ -647,16 +647,22 @@ enum { VOICES_PART, SOUNDS_PART, MUSIC_PART, PARTS };
 static float part_level[PARTS] = {1, 1, 1}, part_goal[PARTS] = {1, 1, 1};
 static bool aside;                      /* the game's sound waits */
 
-/* One millisecond */
-static void mix(short *out)
+/* What a call of mix goes on with. LIVE: the songs in the game's own form, and the bar's and the settings' sounds, which fast-forward
+ * leaves at their speed. STEPPED: what keeps to the game's steps: effects, voices, and the two songs that belong to a
+ * picture, the staff roll's (the one stream in use) and the movie's. */
+enum { LIVE = 1, STEPPED = 2 };
+
+/* One millisecond. Without LIVE nobody hears it. */
+static void mix(short *out, int what)
 {
     enum { FADE = 100 };                /* at most this fast, in ms, so that a step is not heard */
-    level += SDL_clamp(level_goal - level, -1.0f / FADE, 1.0f / FADE);
-    for (int i = 0; i < PARTS; i++)
+    if (what & LIVE)
+        level += SDL_clamp(level_goal - level, -1.0f / FADE, 1.0f / FADE);
+    for (int i = 0; what & LIVE && i < PARTS; i++)
         part_level[i] += SDL_clamp(part_goal[i] - part_level[i], -1.0f / FADE, 1.0f / FADE);
     static float dry[CHUNK][2], wet[CHUNK][2], own_wet[CHUNK][2];
     memset(dry, 0, sizeof(dry)), memset(wet, 0, sizeof(wet)), memset(own_wet, 0, sizeof(own_wet));
-    for (int i = 0; i < TRACKS; i++) {
+    for (int i = 0; what & LIVE && i < TRACKS; i++) {
         Track *t = &tracks[i];
         if (!t->playing)
             continue;
@@ -665,7 +671,7 @@ static void mix(short *out)
             event(i);
     }
     for (Voice *v = voices; v < voices + VOICES; v++) {
-        if (!v->on)
+        if (!v->on || !(what & (v->id < 0 || v->own ? LIVE : STEPPED)))
             continue;
         update(v);
         const float part = v->own ? 1 : level;
@@ -678,15 +684,15 @@ static void mix(short *out)
         }
     }
     for (int i = 0; i < CHUNK; i++) {
-        for (int k = 0; streaming && k < stream_channels; k++) {
+        for (int k = 0; what & STEPPED && streaming && k < stream_channels; k++) {
             float s = stream_sample(&stream[k]) * level * part_level[MUSIC_PART];
             dry[i][0] += s * stream[k].left, dry[i][1] += s * stream[k].right;
         }
-        if (clip.on) {
+        if (what & STEPPED && clip.on) {
             float s = clip_sample() * level * part_level[VOICES_PART];
             dry[i][0] += s, dry[i][1] += s;
         }
-        if (i & 1) {
+        if (i & 1 && what & LIVE) {
             if (!aside)
                 reverb(&room, (wet[i][0] + wet[i - 1][0]) / 2, (wet[i][1] + wet[i - 1][1]) / 2);
             reverb(&own_room, (own_wet[i][0] + own_wet[i - 1][0]) / 2, (own_wet[i][1] + own_wet[i - 1][1]) / 2);
@@ -699,7 +705,7 @@ static void mix(short *out)
                       own_room.last_back[s] + (own_room.back[s] - own_room.last_back[s]) * half_way;
         float l = (dry[i][0] + back[0] * wet_left) * master_left;
         float r = (dry[i][1] + back[1] * wet_right) * master_right;
-        if (movie_on && movie_count) {  /* the game sets the volume to full. The only movie is a song */
+        if (what & STEPPED && movie_on && movie_count) {  /* the game sets the volume to full. The only movie is a song */
             const short *s = movie[movie_first];
             l += s[0] * level * part_level[MUSIC_PART], r += s[1] * level * part_level[MUSIC_PART];
             movie_first = (movie_first + 1) % SDL_arraysize(movie), movie_count--;
@@ -709,11 +715,11 @@ static void mix(short *out)
         out[i * 2] = l > 32767 ? 32767 : l < -32768 ? -32768 : (short)l;
         out[i * 2 + 1] = r > 32767 ? 32767 : r < -32768 ? -32768 : (short)r;
     }
-    if (recording)
+    if (recording && what & LIVE)
         recorded += fwrite(out, 4, CHUNK, recording);
 }
 
-static bool fast;
+static SoundPace pace;
 
 static void SDLCALL supply(void *user, SDL_AudioStream *to, int more, int total)
 {
@@ -721,10 +727,10 @@ static void SDLCALL supply(void *user, SDL_AudioStream *to, int more, int total)
     while (more > 0) {
         short out[CHUNK * 2];
         SDL_LockMutex(lock);
-        if (fast)
+        if (pace == SOUND_UNHEARD)
             memset(out, 0, sizeof(out));
         else
-            mix(out);
+            mix(out, pace == SOUND_FAST ? LIVE : LIVE | STEPPED);
         SDL_UnlockMutex(lock);
         SDL_PutAudioStreamData(to, out, sizeof(out));
         more -= sizeof(out);
@@ -737,14 +743,14 @@ void sound_run(int periods)
     short out[CHUNK * 2];
     SDL_LockMutex(lock);
     for (due += periods * 1001 / 60.0; due >= 1; due -= 1)
-        mix(out);
+        mix(out, pace == SOUND_FAST ? STEPPED : LIVE | STEPPED);
     SDL_UnlockMutex(lock);
 }
 
-void sound_fast(bool on)
+void sound_pace(SoundPace to)
 {
     SDL_LockMutex(lock);
-    fast = on;
+    pace = to;
     SDL_UnlockMutex(lock);
 }
 

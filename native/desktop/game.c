@@ -859,7 +859,7 @@ static void fast_forward(void)
         fast = !fast;
     fast_pressed = pressed;
     if (fast != was)
-        sound_fast(fast), next_period = SDL_GetTicksNS();
+        sound_pace(fast ? SOUND_FAST : SOUND_NORMAL), next_period = SDL_GetTicksNS();
 }
 
 static void read_events(void)
@@ -1070,7 +1070,7 @@ static void start_game(int how)
     platform_start(run_game);
     request = how, hurry = true;
     if (frames_left < 0)
-        sound_fast(true);
+        sound_pace(SOUND_UNHEARD);
 }
 
 static void drop_held(void)
@@ -1135,7 +1135,7 @@ CROSS int desktop_start_request(void)
     if (hurry) {
         hurry = false, snaps = true, dark_until = render_count() + 4;
         if (frames_left < 0)
-            sound_fast(fast);
+            sound_pace(fast ? SOUND_FAST : SOUND_NORMAL);
         render_skip(not_drawing);
         next_period = SDL_GetTicksNS();
         take_input();

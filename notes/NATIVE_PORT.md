@@ -456,8 +456,10 @@ the measures of the disc's items. The same tool draws the sharp one for the HD p
 - **HD textures** ("Custom textures" on the Graphics page, as a player brings a pack of their own; the row is there only with one). With a pack (`textures.hd` beside the program, or `--hd FILE`), F10 switches between it and
   the originals while the game runs. The drawing thread takes it up between two pictures (`hd_switch` in `hd.c`). The choice is kept.
 - **Fast-forward.** F, or the first right paddle. The game takes the same steps, never two periods at
-  once, and draws every picture, because some effects reuse the one before. The sound steps with the
-  game and is silent, so a voice ends after as many periods as at normal speed.
+  once, and draws every picture, because some effects reuse the one before. Voices and effects step
+  with the game and are silent, so a voice ends after as many periods as at normal speed. Music plays on at its own speed (`LIVE` in
+  `sound.c`): nothing in the game waits for a song to end. The staff roll's song and the opening movie's step with the picture instead, in
+  silence, so that they still end with it.
   The icon (`fast.c`) is a small one of its own in the top right corner, above the game's displays.
   Runs with `--frames` never fast-forward; for pictures of the icon set
   `'game.c'::fast` to 1 with gdb and use `--shots 1`, as only one picture is drawn in 20 ms.
