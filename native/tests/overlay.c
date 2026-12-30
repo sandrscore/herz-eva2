@@ -452,7 +452,7 @@ static int pixels_of(int red, int green)
 /* What counts, what does not, and the file */
 static void achievements(void)
 {
-    enum { ANGEL = 0, RAMIEL = 1, KAWORU = 9, WATERMELONS = 10, UNIT_04 = 12, GIANT = 13, KISS = 14, TV = 29, SECRETS = 31, ITEMS = 32, PORTRAITS = 33, ENEMIES = 34, SCENARIOS = 35, ENDINGS = 36, HIDDEN = 16 };
+    enum { ANGEL = 0, RAMIEL = 1, KAWORU = 9, WATERMELONS = 10, UNIT_04 = 12, GIANT = 13, KISS = 14, TV = 29, SECRETS = 31, ITEMS = 32, PORTRAITS = 33, ENEMIES = 34, SCENARIOS = 35, ENDINGS = 36, HOPELESS = 22, HIDDEN = 17 };
     const char *path = "build/native/achievements.txt";
     SDL_RemovePath(path);
     achievements_load(path);
@@ -473,7 +473,9 @@ static void achievements(void)
     assert(strcmp(achievement(UNIT_04).name.en, "???") && !strcmp(achievement(WATERMELONS).name.en, "???") && !strcmp(achievement(GIANT).name.en, "???"));
     assert(!strcmp(achievement(SCENARIOS).name.en, "???"));
     desktop_notice(NOTICE_KNOWN, KNOWN_SCENARIOS);
-    assert(achievement(SCENARIOS).need == 10 && achievement_at(ACHIEVEMENTS - 2) == TV);
+    assert(achievement(SCENARIOS).need == 10 && achievement_at(ACHIEVEMENTS - 2) == TV && !strcmp(achievement(HOPELESS).name.en, "???"));
+    desktop_notice(NOTICE_KNOWN, KNOWN_HARDEST);
+    assert(!strcmp(achievement(HOPELESS).name.en, "A Hopeless Situation") && !achievement(HOPELESS).earned);
     /* A game over plays an ending too, but is none */
     desktop_notice(NOTICE_ENDING, 0);
     assert(!strcmp(achievement(ENDINGS).name.en, "???"));

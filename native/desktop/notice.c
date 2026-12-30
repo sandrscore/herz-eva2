@@ -144,6 +144,8 @@ void notice_frame(void)
     frames = 0;
     if (func_0017F700() >> 2)
         desktop_notice(NOTICE_KNOWN, KNOWN_SCENARIOS);
+    if (func_0017F700() >> SHIBAMURATIC & 1)
+        desktop_notice(NOTICE_KNOWN, KNOWN_HARDEST);
     if (D_00317BE8 != FREE_ROAM || !cheat_roams())
         return;
     for (i = 1; i <= CHEAT_SECRETS; i++)

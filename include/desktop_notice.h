@@ -15,8 +15,10 @@ typedef enum {
     NOTICE_SECRETS,             /* how many the player knows completely */
     NOTICE_DEED,                /* one of the following */
 } Notice;
+enum { SHIBAMURATIC = 10 };                          /* a scenario */
 enum { KNOWN_KAJI = 14, KNOWN_KAWORU = 41,          /* the scenes that introduce them */
        KNOWN_SCENARIOS = 1000,                      /* there are more than the first */
+       KNOWN_HARDEST,                               /* Shibamuratic Balance is one of them */
        KNOWN_ENDING };                              /* an achievement for one of them is earned. Nobody has to report it */
 enum { DEED_JET_ALONE, DEED_KISS, DEED_RAN_AWAY, DEED_FORGED_TRIP, DEED_HACKED, DEED_UNHURT, DEED_LOW_AT, DEED_EVERYONE,
        DEED_RICH, DEED_RESCUED, DEED_QUIT, DEED_PILOT };

@@ -1252,9 +1252,9 @@ save or deleting a file takes nothing away.
 
 - **Looks.** The tab is a grid (`cards` in `Tab`, `draw_cards` in `settings.c`), two columns of gold cards, darker until they are earned, the picture too.
   `achievement_card` draws them, also the one that slides in at the lower right, where the game has its clock. It stays for 3 seconds.
-- **Hidden ones** (16) are "???" with a hint and a black picture, and come after all others (`achievement_at`) until they are earned. "Fresh from the GeoFront" is shown from the
+- **Hidden ones** (17) are "???" with a hint and a black picture, and come after all others (`achievement_at`) until they are earned. "Fresh from the GeoFront" is shown from the
   scene in which Kaji arrives (14) and "Look What I Found" from the one with Kaworu (41): `.known` in the table, " shown" in the file. `notice_frame` also looks for these two in
-  the story's switches, as anybody whose scenario begins after them has met the two. "Ten Stories" is shown as soon as a scenario besides Angel Attack can be chosen (`func_0017F700`),
+  the story's switches, as anybody whose scenario begins after them has met the two. "Ten Stories" is shown as soon as a scenario besides Angel Attack can be chosen (`func_0017F700`), "A Hopeless Situation" with Shibamuratic Balance,
   and "Every Way It Ends" as soon as an achievement for one of the endings is earned (`saw_ending`). A game over does not show it, though it plays ending 0.
 - **The cards' pictures are cut from the player's own disc** when a card that is not hidden is first drawn (one per frame, `ready`). The repository only has a file, a member and a rectangle
   for each (`.art` in the table), never a picture. They have to be square on the screen: 6/7 as wide as high in the disc's pixels. `disc_file` reads a whole file from the folder, the
