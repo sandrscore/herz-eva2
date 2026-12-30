@@ -99,12 +99,16 @@ int iSignalSema(int id)
 
 static struct { int (*f)(int); int cause; } handlers[8];
 
+int desktop_catching_up;
+
 static void vblank(int periods)
 {
-    while (periods-- > 0)
+    for (int n = 0; n < periods; n++) {
+        desktop_catching_up = n > 0;
         for (int i = 0; i < 8; i++)
             if (handlers[i].f && (handlers[i].cause == 2 || handlers[i].cause == 3))
                 handlers[i].f(handlers[i].cause);
+    }
 }
 
 int WaitSema(int id)

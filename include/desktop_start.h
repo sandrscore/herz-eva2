@@ -20,6 +20,8 @@ extern CROSS int desktop_settings_busy(void);
  * and voices (0 on, 1 off). Here they are the port's, and the game gets them in every frame. 1 if one was different. */
 extern CROSS int desktop_settings_game(int *settings);
 extern void desktop_options_frame(void);            /* option.c: applies them */
+/* The PC was late and this display period is over already. Its picture is not worth drawing, or a slow PC would draw twice as much. */
+extern int desktop_catching_up;                     /* kernel.c */
 #endif
 
 #endif

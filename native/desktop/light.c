@@ -761,17 +761,17 @@ static void sample_grid(SDL_GPUCommandBuffer *commands, Grid *g, const Person *b
         memcpy(g->sun, (float[4]){sun.to[0], sun.to[1], sun.to[2], by_sun->size[2]}, 16);
     }
     /* The room's light changes slowly, so a quarter of the slices is enough for a step. All are needed in another room and
-     * while lamps go on or off, or the light would change in stripes. */
+     * while lamps go on or off, or the light would change in stripes. A few steps without a picture are no pause. */
     static float power[2];
     static int map = -1;
-    static Uint32 last;
-    bool all = map != room.map || last + 1 != step;
+    static Uint32 last, part;
+    bool all = map != room.map || step - last > 4;
     for (int i = 0; i < 2; i++)
         all |= fabsf(g->lamp[i][3] - power[i]) > 0.002f, power[i] = g->lamp[i][3];
-    map = room.map, last = step;
+    map = room.map, last = step, part++;
     SDL_GPURenderPass *pass = begin(commands, probes, !all, probing);
     if (!all)
-        SDL_SetGPUScissor(pass, &(SDL_Rect){0, step % 4 * 192, 64, 192});
+        SDL_SetGPUScissor(pass, &(SDL_Rect){0, part % 4 * 192, 64, 192});
     read_from(pass, 2, shadows, sun_depths, NULL, NULL);
     SDL_PushGPUFragmentUniformData(commands, 0, g, sizeof(*g));
     SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);

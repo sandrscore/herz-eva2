@@ -22,6 +22,8 @@ SDL_GPUTexture *gpu_between(float part);
 bool gpu_behind(void);                      /* whether the card still has the last two of those to draw */
 extern bool gpu_put_off;                    /* do not draw the picture itself yet, as those in between are shown instead */
 void gpu_finish(void);                      /* now it is needed */
+extern bool gpu_leave_out;                  /* the game is late: leave a picture out if the card is busy, unless a later one needs it */
+bool gpu_left_out(void);                    /* whether that was the last one: gpu_picture is older */
 bool gpu_moves(void);                       /* or it would be NULL */
 /* Puts aside the picture being drawn, the last ones and what the game may still use of them, and begins without any.
  * Giving it back ends what was drawn since, and dropping it frees it. While no drawing thread is at work (render_rest). */

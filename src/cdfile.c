@@ -551,11 +551,18 @@ func_00106EC0(void)
     int field;
 
     D_001D3A3C++;
+#ifdef EVA2_DESKTOP
+    if (D_001D3A6C != 0 && (D_00219008 != 0 || !desktop_catching_up)) {
+#else
     if (D_001D3A6C != 0 && sceGsSyncPath(1, 0) == 0) {
+#endif
         func_00142C70();
         field = ((int)(*(volatile long *)0x12001000 >> 13) ^ 1) & 1;
         func_00142158(field);
         func_001090D0(field);
+#ifdef EVA2_DESKTOP
+        if (D_00219008 != 0)            /* the PS2 draws the same picture again */
+#endif
         func_00142C08();
         if (D_00219008 != 0) {
             D_00219008 = 0;

@@ -966,7 +966,7 @@ the drawing thread with the matching geometry.
   into the bottom right quarter of the shadow atlas. Unprofiled maps, attacks and
   scenes with more than eight people keep Enhanced lighting.
 - `probes.frag` recomputes a quarter of the grid's slices each step, and all of it in another room, after a pause or
-  while the power of a lamp changes. It samples the sky through six patches per opening
+  while the power of a lamp changes. Up to three steps without a picture are no pause. It samples the sky through six patches per opening
   or eighteen for the wide storefront.
   For each patch it follows the sun direction into the room using the sun shadow map. The first
   surface hit returns warm light to nearby probes. A separate opening carries diffuse light through
@@ -1152,9 +1152,34 @@ Looked at and left alone: starting takes 0.05 s; the HD artwork for a new scene 
 game needs 110 MB of memory and 125 to 270 MB on the card. What is left is spread out and mostly copying the 4 MB of textures
 that the game sends for every step.
 
+### A PC that is too slow (2026-12-29)
+
+The owner's test of 0.9.2 on four PCs showed Advanced lighting flashing in Misato's apartment on three of them, and more lag than the
+drawing alone explains, some of it for a while after a battle scene.
+
+- **Both had one cause.** The PS2's display interrupt (`func_00106EC0` in `cdfile.c`) draws the present picture again in every
+  period. When a PC was late, `vblank` in `kernel.c` ran the interrupt once for each period missed, all at once. The lights go with a picture's
+  first drawing only, so the second one had none: a picture without lighting. And each missed period cost the drawing of
+  another picture, which made the PC later still. Now the interrupt only counts the missed periods (`desktop_catching_up`), and a picture is never drawn twice.
+- **Pictures are left out** when the game is late and the card still has the last one to draw (`gpu_leave_out`), at most three in
+  a row. The game then keeps its speed instead of going into slow motion. If a later picture needs one that was left out, as for blur, it is drawn
+  first (`needs_last`, `draw_owed`). Software drawing has none of this: there a PC that is too slow still slows the game down.
+
+| Walking in the apartment, live | 0.9.2 | now |
+|---|---|---|
+| One processor core, software drawing | 28% of full speed, 190 ms at worst | 58%, 37 ms |
+| Advanced at 1080p, each picture drawn 12 times to imitate a slow card | 23% | 100%, 4 of 10 pictures left out |
+
+Checked with 1111 pictures of the walk in each lighting: with one to three periods passing at random they are the same to the pixel as
+without delays. Those of a PC in time did not change, except that Advanced renews the quarters of its light samples in another order (at
+most 3 of 255). With 2 of 5 pictures left out at random, all others are the same, in the walk
+with Enhanced and Advanced and in 1100 pictures of the first battle.
+
+To see it again, have `desktop_vblank_wait` return 2 or 3 now and then in a run with `--frames`.
+
 ### Next steps
 
-1. Exercise the build on real Windows.
+1. Software drawing on old PCs: leave pictures out there too, once it is known which ones a later picture needs.
 2. `gs_far` stays on when drawing changes from the graphics card to software during a run, which garbles rooms in widescreen.
    Players cannot do that: the setting is only read at the start.
 

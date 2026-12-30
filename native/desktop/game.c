@@ -615,6 +615,8 @@ static void show(bool *between)
     gpu_put_off = on_card && options.motion && !fast && refresh > 62 && !(shot_every && shot_path);
     *between = gpu_put_off && gpu_moves();
     if (!*between) {
+        if (on_card && gpu_left_out())
+            return;
         if (on_card)
             gpu_finish();
         present();
@@ -1089,6 +1091,7 @@ CROSS int desktop_vblank_wait(void)
     }
     fast_forward();
     u64 now = SDL_GetTicksNS();
+    gpu_leave_out = now > next_period + length / 8;
     if (fast) {     /* never more than one period at once: the game takes the same steps as ever */
         sound_run(1);
         if (now < next_period)

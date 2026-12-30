@@ -62,8 +62,8 @@ static SDL_GPUTransferBuffer *vertex_transfer;
 static bool can_light;
 static Uint32 world_end;                    /* 1 + the last draw with something solid in the 3D world, or 0 */
 /* The last frame, kept for the pictures in between. These belong to `busy` too. */
-static struct { Draw *draws; Uint32 draw_count, draw_room, world_end; bool sides, moves, owed; } kept;     /* owed: put off */
-bool gpu_put_off;
+static struct { Draw *draws; Uint32 draw_count, draw_room, world_end; bool sides, moves, owed, late; } kept;     /* owed: put off, late: because the card is */
+bool gpu_put_off, gpu_leave_out;
 static GpuFrom *from;
 static Uint32 from_room, from_buffer_room;
 static SDL_GPUBuffer *from_buffer;
@@ -678,6 +678,7 @@ static void draw_owed(void)
     if (!commands)
         fail("commands");
     play(commands, GAME, 1);
+    kept.late = false;
     if (!SDL_SubmitGPUCommandBuffer(commands))
         fail("submit");
 }
@@ -746,18 +747,26 @@ void gpu_submit(bool sides)
     kept.draws = draws, kept.draw_count = draw_count, kept.draw_room = draw_room;
     kept.world_end = world_end, kept.sides = sides, kept.moves = moves;
     draws = old, draw_room = room;
-    kept.owed = moves && gpu_put_off;
+    /* A slow card must not fall more than two frames behind. Rather than have the game wait for it, leave some out:
+     * showing a picture waits for the card too, so once it still has the last one to draw. */
+    static SDL_GPUFence *fences[2];
+    static int oldest, left_out;
+    kept.late = gpu_leave_out && !gpu_put_off && left_out < 3 && fences[!oldest] && !SDL_QueryGPUFence(device, fences[!oldest]);
+    left_out = kept.late ? left_out + 1 : 0;
+    kept.owed = kept.late || (moves && gpu_put_off);
     if (!kept.owed)
         play(commands, GAME, 1);
-    /* A slow card must not fall more than two frames behind. */
-    static SDL_GPUFence *fences[2];
-    static int oldest;
-    SDL_GPUFence *fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
-    if (!fence || (fences[oldest] && !SDL_WaitForGPUFences(device, true, &fences[oldest], 1)))
-        fail("submit");
-    if (fences[oldest])
-        SDL_ReleaseGPUFence(device, fences[oldest]);
-    fences[oldest] = fence, oldest = !oldest;
+    if (kept.late) {
+        if (!SDL_SubmitGPUCommandBuffer(commands))
+            fail("submit");
+    } else {
+        SDL_GPUFence *fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
+        if (!fence || (fences[oldest] && !SDL_WaitForGPUFences(device, true, &fences[oldest], 1)))
+            fail("submit");
+        if (fences[oldest])
+            SDL_ReleaseGPUFence(device, fences[oldest]);
+        fences[oldest] = fence, oldest = !oldest;
+    }
     vertex_count = draw_count = world_end = 0, lamp_count = 1;
     while (freed_count && !taken)       /* the picture put aside may have them */
         SDL_ReleaseGPUTexture(device, freed[--freed_count]);
@@ -789,7 +798,7 @@ static void swap_out(GpuKept *k)
 /* No picture in between shows what there was before a change like this. */
 static void forget_kept(void)
 {
-    kept.moves = kept.owed = false, kept.draw_count = kept.world_end = 0;
+    kept.moves = kept.owed = kept.late = false, kept.draw_count = kept.world_end = 0;
     motion_forget();
 }
 
@@ -853,6 +862,14 @@ void gpu_give(GpuKept *k, bool drawing)
     free(k);
     drop(now);
     SDL_UnlockMutex(busy);
+}
+
+bool gpu_left_out(void)
+{
+    SDL_LockMutex(busy);
+    bool late = kept.late;
+    SDL_UnlockMutex(busy);
+    return late;
 }
 
 bool gpu_moves(void)
