@@ -11,6 +11,7 @@ void disc_replace(const ModList *mods); /* whose files to use instead. Before di
 void disc_close(void);
 void disc_keep(Keep *k);
 void disc_read(unsigned lsn, unsigned sectors, void *buffer);
+void *disc_file(const char *path, size_t *size);        /* a whole file, as "EVENT/S001.HAR", for SDL_free. NULL without it */
 void *disc_executable(size_t *size);
 extern bool disc_fixed_clock;           /* always the same date, for repeatable tests */
 

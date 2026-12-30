@@ -19,6 +19,9 @@ void ui_stroke(const SDL_FPoint *points, int n, bool closed, float width, SDL_FC
 void ui_fill(const SDL_FPoint *points, int n, SDL_FColor c);   /* the first point sees all the others */
 /* The corners' colors: above left, above right, below left, below right */
 void ui_box(SDL_FRect r, SDL_FColor a, SDL_FColor b, SDL_FColor c, SDL_FColor d);
+/* A picture, scaled down smoothly. It keeps what it has worked out for the size it is shown in. Only `from` is the caller's. */
+typedef struct UiPicture { SDL_Surface *from; SDL_Texture *shown; struct UiPicture *next; } UiPicture;       /* from: RGBA32 */
+void ui_picture(UiPicture *picture, SDL_FRect r);
 /* Between the lines through (x, high) and (x, low), with a color at each x */
 void ui_band(const float *x, const float *high, const float *low, const SDL_FColor *c, int n);
 

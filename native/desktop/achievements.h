@@ -14,6 +14,9 @@ Achievement achievement(int i);
 int achievements_earned(void);
 void achievements_load(const char *path);   /* and keeps them there from now on. NULL: only until the program ends */
 const char *achievements_note(void);        /* what there is to say of all of them */
+/* Where the cards' pictures come from: a file of the player's disc, and its member if it is an archive. HERZ has none of its own.
+ * Without this, or without the file, a hexagon stands in. */
+extern SDL_Surface *(*achievement_picture)(const char *file, const char *member);
 /* A gold card with a picture and the name, darker until it is earned. news: says that it has just been earned. shine: 0 to 1, a light
  * that goes across it once */
 enum { CARD_WIDTH = 287, CARD_HIGH = 46 };

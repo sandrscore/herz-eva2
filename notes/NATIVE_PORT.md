@@ -1251,8 +1251,10 @@ scenes, endings, scenarios, items, single deeds) or a highest number (secrets). 
 save or deleting a file takes nothing away.
 
 - **Looks.** The tab is a grid (`cards` in `Tab`, `draw_cards` in `settings.c`), two columns of gold cards, darker and with a black picture until they are earned.
-  `achievement_card` draws them, also the one that slides in at the lower right, where the game has its clock. The pictures are stand-ins: `thumbnail` in
-  `achievements.c` is the only place to change.
+  `achievement_card` draws them, also the one that slides in at the lower right, where the game has its clock. It stays for 3 seconds.
+- **The cards' pictures are cut from the player's own disc** when an earned card is first drawn (one per frame, `ready`). The repository only has a file, a member and a rectangle
+  for each (`.art` in the table), never a picture. They have to be square on the screen: 6/7 as wide as high in the disc's pixels. `disc_file` reads a whole file from the folder, the
+  image or a mod, `desktop_picture` decodes it and `ui_picture` scales it down. A picture that cannot be read leaves a hexagon. Loose `.ZPT` files are a size and raw deflate data.
 - **Hooks.** `desktop_notice.h` lists what is reported. Most of it goes through `notice.c` (game side); the calls in the game's source are behind `EVA2_DESKTOP`. Nothing counts
   with `cheat_used()` or while a scene or battle from the Extras page runs (`overlay_viewing`).
 - **Don't look at the story's switches for past events.** Scenarios begin with many scenes seen and enemies defeated. Only secrets, items and money are read from the state,

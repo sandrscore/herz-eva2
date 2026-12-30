@@ -1,5 +1,6 @@
 /* The desktop game: loads the player's files, then runs the original main(). */
 #include "achievements.h"
+#include "archive.h"
 #include "card.h"
 #include "disc.h"
 #include "fast.h"
@@ -507,6 +508,17 @@ static SDL_FRect window_area(void)
         return area;
     const float view = view_width(), scale = SDL_min(width / view, height / 480.0f);
     return (SDL_FRect){(width - view * scale) / 2, (height - 480 * scale) / 2, view * scale, 480 * scale};
+}
+
+static SDL_Surface *card_picture(const char *file, const char *member)
+{
+    size_t size;
+    void *data = disc_file(file, &size);
+    SDL_Surface *s = data ? desktop_picture(data, size, member) : NULL;
+    if (!s)
+        SDL_Log("No picture in %s", file);
+    SDL_free(data);
+    return s;
 }
 
 /* The pointer and its marks, the bar and the settings, as sharp as the window or in the PS2's own pixels like the picture */
@@ -1446,6 +1458,7 @@ int main(int argc, char **argv)
     if ((problem = folder ? card_open(folder) : "The save folder could not be opened."))
         quit(problem);
     SDL_free(folder);
+    achievement_picture = card_picture;
     if (frames_left < 0) {
         options_load(options_file = choice_file("options.txt"));
         char *earned = choice_file("achievements.txt");

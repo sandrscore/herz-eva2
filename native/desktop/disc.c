@@ -292,7 +292,7 @@ void disc_read(unsigned lsn, unsigned sectors, void *buffer)
     }
 }
 
-/* Find a file by its path, as "MOVIE\OPENING.PSS;1". The version does not matter. */
+/* Find a file by its path, as "MOVIE\OPENING.PSS;1" or "MOVIE/OPENING.PSS". The version does not matter. */
 static bool find(const char *path, unsigned *lsn, unsigned *size, Moved *record)
 {
     unsigned char sector[SECTOR];
@@ -303,7 +303,7 @@ static bool find(const char *path, unsigned *lsn, unsigned *size, Moved *record)
     while (*path == '\\')
         path++;
     while (*path) {
-        size_t length = strcspn(path, "\\;");
+        size_t length = strcspn(path, "\\/;");
         unsigned from = *lsn, to = from + (*size + SECTOR - 1) / SECTOR;
         bool found = false;
         while (from < to && !found) {
@@ -318,15 +318,28 @@ static bool find(const char *path, unsigned *lsn, unsigned *size, Moved *record)
         if (!found)
             return false;
         path += length;
-        path += *path == ';' ? strlen(path) : *path == '\\';
+        path += *path == ';' ? strlen(path) : *path == '\\' || *path == '/';
     }
     return true;
+}
+
+void *disc_file(const char *path, size_t *size)
+{
+    unsigned lsn, bytes;
+    Moved record;
+    if (!find(path, &lsn, &bytes, &record))
+        return NULL;
+    char *data = SDL_malloc((size_t)bytes + SECTOR);
+    if (!data)
+        return NULL;
+    disc_read(lsn, (bytes + SECTOR - 1) / SECTOR, data);
+    *size = bytes;
+    return data;
 }
 
 /* The game executable from the disc's root. */
 void *disc_executable(size_t *size)
 {
-    unsigned lsn, bytes;
     if (folder) {
         char *path = NULL;
         SDL_asprintf(&path, "%s/SLPS_252.99", folder);
@@ -334,13 +347,7 @@ void *disc_executable(size_t *size)
         SDL_free(path);
         return data;
     }
-    Moved record;
-    if (!find("SLPS_252.99", &lsn, &bytes, &record))
-        return NULL;
-    char *data = SDL_malloc(bytes + SECTOR);
-    disc_read(lsn, (bytes + SECTOR - 1) / SECTOR, data);
-    *size = bytes;
-    return data;
+    return disc_file("SLPS_252.99", size);
 }
 
 /* libcdvd. Reads finish at once. */

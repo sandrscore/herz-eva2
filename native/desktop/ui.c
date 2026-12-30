@@ -13,6 +13,7 @@ static const struct { const Outline *letters; int count; } fonts[UI_FONTS] = {
 };
 
 static SDL_Renderer *to;
+static UiPicture *pictures;             /* the ones with a texture */
 static float left, top;                 /* the picture's corner */
 float ui_across, ui_down;
 
@@ -141,6 +142,59 @@ static void fan(const P *points, int n, const SDL_FColor *c, bool many)
     SDL_RenderGeometry(to, NULL, v, n, index, count);
 }
 
+/* Every pixel is the average of what it covers: a much smaller picture would flicker without that. */
+static SDL_Texture *scaled(const SDL_Surface *from, int w, int h)
+{
+    SDL_Texture *t = SDL_CreateTexture(to, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, w, h);
+    Uint8 *pixels = t ? malloc((size_t)w * h * 4) : NULL;
+    for (int y = 0; pixels && y < h; y++) {
+        const float y0 = (float)y * from->h / h, y1 = (float)(y + 1) * from->h / h;
+        for (int x = 0; x < w; x++) {
+            const float x0 = (float)x * from->w / w, x1 = (float)(x + 1) * from->w / w;
+            float sum[4] = {0}, all = 0;
+            for (int v = (int)y0; v < SDL_min(y1, from->h); v++)
+                for (int u = (int)x0; u < SDL_min(x1, from->w); u++) {
+                    const float part = (SDL_min(x1, u + 1) - SDL_max(x0, u)) * (SDL_min(y1, v + 1) - SDL_max(y0, v));
+                    const Uint8 *p = (const Uint8 *)from->pixels + v * from->pitch + u * 4;
+                    all += part;
+                    for (int k = 0; k < 4; k++)
+                        sum[k] += p[k] * part;
+                }
+            for (int k = 0; k < 4; k++)
+                pixels[(y * w + x) * 4 + k] = sum[k] / all + 0.5f;
+        }
+    }
+    if (pixels)
+        SDL_UpdateTexture(t, NULL, pixels, w * 4), SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND);
+    free(pixels);
+    return t;
+}
+
+void ui_picture(UiPicture *picture, SDL_FRect r)
+{
+    if (!picture->from)
+        return;
+    const int w = SDL_clamp(SDL_lroundf(r.w * ui_across), 1, picture->from->w), h = SDL_clamp(SDL_lroundf(r.h * ui_down), 1, picture->from->h);
+    if (picture->shown && (picture->shown->w != w || picture->shown->h != h))
+        SDL_DestroyTexture(picture->shown), picture->shown = scaled(picture->from, w, h);
+    else if (!picture->shown) {
+        UiPicture **at = &pictures;
+        while (*at && *at != picture)
+            at = &(*at)->next;
+        if (!*at)
+            picture->next = NULL, *at = picture;
+        picture->shown = scaled(picture->from, w, h);
+    }
+    if (!picture->shown)
+        return;
+    SDL_Vertex v[4];
+    for (int i = 0; i < 4; i++) {
+        v[i] = vertex(ui_pixel((P){r.x + (i & 1) * r.w, r.y + (i >> 1) * r.h}), (SDL_FColor){1, 1, 1, 1}, 1);
+        v[i].tex_coord = (P){i & 1, i >> 1};
+    }
+    SDL_RenderGeometry(to, picture->shown, v, 4, (int[]){0, 1, 2, 1, 3, 2}, 6);
+}
+
 void ui_fill(const P *points, int n, SDL_FColor c) { fan(points, n, &c, false); }
 
 void ui_band(const float *x, const float *high, const float *low, const SDL_FColor *c, int n)
@@ -169,6 +223,8 @@ void ui_close(void)
 {
     SDL_DestroyTexture(sheet), SDL_DestroyTexture(small);
     sheet = small = NULL, glyph_count = sheet_x = sheet_y = sheet_row = 0;
+    for (; pictures; pictures = pictures->next)
+        SDL_DestroyTexture(pictures->shown), pictures->shown = NULL;
 }
 
 static const Outline *letter(int font, int code)

@@ -103,25 +103,51 @@ void *desktop_load(const char *path, size_t *bytes)
     return data;
 }
 
-SDL_Surface *desktop_texture(void *archive, size_t bytes, const char *member)
+/* Packed: the size and raw deflate data */
+static SDL_Surface *picture(const Uint8 *data, size_t bytes, bool packed)
 {
-    Uint8 *file = entry(archive, bytes, member);
-    if (!file)
-        return NULL;
-    Uint32 packed = word(file + 16);
-    if (!(file[15] & 0x80))
-        return decode(file + 20, packed);
-    if (packed < 4)
-        return NULL;
-    Uint32 size = word(file + 20);
+    if (!packed)
+        return decode(data, bytes);
+    const Uint32 size = bytes < 4 ? 0 : word(data);
     if (!size || size > 16 * 1024 * 1024)
         return NULL;
     Uint8 *body = SDL_malloc(size);
     if (!body)
         return NULL;
     SDL_Surface *result = NULL;
-    if (desktop_inflate(body, size, file + 24, packed - 4))
+    if (desktop_inflate(body, size, data + 4, bytes - 4))
         result = decode(body, size);
     SDL_free(body);
     return result;
+}
+
+SDL_Surface *desktop_texture(void *archive, size_t bytes, const char *member)
+{
+    const Uint8 *file = entry(archive, bytes, member);
+    return file ? picture(file + 20, word(file + 16), file[15] & 0x80) : NULL;
+}
+
+static bool named(const Uint8 *file, const char *member)
+{
+    for (int i = 0; i < 12 && file[i]; i++)
+        if (file[i] != ' ' && SDL_tolower(file[i]) != SDL_tolower((Uint8)*member++))
+            return false;
+    return !*member;
+}
+
+SDL_Surface *desktop_picture(const void *file, size_t bytes, const char *member)
+{
+    const Uint8 *data = file;
+    if (!member)
+        return picture(data, bytes, bytes < 4 || memcmp(data, "HGPT", 4));
+    if (bytes < 8 || memcmp(data, "HGAR", 4) || (bytes - 8) / 4 < (size_t)half(data + 6))
+        return NULL;
+    for (int i = 0; i < half(data + 6); i++) {
+        const size_t at = word(data + 8 + 4 * i);
+        if (at > bytes || bytes - at < 20 || word(data + at + 16) > bytes - at - 20)
+            return NULL;
+        if (named(data + at, member))
+            return picture(data + at + 20, word(data + at + 16), data[at + 15] & 0x80);
+    }
+    return NULL;
 }

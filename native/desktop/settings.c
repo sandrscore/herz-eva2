@@ -904,7 +904,7 @@ static void draw_cards(int n, bool lit, float since, float gone)
     ui_clip(view, TABS_LINE + 2.4f, CARDS_END - 2.4f);
     for (int i = 0; i < n; i++) {
         SDL_FRect r = row_place(i);
-        if (r.y + r.h < TABS_LINE || r.y > CARDS_END)
+        if (r.y + r.h <= TABS_LINE || r.y >= CARDS_END)
             continue;
         const float come = ui_ease((since - 3 * (i / COLUMNS - top) - 2 * (i % COLUMNS)) / 14);
         ui_fade(gone * come);

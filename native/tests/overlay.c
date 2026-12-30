@@ -425,6 +425,30 @@ static OverlayChoice answer(SDL_Scancode code)
     return c;
 }
 
+/* As from a disc without its first archive: green where the first Angel's card has its picture, red around that */
+static int reads;
+static SDL_Surface *disc_picture(const char *file, const char *member)
+{
+    reads++;
+    if (strcmp(file, "EVENT/S001.HAR") || strcmp(member, "s001_01a.zpt"))
+        return NULL;
+    SDL_Surface *s = SDL_CreateSurface(512, 256, SDL_PIXELFORMAT_RGBA32);
+    SDL_FillSurfaceRect(s, NULL, SDL_MapSurfaceRGBA(s, 255, 0, 0, 255));
+    SDL_FillSurfaceRect(s, &(SDL_Rect){70, 10, 202, 236}, SDL_MapSurfaceRGBA(s, 0, 255, 0, 255));
+    return s;
+}
+
+/* How much of the window has this color */
+static int pixels_of(int red, int green)
+{
+    Uint8 r, g, b, a;
+    int n = 0;
+    for (int y = 0; y < surface->h; y++)
+        for (int x = 0; x < surface->w; x++)
+            n += SDL_ReadSurfacePixel(surface, x, y, &r, &g, &b, &a) && r == red && g == green && !b;
+    return n;
+}
+
 /* What counts, what does not, and the file */
 static void achievements(void)
 {
@@ -495,7 +519,15 @@ static void achievements(void)
         settings_close();
     }
     settings_japanese = 0;
+    /* Their pictures are read once each, and only those of earned ones that have been on the screen */
     achievements_load(path);
+    achievement_picture = disc_picture, reads = 0;
+    open_extras(0);
+    picture("achievements-pictures");
+    assert(reads == 5 && pixels_of(0, 255) > 70 * 70 && !pixels_of(255, 0));
+    draw(4);
+    assert(reads == 5);
+    settings_close(), draw(20);
     open_extras(0);
     times(8, SDL_SCANCODE_DOWN);                                /* some that have begun */
     picture("achievements-begun");

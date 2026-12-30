@@ -33,7 +33,16 @@ int main(int argc, char **argv)
     assert(!memcmp(s->pixels, "\1\2\3\200", 4));
     SDL_DestroySurface(s);
     for (size_t n = 0; n < sizeof(data); n++)
-        assert(!desktop_texture(data, n, "test.zpt"));
+        assert(!desktop_texture(data, n, "test.zpt") && !desktop_picture(data, n, "test.zpt") && !desktop_picture(tex, SDL_min(n, sizeof(data) - 61), NULL));
+    /* Without the game's lookup the names are the ones the members begin with. */
+    assert(!desktop_picture(data, sizeof(data), "test.zpt"));
+    memcpy(data + 40, "test    .zpt", 12);
+    for (int i = 0; i < 2; i++) {
+        s = i ? desktop_picture(tex, sizeof(data) - 60, NULL) : desktop_picture(data, sizeof(data), "TEST.zpt");
+        assert(s && s->w == 16 && !memcmp(s->pixels, "\1\2\3\200", 4));
+        SDL_DestroySurface(s);
+    }
+    assert(!desktop_picture(data, sizeof(data), "test.zp") && !desktop_picture(data, sizeof(data), "test.zptt") && !desktop_picture(data, sizeof(data), ""));
     assert(!desktop_texture(data, sizeof(data), "absent"));
     put(data + 14 + 4 * (hash % 2), 0xffff);
     assert(!desktop_texture(data, sizeof(data), "test.zpt"));
