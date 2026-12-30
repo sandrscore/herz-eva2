@@ -1,6 +1,7 @@
 /* The Extras page (extras.h). What it does to the game is in cheats.c. */
 #include "extras.h"
 #include "options.h"
+#include "overlay.h"
 #include "pages.h"
 #include "ui.h"
 #include <stdio.h>
@@ -271,12 +272,16 @@ static const Row fight_rows[] = {
     {PERCENT, {"City", "街"}, {"How much of Tokyo-3 is still standing.", "第３新東京市の施設稼動率です。"}, &v.city, .count = 100},
     {ACTION, {"Battle", "戦闘"}, {"Your game waits, and comes back afterwards just as it is now.", "今のゲームは中断し、終わると元のところに戻ります。"}, VERB("START", "開始"), .id = DO_BATTLE},
 };
-static const Row everything = {CHOICE, {"Cheats / debug", "チート／デバッグ"}, {"More pages: cheats, information, and scenes and battles to look at. Only using a cheat marks a playthrough.",
-    "チート、情報、イベント鑑賞などのページを追加します。チートを使うと、そのデータに記録されます。"}, &options.extras, SWITCH, .id = EVERYTHING};
+static const Row achievement_rows[] = {
+    {LINE, {"No achievements yet", "実績はまだありません"}, {"They will come with a later version.", "今後のバージョンで追加されます。"}, VERB("", "")},
+};
+static const Row everything = {CHOICE, {"Cheats / debug", "チート／デバッグ"}, {"More pages: info, cheats, scenes and battles. Achievements stay on until you use a cheat.",
+    "情報、チート、イベント鑑賞などのページを追加します。実績が無効になるのは、チートを使ったときだけです。"}, &options.extras, SWITCH, .id = EVERYTHING};
 static const Tab tabs[] = {
-    {MODS_TAB, .foot = &everything},
-    {{"PEOPLE", "人物"}, ROWS(person_rows)}, {{"FEELINGS", "気持ち"}, ROWS(feeling_rows)}, {{"ITEMS", "持ち物"}, ROWS(item_rows)},
-    {{"INFO", "情報"}, ROWS(info_rows), .list = true}, {{"PLAY", "プレイ"}, ROWS(play_rows)}, {{"WORLD", "世界"}, ROWS(world_rows)}, {{"ANGELS", "使徒"}, ROWS(angel_rows)},
+    {{"ACHIEVEMENTS", "実績"}, ROWS(achievement_rows), .list = true}, {MODS_TAB, .foot = &everything},
+    /* Only with `everything` */
+    {{"INFO", "情報"}, ROWS(info_rows), .list = true}, {{"PEOPLE", "人物"}, ROWS(person_rows)}, {{"FEELINGS", "気持ち"}, ROWS(feeling_rows)}, {{"ITEMS", "持ち物"}, ROWS(item_rows)},
+    {{"PLAY", "プレイ"}, ROWS(play_rows)}, {{"WORLD", "世界"}, ROWS(world_rows)}, {{"ANGELS", "使徒"}, ROWS(angel_rows)},
     {{"RULES", "ルール"}, ROWS(battle_rows), .list = true}, {{"EVAS", "エヴァ"}, ROWS(eva_rows)}, {{"BATTLE", "戦闘"}, ROWS(fight_rows)},
     {{"EVENTS", "イベント"}, ROWS(event_rows), .list = true}, {{"SCENES", "シーン"}, ROWS(scene_rows), true},
 };
@@ -284,8 +289,29 @@ static const Tab tabs[] = {
 static void changed(const Row *r);
 static bool done(const Row *r);
 static const char *note(const Row *r);
-static Book book = {"エクストラ", "EXTRAS", tabs, 1, 562, changed, done, note};
-static void add_pages(void) { book.count = options.extras ? SDL_arraysize(tabs) : 1; }
+enum { ALWAYS = 2 };                            /* how many tabs are there without `everything` */
+static Book book = {"エクストラ", "EXTRAS", tabs, ALWAYS, 562, changed, done, note};
+static void add_pages(void) { book.count = options.extras ? SDL_arraysize(tabs) : ALWAYS; }
+
+static bool warned;                             /* since a file was loaded or saved */
+void extras_warn_again(void) { warned = false; }
+
+/* Rules and the clock from an earlier time are off then: only what the player does from now on is a cheat. */
+void extras_allow(void)
+{
+    warned = true, options.extras = true;
+    options.cheats &= HOLD_SCENES, extras_clock = 0;
+    add_pages();
+}
+
+static void switched(void)
+{
+    if (options.extras && !warned && !cheat_used())
+        options.extras = false, overlay_ask_cheats();
+    else if (options.extras)
+        extras_allow();
+    add_pages();
+}
 
 static const char *name_of(const Choice *list, int count, int value, const char *other)
 {
@@ -492,7 +518,7 @@ static void refresh(void)
 static void changed(const Row *r)
 {
     switch (r->id) {
-    case EVERYTHING: add_pages(); break;
+    case EVERYTHING: switched(); break;
     case MONEY: cheat_set(CHEAT_MONEY, v.who, 0, v.money); break;
     case AT: cheat_set(CHEAT_AT, v.who, 0, v.at); break;
     case LEVEL: cheat_set(CHEAT_SKILL, v.who, v.skill, v.level); break;
@@ -575,7 +601,7 @@ static const char *note(const Row *r)
     static int last;
     static char text[120];
     const Text bag = {"%d of 16 items. Confirm adds one.", "いま%d個、最大１６個です。決定で追加します。"};
-    const Text marked = {"Cheats were used in this playthrough. Its saves are marked.", "このデータではチートが使われています。セーブにも記録されます。"};
+    const Text marked = {"Cheats were used in this playthrough. Its achievements are off.", "このデータではチートが使われているため、実績は無効です。"};
     const Text scene = {"Confirm shows it. Your game waits, and comes back afterwards just as it is now.", "決定で再生します。今のゲームは中断し、終わると元のところに戻ります。"};
     const int id = r->id ? r->id : -(int)(r->value ? r->count : 0);
     if (id != last)
@@ -590,7 +616,7 @@ static const char *note(const Row *r)
         snprintf(text, sizeof(text), SAY(bag), cheat_bag(v.who));
         return text;
     }
-    return r->id == WHO && cheat_used() ? SAY(marked) : NULL;
+    return (r->id == WHO || (r->id == EVERYTHING && options.extras)) && cheat_used() ? SAY(marked) : NULL;
 }
 
 void extras_open(void)

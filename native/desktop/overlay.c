@@ -8,7 +8,7 @@
 typedef struct { const char *en, *ja; } Text;
 #define SAY(t) (settings_japanese ? (t).ja : (t).en)
 
-typedef enum { BAR, ASK_QUIT, ASK_RESTART, PAGES } Page;
+typedef enum { BAR, ASK_QUIT, ASK_RESTART, ASK_CHEATS, PAGES } Page;
 typedef struct { Text label; Page page; OverlayChoice choice; } Item;      /* page: where it leads, if not to a choice */
 static const Item bar_items[] = {
     {{"OPTIONS", "オプション"}, BAR, OVERLAY_SETTINGS}, {{"EXTRAS", "エクストラ"}, BAR, OVERLAY_EXTRAS}, {{"RETURN TO GAME", "ゲームに戻る"}, BAR, OVERLAY_RETURN},
@@ -20,11 +20,16 @@ static const Item quit_items[] = {
 static const Item restart_items[] = {
     {{"Restart", "再起動"}, BAR, OVERLAY_RESTART}, {{"Later", "あとで"}, BAR, OVERLAY_NOTHING},
 };
+static const Item cheat_items[] = {
+    {{"Turn on", "ＯＮにする"}, BAR, OVERLAY_CHEATS}, {{"Cancel", "キャンセル"}, BAR, OVERLAY_NOTHING},
+};
 static const struct { const Item *items; int count; Text ask, more; } pages[PAGES] = {
     [BAR] = {bar_items, SDL_arraysize(bar_items), {0}, {0}},
     [ASK_QUIT] = {quit_items, 3, {"Quit the game?", "ゲームを終了しますか？"}, {"Progress you have not saved will be lost.", "セーブしていない内容は失われます。"}},
     [ASK_RESTART] = {restart_items, 2, {"HERZ %s is ready. Restart now?", "ＨＥＲＺ %s の準備ができました。再起動しますか？"},
                      {"Progress you have not saved will be lost.", "セーブしていない内容は失われます。"}},
+    [ASK_CHEATS] = {cheat_items, 2, {"Turn on cheats / debug? Are you sure?", "チート／デバッグをＯＮにしますか？"},
+                    {"Cheating disables achievements in this save.", "チートを使うと、このデータでは実績が無効になります。"}},
 };
 
 bool overlay_in_game, overlay_viewing;
@@ -55,6 +60,12 @@ void overlay_ask_restart(void)
     if (!showing)
         showing = alone = true, menu_sound(SOUND_YES);
     ask(ASK_RESTART);
+}
+
+void overlay_ask_cheats(void)
+{
+    showing = alone = true;
+    ask(ASK_CHEATS);
 }
 
 void overlay_close(void) { showing = false; }

@@ -1215,8 +1215,10 @@ All of them are still in the game. In a copy with the flag set, the free roam me
 
 ### Extras (2026-12-30)
 
-A page like the settings, always in the bar. It begins with the mods. "Cheats / debug" below them (`options.extras`, off at first) adds the other pages: cheats,
-and scenes and battles to look at. Off, it also ends what they keep on. The title screen has no bar, so there the mods are the last page of the options (`settings_open`).
+A page like the settings, always in the bar. It begins with the achievements (empty so far) and the mods. "Cheats / debug" below the mods (`options.extras`, off at first) adds
+the other pages: information, cheats, and scenes and battles to look at. Off, it also ends what they keep on, and turning it on begins without any of it, so that only a
+cheat used from then on marks the playthrough. If it is not marked yet, turning it on asks first (`overlay_ask_cheats`), and then not again until a file has been
+loaded or saved (`desktop_file_used`, called in `saveload.c`). The title screen has no bar, so there the mods are the last page of the options (`settings_open`).
 
 - **Files.** `pages.h` describes a page with tabs (a `Book`), and `settings.c` draws and works all of them. `extras.c` has the tables of this one, on the PC side.
   `cheats.c` is game code (in `GAME` in `desktop_game.py`) and changes the game with its own functions. A new entry is a row in `extras.c`. New Japanese letters need

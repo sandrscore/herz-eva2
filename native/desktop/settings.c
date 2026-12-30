@@ -144,7 +144,7 @@ static bool there(int i)
 /* The game's option screen with tabs: names on plates at the left, values on a rule at the right, and a window that says more.
  * Long pages are one of its lists instead. */
 enum { WIDTH = 600, TABS_TOP = 60, TABS_LINE = 84, TOP = 98, STEP = 39, PLATE = 190, HIGH = 27, GLIDE = 20, RULE = 250, RULE_WIDTH = 320 };
-enum { LIST_TOP = 93, LIST_STEP = 26, LIST_SHOWN = 8, FOOT_TAKES = 2, FOOT = 270, VALUE = 330, LIST_END = 306, HINT = 335, HINT_HIGH = 86, MOST = 256 };
+enum { LIST_TOP = 93, LIST_STEP = 26, LIST_SHOWN = 8, FOOT_TAKES = 1, FOOT = 294, VALUE = 330, LIST_END = 306, HINT = 335, HINT_HIGH = 86, MOST = 256 };
 _Static_assert(MOST > (int)MODS_MOST + 1, "rows");
 enum { ON_TABS = -1 };
 enum { WIPE = 36, WINDOW = 8, ROWS_GO = 16 };           /* display periods, as in the game */
@@ -288,8 +288,6 @@ static void scroll(int to)
 
 static void go_to(int to)
 {
-    if (book->count == 1)
-        return;
     tab = (to + book->count) % book->count, top = 0, sliding = holding = false, turned = true, turned_at = ui_ticks();
     memset(glide, 0, sizeof(glide));
     if (chosen != ON_TABS)

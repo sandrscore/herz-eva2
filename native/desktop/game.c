@@ -755,6 +755,7 @@ static void choose(OverlayChoice choice)
     case OVERLAY_TITLE: wish = START_AT_TITLE; break;
     case OVERLAY_QUIT: leaving = true; break;
     case OVERLAY_RESTART: leaving = restarting = true, settings_close(); break;
+    case OVERLAY_CHEATS: extras_allow(); break;
     case OVERLAY_NOTHING: break;
     }
 }
@@ -1294,6 +1295,7 @@ CROSS void desktop_show(Show *out, void *save)
     memcpy(save, held_save, SAVED_SIZE);
 }
 
+CROSS void desktop_file_used(void) { extras_warn_again(); }
 CROSS int desktop_cheats_on(void) { return options.extras ? options.cheats & HOLD_ALL : 0; }
 CROSS int desktop_clock_speed(void) { return overlay_viewing || !options.extras ? 0 : extras_clock; }
 

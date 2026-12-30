@@ -71,6 +71,7 @@ int desktop_read_slot(int slot, void *data, int size)
     return bytes;
 }
 
+void desktop_file_used(void) {}
 void desktop_loaded_slot(int slot)
 {
     session.slot = slot;

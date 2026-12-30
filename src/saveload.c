@@ -37,6 +37,7 @@ typedef struct McDir {
 #include "desktop_pointer.h"
 #include "desktop_place.h"
 #include "desktop_saves.h"
+#include "desktop_start.h"
 
 #ifdef EVA2_DESKTOP
 static int menu_lit;                /* what is chosen is highlighted */
@@ -613,6 +614,7 @@ void func_0017CDD0(void)
 void func_0017CD68(int pos)
 {
     last_file[scenario] = pos + 1;
+    desktop_file_used();
 }
 #endif
 

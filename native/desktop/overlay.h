@@ -4,10 +4,11 @@
 #include <stdbool.h>
 
 /* The bar over the running game, not over the title screen: Escape, or Select on a controller. What is chosen in it is done by game.c. */
-typedef enum { OVERLAY_NOTHING, OVERLAY_SETTINGS, OVERLAY_EXTRAS, OVERLAY_RETURN, OVERLAY_LOAD, OVERLAY_TITLE, OVERLAY_QUIT, OVERLAY_RESTART } OverlayChoice;
+typedef enum { OVERLAY_NOTHING, OVERLAY_SETTINGS, OVERLAY_EXTRAS, OVERLAY_RETURN, OVERLAY_LOAD, OVERLAY_TITLE, OVERLAY_QUIT, OVERLAY_RESTART, OVERLAY_CHEATS } OverlayChoice;
 void overlay_open(void);
 /* Whether to start the new version (update.h) now: over the bar if it is open, or alone, also over the settings */
 void overlay_ask_restart(void);
+void overlay_ask_cheats(void);          /* whether to turn them on, over the Extras page */
 void overlay_close(void);
 void overlay_hide(void);                /* the same, but it is gone at once */
 bool overlay_is_open(void);             /* and takes all input */
