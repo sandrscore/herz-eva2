@@ -4,6 +4,9 @@
 #include "common.h"
 #include "game_assert.h"
 #include "desktop_start.h"
+#ifdef EVA2_DESKTOP
+#include "desktop_notice.h"
+#endif
 
 #define NULL 0
 #define eOptionMax 5
@@ -408,6 +411,7 @@ void desktop_options_frame(void)
     if (desktop_settings_game(D_0038DA78))
         func_0017C3F8();
     desktop_cheats_frame();
+    notice_frame();
 }
 
 /* The settings screen of the port, which has the four of the original too. */

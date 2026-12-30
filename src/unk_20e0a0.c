@@ -1,6 +1,9 @@
 /* Event-script commands: the handler table and the message, picture, sound, camera and
  * flag commands built on restore's helpers. */
 #include "common.h"
+#ifdef EVA2_DESKTOP
+#include "desktop_notice.h"
+#endif
 #include "game/evscript.h"
 #include "game/sndmgr.h"
 
@@ -1946,6 +1949,10 @@ int func_00174B78(int a)
 
 int func_00174BC0(int i)
 {
+#ifdef EVA2_DESKTOP
+    if (i == 26)                    /* Iruel, whom the scenes defeat. The others only will not come any more */
+        notice_enemy(i);
+#endif
     func_00165670(i);
     D_001DE41C->pc++;
     return 1;

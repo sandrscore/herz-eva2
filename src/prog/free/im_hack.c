@@ -1,6 +1,9 @@
 #include "common.h"
 #include "im.h"
 #include "im_trace.h"
+#ifdef EVA2_DESKTOP
+#include "desktop_notice.h"
+#endif
 
 /* Getting into MAGI at home. */
 
@@ -36,6 +39,9 @@ void func_free_01F1B950(Im *im)
         func_00165E08(cid, item);
         func_free_01F03A20(im, "$o", func_001652F0(item));
         func_free_01F02C38(im, 0, 4, 0, 0);
+#ifdef EVA2_DESKTOP
+        notice_deed(cid, DEED_HACKED);
+#endif
     }
 }
 

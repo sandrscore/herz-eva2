@@ -1,6 +1,9 @@
 #include "common.h"
 #include "im.h"
 #include "dbgprim.h"
+#ifdef EVA2_DESKTOP
+#include "desktop_notice.h"
+#endif
 
 /* Letterbox with full-figure pictures for the special moments. */
 
@@ -263,6 +266,10 @@ void imEffectKiss(Im *im)
         func_00169CC8(0x3F, 48);
         func_free_01F04E18(im->act);
         func_00169BE0(__FUNCTION__, 0x3F, 48);
+#ifdef EVA2_DESKTOP
+        notice_deed(im->act, DEED_KISS);
+        notice_deed(im->pas, DEED_KISS);
+#endif
     }
 }
 

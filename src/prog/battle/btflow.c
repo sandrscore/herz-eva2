@@ -1,5 +1,8 @@
 #include "common.h"
 #include "battle.h"
+#ifdef EVA2_DESKTOP
+#include "desktop_notice.h"
+#endif
 
 void func_battle_01F00828(BtWork *work)
 {
@@ -158,6 +161,9 @@ void func_battle_01F00CE8(BtWork *work)
         func_001051D0("btflow.c", 0x12B, "0");
     case 1:
         if (func_battle_01F449A0() != 15) {
+#ifdef EVA2_DESKTOP
+            notice_victory(func_battle_01F449A0(), work);
+#endif
             func_00165670(func_battle_01F449A0());
             func_battle_01F29570(work);
             func_battle_01F0B218(work);
@@ -171,6 +177,9 @@ void func_battle_01F00CE8(BtWork *work)
             break;
         }
     case 2:
+#ifdef EVA2_DESKTOP
+        notice_victory(func_battle_01F449A0(), work);
+#endif
         func_00165670(func_battle_01F449A0());
         if (D_001D3914 == 1) {
             func_battle_01F41F58("オールクリア・エンディング");
@@ -185,6 +194,9 @@ void func_battle_01F00CE8(BtWork *work)
         work->xD8 = 4;
         break;
     case 4:
+#ifdef EVA2_DESKTOP
+        desktop_notice(NOTICE_DEED, DEED_QUIT);
+#endif
         func_0017FFA0();
         if (D_001D3914 == 1) {
             func_battle_01F41F58("パイロット辞めたエンディング");

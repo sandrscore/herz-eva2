@@ -1,6 +1,9 @@
 #include "common.h"
 #include "im.h"
 #include "im_trace.h"
+#ifdef EVA2_DESKTOP
+#include "desktop_notice.h"
+#endif
 
 /* Forging papers at a terminal. */
 
@@ -151,6 +154,9 @@ void func_free_01F1A2A0(Im *im)
             func_free_01F02C38(im, cid, 3, cid, 0);
             func_free_01F02C38(im, 0, card ? 6 : 8, 0, 0);
             func_00165E08(cid, item);
+#ifdef EVA2_DESKTOP
+            notice_forged(cid, item);
+#endif
         } else {
             func_free_01F02C38(im, cid, 4, cid, 0);
             func_free_01F02C38(im, 0, card ? 7 : 9, 0, 0);

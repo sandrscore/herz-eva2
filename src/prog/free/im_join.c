@@ -1,6 +1,9 @@
 #include "common.h"
 #include "im.h"
 #include "im_trace.h"
+#ifdef EVA2_DESKTOP
+#include "desktop_notice.h"
+#endif
 
 /* The player joining or leaving a running event, and its side effects. */
 
@@ -196,6 +199,9 @@ void func_free_01F03238(Im *im)
         break;
     case 359:
     case 362:
+#ifdef EVA2_DESKTOP
+        desktop_notice(NOTICE_DEED, DEED_QUIT);
+#endif
         func_0017FFA0();
         break;
     default:

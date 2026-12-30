@@ -1,6 +1,9 @@
 #include "common.h"
 #include "hahig/hhobject.h"
 #include "prog.h"
+#ifdef EVA2_DESKTOP
+#include "desktop_notice.h"
+#endif
 
 /* The Jet Alone chase: EVA-01 runs after JA on a scrolling map until it catches up, runs out of
  * power or JA escapes. Positions are in 1/256 dots; y falls as both run up the map. */
@@ -291,6 +294,9 @@ int func_mini_01F00118(void)
         }
     }
     if (result == JA_STOPPED) {
+#ifdef EVA2_DESKTOP
+        desktop_notice(NOTICE_DEED, DEED_JET_ALONE);
+#endif
         no = func_0014B898("f013_13a", 0x4000, 0x4000, 0x31);
         func_0010FBB0(0x105D);
         func_0010FBB0(0x105E);
@@ -366,6 +372,9 @@ void func_mini_01F005E8(int result)
     char msg[0x4C];
 
     if (result == JA_STOPPED) {
+#ifdef EVA2_DESKTOP
+        notice_enemy(30);
+#endif
         func_001579A8(1, -1, 0x1F, 2, 16, 0, 9, 500);
         func_001579A8(4, -1, 0x1F, 16, 2, 0, 18, 500);
     } else {

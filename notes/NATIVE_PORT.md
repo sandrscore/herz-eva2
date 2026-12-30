@@ -1215,7 +1215,7 @@ All of them are still in the game. In a copy with the flag set, the free roam me
 
 ### Extras (2026-12-30)
 
-A page like the settings, always in the bar. It begins with the achievements (empty so far) and the mods. "Cheats / debug" below the mods (`options.extras`, off at first) adds
+A page like the settings, always in the bar. It begins with the achievements (next section) and the mods. "Cheats / debug" below the mods (`options.extras`, off at first) adds
 the other pages: information, cheats, and scenes and battles to look at. Off, it also ends what they keep on, and turning it on begins without any of it, so that only a
 cheat used from then on marks the playthrough. If it is not marked yet, turning it on asks first (`overlay_ask_cheats`), and then not again until a file has been
 loaded or saved (`desktop_file_used`, called in `saveload.c`). Loading a game or beginning a scenario turns off the rules and the clock speed (`desktop_cheats_off`); the switch
@@ -1229,7 +1229,7 @@ itself and the scenes to skip stay. The title screen has no bar, so there the mo
 - **Teleport, passing time, places open to all and the developers' menu** wait for the free roam loop (`desktop_cheats_wait` in `anno.c`) and need the player to stand free.
 - **Battle switches** are the game's own in `D_001DC368`, set in every step, and are kept in the options. The three messages about skipped scenes in `btdebug.c` are left out.
 - **The mark.** The first cheat sets story bit 0x1FFF, the last one, which nothing else uses. Saves carry it and a new scenario clears it. Skipping scenes does not set it.
-  Achievements should look at `cheat_used()`.
+  No achievement counts once `cheat_used()` is true.
 - **Scenes and battles** run in a game of their own (`HOLD_AND_SHOW` in `game.c`, `START_SHOW`, `cheat_show`), which begins with a copy of all that a save of the running
   game would hold. The running game waits as it does for the load screen, and comes back when the scene ends, when the battle hands over to another mode, or with "Return to game".
 - **Another character, another scenario** (`SHOW_SWITCH`, `SHOW_SCENARIO`, `another_game`) take the place of the running game (`START_OTHER` in `game.c`). Free roam starts
@@ -1243,6 +1243,29 @@ itself and the scenes to skip stay. The title screen has no bar, so there the mo
   game's people are paused, and the pad reads as untouched. It is no cheat, so F7 or a click on both sticks (`camera_key` in `game.c`) works without the cheats, too.
   Where the player's character is not standing free, that plays the sound of an empty choice bubble (0x3E).
 - **A setting below a list** is the tab's `foot`; the list is two lines shorter then.
+
+### Achievements (2026-12-30)
+
+39, in the first tab of Extras. `achievements.c` (PC side) has the table: name, goal, whether it is hidden, and what counts. Each is a set of numbers of one kind (enemies,
+scenes, endings, scenarios, items, single deeds) or a highest number (secrets). `achievements.txt` in the settings folder keeps them for all saves together, so loading an older
+save or deleting a file takes nothing away.
+
+- **Hooks.** `desktop_notice.h` lists what is reported. Most of it goes through `notice.c` (game side); the calls in the game's source are behind `EVA2_DESKTOP`. Nothing counts
+  with `cheat_used()` or while a scene or battle from the Extras page runs (`overlay_viewing`).
+- **Don't look at the story's switches for past events.** Scenarios begin with many scenes seen and enemies defeated. Only secrets, items and money are read from the state,
+  once a second in free roam, so they also count for older saves.
+- **Enemies** count where the battle is won (`btflow.c`), Iruel where its scenes mark it (`func_00174BC0`), Jet Alone where the chase is won. The story defeats Gaghiel and Leliel in
+  the first minutes of scenarios 2 and 3, so "Get in the Robot" wants a battle fought as a pilot. The same script command also marks enemies that only stop coming (scene 89).
+- **Ending 0 is also the one after any game over.** "I Mean It This Time" is noticed where the pilot quits (`im_join.c`, and `btflow.c` when refusing to fight).
+- **Assassins.** Scenes 24 to 28: only the rescue lets a day pass. 63 to 66 and 82 to 85: rescued if nobody has died in the scene.
+- **Scene 42**, before the last battle, always kills one of Misato, Ritsuko, Maya, Makoto and Shigeru. "Everyone Goes Home" allows that death and Kaworu's.
+- **Forged trip plans** are remembered in story bits 0x1FFA to 0x1FFE, which nothing else uses. Forging is the only source of plans that was found.
+- **Item 61**, the custom plugsuit, has no source in the game, so 61 of the 62 items are needed.
+- The game has no slap. "Direct Hit" is asking "do you like me?" (action 113) and hearing "I dislike you" (121).
+- **Tried in the running game:** a won battle and a won final battle, the chase, endings 1 and 3 to 5, scenes, both kinds of rescue, a kiss, running away, hacking, quitting and two forged trips, most of them
+  started by a private build. The openings of all 27 scenarios earn nothing. **Not tried:** getting "I dislike you" as the
+  answer (other answers came), walking in on a couple, Iruel, ending 2, finishing a scenario, and everything over a whole playthrough.
+- **Testing an action by force:** only those with bit 0 in `D_0038DAF4` may start by themselves. Others (113, 362) must follow in a running conversation, or they crash without `imInit`.
 - **Tabs:** if they are too many for the page, arrows beside them lead to the rest (`tabs_seen` in `settings.c`).
 - **Developers' menu:** `developers' menu = 1` in the options file adds it to the end of the Scenes page. Choosing "never mind" in its teleport list stops the program with
   the game's own assertion (`fmmapdb.c`, map 0).

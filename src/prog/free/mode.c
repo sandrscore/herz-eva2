@@ -1,5 +1,8 @@
 #include "common.h"
 #include "im.h"
+#ifdef EVA2_DESKTOP
+#include "desktop_notice.h"
+#endif
 
 /* What kind of game the player is playing: points are counted for each kind, and the one
  * with the most becomes the mode of the next day. */
@@ -126,6 +129,9 @@ void func_free_01F1F890(Im *im)
 {
     int end;
 
+#ifdef EVA2_DESKTOP
+    notice_action(im->number, im->pad2, im->act, im->pas);
+#endif
     if (im->act == func_00159D20() || im->pas == func_00159D20()) {
         int act = im->act;
         int pas = im->pas;

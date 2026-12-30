@@ -1,4 +1,5 @@
 /* The desktop game: loads the player's files, then runs the original main(). */
+#include "achievements.h"
 #include "card.h"
 #include "disc.h"
 #include "fast.h"
@@ -520,6 +521,8 @@ static void draw_front(SDL_Renderer *r, SDL_FRect area, bool low)
     if (settings_are_open())
         settings_draw(view);
     overlay_draw(view);
+    if (dark <= 0 && !settings_are_open())
+        achievements_draw(view);
     if (dark > 0 && !settings_are_open())
         ui_fill((SDL_FPoint[]){{0, 0}, {view, 0}, {view, 480}, {0, 480}}, 4, (SDL_FColor){.a = dark});
     ui_end();
@@ -1445,6 +1448,9 @@ int main(int argc, char **argv)
     SDL_free(folder);
     if (frames_left < 0) {
         options_load(options_file = choice_file("options.txt"));
+        char *earned = choice_file("achievements.txt");
+        achievements_load(earned);
+        SDL_free(earned);
         apply_options();
         update_start(update_server, options.updates);
     } else {

@@ -2,6 +2,9 @@
 #include "im.h"
 #include "gmgame.h"
 #include "fcevent.h"
+#ifdef EVA2_DESKTOP
+#include "desktop_notice.h"
+#endif
 
 /* Runs the scripted events (*.EVS). */
 
@@ -317,6 +320,9 @@ int func_free_01F3E248(EventCall *call, EventEntry *entry)
         func_001433A8("イベントで経過した %d 分を、フリーモード経過分数から控除します。(合計 %d 分)\n",
                       min, GAME.event_min);
         func_free_01F3E948(call, entry);
+#ifdef EVA2_DESKTOP
+        notice_trip(entry->ino);
+#endif
         func_free_01F58178(1);
     }
 }

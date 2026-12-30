@@ -1,6 +1,9 @@
 #include "common.h"
 #include "hahig/hhobject.h"
 #include "prog.h"
+#ifdef EVA2_DESKTOP
+#include "desktop_notice.h"
+#endif
 
 /* Ending mode (PROG/ENDING.BIN): plays the chosen ending's event, then the staff roll, and offers to
  * save the cleared game. */
@@ -42,6 +45,9 @@ extern void func_0017F630(void);                                /* save the clea
 extern int func_0017F688(void);                                 /* kind of the loaded save */
 
 void func_ending_01F00050(GmEnding *e);
+#ifdef EVA2_DESKTOP
+int func_ending_01F00100(int kind);
+#endif
 void func_ending_01F00160(GmEnding *e);
 extern void func_ending_01F001B0(void);                         /* staff roll */
 
@@ -51,6 +57,9 @@ int func_ending_01F00000(void)
 
     func_0011A0D0(2);
     func_ending_01F00050(e);
+#ifdef EVA2_DESKTOP
+    notice_ending(e->kind, func_ending_01F00100(e->kind));
+#endif
     func_ending_01F001B0();
     func_ending_01F00160(e);
     func_00169D78();

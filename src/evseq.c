@@ -5,6 +5,9 @@
 #include "game_assert.h"
 #include "desktop_place.h"
 #include "desktop_pointer.h"
+#ifdef EVA2_DESKTOP
+#include "desktop_notice.h"
+#endif
 
 #define NULL 0
 #define FALSE 0
@@ -1633,7 +1636,13 @@ int func_0016FE28(Event *ev0, EvRes *res, int flags)
         if (func_00167FF0(i) || func_00168018(i))
             func_00155B40(i);
     }
+#ifdef EVA2_DESKTOP
+    notice_scene_begins();
+#endif
     while ((r = func_00170288(&ev, res, &prev, flags, D_0031E710.n)) == 0) {
+#ifdef EVA2_DESKTOP
+        notice_scene_over(ev.type, ev.id, res->kind, res->unk10[1]);
+#endif
         if (res->kind != 12)
             goto end;
         for (k = 0; k < 8; k++) {

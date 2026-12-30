@@ -1,5 +1,7 @@
 /* The bar, the settings and their file. Leaves pictures to look at in build/native. */
+#include "achievements.h"
 #include "command.h"
+#include "desktop_notice.h"
 #include "extras.h"
 #include "input.h"
 #include "keep.h"
@@ -102,6 +104,7 @@ static void frames(int times, int each)
         if (settings_are_open())
             settings_draw(640);
         overlay_draw(640);
+        achievements_draw(640);
         ui_end();
         SDL_RenderPresent(renderer);
     }
@@ -422,6 +425,79 @@ static OverlayChoice answer(SDL_Scancode code)
     return c;
 }
 
+/* What counts, what does not, and the file */
+static void achievements(void)
+{
+    enum { ANGEL = 0, RAMIEL = 1, KISS = 21, TV = 8, ENEMIES = 14, SECRETS = 16, PORTRAITS = 20 };
+    const char *path = "build/native/achievements.txt";
+    SDL_RemovePath(path);
+    achievements_load(path);
+    assert(!achievements_earned() && !strcmp(achievement(KISS).name.en, "???") && !achievement(PORTRAITS).need);
+    for (int i = 0; i < ACHIEVEMENTS; i++)
+        for (int j = 0; j < i; j++)
+            assert(strcmp(achievement(i).name.en, achievement(j).name.en) || !strcmp(achievement(i).name.en, "???"));
+    draw(1), sounds = 0;
+    /* Not with cheats, and not while something from the Extras page runs */
+    cheated = true, desktop_notice(NOTICE_ENEMY, 8), cheated = false;
+    overlay_viewing = true, desktop_notice(NOTICE_ENEMY, 8), overlay_viewing = false;
+    assert(!achievements_earned() && !achievement(ENEMIES).done && !SDL_GetPathInfo(path, NULL));
+    desktop_notice(NOTICE_DEED, DEED_PILOT), desktop_notice(NOTICE_ENEMY, 8);
+    assert(achievements_earned() == 2 && achievement(ANGEL).earned && achievement(RAMIEL).earned && achievement(ENEMIES).done == 1);
+    picture("achievement");
+    assert(sounds == 1);
+    draw(400);
+    assert(sounds == 2);                                        /* one after the other */
+    draw(800), sounds = 0;
+    desktop_notice(NOTICE_ENEMY, 8), desktop_notice(NOTICE_ENEMY, 30), desktop_notice(NOTICE_ENEMY, 2);     /* the last is no enemy */
+    draw(10);
+    assert(achievements_earned() == 2 && achievement(ENEMIES).done == 2 && !sounds);
+    desktop_notice(NOTICE_SECRETS, 9), desktop_notice(NOTICE_SECRETS, 4);       /* the most in one game */
+    assert(achievement(SECRETS).done == 9 && !achievement(SECRETS).earned);
+    desktop_notice(NOTICE_DEED, DEED_KISS), desktop_notice(NOTICE_ENDING, 5);
+    for (int i = 44; i <= 57; i++) {
+        assert(!achievement(PORTRAITS).earned);
+        desktop_notice(NOTICE_SCENE, i);
+    }
+    assert(achievement(PORTRAITS).earned && achievement(TV).earned);
+    const int earned = achievements_earned();                   /* with the watermelons, which are Kaji's story */
+    assert(earned == 6);
+    achievements_load(path);
+    assert(achievements_earned() == earned && !strcmp(achievement(KISS).name.en, "Just Killing Time") && achievement(ENEMIES).done == 2 &&
+           achievement(SECRETS).done == 9);
+    /* All 17, and every item somebody can get */
+    for (int i = 6; i <= 30; i++)
+        desktop_notice(NOTICE_ENEMY, i);
+    assert(achievement(ENEMIES).earned);
+    for (int i = 1; i <= CHEAT_ITEMS; i++)
+        desktop_notice(NOTICE_ITEM, i);
+    assert(achievement(18).earned && achievement(18).need == 61);
+    achievements_load(path);
+    assert(achievement(18).earned);
+    /* The longest names fit in the strip and the list, in both languages */
+    for (int language = 0; language < 2; language++) {
+        settings_japanese = language;
+        achievements_load(NULL);
+        for (int i = 0; i < 90; i++)
+            for (int what = NOTICE_ENEMY; what <= NOTICE_DEED; what++)
+                desktop_notice(what, i);
+        assert(achievements_earned() == ACHIEVEMENTS);
+        for (int i = 0; i < ACHIEVEMENTS; i++) {
+            const Achievement a = achievement(i);
+            assert(ui_has(UI_SERIF, SAY(a.name)) && ui_has(UI_MONO, SAY(a.name)) && ui_has(UI_MONO, SAY(a.goal)));
+            assert(ui_width(UI_SERIF, 19, SAY(a.name)) < 300);
+        }
+        picture(language ? "achievement-japanese" : "achievement-all");
+        open_extras(0);
+        key(SDL_SCANCODE_DOWN);
+        picture(language ? "achievements-earned-japanese" : "achievements-earned");
+        times(16, SDL_SCANCODE_DOWN);
+        picture(language ? "achievements-long-japanese" : "achievements-long");
+        settings_close();
+    }
+    settings_japanese = 0;
+    achievements_load(path);                                    /* for the page's own picture */
+}
+
 static void extras_mods(void)
 {
     enum { MODS = 1, FOOT = 294 + 12, ON = 20 + 250 + 115 };
@@ -503,6 +579,7 @@ static void extras(void)
     assert(overlay_is_open());                              /* Quit asks */
     overlay_viewing = false, overlay_hide();
     cheat_values[CHEAT_MONEY] = 12500, cheat_values[CHEAT_AT] = 60, cheat_values[CHEAT_LOVE] = -35, cheat_values[CHEAT_EVA] = 80;
+    achievements();
     extras_mods();
     for (settings_japanese = 0; settings_japanese < 2; settings_japanese++) {
         open_extras(2);
