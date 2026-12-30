@@ -37,6 +37,7 @@ typedef struct {
     int count;
     bool list;                              /* one of the game's lists, for long pages */
     bool mods;                              /* before its rows it has one for each mod */
+    bool cards;                             /* the achievements, side by side */
     const Row *foot;                        /* a setting below the list */
 } Tab;
 typedef struct {

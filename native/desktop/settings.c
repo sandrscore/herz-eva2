@@ -1,5 +1,6 @@
 /* The settings screen (settings.h). A setting is a line in one of the tables below. */
 #include "settings.h"
+#include "achievements.h"
 #include "command.h"
 #include "input.h"
 #include "mods.h"
@@ -123,6 +124,8 @@ static Row row_at(int i)
         return book->tabs[tab].rows[i];
     if (is_foot(i))
         return *foot();
+    if (book->tabs[tab].cards)
+        return (Row){.kind = LINE, .label = achievement(i).name, .hint = achievement(i).goal};
     if (on_mods() && i < mods_count)
         return (Row){.kind = MOD, .label = {mods[i]->name, mods[i]->name}};
     if (on_mods())
@@ -145,12 +148,14 @@ static bool there(int i)
  * Long pages are one of its lists instead. */
 enum { WIDTH = 600, TABS_TOP = 60, TABS_LINE = 84, TOP = 98, STEP = 39, PLATE = 190, HIGH = 27, GLIDE = 20, RULE = 250, RULE_WIDTH = 320 };
 enum { LIST_TOP = 93, LIST_STEP = 26, LIST_SHOWN = 8, FOOT_TAKES = 1, FOOT = 294, VALUE = 330, LIST_END = 306, HINT = 335, HINT_HIGH = 86, MOST = 256 };
+enum { COLUMNS = 2, CARDS_TOP = 92, CARDS_SHOWN = 4, CARD_SPACE = 8, CARD_STEP = CARD_HIGH + CARD_SPACE, CARDS_END = 308 };
 _Static_assert(MOST > (int)MODS_MOST + 1, "rows");
 enum { ON_TABS = -1 };
 enum { WIPE = 36, WINDOW = 8, ROWS_GO = 16 };           /* display periods, as in the game */
 static bool showing, leaving;
 static float left_from;                 /* how much of the bars was in when the player left */
 static int chosen, top;                 /* the row, or ON_TABS. top: the first one shown of a list */
+static float rolled;                    /* follows `top` */
 static bool catching;                   /* the next key or button is bound */
 static bool sliding;                    /* the mouse holds a percentage */
 static bool holding, carried;           /* the mouse holds a mod, and has moved it */
@@ -168,7 +173,7 @@ void settings_open(void)
 void book_open(const Book *which)
 {
     book = which;
-    showing = true, tab = tab_first = 0, chosen = top = 0, leaving = catching = sliding = holding = turned = false;
+    showing = true, tab = tab_first = 0, chosen = top = rolled = 0, leaving = catching = sliding = holding = turned = false;
     mods_scan();
     memset(glide, 0, sizeof(glide));
     opened_at = drawn_at = ui_ticks();
@@ -193,8 +198,9 @@ static const char *tab_name(int i)
 
 static float left_edge(void) { return (view - WIDTH) / 2; }
 static bool listed(void) { return book->tabs[tab].list; }
-static int list_shown(void) { return LIST_SHOWN - (foot() ? FOOT_TAKES : 0); }
-static float list_end(void) { return LIST_END - (LIST_SHOWN - list_shown()) * LIST_STEP; }
+static bool cards(void) { return book->tabs[tab].cards; }
+static int list_shown(void) { return cards() ? CARDS_SHOWN : LIST_SHOWN - (foot() ? FOOT_TAKES : 0); }
+static float list_end(void) { return cards() ? CARDS_END : LIST_END - (LIST_SHOWN - list_shown()) * LIST_STEP; }
 
 /* Only rows that are there, one below the other */
 static int shown_rows(int *list)
@@ -223,6 +229,8 @@ static SDL_FRect row_place(int line)
     int list[MOST];
     if (foot() && line == list_rows(list))
         return (SDL_FRect){left_edge(), FOOT, WIDTH, HIGH};
+    if (cards())
+        return (SDL_FRect){left_edge() + 9 + line % COLUMNS * (CARD_WIDTH + CARD_SPACE), CARDS_TOP + (line / COLUMNS - rolled) * CARD_STEP, CARD_WIDTH, CARD_HIGH};
     if (listed())
         return (SDL_FRect){left_edge() + 9, LIST_TOP + (line - top) * LIST_STEP, WIDTH - 18, LIST_STEP - 2};
     return (SDL_FRect){left_edge(), TOP + line * STEP, WIDTH, HIGH};
@@ -280,23 +288,31 @@ static SDL_FPoint tab_arrow(int way)
 
 static bool inside(SDL_FRect r, float x, float y) { return SDL_PointInRectFloat(&(SDL_FPoint){x, y}, &r); }
 
-static void scroll(int to)
+/* A line has one row, or the cards beside each other */
+static int lines(void)
 {
     int list[MOST];
-    top = listed() ? SDL_clamp(to, 0, SDL_max(list_rows(list) - list_shown(), 0)) : 0;
+    return cards() ? (list_rows(list) + COLUMNS - 1) / COLUMNS : list_rows(list);
 }
+
+static void scroll(int to) { top = listed() || cards() ? SDL_clamp(to, 0, SDL_max(lines() - list_shown(), 0)) : 0; }
 
 static void go_to(int to)
 {
-    tab = (to + book->count) % book->count, top = 0, sliding = holding = false, turned = true, turned_at = ui_ticks();
+    tab = (to + book->count) % book->count, top = rolled = 0, sliding = holding = false, turned = true, turned_at = ui_ticks();
     memset(glide, 0, sizeof(glide));
     if (chosen != ON_TABS)
         chosen = 0;
     menu_sound(SOUND_MOVE);
 }
 
+static void move_card(int across, int down);
 static void move(int by)
 {
+    if (cards()) {
+        move_card(0, by);
+        return;
+    }
     int list[MOST], n = shown_rows(list), at = chosen == ON_TABS ? -1 : line_of(chosen);
     at += by;
     if (at < -1)
@@ -305,6 +321,24 @@ static void move(int by)
         at = -1;
     chosen = at < 0 ? ON_TABS : list[at];
     scroll(at < 0 ? 0 : SDL_clamp(top, at - list_shown() + 1, at));
+    menu_sound(SOUND_MOVE);
+}
+
+/* Among the cards. Below the last ones and above the first come the tabs. */
+static void move_card(int across, int down)
+{
+    const int n = rows_here(), last = (n - 1) / COLUMNS;
+    int to = chosen + across;
+    if (chosen == ON_TABS)
+        to = down > 0 ? 0 : last * COLUMNS;
+    else if (down && (chosen / COLUMNS + down < 0 || chosen / COLUMNS + down > last))
+        to = ON_TABS;
+    else if (down)
+        to = SDL_min(chosen + down * COLUMNS, n - 1);
+    if (across && (to < 0 || to >= n))
+        return;
+    chosen = to;
+    scroll(to == ON_TABS ? 0 : SDL_clamp(top, to / COLUMNS - CARDS_SHOWN + 1, to / COLUMNS));
     menu_sound(SOUND_MOVE);
 }
 
@@ -359,6 +393,10 @@ static void change(int by)
 {
     if (chosen == ON_TABS) {
         go_to(tab + by);
+        return;
+    }
+    if (cards()) {
+        move_card(by, 0);
         return;
     }
     Row r = row_at(chosen);
@@ -520,6 +558,11 @@ static int pointed_line(float x, float y)
     int list[MOST], n = list_rows(list);
     if (foot() && inside((SDL_FRect){left_edge(), FOOT - 5, WIDTH, HIGH + 10}, x, y))
         return n;
+    for (int i = 0; cards() && i < n && y >= TABS_LINE && y < CARDS_END; i++)
+        if (inside(row_place(i), x, y))
+            return i;
+    if (cards())
+        return -1;
     const int first = listed() ? LIST_TOP : TOP - 5, step = listed() ? LIST_STEP : STEP;
     const int line = (int)floorf((y - first) / step);
     if (x < left_edge() || x >= left_edge() + WIDTH || y < first || (listed() && line >= list_shown()))
@@ -540,11 +583,7 @@ static int pointed_tab(float x, float y)
 
 /* The arrows of a list, where there is more */
 static SDL_FPoint arrow_place(int way) { return (SDL_FPoint){left_edge() + WIDTH - 19, way < 0 ? TABS_LINE + 1 : list_end() - 1}; }
-static bool more(int way)
-{
-    int list[MOST];
-    return listed() && (way < 0 ? top > 0 : top + list_shown() < list_rows(list));
-}
+static bool more(int way) { return (listed() || cards()) && (way < 0 ? top > 0 : top + list_shown() < lines()); }
 
 static int pointed_arrow(float x, float y)
 {
@@ -582,7 +621,7 @@ static void click(void)
     if (!command_mouse(&x, &y))
         return;
     if (pointed_arrow(x, y)) {
-        scroll(top + pointed_arrow(x, y) * LIST_SHOWN / 2);
+        scroll(top + pointed_arrow(x, y) * (cards() ? CARDS_SHOWN : LIST_SHOWN) / 2);
         menu_sound(SOUND_MOVE);
         return;
     }
@@ -663,7 +702,9 @@ static void act(Command c)
         break;
     case COMMAND_WHEEL_UP: case COMMAND_WHEEL_DOWN: {
         const int by = c == COMMAND_WHEEL_UP ? 1 : -1;
-        if (listed())
+        if (cards())
+            scroll(top - by);
+        else if (listed())
             scroll(top - by), point();
         else if (over() && chosen != ON_TABS && (row_at(chosen).kind == PERCENT || row_at(chosen).kind == NUMBER))
             change(by);
@@ -820,6 +861,13 @@ static const char *fitted(const char *text, float size, float width, char *out, 
     return out;
 }
 
+static void draw_more(void)
+{
+    for (int way = -1; way <= 1; way += 2)
+        if (more(way))
+            ui_arrow(arrow_place(way).x, arrow_place(way).y + way * ui_bob(), way < 0 ? UI_UP : UI_DOWN);
+}
+
 /* One of the game's lists: a red bar on the chosen line, and arrows that move where there is more */
 static void draw_list(const int *list, int n, bool lit)
 {
@@ -844,9 +892,33 @@ static void draw_list(const int *list, int n, bool lit)
         }
         ui_text(UI_MONO, 17, row.x + row.w - 6, row.y + 18, 1, on && catching ? ui_yellow : c, value);
     }
-    for (int way = -1; way <= 1; way += 2)
-        if (more(way))
-            ui_arrow(arrow_place(way).x, arrow_place(way).y + way * ui_bob(), way < 0 ? UI_UP : UI_DOWN);
+    draw_more();
+}
+
+/* The achievements, which come in one after the other, and below them how many are earned: a mark for each */
+static void draw_cards(int n, bool lit, float since, float gone)
+{
+    const float left = left_edge();
+    char count[24];
+    ui_folder((SDL_FRect){left, TABS_LINE, WIDTH, CARDS_END - TABS_LINE}, tab_place(tab), false);
+    ui_clip(view, TABS_LINE + 2.4f, CARDS_END - 2.4f);
+    for (int i = 0; i < n; i++) {
+        SDL_FRect r = row_place(i);
+        if (r.y + r.h < TABS_LINE || r.y > CARDS_END)
+            continue;
+        const float come = ui_ease((since - 3 * (i / COLUMNS - top) - 2 * (i % COLUMNS)) / 14);
+        ui_fade(gone * come);
+        r.x -= (1 - come) * 26;
+        achievement_card(i, r, false, 0);
+        if (lit && chosen == i)
+            ui_frame(r);
+    }
+    ui_clip(view, 0, 480);
+    ui_fade(gone * since / WINDOW);
+    draw_more();
+    snprintf(count, sizeof(count), "%d / %d", achievements_earned(), ACHIEVEMENTS);
+    ui_text(UI_SERIF, 16, left + 11, HINT - 8, 0, ui_cream, count);
+    ui_meter((SDL_FRect){left + 82, HINT - 18, 468, 9}, ACHIEVEMENTS, (float)achievements_earned() / ACHIEVEMENTS);
 }
 
 /* In lines of the given width, no more than there is room for. Japanese can break anywhere but before a stop. */
@@ -877,6 +949,18 @@ static void draw_text(float x, float y, float width, const char *text)
         y += NEXT;
         for (text = end; *text == ' '; text++) {}
     }
+}
+
+static void draw_achievement(float x, float y)
+{
+    const Text earned = {"EARNED", "達成"};
+    const Achievement a = achievement(chosen);
+    char count[24] = "";
+    if (a.need)
+        snprintf(count, sizeof(count), "%d / %d", a.done, a.need);
+    ui_text(UI_SERIF, 17, x, y, 0, a.earned ? ui_cream : ui_faded(ui_cream, 0.7f), SAY(a.name));
+    ui_text(UI_SERIF, 15, x + WIDTH - 26, y, 1, a.earned ? ui_yellow : ui_grey, a.earned ? SAY(earned) : count);
+    draw_text(x, y + 25, WIDTH - 26, SAY(a.goal));
 }
 
 static void draw_mod(const Mod *m, float x, float y)
@@ -917,6 +1001,10 @@ static void draw_hint(void)
     Name name = "";
     if (catching) {
         draw_text(x, y, WIDTH - 26, on_tab(KEYS) ? SAY(key) : SAY(button));
+        return;
+    }
+    if (cards()) {
+        draw_achievement(x, y);
         return;
     }
     if (r.kind == MOD) {
@@ -1009,7 +1097,17 @@ void settings_draw(float wide)
     draw_tabs(lit);
     ui_plain();
     const float since = turned ? ui_frames(turned_at) : age;
-    const int in_list = listed() ? list_rows(list) : 0;
+    const int in_list = listed() || cards() ? list_rows(list) : 0;
+    if (cards()) {
+        const bool rolls = rolled != top;
+        rolled += (top - rolled) * (1 - expf(-step / 4));
+        if (fabsf(top - rolled) < 0.01f)
+            rolled = top;
+        if (rolls && rolled == top && !leaving && !overlay_is_open())
+            point();                            /* another card is below the mouse now */
+        ui_fade(leaving ? gone : since / WINDOW);
+        draw_cards(n, lit, leaving ? 100 : turned ? since : since - WIPE / 2, gone);
+    }
     if (listed()) {
         ui_fade(leaving ? gone : since / WINDOW);
         draw_list(list, in_list, lit);
@@ -1022,5 +1120,7 @@ void settings_draw(float wide)
     ui_window((SDL_FRect){left, HINT, WIDTH, HINT_HIGH});
     if (catching || (lit && chosen != ON_TABS))
         draw_hint();
+    else if (cards())
+        draw_text(left + 13, HINT + 24, WIDTH - 26, achievements_note());
     ui_plain();
 }

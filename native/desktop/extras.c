@@ -19,7 +19,7 @@ static const char *answer;                      /* to what was done last, in pla
 
 enum { WHO = 1, MONEY, AT, SKILL, LEVEL, OTHER, FRIENDSHIP, LOVE, AFFECTION, SECRET, KNOWN, EVA, STATE, HEALTH,
        DO_REST, DO_ITEM, DO_FILL, DO_SECRETS, DO_GO, DO_SKIP, DO_PLACES, DO_DOGMA, DO_SCENARIOS, DO_EVAS, DO_WEAPONS, DO_MENU, DO_BATTLE,
-       EVERYTHING, EARNED, UID, DEFEATED, NEXT, HOURS, NOW_AT, VIEW, HERO, DO_SWITCH, DO_CAMERA, DO_SCENARIO, INFO, SCENES = 0x10000 };
+       EVERYTHING, UID, DEFEATED, NEXT, HOURS, NOW_AT, VIEW, HERO, DO_SWITCH, DO_CAMERA, DO_SCENARIO, INFO, SCENES = 0x10000 };
 #define VERB(e, j) .choices = &(const Choice){{e, j}, 0}
 #define SCENE(kind, number, more, e, j) {ACTION, {e, j}, .choices = &(const Choice){{"", ""}, 0}, .id = (kind) * SCENES | (number) << 8 | (more)}
 
@@ -273,32 +273,10 @@ static const Row fight_rows[] = {
     {PERCENT, {"City", "街"}, {"How much of Tokyo-3 is still standing.", "第３新東京市の施設稼動率です。"}, &v.city, .count = 100},
     {ACTION, {"Battle", "戦闘"}, {"Your game waits, and comes back afterwards just as it is now.", "今のゲームは中断し、終わると元のところに戻ります。"}, VERB("START", "開始"), .id = DO_BATTLE},
 };
-/* The number earned, and one line for each */
-static Row achievement_rows[1 + ACHIEVEMENTS];
-static void list_achievements(void)
-{
-    static Choice stands[SDL_arraysize(achievement_rows)];
-    static char counts[SDL_arraysize(achievement_rows)][16];
-    const Text done = {"EARNED", "達成"};
-    achievement_rows[0] = (Row){LINE, {"Achievements earned", "達成した実績"}, {"They belong to HERZ, not to a save. A new game or a deleted file does not take them away.",
-        "実績はセーブデータではなくＨＥＲＺに記録され、データを消しても残ります。"}, .id = EARNED};
-    snprintf(counts[0], sizeof(counts[0]), "%d / %d", achievements_earned(), ACHIEVEMENTS);
-    for (int i = 0; i < ACHIEVEMENTS; i++) {
-        const Achievement a = achievement(i);
-        achievement_rows[1 + i] = (Row){.kind = LINE, .label = a.name, .hint = a.goal};
-        *counts[1 + i] = 0;
-        if (a.need)
-            snprintf(counts[1 + i], sizeof(counts[1 + i]), "%d / %d", a.done, a.need);
-        stands[1 + i].name = a.earned ? done : (Text){counts[1 + i], counts[1 + i]};
-    }
-    stands[0].name = (Text){counts[0], counts[0]};
-    for (unsigned i = 0; i < SDL_arraysize(achievement_rows); i++)
-        achievement_rows[i].choices = &stands[i], achievement_rows[i].count = 1;
-}
 static const Row everything = {CHOICE, {"Cheats / debug", "チート／デバッグ"}, {"More pages: info, cheats, scenes and battles. Achievements stay on until you use a cheat.",
     "情報、チート、イベント鑑賞などのページを追加します。実績が無効になるのは、チートを使ったときだけです。"}, &options.extras, SWITCH, .id = EVERYTHING};
 static const Tab tabs[] = {
-    {{"ACHIEVEMENTS", "実績"}, ROWS(achievement_rows), .list = true}, {MODS_TAB, .foot = &everything},
+    {{"ACHIEVEMENTS", "実績"}, NULL, ACHIEVEMENTS, .cards = true}, {MODS_TAB, .foot = &everything},
     /* Only with `everything` */
     {{"INFO", "情報"}, ROWS(info_rows), .list = true}, {{"PEOPLE", "人物"}, ROWS(person_rows)}, {{"FEELINGS", "気持ち"}, ROWS(feeling_rows)}, {{"ITEMS", "持ち物"}, ROWS(item_rows)},
     {{"PLAY", "プレイ"}, ROWS(play_rows)}, {{"WORLD", "世界"}, ROWS(world_rows)}, {{"ANGELS", "使徒"}, ROWS(angel_rows)},
@@ -623,7 +601,6 @@ static const char *note(const Row *r)
     static int last;
     static char text[120];
     const Text bag = {"%d of 16 items. Confirm adds one.", "いま%d個、最大１６個です。決定で追加します。"};
-    const Text marked = {"Cheats were used in this playthrough. Its achievements are off.", "このデータではチートが使われているため、実績は無効です。"};
     const Text scene = {"Confirm shows it. Your game waits, and comes back afterwards just as it is now.", "決定で再生します。今のゲームは中断し、終わると元のところに戻ります。"};
     const int id = r->id ? r->id : -(int)(r->value ? r->count : 0);
     if (id != last)
@@ -638,7 +615,7 @@ static const char *note(const Row *r)
         snprintf(text, sizeof(text), SAY(bag), cheat_bag(v.who));
         return text;
     }
-    return (r->id == WHO || r->id == EARNED || (r->id == EVERYTHING && options.extras)) && cheat_used() ? SAY(marked) : NULL;
+    return (r->id == WHO || (r->id == EVERYTHING && options.extras)) && cheat_used() ? achievements_note() : NULL;
 }
 
 void extras_open(void)
@@ -657,7 +634,6 @@ void extras_open(void)
     developers = options.developers;
     answer = NULL;
     refresh();
-    list_achievements();
     add_pages();
     book_open(&book);
 }

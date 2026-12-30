@@ -13,7 +13,12 @@ typedef struct {
 Achievement achievement(int i);
 int achievements_earned(void);
 void achievements_load(const char *path);   /* and keeps them there from now on. NULL: only until the program ends */
-/* The strip in the corner that says one has been earned, if there is a new one. Between ui_begin and ui_end */
+const char *achievements_note(void);        /* what there is to say of all of them */
+/* A gold card with a picture and the name, darker until it is earned. news: says that it has just been earned. shine: 0 to 1, a light
+ * that goes across it once */
+enum { CARD_WIDTH = 287, CARD_HIGH = 46 };
+void achievement_card(int i, SDL_FRect r, bool news, float shine);
+/* The card that slides in at the lower right when one has been earned. Between ui_begin and ui_end */
 void achievements_draw(float view);
 
 #endif

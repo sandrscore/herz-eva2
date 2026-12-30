@@ -1250,6 +1250,9 @@ itself and the scenes to skip stay. The title screen has no bar, so there the mo
 scenes, endings, scenarios, items, single deeds) or a highest number (secrets). `achievements.txt` in the settings folder keeps them for all saves together, so loading an older
 save or deleting a file takes nothing away.
 
+- **Looks.** The tab is a grid (`cards` in `Tab`, `draw_cards` in `settings.c`), two columns of gold cards, darker and with a black picture until they are earned.
+  `achievement_card` draws them, also the one that slides in at the lower right, where the game has its clock. The pictures are stand-ins: `thumbnail` in
+  `achievements.c` is the only place to change.
 - **Hooks.** `desktop_notice.h` lists what is reported. Most of it goes through `notice.c` (game side); the calls in the game's source are behind `EVA2_DESKTOP`. Nothing counts
   with `cheat_used()` or while a scene or battle from the Extras page runs (`overlay_viewing`).
 - **Don't look at the story's switches for past events.** Scenarios begin with many scenes seen and enemies defeated. Only secrets, items and money are read from the state,

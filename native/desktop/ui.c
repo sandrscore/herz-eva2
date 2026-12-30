@@ -29,6 +29,8 @@ static void within(float view, float high, float low)
     SDL_SetRenderClipRect(to, &(SDL_Rect){x, y, (int)SDL_ceilf(left + view * ui_across - 0.5f) - x, (int)SDL_ceilf(top + low * ui_down - 0.5f) - y});
 }
 
+void ui_clip(float view, float high, float low) { within(view, high, low); }
+
 void ui_begin(SDL_Renderer *renderer, SDL_FRect area, float view, bool low)
 {
     to = renderer, left = area.x, top = area.y, ui_across = area.w / view, ui_down = area.h / 480;
@@ -411,8 +413,7 @@ SDL_FColor ui_mixed(SDL_FColor a, SDL_FColor b, float t)
     return (SDL_FColor){a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t};
 }
 
-/* The corners' colors: above left, above right, below left, below right */
-static void box(SDL_FRect r, SDL_FColor a, SDL_FColor b, SDL_FColor c, SDL_FColor d)
+void ui_box(SDL_FRect r, SDL_FColor a, SDL_FColor b, SDL_FColor c, SDL_FColor d)
 {
     const SDL_Vertex v[4] = {vertex(ui_pixel((P){r.x, r.y}), a, 1), vertex(ui_pixel((P){r.x + r.w, r.y}), b, 1),
                              vertex(ui_pixel((P){r.x, r.y + r.h}), c, 1), vertex(ui_pixel((P){r.x + r.w, r.y + r.h}), d, 1)};
@@ -455,8 +456,8 @@ void ui_backdrop(float view, float in, float frames)
     /* An even color, and a shadow that is full at the top and a quarter at the bottom. Both fade in, over black. */
     const SDL_FColor high = ui_mixed((SDL_FColor){0, 0, 0, 1}, slate, in * (1 - in)), low = ui_mixed((SDL_FColor){0, 0, 0, 1}, slate, in * (1 - in / 4));
     const SDL_FColor black = {0, 0, 0, 1};
-    box((SDL_FRect){0, 0, view, 480}, black, black, black, black);
-    box((SDL_FRect){0, BLACK_LINES, view, 480 - 2 * BLACK_LINES}, high, high, low, low);
+    ui_box((SDL_FRect){0, 0, view, 480}, black, black, black, black);
+    ui_box((SDL_FRect){0, BLACK_LINES, view, 480 - 2 * BLACK_LINES}, high, high, low, low);
     if (frames < 0)
         return;
     within(view, BLACK_LINES, 480 - BLACK_LINES);
@@ -509,8 +510,8 @@ void ui_plate(SDL_FRect r)
     for (int i = 0; i < n; i++)
         c[i] = ui_mixed(dark, light, (p[i].x - r.x) / r.w);
     fan(p, n, c, true);
-    box((SDL_FRect){r.x + 2, r.y, r.w - 3.5f, 2}, edge_dark, edge_light, edge_dark, edge_light);     /* lighter above and on the left */
-    box((SDL_FRect){r.x, r.y + 2, 2, r.h - 4}, edge_dark, edge_dark, edge_dark, edge_dark);
+    ui_box((SDL_FRect){r.x + 2, r.y, r.w - 3.5f, 2}, edge_dark, edge_light, edge_dark, edge_light);     /* lighter above and on the left */
+    ui_box((SDL_FRect){r.x, r.y + 2, 2, r.h - 4}, edge_dark, edge_dark, edge_dark, edge_dark);
 }
 
 void ui_label(float size, float x, float y, const char *text)
@@ -549,10 +550,10 @@ void ui_frame(SDL_FRect r)
 
 void ui_red(SDL_FRect r)
 {
-    box(r, red_high, red_high, red_low, red_low);
+    ui_box(r, red_high, red_high, red_low, red_low);
 }
 
-void ui_rule(float x, float y, float width) { box((SDL_FRect){x, y, width, 2}, line_left, line_left, line_left, line_left); }
+void ui_rule(float x, float y, float width) { ui_box((SDL_FRect){x, y, width, 2}, line_left, line_left, line_left, line_left); }
 
 /* A part of a folder's edge, which gets darker towards the right */
 static void folder_line(SDL_FRect folder, float from, float till, float y)
@@ -561,7 +562,7 @@ static void folder_line(SDL_FRect folder, float from, float till, float y)
     enum { PARTS = 8 };                         /* for a wipe */
     for (int i = 0; i < PARTS; i++) {
         const SDL_FColor c = ui_mixed(a, b, (float)i / PARTS), d = ui_mixed(a, b, (i + 1.0f) / PARTS);
-        box((SDL_FRect){from + (till - from) * i / PARTS, y, (till - from) / PARTS, 2.1f}, c, d, c, d);
+        ui_box((SDL_FRect){from + (till - from) * i / PARTS, y, (till - from) / PARTS, 2.1f}, c, d, c, d);
     }
 }
 
@@ -570,15 +571,15 @@ void ui_folder(SDL_FRect r, SDL_FRect gap, bool line_only)
     const float side = 2.4f;
     const SDL_FColor inside = {0, 0, 0, 0.75f};
     if (!line_only)
-        box(r, inside, inside, inside, inside);
+        ui_box(r, inside, inside, inside, inside);
     if (gap.x > r.x)
         folder_line(r, r.x, gap.x + side, r.y);
     folder_line(r, gap.x + gap.w + UI_SLANT, r.x + r.w, r.y);
     if (line_only)
         return;
     folder_line(r, r.x, r.x + r.w, r.y + r.h - 2.1f);
-    box((SDL_FRect){r.x, r.y, side, r.h}, line_left, line_left, line_left, line_left);
-    box((SDL_FRect){r.x + r.w - side, r.y, side, r.h}, line_right, line_right, line_right, line_right);
+    ui_box((SDL_FRect){r.x, r.y, side, r.h}, line_left, line_left, line_left, line_left);
+    ui_box((SDL_FRect){r.x + r.w - side, r.y, side, r.h}, line_right, line_right, line_right, line_right);
 }
 
 /* Corners from above left, clockwise */
@@ -620,6 +621,6 @@ void ui_meter(SDL_FRect r, int marks, float part)
     for (int i = 0; i < marks; i++) {
         const float t = (i + 0.5f) / marks;
         const SDL_FColor c = ui_faded(t < 0.5f ? ui_mixed(green, sea, t * 2) : ui_mixed(sea, blue, t * 2 - 1), t < part ? 1 : 0.18f);
-        box((SDL_FRect){r.x + i * step, r.y, step * 0.55f, r.h}, c, c, c, c);
+        ui_box((SDL_FRect){r.x + i * step, r.y, step * 0.55f, r.h}, c, c, c, c);
     }
 }

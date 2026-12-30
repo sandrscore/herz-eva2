@@ -473,7 +473,7 @@ static void achievements(void)
     assert(achievement(18).earned && achievement(18).need == 61);
     achievements_load(path);
     assert(achievement(18).earned);
-    /* The longest names fit in the strip and the list, in both languages */
+    /* The longest names fit on their cards, in both languages */
     for (int language = 0; language < 2; language++) {
         settings_japanese = language;
         achievements_load(NULL);
@@ -483,8 +483,8 @@ static void achievements(void)
         assert(achievements_earned() == ACHIEVEMENTS);
         for (int i = 0; i < ACHIEVEMENTS; i++) {
             const Achievement a = achievement(i);
-            assert(ui_has(UI_SERIF, SAY(a.name)) && ui_has(UI_MONO, SAY(a.name)) && ui_has(UI_MONO, SAY(a.goal)));
-            assert(ui_width(UI_SERIF, 19, SAY(a.name)) < 300);
+            assert(ui_has(UI_SERIF, SAY(a.name)) && ui_has(UI_MONO, SAY(a.goal)));
+            assert(ui_width(UI_SERIF, 17, SAY(a.name)) < 250);
         }
         picture(language ? "achievement-japanese" : "achievement-all");
         open_extras(0);
@@ -495,7 +495,44 @@ static void achievements(void)
         settings_close();
     }
     settings_japanese = 0;
-    achievements_load(path);                                    /* for the page's own picture */
+    achievements_load(path);
+    open_extras(0);
+    times(8, SDL_SCANCODE_DOWN);                                /* some that have begun */
+    picture("achievements-begun");
+    key(SDL_SCANCODE_UP), draw(4);
+    picture("achievements-begun-up");
+    /* Down to the last one, which has nobody beside it, then to the tabs, and back to the first */
+    times(12, SDL_SCANCODE_DOWN), sounds = 0;
+    key(SDL_SCANCODE_RIGHT);
+    assert(!sounds);
+    key(SDL_SCANCODE_LEFT);
+    assert(sounds == 1);
+    picture("achievements-last");
+    key(SDL_SCANCODE_RIGHT), key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_DOWN), sounds = 0;
+    key(SDL_SCANCODE_LEFT);
+    assert(!sounds);
+    /* With the mouse: the card below it, and what is there once the wheel has turned */
+    mouse(SDL_BUTTON_LEFT, 400, 110);
+    cheated = true;
+    picture("achievements-mouse");
+    SDL_Event wheel = {.wheel = {.type = SDL_EVENT_MOUSE_WHEEL, .y = -1}};
+    sounds = 0, event(&wheel);
+    draw(60);
+    assert(sounds == 1);
+    mouse(SDL_BUTTON_LEFT, 320, 440);                  /* none */
+    picture("achievements-cheated");
+    cheated = false;
+    /* In a wide window, and in the PS2's own resolution */
+    for (int low = 0; low < 2; low++) {
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255), SDL_RenderClear(renderer);
+        ui_clock += 20;
+        ui_begin(renderer, low ? (SDL_FRect){0, 0, 1280, 960} : (SDL_FRect){0, 120, 1280, 720}, low ? 640 : 853, low);
+        settings_draw(low ? 640 : 853);
+        ui_end();
+        SDL_RenderPresent(renderer);
+        assert(SDL_SaveBMP(surface, low ? "build/native/overlay-achievements-low.bmp" : "build/native/overlay-achievements-wide.bmp"));
+    }
+    settings_close();
 }
 
 static void extras_mods(void)

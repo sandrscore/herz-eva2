@@ -166,29 +166,98 @@ CROSS void desktop_notice(int what, int which)
         save();
 }
 
-/* Gold like the game's bars, from the right edge and just below the bar. One after the other */
+const char *achievements_note(void)
+{
+    const Text ours = {"They belong to HERZ, not to a save. A new game or a deleted file does not take them away.",
+                       "実績はセーブデータではなくＨＥＲＺに記録され、データを消しても残ります。"};
+    const Text off = {"Cheats were used in this playthrough. Its achievements are off.", "このデータではチートが使われているため、実績は無効です。"};
+    return cheat_used() ? SAY(off) : SAY(ours);
+}
+
+/* A stand-in until each has a picture of its own: a hexagon, as in the backdrop. Black before it is earned */
+static void thumbnail(int i, SDL_FRect r)
+{
+    static const SDL_FColor black = {0, 0, 0, 1}, high = {0.20f, 0.25f, 0.31f, 1}, low = {0.05f, 0.06f, 0.08f, 1}, line = {0.93f, 0.78f, 0.25f, 1};
+    if (!state[i].earned) {
+        ui_box(r, black, black, black, black);
+        return;
+    }
+    ui_box(r, high, high, low, low);
+    for (int k = 0; k < 2; k++) {
+        const float size = r.h * (k ? 0.17f : 0.33f), half = size * 0.866f, x = r.x + r.w / 2, y = r.y + r.h / 2;
+        const SDL_FPoint p[] = {{x - size, y}, {x - size / 2, y - half}, {x + size / 2, y - half}, {x + size, y}, {x + size / 2, y + half}, {x - size / 2, y + half}};
+        if (k)
+            ui_fill(p, 6, line);
+        else
+            ui_stroke(p, 6, true, 1.6f, ui_faded(line, 0.7f));
+    }
+}
+
+void achievement_card(int i, SDL_FRect r, bool news, float shine)
+{
+    enum { INSET = 4, GAP = 11, NAME = 17, SMALL = 11, BAR = 3 };
+    static const SDL_FColor gold = {0.765f, 0.686f, 0.149f, 1}, brown = {0.608f, 0.373f, 0.129f, 1}, rim = {0.941f, 0.761f, 0.024f, 1}, black = {0, 0, 0, 1},
+        white = {1, 1, 1, 1};
+    const Text earned = {"ACHIEVEMENT", "実績達成"};
+    const Achievement a = achievement(i);
+    const float dark = a.earned ? 0 : 0.52f, side = r.h - 2 * INSET, x = r.x + INSET + side + GAP, room = r.x + r.w - GAP - x;
+    const SDL_FColor from = ui_mixed(gold, black, dark), till = ui_mixed(brown, black, dark), edge = ui_mixed(rim, black, a.earned ? 0 : 0.4f);
+    const SDL_FColor none = ui_faded(black, 0), shade = ui_faded(black, 0.2f), light = ui_faded(white, a.earned ? 0.3f : 0.1f);
+    const char *name = SAY(a.name);
+    const float size = SDL_min(NAME, NAME * room / ui_width(UI_SERIF, NAME, name));
+    const bool counts = !a.earned && a.need;
+
+    ui_box(r, from, till, from, till);
+    ui_box((SDL_FRect){r.x, r.y + r.h / 2, r.w, r.h / 2}, none, none, shade, shade);
+    ui_box((SDL_FRect){r.x + 1, r.y + 1.5f, r.w - 2, 1.5f}, light, light, light, light);
+    if (shine > 0 && shine < 1) {               /* slanted, and only inside the card */
+        enum { WIDE = 34, SLANT = 22 };
+        const float at = r.x - WIDE - SLANT + (r.w + 2 * WIDE + SLANT) * shine;
+        for (int k = 0; k < 2; k++) {
+            const float lean[4] = {SLANT, SLANT, 0, 0}, across[4] = {0, WIDE, WIDE, 0};
+            SDL_FPoint p[4];
+            for (int c = 0; c < 4; c++)
+                p[c] = (SDL_FPoint){SDL_clamp(at + k * WIDE / 4.0f + across[c] / (k + 1) + lean[c], r.x, r.x + r.w), c < 2 ? r.y : r.y + r.h};
+            ui_fill(p, 4, ui_faded(white, 0.16f));
+        }
+    }
+    ui_stroke((SDL_FPoint[]){{r.x, r.y}, {r.x + r.w, r.y}, {r.x + r.w, r.y + r.h}, {r.x, r.y + r.h}}, 4, true, 1.8f, edge);
+
+    const SDL_FRect picture = {r.x + INSET, r.y + INSET, side, side};
+    thumbnail(i, picture);
+    ui_stroke((SDL_FPoint[]){{picture.x, picture.y}, {picture.x + side, picture.y}, {picture.x + side, picture.y + side}, {picture.x, picture.y + side}}, 4, true, 1.2f,
+              a.earned ? ui_ink : ui_faded(edge, 0.6f));
+
+    const float line = r.y + r.h / 2 + size * 0.34f + (news ? 9 : counts ? -4 : 0);
+    if (news)
+        ui_text(UI_MONO, SMALL, x, line - 20, 0, ui_ink, SAY(earned));
+    ui_text(UI_SERIF, size, x, line, 0, a.earned ? ui_ink : ui_faded(ui_cream, 0.72f), name);
+    if (counts) {
+        const SDL_FRect bar = {x, r.y + r.h - 12, room, BAR};
+        const SDL_FColor empty = ui_faded(black, 0.55f), full = ui_mixed(rim, black, 0.2f);
+        ui_box(bar, empty, empty, empty, empty);
+        ui_box((SDL_FRect){bar.x, bar.y, bar.w * a.done / a.need, bar.h}, full, full, full, full);
+    }
+}
+
+/* One after the other, where the game has its clock, so that it covers no text */
 void achievements_draw(float view)
 {
-    enum { WIDTH = 270, HIGH = 50, TOP = 52, SLIDE = 24, STAYS = 330, NAME = 19, SMALL = 11 };      /* the times in the game's frames */
-    static const SDL_FColor gold = {0.765f, 0.686f, 0.149f, 1}, brown = {0.608f, 0.373f, 0.129f, 1}, rim = {0.941f, 0.761f, 0.024f, 1};
+    enum { EDGE = 14, LOW = 468, COMES = 14, STAYS = 290, GOES = 12, SHINES = 32 };       /* the times in the game's frames */
     static Uint64 since;
-    const Text earned = {"ACHIEVEMENT", "実績達成"};
     if (!waits)
         return;
     if (!since)
         since = ui_ticks(), menu_sound(SOUND_YES);
-    const float t = ui_frames(since);
-    if (t >= STAYS + 2 * SLIDE) {
+    const float t = ui_frames(since), away = SDL_clamp((t - COMES - STAYS) / GOES, 0, 1), left = 1 - SDL_clamp(t / COMES, 0, 1);
+    if (away >= 1) {
         since = 0, waits--;
         SDL_memmove(waiting, waiting + 1, waits * sizeof(*waiting));
         return;
     }
-    const float in = t < SLIDE ? ui_ease(t / SLIDE) : t > STAYS + SLIDE ? 1 - ui_ease((t - STAYS - SLIDE) / SLIDE) : 1;
-    const char *name = SAY(entries[*waiting].name);
-    const float width = SDL_max(ui_width(UI_SERIF, NAME, name) + 50, WIDTH), x = view - width * in;
-    const float place[] = {x, x + 14, view + 2}, high[] = {TOP + HIGH, TOP, TOP}, low[] = {TOP + HIGH, TOP + HIGH, TOP + HIGH};
-    ui_band(place, high, low, (SDL_FColor[]){gold, gold, brown}, 3);
-    ui_stroke((SDL_FPoint[]){{view + 2, TOP}, {x + 14, TOP}, {x, TOP + HIGH}, {view + 2, TOP + HIGH}}, 4, false, 2.15f, rim);
-    ui_text(UI_MONO, SMALL, x + 26, TOP + 17, 0, ui_ink, SAY(earned));
-    ui_text(UI_SERIF, NAME, x + 26, TOP + 39, 0, ui_ink, name);
+    const float in = 1 - left * left * left - away * away;
+    const SDL_FRect r = {view - (CARD_WIDTH + EDGE) * in, LOW - CARD_HIGH, CARD_WIDTH, CARD_HIGH};
+    for (int k = 1; k <= 3; k++)                /* a soft shadow, for bright pictures */
+        ui_stroke((SDL_FPoint[]){{r.x, r.y + 1}, {r.x + r.w, r.y + 1}, {r.x + r.w, r.y + r.h + 1}, {r.x, r.y + r.h + 1}}, 4, true, 3 * k, (SDL_FColor){0, 0, 0, 0.16f});
+    achievement_card(*waiting, r, true, (t - COMES) / SHINES);
 }

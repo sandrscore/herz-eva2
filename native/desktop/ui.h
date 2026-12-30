@@ -17,6 +17,8 @@ Uint64 ui_ticks(void);
 
 void ui_stroke(const SDL_FPoint *points, int n, bool closed, float width, SDL_FColor c);
 void ui_fill(const SDL_FPoint *points, int n, SDL_FColor c);   /* the first point sees all the others */
+/* The corners' colors: above left, above right, below left, below right */
+void ui_box(SDL_FRect r, SDL_FColor a, SDL_FColor b, SDL_FColor c, SDL_FColor d);
 /* Between the lines through (x, high) and (x, low), with a color at each x */
 void ui_band(const float *x, const float *high, const float *low, const SDL_FColor *c, int n);
 
@@ -32,6 +34,7 @@ bool ui_has(UiFont font, const char *text);     /* all letters, for tests. The s
  * The game's bars come in like that, with a soft edge that moves across the picture, the lower one from the right. */
 void ui_fade(float alpha);
 void ui_wipe(float t, float view, bool from_right);
+void ui_clip(float view, float high, float low);        /* nothing above and below these heights. 0 and 480 for all */
 void ui_plain(void);                            /* neither of them any more */
 
 /* The parts of the game's menus, as they look on its own screens. Its steps are display periods: ui_frames counts them. */
