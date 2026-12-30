@@ -108,7 +108,7 @@ static void waiting_release(bool all)
  * order and runs the vertex programs, which turns vertex data into GIF packets. The
  * drawing thread takes what comes out of that. */
 
-typedef struct { enum { GIF_SEND, GIF_CHAIN, VIF_CHAIN, PACKETS, PRESENT, LIGHT, REST } kind; bool skip; unsigned char *data; size_t size, room; } Command;
+typedef struct { enum { GIF_SEND, GIF_CHAIN, VIF_CHAIN, PACKETS, PRESENT, LIGHT, REST } kind; bool skip, late; unsigned char *data; size_t size, room; } Command;
 enum { COMMANDS = 16 };
 typedef struct { Command commands[COMMANDS]; unsigned added, taken; SDL_Semaphore *used, *free; } Queue;
 static Queue from_game, from_vertices;
@@ -144,12 +144,14 @@ static void spare_give(Command *c)
     c->data = NULL, c->room = 0;
 }
 
+static bool late_now;                   /* the game is late, so leave out the picture it sends (gs_late) */
+
 static Command *command_begin(Queue *q, int kind, bool skip)
 {
     SDL_WaitSemaphore(q->free);
     Command *c = &q->commands[q->added % COMMANDS];
     spare_take(c, kind == GIF_CHAIN || kind == VIF_CHAIN);
-    c->kind = kind, c->size = 0, c->skip = skip;
+    c->kind = kind, c->size = 0, c->skip = skip, c->late = late_now;
     return c;
 }
 
@@ -192,9 +194,9 @@ static Command *pieces;
 static void piece_begin(int kind, unsigned qwc)
 {
     if (pieces->size > 0x8000) {        /* the drawing thread can start on these */
-        bool skip = pieces->skip;
+        const bool skip = pieces->skip, late = pieces->late;
         command_end(&from_vertices);
-        pieces = command_begin(&from_vertices, PACKETS, skip);
+        pieces = command_begin(&from_vertices, PACKETS, skip), pieces->late = late;
     }
     join(pieces, &(Piece){.kind = kind, .qwc = qwc}, sizeof(Piece));
 }
@@ -533,7 +535,7 @@ static int SDLCALL vertex_thread(void *arg)
     for (;;) {
         Command *c = command_take(&from_game);
         if (c->kind == VIF_CHAIN) {
-            pieces = command_begin(&from_vertices, PACKETS, c->skip);
+            pieces = command_begin(&from_vertices, PACKETS, c->skip), pieces->late = c->late;
             vif_stream(&vifs[1], c->data, c->data + c->size);
             piece_begin(CHAIN_END, 0);
         } else {                        /* goes through as it is */
@@ -583,7 +585,7 @@ static int SDLCALL drawing_thread(void *arg)
     (void)arg;
     for (;;) {
         Command *c = command_take(&from_vertices);
-        gs_skip = c->skip;
+        gs_skip = c->skip, gs_late = c->late && !drawing_card;
         switch (c->kind) {
         case GIF_SEND: gif_stream(&paths[2], c->data, c->size / 16, false, 0); break;
         case GIF_CHAIN: {
@@ -710,6 +712,9 @@ static SDL_AtomicInt use_card;
 bool render_on_card;
 void render_use_card(bool on) { SDL_SetAtomicInt(&use_card, on); }
 
+static bool left_out;
+bool render_left_out(void) { return left_out; }
+
 static SDL_AtomicInt drawn;
 int render_count(void) { return SDL_GetAtomicInt(&drawn); }
 
@@ -717,6 +722,14 @@ static void present(const unsigned char *fields, unsigned qwc)
 {
     if (gs_skip)
         return;
+    left_out = gs_late;
+    if (left_out) {                     /* only its settings: the next one paints over all of it */
+        gs_skip = true;
+        for (int i = 0; i < 2; i++)
+            gif_stream(&paths[2], fields + i * qwc * 16, qwc, false, 0);
+        gs_next_picture();
+        return;
+    }
     for (int i = 0; i < 2; i++) {
         gif_stream(&paths[2], fields + i * qwc * 16, qwc, false, 0);
         if (drawing_card) {
@@ -728,6 +741,8 @@ static void present(const unsigned char *fields, unsigned qwc)
     }
     if (drawing_card)
         gs_card_frame();
+    else
+        gs_next_picture();
     SDL_AddAtomicInt(&drawn, 1);
     render_on_card = drawing_card;
     drawing_card = SDL_GetAtomicInt(&use_card);
@@ -740,6 +755,9 @@ CROSS void desktop_present(const void *even, const void *odd, int qwc)
     join(c, even, qwc * 16), join(c, odd, qwc * 16);
     command_end(&from_game);
     shown++, light_due = true;
+    static int row;                     /* at most three, so the picture still moves */
+    late_now = gpu_leave_out && !render_on_card && row < 3;
+    row = late_now ? row + 1 : 0;
 }
 
 const unsigned *render_picture(int *width, int *height)

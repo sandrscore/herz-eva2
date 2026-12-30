@@ -9,6 +9,8 @@ void render_init(void);
  * first one. */
 const unsigned *render_picture(int *width, int *height);
 
+bool render_left_out(void);             /* whether that is an older one, as the game is late (gpu_leave_out). Not on the card */
+
 int render_count(void);                 /* how many were drawn so far, not skipped */
 
 /* Draw on the graphics card from the next picture on, if gpu_init succeeded. Then

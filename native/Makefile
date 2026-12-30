@@ -11,9 +11,9 @@ GAMECC := python3 tools/gamecc.py --cc $(CC) -Wall -Werror $(CFLAGS)
 LINK := -no-pie -Wl,--gc-sections
 SDL_FLAGS = $(shell pkg-config --cflags --libs sdl3)
 
-.PHONY: test check test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd test-menu-entry test-update test-pointers input-monitor desktop FORCE
+.PHONY: test check test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd test-gs test-menu-entry test-update test-pointers input-monitor desktop FORCE
 test: check test-pointers
-check: test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd test-menu-entry test-update
+check: test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd test-gs test-menu-entry test-update
 
 # The game source is old C. These warnings do not point at pointer problems.
 $(G)/hhdprint.o: WARN := -Wno-unused
@@ -81,6 +81,10 @@ test-mods: native/tests/mods.c native/desktop/mods.c native/desktop/inflate.c
 test-hd: native/tests/hd.c native/desktop/hd.c
 	$(CC) $(HOST_FLAGS) $< $(LINK) $(SDL_FLAGS) -o $(OUT)/test-hd
 	$(OUT)/test-hd 2>$(OUT)/test-hd.log
+
+test-gs: native/tests/gs.c native/desktop/gs.c native/desktop/keep.c
+	$(CC) $(HOST_FLAGS) $< native/desktop/keep.c $(LINK) -Wl,--unresolved-symbols=ignore-all $(SDL_FLAGS) -lm -o $(OUT)/test-gs
+	$(OUT)/test-gs
 
 test-menu-entry: native/tests/menu_entry.c native/desktop/menu_entry.c
 	$(CC) $(HOST_FLAGS) $< $(LINK) $(SDL_FLAGS) -o $(OUT)/test-menu-entry

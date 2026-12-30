@@ -564,8 +564,11 @@ static void show(bool *between)
     if (not_drawing)
         return;
     const u32 *pixels = movie_picture(&width, &height);
-    if (!pixels)
+    if (!pixels) {
         pixels = render_picture(&width, &height);
+        if (pixels && render_left_out())
+            return;
+    }
     bool on_card = !pixels && render_on_card;
     if (on_card && shot_every && period % shot_every == 0 && period >= draw_from) {
         static u32 copy[(PICTURE_WIDTH + 2 * MARGIN_MAX) * PICTURE_HEIGHT * SCALE_MAX * SCALE_MAX];

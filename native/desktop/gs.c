@@ -118,16 +118,36 @@ static unsigned bits(GsWord w, int at, int n) { return w >> at & ((1ull << n) - 
 
 typedef struct State State;
 typedef struct Prim Prim;
-typedef struct {
+typedef struct Batch {
+    struct Batch *next;                 /* while not in use */
     Prim *prims;
     State *states;
     int prim_count, state_count;
     size_t area;
-    u8 pending[PAGES];                  /* the pages it draws to */
+    u32 pending[PAGES];                 /* the pages it draws to: which bits of their pixels */
+    u32 picture;
+    int live;                           /* while put aside: how many of its pages may still be needed */
 } Batch;
 static int placed(void);
-static Batch batches[2], *filling = &batches[0], *drawing;
+static Batch *filling, *drawing;
 static void drawing_wait(void);
+
+/* A picture to leave out (gs_late) is not drawn, but put aside. Nearly always the next one paints over all of it first,
+ * and then it is dropped. Until that is certain, the next one is put aside too, so the order stays. If
+ * anything needs these pages before, all of it is drawn after all. */
+enum { HELD = 32 };
+static Batch *held[HELD];
+static int held_count;
+static u8 held_in[PAGES];               /* by how many of them */
+static u32 picture_now, cover_blocks[PAGES], cover_bits[PAGES];     /* what this picture has painted over */
+bool gs_late;
+
+/* With motion blur every picture has a part of the one before, so none could be left out. But where a late picture only does
+ * again what the last one did, it can go for good: the blur then has the last picture that was drawn. `drew`
+ * and `passes` are the pages this picture and the last drawn one draw to, and when they use what they have drawn as a texture. */
+enum { PASSES = 32 };
+static struct { u8 drew[PAGES]; GsWord pass[PASSES]; int passes; } this_one, last_one;
+static bool gone;                       /* this picture is */
 
 /* When each page was last written. */
 static u32 clock_now = 1, written_at[PAGES];
@@ -145,18 +165,22 @@ static void each_page(const Layout *l, u32 bp, u32 bw, int x0, int y0, int x1, i
         }
 }
 
-static bool in_filling, in_drawing;
+static bool in_filling, in_drawing, in_held;
 static u32 newest;
-static void check_page(u32 p) { in_filling |= filling->pending[p], in_drawing |= drawing && drawing->pending[p]; }
+static void check_page(u32 p) { in_filling |= filling->pending[p] != 0, in_drawing |= drawing && drawing->pending[p], in_held |= held_in[p]; }
 static void newest_page(u32 p) { if (written_at[p] > newest) newest = written_at[p]; }
 static void write_page(u32 p) { written_at[p] = clock_now; }
-static void draw_page(u32 p) { written_at[p] = clock_now, filling->pending[p] = 1; }
+static u32 draw_bits;
+static bool not_before, own;
+static void draw_page(u32 p) { written_at[p] = clock_now, filling->pending[p] |= draw_bits, this_one.drew[p] = 1; }
+static void drew_page(u32 p) { not_before |= !last_one.drew[p]; }
+static void own_page(u32 p) { own |= this_one.drew[p]; }
 
 static void settle(const Layout *l, u32 bp, u32 bw, int x0, int y0, int x1, int y1)
 {
-    in_filling = in_drawing = false;
+    in_filling = in_drawing = in_held = false;
     each_page(l, bp, bw, x0, y0, x1, y1, check_page);
-    if (in_filling)
+    if (in_filling || in_held)
         gs_finish();
     else if (in_drawing)
         drawing_wait();
@@ -823,6 +847,27 @@ static _Noreturn int SDLCALL worker(void *arg)
     }
 }
 
+static Batch *spare_batches;
+static Batch *batch_take(void)
+{
+    Batch *b = spare_batches;
+    if (b) {
+        spare_batches = b->next;
+        return b;
+    }
+    b = SDL_calloc(1, sizeof(*b));
+    if (!b || !(b->prims = SDL_aligned_alloc(16, MAX_PRIMS * sizeof(Prim))) || !(b->states = SDL_aligned_alloc(16, MAX_STATES * sizeof(State))))
+        platform_fail(__FILE__, __LINE__, "out of memory");
+    return b;
+}
+
+static void batch_give(Batch *b)
+{
+    memset(b->pending, 0, sizeof(b->pending));
+    b->prim_count = b->state_count = 0, b->area = 0;
+    b->next = spare_batches, spare_batches = b;
+}
+
 static bool drawing_done(void)
 {
     while (helping && SDL_TryWaitSemaphore(finished))
@@ -837,24 +882,141 @@ static void drawing_wait(void)
     draw_bands();
     for (; helping; helping--)
         SDL_WaitSemaphore(finished);
-    memset(drawing->pending, 0, sizeof(drawing->pending));
-    drawing->prim_count = drawing->state_count = 0, drawing->area = 0;
+    batch_give(drawing);
     drawing = NULL;
 }
 
-/* Hands the queue to the workers. */
+/* Hands it to the workers. */
+static void batch_start(Batch *b)
+{
+    drawing_wait();
+    drawing = b;
+    SDL_SetAtomicInt(&next_band, 0);
+    helping = drawing->area > 20000 ? workers : workers > 0;
+    for (int i = 0; i < helping; i++)
+        SDL_SignalSemaphore(work);
+}
+
+static void held_draw(void)
+{
+    if (!held_count)
+        return;
+    for (int i = 0; i < held_count; i++)
+        batch_start(held[i]);
+    held_count = 0;
+    memset(held_in, 0, sizeof(held_in));
+}
+
+static void hold(Batch *b)
+{
+    b->picture = picture_now, b->live = 0;
+    for (int p = 0; p < PAGES; p++)
+        if (b->pending[p])
+            b->live++, held_in[p]++;
+    held[held_count++] = b;
+}
+
+/* The end of the queue: to the workers, or aside */
 static void queue_send(void)
 {
     if (filling->prim_count) {
-        drawing_wait();
-        drawing = filling, filling = &batches[drawing == batches];
-        SDL_SetAtomicInt(&next_band, 0);
-        helping = drawing->area > 20000 ? workers : workers > 0;
-        for (int i = 0; i < helping; i++)
-            SDL_SignalSemaphore(work);
+        if (held_count == HELD)
+            held_draw();
+        gs_late || held_count ? hold(filling) : batch_start(filling);
+        filling = batch_take();
     }
     filling->state_count = 0, state = NULL;
     changed = true;
+}
+
+/* This picture has painted over a page, so what earlier ones have put aside for it is not needed. */
+static void held_drop(u32 page, u32 painted)
+{
+    int kept = 0;
+    bool earlier = false;
+    for (int i = 0; i < held_count; i++) {
+        Batch *b = held[i];
+        if (b->picture != picture_now && b->pending[page] && !(b->pending[page] & ~painted))
+            b->pending[page] = 0, b->live--, held_in[page]--;
+        if (!b->live) {
+            batch_give(b);
+            continue;
+        }
+        earlier |= b->picture != picture_now;
+        held[kept++] = b;
+    }
+    held_count = kept;
+    if (!earlier && !gs_late)
+        held_draw();                    /* this picture's own beginning */
+}
+
+/* A rectangle that hides all there was. Counted in blocks, 32 to a page, as the game clears the screen in strips. */
+static void paint_over(const Layout *l, u32 page, u32 width64, u32 painted, const Prim *p)
+{
+    const int wide = l->bits == 32 ? 8 : 16, high = 8, columns = 64 / wide, rows = 32 / columns;
+    for (int y = p->y0 >> l->ys; y <= p->y1 >> l->ys; y++)
+        for (int x = p->x0 >> l->xs; x <= p->x1 >> l->xs; x++) {
+            const u32 at = (page + y * width64 + x) % PAGES;
+            u32 blocks = 0;
+            for (int i = 0; i < 32; i++) {
+                const int left = x * 64 + i % columns * wide, top = y * rows * high + i / columns * high;
+                if (left >= p->x0 && left + wide - 1 <= p->x1 && top >= p->y0 && top + high - 1 <= p->y1)
+                    blocks |= 1u << i;
+            }
+            if (cover_bits[at] != painted)
+                cover_bits[at] = painted, cover_blocks[at] = 0;
+            cover_blocks[at] |= blocks;
+            if (cover_blocks[at] == ~0u && held_in[at])
+                held_drop(at, painted);
+        }
+}
+
+void gs_next_picture(void)
+{
+    if (gs_late)
+        queue_send();
+    picture_now++;
+    memset(cover_blocks, 0, sizeof(cover_blocks));
+    if (!gone)
+        last_one = this_one;
+    memset(&this_one, 0, sizeof(this_one)), gone = false;
+}
+
+/* Whether this picture is to be left out and only does what the last one did. If so, it is gone. */
+static bool goes(GsWord pass)
+{
+    bool known = false;
+    for (int i = 0; i < last_one.passes; i++)
+        known |= last_one.pass[i] == pass;
+    if (!gs_late || !known || gone)
+        return gone && known;
+    queue_send();
+    for (int i = 0; i < held_count; i++)
+        for (int p = 0; p < PAGES; p++)
+            if (held[i]->picture == picture_now && held[i]->pending[p] && !last_one.drew[p])
+                return false;
+    for (int i = 0; i < held_count; i++)
+        held[i]->picture == picture_now ? batch_give(held[i]) : batch_start(held[i]);
+    held_count = 0;
+    memset(held_in, 0, sizeof(held_in));
+    return gone = true;
+}
+
+/* For a texture that this picture may have drawn itself */
+static bool own_pass(GsWord tex0, GsWord frame, bool blend)
+{
+    const Layout *l = layout(bits(tex0, 20, 6));
+    own = false;
+    each_page(l, bits(tex0, 0, 14), bits(tex0, 14, 6), 0, 0, (1 << SDL_min(bits(tex0, 26, 4), 10)) - 1, (1 << SDL_min(bits(tex0, 30, 4), 10)) - 1, own_page);
+    if (!own)
+        return false;
+    const GsWord pass = (tex0 & ((1ull << 34) - 1)) | (GsWord)bits(frame, 0, 9) << 34 | (GsWord)blend << 63;
+    for (int i = 0; i < this_one.passes; i++)
+        if (this_one.pass[i] == pass)
+            return goes(pass);
+    if (this_one.passes < PASSES)
+        this_one.pass[this_one.passes++] = pass;
+    return goes(pass);
 }
 
 static void textures_trim(void)
@@ -875,6 +1037,9 @@ static void textures_trim(void)
 
 void gs_finish(void)
 {
+    held_draw();
+    if (filling->prim_count)
+        batch_start(filling), filling = batch_take();
     queue_send();
     drawing_wait();
     if (!card)
@@ -989,6 +1154,9 @@ static void make_state(void)
     if (bits(prim, 4, 1) && card && bits(tex0, 20, 6) <= CT24 && !bits(tex0, 0, 5) && gpu_is_target(bits(tex0, 5, 9))) {
         from = bits(tex0, 5, 9);
         drawn.w = 1 << bits(tex0, 26, 4), drawn.h = 1 << bits(tex0, 30, 4);
+        texture = &drawn;
+    } else if (bits(prim, 4, 1) && !card && own_pass(tex0, frame, bits(prim, 6, 1))) {
+        drawn.w = drawn.h = 1;
         texture = &drawn;
     } else if (bits(prim, 4, 1)) {
         texture = texture_find(tex0, reg[0x3B]);
@@ -1511,7 +1679,7 @@ static bool world_draw(int kind, const Vertex *const v[3], int left, int right)
 bool gs_skip;
 static void queue_shape(int kind, const Vertex *a, const Vertex *b, const Vertex *c)
 {
-    if (filling->prim_count == MAX_PRIMS || (filling->area > 100000 && workers && drawing_done()))
+    if (filling->prim_count == MAX_PRIMS || (filling->area > 100000 && workers && !gs_late && !held_count && drawing_done()))
         queue_send();
     if (changed)
         make_state();
@@ -1546,6 +1714,14 @@ static void queue_shape(int kind, const Vertex *a, const Vertex *b, const Vertex
         else
             card_draw(kind, a, b, c);
         return;
+    }
+    if (gone) {
+        not_before = false;
+        each_page(s->frame_at, s->frame / 256, s->width64, p->x0, p->y0, p->x1, p->y1, drew_page);
+        if (s->z_write)
+            each_page(s->z_at, s->z / 256, s->width64, p->x0, p->y0, p->x1, p->y1, drew_page);
+        if (!not_before || (s->texture && !s->texture->pixels))
+            return;
     }
     p->kind = kind, p->state = s;
     p->px = a->x / 16.0f, p->py = a->y / 16.0f;
@@ -1594,11 +1770,20 @@ static void queue_shape(int kind, const Vertex *a, const Vertex *b, const Vertex
             p->vx[i] = o[i]->x, p->vy[i] = o[i]->y;
     }
     clock_now++;
+    const u32 frame_bits = s->frame_at->bits == 32 ? ~s->frame_mask : ~0u, z_bits = s->z_at == &layouts[Z24] ? 0xFFFFFF : ~0u;
+    draw_bits = frame_bits;
     each_page(s->frame_at, s->frame / 256, s->width64, p->x0, p->y0, p->x1, p->y1, draw_page);
+    draw_bits = z_bits;
     if (s->z_write)
         each_page(s->z_at, s->z / 256, s->width64, p->x0, p->y0, p->x1, p->y1, draw_page);
     filling->area += (size_t)(p->x1 - p->x0 + 1) * (p->y1 - p->y0 + 1);
     filling->prim_count++;
+    if (held_count && kind == SPRITE && !s->blend && s->z_test == 1 && s->alpha_test == 1 && !s->date) {
+        if (s->frame_at->bits == 32 || !s->frame_mask)
+            paint_over(s->frame_at, s->frame / 8192, s->width64, frame_bits, p);
+        if (s->z_write)
+            paint_over(s->z_at, s->z / 8192, s->width64, z_bits, p);
+    }
 }
 
 static void queue(int kind, const Vertex *a, const Vertex *b, const Vertex *c)
@@ -1942,10 +2127,7 @@ void gs_init(void)
 {
     memory = SDL_aligned_alloc(64, MEMORY);
     memset(memory, 0, MEMORY);
-    for (int i = 0; i < 2; i++) {
-        batches[i].prims = SDL_aligned_alloc(16, MAX_PRIMS * sizeof(Prim));
-        batches[i].states = SDL_aligned_alloc(16, MAX_STATES * sizeof(State));
-    }
+    filling = batch_take();
     make_layouts();
     reg[0x1A] = 1, reg[0x46] = 1;
     now.q = 1;

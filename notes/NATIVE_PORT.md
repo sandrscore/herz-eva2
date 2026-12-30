@@ -1172,11 +1172,19 @@ drawing alone explains, some of it for a while after a battle scene.
   another picture, which made the PC later still. Now the interrupt only counts the missed periods (`desktop_catching_up`), and a picture is never drawn twice.
 - **Pictures are left out** when the game is late and the card still has the last one to draw (`gpu_leave_out`), at most three in
   a row. The game then keeps its speed instead of going into slow motion. If a later picture needs one that was left out, as for blur, it is drawn
-  first (`needs_last`, `draw_owed`). Software drawing has none of this: there a PC that is too slow still slows the game down.
+  first (`needs_last`, `draw_owed`).
+- **Software drawing** leaves pictures out too (`gs_late`, since 2026-12-30). In battle three quarters of the processor time goes to filling pixels, so only that is
+  saved. The shapes are put aside (`held`) and dropped once the next picture has painted over all of their pages. If something reads or draws on one of them
+  before, they are drawn after all, in order.
+- **Motion blur** in the attack scenes mixes each picture with the one before, so by that rule none could be left out. If a late picture uses what it drew itself
+  as a texture just as the last drawn one did, on the same pages, it goes for good (`goes`). The blur then has the last picture that was drawn and trails a little longer.
+  Whatever is new, as a scene that keeps a picture for later, is still drawn exactly. The graphics card has no such rule, so there blurred scenes are always drawn.
 
 | Walking in the apartment, live | 0.9.2 | now |
 |---|---|---|
 | One processor core, software drawing | 28% of full speed, 190 ms at worst | 58%, 37 ms |
+| First attack scenes, software drawing with the time of one processor core (now: 2026-12-30) | 35% | 69% |
+| The same with 60% of a core | 18% | 37% |
 | Advanced at 1080p, each picture drawn 12 times to imitate a slow card | 23% | 100%, 4 of 10 pictures left out |
 
 Checked with 1111 pictures of the walk in each lighting: with one to three periods passing at random they are the same to the pixel as
@@ -1184,12 +1192,14 @@ without delays. Those of a PC in time did not change, except that Advanced renew
 most 3 of 255). With 2 of 5 pictures left out at random, all others are the same, in the walk
 with Enhanced and Advanced and in 1100 pictures of the first battle.
 
+Software drawing with 4 of 10 left out at random: all 657 others of the walk and all 1367 after the battle are the same, and in the story and the battle all but those with
+blur (14 of 1278, 219 of 1029). `test-gs` checks the rules with small pictures.
+
 To see it again, have `desktop_vblank_wait` return 2 or 3 now and then in a run with `--frames`.
 
 ### Next steps
 
-1. Software drawing on old PCs: leave pictures out there too, once it is known which ones a later picture needs.
-2. `gs_far` stays on when drawing changes from the graphics card to software during a run, which garbles rooms in widescreen.
+1. `gs_far` stays on when drawing changes from the graphics card to software during a run, which garbles rooms in widescreen.
    Players cannot do that: the setting is only read at the start.
 
 The save browser (`make desktop`) stays as a test fixture.
