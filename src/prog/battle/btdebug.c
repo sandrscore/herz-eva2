@@ -261,7 +261,9 @@ void func_battle_01F428C8(void)
 int func_battle_01F42A20(void)
 {
     if (D_001DC368 & 0x1000) {
+#ifndef EVA2_DESKTOP    /* players can skip it, too, and the message waits for a button */
         func_battle_01F41F58("SKIP ANGEL APPEAR DEMO.");
+#endif
         return 1;
     }
     return 0;
@@ -270,7 +272,9 @@ int func_battle_01F42A20(void)
 int func_battle_01F42A60(int a)
 {
     if (D_001DC368 & 1) {
+#ifndef EVA2_DESKTOP
         func_battle_01F41F58("SKIP BRIEFING...");
+#endif
         return 1;
     }
     return 0;
@@ -279,7 +283,9 @@ int func_battle_01F42A60(int a)
 int func_battle_01F42AA0(int a)
 {
     if (D_001DC368 & 0x4000) {
+#ifndef EVA2_DESKTOP
         func_battle_01F41F58("SKIP SALLY DEMO...");
+#endif
         return 1;
     }
     return 0;

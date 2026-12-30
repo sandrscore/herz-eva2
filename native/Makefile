@@ -57,7 +57,7 @@ test-input: native/tests/input.c $(INPUT)
 	SDL_VIDEODRIVER=dummy $(OUT)/test-input
 
 # Leaves pictures of the bar and the settings in build/native.
-test-overlay: native/tests/overlay.c $(addprefix native/desktop/,overlay.c settings.c command.c ui.c mods.c inflate.c) $(INPUT) test-mods
+test-overlay: native/tests/overlay.c $(addprefix native/desktop/,overlay.c settings.c extras.c command.c ui.c mods.c inflate.c) $(INPUT) test-mods
 	$(CC) $(HOST_FLAGS) $(filter-out test-mods,$^) $(LINK) $(SDL_FLAGS) -lm -lz -o $(OUT)/test-overlay
 	SDL_VIDEODRIVER=dummy $(OUT)/test-overlay
 

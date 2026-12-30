@@ -476,7 +476,7 @@ the measures of the disc's items. The same tool draws the sharp one for the HD p
   commands for both. `ui.c` draws them in the game's style at the window's resolution, or at the PS2's when the picture has that.
   Its letters are outlines in `ui_font.inc`. After adding Japanese texts with new letters, run
   `build/native/hd/venv/bin/python tools/ui_font.py --noto /usr/share/fonts/noto --cjk /usr/share/fonts/noto-cjk`.
-- **Settings** are pages: Game, Screen, Graphics, Sound, Controls, Buttons, Keys, Mods. A new one is a line in a table in `settings.c`.
+- **Settings** are pages: Game, Screen, Graphics, Sound, Controls, Buttons, Keys, Mods, HERZ. A new one is a line in a table in `settings.c`.
   Opened from the bar, the game and its sound pause. They also replace the game's own option screen (`func_0017C1A8`), so the title's Option
   leads there too. No setting belongs to a save (the owner's wish): all are in `settings/options.txt` (`options.c`), which can be edited by hand.
   The original keeps four in the save (passage of time, voices, sound output, vibration). `desktop_options_frame` in `option.c` puts the port's
@@ -1211,6 +1211,26 @@ All of them are still in the game. In a copy with the flag set, the free roam me
 - **Title:** `func_title_01F027C0` starts any of the 27 scenarios as any of 16 characters.
 - **Setters:** money `func_00165810(character, yen)`, skills `func_00165A88`, items `func_00165E08`, Eva health `func_0015D190`, new Eva `func_0015D5F8`, new weapons
   `func_0015D5D0`, cleared scenarios `func_0017F710`, needs `free_01F26B00`, secrets `func_00167170`, a switch of the story `func_00164C18`.
+
+### Extras (2026-12-30)
+
+A page like the settings, opened from the bar once "Extras" on the HERZ page is on (off at first). It holds cheats, and scenes and battles to look at.
+
+- **Files.** `pages.h` describes a page with tabs (a `Book`), and `settings.c` draws and works all of them. `extras.c` has the tables of this one, on the PC side.
+  `cheats.c` is game code (in `GAME` in `desktop_game.py`) and changes the game with its own functions. A new entry is a row in `extras.c`. New Japanese letters need
+  `tools/ui_font.py`.
+- **A.T. and feelings** follow from what somebody remembers and cannot be set. A cheat adds one memory of the kind that raises or lowers the value, as weak as is enough
+  (`feel`), and holds the A.T. where it was when a feeling changes.
+- **Teleport, passing time, places open to all and the developers' menu** wait for the free roam loop (`desktop_cheats_wait` in `anno.c`) and need the player to stand free.
+- **Battle switches** are the game's own in `D_001DC368`, set in every step, and are kept in the options. The three messages about skipped scenes in `btdebug.c` are left out.
+- **The mark.** The first cheat sets story bit 0x1FFF, the last one, which nothing else uses. Saves carry it and a new scenario clears it. Skipping scenes does not set it.
+  Achievements should look at `cheat_used()`.
+- **Scenes and battles** run in a game of their own (`HOLD_AND_SHOW` in `game.c`, `START_SHOW`, `cheat_show`), which begins with a copy of all that a save of the running
+  game would hold. The running game waits as it does for the load screen, and comes back when the scene ends, when the battle hands over to another mode, or with "Return to game".
+- **Developers' menu:** `developers' menu = 1` in the options file adds it to the end of the Scenes page. Choosing "never mind" in its teleport list stops the program with
+  the game's own assertion (`fmmapdb.c`, map 0).
+- **Tests:** `--extras BITS` turns the page and that menu on, with those battle switches. All 136 scenes ran to their end and back, and all 17 battles began,
+  with pilots, Misato and Gendo. Gaghiel, Sandalphon, Sahaquiel, Leliel, Arael, Tabris and Jet Alone have no battle map in the original either.
 
 ### Next steps
 

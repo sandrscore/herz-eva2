@@ -2,7 +2,7 @@
 """Write native/desktop/ui_font.inc: the outlines of the letters that the bar and the settings use.
 
 ui.c draws them at any size. Needs fontTools and the Noto fonts (see native/desktop/hd/README.md for a virtual
-environment). Run it again after using a new Japanese letter in overlay.c, settings.c or options.c."""
+environment). Run it again after using a new Japanese letter in overlay.c, settings.c, extras.c or options.c."""
 import argparse
 from pathlib import Path
 import re
@@ -14,7 +14,7 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCES = ["overlay.c", "settings.c", "options.c"]
+SOURCES = ["overlay.c", "settings.c", "extras.c", "options.c"]
 LATIN = [*range(0x20, 0x7F), *range(0xA1, 0x100)]
 END = 32767         # before each contour
 

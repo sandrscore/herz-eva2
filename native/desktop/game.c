@@ -26,6 +26,7 @@
 #include "vu.h"
 #include "command.h"
 #include "desktop_start.h"
+#include "extras.h"
 #include "icon/icon.inc"
 #include <math.h>
 #include <stdio.h>
@@ -69,6 +70,7 @@ static char **arguments;
 static float dark;                          /* 1: nothing is seen */
 /* A game that waits while the player looks at the load screen of another one */
 static struct { Keep *keep; PlatformRun *run; GpuKept *picture; ModList mods; } held;
+static unsigned char held_save[SAVED_SIZE];     /* what a save of it would hold, for the Extras page */
 static Keep *first;                         /* the game before its start */
 
 static void show_failure(const char *text) { SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "HERZ", text, NULL); }
@@ -675,12 +677,12 @@ static bool lighting_key(const SDL_Event *e)
 /* The bar, the settings and starting over. What the player chose there is done once the picture is dark and the game
  * waits for the next display period, outside of its own stacks (`direct`). */
 
-typedef enum { NOTHING, HOLD_AND_LOAD, GO_BACK, HAS_LOADED, START_AT_TITLE, START_AT_MENU } Wish;
+typedef enum { NOTHING, HOLD_AND_LOAD, HOLD_AND_SHOW, GO_BACK, HAS_LOADED, START_AT_TITLE, START_AT_MENU } Wish;
 static Wish wish;
 static int dark_until;                      /* the picture (render_count) that may be seen again */
 static bool hurry;                          /* a new game on its way to the load screen */
 static bool snaps;                          /* the picture is there again at once: the title screen has fades of its own */
-static bool settings_next;                  /* the bar opens the settings once the picture is dark, and the game waits */
+static void (*settings_next)(void);         /* the bar opens the settings, or the Extras page, once the picture is dark, and the game waits */
 static int request;                         /* desktop_start_request */
 
 static void take_input(void)
@@ -724,7 +726,8 @@ void menu_sound(int number)
 }
 
 /* Whether a scenario is being played: the logos, the opening movie, the title screen and its menus are the first mode. */
-static bool playing(void) { return *(int *)(desktop_ram + 0x317BE8) > 1; }
+static int mode(void) { return *(int *)(desktop_ram + 0x317BE8); }
+static bool playing(void) { return mode() > 1 || overlay_viewing; }
 
 /* Escape, or whatever is Select on the controller */
 static bool opens_bar(const SDL_Event *e)
@@ -745,7 +748,9 @@ static bool opens_bar(const SDL_Event *e)
 static void choose(OverlayChoice choice)
 {
     switch (choice) {
-    case OVERLAY_SETTINGS: settings_next = true; break;
+    case OVERLAY_SETTINGS: settings_next = settings_open; break;
+    case OVERLAY_EXTRAS: settings_next = extras_open; break;
+    case OVERLAY_RETURN: wish = GO_BACK; break;
     case OVERLAY_LOAD: wish = HOLD_AND_LOAD; break;
     case OVERLAY_TITLE: wish = START_AT_TITLE; break;
     case OVERLAY_QUIT: leaving = true; break;
@@ -1000,10 +1005,10 @@ static void count_period(void)
     not_drawing = period < draw_from || (draw_last && period % shot_every && period % shot_every <= shot_every - draw_last);
 }
 
-/* The settings from the bar: the game and its sound wait. */
+/* The settings or the Extras page from the bar: the game and its sound wait. */
 static void settings_pause(void)
 {
-    settings_open(), settings_left();
+    settings_next(), settings_left();
     sound_aside(true);
     while (settings_are_open()) {
         bool between = false;
@@ -1019,8 +1024,10 @@ static void settings_pause(void)
         SDL_Delay(options.vsync ? 1 : 8);
     }
     sound_aside(false);
-    settings_next = false;
+    settings_next = NULL;
     settings_left();
+    if (extras_show.kind != SHOW_NOTHING)
+        wish = HOLD_AND_SHOW;
     next_period = SDL_GetTicksNS();
 }
 
@@ -1029,6 +1036,15 @@ static void step_out(void)
 {
     platform_stop();
     next_period = SDL_GetTicksNS();
+}
+
+/* A battle from the Extras page is over when the game would go on with something else. */
+static void leave_battle(void)
+{
+    static int was;
+    if (overlay_viewing && !hurry && wish == NOTHING && was == 3 && mode() != 3)
+        wish = GO_BACK, dark = 1;
+    was = mode();
 }
 
 /* The picture and the game's sound go, and come back once there is something to see. The game fades its songs in 30
@@ -1103,6 +1119,7 @@ CROSS int desktop_vblank_wait(void)
     if (overlay_is_open() && overlay_in_game && !playing())     /* the game went on to the title screen under it */
         overlay_close(), take_input();
     overlay_in_game = playing();
+    leave_battle();
     darken();
     *(volatile u64 *)0x12001000 ^= 1 << 13;     /* GS CSR: the field shown */
     if (frames_left >= 0 || hurry) {
@@ -1200,14 +1217,19 @@ static _Noreturn void direct(void)
         SDL_DestroyTexture(card_screen), SDL_DestroyTexture(between_screen);
         card_screen = between_screen = last_screen = NULL;
         switch (wish) {
-        case HOLD_AND_LOAD:
+        case HOLD_AND_LOAD: case HOLD_AND_SHOW:
+            memcpy(held_save, desktop_ram + SAVED_AT, SAVED_SIZE);
             held.keep = keep_new(), keep_game(held.keep);
             held.run = platform_take(), held.picture = gpu_take(), held.mods = running;
             movie_aside(true);
-            start_game(START_LOAD);
+            overlay_viewing = wish == HOLD_AND_SHOW;
+            start_game(overlay_viewing ? START_SHOW : START_LOAD);
             break;
         case GO_BACK:
             sound_cut();                    /* it comes back with the picture */
+            if (overlay_viewing)
+                overlay_hide(), desktop_movie_close();
+            overlay_viewing = false;
             if (!mods_same(&held.mods, &running))
                 begin(&held.mods);
             keep_back(held.keep), keep_game(held.keep), keep_free(held.keep);
@@ -1222,6 +1244,7 @@ static _Noreturn void direct(void)
         case START_AT_TITLE: case START_AT_MENU:
             overlay_hide();
             drop_held();
+            overlay_viewing = false;
             desktop_movie_close();
             gpu_drop(gpu_take());
             start_game(wish == START_AT_MENU ? START_MENU : START_TITLE);
@@ -1248,6 +1271,15 @@ CROSS int desktop_start_request(void)
     }
     return how;
 }
+
+CROSS void desktop_show(Show *out, void *save)
+{
+    *out = extras_show, extras_show.kind = SHOW_NOTHING;
+    memcpy(save, held_save, SAVED_SIZE);
+}
+
+CROSS int desktop_cheats_on(void) { return options.extras ? options.cheats & HOLD_ALL : 0; }
+CROSS int desktop_clock_speed(void) { return overlay_viewing || !options.extras ? 0 : extras_clock; }
 
 CROSS void desktop_start_loaded(void) { wish = HAS_LOADED, dark = 1, snaps = true, step_out(); }
 CROSS void desktop_start_cancelled(void) { wish = GO_BACK, dark = 1, step_out(); }
@@ -1333,6 +1365,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--lighting")) options.lighting = render_lighting = LIGHTING_ENHANCED;
         else if (!strcmp(a, "--advanced")) options.lighting = render_lighting = LIGHTING_ADVANCED;
         else if (!strcmp(a, "--cross-confirms")) options.cross_confirms = true;
+        else if (!strcmp(a, "--extras") && left) options.extras = options.developers = true, options.cheats = strtol(argv[++i], NULL, 0);
         else if (!strcmp(a, "--prompts") && left) options.prompts = (unsigned)atoi(argv[++i]) % PROMPTS_COUNT;
         else if (!strcmp(a, "--margin") && left) i++, test_margin = SDL_clamp(atoi(argv[i]), 0, MARGIN_MAX);
         else if (!strcmp(a, "--between") && left) i++, test_between = SDL_clamp(atoi(argv[i]), 0, 10), render_motion = true;

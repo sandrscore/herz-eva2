@@ -55,6 +55,9 @@ static const struct { const char *name; int *value, min, max; } numbers[] = {
     {"caps lock walks", &options.caps_walks, 0, 1},
     {"skip opening", &options.skip_opening, 0, 1},
     {"look for updates", &options.updates, 0, 1},
+    {"extras", &options.extras, 0, 1},
+    {"cheats", &options.cheats, 0, 0xFFFF},
+    {"developers' menu", &options.developers, 0, 1},
 };
 
 static void set(const char *name, const char *value)

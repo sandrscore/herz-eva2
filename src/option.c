@@ -407,6 +407,7 @@ void desktop_options_frame(void)
 {
     if (desktop_settings_game(D_0038DA78))
         func_0017C3F8();
+    desktop_cheats_frame();
 }
 
 /* The settings screen of the port, which has the four of the original too. */

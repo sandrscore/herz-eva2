@@ -1,6 +1,7 @@
 /* The bar at the top of the screen and its questions (overlay.h). The game runs on under it. */
 #include "overlay.h"
 #include "command.h"
+#include "options.h"
 #include "settings.h"
 #include "ui.h"
 #include "update.h"
@@ -11,7 +12,8 @@ typedef struct { const char *en, *ja; } Text;
 typedef enum { BAR, ASK_QUIT, ASK_RESTART, PAGES } Page;
 typedef struct { Text label; Page page; OverlayChoice choice; } Item;      /* page: where it leads, if not to a choice */
 static const Item bar_items[] = {
-    {{"OPTIONS", "オプション"}, BAR, OVERLAY_SETTINGS}, {{"LOAD", "ロード"}, BAR, OVERLAY_LOAD}, {{"QUIT", "終了"}, ASK_QUIT, OVERLAY_NOTHING},
+    {{"OPTIONS", "オプション"}, BAR, OVERLAY_SETTINGS}, {{"EXTRAS", "エクストラ"}, BAR, OVERLAY_EXTRAS}, {{"RETURN TO GAME", "ゲームに戻る"}, BAR, OVERLAY_RETURN},
+    {{"LOAD", "ロード"}, BAR, OVERLAY_LOAD}, {{"QUIT", "終了"}, ASK_QUIT, OVERLAY_NOTHING},
 };
 static const Item quit_items[] = {
     {{"Main menu", "タイトル画面"}, BAR, OVERLAY_TITLE}, {{"Desktop", "デスクトップ"}, BAR, OVERLAY_QUIT}, {{"Cancel", "キャンセル"}, BAR, OVERLAY_NOTHING},
@@ -26,7 +28,7 @@ static const struct { const Item *items; int count; Text ask, more; } pages[PAGE
                      {"Progress you have not saved will be lost.", "セーブしていない内容は失われます。"}},
 };
 
-bool overlay_in_game;
+bool overlay_in_game, overlay_viewing;
 static bool showing, alone;                 /* alone: a question without the bar */
 static Page page, last = ASK_QUIT;          /* last: the question, also while it fades */
 static int chosen[PAGES];
@@ -66,6 +68,19 @@ enum { TEXT = 17, FIRST = 12, SIDE = 15, HIGH = 34, LEAN = 9 };
 enum { BOX_WIDTH = 500, BOX_HEIGHT = 92, ASK = 17, LINE = 25 };
 enum { WIPE = 18, WINDOW = 8 };             /* display periods. The game's own bars take 36 */
 
+/* Not all of the bar is there all the time. */
+static bool there(Page p, int i)
+{
+    if (p != BAR)
+        return true;
+    switch (bar_items[i].choice) {
+    case OVERLAY_EXTRAS: return options.extras && !overlay_viewing;
+    case OVERLAY_LOAD: return !overlay_viewing;
+    case OVERLAY_RETURN: return overlay_viewing;
+    default: return true;
+    }
+}
+
 static UiFont bar_font(void) { return settings_japanese ? UI_TITLE : UI_ITALIC; }
 
 static SDL_FRect place(Page p, int i)
@@ -73,7 +88,8 @@ static SDL_FRect place(Page p, int i)
     if (p == BAR) {
         float x = (wide - 640) / 2 + FIRST;         /* where they are in 4:3 */
         for (int k = 0; k < i; k++)
-            x += ui_width(bar_font(), TEXT, SAY(bar_items[k].label)) + 2 * SIDE;
+            if (there(p, k))
+                x += ui_width(bar_font(), TEXT, SAY(bar_items[k].label)) + 2 * SIDE;
         return (SDL_FRect){x, 2.2f, ui_width(bar_font(), TEXT, SAY(bar_items[i].label)) + 2 * SIDE, HIGH};
     }
     float x = (wide + BOX_WIDTH) / 2 - 12;
@@ -88,6 +104,8 @@ static int pointed(void)
     if (!command_mouse(&x, &y))
         return -1;
     for (int i = 0; i < pages[page].count; i++) {
+        if (!there(page, i))
+            continue;
         SDL_FRect r = place(page, i);
         if (page == BAR)                    /* up to the edge of the screen */
             r.h = UI_THICK, r.y = 0;
@@ -121,9 +139,17 @@ static OverlayChoice choose(void)
     return OVERLAY_NOTHING;
 }
 
+static void step(int by)
+{
+    const int count = pages[page].count;
+    do
+        chosen[page] = (chosen[page] + count + by) % count;
+    while (!there(page, chosen[page]));
+}
+
 static OverlayChoice act(Command c)
 {
-    const int at = pointed(), was = chosen[page], count = pages[page].count;
+    const int at = pointed(), was = chosen[page];
     switch (c) {
     case COMMAND_MOVED:
         if (at >= 0)
@@ -134,8 +160,8 @@ static OverlayChoice act(Command c)
             break;
         chosen[page] = at;
         return choose();
-    case COMMAND_LEFT: case COMMAND_BEFORE: chosen[page] = (was + count - 1) % count; break;
-    case COMMAND_RIGHT: case COMMAND_AFTER: chosen[page] = (was + 1) % count; break;
+    case COMMAND_LEFT: case COMMAND_BEFORE: step(-1); break;
+    case COMMAND_RIGHT: case COMMAND_AFTER: step(1); break;
     case COMMAND_YES: return choose();
     case COMMAND_NO: case COMMAND_HIDE: back(); break;
     default: break;
@@ -168,6 +194,8 @@ bool overlay_draw(float view)
     if (in > 0)
         ui_gold(false, view, 0.9f);
     for (int i = 0; i < pages[BAR].count && in > 0; i++) {
+        if (!there(BAR, i))
+            continue;
         const SDL_FRect r = place(BAR, i);
         const bool on = showing && chosen[BAR] == i && (page != BAR || lit);
         const float x = r.x + (r.w + LEAN) / 2, y = r.y + 23;

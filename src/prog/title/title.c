@@ -71,6 +71,14 @@ int func_title_01F00000(void)
             return 2;
         }
     }
+#ifdef EVA2_DESKTOP
+    if (start == START_SHOW) {
+        next = cheat_show();
+        if (!next)
+            desktop_start_cancelled();
+        return next;
+    }
+#endif
     next = 1;
     func_0017D180();
     func_001063F8(9);

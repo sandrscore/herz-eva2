@@ -6,7 +6,7 @@
 /* The settings screen, in place of the game's own options. It changes `options` directly. */
 void settings_open(void);
 void settings_close(void);
-bool settings_are_open(void);
+bool settings_are_open(void);                   /* or another page like it (pages.h) */
 void settings_event(const SDL_Event *event);    /* every one while it is open, the mouse's in units of ui.h */
 void settings_draw(float view);                 /* between ui_begin and ui_end */
 

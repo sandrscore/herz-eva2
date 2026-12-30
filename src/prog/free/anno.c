@@ -3,6 +3,9 @@
 extern const char *D_free_01F7DB80[];
 #include "common.h"
 #include "im.h"
+#ifdef EVA2_DESKTOP
+#include "desktop_start.h"
+#endif
 
 /* The free part's state, and files received from a PC while it runs: a map, a person's
  * model or an object can be exchanged on the spot. */
@@ -108,6 +111,10 @@ int func_free_01F1E438(void)
             func_free_01F1E788();
         else if (key)
             D_free_01FB6210 = func_free_01F202B0();
+#ifdef EVA2_DESKTOP
+        if (!desktop_cheats_wait())
+            D_free_01FB6210 = 0;
+#endif
         func_0015AAF0();
         hhTaskTrans();
     }

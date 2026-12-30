@@ -1,5 +1,6 @@
 /* The bar, the settings and their file. Leaves pictures to look at in build/native. */
 #include "command.h"
+#include "extras.h"
 #include "input.h"
 #include "keep.h"
 #include "mods.h"
@@ -27,6 +28,17 @@ const char *update_version(void) { return "0.10.2"; }
 int update_percent(void) { return 42; }
 bool update_by_hand(void) { return false; }
 void update_go(void) { updates_wanted++; }
+
+/* What the Extras page changes, without a game */
+static int cheat_values[CHEAT_EVA + 1], deeds, deed_is[3];
+static bool allowed = true;
+int cheat_get(Cheat what, int who, int which) { (void)who, (void)which; return cheat_values[what]; }
+void cheat_set(Cheat what, int who, int which, int value) { (void)who, (void)which; cheat_values[what] = value; }
+int cheat_can(Deed deed, int a) { (void)deed, (void)a; return allowed; }
+void cheat_do(Deed deed, int a, int b) { deeds++, deed_is[0] = deed, deed_is[1] = a, deed_is[2] = b; }
+int cheat_bag(int who) { (void)who; return 3; }
+int cheat_player(void) { return 4; }
+int cheat_used(void) { return 1; }
 
 static OverlayChoice event(const SDL_Event *e)
 {
@@ -375,6 +387,76 @@ static void mod_page(void)
     settings_close();
 }
 
+static void extras(void)
+{
+    static const char *const names[] = {"character", "feelings", "items", "world", "rules", "evas", "battle", "events", "scenes"};
+    char name[60];
+    options = options_default;
+    overlay_open();
+    times(2, SDL_SCANCODE_D);
+    assert(key(SDL_SCANCODE_SPACE) == OVERLAY_LOAD);        /* it is not there until the player wants it */
+    options.extras = true;
+    overlay_open();
+    picture("bar-extras");
+    times(2, SDL_SCANCODE_D);
+    assert(key(SDL_SCANCODE_SPACE) == OVERLAY_EXTRAS);
+    overlay_viewing = true, overlay_open();
+    times(2, SDL_SCANCODE_D);
+    assert(key(SDL_SCANCODE_SPACE) == OVERLAY_RETURN);
+    overlay_open();
+    picture("bar-viewing");
+    times(3, SDL_SCANCODE_D), key(SDL_SCANCODE_SPACE);
+    assert(overlay_is_open());                              /* Quit asks */
+    overlay_viewing = false, overlay_hide();
+    cheat_values[CHEAT_MONEY] = 12500, cheat_values[CHEAT_AT] = 60, cheat_values[CHEAT_LOVE] = -35, cheat_values[CHEAT_EVA] = 80;
+    for (settings_japanese = 0; settings_japanese < 2; settings_japanese++) {
+        extras_open();
+        for (unsigned i = 0; i < SDL_arraysize(names); i++) {
+            key(SDL_SCANCODE_DOWN);
+            snprintf(name, sizeof(name), "extras-%s%s", names[i], settings_japanese ? "-japanese" : "");
+            picture(name);
+            key(SDL_SCANCODE_TAB);
+        }
+        settings_close();
+    }
+    settings_japanese = 0;
+    /* Money: a step, and faster while the key is held */
+    extras_open();
+    times(2, SDL_SCANCODE_DOWN), key(SDL_SCANCODE_LEFT);
+    assert(cheat_values[CHEAT_MONEY] == 12400);
+    times(40, SDL_SCANCODE_RIGHT);
+    assert(cheat_values[CHEAT_MONEY] > 50000 && cheat_values[CHEAT_MONEY] < 999999);
+    times(300, SDL_SCANCODE_RIGHT);
+    assert(cheat_values[CHEAT_MONEY] == 999999);
+    key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_SPACE);
+    assert(deeds == 1 && deed_is[0] == DEED_REST && deed_is[1] == 4 && settings_are_open());
+    /* An item, chosen with the arrows and given with Confirm */
+    times(2, SDL_SCANCODE_TAB), key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_RIGHT), key(SDL_SCANCODE_SPACE);
+    assert(deeds == 2 && deed_is[0] == DEED_ITEM && deed_is[2] == 2);
+    allowed = false, key(SDL_SCANCODE_SPACE);
+    assert(deeds == 2);
+    picture("extras-full");
+    /* What only the running game can do closes the page, if it can be done. */
+    key(SDL_SCANCODE_TAB), key(SDL_SCANCODE_SPACE);
+    assert(deeds == 2);
+    picture("extras-busy");
+    allowed = true, key(SDL_SCANCODE_SPACE);
+    assert(deeds == 3 && deed_is[0] == DEED_GO && deed_is[1] == 1 && closes());
+    /* What stays on */
+    extras_open();
+    key(SDL_SCANCODE_DOWN), times(4, SDL_SCANCODE_TAB), key(SDL_SCANCODE_SPACE), key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_RIGHT);
+    assert(options.cheats == (HOLD_EVAS_LIVE | HOLD_POWER));
+    key(SDL_SCANCODE_SPACE);
+    assert(options.cheats == HOLD_EVAS_LIVE);
+    /* A battle and a scene */
+    times(2, SDL_SCANCODE_TAB), key(SDL_SCANCODE_UP), key(SDL_SCANCODE_UP), draw(80), key(SDL_SCANCODE_SPACE);
+    assert(extras_show.kind == SHOW_BATTLE && extras_show.id == 6 && extras_show.who == 4 && extras_show.city == 100 && closes());
+    extras_open();
+    key(SDL_SCANCODE_DOWN), times(8, SDL_SCANCODE_TAB), key(SDL_SCANCODE_DOWN), draw(80), key(SDL_SCANCODE_SPACE);
+    assert(extras_show.kind == SHOW_OPENING && extras_show.id == 2 && extras_show.more == 7 && closes());
+    options = options_default;
+}
+
 /* A block that is mostly empty, one that moves, and going back twice */
 static void copies(void)
 {
@@ -408,6 +490,7 @@ int main(int argc, char **argv)
     file();
     clicks();
     mod_page();
+    extras();
     copies();
     SDL_Quit();
     puts("Bar and settings tests passed");

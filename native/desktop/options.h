@@ -36,6 +36,9 @@ typedef struct {
     int caps_walks;                     /* with Caps Lock on the player walks, and runs with it off */
     int skip_opening;                   /* the program starts at the title screen */
     int updates;                        /* look for a new version at each start */
+    int extras;                         /* the Extras page is in the bar */
+    int cheats;                         /* what it keeps on: HOLD_* in cheats.h. Nothing without `extras` */
+    int developers;                     /* and it has the developers' own menu. Only in the file */
     int key[KEY_ACTIONS];               /* SDL_Scancode */
     int pad[PAD_PRESSES];               /* SDL_GamepadButton, or a trigger */
 } Options;
