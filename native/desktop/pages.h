@@ -12,6 +12,7 @@ typedef enum {
     PICK,                   /* a choice between two arrows, and then Confirm does something with it */
     ACTION,                 /* Confirm does something. Its name stands on the right */
     TOGGLE,                 /* ON or OFF in a list. `count` is its bit in the value */
+    LINE,                   /* only to be read, in a list. The name of its choice stands on the right */
 } Kind;
 typedef struct { Text name; int value; } Choice;       /* beside its row it stands in capitals */
 typedef struct {
@@ -35,7 +36,7 @@ typedef struct {
     const char *title, *corner;             /* in the two gold bars */
     const Tab *tabs;
     int count;
-    float room;                             /* what the tabs may take of the width */
+    float room;                             /* what the tabs may take of the width. If they need more, arrows lead to the others */
     void (*changed)(const Row *row);        /* its value */
     bool (*done)(const Row *row);           /* Confirm. False: not possible now */
     const char *(*note)(const Row *row);    /* in place of its hint, or NULL */

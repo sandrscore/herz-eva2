@@ -2,6 +2,7 @@
 #include "extras.h"
 #include "options.h"
 #include "pages.h"
+#include "ui.h"
 #include <stdio.h>
 
 Show extras_show;
@@ -10,11 +11,13 @@ static bool developers, serving;                /* serving: the chosen Eva is th
 static struct {
     int who, money, at, skill, level, other, friendship, love, affection, item, secret, known, room, skip, eva, state, health;
     int angel, episode, player, evas, city;
-} v = {.other = 2, .skill = 1, .item = 1, .secret = 1, .room = 1, .skip = 60, .eva = 2, .angel = 6, .episode = 1, .evas = 0xE, .city = 100};
+    int uid, defeated, next, hours, now_at, view, successor, scenario, hero;
+} v = {.uid = 6, .successor = 2, .scenario = 1, .other = 2, .skill = 1, .item = 1, .secret = 1, .room = 1, .skip = 60, .eva = 2, .angel = 6, .episode = 1, .evas = 0xE, .city = 100};
 static const char *answer;                      /* to what was done last, in place of the hint */
 
 enum { WHO = 1, MONEY, AT, SKILL, LEVEL, OTHER, FRIENDSHIP, LOVE, AFFECTION, SECRET, KNOWN, EVA, STATE, HEALTH,
-       DO_REST, DO_ITEM, DO_FILL, DO_SECRETS, DO_GO, DO_SKIP, DO_PLACES, DO_DOGMA, DO_SCENARIOS, DO_EVAS, DO_WEAPONS, DO_MENU, DO_BATTLE, SCENES = 0x10000 };
+       DO_REST, DO_ITEM, DO_FILL, DO_SECRETS, DO_GO, DO_SKIP, DO_PLACES, DO_DOGMA, DO_SCENARIOS, DO_EVAS, DO_WEAPONS, DO_MENU, DO_BATTLE,
+       UID, DEFEATED, NEXT, HOURS, NOW_AT, VIEW, HERO, DO_SWITCH, DO_CAMERA, DO_SCENARIO, INFO, SCENES = 0x10000 };
 #define VERB(e, j) .choices = &(const Choice){{e, j}, 0}
 #define SCENE(kind, number, more, e, j) {ACTION, {e, j}, .choices = &(const Choice){{"", ""}, 0}, .id = (kind) * SCENES | (number) << 8 | (more)}
 
@@ -66,6 +69,34 @@ static const Choice angels[] = {
     {{"Bardiel in Matsushiro", "バルディエル（松代）"}, 267}, {{"Bardiel at NERV", "バルディエル（ネルフ）"}, 523}, {{"Zeruel", "ゼルエル"}, 12}, {{"Armisael", "アルミサエル"}, 13},
     {{"Mass Production Evas", "ＥＶＡ量産機"}, 15}, {{"Gaghiel", "ガギエル"}, 23}, {{"Sandalphon", "サンダルフォン"}, 24}, {{"Sahaquiel", "サハクィエル"}, 25},
     {{"Leliel", "レリエル"}, 27}, {{"Arael", "アラエル"}, 28}, {{"Tabris", "タブリス"}, 29}, {{"Jet Alone", "ＪＡ"}, 30},
+};
+static const Choice story_angels[] = {
+    {{"Sachiel", "サキエル"}, 6}, {{"Shamshel", "シャムシエル"}, 7}, {{"Ramiel", "ラミエル"}, 8}, {{"Gaghiel", "ガギエル"}, 23}, {{"Israfel", "イスラフェル"}, 9},
+    {{"Sandalphon", "サンダルフォン"}, 24}, {{"Matarael", "マトリエル"}, 10}, {{"Sahaquiel", "サハクィエル"}, 25}, {{"Iruel", "イロウル"}, 26}, {{"Leliel", "レリエル"}, 27},
+    {{"Bardiel", "バルディエル"}, 11}, {{"Zeruel", "ゼルエル"}, 12}, {{"Arael", "アラエル"}, 28}, {{"Armisael", "アルミサエル"}, 13}, {{"Tabris", "タブリス"}, 29},
+    {{"Mass Production Evas", "ＥＶＡ量産機"}, 15}, {{"Jet Alone", "ＪＡ"}, 30},
+};
+static const Choice next_angels[] = {
+    {{"As the story goes", "物語どおり"}, 0},
+    {{"Sachiel", "サキエル"}, 6}, {{"Shamshel", "シャムシエル"}, 7}, {{"Ramiel", "ラミエル"}, 8}, {{"Gaghiel", "ガギエル"}, 23}, {{"Israfel", "イスラフェル"}, 9},
+    {{"Sandalphon", "サンダルフォン"}, 24}, {{"Matarael", "マトリエル"}, 10}, {{"Sahaquiel", "サハクィエル"}, 25}, {{"Iruel", "イロウル"}, 26}, {{"Leliel", "レリエル"}, 27},
+    {{"Bardiel", "バルディエル"}, 11}, {{"Zeruel", "ゼルエル"}, 12}, {{"Arael", "アラエル"}, 28}, {{"Armisael", "アルミサエル"}, 13}, {{"Tabris", "タブリス"}, 29},
+};
+#define MENDED(who, ja, n) {{"A Mended Heart: " who, "補完される心：" ja}, n}
+static const Choice scenarios[] = {
+    {{"Angel Attack", "使徒、襲来"}, 1}, {{"Asuka Strikes!", "アスカ来日"}, 2}, {{"Rei, Beyond Her Heart", "レイ　心のむこうに"}, 3}, {{"Women's Battle", "女の戦い"}, 4},
+    {{"Final Messenger", "最後のシ者"}, 5}, {{"Another World", "アナザー・ワールド"}, 6}, {{"Toji Again", "トウジふたたび"}, 7}, {{"VS. SEELE", "ＶＳゼーレ"}, 8},
+    {{"Angel Buster", "エンジェルバスター"}, 9}, {{"Shibamuratic Balance", "シバムラティックバランス"}, 10}, {{"Instrumentality", "人類補完計画"}, 11},
+    MENDED("Shinji", "シンジ", 12), MENDED("Asuka", "アスカ", 13), MENDED("Rei", "レイ", 14), MENDED("Misato", "ミサト", 15), MENDED("Gendo", "ゲンドウ", 16),
+    MENDED("Fuyutsuki", "冬月", 17), MENDED("Ritsuko", "リツコ", 18), MENDED("Maya", "マヤ", 19), MENDED("Hyuga", "日向", 20), MENDED("Aoba", "青葉", 21),
+    MENDED("Kaji", "加持", 22), MENDED("Hikari", "ヒカリ", 23), MENDED("Toji", "トウジ", 24), MENDED("Kensuke", "ケンスケ", 25), MENDED("Kaworu", "カヲル", 26),
+    MENDED("Pen Pen", "ペンペン", 27),
+};
+static const Choice heroes[] = {
+    {{"The usual", "本来の主人公"}, 0},
+    {{"Shinji", "シンジ"}, 1}, {{"Asuka", "アスカ"}, 2}, {{"Rei", "レイ"}, 3}, {{"Misato", "ミサト"}, 4}, {{"Gendo", "ゲンドウ"}, 5}, {{"Fuyutsuki", "冬月"}, 6},
+    {{"Ritsuko", "リツコ"}, 7}, {{"Maya", "マヤ"}, 8}, {{"Hyuga", "日向"}, 9}, {{"Aoba", "青葉"}, 10}, {{"Kaji", "加持"}, 11}, {{"Hikari", "ヒカリ"}, 12},
+    {{"Toji", "トウジ"}, 13}, {{"Kensuke", "ケンスケ"}, 14}, {{"Kaworu", "カヲル"}, 15}, {{"Pen Pen", "ペンペン"}, 16},
 };
 static const Row event_rows[] = {
     SCENE(SHOW_EVENT, 1, 0, "Misato's promotion", "ミサトの昇進"), SCENE(SHOW_EVENT, 2, 0, "Pen Pen in heat", "ペンペンの発情"),
@@ -179,7 +210,34 @@ static const Row world_rows[] = {
      &extras_clock, CHOICES({{"As set", "設定どおり"}, 0}, {{"10x", "１０倍"}, 6}, {{"Nearly stopped", "ほぼ停止"}, 10000})},
     {ACTION, {"Central Dogma", "セントラルドグマ"}, {"Everyone may enter it.", "全員が入れるようになります。"}, VERB("OPEN", "解放"), .id = DO_DOGMA},
     {ACTION, {"Places for some only", "場所の人的制限"}, {"Anyone may sit, sleep and act anywhere, until the next battle.", "だれでもどの場所でも行動できます。次の戦闘まで有効です。"}, VERB("OPEN TO ALL", "解除"), .id = DO_PLACES},
+};
+static const Row play_rows[] = {
+    {PICK, {"Switch character", "プレーヤー交代"}, {"Confirm goes on as this one. Whatever anyone is doing just now ends, as after loading a save.", "決定で交代します。ロードしたときと同じように、全員の行動は中断します。"}, &v.successor, LIST(people), .id = DO_SWITCH},
+    {ACTION, {"Free camera", "フリーカメラ"}, {"Time stops. W A S D, Space and C move, the mouse turns with its left button held. Or both sticks, R1 and L1. Back ends it.",
+        "時間は止まります。ＷＡＳＤ、Ｓｐａｃｅ、Ｃで移動、左ボタンを押しながらマウスで回転します。コントローラーは左右スティックとＲ１、Ｌ１です。戻るで終了します。"}, VERB("LOOK AROUND", "開始"), .id = DO_CAMERA},
+    {CHOICE, {"Scenario", "シナリオ"}, {"All 27, unlocked or not.", "未解放のものも選べます。"}, &v.scenario, LIST(scenarios)},
+    {CHOICE, {"Start as", "主人公"}, {"The story was written for the usual one. Others may miss parts of it.", "本来の主人公以外では、起こらないイベントもあります。"}, &v.hero, LIST(heroes), .id = HERO},
+    {ACTION, {"New game", "ニューゲーム"}, {"Begins the scenario above. The running game ends.", "上のシナリオを始めます。今のゲームは終了します。"}, VERB("START", "開始"), .id = DO_SCENARIO},
     {ACTION, {"All scenarios", "全シナリオ"}, {"On the title screen, once you have saved this game.", "セーブすると、タイトル画面で選べるようになります。"}, VERB("UNLOCK", "解放"), .id = DO_SCENARIOS},
+};
+static const Row angel_rows[] = {
+    {CHOICE, {"Angel", "使徒"}, {"Which one the row below is about.", "下の項目の対象です。"}, &v.uid, LIST(story_angels), .id = UID},
+    {CHOICE, {"State", "状態"}, {"Bring a defeated one back, or be rid of one that has not come yet.", "倒した使徒を復活させたり、まだ来ていない使徒を倒したことにできます。"},
+     &v.defeated, CHOICES({{"Still to come", "未登場"}, 0}, {{"Defeated", "殲滅済"}, 1}), .id = DEFEATED},
+    {CHOICE, {"Next Angel", "次の使徒"}, {"Who comes next, even if it was defeated.", "次に来る使徒です。倒した使徒も選べます。"}, &v.next, LIST(next_angels), .id = NEXT},
+    {NUMBER, {"It comes in", "出現まで"}, {"Counted in the game's time. At 0 it comes at once.", "ゲーム内の時間です。０時間にするとすぐに来ます。"}, &v.hours, .count = 720, .step = 1, .unit = {" hours", "時間"}, .id = HOURS},
+    {NUMBER, {"Episode", "話数"}, {"How far the story is. Much depends on it.", "物語の進み具合です。さまざまな条件に使われます。"}, &v.now_at, .least = 1, .count = 26, .step = 1, .id = NOW_AT},
+};
+
+/* What is going on. The first two rows choose, and look() writes the rest. */
+enum { NOW, NEEDS, FEELS, FELT, MEMORIES, INFO_LINES = 200 };
+static bool info_seen[INFO_LINES], one_person;
+static struct { char label[96], value[64], hint[260]; Choice choice; } info[INFO_LINES];
+static Row info_rows[2 + INFO_LINES] = {
+    {CHOICE, {"Show", "表示"}, {"Nothing here changes the game.", "見るだけなので、ゲームには影響しません。"}, &v.view,
+     CHOICES({{"What everyone is doing", "全員の行動"}, NOW}, {{"Needs and wishes", "充足度と欲望"}, NEEDS}, {{"Feelings for others", "相手への気持ち"}, FEELS},
+             {{"Feelings of others", "相手からの気持ち"}, FELT}, {{"Memories", "記憶"}, MEMORIES}), .id = VIEW},
+    {CHOICE, {"Character", "キャラクター"}, {"Whom the lines below are about.", "下に表示する人です。"}, &v.who, LIST(people), .only = &one_person, .id = WHO},
 };
 /* In a battle that anybody else does not see, nothing can be done. */
 static const Choice fighters[] = {{{"Shinji", "シンジ"}, 1}, {{"Asuka", "アスカ"}, 2}, {{"Rei", "レイ"}, 3}, {{"Toji", "トウジ"}, 13}, {{"Kaworu", "カヲル"}, 15}, {{"Misato", "ミサト"}, 4}, {{"Gendo", "ゲンドウ"}, 5}};
@@ -214,13 +272,203 @@ static const Row fight_rows[] = {
     {ACTION, {"Battle", "戦闘"}, {"Your game waits, and comes back afterwards just as it is now.", "今のゲームは中断し、終わると元のところに戻ります。"}, VERB("START", "開始"), .id = DO_BATTLE},
 };
 static const Tab tabs[] = {
-    {{"PEOPLE", "人物"}, ROWS(person_rows)}, {{"FEELINGS", "気持ち"}, ROWS(feeling_rows)}, {{"ITEMS", "持ち物"}, ROWS(item_rows)}, {{"WORLD", "世界"}, ROWS(world_rows)},
+    {{"PEOPLE", "人物"}, ROWS(person_rows)}, {{"FEELINGS", "気持ち"}, ROWS(feeling_rows)}, {{"ITEMS", "持ち物"}, ROWS(item_rows)},
+    {{"INFO", "情報"}, ROWS(info_rows), .list = true}, {{"PLAY", "プレイ"}, ROWS(play_rows)}, {{"WORLD", "世界"}, ROWS(world_rows)}, {{"ANGELS", "使徒"}, ROWS(angel_rows)},
     {{"RULES", "ルール"}, ROWS(battle_rows), .list = true}, {{"EVAS", "エヴァ"}, ROWS(eva_rows)}, {{"BATTLE", "戦闘"}, ROWS(fight_rows)},
     {{"EVENTS", "イベント"}, ROWS(event_rows), .list = true}, {{"SCENES", "シーン"}, ROWS(scene_rows), true},
 };
 
+static const char *name_of(const Choice *list, int count, int value, const char *other)
+{
+    for (int i = 0; i < count; i++)
+        if (list[i].value == value)
+            return SAY(list[i].name);
+    return other;
+}
+static const char *person(int who) { return name_of(people, SDL_arraysize(people), who, ""); }
+
+static const char *place(int map)
+{
+    static const Choice more[] = {
+        {{"On the way in the city", "市内を移動中"}, 31}, {{"On the way at NERV", "ネルフ内を移動中"}, 32}, {{"At home", "自宅"}, 33}, {{"NERV's quarters", "ネルフの宿舎"}, 34},
+        {{"Not in the story", "不在"}, PLACE_AWAY}, {{"In hospital", "入院中"}, PLACE_HOSPITAL}, {{"Gone", "もういない"}, PLACE_GONE},
+    };
+    const Text other = {"Somewhere", "どこか"};
+    return name_of(rooms, SDL_arraysize(rooms), map, name_of(more, SDL_arraysize(more), map, SAY(other)));
+}
+
+/* A text of the game */
+static void said(Look what, int who, int which, char *out, size_t size)
+{
+    char text[256];
+    int n = SDL_min(cheat_look(what, who, which), (int)sizeof(text) - 1);
+    for (int i = 0; i < n; i++)
+        text[i] = (char)cheat_letter(i);
+    text[SDL_max(n, 0)] = 0;
+    ui_from_game(text, out, size);
+}
+
+static int lines;
+/* One more line. Its hint is what it returns. */
+static char *line(const char *label, const char *value)
+{
+    const int i = lines < INFO_LINES ? lines++ : INFO_LINES - 1;
+    SDL_strlcpy(info[i].label, label, sizeof(info[i].label)), SDL_strlcpy(info[i].value, value, sizeof(info[i].value));
+    info[i].hint[0] = 0;
+    return info[i].hint;
+}
+enum { HINT_SIZE = sizeof(info[0].hint) };
+
+static void look_now(void)
+{
+    const Text idle = {"Nothing in particular", "特になし"}, elsewhere = {"This can only be seen in free roam", "フリーモードでのみ表示できます"};
+    if (!cheat_roams()) {
+        line(SAY(elsewhere), "");
+        return;
+    }
+    for (int who = 1; who <= CHEAT_PEOPLE; who++) {
+        char doing[200], label[300];
+        const int map = cheat_look(LOOK_PLACE, who, 0);
+        said(LOOK_DOING, who, 0, doing, sizeof(doing));
+        if (map <= 0 || !*doing)
+            SDL_strlcpy(doing, map <= 0 ? "" : SAY(idle), sizeof(doing));
+        SDL_snprintf(label, sizeof(label), *doing ? settings_japanese ? "%s：%s" : "%s: %s" : "%s", person(who), doing);
+        SDL_strlcpy(line(label, place(map)), doing, HINT_SIZE);
+    }
+}
+
+static void look_needs(void)
+{
+    static const Text needs[LOOK_NEEDS] = {{"Food", "体力"}, {"Drink", "水分"}, {"Sleep", "睡眠"}, {"Toilet", "生理"}, {"Washing", "清潔"}};
+    static const Text wishes[LOOK_WISHES] = {
+        {"To recover", "体力を回復したい"}, {"To drink", "喉が渇いた"}, {"To sleep", "睡眠欲"}, {"To avoid somebody", "嫌いな人から遠ざかりたい"}, {"Lust", "色欲"},
+        {"Possessions", "物欲"}, {"Money", "金欲"}, {"Honor", "名誉欲"}, {"Power", "力欲"}, {"To be liked by all", "みんなに好かれたい"}, {"To do what is right", "正義をなしたい"},
+        {"To live for love", "恋に生きたい"}, {"To do nothing", "何もしたくない"}, {"To go to the toilet", "トイレに行きたい"}, {"To live for friendship", "友情に生きよう"},
+        {"To live for affection", "親愛に生きよう"},
+    };
+    static const Text moods[LOOK_MOODS] = {{"Calm", "普通"}, {"Cheerful", "爽快"}, {"Sad", "悲しい"}, {"Angry", "怒り"}, {"In pain", "苦痛"}, {"Tense", "緊張"}, {"Aroused", "発情"}};
+    const Text mood = {"Mood", "感情"}, need = {"100 is fully met.", "１００で満たされています。"}, wish = {"The wishes, the strongest first. They decide what a character does next.", "欲望の強い順です。次の行動が決まります。"};
+    int best = 1, at[LOOK_WISHES], order[LOOK_WISHES];
+    char value[20];
+    for (int i = 2; i <= LOOK_MOODS; i++)
+        if (cheat_look(LOOK_MOOD, v.who, i) > cheat_look(LOOK_MOOD, v.who, best))
+            best = i;
+    line(SAY(mood), SAY(moods[best - 1]));
+    for (int i = 1; i <= LOOK_NEEDS; i++) {
+        SDL_snprintf(value, sizeof(value), "%d", cheat_look(LOOK_NEED, v.who, i));
+        SDL_strlcpy(line(SAY(needs[i - 1]), value), SAY(need), HINT_SIZE);
+    }
+    for (int i = 0; i < LOOK_WISHES; i++) {
+        int k = i;
+        at[i] = cheat_look(LOOK_WISH, v.who, i + 1);
+        for (; k > 0 && at[order[k - 1]] < at[i]; k--)
+            order[k] = order[k - 1];
+        order[k] = i;
+    }
+    for (int i = 0; i < LOOK_WISHES; i++) {
+        SDL_snprintf(value, sizeof(value), "%d", at[order[i]]);
+        SDL_strlcpy(line(SAY(wishes[order[i]]), value), SAY(wish), HINT_SIZE);
+    }
+}
+
+static void look_feelings(void)
+{
+    const Text all = {"Friendship %d, love %d, affection %d, each from -100 to 100.", "友情%d、性愛%d、親愛%d。それぞれ－１００から１００までです。"};
+    const Text strangers = {"Have not met", "面識なし"};
+    for (int i = 1; i <= CHEAT_PEOPLE; i++) {
+        const int from = v.view == FEELS ? v.who : i, to = v.view == FEELS ? i : v.who;
+        const int f = cheat_get(CHEAT_FRIENDSHIP, from, to), l = cheat_get(CHEAT_LOVE, from, to), a = cheat_get(CHEAT_AFFECTION, from, to);
+        char value[40];
+        if (from == to)
+            continue;
+        if (cheat_look(LOOK_KNOWS, from, to))
+            SDL_snprintf(value, sizeof(value), "%4d / %4d / %4d", f, l, a);
+        else
+            SDL_strlcpy(value, SAY(strangers), sizeof(value));
+        SDL_snprintf(line(person(i), value), HINT_SIZE, SAY(all), f, l, a);
+    }
+}
+
+static const char *people_of(int bits)
+{
+    const Text many = {"several people", "大勢"};
+    int found = 0;
+    for (int i = 1; i <= CHEAT_PEOPLE; i++)
+        if (bits >> i & 1)
+            found = found ? -1 : i;
+    return found > 0 ? person(found) : found ? SAY(many) : NULL;
+}
+
+static void look_memories(void)
+{
+    static const Text effects[] = {{"A.T.", "Ａ．Ｔ．"}, {"friendship", "友情"}, {"love", "性愛"}, {"affection", "親愛"}};
+    const Text today = {"Today", "今日"}, yesterday = {"Yesterday", "昨日"}, ago = {"%d days ago", "%d日前"}, before = {"From before the story", "物語が始まる前のこと"};
+    const Text battle = {"Something in a battle", "戦闘中のこと"}, other = {"Something else", "そのほかのこと"}, none = {"No memories", "記憶なし"};
+    const int count = SDL_min(cheat_look(LOOK_MEMORIES, v.who, 0), INFO_LINES), now = cheat_look(LOOK_NOW, v.who, 0);
+    int when[INFO_LINES], order[INFO_LINES], n = 0;
+    for (int i = 0; i < count; i++) {                   /* the newest first */
+        int k = n;
+        when[i] = cheat_look(LOOK_WHEN, v.who, i);
+        if (when[i] < 0)
+            continue;
+        for (; k > 0 && when[order[k - 1]] < when[i]; k--)
+            order[k] = order[k - 1];
+        order[k] = i, n++;
+    }
+    for (int k = 0; k < n; k++) {
+        const int i = order[k], tag = cheat_look(LOOK_TAG, v.who, i), days = now / 1440 - when[i] / 1440;
+        const char *from = people_of(cheat_look(LOOK_FROM, v.who, i)), *to = people_of(cheat_look(LOOK_TO, v.who, i));
+        char what[96] = "", value[64];
+        if (tag && tag < 1000)
+            said(LOOK_WHAT, v.who, i, what, sizeof(what));
+        if (!*what)
+            SDL_strlcpy(what, SAY(*(tag >= 2000 ? &before : tag >= 1000 ? &battle : &other)), sizeof(what));
+        if (days > 1)
+            SDL_snprintf(value, sizeof(value), SAY(ago), days);
+        else
+            SDL_snprintf(value, sizeof(value), "%s %d:%02d", SAY(*(days == 1 ? &yesterday : &today)), when[i] / 60 % 24, when[i] % 60);
+        char *hint = line(what, value);
+        const int map = cheat_look(LOOK_WHERE, v.who, i);
+        size_t at = 0;
+#define ADD(...) (at += (size_t)SDL_snprintf(hint + at, HINT_SIZE - at, __VA_ARGS__), at = SDL_min(at, (size_t)HINT_SIZE - 1))
+        if (from)
+            ADD("%s", from);
+        if (from && to && strcmp(from, to))
+            ADD(settings_japanese ? "から%sへ" : " to %s", to);
+        if (map > 0)
+            ADD(settings_japanese ? "%s%s" : "%s%s", at ? settings_japanese ? "、" : ", " : "", place(map));
+        if (at)
+            ADD(settings_japanese ? "。" : ". ");
+        const char *between = "";
+        for (int e = 0; e < 4; e++) {
+            const int by = cheat_look((Look)(LOOK_AT + e), v.who, i);
+            if (!by)
+                continue;
+            ADD(settings_japanese ? "%s%s%s" : "%s%s %s", between, SAY(effects[e]), settings_japanese ? by > 0 ? "＋" : "－" : by > 0 ? "+" : "-");
+            between = settings_japanese ? "、" : ", ";
+        }
+    }
+    if (!n)
+        line(SAY(none), "");
+}
+
+static void look(void)
+{
+    static void (*const views[])(void) = {[NOW] = look_now, [NEEDS] = look_needs, [FEELS] = look_feelings, [FELT] = look_feelings, [MEMORIES] = look_memories};
+    lines = 0, one_person = v.view != NOW;
+    views[v.view]();
+    for (int i = 0; i < INFO_LINES; i++) {
+        info_seen[i] = i < lines;
+        info[i].choice = (Choice){{info[i].value, info[i].value}, 0};
+        info_rows[2 + i] = (Row){LINE, {info[i].label, info[i].label}, {info[i].hint, info[i].hint}, .choices = &info[i].choice, .only = &info_seen[i], .id = INFO + 1 + i};
+    }
+}
+
 static void refresh(void)
 {
+    v.defeated = cheat_get(CHEAT_ANGEL, v.uid, 0), v.next = cheat_get(CHEAT_NEXT_ANGEL, 0, 0);
+    v.hours = cheat_get(CHEAT_ANGEL_HOURS, 0, 0), v.now_at = cheat_get(CHEAT_EPISODE, 0, 0);
+    look();
     v.money = cheat_get(CHEAT_MONEY, v.who, 0);
     v.at = cheat_get(CHEAT_AT, v.who, 0);
     v.level = cheat_get(CHEAT_SKILL, v.who, v.skill);
@@ -244,6 +492,10 @@ static void changed(const Row *r)
     case KNOWN: cheat_set(CHEAT_SECRET, v.who, v.secret, v.known); break;
     case STATE: cheat_set(CHEAT_EVA, v.eva, 0, v.state ? v.state : 100); break;
     case HEALTH: cheat_set(CHEAT_EVA, v.eva, 0, v.health); break;
+    case DEFEATED: cheat_set(CHEAT_ANGEL, v.uid, 0, v.defeated); break;
+    case NEXT: cheat_set(CHEAT_NEXT_ANGEL, 0, 0, v.next); break;
+    case HOURS: cheat_set(CHEAT_ANGEL_HOURS, 0, 0, v.hours); break;
+    case NOW_AT: cheat_set(CHEAT_EPISODE, 0, 0, v.now_at); break;
     default: break;
     }
     answer = NULL;
@@ -254,10 +506,15 @@ static bool deed(Deed what, int a, int b)
 {
     static const Text yes = {"Done.", "実行しました。"}, full = {"The bag is full.", "これ以上持てません。"},
         busy = {"Not now. It works in free roam, while you can walk about.", "今はできません。フリーモードで自由に動けるときに使えます。"},
-        shut = {"You cannot go there now.", "今はそこへ行けません。"};
+        shut = {"You cannot go there now.", "今はそこへ行けません。"}, absent = {"That is you, or somebody who is not around now.", "今のプレーヤーか、今はいない人です。"};
     if (!cheat_can(what, a)) {
-        answer = SAY(*(what < DEED_WAITS ? &full : what == DEED_GO && cheat_can(DEED_TIME, 0) ? &shut : &busy));
+        answer = SAY(*(what < DEED_WAITS ? &full : !cheat_can(DEED_TIME, 0) ? &busy : what == DEED_GO ? &shut : what == DEED_SWITCH ? &absent : &busy));
         return false;
+    }
+    if (what == DEED_SWITCH) {
+        extras_show = (Show){.kind = SHOW_SWITCH, .who = a};
+        book_leave();
+        return true;
     }
     cheat_do(what, a, b);
     answer = SAY(yes);
@@ -269,6 +526,7 @@ static bool deed(Deed what, int a, int b)
 
 static bool done(const Row *r)
 {
+    const Text sure = {"The running game ends, and what you have not saved is lost. Confirm once more to begin.", "今のゲームは終了し、セーブしていない内容は失われます。もう一度決定すると始めます。"};
     switch (r->id) {
     case DO_REST: return deed(DEED_REST, v.who, 0);
     case DO_ITEM: return deed(DEED_ITEM, v.who, v.item);
@@ -282,6 +540,15 @@ static bool done(const Row *r)
     case DO_EVAS: return deed(DEED_NEW_EVAS, 0, 0);
     case DO_WEAPONS: return deed(DEED_NEW_WEAPONS, 0, 0);
     case DO_MENU: return deed(DEED_MENU, 0, 0);
+    case DO_CAMERA: return deed(DEED_CAMERA, 0, 0);
+    case DO_SWITCH: return deed(DEED_SWITCH, v.successor, 0);
+    case DO_SCENARIO:
+        if (answer != SAY(sure)) {
+            answer = SAY(sure);
+            return true;
+        }
+        extras_show = (Show){.kind = SHOW_SCENARIO, .id = v.scenario, .who = v.hero};
+        break;
     case DO_BATTLE:
         extras_show = (Show){SHOW_BATTLE, v.angel & 0xFF, v.angel >> 8, v.player, v.angel == 15 || v.angel == 30 ? 17 : v.episode, v.city, v.evas};
         break;
@@ -307,6 +574,8 @@ static const char *note(const Row *r)
         return answer;
     if (r->id >= SCENES)
         return SAY(scene);
+    if (r->id > INFO)
+        return NULL;
     if (r->id == DO_ITEM) {
         snprintf(text, sizeof(text), SAY(bag), cheat_bag(v.who));
         return text;
@@ -326,6 +595,8 @@ void extras_open(void)
         v.player = fighters->value;
     if (v.other == v.who)
         v.other = v.who % CHEAT_PEOPLE + 1;
+    if (v.successor == cheat_player())
+        v.successor = cheat_player() % CHEAT_PEOPLE + 1;
     developers = options.developers;
     answer = NULL;
     refresh();

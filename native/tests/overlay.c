@@ -30,7 +30,7 @@ bool update_by_hand(void) { return false; }
 void update_go(void) { updates_wanted++; }
 
 /* What the Extras page changes, without a game */
-static int cheat_values[CHEAT_EVA + 1], deeds, deed_is[3];
+static int cheat_values[CHEAT_EPISODE + 1], deeds, deed_is[3];
 static bool allowed = true;
 int cheat_get(Cheat what, int who, int which) { (void)who, (void)which; return cheat_values[what]; }
 void cheat_set(Cheat what, int who, int which, int value) { (void)who, (void)which; cheat_values[what] = value; }
@@ -39,6 +39,23 @@ void cheat_do(Deed deed, int a, int b) { deeds++, deed_is[0] = deed, deed_is[1] 
 int cheat_bag(int who) { (void)who; return 3; }
 int cheat_player(void) { return 4; }
 int cheat_used(void) { return 1; }
+int cheat_roams(void) { return allowed; }
+int cheat_letter(int at) { return (unsigned char)"\x93\xFC\x97\x81\x82\xB7\x82\xE9"[at]; }      /* 入浴する */
+int cheat_look(Look what, int who, int which)
+{
+    switch (what) {
+    case LOOK_PLACE: return who == 3 ? PLACE_HOSPITAL : who == 15 ? PLACE_AWAY : who == 6 ? 32 : who;
+    case LOOK_DOING: case LOOK_WHAT: return 8;
+    case LOOK_NOW: return 5000;
+    case LOOK_MEMORIES: return 96;
+    case LOOK_WHEN: return which < 40 ? which * 100 : -1;
+    case LOOK_FROM: return 1 << 2;
+    case LOOK_TO: return which % 3 ? 1 << 4 : 0x18;
+    case LOOK_TAG: return which % 5 ? 200 : which * 100;
+    case LOOK_KNOWS: return which != 7;
+    default: return (which * 7 + who) % 90;
+    }
+}
 
 static OverlayChoice event(const SDL_Event *e)
 {
@@ -74,10 +91,10 @@ static OverlayChoice mouse(int which, float x, float y)
     return choice;
 }
 
-static void draw(int times)
+static void frames(int times, int each)
 {
     while (times--) {
-        ui_clock += 20;
+        ui_clock += each;
         SDL_SetRenderDrawColor(renderer, 60, 90, 120, 255);
         SDL_RenderClear(renderer);
         ui_begin(renderer, (SDL_FRect){0, 0, 1280, 960}, 640, false);
@@ -88,11 +105,12 @@ static void draw(int times)
         SDL_RenderPresent(renderer);
     }
 }
+static void draw(int times) { frames(times, 20); }
 
 static void picture(const char *name)
 {
     char path[100];
-    draw(80);                                   /* until nothing moves but the light in the backdrop */
+    frames(32, 50);                             /* until nothing moves but the light in the backdrop */
     snprintf(path, sizeof(path), "build/native/overlay-%s.bmp", name);
     assert(SDL_SaveBMP(surface, path));
 }
@@ -389,7 +407,7 @@ static void mod_page(void)
 
 static void extras(void)
 {
-    static const char *const names[] = {"character", "feelings", "items", "world", "rules", "evas", "battle", "events", "scenes"};
+    static const char *const names[] = {"character", "feelings", "items", "info", "play", "world", "angels", "rules", "evas", "battle", "events", "scenes"};
     char name[60];
     options = options_default;
     overlay_open();
@@ -437,14 +455,14 @@ static void extras(void)
     assert(deeds == 2);
     picture("extras-full");
     /* What only the running game can do closes the page, if it can be done. */
-    key(SDL_SCANCODE_TAB), key(SDL_SCANCODE_SPACE);
+    times(3, SDL_SCANCODE_TAB), key(SDL_SCANCODE_SPACE);
     assert(deeds == 2);
     picture("extras-busy");
     allowed = true, key(SDL_SCANCODE_SPACE);
     assert(deeds == 3 && deed_is[0] == DEED_GO && deed_is[1] == 1 && closes());
     /* What stays on */
     extras_open();
-    key(SDL_SCANCODE_DOWN), times(4, SDL_SCANCODE_TAB), key(SDL_SCANCODE_SPACE), key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_RIGHT);
+    key(SDL_SCANCODE_DOWN), times(7, SDL_SCANCODE_TAB), key(SDL_SCANCODE_SPACE), key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_RIGHT);
     assert(options.cheats == (HOLD_EVAS_LIVE | HOLD_POWER));
     key(SDL_SCANCODE_SPACE);
     assert(options.cheats == HOLD_EVAS_LIVE);
@@ -452,8 +470,41 @@ static void extras(void)
     times(2, SDL_SCANCODE_TAB), key(SDL_SCANCODE_UP), key(SDL_SCANCODE_UP), draw(80), key(SDL_SCANCODE_SPACE);
     assert(extras_show.kind == SHOW_BATTLE && extras_show.id == 6 && extras_show.who == 4 && extras_show.city == 100 && closes());
     extras_open();
-    key(SDL_SCANCODE_DOWN), times(8, SDL_SCANCODE_TAB), key(SDL_SCANCODE_DOWN), draw(80), key(SDL_SCANCODE_SPACE);
+    key(SDL_SCANCODE_DOWN), times(11, SDL_SCANCODE_TAB), key(SDL_SCANCODE_DOWN), draw(80), key(SDL_SCANCODE_SPACE);
     assert(extras_show.kind == SHOW_OPENING && extras_show.id == 2 && extras_show.more == 7 && closes());
+    /* What is going on: every view, a character with the keys, and the end of the list */
+    static const char *const views[] = {"now", "needs", "feels", "felt", "memories"};
+    for (settings_japanese = 0; settings_japanese < 2; settings_japanese++) {
+        extras_open();
+        key(SDL_SCANCODE_DOWN), times(3, SDL_SCANCODE_TAB);
+        for (unsigned i = 0; i < SDL_arraysize(views); i++) {
+            times(3, SDL_SCANCODE_DOWN);
+            snprintf(name, sizeof(name), "extras-info-%s%s", views[i], settings_japanese ? "-japanese" : "");
+            picture(name);
+            times(3, SDL_SCANCODE_UP), key(SDL_SCANCODE_RIGHT);
+        }
+        settings_close();
+    }
+    settings_japanese = 0;
+    /* Another character goes on with the game. Another scenario asks first. */
+    extras_open();
+    key(SDL_SCANCODE_DOWN), times(4, SDL_SCANCODE_TAB), draw(40), allowed = false, key(SDL_SCANCODE_SPACE);
+    assert(extras_show.kind == SHOW_OPENING);
+    allowed = true, key(SDL_SCANCODE_SPACE);
+    assert(extras_show.kind == SHOW_SWITCH && extras_show.who == 2 && closes());
+    extras_open();
+    key(SDL_SCANCODE_DOWN), times(4, SDL_SCANCODE_TAB), times(2, SDL_SCANCODE_DOWN), key(SDL_SCANCODE_LEFT);
+    key(SDL_SCANCODE_DOWN), times(3, SDL_SCANCODE_RIGHT), key(SDL_SCANCODE_DOWN), draw(2), key(SDL_SCANCODE_SPACE);
+    assert(extras_show.kind == SHOW_SWITCH);
+    picture("extras-sure");
+    key(SDL_SCANCODE_SPACE);
+    assert(extras_show.kind == SHOW_SCENARIO && extras_show.id == 27 && extras_show.who == 3 && closes());
+    /* Angels */
+    extras_open();
+    key(SDL_SCANCODE_DOWN), times(6, SDL_SCANCODE_TAB), key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_RIGHT);
+    key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_RIGHT), key(SDL_SCANCODE_DOWN), times(3, SDL_SCANCODE_RIGHT);
+    assert(cheat_values[CHEAT_ANGEL] == 1 && cheat_values[CHEAT_NEXT_ANGEL] == 6 && cheat_values[CHEAT_ANGEL_HOURS] == 3);
+    settings_close();
     options = options_default;
 }
 

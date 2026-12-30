@@ -327,6 +327,30 @@ float ui_width(UiFont font, float size, const char *text)
     return width * size / 1000;
 }
 
+void ui_from_game(const char *text, char *out, size_t size)
+{
+    size_t n = 0;
+    for (const Uint8 *p = (const Uint8 *)text; *p; p++) {
+        Uint32 code = *p == '\n' ? ' ' : *p;
+        if (*p == '\n' && (!p[1] || p[1] >= 0x80))         /* Japanese goes on without a space */
+            continue;
+        if (*p >= 0x80) {
+            code = '?';
+            for (size_t i = 0; p[1] && i < SDL_arraysize(game_letters); i++)
+                if (game_letters[i][0] == (p[0] << 8 | p[1]))
+                    code = game_letters[i][1];
+            if (!*++p)
+                break;
+        }
+        char letter[5] = {0};
+        SDL_UCS4ToUTF8(code, letter);
+        if (n + strlen(letter) >= size)
+            break;
+        memcpy(out + n, letter, strlen(letter)), n += strlen(letter);
+    }
+    out[n] = 0;
+}
+
 bool ui_has(UiFont font, const char *text)
 {
     while (*text) {

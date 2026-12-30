@@ -11,6 +11,10 @@ typedef enum {
     CHEAT_FRIENDSHIP, CHEAT_LOVE, CHEAT_AFFECTION,      /* which: towards whom. -100 to 100 */
     CHEAT_SECRET,               /* which: 1 to 24. 0 to 3 */
     CHEAT_EVA,                  /* who: the Eva. Its health in percent, or EVA_AWAY or EVA_LOST */
+    CHEAT_ANGEL,                /* who: the Angel, numbered as in the game. 1 if it is defeated */
+    CHEAT_NEXT_ANGEL,           /* the one that comes next, or 0 if the story chooses */
+    CHEAT_ANGEL_HOURS,          /* until then */
+    CHEAT_EPISODE,
 } Cheat;
 enum { EVA_AWAY = -1, EVA_LOST = -2, CHEAT_PEOPLE = 16, CHEAT_SKILLS = 4, CHEAT_SECRETS = 24, CHEAT_EVAS = 5, CHEAT_ITEMS = 62, CHEAT_BAG = 16 };
 CROSS int cheat_get(Cheat what, int who, int which);
@@ -28,12 +32,36 @@ typedef enum {
     DEED_TIME,                  /* a: minutes to go by */
     DEED_PLACES,                /* anyone may do anything anywhere, until the next battle */
     DEED_MENU,                  /* the developers' own menu */
+    DEED_CAMERA,                /* the player moves the camera, and time stands still. This is no cheat */
+    DEED_SWITCH,                /* only for cheat_can. a: who, for SHOW_SWITCH */
 } Deed;
 CROSS int cheat_can(Deed deed, int a);          /* now? */
 CROSS void cheat_do(Deed deed, int a, int b);
 CROSS int cheat_bag(int who);                   /* how many items they carry */
 CROSS int cheat_player(void);
 CROSS int cheat_used(void);                     /* this playthrough has had a cheat. Its saves say so, too */
+
+/* What is going on. Nothing of it changes the game. */
+typedef enum {
+    LOOK_PLACE,                 /* the room somebody is in, or one of the following */
+    LOOK_DOING,                 /* a text */
+    LOOK_NEED,                  /* which: 1 to 5. 0 to 100 */
+    LOOK_WISH,                  /* which: 1 to 16 */
+    LOOK_MOOD,                  /* which: 1 to 7 */
+    LOOK_KNOWS,                 /* which: whom */
+    LOOK_NOW,                   /* the game's clock in minutes. A day has 1440 */
+    LOOK_MEMORIES,              /* how many there can be. For the rest, which: from 0 on */
+    LOOK_WHEN,                  /* -1 if there is none */
+    LOOK_FROM, LOOK_TO,         /* who did it to whom, a bit for each */
+    LOOK_WHERE,                 /* the room */
+    LOOK_TAG,                   /* what: an action of free roam below 1000, something in a battle below 2000, or from before the game */
+    LOOK_WHAT,                  /* a text, in free roam */
+    LOOK_AT, LOOK_FRIENDSHIP, LOOK_LOVE, LOOK_AFFECTION,        /* what it does to them: -1, 0 or 1 */
+} Look;
+enum { PLACE_AWAY = 0, PLACE_HOSPITAL = -1, PLACE_GONE = -2, LOOK_NEEDS = 5, LOOK_WISHES = 16, LOOK_MOODS = 7 };
+CROSS int cheat_look(Look what, int who, int which);            /* of a text: its length, and cheat_letter has its bytes, in Shift-JIS */
+CROSS int cheat_letter(int at);
+CROSS int cheat_roams(void);                    /* free roam is running */
 
 /* What stays on, asked for in every step of the game */
 enum {                                          /* the game's own bits */
@@ -44,8 +72,18 @@ enum {                                          /* the game's own bits */
 CROSS int desktop_cheats_on(void);              /* game.c */
 CROSS int desktop_clock_speed(void);            /* frames in a minute of the game, or 0 for the player's setting */
 
+/* The free camera (cheats.c): how far it goes in this step, in metres and in 1/65536 of a turn. Not 0: the player is done. As long as
+ * it asks, the game finds nothing pressed. */
+enum { FLY_ASIDE, FLY_UP, FLY_AHEAD, FLY_TURN, FLY_TILT, FLY_COUNT };
+CROSS int desktop_fly(float *go);                /* input.c */
+
 /* A scene or a battle to look at, in a game of its own that begins with a copy of the running one */
-typedef enum { SHOW_NOTHING, SHOW_EVENT, SHOW_OPENING, SHOW_ARRIVAL, SHOW_ENDING, SHOW_BATTLE } ShowKind;
+typedef enum {
+    SHOW_NOTHING, SHOW_EVENT, SHOW_OPENING, SHOW_ARRIVAL, SHOW_ENDING, SHOW_BATTLE,
+    /* These take the place of the running game. */
+    SHOW_SWITCH,                /* the same game, as `who` */
+    SHOW_SCENARIO,              /* id: 1 to 27. As `who`, or as the one it is about if that is 0 */
+} ShowKind;
 typedef struct Show {
     int kind, id, more;         /* more: an Angel or a variation */
     int who, episode, city, evas;       /* for a battle. city: percent that still stands. evas: a bit for each */

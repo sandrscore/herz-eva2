@@ -1227,10 +1227,21 @@ A page like the settings, opened from the bar once "Extras" on the HERZ page is 
   Achievements should look at `cheat_used()`.
 - **Scenes and battles** run in a game of their own (`HOLD_AND_SHOW` in `game.c`, `START_SHOW`, `cheat_show`), which begins with a copy of all that a save of the running
   game would hold. The running game waits as it does for the load screen, and comes back when the scene ends, when the battle hands over to another mode, or with "Return to game".
+- **Another character, another scenario** (`SHOW_SWITCH`, `SHOW_SCENARIO`, `another_game`) take the place of the running game (`START_OTHER` in `game.c`). Free roam starts
+  again from the copy, as after loading a save, only with another player. That is why nobody's action survives, and why nothing in free roam has to be told of it. Only those
+  who are around can be switched to. A scenario can start as anybody, who is then put into the story and, if they were on their way, into a room of theirs. As in the
+  developers' list, scenarios 1 and 5 then go without their opening. Starting one also unlocks it, since the load screen looks for other scenarios' saves only after that.
+- **Angels:** the flags, the next one (`free.next_angel`) and its time are the game's own. At 0 hours it comes with the next minute, and a defeated one can come again.
+- **Info** only reads (`cheat_look`). Names of actions come from the game's tables (`imtitle.c`), so they are in English with the translation mod. They are Shift-JIS, and
+  `ui_from_game` turns them into letters of `ui_font.inc`, which has all that `imtitle.c` uses.
+- **Free camera** (`look_around`): the developers' one with other controls (`desktop_fly` in `input.c`). It starts with the angle and the zoom of the camera that is on. The
+  game's people are paused, and the pad reads as untouched. It is no cheat.
+- **Tabs:** if they are too many for the page, arrows beside them lead to the rest (`tabs_seen` in `settings.c`).
 - **Developers' menu:** `developers' menu = 1` in the options file adds it to the end of the Scenes page. Choosing "never mind" in its teleport list stops the program with
   the game's own assertion (`fmmapdb.c`, map 0).
 - **Tests:** `--extras BITS` turns the page and that menu on, with those battle switches. All 136 scenes ran to their end and back, and all 17 battles began,
   with pilots, Misato and Gendo. Gaghiel, Sandalphon, Sahaquiel, Leliel, Arael, Tabris and Jet Alone have no battle map in the original either.
+  All 27 scenarios began, each as its own hero and as four others, and a save made after switching loads with the mark.
 
 ### Next steps
 

@@ -91,7 +91,7 @@ static const Tab setting_tabs[TABS] = {
 };
 static const Book settings_book = {"オプション", "OPTION", setting_tabs, TABS, 562, NULL, NULL, NULL};
 static const Book *book = &settings_book;
-static int tab;                         /* in the book */
+static int tab, tab_first;              /* in the book. The first one that is seen, if they are too many */
 static bool on_tab(int which) { return book == &settings_book && tab == which; }
 
 static const Text press_labels[PAD_PRESSES] = {
@@ -141,7 +141,7 @@ static bool there(int i)
 /* The game's option screen with tabs: names on plates at the left, values on a rule at the right, and a window that says more.
  * Long pages are one of its lists instead. */
 enum { WIDTH = 600, TABS_TOP = 60, TABS_LINE = 84, TOP = 98, STEP = 39, PLATE = 190, HIGH = 27, GLIDE = 20, RULE = 250, RULE_WIDTH = 320 };
-enum { LIST_TOP = 93, LIST_STEP = 26, LIST_SHOWN = 8, LIST_END = 306, HINT = 335, HINT_HIGH = 86, MOST = 256 };
+enum { LIST_TOP = 93, LIST_STEP = 26, LIST_SHOWN = 8, VALUE = 330, LIST_END = 306, HINT = 335, HINT_HIGH = 86, MOST = 256 };
 _Static_assert(MOST > (int)MODS_MOST, "rows");
 enum { ON_TABS = -1 };
 enum { WIPE = 36, WINDOW = 8, ROWS_GO = 16 };           /* display periods, as in the game */
@@ -160,7 +160,7 @@ void settings_open(void) { book_open(&settings_book); }
 void book_open(const Book *which)
 {
     book = which;
-    showing = true, tab = 0, chosen = top = 0, leaving = catching = sliding = holding = turned = false;
+    showing = true, tab = tab_first = 0, chosen = top = 0, leaving = catching = sliding = holding = turned = false;
     mods_scan();
     memset(glide, 0, sizeof(glide));
     opened_at = drawn_at = ui_ticks();
@@ -216,15 +216,49 @@ static UiFont tab_font(void) { return settings_japanese ? UI_TITLE : UI_ITALIC; 
 
 static const float tab_size = 11.6f;
 
+static float tab_width(int i) { return ui_width(tab_font(), tab_size, tab_name(i)); }
+
+/* Which tabs are seen: all, or as many as fit, with the open one among them. */
+typedef struct { int first, end; float from, room; } Tabs;
+static Tabs tabs_seen(void)
+{
+    enum { LEAST = UI_SLANT + 7, ARROW = 20, BEFORE = 9 };      /* what a tab needs besides its name, and arrows on the right and left */
+    float all = 0;
+    for (int i = 0; i < book->count; i++)
+        all += tab_width(i) + LEAST;
+    if (all <= book->room)
+        return (Tabs){0, book->count, 0, book->room};
+    for (tab_first = SDL_min(tab_first, tab);; tab_first++) {
+        const float from = tab_first ? BEFORE : 0;
+        Tabs t = {tab_first, tab_first, from, book->room - ARROW - from};
+        for (float used = 0; t.end < book->count && (used += tab_width(t.end) + LEAST) <= t.room; t.end++) {}
+        if (t.end > tab)
+            return t;
+    }
+}
+
 static SDL_FRect tab_place(int i)
 {
+    const Tabs t = tabs_seen();
     float all = 0, before = 0;
-    for (int k = 0; k < book->count; k++) {
-        const float width = ui_width(tab_font(), tab_size, tab_name(k));
-        all += width, before += k < i ? width : 0;
-    }
-    const float extra = (book->room - all) / book->count;
-    return (SDL_FRect){left_edge() + before + i * extra, TABS_TOP, ui_width(tab_font(), tab_size, tab_name(i)) + extra - UI_SLANT - 2, TABS_LINE - TABS_TOP};
+    if (i < t.first || i >= t.end)
+        return (SDL_FRect){-1000, TABS_TOP, 0, 0};
+    for (int k = t.first; k < t.end; k++)
+        all += tab_width(k), before += k < i ? tab_width(k) : 0;
+    const float extra = (t.room - all) / (t.end - t.first);
+    return (SDL_FRect){left_edge() + t.from + before + (i - t.first) * extra, TABS_TOP, tab_width(i) + extra - UI_SLANT - 2, TABS_LINE - TABS_TOP};
+}
+
+/* The arrows beside the tabs: the next tab that is not seen, or -1 */
+static int tab_beyond(int way)
+{
+    const Tabs t = tabs_seen();
+    return way < 0 ? t.first - 1 : t.end < book->count ? t.end : -1;
+}
+static SDL_FPoint tab_arrow(int way)
+{
+    const Tabs t = tabs_seen();
+    return (SDL_FPoint){left_edge() + (way < 0 ? -5 : t.from + t.room + 7), TABS_TOP + 12};
 }
 
 static bool inside(SDL_FRect r, float x, float y) { return SDL_PointInRectFloat(&(SDL_FPoint){x, y}, &r); }
@@ -476,6 +510,9 @@ static int pointed_line(float x, float y)
 
 static int pointed_tab(float x, float y)
 {
+    for (int way = -1; way <= 1; way += 2)
+        if (tab_beyond(way) >= 0 && fabsf(x - tab_arrow(way).x) < 10 && fabsf(y - tab_arrow(way).y) < 12)
+            return tab_beyond(way);
     for (int i = 0; i < book->count; i++)
         if (inside(tab_place(i), x, y))
             return i;
@@ -545,6 +582,8 @@ static void click(void)
         sliding = x >= bar.x - 8 && x <= bar.x + bar.w + 8;
         if (sliding)
             slide(x);
+    } else if (r.kind == CHOICE && listed()) {
+        change(x > row.x + row.w - VALUE && x < row.x + row.w - VALUE / 2 ? -1 : 1);
     } else if (r.kind == CHOICE && side_by_side(&r)) {
         for (int i = 0; i < r.count; i++) {
             float space;
@@ -741,6 +780,10 @@ static const char *bound(const Row *r, int i)
     const Text on = {"ON", "ＯＮ"}, off = {"OFF", "ＯＦＦ"}, not = {"Not usable", "使用不可"};
     if (r->kind == TOGGLE)
         return *r->value & r->count ? SAY(on) : SAY(off);
+    if (r->kind == LINE)
+        return SAY(r->choices->name);
+    if (r->kind == CHOICE)
+        return SAY(r->choices[index_of(r)].name);
     if (r->kind == MOD)
         return SAY(mods[i]->problem ? not : mods[i]->on ? on : off);
     const char *name = r->kind == BIND_KEY ? SDL_GetScancodeName(options.key[i]) : r->kind == BIND_PAD ? prompts_name(options.pad[i]) : "";
@@ -772,8 +815,15 @@ static void draw_list(const int *list, int n, bool lit)
         if (on)
             ui_red(row);
         char name[256];
-        ui_text(UI_MONO, 17, row.x + 4, row.y + 18, 0, c, fitted(SAY(r.label), 17, r.kind == FOLDER || r.kind == ACTION ? WIDTH - 26 : 440, name, sizeof(name)));
-        ui_text(UI_MONO, 17, row.x + row.w - 6, row.y + 18, 1, on && catching ? ui_yellow : c, on && catching ? SAY(wait) : bound(&r, list[line]));
+        const char *value = on && catching ? SAY(wait) : bound(&r, list[line]);
+        const float room = r.kind == FOLDER || r.kind == ACTION ? WIDTH - 26 : r.kind == LINE ? WIDTH - 44 - ui_width(UI_MONO, 17, value) : 440;
+        ui_text(UI_MONO, 17, row.x + 4, row.y + 18, 0, c, fitted(SAY(r.label), 17, room, name, sizeof(name)));
+        if (r.kind == CHOICE) {
+            ui_text(UI_MONO, 17, row.x + row.w - VALUE / 2, row.y + 18, 0.5f, c, value);
+            ui_arrow(row.x + row.w - VALUE + 10, row.y + 12, UI_LEFT), ui_arrow(row.x + row.w - 10, row.y + 12, UI_RIGHT);
+            continue;
+        }
+        ui_text(UI_MONO, 17, row.x + row.w - 6, row.y + 18, 1, on && catching ? ui_yellow : c, value);
     }
     for (int way = -1; way <= 1; way += 2)
         if (more(way))
@@ -869,7 +919,7 @@ static void draw_hint(void)
         choice_name(&r, index_of(&r), false, name);
     else if (r.kind == NUMBER)
         number_name(&r, name);
-    else if (r.kind == ACTION)
+    else if (r.kind == ACTION || r.kind == LINE)
         *name = 0;
     else
         SDL_strlcpy(name, bound(&r, chosen), sizeof(name));
@@ -880,6 +930,9 @@ static void draw_hint(void)
 
 static void draw_tabs(bool lit)
 {
+    for (int way = -1; way <= 1; way += 2)
+        if (tab_beyond(way) >= 0)
+            ui_arrow(tab_arrow(way).x + way * ui_bob(), tab_arrow(way).y, way < 0 ? UI_LEFT : UI_RIGHT);
     const SDL_FRect gap = tab_place(tab);
     float x, y;
     const bool with_mouse = command_mouse(&x, &y);
@@ -887,7 +940,10 @@ static void draw_tabs(bool lit)
     for (int i = 0; i < book->count; i++) {
         const SDL_FRect r = tab_place(i);
         const bool open_one = i == tab, on = with_mouse ? lit && pointed_tab(x, y) == i : open_one && lit && chosen == ON_TABS;
-        ui_tab(r, on ? 1 : open_one ? 0.55f : 0);
+        if (r.w > 0)
+            ui_tab(r, on ? 1 : open_one ? 0.55f : 0);
+        if (r.w <= 0)
+            continue;
         ui_text(tab_font(), tab_size, r.x + (r.w + UI_SLANT / 2) / 2, r.y + 17.5f, 0.5f, on ? ui_white : ui_faded(ui_cream, open_one ? 1 : 0.5f), tab_name(i));
     }
 }

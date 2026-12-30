@@ -1,4 +1,5 @@
 #include "input.h"
+#include "cheats.h"
 #include "options.h"
 #include "platform.h"
 #include "pointer.h"
@@ -71,6 +72,7 @@ static bool taken;                      /* the bar has all input, and the game n
 static bool keys[SDL_SCANCODE_COUNT];
 static unsigned clicks;                 /* the mouse buttons held, as actions */
 static int click_number;
+static struct { int at; float x, y, turn, tilt; unsigned keys, taps, pad; } fly = {.at = -1000};    /* the free camera. at: when it last asked */
 static unsigned taps, pad_taps[PAD_MAX];
 static unsigned stale;                  /* actions held since the game was somewhere else */
 static unsigned click_press;            /* what the held click presses */
@@ -266,10 +268,15 @@ void desktop_input_event(const SDL_Event *e)
     }
 }
 
+static bool flies(void) { return reads - fly.at < 4; }
+
 void desktop_input_mouse(float x, float y)
 {
     if (!focused || taken || !keyboard_enabled)
         return;
+    if (flies() && clicks & DO(CLICK))
+        fly.turn += x - fly.x, fly.tilt += y - fly.y;
+    fly.x = x, fly.y = y;
     pointer_move(x, y);
     if (pointer_awake())
         using = USING_MOUSE;
@@ -410,7 +417,7 @@ void desktop_input_take(bool on)
 void input_keep(Keep *k)
 {
     KEEP(k, reads), KEEP(k, stick_at), KEEP(k, walk_at), KEEP(k, choice_at), KEEP(k, items_at), KEEP(k, room);
-    KEEP(k, choice_press), KEEP(k, lit), KEEP(k, motors);
+    KEEP(k, choice_press), KEEP(k, lit), KEEP(k, motors), KEEP(k, fly);
     pointer_keep(k);
 }
 
@@ -521,6 +528,46 @@ static unsigned typed(unsigned char *left_stick)
     return press;
 }
 
+/* W, A, S and D or the left stick move, Space and C or R1 and L1 go up and down. The mouse with its left button held, the arrow keys
+ * or the right stick turn it. Whatever goes back ends it. */
+CROSS int desktop_fly(float *go)
+{
+    enum { GONE = DO(BACK) | DO(CLICK_BACK), PAD_GONE = CIRCLE | CROSS_, TURN = 182, PER_PIXEL = 30 };
+    static const float slow = 0.05f, fast = 0.2f;
+    const bool first = !flies();
+    const bool typing = keyboard_enabled && focused && !taken;
+    const unsigned held = typing ? keys_held() : 0;
+    unsigned char sticks[4] = {128, 128, 128, 128};
+    float at[4];
+    unsigned pad = script & 0xFFFF;
+    const bool arrow[4] = {keys[SDL_SCANCODE_LEFT], keys[SDL_SCANCODE_RIGHT], keys[SDL_SCANCODE_UP], keys[SDL_SCANCODE_DOWN]};
+    if (focused && !taken)
+        pad |= pad_held(pads[0]), stick(pads[0], SDL_GAMEPAD_AXIS_LEFTX, sticks), stick(pads[0], SDL_GAMEPAD_AXIS_RIGHTX, sticks + 2);
+    if (script >> 16)
+        keys_stick(script >> 16, false, sticks);
+    for (int i = 0; i < 4; i++)
+        at[i] = abs(sticks[i] - 128) < 24 ? 0 : (sticks[i] - 128) / 127.0f;
+    if (first)
+        fly.turn = fly.tilt = 0, fly.taps = fly.pad = 0;
+    const unsigned new_keys = first ? 0 : (held & ~fly.keys) | fly.taps, new_pad = first ? 0 : fly.pad;
+    const int *const key = options.key;
+    const float speed = held & DO(RUN) || pad & SQUARE ? fast : slow;
+    const float x = !!keys[key[DO_RIGHT]] - !!keys[key[DO_LEFT]], y = !!keys[key[DO_UP]] - !!keys[key[DO_DOWN]];
+    fly.at = reads, fly.keys = held, fly.taps = fly.pad = 0;
+    go[FLY_ASIDE] = SDL_clamp(at[0] + (typing ? x : 0), -1, 1) * speed;
+    go[FLY_AHEAD] = SDL_clamp((typing ? y : 0) - at[1], -1, 1) * speed;
+    go[FLY_UP] = SDL_clamp((!!(held & DO(CONFIRM)) || pad & 1 << PRESS_R1) - ((typing && keys[SDL_SCANCODE_C]) || pad & 1 << PRESS_L1), -1, 1) * speed;
+    go[FLY_TURN] = SDL_clamp(at[2] + (typing ? arrow[1] - arrow[0] : 0), -1, 1) * TURN + fly.turn * PER_PIXEL;
+    go[FLY_TILT] = SDL_clamp(at[3] + (typing ? arrow[3] - arrow[2] : 0), -1, 1) * TURN + fly.tilt * PER_PIXEL;
+    fly.turn = fly.tilt = 0;
+    if (!(new_keys & GONE) && !(new_pad & PAD_GONE))
+        return 0;
+    fly.at = -1000, stale |= held;
+    for (int i = 0; i < PAD_MAX; i++)
+        ignored[i] = pad_held(pads[i]);
+    return 1;
+}
+
 CROSS int scePadRead(int port, int slot, unsigned char *data)
 {
     if (!scePadGetState(port, slot))
@@ -530,6 +577,17 @@ CROSS int scePadRead(int port, int slot, unsigned char *data)
     ignored[port] &= raw;
     held = ((raw & ~ignored[port]) | pad_taps[port]) & ~(1u << PRESS_SELECT);     /* that is for the bar */
     pad_taps[port] &= FAST;
+    if (port == 0 && flies()) {
+        static unsigned was;
+        held |= script & 0xFFFF;
+        fly.pad |= held & ~was, was = held;
+        fly.taps |= taps, taps &= DO(FAST);
+        pointer_frame(false), reads++;
+        memset(data, 0xFF, 4), memset(data + 4, 128, 4);
+        data[0] = 0, data[1] = 0x73;
+        rumble(port, false);
+        return 1;
+    }
     if (options.cross_confirms)
         held = (held & ~(CIRCLE | CROSS_)) | (held & CIRCLE ? CROSS_ : 0) | (held & CROSS_ ? CIRCLE : 0);
 #ifdef EVA2_GAME

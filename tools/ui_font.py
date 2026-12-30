@@ -2,7 +2,8 @@
 """Write native/desktop/ui_font.inc: the outlines of the letters that the bar and the settings use.
 
 ui.c draws them at any size. Needs fontTools and the Noto fonts (see native/desktop/hd/README.md for a virtual
-environment). Run it again after using a new Japanese letter in overlay.c, settings.c, extras.c or options.c."""
+environment). Run it again after using a new Japanese letter in overlay.c, settings.c, extras.c or options.c. The Extras page also
+shows the names of the game's own actions."""
 import argparse
 from pathlib import Path
 import re
@@ -15,6 +16,7 @@ from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = ["overlay.c", "settings.c", "extras.c", "options.c"]
+ACTIONS = "src/prog/free/imtitle.c"
 LATIN = [*range(0x20, 0x7F), *range(0xA1, 0x100)]
 END = 32767         # before each contour
 
@@ -55,13 +57,17 @@ def main():
     parser.add_argument("--noto", type=Path, required=True, help="folder with NotoSerif-Bold.ttf and NotoSerif-BoldItalic.ttf")
     parser.add_argument("--cjk", type=Path, required=True, help="folder with NotoSerifCJK-Bold.ttc and so on")
     args = parser.parse_args()
-    texts = "".join("".join(re.findall(r'"((?:[^"\\\n]|\\.)*)"', (ROOT / "native/desktop" / s).read_text(encoding="utf-8"))) for s in SOURCES)
-    wide = sorted({ord(c) for c in texts if ord(c) > 0xFF})
+
+    def letters(paths):
+        texts = "".join("".join(re.findall(r'"((?:[^"\\\n]|\\.)*)"', (ROOT / p).read_text(encoding="utf-8"))) for p in paths)
+        return {ord(c) for c in texts if ord(c) > 0xFF}
+    wide = sorted(letters(f"native/desktop/{s}" for s in SOURCES))
+    actions = letters([ACTIONS])
     mono = ROOT / "tools/translation/fonts/IBMPlexMono-Bold.ttf"
     fonts = {
         "SERIF": [(args.noto / "NotoSerif-Bold.ttf", LATIN), (args.cjk / "NotoSerifCJK-Bold.ttc", wide)],
         "ITALIC": [(args.noto / "NotoSerif-BoldItalic.ttf", LATIN)],
-        "MONO": [(mono, LATIN), (args.cjk / "NotoSansCJK-Bold.ttc", wide)],
+        "MONO": [(mono, LATIN), (args.cjk / "NotoSansCJK-Bold.ttc", sorted(actions.union(wide)))],
     }
     points, tables = [], []
     for name, parts in fonts.items():
@@ -92,6 +98,9 @@ def main():
         lines.append(f"static const Outline {name.lower()}_letters[] = {{")
         rows_of(rows)
         lines.append("};")
+    lines.append("static const unsigned short game_letters[][2] = {        /* Shift-JIS, Unicode */")
+    rows_of([f"{{{a},{b}}}," for a, b in sorted((int.from_bytes(chr(c).encode("cp932"), "big"), c) for c in actions)])
+    lines.append("};")
     lines.append("static const short outline_points[] = {")
     rows_of([f"{p}," for p in points])
     lines.append("};")

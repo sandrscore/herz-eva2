@@ -25,6 +25,7 @@ typedef enum { UI_SERIF, UI_ITALIC, UI_MONO, UI_TITLE, UI_FONTS } UiFont;       
 float ui_text(UiFont font, float size, float x, float y, float align, SDL_FColor c, const char *text);
 void ui_glow(UiFont font, float size, float blur, float x, float y, float align, SDL_FColor c, const char *text);      /* only its light, spread by `blur` units */
 float ui_width(UiFont font, float size, const char *text);
+void ui_from_game(const char *text, char *out, size_t size);     /* the name of an action (Shift-JIS). Its lines become one */
 bool ui_has(UiFont font, const char *text);     /* all letters, for tests. The slanted one has no Japanese. */
 
 /* What is drawn from here on fades: all of it, or only what a wipe has not reached yet. t: 0 nothing is seen, 1 everything.

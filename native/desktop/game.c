@@ -677,7 +677,7 @@ static bool lighting_key(const SDL_Event *e)
 /* The bar, the settings and starting over. What the player chose there is done once the picture is dark and the game
  * waits for the next display period, outside of its own stacks (`direct`). */
 
-typedef enum { NOTHING, HOLD_AND_LOAD, HOLD_AND_SHOW, GO_BACK, HAS_LOADED, START_AT_TITLE, START_AT_MENU } Wish;
+typedef enum { NOTHING, HOLD_AND_LOAD, HOLD_AND_SHOW, START_OTHER, GO_BACK, HAS_LOADED, START_AT_TITLE, START_AT_MENU } Wish;
 static Wish wish;
 static int dark_until;                      /* the picture (render_count) that may be seen again */
 static bool hurry;                          /* a new game on its way to the load screen */
@@ -1027,7 +1027,7 @@ static void settings_pause(void)
     settings_next = NULL;
     settings_left();
     if (extras_show.kind != SHOW_NOTHING)
-        wish = HOLD_AND_SHOW;
+        wish = extras_show.kind >= SHOW_SWITCH ? START_OTHER : HOLD_AND_SHOW;
     next_period = SDL_GetTicksNS();
 }
 
@@ -1241,13 +1241,14 @@ static _Noreturn void direct(void)
         case HAS_LOADED:
             drop_held();
             break;
-        case START_AT_TITLE: case START_AT_MENU:
+        case START_AT_TITLE: case START_AT_MENU: case START_OTHER:
+            memcpy(held_save, desktop_ram + SAVED_AT, SAVED_SIZE);
             overlay_hide();
             drop_held();
             overlay_viewing = false;
             desktop_movie_close();
             gpu_drop(gpu_take());
-            start_game(wish == START_AT_MENU ? START_MENU : START_TITLE);
+            start_game(wish == START_OTHER ? START_SHOW : wish == START_AT_MENU ? START_MENU : START_TITLE);
             break;
         case NOTHING: break;
         }
