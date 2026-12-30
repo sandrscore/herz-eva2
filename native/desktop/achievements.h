@@ -4,7 +4,7 @@
 
 /* The achievements. The game reports what happens with desktop_notice (desktop_notice.h). What is earned stays in a file of its own,
  * for all saves together. Nothing counts in a playthrough with cheats, or while a scene or battle from the Extras page runs. */
-enum { ACHIEVEMENTS = 39 };
+enum { ACHIEVEMENTS = 37 };
 typedef struct {
     Text name, goal;                        /* "???" while it is hidden */
     bool earned;

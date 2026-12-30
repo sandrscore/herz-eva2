@@ -1266,10 +1266,9 @@ save or deleting a file takes nothing away.
 - **Scene 42**, before the last battle, always kills one of Misato, Ritsuko, Maya, Makoto and Shigeru. "Everyone Goes Home" allows that death and Kaworu's.
 - **Forged trip plans** are remembered in story bits 0x1FFA to 0x1FFE, which nothing else uses. Forging is the only source of plans that was found.
 - **Item 61**, the custom plugsuit, has no source in the game, so 61 of the 62 items are needed.
-- The game has no slap. "Direct Hit" is asking "do you like me?" (action 113) and hearing "I dislike you" (121).
+- **Ending 4** (after a victory) is Instrumentality all the same: Rei visits everybody with "let's go back", and says "welcome back". The picture of the hands belongs to ending 2.
 - **Tried in the running game:** a won battle and a won final battle, the chase, endings 1 and 3 to 5, scenes, both kinds of rescue, a kiss, running away, hacking, quitting and two forged trips, most of them
-  started by a private build. The openings of all 27 scenarios earn nothing. **Not tried:** getting "I dislike you" as the
-  answer (other answers came), walking in on a couple, Iruel, ending 2, finishing a scenario, and everything over a whole playthrough.
+  started by a private build. The openings of all 27 scenarios earn nothing. **Not tried:** Iruel, ending 2, finishing a scenario, and everything over a whole playthrough.
 - **Testing an action by force:** only those with bit 0 in `D_0038DAF4` may start by themselves. Others (113, 362) must follow in a running conversation, or they crash without `imInit`.
 - **Tabs:** if they are too many for the page, arrows beside them lead to the rest (`tabs_seen` in `settings.c`).
 - **Developers' menu:** `developers' menu = 1` in the options file adds it to the end of the Scenes page. Choosing "never mind" in its teleport list stops the program with

@@ -6,7 +6,7 @@
 /* Angels up to LAST_FOUGHT are fought. The story tells of the others in scenes, some of them in the first minutes of a scenario. */
 enum { MISATO = 4, GENDO = 5, KAWORU = 15, PEN_PEN = 16, LAST_FOUGHT = 13, FINAL_BATTLE = 15, DEAD = 4, FREE_ROAM = 2,
        FIRST_PLAN = 56, LAST_PLAN = 60, FORGED = 0x1FFA,        /* the last of these is CHEATED in cheats.c */
-       KISSED = 91, ASKED = 113, NO = 121, RUN_AWAY = 598, GAME_OVER = 13 };
+       KISSED = 91, RUN_AWAY = 598, GAME_OVER = 13 };
 
 extern int D_00317BE8;                                          /* mode */
 extern int func_00159D20(void);                                 /* the player */
@@ -103,10 +103,8 @@ void notice_scene_over(int type, int number, int result, int days)
     }
 }
 
-void notice_action(int number, int before, int act, int pas)
+void notice_action(int number, int act)
 {
-    if (number == NO && before == ASKED)
-        notice_deed(pas, DEED_TURNED_DOWN);
     if (number == RUN_AWAY)
         notice_deed(act, DEED_RAN_AWAY);
 }

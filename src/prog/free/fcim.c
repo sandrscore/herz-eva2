@@ -3,9 +3,6 @@
 #include "shell.h"
 #include "gmgame.h"
 #include "desktop_pointer.h"
-#ifdef EVA2_DESKTOP
-#include "desktop_notice.h"
-#endif
 
 /* fcim.c: plays events one after the other. */
 #define FCSTATE_SCRIPT_BACKUP 8
@@ -322,10 +319,6 @@ void func_free_01F39968(Im *im)
     if (im->trd == func_00159D20()) {
         func_free_01F3B300();
         im->kind |= 4;
-#ifdef EVA2_DESKTOP
-        if (im->number == 912)
-            notice_deed(im->trd, DEED_INTERRUPTED);
-#endif
     }
     func_00168B88(im);
     func_free_01F3B150(im);

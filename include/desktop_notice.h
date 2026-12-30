@@ -14,7 +14,7 @@ typedef enum {
     NOTICE_SECRETS,             /* how many the player knows completely */
     NOTICE_DEED,                /* one of the following */
 } Notice;
-enum { DEED_JET_ALONE, DEED_KISS, DEED_TURNED_DOWN, DEED_INTERRUPTED, DEED_RAN_AWAY, DEED_FORGED_TRIP, DEED_HACKED, DEED_UNHURT, DEED_LOW_AT, DEED_EVERYONE,
+enum { DEED_JET_ALONE, DEED_KISS, DEED_RAN_AWAY, DEED_FORGED_TRIP, DEED_HACKED, DEED_UNHURT, DEED_LOW_AT, DEED_EVERYONE,
        DEED_RICH, DEED_RESCUED, DEED_QUIT, DEED_PILOT };
 extern CROSS void desktop_notice(int what, int which);      /* achievements.c */
 
@@ -24,7 +24,7 @@ extern void notice_enemy(int uid);
 extern void notice_victory(int uid, void *work);    /* at the end of a battle, before anybody remembers it */
 extern void notice_scene_begins(void);
 extern void notice_scene_over(int type, int number, int result, int days);
-extern void notice_action(int number, int before, int act, int pas);        /* begins. before: the one it answers */
+extern void notice_action(int number, int act);        /* begins */
 extern void notice_forged(int who, int item);
 extern void notice_trip(int item);                  /* that needed it */
 extern void notice_ending(int kind, int finished);

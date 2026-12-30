@@ -534,7 +534,7 @@ static void achievements(void)
     key(SDL_SCANCODE_UP), draw(4);
     picture("achievements-begun-up");
     /* Down to the last one, which has nobody beside it, then to the tabs, and back to the first */
-    times(12, SDL_SCANCODE_DOWN), sounds = 0;
+    times(11, SDL_SCANCODE_DOWN), sounds = 0;
     key(SDL_SCANCODE_RIGHT);
     assert(!sounds);
     key(SDL_SCANCODE_LEFT);

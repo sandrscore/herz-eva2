@@ -130,7 +130,7 @@ void func_free_01F1F890(Im *im)
     int end;
 
 #ifdef EVA2_DESKTOP
-    notice_action(im->number, im->pad2, im->act, im->pas);
+    notice_action(im->number, im->act);
 #endif
     if (im->act == func_00159D20() || im->pas == func_00159D20()) {
         int act = im->act;
