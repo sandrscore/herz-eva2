@@ -1,9 +1,10 @@
 ; The Windows installer, made by tools/release.py: makensis -DVERSION=1.2.3 -DFILES=folder -DOUT=file windows.nsi
-; It installs for one player, without administrator rights. The updater can run it with /S.
+; It installs for one player, without administrator rights. The updater can run it with /S, and /RESTART to start HERZ afterwards.
 Unicode True
 SetCompressor /SOLID lzma
 !include MUI2.nsh
 !include LogicLib.nsh
+!include FileFunc.nsh
 !include WinVer.nsh
 !include x64.nsh
 
@@ -87,6 +88,25 @@ Function .onInit
         SetErrorLevel 3
         Quit
     ${EndIf}
+FunctionEnd
+
+; The updater asks for this when the player wants to go on at once. If it failed, the old one is still there.
+Function start_again
+    ${GetParameters} $0
+    ClearErrors
+    ${GetOptions} $0 "/RESTART" $1
+    ${IfNot} ${Errors}
+    ${AndIf} ${FileExists} "$INSTDIR\herz.exe"
+        Exec '"$INSTDIR\herz.exe"'
+    ${EndIf}
+FunctionEnd
+
+Function .onInstSuccess
+    Call start_again
+FunctionEnd
+
+Function .onInstFailed
+    Call start_again
 FunctionEnd
 
 Section "$(Program)" Main

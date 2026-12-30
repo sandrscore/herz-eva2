@@ -42,6 +42,8 @@ ModList mods_for_game(bool translations);
 bool mods_same(const ModList *a, const ModList *b);
 
 const ModFile *mod_file(const Mod *mod, const char *name);     /* capitals do not matter. NULL if it has none */
+/* The files of the .zip at m->path, for any archive that is to be read with mod_open. False if it is damaged */
+bool mod_list_archive(Mod *m);
 SDL_IOStream *mod_open(const Mod *mod, const ModFile *file);
 void *mod_read(const Mod *mod, const char *name, size_t *size);        /* all of it, for SDL_free */
 

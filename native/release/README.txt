@@ -19,8 +19,10 @@ MODS
 
 UPDATING
   HERZ looks for a new version when it starts and shows it under Options, HERZ.
-  You can switch that off there. Unpack the new version over this folder. Your
-  files stay.
+  You can switch that off there. Choose the new version to install it. Saves,
+  settings and mods stay. If that is not possible, for example because this
+  folder cannot be written to, HERZ opens the download page instead. Then
+  unpack the new version over this folder.
 
 This project is not connected with the makers or owners of the game.
 Its licence and those of the software and fonts it uses are in "licenses".

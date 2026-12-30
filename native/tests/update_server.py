@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """Releases as GitHub's API lists them, for native/tests/update.c. With --serve FOLDER VERSION it offers the real downloads in a folder."""
+import gzip
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import io
 import json
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tarfile
 import threading
 import time
+import zipfile
 
 OUT = Path("build/native/test-update").resolve()
 NEW = b"a new version"
@@ -27,6 +31,35 @@ def release(version, files, base):
 
 def digest_of(data):
     return "sha256:" + hashlib.sha256(data).hexdigest()
+
+
+def portable(name):
+    """A portable version's archive, as tools/release.py packs it, or with something wrong"""
+    files = {"HERZ/README.txt": "new", "HERZ/herz": "a new program", "HERZ/lib/libSDL3.so.0": "a new library",
+             "HERZ/portable.txt": "new", "HERZ/saves/save": "new", "HERZ/licenses/HERZ.txt": "new", "HERZ/licenses/more/new.txt": "new"}
+    if name in ("above", "root", "drive"):
+        files[{"above": "HERZ/../outside", "root": "/outside", "drive": "HERZ/C:outside"}[name]] = "bad"
+    if name == "no-program":
+        del files["HERZ/herz"]
+    out = io.BytesIO()
+    if name == "zip":
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+            for path, text in files.items():
+                z.writestr(path, text)
+        return out.getvalue()
+    with gzip.GzipFile("", "wb", 9, out, 0) as gz, tarfile.open(fileobj=gz, mode="w") as t:
+        for path, text in files.items():
+            info = tarfile.TarInfo(path)
+            info.size, info.mode, info.mtime = len(text), 0o755 if path == "HERZ/herz" else 0o644, 946684800
+            t.addfile(info, io.BytesIO(text.encode()))
+        if name == "link":
+            info = tarfile.TarInfo("HERZ/more")
+            info.type, info.linkname = tarfile.SYMTYPE, "/tmp"
+            t.addfile(info)
+    return out.getvalue()[:-40] if name == "cut" else out.getvalue()
+
+
+PORTABLE = ("above", "root", "drive", "no-program", "cut", "link", "tar", "zip")
 
 
 class Tests(BaseHTTPRequestHandler):
@@ -58,6 +91,8 @@ class Tests(BaseHTTPRequestHandler):
                     pass
             elif name == "newer":                       # GitHub sends these on to another server
                 self.send(b"", 302, Location=f"{base}/stored/file")
+            elif name in PORTABLE:
+                self.send(portable(name))
             elif name == "stored":
                 self.send(NEW)
             elif name == "too-long":
@@ -77,6 +112,9 @@ class Tests(BaseHTTPRequestHandler):
         at = f"{base}/{name}"
         if name in ("newer", "slow", "too-long", "too-short", "cut-off", "wrong-digest", "missing"):
             self.send(release("99.0.0", files, at).encode())
+        elif name in PORTABLE:
+            data = portable(name)
+            self.send(release("99.0.0", [("HERZ-99.0.0-linux-x86_64.tar.gz", len(data), digest_of(data))], at).encode())
         elif name in ("same", "older"):
             version = Path("native/release/VERSION").read_text().strip() if name == "same" else "0.0.1"
             self.send(release(version, [(f"HERZ-{version}-linux-x86_64.AppImage", size, digest)], at).encode())
@@ -109,6 +147,9 @@ def main():
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)
     (OUT / "sample.json").write_text(release("99.0.0", [("HERZ-99.0.0-linux-x86_64.AppImage", len(NEW), digest_of(NEW))], AT))
+    for path, text in {"herz": "old", "lib/libSDL3.so.0": "old", "licenses/HERZ.txt": "old", "portable.txt": "mine", "saves/save": "mine", "mods/x.zip": "mine"}.items():
+        (OUT / "HERZ" / path).parent.mkdir(parents=True, exist_ok=True)
+        (OUT / "HERZ" / path).write_text(text)
     server = ThreadingHTTPServer(("127.0.0.1", 0), Tests)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     raise SystemExit(subprocess.run([sys.argv[1], f"http://127.0.0.1:{server.server_port}", OUT], stderr=subprocess.DEVNULL if len(sys.argv) < 3 else None).returncode)

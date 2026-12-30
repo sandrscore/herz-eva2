@@ -8,5 +8,7 @@ char *place_of(const char *what);
 bool places_portable(void);
 /* The file the updater may replace, for SDL_free: the AppImage, or the program the Windows installer made. NULL for any other. */
 char *place_of_program(void);
+/* The folder of a version that was only unpacked, with a slash at the end, for SDL_free. NULL if this is none, or it can't be written to. */
+char *place_of_unpacked(void);
 
 #endif

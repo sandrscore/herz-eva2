@@ -349,7 +349,15 @@ the player chooses it there.
 - **AppImage:** the new one is written beside the old as `.part`, checked, and renamed over it. The file keeps its name, so a version in
   the name stays the old one.
 - **Installed on Windows:** the installer goes to `updates` in the player's folder and runs with `/S` when the player quits. The next start deletes it.
-- **Portable versions:** it only opens the releases page. `place_of_program` in `places.c` tells the kinds apart.
+- **Portable versions:** `unpack.c` unpacks the archive to `updates/new` in HERZ's folder, moves each old file to `updates/old` and the new one to its place.
+  Windows lets a running program be moved, but not written to. If a file cannot be replaced, all old ones come back. It never touches `portable.txt`,
+  saves, settings and mods. The next start deletes `updates`. The readers take what `tools/release.py` packs and refuse anything else.
+- **By hand:** where the program cannot be replaced, it only opens the releases page. That is a folder that can't be written to, or a build without the licenses
+  beside it. 0.9.3 and older portable versions do so too. `place_of_program` and `place_of_unpacked` in `places.c` tell the kinds apart.
+
+Once the new version is ready, a question offers to restart (`overlay_ask_restart`): at once in the settings and on the title screen, but during the game only
+when the bar opens. "Later" asks no more, but the row in the settings does. On Linux and for the portable versions HERZ starts the new one itself with the same
+arguments (`update_restart`). The installer gets `/RESTART` and does it without arguments, so a disc image given on the command line is asked for again.
 
 A download counts only if it comes from this repository's releases and has the size and SHA-256 that GitHub's answer lists. That
 guards against a damaged file, not against someone who can publish releases here. The names of the downloads (`HERZ-VERSION-...`) must
@@ -361,7 +369,8 @@ updater against a small server on this PC. To try a real update, put both files 
 
 Checked this way from 0.9.0 to a 0.9.1: the AppImage in a Debian container and the installed version under Wine both offered it, downloaded it and
 were 0.9.1 at the next start, with the save still there. Both libraries also fetched a file from a real GitHub release and refused expired and
-wrong certificates and a redirection to http. Not tried on real Windows.
+wrong certificates and a redirection to http. With "Restart", all four kinds went from a 0.9.4 to a 0.9.5 on Linux and under Wine, also from the middle of a game,
+and with a file that could not be replaced the old version was whole again. Not tried on real Windows.
 
 ### The game on Windows (2026-12-22)
 

@@ -64,7 +64,8 @@ static u64 next_period, length = 1000000000ull * 1001 / 60000;
 static bool in_step;                        /* the screen shows a whole number of refreshes each period */
 static bool fast, fast_pressed;
 static const char *update_server;           /* for tests of the updater */
-static bool leaving;                        /* to the desktop */
+static bool leaving, restarting;            /* to the desktop, or to the new version */
+static char **arguments;
 static float dark;                          /* 1: nothing is seen */
 /* A game that waits while the player looks at the load screen of another one */
 static struct { Keep *keep; PlatformRun *run; GpuKept *picture; ModList mods; } held;
@@ -78,13 +79,15 @@ static _Noreturn void quit(const char *problem)
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "HERZ", problem, window);
     if (problem)
         fprintf(stderr, "%s\n", problem);
-    const bool ended = update_finish();
+    const bool ended = update_finish(restarting);
     sound_close();
     desktop_input_close();
     gpu_close();
     if (!ended)
         _Exit(problem != NULL);
     SDL_Quit();
+    if (restarting && !problem)
+        update_restart(arguments);
     exit(problem != NULL);
 }
 
@@ -743,20 +746,32 @@ static void choose(OverlayChoice choice)
     case OVERLAY_LOAD: wish = HOLD_AND_LOAD; break;
     case OVERLAY_TITLE: wish = START_AT_TITLE; break;
     case OVERLAY_QUIT: leaving = true; break;
+    case OVERLAY_RESTART: leaving = restarting = true, settings_close(); break;
     case OVERLAY_NOTHING: break;
     }
+}
+
+/* Asks once as soon as a new version is ready. While the player is in the middle of the game, that waits until the bar opens. */
+static void offer_restart(void)
+{
+    static bool offered;
+    if (offered || update_state() != UPDATE_READY || leaving || wish != NOTHING || hurry ||
+        (!settings_are_open() && (settings_next || (playing() && !overlay_is_open()))))
+        return;
+    offered = true;
+    overlay_ask_restart(), take_input();
 }
 
 /* The bar or the settings take an event, whose place is in units of ui.h. False if neither is there. */
 static bool front_event(const SDL_Event *e)
 {
     const bool settings = settings_are_open();
-    if (settings)
-        settings_event(e);
-    else if (overlay_is_open())
+    if (overlay_is_open())
         choose(overlay_event(e));
+    else if (settings)
+        settings_event(e);
     else if (opens_bar(e) && playing() && wish == NOTHING && !hurry && !settings_next)
-        overlay_open();
+        overlay_open(), offer_restart();
     else
         return false;
     sync_options();
@@ -936,6 +951,7 @@ static void read_events(void)
         if (!keys)
             any_event(&e);
     }
+    offer_restart();
     sync_options();
 }
 
@@ -1081,8 +1097,9 @@ CROSS int desktop_vblank_wait(void)
     render_skip(not_drawing || hurry);
     scripted_keys();
     settings_left();
-    if (overlay_is_open() && !playing())        /* the game went on to the title screen under it */
+    if (overlay_is_open() && overlay_in_game && !playing())     /* the game went on to the title screen under it */
         overlay_close(), take_input();
+    overlay_in_game = playing();
     darken();
     *(volatile u64 *)0x12001000 ^= 1 << 13;     /* GS CSR: the field shown */
     if (frames_left >= 0 || hurry) {
@@ -1293,6 +1310,7 @@ static void usage(void)
 
 int main(int argc, char **argv)
 {
+    arguments = argv;
     const char *files = NULL, *exe = NULL, *saves = NULL, *wav = NULL, *language = NULL, *problem;
     bool again = false;
     platform_failed = show_failure;

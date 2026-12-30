@@ -320,7 +320,11 @@ static void choose(void)
     case CHOICE: change(1); break;
     case UPDATE: {
         const UpdateState now = update_state();
-        menu_sound(now == UPDATE_CHECKING || now == UPDATE_LOADING || now == UPDATE_READY ? SOUND_NO : SOUND_YES);
+        if (now == UPDATE_READY) {
+            overlay_ask_restart();
+            break;
+        }
+        menu_sound(now == UPDATE_CHECKING || now == UPDATE_LOADING ? SOUND_NO : SOUND_YES);
         update_go();
         break;
     }
@@ -637,10 +641,10 @@ static const char *update_hint(void)
 {
     const Text look = {"Choose it to look for a new version.", "選ぶと新しいバージョンを確認します。"};
     const Text wait = {"Looking for a new version.", "新しいバージョンを確認しています。"};
-    const Text load = {"A new version is there. Choose it to download it. Your saves, settings and mods stay.", "新しいバージョンがあります。選ぶとダウンロードします。セーブ、設定、ＭＯＤはそのまま残ります。"};
+    const Text load = {"A new version is there. Choose it to install it. Your saves, settings and mods stay.", "新しいバージョンがあります。選ぶとインストールします。セーブ、設定、ＭＯＤはそのまま残ります。"};
     const Text page = {"A new version is there. Choose it to open its page.", "新しいバージョンがあります。選ぶとダウンロードのページを開きます。"};
     const Text loading = {"Downloading. You can go on playing.", "ダウンロードしています。このままゲームを続けられます。"};
-    const Text ready = {"You get it the next time you start HERZ.", "次にＨＥＲＺを起動すると新しいバージョンになります。"};
+    const Text ready = {"Choose it to restart. If not, you get it the next time you start HERZ.", "選ぶと再起動します。次にＨＥＲＺを起動したときにも新しいバージョンになります。"};
     const Text failed = {"That did not work. Is there a connection to the internet?", "うまくいきませんでした。インターネットの接続を確認してください。"};
     switch (update_state()) {
     case UPDATE_CHECKING: return SAY(wait);
@@ -834,10 +838,10 @@ void settings_draw(float wide)
     const Uint64 now = ui_ticks();
     const float step = SDL_min(now - drawn_at, 50) * 0.06f;
     drawn_at = now, view = wide;
-    if (!leaving && !catching)
+    if (!leaving && !catching && !overlay_is_open())
         act(command_repeat());
     const float in = SDL_clamp(bars(), 0, 1), age = ui_frames(opened_at), left = left_edge();
-    const bool lit = !leaving && (command_lit(over()) || catching || sliding);
+    const bool lit = !leaving && !overlay_is_open() && (command_lit(over()) || catching || sliding);
     const int n = shown_rows(list);
     const float gone = leaving ? 1 - ui_frames(left_at) / ROWS_GO : 1;      /* the rows go before the bars */
     ui_backdrop(view, in, leaving ? -1 : age - WIPE);

@@ -137,6 +137,24 @@ static void bar(void)
     overlay_open();
     key(SDL_SCANCODE_ESCAPE);
     assert(!overlay_is_open());
+    /* A new version: alone, or over the bar, which is there again afterwards */
+    overlay_in_game = true;
+    overlay_ask_restart();
+    times(2, SDL_SCANCODE_LEFT);
+    assert(key(SDL_SCANCODE_SPACE) == OVERLAY_RESTART && !overlay_is_open());
+    overlay_ask_restart();
+    key(SDL_SCANCODE_ESCAPE);
+    assert(!overlay_is_open());
+    overlay_open(), overlay_ask_restart();
+    picture("restart-bar");
+    key(SDL_SCANCODE_ESCAPE);
+    assert(overlay_is_open());
+    key(SDL_SCANCODE_ESCAPE);
+    assert(!overlay_is_open());
+    settings_japanese = true, overlay_ask_restart();
+    picture("restart-japanese");
+    settings_japanese = overlay_in_game = false, overlay_close();
+    draw(80);
     /* The mouse. A click does not bring the pointer back, and chooses nothing without it. */
     float x, y;
     overlay_open();
@@ -214,6 +232,13 @@ static void pages(void)
     picture("herz");
     times(2, SDL_SCANCODE_UP), key(SDL_SCANCODE_RETURN);
     assert(updates_wanted == 1);
+    update_is = UPDATE_READY;                       /* choosing it asks, over the settings */
+    key(SDL_SCANCODE_RETURN);
+    assert(updates_wanted == 1 && overlay_is_open() && settings_are_open());
+    picture("restart");
+    assert(overlay_event(&(SDL_Event){.key = {.type = SDL_EVENT_KEY_DOWN, .scancode = SDL_SCANCODE_RETURN}}) == OVERLAY_NOTHING);     /* later */
+    assert(!overlay_is_open() && settings_are_open());
+    draw(20);
     static const char *const names[] = {"unknown", "checking", "newest", "found", "loading", "ready", "failed"};
     for (update_is = UPDATE_CHECKING; update_is <= UPDATE_FAILED; update_is++) {
         char name[40];

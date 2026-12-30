@@ -117,3 +117,14 @@ char *place_of_program(void)
 #endif
     return path;
 }
+
+char *place_of_unpacked(void)
+{
+    const char *base = SDL_GetBasePath();
+    char *program = place_of_program(), *trial = NULL;
+    /* What was only built has no licenses beside it. */
+    bool good = !program && base && there(base, "licenses/HERZ.txt") && SDL_asprintf(&trial, "%supdate.try", base) > 0;
+    good = good && SDL_SaveFile(trial, "", 0) && SDL_RemovePath(trial);
+    SDL_free(program), SDL_free(trial);
+    return good ? SDL_strdup(base) : NULL;
+}

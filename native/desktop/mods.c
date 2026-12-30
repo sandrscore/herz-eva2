@@ -32,7 +32,7 @@ static void add_file(Mod *m, ModFile file)
 }
 
 /* A .zip's list of files is at its end. Large archives have a second, 64-bit form of each number. */
-static bool list_archive(Mod *m)
+bool mod_list_archive(Mod *m)
 {
     enum { END = 22, END64 = 56, FAR = 20, ENTRY = 46, COMMENT = 0xFFFF, LIST = 64 << 20 };
     SDL_IOStream *f = SDL_IOFromFile(m->path, "rb");
@@ -347,7 +347,7 @@ static Mod *read_mod(const char *path)
         return NULL;
     Mod *m = SDL_calloc(1, sizeof(*m));
     m->path = SDL_strdup(path), m->archive = info.type == SDL_PATHTYPE_FILE, m->inside = SDL_strdup("");
-    bool good = m->archive ? list_archive(m) : list_folder(m);
+    bool good = m->archive ? mod_list_archive(m) : list_folder(m);
     SDL_qsort(m->files, m->file_count, sizeof(*m->files), by_name);
     if (good) {
         char *inside = find_inside(m);

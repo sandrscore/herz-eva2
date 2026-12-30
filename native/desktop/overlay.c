@@ -3,11 +3,12 @@
 #include "command.h"
 #include "settings.h"
 #include "ui.h"
+#include "update.h"
 
 typedef struct { const char *en, *ja; } Text;
 #define SAY(t) (settings_japanese ? (t).ja : (t).en)
 
-typedef enum { BAR, ASK_QUIT, PAGES } Page;
+typedef enum { BAR, ASK_QUIT, ASK_RESTART, PAGES } Page;
 typedef struct { Text label; Page page; OverlayChoice choice; } Item;      /* page: where it leads, if not to a choice */
 static const Item bar_items[] = {
     {{"OPTIONS", "オプション"}, BAR, OVERLAY_SETTINGS}, {{"LOAD", "ロード"}, BAR, OVERLAY_LOAD}, {{"QUIT", "終了"}, ASK_QUIT, OVERLAY_NOTHING},
@@ -15,13 +16,19 @@ static const Item bar_items[] = {
 static const Item quit_items[] = {
     {{"Main menu", "タイトル画面"}, BAR, OVERLAY_TITLE}, {{"Desktop", "デスクトップ"}, BAR, OVERLAY_QUIT}, {{"Cancel", "キャンセル"}, BAR, OVERLAY_NOTHING},
 };
+static const Item restart_items[] = {
+    {{"Restart", "再起動"}, BAR, OVERLAY_RESTART}, {{"Later", "あとで"}, BAR, OVERLAY_NOTHING},
+};
 static const struct { const Item *items; int count; Text ask, more; } pages[PAGES] = {
     [BAR] = {bar_items, SDL_arraysize(bar_items), {0}, {0}},
     [ASK_QUIT] = {quit_items, 3, {"Quit the game?", "ゲームを終了しますか？"}, {"Progress you have not saved will be lost.", "セーブしていない内容は失われます。"}},
+    [ASK_RESTART] = {restart_items, 2, {"HERZ %s is ready. Restart now?", "ＨＥＲＺ %s の準備ができました。再起動しますか？"},
+                     {"Progress you have not saved will be lost.", "セーブしていない内容は失われます。"}},
 };
 
-static bool showing;
-static Page page;
+bool overlay_in_game;
+static bool showing, alone;                 /* alone: a question without the bar */
+static Page page, last = ASK_QUIT;          /* last: the question, also while it fades */
 static int chosen[PAGES];
 static float light[SDL_arraysize(bar_items)];       /* how much each name glows */
 static float in, asked, wide = 640;         /* in: how much of the bar is there. asked: 1 with a question in full */
@@ -29,9 +36,24 @@ static Uint64 drawn_at;
 
 void overlay_open(void)
 {
-    showing = true, page = BAR, chosen[BAR] = 0;
+    showing = true, alone = false, page = BAR, chosen[BAR] = 0;
     command_start();
     menu_sound(SOUND_YES);
+}
+
+static void ask(Page question)
+{
+    page = last = question;
+    chosen[page] = pages[page].count - 1;       /* the harmless one */
+}
+
+void overlay_ask_restart(void)
+{
+    if (!showing && !settings_are_open())
+        command_start();                        /* the player did not expect it: the first key only shows what is chosen */
+    if (!showing)
+        showing = alone = true, menu_sound(SOUND_YES);
+    ask(ASK_RESTART);
 }
 
 void overlay_close(void) { showing = false; }
@@ -78,7 +100,7 @@ static int pointed(void)
 static void back(void)
 {
     menu_sound(SOUND_NO);
-    if (page == BAR)
+    if (page == BAR || alone)
         showing = false;
     page = BAR;
 }
@@ -95,8 +117,7 @@ static OverlayChoice choose(void)
         showing = false, page = BAR;
         return item->choice;
     }
-    page = item->page;
-    chosen[page] = pages[page].count - 1;       /* the harmless one */
+    ask(item->page);
     return OVERLAY_NOTHING;
 }
 
@@ -134,7 +155,7 @@ bool overlay_draw(float view)
     const float step = SDL_min(now - drawn_at, 50) * 0.06f;
     static const SDL_FColor far = {1, 0.92f, 0.45f, 1}, near = {1, 0.84f, 0.2f, 1}, cream = {1, 0.98f, 0.85f, 1};
     drawn_at = now, wide = view;
-    in = nearer(in, showing, step / WIPE);
+    in = nearer(in, showing && !alone, step / WIPE);
     asked = nearer(asked, showing && page != BAR, step / WINDOW);
     if (in <= 0 && asked <= 0)
         return false;
@@ -144,8 +165,9 @@ bool overlay_draw(float view)
     if (asked > 0)
         ui_fill((SDL_FPoint[]){{0, 0}, {view, 0}, {view, 480}, {0, 480}}, 4, (SDL_FColor){0, 0, 0, 0.6f * asked});
     ui_wipe(in, view, false);
-    ui_gold(false, view, 0.9f);
-    for (int i = 0; i < pages[BAR].count; i++) {
+    if (in > 0)
+        ui_gold(false, view, 0.9f);
+    for (int i = 0; i < pages[BAR].count && in > 0; i++) {
         const SDL_FRect r = place(BAR, i);
         const bool on = showing && chosen[BAR] == i && (page != BAR || lit);
         const float x = r.x + (r.w + LEAN) / 2, y = r.y + 23;
@@ -160,12 +182,15 @@ bool overlay_draw(float view)
     }
     ui_plain();
     if (asked > 0) {
-        const Page p = ASK_QUIT;            /* also while it fades */
+        const Page p = last;
+        char question[100];
+        SDL_snprintf(question, sizeof(question), SAY(pages[p].ask), update_version());
         const SDL_FRect box = {view / 2 - BOX_WIDTH / 2, 240 - BOX_HEIGHT / 2, BOX_WIDTH, BOX_HEIGHT};
         ui_fade(asked);
         ui_window(box);
-        ui_text(UI_MONO, ASK, box.x + 13, box.y + 24, 0, ui_grey, SAY(pages[p].ask));
-        ui_text(UI_MONO, ASK, box.x + 13, box.y + 24 + LINE, 0, ui_grey, SAY(pages[p].more));
+        ui_text(UI_MONO, ASK, box.x + 13, box.y + 24, 0, ui_grey, question);
+        if (p != ASK_RESTART || overlay_in_game)
+            ui_text(UI_MONO, ASK, box.x + 13, box.y + 24 + LINE, 0, ui_grey, SAY(pages[p].more));
         for (int i = 0; i < pages[p].count; i++) {
             const SDL_FRect r = place(p, i);
             if (page == p && lit && chosen[p] == i)

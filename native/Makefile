@@ -87,8 +87,8 @@ test-menu-entry: native/tests/menu_entry.c native/desktop/menu_entry.c
 	$(OUT)/test-menu-entry $(abspath $(OUT))/test-menu
 
 # A server on this PC stands in for GitHub.
-test-update: native/tests/update.c native/desktop/update.c native/desktop/http.c
-	$(CC) $(HOST_FLAGS) $< native/desktop/http.c $(LINK) $(SDL_FLAGS) -o $(OUT)/test-update-run
+test-update: native/tests/update.c native/desktop/update.c $(addprefix native/desktop/,http.c unpack.c mods.c inflate.c)
+	$(CC) $(HOST_FLAGS) $< $(filter-out %/update.c,$^) $(LINK) $(SDL_FLAGS) -lz -o $(OUT)/test-update-run
 	python3 native/tests/update_server.py $(OUT)/test-update-run
 
 # Needs the local game image and the split assembly.
