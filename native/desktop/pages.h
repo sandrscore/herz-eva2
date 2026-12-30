@@ -31,7 +31,14 @@ typedef struct {
 #define CHOICES(...) .choices = (const Choice[]){__VA_ARGS__}, .count = SDL_arraysize(((const Choice[]){__VA_ARGS__}))
 #define SWITCH CHOICES({{"ON", "ＯＮ"}, 1}, {{"OFF", "ＯＦＦ"}, 0})
 
-typedef struct { Text name; const Row *rows; int count; bool list; } Tab;       /* list: one of the game's lists, for long pages */
+typedef struct {
+    Text name;
+    const Row *rows;
+    int count;
+    bool list;                              /* one of the game's lists, for long pages */
+    bool mods;                              /* before its rows it has one for each mod */
+    const Row *foot;                        /* a setting below the list */
+} Tab;
 typedef struct {
     const char *title, *corner;             /* in the two gold bars */
     const Tab *tabs;
@@ -42,6 +49,7 @@ typedef struct {
     const char *(*note)(const Row *row);    /* in place of its hint, or NULL */
 } Book;
 #define ROWS(r) .rows = r, .count = SDL_arraysize(r)
+#define MODS_TAB {"MODS", "ＭＯＤ"}, NULL, 1, .list = true, .mods = true
 
 void book_open(const Book *book);
 void book_leave(void);                          /* as when the player goes back */

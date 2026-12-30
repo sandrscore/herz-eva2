@@ -822,6 +822,21 @@ static void settings_left(void)
     there = now;
 }
 
+/* The free camera, on and off. Where it is not possible it sounds like an empty choice bubble. */
+static bool camera_key(const SDL_Event *e)
+{
+    if (!desktop_input_camera(e))
+        return false;
+    const bool front = overlay_is_open() || settings_are_open() || settings_next || wish != NOTHING || hurry || leaving;
+    if (!front && desktop_input_flies())
+        desktop_input_land();
+    else if (!front && cheat_can(DEED_CAMERA, 0))
+        cheat_do(DEED_CAMERA, 0, 0);
+    else
+        menu_sound(SOUND_REFUSED);
+    return true;
+}
+
 /* An event of the window */
 static void any_event(const SDL_Event *e)
 {
@@ -905,7 +920,7 @@ static void scripted_keys(void)
             if (e.type != SDL_EVENT_MOUSE_WHEEL)
                 front.button.x = unit_x, front.button.y = unit_y;
         }
-        if (e.type && !hd_key(&e) && !lighting_key(&e))
+        if (e.type && !hd_key(&e) && !lighting_key(&e) && !camera_key(&e))
             desktop_input_event(&e), front_event(&front);
     }
 }
@@ -954,7 +969,7 @@ static void read_events(void)
             quit(NULL);
         if (e.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED)
             apply_options();
-        if (fullscreen_key(&e) || hd_key(&e) || lighting_key(&e) || motion_key(&e))
+        if (fullscreen_key(&e) || hd_key(&e) || lighting_key(&e) || motion_key(&e) || camera_key(&e))
             continue;
         if (!keys)
             any_event(&e);

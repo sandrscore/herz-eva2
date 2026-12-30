@@ -72,7 +72,7 @@ static bool taken;                      /* the bar has all input, and the game n
 static bool keys[SDL_SCANCODE_COUNT];
 static unsigned clicks;                 /* the mouse buttons held, as actions */
 static int click_number;
-static struct { int at; float x, y, turn, tilt; unsigned keys, taps, pad; } fly = {.at = -1000};    /* the free camera. at: when it last asked */
+static struct { int at; float x, y, turn, tilt; unsigned keys, taps, pad; bool done; } fly = {.at = -1000};    /* the free camera. at: when it last asked */
 static unsigned taps, pad_taps[PAD_MAX];
 static unsigned stale;                  /* actions held since the game was somewhere else */
 static unsigned click_press;            /* what the held click presses */
@@ -269,6 +269,18 @@ void desktop_input_event(const SDL_Event *e)
 }
 
 static bool flies(void) { return reads - fly.at < 4; }
+bool desktop_input_flies(void) { return flies(); }
+void desktop_input_land(void) { fly.done = true; }
+
+bool desktop_input_camera(const SDL_Event *e)
+{
+    if (e->type == SDL_EVENT_KEY_DOWN)
+        return e->key.scancode == SDL_SCANCODE_F7 && !e->key.repeat && action_of(SDL_SCANCODE_F7) < 0;
+    if (e->type != SDL_EVENT_GAMEPAD_BUTTON_DOWN || !focused || taken)
+        return false;
+    const int now = e->gbutton.button, other = now == SDL_GAMEPAD_BUTTON_LEFT_STICK ? SDL_GAMEPAD_BUTTON_RIGHT_STICK : SDL_GAMEPAD_BUTTON_LEFT_STICK;
+    return (now == SDL_GAMEPAD_BUTTON_LEFT_STICK || now == SDL_GAMEPAD_BUTTON_RIGHT_STICK) && SDL_GetGamepadButton(SDL_GetGamepadFromID(e->gbutton.which), other);
+}
 
 void desktop_input_mouse(float x, float y)
 {
@@ -548,7 +560,7 @@ CROSS int desktop_fly(float *go)
     for (int i = 0; i < 4; i++)
         at[i] = abs(sticks[i] - 128) < 24 ? 0 : (sticks[i] - 128) / 127.0f;
     if (first)
-        fly.turn = fly.tilt = 0, fly.taps = fly.pad = 0;
+        fly.turn = fly.tilt = 0, fly.taps = fly.pad = 0, fly.done = false;
     const unsigned new_keys = first ? 0 : (held & ~fly.keys) | fly.taps, new_pad = first ? 0 : fly.pad;
     const int *const key = options.key;
     const float speed = held & DO(RUN) || pad & SQUARE ? fast : slow;
@@ -560,7 +572,7 @@ CROSS int desktop_fly(float *go)
     go[FLY_TURN] = SDL_clamp(at[2] + (typing ? arrow[1] - arrow[0] : 0), -1, 1) * TURN + fly.turn * PER_PIXEL;
     go[FLY_TILT] = SDL_clamp(at[3] + (typing ? arrow[3] - arrow[2] : 0), -1, 1) * TURN + fly.tilt * PER_PIXEL;
     fly.turn = fly.tilt = 0;
-    if (!(new_keys & GONE) && !(new_pad & PAD_GONE))
+    if (!(new_keys & GONE) && !(new_pad & PAD_GONE) && !fly.done)
         return 0;
     fly.at = -1000, stale |= held;
     for (int i = 0; i < PAD_MAX; i++)

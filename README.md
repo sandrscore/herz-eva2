@@ -33,8 +33,10 @@ The portable versions keep saves, settings and mods in their own folder. The oth
 
 HERZ looks for a new version when it starts and shows it under Options, HERZ. There you can also download it, or switch this off.
 
-Mods are switched on under Options, Mods, where a button also opens the folder to put them into, zipped or not. [How to make
-one](notes/MODS.md).
+Mods are switched on under Options, Mods on the title screen, or under Extras in the bar while you play (Escape, or Select on a controller).
+A button there also opens the folder to put them into, zipped or not. [How to make one](notes/MODS.md).
+
+Below the mods in Extras, "Cheats / debug" adds more pages. F7, or clicking both sticks, is a free camera while you walk about.
 
 ## Building
 

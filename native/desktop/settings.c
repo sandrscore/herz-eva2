@@ -78,21 +78,21 @@ static const Row herz_rows[] = {
     {CHOICE, {"Look for updates", "更新の確認"}, {"Asks GitHub for a new version when HERZ starts.", "起動時に新しいバージョンがあるかＧｉｔＨｕｂで確認します。"}, &options.updates, SWITCH},
     {CHOICE, {"Applications menu", "アプリ一覧"}, {"Puts HERZ into the menu of your desktop.", "デスクトップのアプリ一覧にＨＥＲＺを表示します。"},
      &settings_in_menu, SWITCH, .only = &settings_menu_entry},
-    {CHOICE, {"Extras", "エクストラ"}, {"Cheats, and scenes and battles to look at. They are in the bar while you play.", "チートやイベント鑑賞などです。ゲーム中のメニューに表示されます。"}, &options.extras, SWITCH},
 };
 
-enum { GAME, PICTURE, GRAPHICS, SOUND, CONTROLS, BUTTONS, KEYS, MODS, HERZ, TABS };
+enum { GAME, PICTURE, GRAPHICS, SOUND, CONTROLS, BUTTONS, KEYS, HERZ, MODS, TABS };
 static const Tab setting_tabs[TABS] = {
     [GAME] = {{"GAME", "ゲーム"}, ROWS(game_rows)}, [PICTURE] = {{"SCREEN", "画面"}, ROWS(picture_rows)}, [GRAPHICS] = {{"GRAPHICS", "映像"}, ROWS(graphics_rows)},
     [SOUND] = {{"SOUND", "音声"}, ROWS(sound_rows)}, [CONTROLS] = {{"CONTROLS", "操作"}, ROWS(control_rows)},
-    [BUTTONS] = {{"BUTTONS", "ボタン"}, NULL, PAD_PRESSES + 1, true}, [KEYS] = {{"KEYS", "キー"}, NULL, KEY_ACTIONS + 1, true},
-    [MODS] = {{"MODS", "ＭＯＤ"}, NULL, 1, true},
-    [HERZ] = {{"HERZ", "ＨＥＲＺ"}, ROWS(herz_rows)},
+    [BUTTONS] = {{"BUTTONS", "ボタン"}, NULL, PAD_PRESSES + 1, .list = true}, [KEYS] = {{"KEYS", "キー"}, NULL, KEY_ACTIONS + 1, .list = true},
+    [HERZ] = {{"HERZ", "ＨＥＲＺ"}, ROWS(herz_rows)}, [MODS] = {MODS_TAB},
 };
-static const Book settings_book = {"オプション", "OPTION", setting_tabs, TABS, 562, NULL, NULL, NULL};
+static Book settings_book = {"オプション", "OPTION", setting_tabs, TABS, 562, NULL, NULL, NULL};
 static const Book *book = &settings_book;
 static int tab, tab_first;              /* in the book. The first one that is seen, if they are too many */
 static bool on_tab(int which) { return book == &settings_book && tab == which; }
+static bool on_mods(void) { return book->tabs[tab].mods; }
+static const Row *foot(void) { return book->tabs[tab].foot; }
 
 static const Text press_labels[PAD_PRESSES] = {
     {"L2", "Ｌ２"}, {"R2", "Ｒ２"}, {"L1", "Ｌ１"}, {"R1", "Ｒ１"}, {"Triangle", "△"}, {"Circle", "○"}, {"Cross", "×"}, {"Square", "□"},
@@ -114,15 +114,18 @@ static const Text action_hints[KEY_ACTIONS] = {
     [DO_FAST] = {"Its speed is under Game.", "速さは「ゲーム」で設定できます。"},
 };
 
-static int rows_here(void) { return book->tabs[tab].count + (on_tab(MODS) ? mods_count : 0); }
+static int rows_here(void) { return book->tabs[tab].count + (on_mods() ? mods_count : 0) + !!foot(); }
+static bool is_foot(int row) { return foot() && row == rows_here() - 1; }
 
 static Row row_at(int i)
 {
     if (book->tabs[tab].rows)
         return book->tabs[tab].rows[i];
-    if (on_tab(MODS) && i < mods_count)
+    if (is_foot(i))
+        return *foot();
+    if (on_mods() && i < mods_count)
         return (Row){.kind = MOD, .label = {mods[i]->name, mods[i]->name}};
-    if (on_tab(MODS))
+    if (on_mods())
         return (Row){.kind = FOLDER, .label = {"Open the mods folder", "ＭＯＤフォルダーを開く"},
                      .hint = {"Put mods there, as .zip archives or folders. Left and right move a mod in the list. Where two change the same thing, the upper one counts.",
                               "ＭＯＤの．ｚｉｐかフォルダーを入れてください。左右で順番を変えられます。同じものを変えるＭＯＤは、上のほうを使います。"}};
@@ -141,8 +144,8 @@ static bool there(int i)
 /* The game's option screen with tabs: names on plates at the left, values on a rule at the right, and a window that says more.
  * Long pages are one of its lists instead. */
 enum { WIDTH = 600, TABS_TOP = 60, TABS_LINE = 84, TOP = 98, STEP = 39, PLATE = 190, HIGH = 27, GLIDE = 20, RULE = 250, RULE_WIDTH = 320 };
-enum { LIST_TOP = 93, LIST_STEP = 26, LIST_SHOWN = 8, VALUE = 330, LIST_END = 306, HINT = 335, HINT_HIGH = 86, MOST = 256 };
-_Static_assert(MOST > (int)MODS_MOST, "rows");
+enum { LIST_TOP = 93, LIST_STEP = 26, LIST_SHOWN = 8, FOOT_TAKES = 2, FOOT = 270, VALUE = 330, LIST_END = 306, HINT = 335, HINT_HIGH = 86, MOST = 256 };
+_Static_assert(MOST > (int)MODS_MOST + 1, "rows");
 enum { ON_TABS = -1 };
 enum { WIPE = 36, WINDOW = 8, ROWS_GO = 16 };           /* display periods, as in the game */
 static bool showing, leaving;
@@ -155,7 +158,12 @@ static bool turned;                     /* to another tab since it opened */
 static float view = 640, glide[MOST];   /* glide: how far the chosen plate has moved to the right */
 static Uint64 opened_at, left_at, turned_at, drawn_at;
 
-void settings_open(void) { book_open(&settings_book); }
+/* The bar's Extras have the mods. Where there is no bar, on the title screen, they are here. */
+void settings_open(void)
+{
+    settings_book.count = overlay_in_game ? MODS : TABS;
+    book_open(&settings_book);
+}
 
 void book_open(const Book *which)
 {
@@ -176,7 +184,7 @@ static float bars(void)
 void settings_close(void) { showing = false; }
 bool settings_are_open(void) { return showing && !(leaving && bars() <= 0); }
 
-/* The last tab's name also tells of a new version. */
+/* This tab's name also tells of a new version. */
 static const char *tab_name(int i)
 {
     const Text news = {"UPDATE", "更新"};
@@ -185,6 +193,8 @@ static const char *tab_name(int i)
 
 static float left_edge(void) { return (view - WIDTH) / 2; }
 static bool listed(void) { return book->tabs[tab].list; }
+static int list_shown(void) { return LIST_SHOWN - (foot() ? FOOT_TAKES : 0); }
+static float list_end(void) { return LIST_END - (LIST_SHOWN - list_shown()) * LIST_STEP; }
 
 /* Only rows that are there, one below the other */
 static int shown_rows(int *list)
@@ -195,6 +205,9 @@ static int shown_rows(int *list)
             list[n++] = i;
     return n;
 }
+
+/* Those in the list, without the setting below it */
+static int list_rows(int *list) { return shown_rows(list) - !!foot(); }
 
 static int line_of(int row)
 {
@@ -207,6 +220,9 @@ static int line_of(int row)
 
 static SDL_FRect row_place(int line)
 {
+    int list[MOST];
+    if (foot() && line == list_rows(list))
+        return (SDL_FRect){left_edge(), FOOT, WIDTH, HIGH};
     if (listed())
         return (SDL_FRect){left_edge() + 9, LIST_TOP + (line - top) * LIST_STEP, WIDTH - 18, LIST_STEP - 2};
     return (SDL_FRect){left_edge(), TOP + line * STEP, WIDTH, HIGH};
@@ -239,13 +255,14 @@ static Tabs tabs_seen(void)
 
 static SDL_FRect tab_place(int i)
 {
+    enum { WIDEST = 60 };                   /* what a tab gets besides its name, if there are only a few */
     const Tabs t = tabs_seen();
     float all = 0, before = 0;
     if (i < t.first || i >= t.end)
         return (SDL_FRect){-1000, TABS_TOP, 0, 0};
     for (int k = t.first; k < t.end; k++)
         all += tab_width(k), before += k < i ? tab_width(k) : 0;
-    const float extra = (t.room - all) / (t.end - t.first);
+    const float extra = SDL_min((t.room - all) / (t.end - t.first), WIDEST);
     return (SDL_FRect){left_edge() + t.from + before + (i - t.first) * extra, TABS_TOP, tab_width(i) + extra - UI_SLANT - 2, TABS_LINE - TABS_TOP};
 }
 
@@ -265,12 +282,14 @@ static bool inside(SDL_FRect r, float x, float y) { return SDL_PointInRectFloat(
 
 static void scroll(int to)
 {
-    int list[MOST], n = shown_rows(list);
-    top = listed() ? SDL_clamp(to, 0, SDL_max(n - LIST_SHOWN, 0)) : 0;
+    int list[MOST];
+    top = listed() ? SDL_clamp(to, 0, SDL_max(list_rows(list) - list_shown(), 0)) : 0;
 }
 
 static void go_to(int to)
 {
+    if (book->count == 1)
+        return;
     tab = (to + book->count) % book->count, top = 0, sliding = holding = false, turned = true, turned_at = ui_ticks();
     memset(glide, 0, sizeof(glide));
     if (chosen != ON_TABS)
@@ -287,7 +306,7 @@ static void move(int by)
     if (at >= n)
         at = -1;
     chosen = at < 0 ? ON_TABS : list[at];
-    scroll(at < 0 ? 0 : SDL_clamp(top, at - LIST_SHOWN + 1, at));
+    scroll(at < 0 ? 0 : SDL_clamp(top, at - list_shown() + 1, at));
     menu_sound(SOUND_MOVE);
 }
 
@@ -299,7 +318,7 @@ static void carry(int by)
         return;
     mods_move(chosen, to - chosen);
     chosen = to;
-    scroll(SDL_clamp(top, to - LIST_SHOWN + 1, to));
+    scroll(SDL_clamp(top, to - list_shown() + 1, to));
     menu_sound(SOUND_MOVE);
 }
 
@@ -500,10 +519,12 @@ static void slide(float x)
 
 static int pointed_line(float x, float y)
 {
-    int list[MOST], n = shown_rows(list);
+    int list[MOST], n = list_rows(list);
+    if (foot() && inside((SDL_FRect){left_edge(), FOOT - 5, WIDTH, HIGH + 10}, x, y))
+        return n;
     const int first = listed() ? LIST_TOP : TOP - 5, step = listed() ? LIST_STEP : STEP;
     const int line = (int)floorf((y - first) / step);
-    if (x < left_edge() || x >= left_edge() + WIDTH || y < first || (listed() && line >= LIST_SHOWN))
+    if (x < left_edge() || x >= left_edge() + WIDTH || y < first || (listed() && line >= list_shown()))
         return -1;
     return top + line < n ? top + line : -1;
 }
@@ -520,11 +541,11 @@ static int pointed_tab(float x, float y)
 }
 
 /* The arrows of a list, where there is more */
-static SDL_FPoint arrow_place(int way) { return (SDL_FPoint){left_edge() + WIDTH - 19, way < 0 ? TABS_LINE + 1 : LIST_END - 1}; }
+static SDL_FPoint arrow_place(int way) { return (SDL_FPoint){left_edge() + WIDTH - 19, way < 0 ? TABS_LINE + 1 : list_end() - 1}; }
 static bool more(int way)
 {
     int list[MOST];
-    return listed() && (way < 0 ? top > 0 : top + LIST_SHOWN < shown_rows(list));
+    return listed() && (way < 0 ? top > 0 : top + list_shown() < list_rows(list));
 }
 
 static int pointed_arrow(float x, float y)
@@ -582,7 +603,7 @@ static void click(void)
         sliding = x >= bar.x - 8 && x <= bar.x + bar.w + 8;
         if (sliding)
             slide(x);
-    } else if (r.kind == CHOICE && listed()) {
+    } else if (r.kind == CHOICE && listed() && !is_foot(chosen)) {
         change(x > row.x + row.w - VALUE && x < row.x + row.w - VALUE / 2 ? -1 : 1);
     } else if (r.kind == CHOICE && side_by_side(&r)) {
         for (int i = 0; i < r.count; i++) {
@@ -670,7 +691,7 @@ static void caught(const SDL_Event *e)
     const int key = e->key.scancode;
     if (e->type == SDL_EVENT_MOUSE_BUTTON_DOWN || (e->type == SDL_EVENT_KEY_DOWN && key == SDL_SCANCODE_ESCAPE))
         catching = false, menu_sound(SOUND_NO);
-    else if (e->type == SDL_EVENT_KEY_DOWN && on_tab(KEYS) && !e->key.repeat && !(key >= SDL_SCANCODE_F8 && key <= SDL_SCANCODE_F11))
+    else if (e->type == SDL_EVENT_KEY_DOWN && on_tab(KEYS) && !e->key.repeat && !(key >= SDL_SCANCODE_F7 && key <= SDL_SCANCODE_F11))
         bind(key);
     else if (e->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && on_tab(BUTTONS))
         bind(e->gbutton.button);
@@ -805,8 +826,8 @@ static const char *fitted(const char *text, float size, float width, char *out, 
 static void draw_list(const int *list, int n, bool lit)
 {
     const float left = left_edge();
-    ui_folder((SDL_FRect){left, TABS_LINE, WIDTH, LIST_END - TABS_LINE}, tab_place(tab), false);
-    for (int line = top; line < n && line < top + LIST_SHOWN; line++) {
+    ui_folder((SDL_FRect){left, TABS_LINE, WIDTH, list_end() - TABS_LINE}, tab_place(tab), false);
+    for (int line = top; line < n && line < top + list_shown(); line++) {
         const Text wait = {"Press now...", "押してください"};
         const Row r = row_at(list[line]);
         const bool on = lit && chosen == list[line];
@@ -948,6 +969,23 @@ static void draw_tabs(bool lit)
     }
 }
 
+/* A setting's plate and value. `come`: how far it is on its way in. `step`: display periods since the last picture */
+static void draw_row(int i, SDL_FRect row, bool on, float come, float step, float gone)
+{
+    const Row r = row_at(i);
+    const float rest = 1 - ui_ease(come);
+    glide[i] = SDL_clamp(glide[i] + (on ? step : -step) / 8, 0, 1);
+    SDL_FRect plate = {row.x - 10 + glide[i] * GLIDE, row.y, PLATE, HIGH};
+    plate.x -= rest * (plate.x + PLATE + 10);
+    ui_fade(gone * (on ? 1 : 0.5f));
+    ui_plate(plate);
+    ui_label(SDL_min(16, 16 * (PLATE - 20) / ui_width(UI_SERIF, 16, SAY(r.label))), plate.x + 11, row.y + 19.5f, SAY(r.label));
+    ui_fade(gone);
+    if (on && come >= 1)
+        ui_frame(plate);
+    draw_value(&r, row, rest * (view - row.x - RULE + 10));
+}
+
 void settings_draw(float wide)
 {
     int list[MOST];
@@ -973,27 +1011,14 @@ void settings_draw(float wide)
     draw_tabs(lit);
     ui_plain();
     const float since = turned ? ui_frames(turned_at) : age;
+    const int in_list = listed() ? list_rows(list) : 0;
     if (listed()) {
         ui_fade(leaving ? gone : since / WINDOW);
-        draw_list(list, n, lit);
-    } else {
-        for (int line = 0; line < n; line++) {
-            const Row r = row_at(list[line]);
-            const bool on = lit && chosen == list[line];
-            const float come = turned ? since / (14 + 2 * line) : (since - WIPE / 2) / (24 + 3 * line), rest = 1 - ui_ease(come);
-            float *moved = &glide[list[line]];
-            *moved = SDL_clamp(*moved + (on ? step : -step) / 8, 0, 1);
-            const SDL_FRect row = row_place(line);
-            SDL_FRect plate = {left - 10 + *moved * GLIDE, row.y, PLATE, HIGH};
-            plate.x -= rest * (plate.x + PLATE + 10);
-            ui_fade(gone * (on ? 1 : 0.5f));
-            ui_plate(plate);
-            ui_label(SDL_min(16, 16 * (PLATE - 20) / ui_width(UI_SERIF, 16, SAY(r.label))), plate.x + 11, row.y + 19.5f, SAY(r.label));
-            ui_fade(gone);
-            if (on && come >= 1)
-                ui_frame(plate);
-            draw_value(&r, row, rest * (view - row.x - RULE + 10));
-        }
+        draw_list(list, in_list, lit);
+    }
+    for (int line = in_list; line < n; line++) {
+        const int at = line - in_list;
+        draw_row(list[line], row_place(line), lit && chosen == list[line], turned ? since / (14 + 2 * at) : (since - WIPE / 2) / (24 + 3 * at), step, gone);
     }
     ui_fade(leaving ? 0 : (age - WIPE) / WINDOW);
     ui_window((SDL_FRect){left, HINT, WIDTH, HINT_HIGH});

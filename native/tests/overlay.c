@@ -138,10 +138,10 @@ static void bar(void)
     key(SDL_SCANCODE_D);                            /* the first key only shows what is chosen */
     assert(key(SDL_SCANCODE_SPACE) == OVERLAY_SETTINGS && !overlay_is_open());
     overlay_open();
-    times(2, SDL_SCANCODE_D);
+    times(3, SDL_SCANCODE_D);
     assert(key(SDL_SCANCODE_SPACE) == OVERLAY_LOAD);
     overlay_open();
-    times(3, SDL_SCANCODE_RIGHT);
+    times(4, SDL_SCANCODE_RIGHT);
     assert(key(SDL_SCANCODE_SPACE) == OVERLAY_NOTHING && overlay_is_open());    /* asks */
     assert(key(SDL_SCANCODE_SPACE) == OVERLAY_NOTHING && overlay_is_open());    /* no: back to the bar */
     key(SDL_SCANCODE_SPACE), times(2, SDL_SCANCODE_A);
@@ -255,7 +255,7 @@ static void pages(void)
     picture("keys");
     key(SDL_SCANCODE_ESCAPE);
     assert(closes());
-    settings_menu_entry = true;
+    settings_menu_entry = true, overlay_in_game = true;         /* in the game the mods are among the extras, and HERZ is the last tab */
     settings_open();
     pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER), times(2, SDL_SCANCODE_DOWN), key(SDL_SCANCODE_RETURN);
     assert(settings_in_menu);
@@ -286,7 +286,7 @@ static void pages(void)
     pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER), pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
     picture("japanese");
     settings_close();
-    settings_japanese = false;
+    settings_japanese = overlay_in_game = false;
 }
 
 static void file(void)
@@ -363,7 +363,7 @@ static void mod_page(void)
     enum { LINE = 26, FIRST = 93 + 12 };
     mods_look_in("build/native/test-mods");
     settings_open();
-    key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_UP), times(2, SDL_SCANCODE_LEFT);  /* around to the last tab but one */
+    key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_UP), key(SDL_SCANCODE_LEFT);      /* around to the last tab */
     key(SDL_SCANCODE_DOWN);
     assert(mods_count > 5 && mods[0]->on && !mods[0]->problem);
     Mod *first = mods[0], *second = mods[1];
@@ -405,15 +405,51 @@ static void mod_page(void)
     settings_close();
 }
 
+/* The extras begin with the mods. The setting below them brings the other pages. */
+static void open_extras(int tab)
+{
+    extras_open();
+    key(SDL_SCANCODE_DOWN), times(tab, SDL_SCANCODE_TAB);       /* the first key only shows what is chosen */
+}
+
+static void extras_mods(void)
+{
+    enum { FOOT = 270 + 12, ON = 20 + 250 + 115 };
+    options.extras = false;
+    open_extras(1);                                             /* there is no other tab */
+    Mod *first = mods[0];
+    const bool was = first->on;
+    key(SDL_SCANCODE_SPACE);
+    assert(first->on != was && mods_count > 5);
+    key(SDL_SCANCODE_SPACE);
+    picture("extras-mods-only");
+    times(2, SDL_SCANCODE_UP);                                  /* over the tabs, to the setting at the end */
+    picture("extras-switch");
+    key(SDL_SCANCODE_SPACE);
+    assert(options.extras && first->on == was);
+    picture("extras-mods");
+    key(SDL_SCANCODE_TAB), key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_LEFT);
+    assert(cheat_values[CHEAT_MONEY] == 12400);
+    cheat_values[CHEAT_MONEY] = 12500;
+    settings_close();
+    open_extras(0);
+    times(mods_count, SDL_SCANCODE_DOWN);                       /* the button for the folder is the last in the list */
+    picture("extras-folder");
+    mouse(SDL_BUTTON_LEFT, ON + 130, FOOT);                     /* OFF, with the mouse */
+    assert(!options.extras);
+    mouse(SDL_BUTTON_LEFT, ON, FOOT);
+    assert(options.extras);
+    settings_close();
+    settings_japanese = 1, open_extras(0), key(SDL_SCANCODE_UP), key(SDL_SCANCODE_UP);
+    picture("extras-switch-japanese");
+    settings_close(), settings_japanese = 0;
+}
+
 static void extras(void)
 {
     static const char *const names[] = {"character", "feelings", "items", "info", "play", "world", "angels", "rules", "evas", "battle", "events", "scenes"};
     char name[60];
     options = options_default;
-    overlay_open();
-    times(2, SDL_SCANCODE_D);
-    assert(key(SDL_SCANCODE_SPACE) == OVERLAY_LOAD);        /* it is not there until the player wants it */
-    options.extras = true;
     overlay_open();
     picture("bar-extras");
     times(2, SDL_SCANCODE_D);
@@ -427,8 +463,9 @@ static void extras(void)
     assert(overlay_is_open());                              /* Quit asks */
     overlay_viewing = false, overlay_hide();
     cheat_values[CHEAT_MONEY] = 12500, cheat_values[CHEAT_AT] = 60, cheat_values[CHEAT_LOVE] = -35, cheat_values[CHEAT_EVA] = 80;
+    extras_mods();
     for (settings_japanese = 0; settings_japanese < 2; settings_japanese++) {
-        extras_open();
+        open_extras(1);
         for (unsigned i = 0; i < SDL_arraysize(names); i++) {
             key(SDL_SCANCODE_DOWN);
             snprintf(name, sizeof(name), "extras-%s%s", names[i], settings_japanese ? "-japanese" : "");
@@ -439,8 +476,8 @@ static void extras(void)
     }
     settings_japanese = 0;
     /* Money: a step, and faster while the key is held */
-    extras_open();
-    times(2, SDL_SCANCODE_DOWN), key(SDL_SCANCODE_LEFT);
+    open_extras(1);
+    key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_LEFT);
     assert(cheat_values[CHEAT_MONEY] == 12400);
     times(40, SDL_SCANCODE_RIGHT);
     assert(cheat_values[CHEAT_MONEY] > 50000 && cheat_values[CHEAT_MONEY] < 999999);
@@ -461,22 +498,21 @@ static void extras(void)
     allowed = true, key(SDL_SCANCODE_SPACE);
     assert(deeds == 3 && deed_is[0] == DEED_GO && deed_is[1] == 1 && closes());
     /* What stays on */
-    extras_open();
-    key(SDL_SCANCODE_DOWN), times(7, SDL_SCANCODE_TAB), key(SDL_SCANCODE_SPACE), key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_RIGHT);
+    open_extras(8);
+    key(SDL_SCANCODE_SPACE), key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_RIGHT);
     assert(options.cheats == (HOLD_EVAS_LIVE | HOLD_POWER));
     key(SDL_SCANCODE_SPACE);
     assert(options.cheats == HOLD_EVAS_LIVE);
     /* A battle and a scene */
     times(2, SDL_SCANCODE_TAB), key(SDL_SCANCODE_UP), key(SDL_SCANCODE_UP), draw(80), key(SDL_SCANCODE_SPACE);
     assert(extras_show.kind == SHOW_BATTLE && extras_show.id == 6 && extras_show.who == 4 && extras_show.city == 100 && closes());
-    extras_open();
-    key(SDL_SCANCODE_DOWN), times(11, SDL_SCANCODE_TAB), key(SDL_SCANCODE_DOWN), draw(80), key(SDL_SCANCODE_SPACE);
+    open_extras(12);
+    key(SDL_SCANCODE_DOWN), draw(80), key(SDL_SCANCODE_SPACE);
     assert(extras_show.kind == SHOW_OPENING && extras_show.id == 2 && extras_show.more == 7 && closes());
     /* What is going on: every view, a character with the keys, and the end of the list */
     static const char *const views[] = {"now", "needs", "feels", "felt", "memories"};
     for (settings_japanese = 0; settings_japanese < 2; settings_japanese++) {
-        extras_open();
-        key(SDL_SCANCODE_DOWN), times(3, SDL_SCANCODE_TAB);
+        open_extras(4);
         for (unsigned i = 0; i < SDL_arraysize(views); i++) {
             times(3, SDL_SCANCODE_DOWN);
             snprintf(name, sizeof(name), "extras-info-%s%s", views[i], settings_japanese ? "-japanese" : "");
@@ -487,21 +523,21 @@ static void extras(void)
     }
     settings_japanese = 0;
     /* Another character goes on with the game. Another scenario asks first. */
-    extras_open();
-    key(SDL_SCANCODE_DOWN), times(4, SDL_SCANCODE_TAB), draw(40), allowed = false, key(SDL_SCANCODE_SPACE);
+    open_extras(5);
+    draw(40), allowed = false, key(SDL_SCANCODE_SPACE);
     assert(extras_show.kind == SHOW_OPENING);
     allowed = true, key(SDL_SCANCODE_SPACE);
     assert(extras_show.kind == SHOW_SWITCH && extras_show.who == 2 && closes());
-    extras_open();
-    key(SDL_SCANCODE_DOWN), times(4, SDL_SCANCODE_TAB), times(2, SDL_SCANCODE_DOWN), key(SDL_SCANCODE_LEFT);
+    open_extras(5);
+    times(2, SDL_SCANCODE_DOWN), key(SDL_SCANCODE_LEFT);
     key(SDL_SCANCODE_DOWN), times(3, SDL_SCANCODE_RIGHT), key(SDL_SCANCODE_DOWN), draw(2), key(SDL_SCANCODE_SPACE);
     assert(extras_show.kind == SHOW_SWITCH);
     picture("extras-sure");
     key(SDL_SCANCODE_SPACE);
     assert(extras_show.kind == SHOW_SCENARIO && extras_show.id == 27 && extras_show.who == 3 && closes());
     /* Angels */
-    extras_open();
-    key(SDL_SCANCODE_DOWN), times(6, SDL_SCANCODE_TAB), key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_RIGHT);
+    open_extras(7);
+    key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_RIGHT);
     key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_RIGHT), key(SDL_SCANCODE_DOWN), times(3, SDL_SCANCODE_RIGHT);
     assert(cheat_values[CHEAT_ANGEL] == 1 && cheat_values[CHEAT_NEXT_ANGEL] == 6 && cheat_values[CHEAT_ANGEL_HOURS] == 3);
     settings_close();

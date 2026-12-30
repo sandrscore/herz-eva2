@@ -17,7 +17,7 @@ static const char *answer;                      /* to what was done last, in pla
 
 enum { WHO = 1, MONEY, AT, SKILL, LEVEL, OTHER, FRIENDSHIP, LOVE, AFFECTION, SECRET, KNOWN, EVA, STATE, HEALTH,
        DO_REST, DO_ITEM, DO_FILL, DO_SECRETS, DO_GO, DO_SKIP, DO_PLACES, DO_DOGMA, DO_SCENARIOS, DO_EVAS, DO_WEAPONS, DO_MENU, DO_BATTLE,
-       UID, DEFEATED, NEXT, HOURS, NOW_AT, VIEW, HERO, DO_SWITCH, DO_CAMERA, DO_SCENARIO, INFO, SCENES = 0x10000 };
+       EVERYTHING, UID, DEFEATED, NEXT, HOURS, NOW_AT, VIEW, HERO, DO_SWITCH, DO_CAMERA, DO_SCENARIO, INFO, SCENES = 0x10000 };
 #define VERB(e, j) .choices = &(const Choice){{e, j}, 0}
 #define SCENE(kind, number, more, e, j) {ACTION, {e, j}, .choices = &(const Choice){{"", ""}, 0}, .id = (kind) * SCENES | (number) << 8 | (more)}
 
@@ -213,8 +213,8 @@ static const Row world_rows[] = {
 };
 static const Row play_rows[] = {
     {PICK, {"Switch character", "プレーヤー交代"}, {"Confirm goes on as this one. Whatever anyone is doing just now ends, as after loading a save.", "決定で交代します。ロードしたときと同じように、全員の行動は中断します。"}, &v.successor, LIST(people), .id = DO_SWITCH},
-    {ACTION, {"Free camera", "フリーカメラ"}, {"Time stops. W A S D, Space and C move, the mouse turns with its left button held. Or both sticks, R1 and L1. Back ends it.",
-        "時間は止まります。ＷＡＳＤ、Ｓｐａｃｅ、Ｃで移動、左ボタンを押しながらマウスで回転します。コントローラーは左右スティックとＲ１、Ｌ１です。戻るで終了します。"}, VERB("LOOK AROUND", "開始"), .id = DO_CAMERA},
+    {ACTION, {"Free camera", "フリーカメラ"}, {"F7, or clicking both sticks, starts and ends it. WASD, Space and C move, holding the left mouse button turns. Or both sticks, R1 and L1.",
+        "Ｆ７か、両スティックの同時押し込みで開始、終了します。ＷＡＳＤ、Ｓｐａｃｅ、Ｃで移動、左ドラッグで回転します。または左右スティックとＲ１、Ｌ１です。"}, VERB("LOOK AROUND", "開始"), .id = DO_CAMERA},
     {CHOICE, {"Scenario", "シナリオ"}, {"All 27, unlocked or not.", "未解放のものも選べます。"}, &v.scenario, LIST(scenarios)},
     {CHOICE, {"Start as", "主人公"}, {"The story was written for the usual one. Others may miss parts of it.", "本来の主人公以外では、起こらないイベントもあります。"}, &v.hero, LIST(heroes), .id = HERO},
     {ACTION, {"New game", "ニューゲーム"}, {"Begins the scenario above. The running game ends.", "上のシナリオを始めます。今のゲームは終了します。"}, VERB("START", "開始"), .id = DO_SCENARIO},
@@ -271,12 +271,21 @@ static const Row fight_rows[] = {
     {PERCENT, {"City", "街"}, {"How much of Tokyo-3 is still standing.", "第３新東京市の施設稼動率です。"}, &v.city, .count = 100},
     {ACTION, {"Battle", "戦闘"}, {"Your game waits, and comes back afterwards just as it is now.", "今のゲームは中断し、終わると元のところに戻ります。"}, VERB("START", "開始"), .id = DO_BATTLE},
 };
+static const Row everything = {CHOICE, {"Cheats / debug", "チート／デバッグ"}, {"More pages: cheats, information, and scenes and battles to look at. Only using a cheat marks a playthrough.",
+    "チート、情報、イベント鑑賞などのページを追加します。チートを使うと、そのデータに記録されます。"}, &options.extras, SWITCH, .id = EVERYTHING};
 static const Tab tabs[] = {
+    {MODS_TAB, .foot = &everything},
     {{"PEOPLE", "人物"}, ROWS(person_rows)}, {{"FEELINGS", "気持ち"}, ROWS(feeling_rows)}, {{"ITEMS", "持ち物"}, ROWS(item_rows)},
     {{"INFO", "情報"}, ROWS(info_rows), .list = true}, {{"PLAY", "プレイ"}, ROWS(play_rows)}, {{"WORLD", "世界"}, ROWS(world_rows)}, {{"ANGELS", "使徒"}, ROWS(angel_rows)},
     {{"RULES", "ルール"}, ROWS(battle_rows), .list = true}, {{"EVAS", "エヴァ"}, ROWS(eva_rows)}, {{"BATTLE", "戦闘"}, ROWS(fight_rows)},
     {{"EVENTS", "イベント"}, ROWS(event_rows), .list = true}, {{"SCENES", "シーン"}, ROWS(scene_rows), true},
 };
+
+static void changed(const Row *r);
+static bool done(const Row *r);
+static const char *note(const Row *r);
+static Book book = {"エクストラ", "EXTRAS", tabs, 1, 562, changed, done, note};
+static void add_pages(void) { book.count = options.extras ? SDL_arraysize(tabs) : 1; }
 
 static const char *name_of(const Choice *list, int count, int value, const char *other)
 {
@@ -483,6 +492,7 @@ static void refresh(void)
 static void changed(const Row *r)
 {
     switch (r->id) {
+    case EVERYTHING: add_pages(); break;
     case MONEY: cheat_set(CHEAT_MONEY, v.who, 0, v.money); break;
     case AT: cheat_set(CHEAT_AT, v.who, 0, v.at); break;
     case LEVEL: cheat_set(CHEAT_SKILL, v.who, v.skill, v.level); break;
@@ -585,7 +595,6 @@ static const char *note(const Row *r)
 
 void extras_open(void)
 {
-    static const Book book = {"エクストラ", "EXTRAS", tabs, SDL_arraysize(tabs), 562, changed, done, note};
     if (!v.who)
         v.who = cheat_player();
     for (unsigned i = 0; !v.player && i < SDL_arraysize(fighters); i++)
@@ -600,5 +609,6 @@ void extras_open(void)
     developers = options.developers;
     answer = NULL;
     refresh();
+    add_pages();
     book_open(&book);
 }

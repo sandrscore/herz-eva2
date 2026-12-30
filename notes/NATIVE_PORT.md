@@ -462,7 +462,7 @@ English pictures.
 
 ### The bar and the settings (2026-12-28)
 
-Escape, or Select (View, Minus) on a controller, brings in a bar at the top: Options, Load, Quit. The game goes on under
+Escape, or Select (View, Minus) on a controller, brings in a bar at the top: Options, Extras, Load, Quit. The game goes on under
 it but gets no input. The mouse, the direction keys with Space, or the D-pad work it. Select no longer reaches the game, which has
 no use for it. Quit asks first: main menu, desktop or cancel, with the harmless answer chosen.
 The bar opens only while a scenario is played, not over the logos, the opening movie or the title's menus (`playing` in `game.c`:
@@ -476,7 +476,7 @@ the measures of the disc's items. The same tool draws the sharp one for the HD p
   commands for both. `ui.c` draws them in the game's style at the window's resolution, or at the PS2's when the picture has that.
   Its letters are outlines in `ui_font.inc`. After adding Japanese texts with new letters, run
   `build/native/hd/venv/bin/python tools/ui_font.py --noto /usr/share/fonts/noto --cjk /usr/share/fonts/noto-cjk`.
-- **Settings** are pages: Game, Screen, Graphics, Sound, Controls, Buttons, Keys, Mods, HERZ. A new one is a line in a table in `settings.c`.
+- **Settings** are pages: Game, Screen, Graphics, Sound, Controls, Buttons, Keys, HERZ, and on the title screen Mods. A new one is a line in a table in `settings.c`.
   Opened from the bar, the game and its sound pause. They also replace the game's own option screen (`func_0017C1A8`), so the title's Option
   leads there too. No setting belongs to a save (the owner's wish): all are in `settings/options.txt` (`options.c`), which can be edited by hand.
   The original keeps four in the save (passage of time, voices, sound output, vibration). `desktop_options_frame` in `option.c` puts the port's
@@ -584,7 +584,8 @@ as folders and as archives, from the disc's files and from an image.
 | E | Next Eva (Square) |
 | F | Fast-forward |
 | Wheel | Scroll a list |
-| Escape | The bar: settings, load, reset, quit |
+| F7 | The free camera, on and off (both sticks clicked on a controller) |
+| Escape | The bar: options, extras, load, quit |
 
 - **Actions, not buttons.** `input.c` turns keys into actions (`DO_...` in `options.h`), and actions into buttons or the
   left stick, depending on where the game is. A place that reads the stick calls `desktop_stick_read`, a room also
@@ -1214,7 +1215,8 @@ All of them are still in the game. In a copy with the flag set, the free roam me
 
 ### Extras (2026-12-30)
 
-A page like the settings, opened from the bar once "Extras" on the HERZ page is on (off at first). It holds cheats, and scenes and battles to look at.
+A page like the settings, always in the bar. It begins with the mods. "Cheats / debug" below them (`options.extras`, off at first) adds the other pages: cheats,
+and scenes and battles to look at. Off, it also ends what they keep on. The title screen has no bar, so there the mods are the last page of the options (`settings_open`).
 
 - **Files.** `pages.h` describes a page with tabs (a `Book`), and `settings.c` draws and works all of them. `extras.c` has the tables of this one, on the PC side.
   `cheats.c` is game code (in `GAME` in `desktop_game.py`) and changes the game with its own functions. A new entry is a row in `extras.c`. New Japanese letters need
@@ -1235,11 +1237,13 @@ A page like the settings, opened from the bar once "Extras" on the HERZ page is 
 - **Info** only reads (`cheat_look`). Names of actions come from the game's tables (`imtitle.c`), so they are in English with the translation mod. They are Shift-JIS, and
   `ui_from_game` turns them into letters of `ui_font.inc`, which has all that `imtitle.c` uses.
 - **Free camera** (`look_around`): the developers' one with other controls (`desktop_fly` in `input.c`). It starts with the angle and the zoom of the camera that is on. The
-  game's people are paused, and the pad reads as untouched. It is no cheat.
+  game's people are paused, and the pad reads as untouched. It is no cheat, so F7 or a click on both sticks (`camera_key` in `game.c`) works without the cheats, too.
+  Where the player's character is not standing free, that plays the sound of an empty choice bubble (0x3E).
+- **A setting below a list** is the tab's `foot`; the list is two lines shorter then.
 - **Tabs:** if they are too many for the page, arrows beside them lead to the rest (`tabs_seen` in `settings.c`).
 - **Developers' menu:** `developers' menu = 1` in the options file adds it to the end of the Scenes page. Choosing "never mind" in its teleport list stops the program with
   the game's own assertion (`fmmapdb.c`, map 0).
-- **Tests:** `--extras BITS` turns the page and that menu on, with those battle switches. All 136 scenes ran to their end and back, and all 17 battles began,
+- **Tests:** `--extras BITS` turns all its pages and that menu on, with those battle switches. All 136 scenes ran to their end and back, and all 17 battles began,
   with pilots, Misato and Gendo. Gaghiel, Sandalphon, Sahaquiel, Leliel, Arael, Tabris and Jet Alone have no battle map in the original either.
   All 27 scenarios began, each as its own hero and as four others, and a save made after switching loads with the mark.
 

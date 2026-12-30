@@ -18,6 +18,6 @@ OverlayChoice overlay_event(const SDL_Event *event);
 /* Between ui_begin and ui_end, also when it is closed: it goes out of sight. True if anything was drawn. */
 bool overlay_draw(float view);
 void menu_sound(int number);            /* game.c: one of the game's sound effects */
-enum { SOUND_MOVE = 0x3F, SOUND_YES = 0x3D, SOUND_NO = 0x4F };
+enum { SOUND_MOVE = 0x3F, SOUND_YES = 0x3D, SOUND_NO = 0x4F, SOUND_REFUSED = 0x3E };     /* the last: an empty choice bubble */
 
 #endif

@@ -1,4 +1,5 @@
 #include "input.h"
+#include "cheats.h"
 #include "tasks.h"
 #include "menu.h"
 #include "options.h"
@@ -496,6 +497,26 @@ static void settings(void)
     frame();
     assert(p->held == 0x20);
     SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_SOUTH, false);
+    /* The free camera: F7, or the second of both sticks that is clicked */
+    SDL_Event camera = {.key = {.type = SDL_EVENT_KEY_DOWN, .scancode = SDL_SCANCODE_F7}};
+    assert(desktop_input_camera(&camera));
+    camera.key.repeat = true;
+    assert(!desktop_input_camera(&camera));
+    camera = (SDL_Event){.gbutton = {.type = SDL_EVENT_GAMEPAD_BUTTON_DOWN, .which = SDL_GetJoystickID(joy), .button = SDL_GAMEPAD_BUTTON_LEFT_STICK}};
+    SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_LEFT_STICK, true);
+    frame();
+    assert(!desktop_input_camera(&camera));
+    SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_RIGHT_STICK, true);
+    frame();
+    camera.gbutton.button = SDL_GAMEPAD_BUTTON_RIGHT_STICK;
+    assert(desktop_input_camera(&camera));
+    float go[8];
+    assert(!desktop_input_flies() && !desktop_fly(go) && desktop_input_flies());
+    desktop_input_land();
+    assert(desktop_fly(go) && !desktop_input_flies() && !desktop_fly(go));
+    desktop_input_land(), desktop_fly(go);
+    SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_LEFT_STICK, false), SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_RIGHT_STICK, false);
+    frame();
     key(SDL_SCANCODE_RETURN, true);
     frame();
     assert(p->held == 0x20);

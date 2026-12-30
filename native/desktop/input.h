@@ -29,5 +29,9 @@ void desktop_input_resume(void);
 /* The bar over the running game takes all input. The game then finds nothing pressed. */
 void desktop_input_take(bool on);
 void input_keep(Keep *k);
+/* F7, or a click on both sticks: for the free camera. Not while the bar or a page has the sticks. */
+bool desktop_input_camera(const SDL_Event *event);
+bool desktop_input_flies(void);         /* it is on */
+void desktop_input_land(void);          /* and ends with the next step of the game */
 
 #endif

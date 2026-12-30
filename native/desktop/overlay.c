@@ -1,7 +1,6 @@
 /* The bar at the top of the screen and its questions (overlay.h). The game runs on under it. */
 #include "overlay.h"
 #include "command.h"
-#include "options.h"
 #include "settings.h"
 #include "ui.h"
 #include "update.h"
@@ -74,7 +73,7 @@ static bool there(Page p, int i)
     if (p != BAR)
         return true;
     switch (bar_items[i].choice) {
-    case OVERLAY_EXTRAS: return options.extras && !overlay_viewing;
+    case OVERLAY_EXTRAS: return !overlay_viewing;
     case OVERLAY_LOAD: return !overlay_viewing;
     case OVERLAY_RETURN: return overlay_viewing;
     default: return true;
