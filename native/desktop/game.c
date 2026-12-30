@@ -1296,6 +1296,7 @@ CROSS void desktop_show(Show *out, void *save)
 }
 
 CROSS void desktop_file_used(void) { extras_warn_again(); }
+CROSS void desktop_cheats_off(void) { extras_cheats_off(); }
 CROSS int desktop_cheats_on(void) { return options.extras ? options.cheats & HOLD_ALL : 0; }
 CROSS int desktop_clock_speed(void) { return overlay_viewing || !options.extras ? 0 : extras_clock; }
 

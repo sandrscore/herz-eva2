@@ -1,4 +1,5 @@
 #include "common.h"
+#include "desktop_start.h"
 
 /* The save file each scenario starts from, and its name. */
 
@@ -53,6 +54,9 @@ void func_title_01F03580(int complete)
 {
     OptionSet opt = D_0038DA78;
 
+#ifdef EVA2_DESKTOP
+    desktop_cheats_off();
+#endif
     func_00159D40(D_title_01F03B80[complete].file);
     D_0038DA78 = opt;
 }

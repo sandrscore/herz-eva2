@@ -6,6 +6,7 @@
 void extras_open(void);
 void extras_allow(void);        /* the player has been warned and wants the cheats' pages */
 void extras_warn_again(void);
+void extras_cheats_off(void);   /* those that stay on: rules and the clock. Skipping scenes is none */
 extern Show extras_show;        /* what the player chose to see, until game.c shows it */
 extern int extras_clock;        /* frames in a minute of the game, or 0 */
 

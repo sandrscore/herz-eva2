@@ -1679,6 +1679,9 @@ int func_0017E950(int k)
     desktop_loaded_slot(k);
 #else
     func_0017CD68(k);
+#ifdef EVA2_DESKTOP
+    desktop_cheats_off();
+#endif
 #endif
     return 0;
 }

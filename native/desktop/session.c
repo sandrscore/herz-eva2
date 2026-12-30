@@ -72,6 +72,7 @@ int desktop_read_slot(int slot, void *data, int size)
 }
 
 void desktop_file_used(void) {}
+void desktop_cheats_off(void) {}
 void desktop_loaded_slot(int slot)
 {
     session.slot = slot;

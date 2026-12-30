@@ -24,6 +24,7 @@ extern void desktop_options_frame(void);            /* option.c: applies them */
 extern int cheat_show(void);                        /* after START_SHOW: the next mode, or 0 to go back to the game before it */
 extern void desktop_cheats_frame(void);
 extern CROSS void desktop_file_used(void);          /* the player has loaded or saved a file */
+extern CROSS void desktop_cheats_off(void);         /* another game begins, new or loaded: without the cheats that stay on */
 extern int desktop_cheats_wait(void);               /* in the loop of the free roam. 0 ends it */
 /* The PC was late and this display period is over already. Its picture is not worth drawing, or a slow PC would draw twice as much. */
 extern int desktop_catching_up;                     /* kernel.c */

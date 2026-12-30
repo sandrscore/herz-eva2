@@ -458,6 +458,11 @@ static void extras_mods(void)
     assert(!options.extras && overlay_is_open());
     answer(SDL_SCANCODE_ESCAPE);
     assert(!overlay_is_open() && !options.extras);
+    /* Loading a game turns off what stays on. The switch and the scenes to skip are no cheats. */
+    options.extras = true, options.cheats = HOLD_ALL, extras_clock = 6;
+    extras_cheats_off();
+    assert(options.extras && options.cheats == HOLD_SCENES && !extras_clock);
+    options.extras = false;
     /* And not where cheats were used already */
     cheated = true, draw(20), key(SDL_SCANCODE_SPACE);
     assert(options.extras && !overlay_is_open());

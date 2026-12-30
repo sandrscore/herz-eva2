@@ -296,11 +296,13 @@ static void add_pages(void) { book.count = options.extras ? SDL_arraysize(tabs) 
 static bool warned;                             /* since a file was loaded or saved */
 void extras_warn_again(void) { warned = false; }
 
-/* Rules and the clock from an earlier time are off then: only what the player does from now on is a cheat. */
+void extras_cheats_off(void) { options.cheats &= HOLD_SCENES, extras_clock = 0; }
+
+/* Without those from an earlier time: only what the player does from now on is a cheat. */
 void extras_allow(void)
 {
     warned = true, options.extras = true;
-    options.cheats &= HOLD_SCENES, extras_clock = 0;
+    extras_cheats_off();
     add_pages();
 }
 
