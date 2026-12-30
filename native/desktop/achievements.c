@@ -7,7 +7,6 @@
 
 #define BIT(n) (1ull << (n))
 #define ANGELS (BIT(6) | BIT(7) | BIT(8) | BIT(9) | BIT(10) | BIT(11) | BIT(12) | BIT(13) | BIT(23) | BIT(24) | BIT(25) | BIT(26) | BIT(27) | BIT(28) | BIT(29))
-enum { KAJI_ARRIVES = 14, KAWORU_ARRIVES = 41 };        /* scenes */
 enum { CUSTOM_PLUGSUIT = 61 };              /* nobody has it to give, or sells it */
 
 typedef struct {
@@ -18,7 +17,7 @@ typedef struct {
     Uint64 which;                           /* the ones that count. 0: not a set, but a number that has to reach `need` */
     int need;                               /* how many. 0: all of them */
     Text hint;                              /* it is hidden until it is earned, and this is all there is to read */
-    int met;                                /* or until this scene has introduced somebody */
+    int known;                              /* or until the player knows this */
     /* What the card shows, on the player's own disc. x, y, high: the part of the picture. It is square on the screen, and so
      * 6/7 as wide as it is high in the disc's pixels. */
     struct { const char *file, *member; short x, y, high; } art;
@@ -49,12 +48,12 @@ static const Entry entries[] = {
     {"kaworu", {"Song Is Good", "歌はいいねえ"}, {"Meet Kaworu.", "カヲルに出会う。"}, NOTICE_SCENE, .which = BIT(41), .hint = {"When spirits are low, listen for a song.", "心が沈んでいるときは、歌に耳を澄ませて。"},
      .art = {"IM/IM033115.ZPT", NULL, 110, 6, 340}},
     {"watermelons", {"Fresh from the GeoFront", "ジオフロント産"}, {"Find Kaji's watermelon patch.", "加持のスイカ畑を見つける。"}, NOTICE_SCENE, .which = BIT(54), .hint = {"Somebody you have yet to meet has a secret hobby.", "まだ出会っていない誰かに、秘密の趣味がある。"},
-     .met = KAJI_ARRIVES,
+     .known = KNOWN_KAJI,
      .art = {"EVENT/F054.HAR", "f054_01a.zpt", 140, 10, 236}},
     {"grave", {"Three Years Later", "三年ぶり"}, {"Visit Yui's grave with Gendo.", "ゲンドウとユイの墓参りをする。"}, NOTICE_SCENE, .which = BIT(40), .hint = {"Spend time with your father, and he may take you to see somebody.", "父と過ごしていれば、誰かに会いに連れていってくれるかもしれない。"},
      .art = {"EVENT/F040.HAR", "f040_01a.zpt", 200, 60, 300}},
     {"unit-04", {"Look What I Found", "空からの拾いもの"}, {"Watch Kaworu call Unit-04 out of the sky.", "カヲルが四号機を空から呼ぶのを見る。"}, NOTICE_SCENE, .which = BIT(9), .hint = {"Somebody you have yet to meet knows a trick.", "まだ出会っていない誰かが、面白いものを見せてくれる。"},
-     .met = KAWORU_ARRIVES,
+     .known = KNOWN_KAWORU,
      .art = {"EVENT/F000.HAR", "f009_06a.zpt", 150, 10, 236}},
     {"cross", {"Don't Look Up", "見上げてはいけない"}, {"Find the giant on the cross.", "十字架の巨人を見つける。"}, NOTICE_SCENE, .first = 67, .which = BIT(74 - 67), .hint = {"Something is kept in the deepest place below headquarters.", "本部の地下、一番深いところに何かがある。"},
      .art = {"EVENT/F074.HAR", "f074_01a.zpt", 125, 10, 236}},
@@ -108,9 +107,10 @@ static const Entry entries[] = {
      NOTICE_ENEMY, .which = ANGELS | BIT(15) | BIT(30),
      .art = {"EVENT/A010.HAR", "a010_01a.zpt", 155, 10, 236}},
     {"all-scenarios", {"Ten Stories", "十の物語"}, {"Finish every main scenario. Another World does not count, as it has no ending.", "すべてのメインシナリオをクリアする。結末のない「もう一つの世界」は含まない。"},
-     NOTICE_SCENARIO, .which = 0xFBE,
+     NOTICE_SCENARIO, .which = 0xFBE, .hint = {"See one story through to its end, and others begin.", "一つの物語を最後まで見届けると、別の物語が始まる。"}, .known = KNOWN_SCENARIOS,
      .art = {"BTL/EYECAT.HAR", "eye4.hpt", 130, 150, 200}},
     {"all-endings", {"Every Way It Ends", "すべての結末"}, {"See all six endings.", "六つの結末をすべて見る。"}, NOTICE_ENDING, .which = 0x3F,
+     .hint = {"There is more than one way for this to end.", "終わり方は、一つではない。"}, .known = KNOWN_ENDING,
      .art = {"EVENT/E001.HAR", "e002_05d.zpt", 155, 10, 236}},
 };
 _Static_assert(SDL_arraysize(entries) == ACHIEVEMENTS, "achievements.h has their number");
@@ -138,7 +138,18 @@ int achievements_earned(void)
     return n;
 }
 
-static bool secret(int i) { return entries[i].hint.en && !state[i].earned && !state[i].shown; }
+static bool saw_ending(void)
+{
+    for (int i = 0; i < ACHIEVEMENTS; i++)
+        if (state[i].earned && (entries[i].what == NOTICE_ENDING || (entries[i].what == NOTICE_DEED && entries[i].which == BIT(DEED_QUIT))))
+            return true;
+    return false;
+}
+
+static bool secret(int i)
+{
+    return entries[i].hint.en && !state[i].earned && !state[i].shown && !(entries[i].known == KNOWN_ENDING && saw_ending());
+}
 
 int achievement_at(int place)
 {
@@ -187,7 +198,7 @@ void achievements_load(const char *path)
             }
     }
     for (int i = 0; i < ACHIEVEMENTS; i++)      /* in files from before there was " shown" */
-        state[i].shown |= entries[i].met && scene_counted(entries[i].met);
+        state[i].shown |= entries[i].known && entries[i].known != KNOWN_ENDING && (state[i].seen || scene_counted(entries[i].known));
     SDL_free(text);
 }
 
@@ -217,7 +228,7 @@ CROSS void desktop_notice(int what, int which)
     for (int i = 0; i < ACHIEVEMENTS; i++) {
         const Entry *e = &entries[i];
         Uint64 seen = state[i].seen;
-        if ((what == NOTICE_SCENE || what == NOTICE_MET) && e->met && e->met == which && !state[i].shown)
+        if ((what == NOTICE_SCENE || what == NOTICE_KNOWN) && e->known && e->known == which && !state[i].shown)
             state[i].shown = changed = true;
         if ((int)e->what != what || state[i].earned)
             continue;

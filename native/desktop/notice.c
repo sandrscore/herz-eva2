@@ -6,12 +6,13 @@
 /* Angels up to LAST_FOUGHT are fought. The story tells of the others in scenes, some of them in the first minutes of a scenario. */
 enum { MISATO = 4, GENDO = 5, KAWORU = 15, PEN_PEN = 16, LAST_FOUGHT = 13, FINAL_BATTLE = 15, DEAD = 4, FREE_ROAM = 2,
        FIRST_PLAN = 56, LAST_PLAN = 60, FORGED = 0x1FFA,        /* the last of these is CHEATED in cheats.c */
-       KAJI_ARRIVES = 14, KAWORU_ARRIVES = 41, KISSED = 91, RUN_AWAY = 598, GAME_OVER = 13 };
+       KISSED = 91, RUN_AWAY = 598, GAME_OVER = 13 };
 
 extern int D_00317BE8;                                          /* mode */
 extern int func_00159D20(void);                                 /* the player */
 extern void func_00164C18(int flag, int on);
 extern int func_00164CA0(int flag);
+extern int func_0017F700(void);                                 /* the scenarios that can be chosen, a bit for each */
 extern int func_001655D8(int number);                           /* this scene has been */
 extern int func_00166B80(int cid);                              /* state */
 extern int func_00166BC8(int cid);
@@ -131,25 +132,30 @@ void notice_ending(int kind, int finished)
         desktop_notice(NOTICE_SCENARIO, func_0015C928());
 }
 
-/* Once a second of free roam: what the player has. This also counts for games from before there were achievements. */
+/* Once a second: whether there are more scenarios, and in free roam what the player has. This also counts for games from before there were achievements. */
 void notice_frame(void)
 {
     static int frames;
     const int player = func_00159D20();
     int i, known = 0;
 
-    if (D_00317BE8 != FREE_ROAM || !cheat_roams() || ++frames < 60)
+    if (++frames < 60)
         return;
     frames = 0;
+    if (func_0017F700() >> 2)
+        desktop_notice(NOTICE_KNOWN, KNOWN_SCENARIOS);
+    if (D_00317BE8 != FREE_ROAM || !cheat_roams())
+        return;
     for (i = 1; i <= CHEAT_SECRETS; i++)
         known += cheat_get(CHEAT_SECRET, player, i) == 3;
     desktop_notice(NOTICE_SECRETS, known);
     for (i = 1; i <= CHEAT_ITEMS; i++)
         if (func_00166868(player, i))
             desktop_notice(NOTICE_ITEM, i);
-    for (i = KAJI_ARRIVES; i <= KAWORU_ARRIVES; i += KAWORU_ARRIVES - KAJI_ARRIVES)
-        if (func_001655D8(i))
-            desktop_notice(NOTICE_MET, i);
+    if (func_001655D8(KNOWN_KAJI))
+        desktop_notice(NOTICE_KNOWN, KNOWN_KAJI);
+    if (func_001655D8(KNOWN_KAWORU))
+        desktop_notice(NOTICE_KNOWN, KNOWN_KAWORU);
     if (cheat_get(CHEAT_MONEY, player, 0) >= 999999)
         desktop_notice(NOTICE_DEED, DEED_RICH);
 }

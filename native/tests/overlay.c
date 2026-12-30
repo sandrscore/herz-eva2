@@ -452,16 +452,16 @@ static int pixels_of(int red, int green)
 /* What counts, what does not, and the file */
 static void achievements(void)
 {
-    enum { ANGEL = 0, RAMIEL = 1, KAWORU = 9, WATERMELONS = 10, UNIT_04 = 12, GIANT = 13, KISS = 14, TV = 29, SECRETS = 31, ITEMS = 32, PORTRAITS = 33, ENEMIES = 34, HIDDEN = 14 };
+    enum { ANGEL = 0, RAMIEL = 1, KAWORU = 9, WATERMELONS = 10, UNIT_04 = 12, GIANT = 13, KISS = 14, TV = 29, SECRETS = 31, ITEMS = 32, PORTRAITS = 33, ENEMIES = 34, SCENARIOS = 35, ENDINGS = 36, HIDDEN = 16 };
     const char *path = "build/native/achievements.txt";
     SDL_RemovePath(path);
     achievements_load(path);
     assert(!achievements_earned() && !strcmp(achievement(TV).name.en, "???") && achievement(PORTRAITS).need == 14);
-    /* The hidden ones come last, each with a hint of its own. The two who arrive bring one each to its place. */
+    /* The hidden ones come last, each with a hint of its own. What becomes known brings one each to its place. */
     for (int i = 0; i < ACHIEVEMENTS; i++)
         assert(!strcmp(achievement(achievement_at(i)).name.en, "???") == (i >= ACHIEVEMENTS - HIDDEN));
-    assert(achievement_at(0) == ANGEL && achievement_at(ACHIEVEMENTS - 1) == TV);
-    desktop_notice(NOTICE_MET, 14);
+    assert(achievement_at(0) == ANGEL && achievement_at(ACHIEVEMENTS - 1) == ENDINGS);
+    desktop_notice(NOTICE_KNOWN, KNOWN_KAJI);
     assert(strcmp(achievement(WATERMELONS).name.en, "???") && !strcmp(achievement(UNIT_04).name.en, "???") && !achievement(WATERMELONS).earned);
     assert(achievement_at(7) == WATERMELONS);
     achievements_load(path);
@@ -471,6 +471,21 @@ static void achievements(void)
     SDL_SaveFile(path, "kaworu = 20000000000 earned\n", 28);
     achievements_load(path);
     assert(strcmp(achievement(UNIT_04).name.en, "???") && !strcmp(achievement(WATERMELONS).name.en, "???") && !strcmp(achievement(GIANT).name.en, "???"));
+    assert(!strcmp(achievement(SCENARIOS).name.en, "???"));
+    desktop_notice(NOTICE_KNOWN, KNOWN_SCENARIOS);
+    assert(achievement(SCENARIOS).need == 10 && achievement_at(ACHIEVEMENTS - 2) == TV);
+    /* A game over plays an ending too, but is none */
+    desktop_notice(NOTICE_ENDING, 0);
+    assert(!strcmp(achievement(ENDINGS).name.en, "???"));
+    achievements_load(path);
+    assert(!strcmp(achievement(ENDINGS).name.en, "???"));
+    desktop_notice(NOTICE_ENDING, 4);
+    assert(achievement(ENDINGS).need == 6 && achievement(ENDINGS).done == 2);
+    achievements_load(path);
+    assert(achievement(ENDINGS).need == 6);
+    SDL_SaveFile(path, "all-scenarios = 2\n", 18);            /* from before it was hidden: one is finished, so there are more */
+    achievements_load(path);
+    assert(achievement(SCENARIOS).need == 10 && achievement(SCENARIOS).done == 1);
     SDL_RemovePath(path);
     achievements_load(path);
     for (int i = 0; i < ACHIEVEMENTS; i++)
@@ -517,6 +532,12 @@ static void achievements(void)
     for (int language = 0; language < 2; language++) {
         settings_japanese = language;
         achievements_load(NULL);
+        for (int i = 0; i < ACHIEVEMENTS; i++)
+            assert(ui_has(UI_MONO, SAY(achievement(i).goal)));  /* the hints */
+        open_extras(0);
+        times(18, SDL_SCANCODE_DOWN);
+        picture(language ? "achievements-hints-japanese" : "achievements-hints");
+        settings_close(), draw(30);
         for (int i = 0; i < 90; i++)
             for (int what = NOTICE_ENEMY; what <= NOTICE_DEED; what++)
                 desktop_notice(what, i);

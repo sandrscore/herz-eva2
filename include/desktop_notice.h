@@ -10,11 +10,14 @@ typedef enum {
     NOTICE_ENDING,              /* seen, 0 to 5. 0 is also the one after a game over */
     NOTICE_SCENARIO,            /* finished, 1 to 27 */
     NOTICE_SCENE,               /* a scene of the story, seen to its end */
-    NOTICE_MET,                 /* the scene that introduces somebody was in this game, perhaps long ago */
+    NOTICE_KNOWN,               /* one of the next ones, perhaps from long ago. It shows a hidden achievement */
     NOTICE_ITEM,                /* in the player's bag, 1 to 62 */
     NOTICE_SECRETS,             /* how many the player knows completely */
     NOTICE_DEED,                /* one of the following */
 } Notice;
+enum { KNOWN_KAJI = 14, KNOWN_KAWORU = 41,          /* the scenes that introduce them */
+       KNOWN_SCENARIOS = 1000,                      /* there are more than the first */
+       KNOWN_ENDING };                              /* an achievement for one of them is earned. Nobody has to report it */
 enum { DEED_JET_ALONE, DEED_KISS, DEED_RAN_AWAY, DEED_FORGED_TRIP, DEED_HACKED, DEED_UNHURT, DEED_LOW_AT, DEED_EVERYONE,
        DEED_RICH, DEED_RESCUED, DEED_QUIT, DEED_PILOT };
 extern CROSS void desktop_notice(int what, int which);      /* achievements.c */
