@@ -1197,6 +1197,21 @@ blur (14 of 1278, 219 of 1029). `test-gs` checks the rules with small pictures.
 
 To see it again, have `desktop_vblank_wait` return 2 or 3 now and then in a run with `--frames`.
 
+### The developers' debug menus (2026-12-30)
+
+All of them are still in the game. In a copy with the flag set, the free roam menu ran in HERZ: the teleport list, everybody's present action, the item list and a story event.
+
+- **Free roam:** `func_free_01F202B0` (`freedbg.c`), opened with Select by `func_free_01F1E438` once `D_001D3910 & 0x1000` is set. HERZ keeps Select for its bar
+  (`input.c`). 22 entries, ten of them submenus with 170 more (tables from `D_free_01F7F7D0`), and 27 in `func_free_01F3FF70` (`fcdebug.c`).
+- **Events** (`unk_1f6ea0.c`): story events `func_001026C8` (table `D_001D29A0`, 93), endings `func_00102B80`, Angels appearing `func_00102FF0`,
+  battles only by result `func_00103460`, battle events `func_00103888`, scenario starts `func_00103CE8`. The developers warn that free roam may not be right afterwards.
+- **Battle:** switches in `D_001DC368`, names in `D_battle_01F62640` (`func_battle_01F42338`): no death of Evas (2) or Angels (4), no shutdown (0x20), no berserk (0x8000),
+  Evas (0x100), Angels (0x200), UN (0x400) or armed buildings (0x800) stand still, Angel visible (0x80), J.A. 2 appears (0x2000), and no demos or events
+  (1, 8, 0x40, 0x1000, 0x4000). With 0x80000000 Select opens a menu in battle (`func_battle_01F17E40`). `func_battle_01F59600` sets up a battle: Angel, episode, units, city, player.
+- **Title:** `func_title_01F027C0` starts any of the 27 scenarios as any of 16 characters.
+- **Setters:** money `func_00165810(character, yen)`, skills `func_00165A88`, items `func_00165E08`, Eva health `func_0015D190`, new Eva `func_0015D5F8`, new weapons
+  `func_0015D5D0`, cleared scenarios `func_0017F710`, needs `free_01F26B00`, secrets `func_00167170`, a switch of the story `func_00164C18`.
+
 ### Next steps
 
 1. `gs_far` stays on when drawing changes from the graphics card to software during a run, which garbles rooms in widescreen.
