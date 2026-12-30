@@ -7,6 +7,7 @@
 
 #define BIT(n) (1ull << (n))
 #define ANGELS (BIT(6) | BIT(7) | BIT(8) | BIT(9) | BIT(10) | BIT(11) | BIT(12) | BIT(13) | BIT(23) | BIT(24) | BIT(25) | BIT(26) | BIT(27) | BIT(28) | BIT(29))
+enum { KAJI_ARRIVES = 14, KAWORU_ARRIVES = 41 };        /* scenes */
 enum { CUSTOM_PLUGSUIT = 61 };              /* nobody has it to give, or sells it */
 
 typedef struct {
@@ -16,14 +17,16 @@ typedef struct {
     int first;                              /* the number bit 0 stands for */
     Uint64 which;                           /* the ones that count. 0: not a set, but a number that has to reach `need` */
     int need;                               /* how many. 0: all of them */
-    bool hidden;                            /* until it is earned */
+    Text hint;                              /* it is hidden until it is earned, and this is all there is to read */
+    int met;                                /* or until this scene has introduced somebody */
     /* What the card shows, on the player's own disc. x, y, high: the part of the picture. It is square on the screen, and so
      * 6/7 as wide as it is high in the disc's pixels. */
     struct { const char *file, *member; short x, y, high; } art;
 } Entry;
 
+/* In the order of the page */
 static const Entry entries[] = {
-    /* The story */
+    /* The battles */
     {"first-angel", {"Get in the Robot", "逃げちゃダメだ"}, {"Defeat your first Angel as a pilot.", "パイロットとして、初めて使徒を倒す。"}, NOTICE_DEED, .which = BIT(DEED_PILOT),
      .art = {"EVENT/S001.HAR", "s001_01a.zpt", 70, 10, 236}},
     {"ramiel", {"The Long Shot", "一撃必中"}, {"Defeat Ramiel.", "ラミエルを倒す。"}, NOTICE_ENEMY, .which = BIT(8),
@@ -32,85 +35,88 @@ static const Entry entries[] = {
      .art = {"IM/IM036107.ZPT", NULL, 70, 10, 236}},
     {"jet-alone", {"A Runaway Success", "暴走を止めろ"}, {"Catch Jet Alone yourself, as Shinji.", "シンジで、自分の手でＪＡを止める。"}, NOTICE_DEED, .which = BIT(DEED_JET_ALONE),
      .art = {"EVENT/F013.HAR", "f013_04a.zpt", 150, 10, 236}},
-    {"cello", {"An Audience of One Penguin", "観客はペンギン一羽"}, {"Hear Shinji play the cello.", "シンジのチェロを聴く。"}, NOTICE_SCENE, .which = BIT(36), .hidden = true,
-     .art = {"EVENT/F036.HAR", "f036_01a.zpt", 170, 10, 236}},
-    {"cross", {"Don't Look Up", "見上げてはいけない"}, {"Find the giant on the cross.", "十字架の巨人を見つける。"}, NOTICE_SCENE, .first = 67, .which = BIT(74 - 67), .hidden = true,
-     .art = {"EVENT/F074.HAR", "f074_01a.zpt", 125, 10, 236}},
-    {"tabris", {"The Last Visitor", "最後の来訪者"}, {"Defeat Tabris.", "タブリスを倒す。"}, NOTICE_ENEMY, .which = BIT(29), .hidden = true,
+    {"tabris", {"The Last Visitor", "最後の来訪者"}, {"Defeat Tabris.", "タブリスを倒す。"}, NOTICE_ENEMY, .which = BIT(29), .hint = {"Not every Angel looks like one.", "使徒には見えない使徒もいる。"},
      .art = {"EVENT/BS019.HAR", "b019_01a.zpt", 150, 10, 236}},
-    {"mass-production", {"White Wings", "白い翼"}, {"Defeat the Mass Production Evas.", "エヴァ量産機を倒す。"}, NOTICE_ENEMY, .which = BIT(15), .hidden = true,
+    {"mass-production", {"White Wings", "白い翼"}, {"Defeat the Mass Production Evas.", "エヴァ量産機を倒す。"}, NOTICE_ENEMY, .which = BIT(15), .hint = {"When the last Angel is gone, one battle is left.", "最後の使徒が消えても、戦いはもう一つ残っている。"},
      .art = {"EVENT/BS018.HAR", "b018_01a.zpt", 150, 10, 236}},
+    /* The people */
+    {"cello", {"An Audience of One", "たった一人の観客"}, {"Hear Shinji play the cello.", "シンジのチェロを聴く。"}, NOTICE_SCENE, .which = BIT(36),
+     .art = {"EVENT/F036.HAR", "f036_01a.zpt", 170, 10, 236}},
+    {"pen-pen", {"Puppy Love", "恋するペンギン"}, {"See Pen Pen fall in love.", "ペンペンの恋を見届ける。"}, NOTICE_SCENE, .which = BIT(2),
+     .art = {"EVENT/F002.HAR", "f002_06a.zpt", 120, 20, 330}},
+    {"hot-spring", {"Strictly Business", "命の洗濯"}, {"Go to the hot spring.", "温泉に行く。"}, NOTICE_SCENE, .which = BIT(4),
+     .art = {"IM/IM059504.ZPT", NULL, 155, 10, 236}},
+    {"kaworu", {"Song Is Good", "歌はいいねえ"}, {"Meet Kaworu.", "カヲルに出会う。"}, NOTICE_SCENE, .which = BIT(41), .hint = {"When spirits are low, listen for a song.", "心が沈んでいるときは、歌に耳を澄ませて。"},
+     .art = {"IM/IM033115.ZPT", NULL, 110, 6, 340}},
+    {"watermelons", {"Fresh from the GeoFront", "ジオフロント産"}, {"Find Kaji's watermelon patch.", "加持のスイカ畑を見つける。"}, NOTICE_SCENE, .which = BIT(54), .hint = {"Somebody you have yet to meet has a secret hobby.", "まだ出会っていない誰かに、秘密の趣味がある。"},
+     .met = KAJI_ARRIVES,
+     .art = {"EVENT/F054.HAR", "f054_01a.zpt", 140, 10, 236}},
+    {"grave", {"Three Years Later", "三年ぶり"}, {"Visit Yui's grave with Gendo.", "ゲンドウとユイの墓参りをする。"}, NOTICE_SCENE, .which = BIT(40), .hint = {"Spend time with your father, and he may take you to see somebody.", "父と過ごしていれば、誰かに会いに連れていってくれるかもしれない。"},
+     .art = {"EVENT/F040.HAR", "f040_01a.zpt", 200, 60, 300}},
+    {"unit-04", {"Look What I Found", "空からの拾いもの"}, {"Watch Kaworu call Unit-04 out of the sky.", "カヲルが四号機を空から呼ぶのを見る。"}, NOTICE_SCENE, .which = BIT(9), .hint = {"Somebody you have yet to meet knows a trick.", "まだ出会っていない誰かが、面白いものを見せてくれる。"},
+     .met = KAWORU_ARRIVES,
+     .art = {"EVENT/F000.HAR", "f009_06a.zpt", 150, 10, 236}},
+    {"cross", {"Don't Look Up", "見上げてはいけない"}, {"Find the giant on the cross.", "十字架の巨人を見つける。"}, NOTICE_SCENE, .first = 67, .which = BIT(74 - 67), .hint = {"Something is kept in the deepest place below headquarters.", "本部の地下、一番深いところに何かがある。"},
+     .art = {"EVENT/F074.HAR", "f074_01a.zpt", 125, 10, 236}},
+    /* Mischief */
+    {"kiss", {"Just Killing Time", "ひまつぶし"}, {"Share a kiss with someone.", "誰かとキスをする。"}, NOTICE_DEED, .which = BIT(DEED_KISS),
+     .art = {"EVENT/F094.HAR", "f094_01a.zpt", 150, 10, 236}},
+    {"ran-away", {"Gone by Morning", "朝にはいない"}, {"Run away from home.", "家出する。"}, NOTICE_DEED, .which = BIT(DEED_RAN_AWAY),
+     .art = {"IM/IM059801.ZPT", NULL, 170, 10, 236}},
+    {"hacked", {"Guest Account", "ゲストアカウント"}, {"Hack into a MAGI terminal and find something.", "マギ端末をハッキングして、情報を手に入れる。"}, NOTICE_DEED, .which = BIT(DEED_HACKED),
+     .art = {"EVENT/F077.HAR", "f077_01a.zpt", 130, 10, 236}},
+    {"forged-trip", {"Entirely Official Business", "あくまで公務です"}, {"Go on a trip with papers you forged yourself.", "自分で偽造した計画書で出張する。"}, NOTICE_DEED, .which = BIT(DEED_FORGED_TRIP),
+     .art = {"EVENT/BS004.HAR", "b004_09a.zpt", 130, 10, 236}},
+    {"rescued", {"Not Today", "今日じゃない"}, {"Save someone from an assassin.", "誰かを暗殺者から救う。"}, NOTICE_DEED, .which = BIT(DEED_RESCUED),
+     .art = {"EVENT/F024.HAR", "f024_02a.zpt", 259, 10, 236}},
+    /* Challenges */
+    {"unhurt", {"Not a Scratch", "無傷の勝利"}, {"Win a battle as a pilot without any damage to your Eva.", "パイロットとして、自分のエヴァを傷つけずに勝つ。"}, NOTICE_DEED, .which = BIT(DEED_UNHURT),
+     .art = {"IM/IM050403.ZPT", NULL, 130, 10, 236}},
+    {"low-at", {"Running on Empty", "心は空っぽ"}, {"Win a battle as a pilot with an A.T. below 20.", "ＡＴが２０未満のパイロットとして戦闘に勝つ。"}, NOTICE_DEED, .which = BIT(DEED_LOW_AT),
+     .art = {"EVENT/BS004.HAR", "b004_10a.zpt", 40, 10, 236}},
+    {"rich", {"Hazard Pay", "危険手当"}, {"Hold 999,999 yen.", "９９９９９９円を持つ。"}, NOTICE_DEED, .which = BIT(DEED_RICH),
+     .art = {"EVENT/F052.HAR", "f052_02a.zpt", 170, 30, 200}},
+    {"hopeless", {"A Hopeless Situation", "絶望的な状況"}, {"Finish Shibamuratic Balance, the hardest scenario by the game's own words.", "ゲームが最も難しいという「シバムラティックバランス」をクリアする。"},
+     NOTICE_SCENARIO, .which = BIT(10),
+     .art = {"EVENT/BS006.HAR", "b006_03a.zpt", 150, 10, 236}},
+    {"everyone", {"Everyone Goes Home", "みんなで帰ろう"}, {"Win the final battle without having lost anyone the story does not take.", "物語で避けられない死を除き、誰も失わずに最後の戦いに勝つ。"},
+     NOTICE_DEED, .which = BIT(DEED_EVERYONE), .hint = {"When the final battle is won, nobody should be missing.", "最後の戦いに勝ったとき、誰も欠けていないように。"},
+     .art = {"EVENT/F001.HAR", "f001_02a.zpt", 130, 60, 300}},
     /* The endings */
-    {"ending-tv", {"Congratulations!", "おめでとう！"}, {"See the ending of the TV series.", "テレビ版の結末を見る。"}, NOTICE_ENDING, .which = BIT(5), .hidden = true,
-     .art = {"FACE/F01_04_1.HAR", ".", 85, 10, 215}},
-    {"ending-victory", {"Welcome Back", "お還りなさい"}, {"See the ending of the film, after a victory.", "勝利して、劇場版の結末を見る。"}, NOTICE_ENDING, .which = BIT(4), .hidden = true,
-     .art = {"EVENT/E004.HAR", "e002_06b.zpt", 140, 40, 200}},
-    {"ending-defeat", {"A Red Sea", "赤い海"}, {"See the ending of the film, after a defeat.", "敗北して、劇場版の結末を見る。"}, NOTICE_ENDING, .which = BIT(2), .hidden = true,
-     .art = {"EVENT/E002.HAR", "e002_18a.zpt", 190, 110, 250}},
-    {"ending-fishing", {"Gone Fishing", "親子で釣りを"}, {"Bring Shinji and Gendo back together.", "シンジとゲンドウを和解させる。"}, NOTICE_ENDING, .which = BIT(3), .hidden = true,
+    {"ending-fishing", {"Gone Fishing", "親子で釣りを"}, {"Bring Shinji and Gendo back together.", "シンジとゲンドウを和解させる。"}, NOTICE_ENDING, .which = BIT(3), .hint = {"A father and a son could spend a day off together.", "父と子が、一緒に休日を過ごせたなら。"},
      .art = {"EVENT/E003.HAR", "e003_02a.zpt", 110, 10, 236}},
-    {"ending-quit", {"I Mean It This Time", "今度こそ本気です"}, {"Quit as a pilot for good.", "パイロットを本当に辞める。"}, NOTICE_DEED, .which = BIT(DEED_QUIT), .hidden = true,
+    {"ending-quit", {"I Mean It This Time", "今度こそ本気です"}, {"Quit as a pilot for good.", "パイロットを本当に辞める。"}, NOTICE_DEED, .which = BIT(DEED_QUIT), .hint = {"Nobody can make you pilot forever.", "いつまでもパイロットでいる必要はない。"},
      .art = {"EVENT/E001.HAR", "f058_01a.zpt", 155, 10, 236}},
-    {"ending-lilith", {"Third Impact", "サードインパクト"}, {"Let an Angel reach Lilith.", "使徒をリリスのもとへ行かせてしまう。"}, NOTICE_ENDING, .which = BIT(1), .hidden = true,
+    {"ending-lilith", {"Third Impact", "サードインパクト"}, {"Let an Angel reach Lilith.", "使徒をリリスのもとへ行かせてしまう。"}, NOTICE_ENDING, .which = BIT(1), .hint = {"What if an Angel gets where it wants to go?", "使徒が目指す場所にたどり着いたら、どうなる？"},
      .art = {"EVENT/E002.HAR", "e002_04a.zpt", 155, 10, 236}},
-    /* For completionists */
+    {"ending-defeat", {"A Red Sea", "赤い海"}, {"See the ending of the film, after a defeat.", "敗北して、劇場版の結末を見る。"}, NOTICE_ENDING, .which = BIT(2), .hint = {"Not every final battle is won.", "最後の戦いに、必ず勝てるとは限らない。"},
+     .art = {"EVENT/E002.HAR", "e002_18a.zpt", 190, 110, 250}},
+    {"ending-victory", {"Welcome Back", "お還りなさい"}, {"See the ending of the film, after a victory.", "勝利して、劇場版の結末を見る。"}, NOTICE_ENDING, .which = BIT(4), .hint = {"Winning the final battle may not be the end of it.", "最後の戦いに勝っても、それで終わりとは限らない。"},
+     .art = {"EVENT/E004.HAR", "e002_06b.zpt", 140, 40, 200}},
+    {"ending-tv", {"Congratulations!", "おめでとう！"}, {"See the ending of the TV series.", "テレビ版の結末を見る。"}, NOTICE_ENDING, .which = BIT(5), .hint = {"Once every Angel is gone, look into your own heart with your spirits high.", "使徒がすべて消えたあと、晴れやかな気持ちで自分の心と向き合う。"},
+     .art = {"FACE/F01_04_1.HAR", ".", 85, 10, 215}},
+    /* For completionists, the longest at the end */
+    {"all-trips", {"Frequent Flyer", "出張の達人"}, {"Go on all five trips.", "五つの出張をすべて経験する。"}, NOTICE_SCENE, .first = 67, .which = 0x1F,
+     .art = {"EVENT/F070.HAR", "f070_01a.zpt", 110, 10, 236}},
+    {"all-secrets", {"Need to Know", "知る必要のあること"}, {"Learn all 24 secrets completely in one game.", "一つのデータで、２４の機密をすべて完全に知る。"}, NOTICE_SECRETS, .need = CHEAT_SECRETS,
+     .art = {"EVENT/E002.HAR", "f020_01a.zpt", 227, 160, 90}},
+    {"all-items", {"Lost and Found", "落とし物係"}, {"Own every item in the game at least once.", "手に入るアイテムをすべて、一度は持つ。"}, NOTICE_ITEM, .which = (BIT(CHEAT_ITEMS + 1) - 2) & ~BIT(CUSTOM_PLUGSUIT),
+     .art = {"EVENT/F009.HAR", "f051_01b.zpt", 195, 60, 150}},
+    {"all-portraits", {"Fourteen Portraits", "十四の肖像"}, {"See the personal scene of each of the 14 main characters, over any number of games.", "主要人物１４人それぞれの、個人的な物語を見る。何周かけてもよい。"}, NOTICE_SCENE, .first = 44, .which = 0x3FFF,
+     .art = {"EVENT/S001.HAR", "s001_09a.zpt", 10, 10, 236}},
     {"all-enemies", {"Seventeen Names", "十七の名前"}, {"Defeat every enemy, from Sachiel to Jet Alone, over any number of games.", "サキエルからＪＡまで、すべての敵を倒す。何周かけてもよい。"},
      NOTICE_ENEMY, .which = ANGELS | BIT(15) | BIT(30),
      .art = {"EVENT/A010.HAR", "a010_01a.zpt", 155, 10, 236}},
     {"all-scenarios", {"Ten Stories", "十の物語"}, {"Finish every main scenario. Another World does not count, as it has no ending.", "すべてのメインシナリオをクリアする。結末のない「もう一つの世界」は含まない。"},
      NOTICE_SCENARIO, .which = 0xFBE,
      .art = {"BTL/EYECAT.HAR", "eye4.hpt", 130, 150, 200}},
-    {"all-secrets", {"Need to Know", "知る必要のあること"}, {"Learn all 24 secrets completely in one game.", "一つのデータで、２４の機密をすべて完全に知る。"}, NOTICE_SECRETS, .need = CHEAT_SECRETS,
-     .art = {"EVENT/E002.HAR", "f020_01a.zpt", 227, 160, 90}},
-    {"all-trips", {"Frequent Flyer", "出張の達人"}, {"Go on all five trips.", "五つの出張をすべて経験する。"}, NOTICE_SCENE, .first = 67, .which = 0x1F,
-     .art = {"EVENT/F070.HAR", "f070_01a.zpt", 110, 10, 236}},
-    {"all-items", {"Lost and Found", "落とし物係"}, {"Own every item in the game at least once.", "手に入るアイテムをすべて、一度は持つ。"}, NOTICE_ITEM, .which = (BIT(CHEAT_ITEMS + 1) - 2) & ~BIT(CUSTOM_PLUGSUIT),
-     .art = {"EVENT/F009.HAR", "f051_01b.zpt", 195, 60, 150}},
     {"all-endings", {"Every Way It Ends", "すべての結末"}, {"See all six endings.", "六つの結末をすべて見る。"}, NOTICE_ENDING, .which = 0x3F,
      .art = {"EVENT/E001.HAR", "e002_05d.zpt", 155, 10, 236}},
-    {"all-portraits", {"Fourteen Portraits", "十四の肖像"}, {"See everybody's personal story, over any number of games.", "全員の個人的な物語を見る。何周かけてもよい。"}, NOTICE_SCENE, .first = 44, .which = 0x3FFF, .hidden = true,
-     .art = {"EVENT/S001.HAR", "s001_09a.zpt", 10, 10, 236}},
-    /* Rare moments */
-    {"kiss", {"Just Killing Time", "ひまつぶし"}, {"Share a kiss with someone.", "誰かとキスをする。"}, NOTICE_DEED, .which = BIT(DEED_KISS), .hidden = true,
-     .art = {"EVENT/F094.HAR", "f094_01a.zpt", 150, 10, 236}},
-    {"ran-away", {"Gone by Morning", "朝にはいない"}, {"Run away from home.", "家出する。"}, NOTICE_DEED, .which = BIT(DEED_RAN_AWAY), .hidden = true,
-     .art = {"IM/IM059801.ZPT", NULL, 170, 10, 236}},
-    {"forged-trip", {"Entirely Official Business", "あくまで公務です"}, {"Go on a trip with papers you forged yourself.", "自分で偽造した計画書で出張する。"}, NOTICE_DEED, .which = BIT(DEED_FORGED_TRIP),
-     .art = {"EVENT/BS004.HAR", "b004_09a.zpt", 130, 10, 236}},
-    {"hacked", {"Guest Account", "ゲストアカウント"}, {"Hack into a MAGI terminal and find something.", "マギ端末をハッキングして、情報を手に入れる。"}, NOTICE_DEED, .which = BIT(DEED_HACKED),
-     .art = {"EVENT/F077.HAR", "f077_01a.zpt", 130, 10, 236}},
-    {"rescued", {"Not Today", "今日じゃない"}, {"Save someone from an assassin.", "誰かを暗殺者から救う。"}, NOTICE_DEED, .which = BIT(DEED_RESCUED), .hidden = true,
-     .art = {"EVENT/F024.HAR", "f024_02a.zpt", 259, 10, 236}},
-    {"kaworu", {"Song Is Good", "歌はいいねえ"}, {"Meet Kaworu.", "カヲルに出会う。"}, NOTICE_SCENE, .which = BIT(41), .hidden = true,
-     .art = {"IM/IM033115.ZPT", NULL, 110, 6, 340}},
-    {"watermelons", {"Fresh from the GeoFront", "ジオフロント産"}, {"Find Kaji's watermelon patch.", "加持のスイカ畑を見つける。"}, NOTICE_SCENE, .which = BIT(54), .hidden = true,
-     .art = {"EVENT/F054.HAR", "f054_01a.zpt", 140, 10, 236}},
-    {"grave", {"Three Years Later", "三年ぶり"}, {"Visit Yui's grave with Gendo.", "ゲンドウとユイの墓参りをする。"}, NOTICE_SCENE, .which = BIT(40), .hidden = true,
-     .art = {"EVENT/F040.HAR", "f040_01a.zpt", 200, 60, 300}},
-    {"hot-spring", {"Strictly Business", "命の洗濯"}, {"Go to the hot spring.", "温泉に行く。"}, NOTICE_SCENE, .which = BIT(4), .hidden = true,
-     .art = {"IM/IM059504.ZPT", NULL, 155, 10, 236}},
-    {"pen-pen", {"Puppy Love", "恋するペンギン"}, {"See Pen Pen fall in love.", "ペンペンの恋を見届ける。"}, NOTICE_SCENE, .which = BIT(2), .hidden = true,
-     .art = {"EVENT/F002.HAR", "f002_06a.zpt", 120, 20, 330}},
-    {"unit-04", {"Look What I Found", "空からの拾いもの"}, {"Watch Kaworu call Unit-04 out of the sky.", "カヲルが四号機を空から呼ぶのを見る。"}, NOTICE_SCENE, .which = BIT(9), .hidden = true,
-     .art = {"EVENT/F000.HAR", "f009_06a.zpt", 150, 10, 236}},
-    /* Challenges */
-    {"unhurt", {"Not a Scratch", "無傷の勝利"}, {"Win a battle as a pilot without any damage to your Eva.", "パイロットとして、自分のエヴァを傷つけずに勝つ。"}, NOTICE_DEED, .which = BIT(DEED_UNHURT),
-     .art = {"IM/IM050403.ZPT", NULL, 130, 10, 236}},
-    {"low-at", {"Running on Empty", "心は空っぽ"}, {"Win a battle as a pilot with an A.T. below 20.", "ＡＴが２０未満のパイロットとして戦闘に勝つ。"}, NOTICE_DEED, .which = BIT(DEED_LOW_AT),
-     .art = {"EVENT/BS004.HAR", "b004_10a.zpt", 40, 10, 236}},
-    {"everyone", {"Everyone Goes Home", "みんなで帰ろう"}, {"Win the final battle without having lost anyone the story does not take.", "物語で避けられない死を除き、誰も失わずに最後の戦いに勝つ。"},
-     NOTICE_DEED, .which = BIT(DEED_EVERYONE), .hidden = true,
-     .art = {"EVENT/F001.HAR", "f001_02a.zpt", 130, 60, 300}},
-    {"rich", {"Hazard Pay", "危険手当"}, {"Hold 999,999 yen.", "９９９９９９円を持つ。"}, NOTICE_DEED, .which = BIT(DEED_RICH),
-     .art = {"EVENT/F052.HAR", "f052_02a.zpt", 170, 30, 200}},
-    {"hopeless", {"A Hopeless Situation", "絶望的な状況"}, {"Finish Shibamuratic Balance, the hardest scenario by the game's own words.", "ゲームが最も難しいという「シバムラティックバランス」をクリアする。"},
-     NOTICE_SCENARIO, .which = BIT(10),
-     .art = {"EVENT/BS006.HAR", "b006_03a.zpt", 150, 10, 236}},
 };
 _Static_assert(SDL_arraysize(entries) == ACHIEVEMENTS, "achievements.h has their number");
 
 /* What has happened of each: a set, or the highest number so far */
-static struct { Uint64 seen; bool earned; } state[ACHIEVEMENTS];
+static struct { Uint64 seen; bool earned, shown; } state[ACHIEVEMENTS];     /* shown: no longer hidden, but not earned either */
 static char *file;
 static int waiting[ACHIEVEMENTS], waits;    /* to be shown */
 
@@ -132,15 +138,34 @@ int achievements_earned(void)
     return n;
 }
 
+static bool secret(int i) { return entries[i].hint.en && !state[i].earned && !state[i].shown; }
+
+int achievement_at(int place)
+{
+    for (int last = 0; last < 2; last++)
+        for (int i = 0; i < ACHIEVEMENTS; i++)
+            if (secret(i) == last && !place--)
+                return i;
+    return 0;
+}
+
 Achievement achievement(int i)
 {
     const Entry *e = &entries[i];
-    if (e->hidden && !state[i].earned)
-        return (Achievement){.name = {"???", "？？？"}, .goal = {"Hidden until you earn it.", "達成するまで秘密です。"}};
+    if (secret(i))
+        return (Achievement){.name = {"???", "？？？"}, .goal = e->hint};
     return (Achievement){e->name, e->goal, state[i].earned, SDL_min(done(i), need(i)), need(i) > 1 ? need(i) : 0};
 }
 
-/* A line for each that has begun: its name in the file, what has happened in hexadecimal digits, and whether it is earned */
+static bool scene_counted(int number)
+{
+    for (int i = 0; i < ACHIEVEMENTS; i++)
+        if (entries[i].what == NOTICE_SCENE && number >= entries[i].first && number < entries[i].first + 64 && state[i].seen & BIT(number - entries[i].first))
+            return true;
+    return false;
+}
+
+/* A line for each that has begun: its name in the file, what has happened in hexadecimal digits, and whether it is earned or shown */
 void achievements_load(const char *path)
 {
     char *text = path ? SDL_LoadFile(path, NULL) : NULL, *rest = text;
@@ -158,8 +183,11 @@ void achievements_load(const char *path)
                 if (entries[i].which)
                     state[i].seen &= entries[i].which;
                 state[i].earned = strstr(value, " earned") || done(i) >= need(i);
+                state[i].shown = strstr(value, " shown");
             }
     }
+    for (int i = 0; i < ACHIEVEMENTS; i++)      /* in files from before there was " shown" */
+        state[i].shown |= entries[i].met && scene_counted(entries[i].met);
     SDL_free(text);
 }
 
@@ -171,8 +199,9 @@ static void save(void)
     if (to) {
         bool whole = true;
         for (int i = 0; i < ACHIEVEMENTS; i++)
-            if (state[i].seen || state[i].earned)
-                whole &= SDL_IOprintf(to, "%s = %" SDL_PRIx64 "%s\n", entries[i].key, state[i].seen, state[i].earned ? " earned" : "") > 0;
+            if (state[i].seen || state[i].earned || state[i].shown)
+                whole &= SDL_IOprintf(to, "%s = %" SDL_PRIx64 "%s%s\n", entries[i].key, state[i].seen, state[i].earned ? " earned" : "",
+                                      state[i].shown ? " shown" : "") > 0;
         whole &= SDL_CloseIO(to);
         if (!whole || !SDL_RenamePath(next, file))
             SDL_Log("The achievements could not be saved: %s", SDL_GetError());
@@ -188,6 +217,8 @@ CROSS void desktop_notice(int what, int which)
     for (int i = 0; i < ACHIEVEMENTS; i++) {
         const Entry *e = &entries[i];
         Uint64 seen = state[i].seen;
+        if ((what == NOTICE_SCENE || what == NOTICE_MET) && e->met && e->met == which && !state[i].shown)
+            state[i].shown = changed = true;
         if ((int)e->what != what || state[i].earned)
             continue;
         if (!e->which)
@@ -237,16 +268,18 @@ static bool ready(int i)
     return true;
 }
 
-/* Black before it is earned. Without its picture: a hexagon, as in the backdrop */
+/* Dark before it is earned, and black as long as it is hidden. Without its picture: a hexagon, as in the backdrop */
 static void thumbnail(int i, SDL_FRect r)
 {
     static const SDL_FColor black = {0, 0, 0, 1}, high = {0.20f, 0.25f, 0.31f, 1}, low = {0.05f, 0.06f, 0.08f, 1}, line = {0.93f, 0.78f, 0.25f, 1};
-    if (!state[i].earned || !ready(i)) {
+    const SDL_FColor shade = ui_faded(black, state[i].earned ? 0 : 0.6f);
+    if (secret(i) || !ready(i)) {
         ui_box(r, black, black, black, black);
         return;
     }
     if (art[i].picture.from) {
         ui_picture(&art[i].picture, r);
+        ui_box(r, shade, shade, shade, shade);
         return;
     }
     ui_box(r, high, high, low, low);
@@ -258,6 +291,7 @@ static void thumbnail(int i, SDL_FRect r)
         else
             ui_stroke(p, 6, true, 1.6f, ui_faded(line, 0.7f));
     }
+    ui_box(r, shade, shade, shade, shade);
 }
 
 void achievement_card(int i, SDL_FRect r, bool news, float shine)

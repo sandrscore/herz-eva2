@@ -452,14 +452,30 @@ static int pixels_of(int red, int green)
 /* What counts, what does not, and the file */
 static void achievements(void)
 {
-    enum { ANGEL = 0, RAMIEL = 1, KISS = 21, TV = 8, ENEMIES = 14, SECRETS = 16, PORTRAITS = 20 };
+    enum { ANGEL = 0, RAMIEL = 1, KAWORU = 9, WATERMELONS = 10, UNIT_04 = 12, GIANT = 13, KISS = 14, TV = 29, SECRETS = 31, ITEMS = 32, PORTRAITS = 33, ENEMIES = 34, HIDDEN = 14 };
     const char *path = "build/native/achievements.txt";
     SDL_RemovePath(path);
     achievements_load(path);
-    assert(!achievements_earned() && !strcmp(achievement(KISS).name.en, "???") && !achievement(PORTRAITS).need);
+    assert(!achievements_earned() && !strcmp(achievement(TV).name.en, "???") && achievement(PORTRAITS).need == 14);
+    /* The hidden ones come last, each with a hint of its own. The two who arrive bring one each to its place. */
+    for (int i = 0; i < ACHIEVEMENTS; i++)
+        assert(!strcmp(achievement(achievement_at(i)).name.en, "???") == (i >= ACHIEVEMENTS - HIDDEN));
+    assert(achievement_at(0) == ANGEL && achievement_at(ACHIEVEMENTS - 1) == TV);
+    desktop_notice(NOTICE_MET, 14);
+    assert(strcmp(achievement(WATERMELONS).name.en, "???") && !strcmp(achievement(UNIT_04).name.en, "???") && !achievement(WATERMELONS).earned);
+    assert(achievement_at(7) == WATERMELONS);
+    achievements_load(path);
+    assert(strcmp(achievement(WATERMELONS).name.en, "???"));
+    desktop_notice(NOTICE_SCENE, 41);
+    assert(achievement(KAWORU).earned && strcmp(achievement(UNIT_04).name.en, "???") && !achievement(UNIT_04).earned);
+    SDL_SaveFile(path, "kaworu = 20000000000 earned\n", 28);
+    achievements_load(path);
+    assert(strcmp(achievement(UNIT_04).name.en, "???") && !strcmp(achievement(WATERMELONS).name.en, "???") && !strcmp(achievement(GIANT).name.en, "???"));
+    SDL_RemovePath(path);
+    achievements_load(path);
     for (int i = 0; i < ACHIEVEMENTS; i++)
         for (int j = 0; j < i; j++)
-            assert(strcmp(achievement(i).name.en, achievement(j).name.en) || !strcmp(achievement(i).name.en, "???"));
+            assert(strcmp(achievement(i).name.en, achievement(j).name.en) || strcmp(achievement(i).goal.en, achievement(j).goal.en));
     draw(1), sounds = 0;
     /* Not with cheats, and not while something from the Extras page runs */
     cheated = true, desktop_notice(NOTICE_ENEMY, 8), cheated = false;
@@ -494,9 +510,9 @@ static void achievements(void)
     assert(achievement(ENEMIES).earned);
     for (int i = 1; i <= CHEAT_ITEMS; i++)
         desktop_notice(NOTICE_ITEM, i);
-    assert(achievement(18).earned && achievement(18).need == 61);
+    assert(achievement(ITEMS).earned && achievement(ITEMS).need == 61);
     achievements_load(path);
-    assert(achievement(18).earned);
+    assert(achievement(ITEMS).earned);
     /* The longest names fit on their cards, in both languages */
     for (int language = 0; language < 2; language++) {
         settings_japanese = language;
@@ -519,14 +535,14 @@ static void achievements(void)
         settings_close();
     }
     settings_japanese = 0;
-    /* Their pictures are read once each, and only those of earned ones that have been on the screen */
+    /* Their pictures are read once each, and only those that have been on the screen */
     achievements_load(path);
     achievement_picture = disc_picture, reads = 0;
     open_extras(0);
     picture("achievements-pictures");
-    assert(reads == 5 && pixels_of(0, 255) > 70 * 70 && !pixels_of(255, 0));
+    assert(reads == 8 && pixels_of(0, 255) > 70 * 70 && !pixels_of(255, 0));
     draw(4);
-    assert(reads == 5);
+    assert(reads == 8);
     settings_close(), draw(20);
     open_extras(0);
     times(8, SDL_SCANCODE_DOWN);                                /* some that have begun */

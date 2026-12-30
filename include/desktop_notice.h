@@ -10,6 +10,7 @@ typedef enum {
     NOTICE_ENDING,              /* seen, 0 to 5. 0 is also the one after a game over */
     NOTICE_SCENARIO,            /* finished, 1 to 27 */
     NOTICE_SCENE,               /* a scene of the story, seen to its end */
+    NOTICE_MET,                 /* the scene that introduces somebody was in this game, perhaps long ago */
     NOTICE_ITEM,                /* in the player's bag, 1 to 62 */
     NOTICE_SECRETS,             /* how many the player knows completely */
     NOTICE_DEED,                /* one of the following */

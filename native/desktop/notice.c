@@ -6,12 +6,13 @@
 /* Angels up to LAST_FOUGHT are fought. The story tells of the others in scenes, some of them in the first minutes of a scenario. */
 enum { MISATO = 4, GENDO = 5, KAWORU = 15, PEN_PEN = 16, LAST_FOUGHT = 13, FINAL_BATTLE = 15, DEAD = 4, FREE_ROAM = 2,
        FIRST_PLAN = 56, LAST_PLAN = 60, FORGED = 0x1FFA,        /* the last of these is CHEATED in cheats.c */
-       KISSED = 91, RUN_AWAY = 598, GAME_OVER = 13 };
+       KAJI_ARRIVES = 14, KAWORU_ARRIVES = 41, KISSED = 91, RUN_AWAY = 598, GAME_OVER = 13 };
 
 extern int D_00317BE8;                                          /* mode */
 extern int func_00159D20(void);                                 /* the player */
 extern void func_00164C18(int flag, int on);
 extern int func_00164CA0(int flag);
+extern int func_001655D8(int number);                           /* this scene has been */
 extern int func_00166B80(int cid);                              /* state */
 extern int func_00166BC8(int cid);
 extern int func_00166868(int cid, int item);                    /* has it */
@@ -146,6 +147,9 @@ void notice_frame(void)
     for (i = 1; i <= CHEAT_ITEMS; i++)
         if (func_00166868(player, i))
             desktop_notice(NOTICE_ITEM, i);
+    for (i = KAJI_ARRIVES; i <= KAWORU_ARRIVES; i += KAWORU_ARRIVES - KAJI_ARRIVES)
+        if (func_001655D8(i))
+            desktop_notice(NOTICE_MET, i);
     if (cheat_get(CHEAT_MONEY, player, 0) >= 999999)
         desktop_notice(NOTICE_DEED, DEED_RICH);
 }

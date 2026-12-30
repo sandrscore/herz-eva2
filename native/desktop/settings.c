@@ -125,7 +125,7 @@ static Row row_at(int i)
     if (is_foot(i))
         return *foot();
     if (book->tabs[tab].cards)
-        return (Row){.kind = LINE, .label = achievement(i).name, .hint = achievement(i).goal};
+        return (Row){.kind = LINE, .label = achievement(achievement_at(i)).name, .hint = achievement(achievement_at(i)).goal};
     if (on_mods() && i < mods_count)
         return (Row){.kind = MOD, .label = {mods[i]->name, mods[i]->name}};
     if (on_mods())
@@ -909,7 +909,7 @@ static void draw_cards(int n, bool lit, float since, float gone)
         const float come = ui_ease((since - 3 * (i / COLUMNS - top) - 2 * (i % COLUMNS)) / 14);
         ui_fade(gone * come);
         r.x -= (1 - come) * 26;
-        achievement_card(i, r, false, 0);
+        achievement_card(achievement_at(i), r, false, 0);
         if (lit && chosen == i)
             ui_frame(r);
     }
@@ -954,7 +954,7 @@ static void draw_text(float x, float y, float width, const char *text)
 static void draw_achievement(float x, float y)
 {
     const Text earned = {"EARNED", "達成"};
-    const Achievement a = achievement(chosen);
+    const Achievement a = achievement(achievement_at(chosen));
     char count[24] = "";
     if (a.need)
         snprintf(count, sizeof(count), "%d / %d", a.done, a.need);

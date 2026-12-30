@@ -1246,18 +1246,21 @@ itself and the scenes to skip stay. The title screen has no bar, so there the mo
 
 ### Achievements (2026-12-30)
 
-39, in the first tab of Extras. `achievements.c` (PC side) has the table: name, goal, whether it is hidden, and what counts. Each is a set of numbers of one kind (enemies,
+37, in the first tab of Extras. `achievements.c` (PC side) has the table, in the order of the page: name, goal, a hint if it is hidden, and what counts. Each is a set of numbers of one kind (enemies,
 scenes, endings, scenarios, items, single deeds) or a highest number (secrets). `achievements.txt` in the settings folder keeps them for all saves together, so loading an older
 save or deleting a file takes nothing away.
 
-- **Looks.** The tab is a grid (`cards` in `Tab`, `draw_cards` in `settings.c`), two columns of gold cards, darker and with a black picture until they are earned.
+- **Looks.** The tab is a grid (`cards` in `Tab`, `draw_cards` in `settings.c`), two columns of gold cards, darker until they are earned, the picture too.
   `achievement_card` draws them, also the one that slides in at the lower right, where the game has its clock. It stays for 3 seconds.
-- **The cards' pictures are cut from the player's own disc** when an earned card is first drawn (one per frame, `ready`). The repository only has a file, a member and a rectangle
+- **Hidden ones** (14) are "???" with a hint and a black picture, and come after all others (`achievement_at`) until they are earned. "Fresh from the GeoFront" is shown from the
+  scene in which Kaji arrives (14) and "Look What I Found" from the one with Kaworu (41): `.met` in the table, " shown" in the file. `notice_frame` also looks for these two in
+  the story's switches, as anybody whose scenario begins after them has met the two.
+- **The cards' pictures are cut from the player's own disc** when a card that is not hidden is first drawn (one per frame, `ready`). The repository only has a file, a member and a rectangle
   for each (`.art` in the table), never a picture. They have to be square on the screen: 6/7 as wide as high in the disc's pixels. `disc_file` reads a whole file from the folder, the
   image or a mod, `desktop_picture` decodes it and `ui_picture` scales it down. A picture that cannot be read leaves a hexagon. Loose `.ZPT` files are a size and raw deflate data.
 - **Hooks.** `desktop_notice.h` lists what is reported. Most of it goes through `notice.c` (game side); the calls in the game's source are behind `EVA2_DESKTOP`. Nothing counts
   with `cheat_used()` or while a scene or battle from the Extras page runs (`overlay_viewing`).
-- **Don't look at the story's switches for past events.** Scenarios begin with many scenes seen and enemies defeated. Only secrets, items and money are read from the state,
+- **Don't look at the story's switches for past events.** Scenarios begin with many scenes seen and enemies defeated. Only secrets, items, money and who has been met are read from the state,
   once a second in free roam, so they also count for older saves.
 - **Enemies** count where the battle is won (`btflow.c`), Iruel where its scenes mark it (`func_00174BC0`), Jet Alone where the chase is won. The story defeats Gaghiel and Leliel in
   the first minutes of scenarios 2 and 3, so "Get in the Robot" wants a battle fought as a pilot. The same script command also marks enemies that only stop coming (scene 89).
