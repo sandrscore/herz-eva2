@@ -20,7 +20,7 @@ extern bool gs_world;                   /* what comes now is the 3D world, not a
  * without the highlight or -1, and its color without the light of gs_lamps (from gpu_lamps). Or NULL. */
 extern const float *gs_highlight;
 extern unsigned gs_lamps;
-extern float gs_exact_x, gs_exact_y;    /* the next vertex's place, also where the PS2 cannot have it. For motion.h. */
+extern float gs_exact_x, gs_exact_y, gs_exact_z;    /* the next vertex's place, also where the PS2 cannot have it. For motion.h. */
 void gs_register(int address, GsWord value);
 /* The packed forms of vertex registers. */
 void gs_vertex(float x16, float y16, unsigned z, int fog, int draw);    /* x16, y16: 1/16 pixels */

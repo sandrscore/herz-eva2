@@ -9,7 +9,7 @@ layout(location = 5) in vec4 facing;
 layout(location = 6) in uint lamps;
 /* From here on, one step before. In the 3D world: */
 layout(location = 7) in vec4 was;           /* place and depth times the distance, and the distance */
-layout(location = 8) in vec4 was_at;        /* s and t if it is flat, fog, and the distance now: 0 if flat, negative if it does not move */
+layout(location = 8) in vec4 was_at;        /* s and t: if it is flat, or else how much more, times the distance. Fog, and the distance now: 0 if flat, negative if it does not move */
 layout(location = 9) in vec4 was_facing;    /* times the distance */
 layout(location = 10) in uvec4 was_color;
 layout(location = 0) noperspective out vec4 color_out;
@@ -33,7 +33,7 @@ void main()
         p = h.xy * q;
         z = clamp(h.z * q, 0, 16777215);
         if (abs(at.z * distance - 1) < 0.001)       /* s and t are divided too */
-            at_out.xyz = at.xyz * change;
+            at_out.xyz = at.xyz * change + vec3(was_at.xy * (1 - time.x) * q, 0);
         facing_out = vec4(mix(was_facing.xyz, facing.xyz * distance, time.x) * q, mix(was_facing.w, facing.w, time.x));
     } else if (distance == 0) {
         /* Flat pictures stay on whole pixels, or they would blur and shimmer. */

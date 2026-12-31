@@ -1798,7 +1798,7 @@ static void queue(int kind, const Vertex *a, const Vertex *b, const Vertex *c)
         motion_shape_end(gpu_corners());
 }
 
-float gs_exact_x, gs_exact_y;
+float gs_exact_x, gs_exact_y, gs_exact_z;
 void gs_vertex(float x16, float y16, unsigned z, int fog, int draw_it)
 {
     int kind = reg[0] & 7, c = (bits(reg[0x1A], 0, 1) ? reg[0] : reg[0x1B]) >> 9 & 1;
@@ -1818,7 +1818,9 @@ void gs_vertex(float x16, float y16, unsigned z, int fog, int draw_it)
     now.source = 0;
     if (motion_on && gs_world && card && !gs_skip) {
         const GsWord offset = reg[0x18 + c];
-        now.source = motion_corner(gs_exact_x - bits(offset, 0, 16), gs_exact_y - bits(offset, 32, 16), (int)z, now.q, now.f, now.c, now.n);
+        const int tw = bits(reg[6 + c], 26, 4), th = bits(reg[6 + c], 30, 4);
+        now.source = motion_corner(gs_exact_x - bits(offset, 0, 16), gs_exact_y - bits(offset, 32, 16), gs_exact_z, now.q,
+                                   now.s * (16 << SDL_min(tw, 10)), now.t * (16 << SDL_min(th, 10)), now.f, now.c, now.n);
     }
     if (!needs[kind])
         return;

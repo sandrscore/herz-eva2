@@ -10,9 +10,9 @@ void motion_camera(unsigned number);
 void motion_matrix(const float two[2]);     /* 8 of them, a column after the other */
 void motion_object(unsigned number);
 
-/* A corner of the 3D world as the vertex program has it. x and y in 1/16 pixels, q: 1 / distance. Every one,
+/* A corner of the 3D world as the vertex program has it. x and y in 1/16 pixels, q: 1 / distance, s and t: as in GpuVertex. Every one,
  * also those not drawn, or the counting is off. Returns its number, for GpuVertex. */
-unsigned motion_corner(float x16, float y16, float z, float q, float fog, const float color[4], const float facing[4]);
+unsigned motion_corner(float x16, float y16, float z, float q, float s, float t, float fog, const float color[4], const float facing[4]);
 /* Around each flat shape, drawn or not. at: how many corners gpu.c has. */
 void motion_shape_begin(unsigned at);
 void motion_shape_end(unsigned at);

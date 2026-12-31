@@ -1065,6 +1065,11 @@ between them. The code is our own.
   the same corners in the same order. What was not there before stands still in the world. Flat shapes go along if they
   show the same and moved less than 64 pixels. One that suddenly moves more than 8 pixels, over 4 times the step before,
   hops as on the PS2, like the highlight of a menu. Sudden changes of its color are not mixed either (`shape_from`).
+- A triangle cut at the camera (`cut_near`) has corners partway along an edge. One step before, the cut was elsewhere on that
+  edge, so place and texture go from one cut to the other. The depth goes by the corner in front, as in `cut_near`. The one
+  behind had its depth 16 times too large at first, so walls beside the free camera flickered even when nothing moved, and in
+  widescreen so did the plant behind the window of Shinji's room.
+  When a corner passes the camera within a step, the pictures in between can still be off for that one step.
 - After a cut everything is shown where it is. A cut is a camera move of more than 110 pixels on average, or of more
   than 24 and 4 times the step before (`is_jump`). A shaking camera reaches 200, so its fastest steps count as cuts.
 - `gpu_between` draws the kept lists again with `move.vert`, into targets of its own. Where the game blurs by drawing

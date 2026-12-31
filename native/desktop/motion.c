@@ -18,7 +18,7 @@
 #include <string.h>
 
 enum { OBJECTS = 4096, CAMERAS = 8, SLOTS = 8192 };
-typedef struct { float x, y, z, w, fog, color[4], facing[4]; int object; } Corner;  /* x, y, z: times the distance w */
+typedef struct { float x, y, z, w, s, t, fog, color[4], facing[4]; int object; } Corner;    /* x, y, z, s, t: times the distance w */
 /* Flat, with its corners in gpu.c's list and in `flat`. moved, changed: since the step before, in pixels and in color */
 typedef struct { int object; unsigned first, count, kept; float moved; int changed; } Shape;
 typedef struct { unsigned number; int camera, corners, shapes, first_corner, first_shape, before; float moved; bool jumped; } Object;
@@ -116,7 +116,7 @@ void motion_object(unsigned number)
     object = *s;
 }
 
-unsigned motion_corner(float x16, float y16, float z, float q, float fog, const float color[4], const float facing[4])
+unsigned motion_corner(float x16, float y16, float z, float q, float s, float t, float fog, const float color[4], const float facing[4])
 {
     now->corners = grow(now->corners, now->corner_count + 1, &now->corner_room, sizeof(Corner));
     Corner *c = &now->corners[now->corner_count++];
@@ -124,7 +124,7 @@ unsigned motion_corner(float x16, float y16, float z, float q, float fog, const 
     /* Too near or far for the vertex program's numbers */
     if (!(fabsf(w) < 1e7f) || !(fabsf(w) > 1e-7f) || !(fabsf(x16) < 1e8f) || !(fabsf(y16) < 1e8f))
         w = 0;
-    c->x = x16 / 16 * w, c->y = y16 / 16 * w, c->z = z * w, c->w = w, c->fog = fog, c->object = object;
+    c->x = x16 / 16 * w, c->y = y16 / 16 * w, c->z = z * w, c->w = w, c->s = s * w, c->t = t * w, c->fog = fog, c->object = object;
     memcpy(c->color, color, sizeof(c->color)), memcpy(c->facing, facing, sizeof(c->facing));
     now->objects[object].corners++;
     return now->corner_count;
@@ -261,7 +261,7 @@ static Corner mix(const Corner *a, const Corner *b, float k)
     Corner c = *a;
     if (k == 0)
         return c;
-    c.x += (b->x - a->x) * k, c.y += (b->y - a->y) * k, c.z += (b->z - a->z) * k, c.w += (b->w - a->w) * k, c.fog += (b->fog - a->fog) * k;
+    c.x += (b->x - a->x) * k, c.y += (b->y - a->y) * k, c.z += (b->z - a->z) * k, c.w += (b->w - a->w) * k, c.s += (b->s - a->s) * k, c.t += (b->t - a->t) * k, c.fog += (b->fog - a->fog) * k;
     for (int i = 0; i < 4; i++)
         c.color[i] += (b->color[i] - a->color[i]) * k, c.facing[i] += (b->facing[i] - a->facing[i]) * k;
     return c;
@@ -282,18 +282,30 @@ static bool world_from(const GpuVertex *g, GpuFrom *f)
     const Camera *by = camera_of(o);
     int before_a = before[a - now->corners], before_b = before[b - now->corners];
     Corner c = mix(a, b, g->part), p;
+    float part = g->part;
     if (!a->w || !b->w || !(c.w > 0))
         return false;
     if (before_a >= 0 && before_b >= 0 && past->corners[before_a].w && past->corners[before_b].w)
-        p = mix(&past->corners[before_a], &past->corners[before_b], g->part);
+        p = past->corners[before_a];
     else if (by)
-        p = still(&c, by);
+        p = still(a, by);
     else
         return false;
+    if (g->part) {
+        /* Cut at the camera. Before, the cut was elsewhere on this edge. The depth goes by the corner in front, as in
+         * cut_near: right at the camera the vertex program has no number for it. */
+        const float near = c.w, front = p.w, z = g->z * c.w + p.z - a->z;
+        const Corner end = before_a >= 0 && before_b >= 0 && past->corners[before_a].w && past->corners[before_b].w ? past->corners[before_b] : still(b, by);
+        if (front > near && end.w < near)
+            part = (front - near) / (front - end.w);
+        p = mix(&p, &end, part);
+        p.z = z;
+    }
     /* A line's corners are beside its ends. */
     float dx = g->part ? 0 : g->x - c.x / c.w, dy = g->part ? 0 : g->y - c.y / c.w;
     f->place[0] = p.x + dx * p.w, f->place[1] = p.y + dy * p.w, f->place[2] = p.z, f->place[3] = p.w;
     f->distance = c.w, f->fog = p.fog;
+    f->at[0] = (part - g->part) * (b->s - a->s), f->at[1] = (part - g->part) * (b->t - a->t);
     for (int i = 0; i < 4; i++) {
         f->color[i] = SDL_clamp(g->color[i] + p.color[i] - c.color[i], 0, 255);
         f->facing[i] = p.facing[i];
