@@ -34,6 +34,7 @@ def disc():
     other = bytes([old[0] ^ 1]) + old[1:]
     patch = disc_patch.checked(old, new)
     assert len(patch) < 300
+    OUT.parent.mkdir(parents=True, exist_ok=True)
     (OUT.parent / "test-disc.patch").write_bytes(patch)
     root, folder = OUT.parent / "test-disc", OUT.parent / "test-disc-mods"
     for path in root, folder:
