@@ -68,10 +68,13 @@ void notice_enemy(int uid)
 
 void notice_victory(int uid, void *work)
 {
-    const struct { int x0; short units; short x6; int unit[3], pilot[3]; char pad[0x90]; int damage[3]; } *w = work;
+    const struct { unsigned char x0[2], flag[2]; short units; short x6; int unit[3], pilot[3]; char pad[0x90]; int damage[3]; } *w = work;
     const int player = func_00159D20();
     int i;
 
+    /* Unit-01 ate the Angel (bteva2.c). The scene and the words after it are over by now, and the report begins. This card comes before the others. */
+    if (w->flag[0] & 0x40)
+        desktop_notice(NOTICE_DEED, DEED_FEAST);
     for (i = 0; i < w->units && i < 3; i++) {
         if (w->pilot[i] != player || !func_001680F8(player))
             continue;

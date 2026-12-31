@@ -21,7 +21,7 @@ enum { KNOWN_KAJI = 14, KNOWN_KAWORU = 41,          /* the scenes that introduce
        KNOWN_HARDEST,                               /* Shibamuratic Balance is one of them */
        KNOWN_ENDING };                              /* an achievement for one of them is earned. Nobody has to report it */
 enum { DEED_JET_ALONE, DEED_KISS, DEED_RAN_AWAY, DEED_FORGED_TRIP, DEED_HACKED, DEED_UNHURT, DEED_LOW_AT, DEED_EVERYONE,
-       DEED_RICH, DEED_RESCUED, DEED_QUIT, DEED_PILOT };
+       DEED_RICH, DEED_RESCUED, DEED_QUIT, DEED_PILOT, DEED_FEAST };
 extern CROSS void desktop_notice(int what, int which);      /* achievements.c */
 
 /* notice.c, game side */

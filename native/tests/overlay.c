@@ -532,7 +532,8 @@ static int pixels_of(int red, int green)
 /* What counts, what does not, and the file */
 static void achievements(void)
 {
-    enum { ANGEL = 0, RAMIEL = 1, KAWORU = 9, WATERMELONS = 10, UNIT_04 = 12, GIANT = 13, KISS = 14, TV = 29, SECRETS = 31, ITEMS = 32, PORTRAITS = 33, ENEMIES = 34, SCENARIOS = 35, ENDINGS = 36, HOPELESS = 22, HIDDEN = 17 };
+    enum { ANGEL = 0, RAMIEL = 1, NEW_WEAPONS = 4, FEAST = 5, NEW_EVAS = 6, KAWORU = 12, WATERMELONS = 13, UNIT_04 = 15, GIANT = 16, KISS = 17, HOPELESS = 25, TV = 32, SECRETS = 34, ITEMS = 35,
+           PORTRAITS = 36, ENEMIES = 37, SCENARIOS = 38, ENDINGS = 39, HIDDEN = 19 };
     const char *path = "build/native/achievements.txt";
     SDL_RemovePath(path);
     achievements_load(path);
@@ -543,7 +544,7 @@ static void achievements(void)
     assert(achievement_at(0) == ANGEL && achievement_at(ACHIEVEMENTS - 1) == ENDINGS);
     desktop_notice(NOTICE_KNOWN, KNOWN_KAJI);
     assert(strcmp(achievement(WATERMELONS).name.en, "???") && !strcmp(achievement(UNIT_04).name.en, "???") && !achievement(WATERMELONS).earned);
-    assert(achievement_at(7) == WATERMELONS);
+    assert(achievement_at(8) == WATERMELONS);
     achievements_load(path);
     assert(strcmp(achievement(WATERMELONS).name.en, "???"));
     desktop_notice(NOTICE_SCENE, 41);
@@ -590,6 +591,13 @@ static void achievements(void)
     assert(achievements_earned() == 2 && achievement(ENEMIES).done == 2 && !sounds);
     desktop_notice(NOTICE_SECRETS, 9), desktop_notice(NOTICE_SECRETS, 4);       /* the most in one game */
     assert(achievement(SECRETS).done == 9 && !achievement(SECRETS).earned);
+    assert(!strcmp(achievement(FEAST).name.en, "???") && !strcmp(achievement(NEW_EVAS).name.en, "???"));
+    options.notices = false;
+    desktop_notice(NOTICE_SCENE, 88), desktop_notice(NOTICE_SCENE, 91);
+    assert(!achievement(NEW_WEAPONS).earned && !achievement(NEW_EVAS).earned);
+    desktop_notice(NOTICE_DEED, DEED_FEAST), desktop_notice(NOTICE_SCENE, 89), desktop_notice(NOTICE_SCENE, 90);
+    assert(achievement(FEAST).earned && achievement(NEW_EVAS).earned && achievement(NEW_WEAPONS).earned);
+    draw(1), options.notices = true;
     options.notices = false;                                    /* earned without a card, also later */
     desktop_notice(NOTICE_DEED, DEED_KISS), desktop_notice(NOTICE_ENDING, 5);
     draw(10), options.notices = true, draw(10);
@@ -600,7 +608,7 @@ static void achievements(void)
     }
     assert(achievement(PORTRAITS).earned && achievement(TV).earned);
     const int earned = achievements_earned();                   /* with the watermelons, which are Kaji's story */
-    assert(earned == 6);
+    assert(earned == 9);
     achievements_load(path);
     assert(achievements_earned() == earned && !strcmp(achievement(KISS).name.en, "Just Killing Time") && achievement(ENEMIES).done == 2 &&
            achievement(SECRETS).done == 9);
@@ -623,7 +631,7 @@ static void achievements(void)
         times(18, SDL_SCANCODE_DOWN);
         picture(language ? "achievements-hints-japanese" : "achievements-hints");
         settings_close(), draw(30);
-        for (int i = 0; i < 90; i++)
+        for (int i = 0; i <= 90; i++)
             for (int what = NOTICE_ENEMY; what <= NOTICE_DEED; what++)
                 desktop_notice(what, i);
         assert(achievements_earned() == ACHIEVEMENTS);
@@ -655,12 +663,12 @@ static void achievements(void)
     picture("achievements-begun");
     key(SDL_SCANCODE_UP), draw(4);
     picture("achievements-begun-up");
-    /* Down to the last one, which has nobody beside it, then to the tabs, and back to the first */
-    times(11, SDL_SCANCODE_DOWN), sounds = 0;
+    /* Down to the last ones, side by side, then to the tabs, and back to the first */
+    times(12, SDL_SCANCODE_DOWN), sounds = 0;
     key(SDL_SCANCODE_RIGHT);
-    assert(!sounds);
-    key(SDL_SCANCODE_LEFT);
     assert(sounds == 1);
+    key(SDL_SCANCODE_LEFT);
+    assert(sounds == 2);
     picture("achievements-last");
     key(SDL_SCANCODE_RIGHT), key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_DOWN), sounds = 0;
     key(SDL_SCANCODE_LEFT);

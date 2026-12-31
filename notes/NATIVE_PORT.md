@@ -1317,13 +1317,13 @@ but there it only has the first two tabs, and the switch is dark and cannot be c
 
 ### Achievements (2026-12-30)
 
-37, in the first tab of Extras. `achievements.c` (PC side) has the table, in the order of the page: name, goal, a hint if it is hidden, and what counts. Each is a set of numbers of one kind (enemies,
+40, in the first tab of Extras. `achievements.c` (PC side) has the table, in the order of the page: name, goal, a hint if it is hidden, and what counts. Each is a set of numbers of one kind (enemies,
 scenes, endings, scenarios, items, single deeds) or a highest number (secrets). `achievements.txt` in the settings folder keeps them for all saves together, so loading an older
 save or deleting a file takes nothing away.
 
 - **Looks.** The tab is a grid (`cards` in `Tab`, `draw_cards` in `settings.c`), two columns of gold cards, darker until they are earned, the picture too.
   `achievement_card` draws them, also the one that slides in at the lower right, where the game has its clock. It stays for 3 seconds. "Achievement pop-ups" under Options, HERZ switches it off.
-- **Hidden ones** (17) are "???" with a hint and a black picture, and come after all others (`achievement_at`) until they are earned. "Fresh from the GeoFront" is shown from the
+- **Hidden ones** (19) are "???" with a hint and a black picture, and come after all others (`achievement_at`) until they are earned. "Fresh from the GeoFront" is shown from the
   scene in which Kaji arrives (14) and "Look What I Found" from the one with Kaworu (41): `.known` in the table, " shown" in the file. `notice_frame` also looks for these two in
   the story's switches, as anybody whose scenario begins after them has met the two. "Ten Stories" is shown as soon as a scenario besides Angel Attack can be chosen (`func_0017F700`), "A Hopeless Situation" with Shibamuratic Balance,
   and "Every Way It Ends" as soon as an achievement for one of the endings is earned (`saw_ending`). A game over does not show it, though it plays ending 0.
@@ -1339,6 +1339,10 @@ save or deleting a file takes nothing away.
 - **Ending 0 is also the one after any game over.** "I Mean It This Time" is noticed where the pilot quits (`im_join.c`, and `btflow.c` when refusing to fight).
 - **Assassins.** Scenes 24 to 28: only the rescue lets a day pass. 63 to 66 and 82 to 85: rescued if nobody has died in the scene.
 - **Scene 42**, before the last battle, always kills one of Misato, Ritsuko, Maya, Makoto and Shigeru. "Everyone Goes Home" allows that death and Kaworu's.
+- **New weapons and new Evas** come in scenes 90 and 89 at the start of a free roam turn (`func_free_01F1FC80` and after, `system.c`). The weapons need Ritsuko's A.T. to have reached 75 less one for each
+  turn. The Evas need the S2 engine (0xA02), Units 00, 01 and 02, and ten people well (state 1). Unit-01 takes the engine in scene 4 of the battles, the second time it goes berserk (`func_battle_01F3E1E8`):
+  mood 8, below half its health or without power, its pilot's A.T. at least 100 less 4 for each turn (25 at the least), the player's 30. "Angel Food" is reported by `notice_victory`, when the
+  damage report begins, so that its card does not cover that scene or the story told after it. It is reported first, or it could come as late as the save screen. Tried in the first battle with a private build.
 - **Forged trip plans** are remembered in story bits 0x1FFA to 0x1FFE, which nothing else uses. Forging is the only source of plans that was found.
 - **Item 61**, the custom plugsuit, has no source in the game, so 61 of the 62 items are needed.
 - **Ending 4** (after a victory) is Instrumentality all the same: Rei visits everybody with "let's go back", and says "welcome back". The picture of the hands belongs to ending 2.
