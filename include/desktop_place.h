@@ -29,6 +29,7 @@ enum {
 /* Added to PLACE_FILL: at least that many lines at the top and at the bottom of the picture itself are black. */
 #define PLACE_BLACK 32
 #define PLACE_MORE_BLACK 64
+#define LOWER_LINES 42               /* so much lower is PLACE_LOWER */
 struct HHObject;
 extern int desktop_place;
 extern int desktop_margin(void);                                /* pixels added on each side */

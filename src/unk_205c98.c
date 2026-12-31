@@ -273,7 +273,7 @@ int desktop_answer(int sel, int cursor, int x, int y, int cw, int h)
     int i, over = 0;
 
     if (desktop_place == PLACE_LOWER && desktop_margin() > 0)
-        y += 42;
+        y += LOWER_LINES;
     for (i = 0; i < 2; i++) {
         if (desktop_hot(HOT_ITEM, 0x20, x + i * cw * 4 - 2, y - 2, cw * 3 + 4, h + 4)) {
             if (sel != i)

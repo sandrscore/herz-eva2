@@ -1533,7 +1533,7 @@ static void card_draw(int kind, const Vertex *a, const Vertex *b, const Vertex *
             v[i].x = 256 * 16 + (v[i].x - 256 * 16) * (256 + margin) / 256;
     if (place == PLACE_LOWER && margin)
         for (int i = 0; i < count; i++)
-            v[i].y += 42 * 16;
+            v[i].y += LOWER_LINES * 16;
     if (place >= PLACE_STILL && place <= PLACE_COVER && margin && bottom > top) {
         int black = place == PLACE_FILL && gs_whole_stills ? 2 * (gs_place & (PLACE_BLACK | PLACE_MORE_BLACK)) : 0;
         float wide = (512 + 2 * margin) / 512.0f, tall = 448 * 16.0f / (bottom - top - black * 16), times = SDL_min(wide, tall);

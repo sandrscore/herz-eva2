@@ -262,9 +262,13 @@ static void pages(void)
     assert(closes());
     settings_menu_entry = true, overlay_in_game = true;         /* HERZ is the last tab */
     settings_open();
-    pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER), times(2, SDL_SCANCODE_DOWN), key(SDL_SCANCODE_RETURN);
+    pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER), times(3, SDL_SCANCODE_DOWN), key(SDL_SCANCODE_RETURN);
     assert(settings_in_menu);
     picture("herz");
+    key(SDL_SCANCODE_UP), key(SDL_SCANCODE_RETURN);
+    assert(!options.notices);
+    picture("herz-notices");
+    key(SDL_SCANCODE_RETURN);
     times(2, SDL_SCANCODE_UP), key(SDL_SCANCODE_RETURN);
     assert(updates_wanted == 1);
     update_is = UPDATE_READY;                       /* choosing it asks, over the settings */
@@ -586,7 +590,10 @@ static void achievements(void)
     assert(achievements_earned() == 2 && achievement(ENEMIES).done == 2 && !sounds);
     desktop_notice(NOTICE_SECRETS, 9), desktop_notice(NOTICE_SECRETS, 4);       /* the most in one game */
     assert(achievement(SECRETS).done == 9 && !achievement(SECRETS).earned);
+    options.notices = false;                                    /* earned without a card, also later */
     desktop_notice(NOTICE_DEED, DEED_KISS), desktop_notice(NOTICE_ENDING, 5);
+    draw(10), options.notices = true, draw(10);
+    assert(achievement(KISS).earned && !sounds);
     for (int i = 44; i <= 57; i++) {
         assert(!achievement(PORTRAITS).earned);
         desktop_notice(NOTICE_SCENE, i);

@@ -1,6 +1,7 @@
 #include "achievements.h"
 #include "cheats.h"
 #include "desktop_notice.h"
+#include "options.h"
 #include "overlay.h"
 #include "ui.h"
 #include <string.h>
@@ -357,6 +358,8 @@ void achievements_draw(float view)
 {
     enum { EDGE = 14, LOW = 468, COMES = 14, STAYS = 180, GOES = 12, SHINES = 32, WIDE = 250, HIGH = 40 };       /* the times in the game's frames */
     static Uint64 since;
+    if (!options.notices)
+        waits = 0, since = 0;
     if (!waits)
         return;
     if (!since)

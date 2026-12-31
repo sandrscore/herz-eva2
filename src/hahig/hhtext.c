@@ -2,6 +2,7 @@
 #include "common.h"
 #include "hahig/hhobject.h"
 #include "desktop_pointer.h"
+#include "desktop_place.h"
 
 typedef struct HHFontSet HHFontSet;
 
@@ -409,7 +410,7 @@ void func_00131AF8(HHObject *self, HHTextWork *w)
     if (w->back != 0) {
         float (*m)[4] = func_00121C00(self);
         HHTextChar *c;
-        int i, size = w->font->info[6], x;
+        int i, size = w->font->info[6], x, low = self->place == PLACE_LOWER && desktop_margin() > 0 ? LOWER_LINES : 0;
 
         for (i = 0; i < w->ndrawn; i++) {
             c = &w->chr[i];
@@ -417,7 +418,7 @@ void func_00131AF8(HHObject *self, HHTextWork *w)
                 continue;
             x = w->cols * size - w->slot[c->y / w->size];
             x = c->x + (w->i10 == 0 ? 0 : w->i10 == 1 ? x : x / 2);
-            desktop_key(c->cell, (int) m[3][0] + x, (int) m[3][1] + c->y, 128 - desktop_fade_over(self->drawprio) / 2);
+            desktop_key(c->cell, (int) m[3][0] + x, (int) m[3][1] + c->y + low, 128 - desktop_fade_over(self->drawprio) / 2);
         }
     }
 #endif
@@ -488,6 +489,9 @@ void hhTextLinkTexAdd(HHObject *self, int id)
 #endif
     td->slot[td->cur_y / td->size] += w;
     o = hhPrimCreate(self->drawprio);
+#ifdef EVA2_DESKTOP
+    o->place = self->place;
+#endif
     func_001214E0(o, self);
     hhObjectGroupMasterSet(o, td->prim);
     func_00133F08(*(void **)o->work, tex);

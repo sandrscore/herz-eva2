@@ -1390,7 +1390,7 @@ static void usage(void)
           "  --hud-middle   and the HUD in the 4:3 middle\n"
           "  --cross-confirms  with Cross as the confirm button\n"
           "  --prompts N    buttons shown: 1 PlayStation, 2 Xbox, 3 Steam, 4 Switch, 5 keyboard\n"
-          "  --whole-stills and story backgrounds not cut\n"
+          "  --fill-stills  and story backgrounds cut to fill it\n"
           "  --skip-opening start at the title screen\n"
           "  --levels V,S,M voices, sounds and music in percent\n"
           "  --update-server A  ask there for a new version\n"
@@ -1415,7 +1415,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--choose")) again = true;
         else if (!strcmp(a, "--card")) test_card = true;
         else if (!strcmp(a, "--hud-middle")) options.hud_middle = gs_hud_middle = true;
-        else if (!strcmp(a, "--whole-stills")) options.whole_stills = gs_whole_stills = true;
+        else if (!strcmp(a, "--fill-stills")) options.whole_stills = false;
         else if (!strcmp(a, "--levels") && left && sscanf(argv[i + 1], "%d,%d,%d", &options.voices, &options.sounds, &options.music) == 3) i++;
         else if (!strcmp(a, "--skip-opening")) options.skip_opening = true;
         else if (!strcmp(a, "--lighting")) options.lighting = render_lighting = LIGHTING_ENHANCED;
@@ -1491,6 +1491,7 @@ int main(int argc, char **argv)
         update_start(update_server, options.updates);
     } else {
         render_use_card(test_card && gpu_device());
+        gs_whole_stills = options.whole_stills;
     }
     sound_parts(options.voices, options.sounds, options.music);
     render_init();

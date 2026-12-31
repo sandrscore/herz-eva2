@@ -35,6 +35,7 @@ typedef struct {
     int fast_speed, fast_toggle;
     int caps_walks;                     /* with Caps Lock on the player walks, and runs with it off */
     int skip_opening;                   /* the program starts at the title screen */
+    int notices;                        /* a card for each achievement, when it is earned */
     int updates;                        /* look for a new version at each start */
     int extras;                         /* the Extras page has more than the mods: cheats and the like. Off at every start, so not in the file */
     int cheats;                         /* what it keeps on: HOLD_* in cheats.h. Nothing without `extras` */
