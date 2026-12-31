@@ -1,78 +1,89 @@
-<p align="center"><img src="native/desktop/icon/herz.png" width="160" alt="HERZ"></p>
+<p align="center"><img src="native/desktop/icon/herz.png" width="128" alt=""></p>
+<h1 align="center">HERZ</h1>
+<p align="center">
+An unofficial PC port of <i>Shin Seiki Evangelion 2</i> (PlayStation 2, 2003) for Windows and Linux.<br>
+Playable in English, in HD and in widescreen.
+</p>
+<p align="center">
+<a href="https://github.com/sandrscore/herz-eva2/releases/latest"><b>Download</b></a> ·
+<a href="#getting-started">Getting started</a> ·
+<a href="#english-and-hd-textures">English and HD</a> ·
+<a href="notes/MODS.md">Make a mod</a>
+</p>
 
-# HERZ
+![An attack scene: Unit-01 and Sachiel fight at night](docs/attack.jpg)
 
-An unofficial PC port of *Shin Seiki Evangelion 2* (PlayStation 2, 2003) for Windows and Linux, built from a matching
-decompilation of the game.
-
-> This readme is a placeholder. Screenshots and a proper introduction are to come.
-
-**You need your own copy of the game** (SLPS-25299). Neither this repository nor the downloads contain its disc image or files.
+> [!IMPORTANT]
+> You need your own copy of the game (SLPS-25299) as a disc image. HERZ does not come with one.
 
 ## Features
 
-- The whole game as a native program, with the gameplay of the original
-- Widescreen, higher resolutions and smooth motion
-- Keyboard and mouse, or a controller
-- Mods: translations, texture packs and more
+- **The whole game, running natively.** No emulator. It is rebuilt from a complete decompilation, and plays like the original.
+- **A sharper picture.** Widescreen, the resolution of your screen, and smooth motion above 60 Hz.
+- **New lighting.** Sunlight, shadows and bounced light in the rooms, or the original look.
+- **Keyboard and mouse, or a controller.** Every button can be changed, and the prompts on screen match what you use.
+- **Mods.** Find, install and update them inside the game.
+- **Extras.** 40 achievements, a free camera, fast-forward, cheats and Discord status.
 
-## Playing
+![The same classroom on the PS2 and in HERZ](docs/compare.jpg)
+<p align="center"><sub>Left: the original picture. Right: HERZ with HD textures and Advanced lighting, as in the other pictures here.</sub></p>
 
-Get HERZ from the Releases page. It needs 64-bit Windows 10 or 11, or a 64-bit Linux with glibc 2.35 or newer.
+<p align="center">
+<img src="docs/battle.jpg" width="49%" alt="A battle, with Misato giving orders in English"> <img src="docs/story.jpg" width="49%" alt="A story scene in English">
+<img src="docs/room.jpg" width="49%" alt="Misato's office in the afternoon sun"> <img src="docs/achievements.jpg" width="49%" alt="The achievements">
+</p>
 
-| | Installed | Portable |
-|---|---|---|
-| Windows | `...-setup.exe`: run it. No administrator rights needed. | `....zip`: unpack it and start `herz.exe` |
-| Linux | `....AppImage`: allow it to run in its properties and start it. Options, HERZ can add it to the applications menu. | `....tar.gz`: unpack it and start `herz` |
+## Getting started
 
-Choose the disc image (`.iso`) of your game when it asks. Windows may warn that the program is not signed: choose "More info", then
-"Run anyway".
+1. Get HERZ from the [latest release](https://github.com/sandrscore/herz-eva2/releases/latest):
 
-The portable versions keep saves, settings and mods in their own folder. The others keep them in `%APPDATA%\herz` on Windows and
-`~/.local/share/herz` on Linux, where they stay when HERZ is updated or removed.
+   | | Installed | Portable |
+   |---|---|---|
+   | **Windows** 10 or 11 | `setup.exe` | `.zip`: unpack it, start `herz.exe` |
+   | **Linux** (glibc 2.35 or newer) | `.AppImage`: allow it to run, then start it | `.tar.gz`: unpack it, start `herz` |
 
-HERZ looks for a new version when it starts and shows it under Options, HERZ. There you can also download it, or switch this off.
+2. Start it, and choose the `.iso` of your game when it asks.
 
-Mods are switched on under Extras, which is in the title menu and, while you play, in the bar (Escape, or Select on a controller).
-"Discover mods" there lists some to download.
-Another button opens the folder to put your own into, zipped or not. [How to make one](notes/MODS.md).
+HERZ is not signed, so Windows may warn you about it. Choose **More info**, then **Run anyway**.
 
-If the Discord app is running, your status there shows whom you play, the scenario, and the place or battle you are in. It leaves out what
-would give the story away. Options, HERZ switches it off.
+Later versions install from inside the game, under **Options → HERZ**. Your saves, settings and mods stay.
 
-Extras also lists 40 achievements. They belong to HERZ and not to a save, and end for a playthrough in which cheats are used.
+## English and HD textures
 
-While you play, "Cheats / debug" below the mods in Extras adds more pages: information, cheats, scenes and battles. F7, or clicking both sticks, is a free camera while you walk about.
+The game is in Japanese until you add the translation. Both mods are in the game's own list:
 
-## Building
+1. Open **Extras** in the title menu, then **Mods → Discover mods**.
+2. Choose **English translation** (14 MB), **HD textures** (2.5 GB), or both.
 
-With Python 3.12 or newer and podman, this builds the downloads into `build/release`. It fetches all else it needs:
+The translation covers the story, battles, menus and pictures. The voices stay Japanese. If you install it while playing, it starts the next time
+you load a save or return to the title. HD textures show at once, and F10 switches them on and off.
 
-```sh
-python3 tools/release.py            # or name one: linux, windows
-```
+<p align="center"><img src="docs/mods.jpg" width="70%" alt="Discover mods, with the English translation and the HD textures"></p>
 
-To work on the port on Linux, install GCC, SDL3, zlib, pkg-config and glslc, then:
+You can also download them [by hand](https://github.com/sandrscore/herz-mods), or [make your own](notes/MODS.md).
 
-```sh
-python3 tools/desktop_game.py                       # build/native/herz/herz
-make -f native/Makefile check                       # tests that need no game files
-```
-
-## Finding your way
+## Good to know
 
 | | |
 |---|---|
-| `src`, `include`, `config` | the decompiled game |
-| `native/desktop` | the PC side: graphics, sound, input, menus, mods |
-| `native/release`, `tools/release.py` | the downloads |
-| [notes/NATIVE_PORT.md](notes/NATIVE_PORT.md) | how the port works |
-| [notes/PS2_BUILD.md](notes/PS2_BUILD.md) | the build that matches the PS2 game byte for byte |
+| **Escape**, or **Select** on a controller | The menu bar: Options, Extras, Load |
+| **F7**, or both sticks | Free camera while you walk around |
+| **F8**, **F9**, **F10**, **F11** | Smooth motion, lighting, HD textures, fullscreen |
+
+Smooth motion and the new lighting are off at first. You can also switch them on under **Options → Graphics**.
+
+If the game runs slowly, set **Lighting** back to Original there, or lower the **Resolution**.
+
+## Building
+
+With Python 3.12 or newer and podman, `python3 tools/release.py` builds all downloads into `build/release`.
+To work on the port on Linux, install GCC, SDL3, zlib, pkg-config and glslc, and run `python3 tools/desktop_game.py`.
+
+[How the port works](notes/NATIVE_PORT.md) · [The build that matches the PS2 game byte for byte](notes/PS2_BUILD.md)
 
 ## Licence
 
-The original work in this repository, such as the PC port, its tools and notes, is under the [MIT licence](LICENSE). This does not cover
-the decompiled game code and data, which belong to their owners. Fonts and libraries have licences of their own, listed in
-[THIRD_PARTY.md](THIRD_PARTY.md).
+The port, its tools and notes are under the [MIT licence](LICENSE). This does not cover the decompiled game code and data, which belong to their owners.
+Fonts and libraries are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 
-This is a fan project. It is not connected with or endorsed by the makers or owners of the game or of Evangelion.
+HERZ is a fan project. It is not connected with or endorsed by the makers or owners of the game or of Evangelion.
