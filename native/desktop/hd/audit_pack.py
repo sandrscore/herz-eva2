@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import packfile
+from pack import load_catalog, reference
 from PIL import Image
 
 
@@ -34,13 +35,15 @@ def differences(source, art, w, h, scale):
     }
 
 
-def audit(pack, report, names):
+def audit(pack, report, names, original):
+    """`original` gives the pixels of a key, as the game decodes them."""
     with pack.open("rb") as f:
         # compile_pack writes records in order of their original RGBA digest.
         keys = iter(sorted(report))
-        for w, h, s, source, art in packfile.read(f):
+        for w, h, s, known, art in packfile.read(f):
             key = next(keys, None)
-            if key is None or report[key]["scale"] != s:
+            source = original(key, w) if key else b""
+            if key is None or report[key]["scale"] != s or packfile.marks(source, w, h) != known:
                 raise ValueError(f"wrong manifest at {key}")
             yield dict(
                 name=names.get(key, key),
@@ -63,8 +66,14 @@ if __name__ == "__main__":
         .removeprefix("const masters=")
         .removesuffix(";\n")
     )
+    bits = {row["rgba"]: row.get("bits") for row in load_catalog(pack.parent) if "rgba" in row}
+
+    def original(key, w):
+        with Image.open(pack.parent / "original" / f"{key}-{w}.png") as image:
+            return bytes(reference(image, bits.get(key)))
+
     data = sorted(
-        audit(pack, report, names), key=lambda r: r["lost"] + r["gained"], reverse=True
+        audit(pack, report, names, original), key=lambda r: r["lost"] + r["gained"], reverse=True
     )
     with Path(str(pack) + ".csv").open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(data[0]))

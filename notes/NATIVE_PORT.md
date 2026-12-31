@@ -556,6 +556,7 @@ In a hidden 60 Hz display the game ran at 60, 120 and 240 periods a second at no
 
 - **Files.** `mods.c` finds mods, reads archives and keeps the order. `mod_open` gives a file as a stream: from a folder, from inside the archive if it is stored, or from
   memory if it is packed (`inflate.c`: zlib on Linux, miniz on Windows). `disc.c` serves the replaced files and keeps eight open, since opening a packed one unpacks it.
+  `change.c` puts a file together from the player's own and a mod's `.patch`.
   `patches.c` changes the data tables and the texts of the C source. `hd.c` has any number of packs.
 - **When.** `running` in `game.c` is what the game uses, `wanted_mods` what the player wants. `begin` changes from one to the other between two games, and back if the player
   backs out of Load. The drawing thread takes up other packs between two pictures (`hd_packs`), and `hd_choice` makes `gs.c` look for artwork again.
@@ -567,6 +568,12 @@ In a hidden 60 Hz display the game ran at 60, 120 and 240 periods a second at no
 
 Checked against the version before: 40 pictures and the sound of a run in Japanese, English and English with the HD pack are the same bit for bit, with the mods
 as folders and as archives, from the disc's files and from an image.
+
+**Without the game's files (2026-12-30).** So that the mods can be shared, they no longer have originals in them: patches for files of the disc (format in
+`tools/disc_patch.py`), checksums in `eva2.elf.patch` and `eva2.strings`, and fingerprints in texture packs. The translation went from 111 to 13.6 MB, the HD textures from
+2685 to 2454 MB. The older forms are still read. All 413 changed files are the same as before, from an image and from a folder, and so are 268 pictures of
+the title, a loaded game, the minigame and an ending. `test-disc` has small cases and 20,000 damaged patches; with a folder of game files, one of mods and one of the files that
+should come out it compares those: `test-disc-run GAME MODS FILES`.
 
 ### Keyboard and mouse (2026-12-27)
 

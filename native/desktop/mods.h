@@ -4,7 +4,7 @@
 #include <stdbool.h>
 
 /* A mod is a folder or a .zip archive with mod.json and any of
- *   disc/DIR/NAME      files to use in place of the disc's
+ *   disc/DIR/NAME      files to use in place of the disc's, or NAME.patch with what is different (change.h)
  *   textures.hd        a texture pack (hd.h)
  *   eva2.elf.patch, eva2.strings, eva2.runtime     changes to the program's data and texts (patches.h)
  * notes/MODS.md describes it for authors. An archive is read where it is, never unpacked. */
@@ -45,6 +45,7 @@ const ModFile *mod_file(const Mod *mod, const char *name);     /* capitals do no
 /* The files of the .zip at m->path, for any archive that is to be read with mod_open. False if it is damaged */
 bool mod_list_archive(Mod *m);
 SDL_IOStream *mod_open(const Mod *mod, const ModFile *file);
+SDL_IOStream *mod_memory(void *data, size_t size);     /* a stream that frees its memory (SDL_malloc) at the end */
 void *mod_read(const Mod *mod, const char *name, size_t *size);        /* all of it, for SDL_free */
 
 #endif

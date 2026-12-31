@@ -6,6 +6,7 @@ import struct
 import sys
 import tempfile
 import unittest
+import zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -126,7 +127,7 @@ class AssetTests(unittest.TestCase):
 
 
 class ElfPatchTests(unittest.TestCase):
-    def test_patch_holds_changed_runs_with_addresses_and_originals(self):
+    def test_patch_holds_changed_runs_with_addresses_and_checksums(self):
         import struct
         header = bytearray(0x200)
         header[0x1C:0x20] = struct.pack("<I", 0x34)
@@ -137,12 +138,11 @@ class ElfPatchTests(unittest.TestCase):
         patched = original[:0x100] + b"Load\0\0\0" + original[0x107:]
         patch, count = eva2_mod.elf_patch(original, patched)
         self.assertEqual(count, 1)
-        self.assertEqual(patch[:8], b"E2PATCH1")
-        address, length = struct.unpack_from("<II", patch, 12)
+        self.assertEqual(patch[:8], b"E2PATCH2")
+        address, length, checksum = struct.unpack_from("<III", patch, 12)
         self.assertEqual(address, 0x1D2700)
-        self.assertEqual(patch[20:20 + length], original[0x100:0x100 + length])
-        self.assertEqual(patch[20 + length:20 + 2 * length], patched[0x100:0x100 + length])
-        self.assertEqual(len(patch), 20 + 2 * length)
+        self.assertEqual(checksum, zlib.crc32(original[0x100:0x100 + length]))
+        self.assertEqual(patch[24:], patched[0x100:0x100 + length])
 
 
 class ConflictTests(unittest.TestCase):

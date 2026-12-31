@@ -638,21 +638,22 @@ way and the plates have clear corners.
 ## Runtime
 
 `--hd FILE` opts in for that launch on the graphics card. F10 switches between the originals
-and the pack, letters included, while the game runs. Restart after replacing a pack. The CPU renderer continues to draw the originals. The loader checks the full
-visible rectangle against the decoded GS texture, including colors under transparent
+and the pack, letters included, while the game runs. Restart after replacing a pack. The CPU renderer continues to draw the originals. The loader checks a fingerprint of the full
+visible rectangle of the decoded GS texture, including colors under transparent
 pixels. It expects power-of-two padding to the right and below. It leaves picture
 buffers alone. Ambiguous matches, different palettes or missing packs
 fall back to original pixels. Identical visible references share artwork across uses.
 A dynamically altered atlas or an upload with a different layout can miss. Verify
 the match messages on stderr and inspect captures before counting coverage.
 
-The format is EVA2HD03, described in packfile.py. Pictures are compressed without loss, to about a
-fifth: the preview pack went from 8.4 to 1.65 GB, and building it takes about two minutes. Bounds are 16384
-entries and 1024×1024 per native texture. Packs in the older formats must be built again. There is
+The format is EVA2HD04, described in packfile.py. Pictures are compressed without loss, to about a
+fifth, and building the preview pack takes about two minutes. Bounds are 16384
+entries and 1024×1024 per native texture. A pack has none of the original pictures and letters, only 64-bit
+fingerprints of them. The game still reads EVA2HD03, which had the originals. Packs in older formats must be built again. There is
 no game data in the source tree.
 
-The game reads the index at the start, with three rows of each reference. When they match an upload
-it unpacks the whole reference and compares that. Artwork is unpacked by up to six threads, straight
+The game reads the index at the start. A texture is compared by the fingerprints of three of its rows first, and then
+by that of all of it. Artwork is unpacked by up to six threads, straight
 into the memory that goes to the card. It has one texture for each picture, without the power-of-two
 padding, and keeps up to 256 MB of them. Other uploads often change what is around a picture in the GS
 memory. That does not load it again. What reads the texture more than a pixel outside the

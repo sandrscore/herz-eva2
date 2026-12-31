@@ -1,13 +1,13 @@
-"""The pack's file format, EVA2HD03. native/desktop/hd.c reads it in the game.
+"""The pack's file format, EVA2HD04. native/desktop/hd.c reads it in the game. A pack has nothing of the
+original pictures and letters but fingerprints, by which the game knows them again.
 
 All numbers are little-endian.
 
-    "EVA2HD03", u32 entries, u32 index bytes, u32 CRC32 of the index, u64 place of the fonts or 0
+    "EVA2HD04", u32 entries, u32 index bytes, u32 CRC32 of the index, u64 place of the fonts or 0
     index: for each entry
-        u32 width, height, scale, u32 CRC32 of the reference and of the artwork (unpacked),
-        u32 packed bytes of each, u64 place of the reference, with the artwork right after it,
-        then three rows of the reference as they are, at 1/4, 2/4 and 3/4 of its height
-    the packed pictures, then the fonts of glyphs.py
+        u32 width, height, scale of the original, u32 CRC32 of the artwork (unpacked), u32 its packed bytes, u64 its place,
+        u64 fingerprints of the original: of all of it, and of its rows at 1/4, 2/4 and 3/4 of the height
+    the packed artwork, then the letters of glyphs.py with a u64 fingerprint in place of each original
 
 A picture is cut into strips of STRIP rows, which the game unpacks on several threads. It holds
 a u32 length for each strip, then the strips. In a strip, red and blue have green taken off, every
@@ -21,12 +21,55 @@ import zlib
 import lz4.block
 import numpy as np
 
-TAG = b"EVA2HD03"
+TAG = b"EVA2HD04"
 HEADER = struct.Struct("<8s3IQ")
-ENTRY = struct.Struct("<7IQ")
+ENTRY = struct.Struct("<5I5Q")
 STRIP = 64
 SAMPLES = 3
 LIMIT = 16384
+FACTOR = np.uint64(0x9E3779B97F4A7C15)
+
+
+def mix(total, value):
+    with np.errstate(over="ignore"):
+        total = (total ^ value) * FACTOR
+    return total ^ (total >> np.uint64(32))
+
+
+def row_marks(data, w):
+    """A fingerprint of every row of w pixels"""
+    rows = np.frombuffer(data, "<u4").reshape(-1, w)
+    total = np.full(len(rows), w, np.uint64)
+    for x in range(0, w - 1, 2):
+        total = mix(total, rows[:, x] | rows[:, x + 1].astype(np.uint64) << np.uint64(32))
+    return mix(total, rows[:, -1].astype(np.uint64)) if w % 2 else total
+
+
+def marks(data, w, h):
+    """The fingerprints of a w by h picture in the index"""
+    rows = row_marks(data, w)
+    total = np.uint64(h)
+    for row in rows:
+        total = mix(total, row)
+    return (int(total), *(int(rows[h * (i + 1) // (SAMPLES + 1)]) for i in range(SAMPLES)))
+
+
+def pack_letters(data):
+    """The file of glyphs.py for the pack"""
+    count, length, crc = struct.unpack_from("<3I", data)
+    data = data[12:]
+    if len(data) != length or zlib.crc32(data) != crc:
+        raise ValueError("damaged letters")
+    out, at = bytearray(), 0
+    for _ in range(count):
+        side = data[at]
+        key, area = (side * side + 7) // 8, side * side * 16
+        out += struct.pack("<BQ", side, int(row_marks(data[at + 1 : at + 1 + key].ljust(64, b"\0"), 16)[0]))
+        at += 1 + key + area
+        out += data[at - area : at]
+    if at != length:
+        raise ValueError("damaged letters")
+    return struct.pack("<3I", count, len(out), zlib.crc32(out)) + out
 
 
 def pack_picture(data, w, h):
@@ -70,34 +113,31 @@ def unpack_picture(data, w, h):
 
 
 def pack_entry(w, h, scale, reference, art):
-    """What write() needs of one entry: its fields, its sample rows and its packed pictures."""
-    a, b = pack_picture(reference, w, h), pack_picture(art, w * scale, h * scale)
-    samples = b"".join(
-        reference[y * w * 4 : (y + 1) * w * 4] for y in (h * (i + 1) // (SAMPLES + 1) for i in range(SAMPLES))
-    )
-    return (w, h, scale, zlib.crc32(reference), zlib.crc32(art), len(a), len(b)), samples, a + b
+    """What write() needs of one entry: its fields, its fingerprints and its packed artwork."""
+    data = pack_picture(art, w * scale, h * scale)
+    return (w, h, scale, zlib.crc32(art), len(data)), marks(reference, w, h), data
 
 
-def write(f, sizes, entries, fonts=None):
-    """`sizes` are the (width, height) of all entries, which come from pack_entry in that order."""
-    length = sum(ENTRY.size + w * 4 * SAMPLES for w, h in sizes)
+def write(f, count, entries, letters=None):
+    """`entries` come from pack_entry, `letters` from pack_letters."""
+    length = ENTRY.size * count
     at = HEADER.size + length
     f.seek(at)
     index = bytearray()
-    for fields, samples, data in entries:
-        index += ENTRY.pack(*fields, at) + samples
+    for fields, known, data in entries:
+        index += ENTRY.pack(*fields, at, *known)
         f.write(data)
         at += len(data)
     if len(index) != length:
         raise ValueError("the index has the wrong size")
-    if fonts:
-        f.write(fonts)
+    if letters:
+        f.write(letters)
     f.seek(0)
-    f.write(HEADER.pack(TAG, len(sizes), length, zlib.crc32(index), at if fonts else 0) + index)
+    f.write(HEADER.pack(TAG, count, length, zlib.crc32(index), at if letters else 0) + index)
 
 
 def read(f):
-    """Yield (width, height, scale, reference, art) of each entry. Checks all of the file."""
+    """Yield (width, height, scale, fingerprints of the original, art) of each entry. Checks all of the file."""
     try:
         tag, count, length, crc, fonts = HEADER.unpack(f.read(HEADER.size))
     except struct.error as error:
@@ -105,27 +145,19 @@ def read(f):
     if tag != TAG or not 0 < count <= LIMIT:
         raise ValueError("bad header")
     index = f.read(length)
-    if len(index) != length or zlib.crc32(index) != crc:
+    if len(index) != length or length != ENTRY.size * count or zlib.crc32(index) != crc:
         raise ValueError("damaged index")
-    pos, end = 0, HEADER.size + length
-    for _ in range(count):
-        w, h, scale, *crcs, first, second, at = ENTRY.unpack_from(index, pos)
-        samples = index[pos + ENTRY.size :][: w * 4 * SAMPLES]
-        pos += ENTRY.size + w * 4 * SAMPLES
+    end = HEADER.size + length
+    for w, h, scale, crc, packed, at, *known in ENTRY.iter_unpack(index):
         if not (0 < w <= 1024 and 0 < h <= 1024 and scale in (2, 3, 4)) or at != end:
             raise ValueError("bad entry")
         f.seek(at)
-        reference = unpack_picture(f.read(first), w, h)
-        art = unpack_picture(f.read(second), w * scale, h * scale)
-        if [zlib.crc32(reference), zlib.crc32(art)] != crcs:
+        art = unpack_picture(f.read(packed), w * scale, h * scale)
+        if zlib.crc32(art) != crc:
             raise ValueError("bad checksum")
-        for i in range(SAMPLES):
-            y = h * (i + 1) // (SAMPLES + 1)
-            if samples[i * w * 4 : (i + 1) * w * 4] != reference[y * w * 4 : (y + 1) * w * 4]:
-                raise ValueError("bad sample rows")
-        end = at + first + second
-        yield w, h, scale, reference, art
-    if pos != length or fonts not in (0, end):
+        end = at + packed
+        yield w, h, scale, tuple(known), art
+    if fonts not in (0, end):
         raise ValueError("bad index")
     f.seek(end)
     if fonts:

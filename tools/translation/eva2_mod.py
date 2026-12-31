@@ -23,6 +23,7 @@ import struct
 import sys
 import tempfile
 import threading
+import zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -312,9 +313,9 @@ def apply_textures(archives, mod):
 
 
 def elf_patch(original, patched):
-    """The E2PATCH1 file (read by native/desktop/patches.c) that turns the
+    """The E2PATCH2 file (read by native/desktop/patches.c) that turns the
     loaded `original` ELF's data into `patched`'s: changed byte runs, with their PS2
-    addresses and the original bytes the game checks before writing."""
+    addresses and the CRC32 of the original bytes, which the game checks before writing."""
     from formats import elf_data_ranges
     records = []
     for start, end, vaddr in elf_data_ranges(original):
@@ -329,18 +330,26 @@ def elf_patch(original, patched):
                 run_end += 1
             records.append((vaddr + pos - start, original[pos:run_end], patched[pos:run_end]))
             pos = run_end
-    out = bytearray(b"E2PATCH1" + struct.pack("<I", len(records)))
+    out = bytearray(b"E2PATCH2" + struct.pack("<I", len(records)))
     for address, old, new in records:
-        out += struct.pack("<II", address, len(old)) + old + new
+        out += struct.pack("<III", address, len(new), zlib.crc32(old)) + new
     return bytes(out), len(records)
 
 
+def mark(text):
+    """FNV-1a with 64 bits"""
+    value = 0xCBF29CE484222325
+    for byte in text:
+        value = (value ^ byte) * 0x100000001B3 & 0xFFFFFFFFFFFFFFFF
+    return value
+
+
 def strings_file(strings):
-    """The E2TEXT1 file (read by native/desktop/patches.c): where a text is ("free", or "free/im0238" for one
-    source file), the original and its replacement."""
-    out = bytearray(b"E2TEXT1\0" + struct.pack("<I", len(strings)))
+    """The E2TEXT2 file (read by native/desktop/patches.c): where a text is ("free", or "free/im0238" for one
+    source file), the mark of the original and its replacement."""
+    out = bytearray(b"E2TEXT2\0" + struct.pack("<I", len(strings)))
     for (where, old), new in sorted(strings.items()):
-        out += struct.pack("<HHH", len(where), len(old), len(new)) + where.encode() + old + new
+        out += struct.pack("<HHH", len(where), 8, len(new)) + where.encode() + struct.pack("<Q", mark(old)) + new
     return bytes(out)
 
 

@@ -1,6 +1,6 @@
-/* Read packs from hd/pack.py. hd/packfile.py describes the format. Only checksums of a few rows of
- * each reference stay in memory. The drawing thread reads the whole reference and its artwork on
- * a GPU cache miss, and unpacks them with some helpers so that no frame comes late. */
+/* Read packs from hd/pack.py. hd/packfile.py describes the format. A pack knows the original pictures by
+ * fingerprints. The drawing thread reads the artwork on a GPU cache miss, and unpacks it with some helpers
+ * so that no frame comes late. */
 #include "hd.h"
 #include <SDL3/SDL.h>
 #include <emmintrin.h>
@@ -8,14 +8,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { SAMPLES = 3, STRIP = 64, HELPERS = 5, SPARE = 32, HEADER = 28, ENTRY = 36 };
+enum { SAMPLES = 3, STRIP = 64, HELPERS = 5, SPARE = 32, HEADER = 28, ENTRY = 60, OLD_ENTRY = 36 };
 
 typedef struct {
     HdPicture is;                   /* first, so that a pointer to it is one to the entry */
     unsigned checksum;
-    unsigned packed[2];             /* bytes of the reference and of the artwork after it */
+    unsigned packed;                /* bytes of the artwork */
+    unsigned reference;             /* format 3 has the original before it, packed in this many bytes. 0 once `whole` is known */
     Sint64 offset;
-    struct { unsigned middle[2]; Uint64 sum; } sample[SAMPLES];     /* of rows at 1/4, 2/4 and 3/4 of the height */
+    Uint64 whole, sample[SAMPLES];  /* fingerprints of the original, and of its rows at 1/4, 2/4 and 3/4 of the height */
     SDL_GPUTexture *page;           /* while it is on the card */
     unsigned used;                  /* the picture it was last drawn in */
     struct HdPack *pack;
@@ -28,7 +29,6 @@ struct HdPack {
     Entry *entries;
     unsigned count;
     Glyph *letters, *buckets[FONT_BUCKETS];
-    unsigned char *font_keys;
     HdPack *next;                   /* of all that were opened */
 };
 
@@ -229,35 +229,49 @@ static bool read_picture(SDL_IOStream *file, unsigned packed, unsigned w, unsign
     return !SDL_GetAtomicInt(&damaged);
 }
 
+#define FACTOR 0x9E3779B97F4A7C15ull
+
+static Uint64 row_sum(const void *row, unsigned w)
+{
+    const unsigned char *at = row;
+    Uint64 sum = w, two;
+    for (unsigned x = 0; x + 2 <= w; x += 2)
+        memcpy(&two, at + x * 4, 8), sum = (sum ^ two) * FACTOR, sum ^= sum >> 32;
+    if (w & 1)
+        sum = (sum ^ number(at + (w - 1) * 4)) * FACTOR, sum ^= sum >> 32;
+    return sum;
+}
+
+static Uint64 picture_sum(const unsigned *pixels, size_t pitch, unsigned w, unsigned h)
+{
+    Uint64 sum = h;
+    for (unsigned y = 0; y < h; y++)
+        sum = (sum ^ row_sum(pixels + y * pitch, w)) * FACTOR, sum ^= sum >> 32;
+    return sum;
+}
+
 /* hgft glyphs are only known after hhfont.c composes the current sheet.
- * Keep the original 1-bit cells as keys. Pack a new GPU page in order of
+ * Fingerprints of the original 1-bit cells are the keys. Pack a new GPU page in order of
  * first use, so common letters stay together even across sheet changes. */
-enum { MAX_SIDE = 22, FONT_SCALE = 4 };
+enum { MAX_SIDE = 22, FONT_SCALE = 4, KEY = 64 };     /* a cell has up to 61 bytes, then zeros */
 
 struct Glyph {
     struct Glyph *next;
-    const unsigned char *key;
+    Uint64 key;
     Sint64 offset;                  /* of its coverage in the pack */
     SDL_GPUTexture *page;
     int size, x, y;
 };
 
-static unsigned bucket(const unsigned char *key, unsigned length)
-{
-    return SDL_crc32(0, key, length) % FONT_BUCKETS;
-}
-
-static bool read_fonts(HdPack *p)
+static bool read_fonts(HdPack *p, bool old)
 {
     SDL_IOStream *const pack = p->file;
     unsigned n, length, checksum;
     if (!SDL_ReadU32LE(pack, &n) || !SDL_ReadU32LE(pack, &length) || !SDL_ReadU32LE(pack, &checksum) ||
         !n || n > 16384 || !length || length > 128 << 20)
         return false;
-    enum { KEY = (MAX_SIDE * MAX_SIDE + 7) / 8 };
     p->letters = calloc(n, sizeof(*p->letters));
-    p->font_keys = malloc(n * KEY);
-    if (!p->letters || !p->font_keys)
+    if (!p->letters)
         return false;
     /* Only the keys. What the letters look like is read when they are first used. */
     unsigned pos = 0;
@@ -266,13 +280,15 @@ static bool read_fonts(HdPack *p)
         unsigned char size;
         if (SDL_SeekIO(pack, start + pos, SDL_IO_SEEK_SET) < 0 || !SDL_ReadU8(pack, &size) || (size != 16 && size != 22))
             return false;
-        unsigned bytes = (size * size + 7) / 8, area = size * size * FONT_SCALE * FONT_SCALE;
-        unsigned char *key = p->font_keys + i * KEY;
+        unsigned bytes = old ? (size * size + 7) / 8 : 8, area = size * size * FONT_SCALE * FONT_SCALE;
+        unsigned char key[KEY] = {0};
         if (length - pos < 1 + bytes + area || SDL_ReadIO(pack, key, bytes) != bytes)
             return false;
         Glyph *g = &p->letters[i];
-        g->size = size, g->key = key, g->offset = start + pos + 1 + bytes;
-        unsigned index = bucket(g->key, bytes);
+        g->size = size, g->key = number(key) | (Uint64)number(key + 4) << 32, g->offset = start + pos + 1 + bytes;
+        if (old)
+            g->key = row_sum(key, KEY / 4);
+        unsigned index = g->key % FONT_BUCKETS;
         g->next = p->buckets[index];
         p->buckets[index] = g;
         pos += 1 + bytes + area;
@@ -283,7 +299,7 @@ static bool read_fonts(HdPack *p)
 
 static Glyph *find_letter(const unsigned *sheet, int x, int y, int size, HdPack **from)
 {
-    unsigned char key[(MAX_SIDE * MAX_SIDE + 7) / 8] = {0};
+    unsigned char key[KEY] = {0};
     int bit = 0;
     for (int row = 0; row < size; row++) {
         const unsigned *src = sheet + (y + row) * 256 + x;
@@ -294,11 +310,10 @@ static Glyph *find_letter(const unsigned *sheet, int x, int y, int size, HdPack 
                 return NULL;
         }
     }
-    unsigned bytes = (bit + 7) / 8;
-    const unsigned index = bucket(key, bytes);
+    const Uint64 sum = row_sum(key, KEY / 4);
     for (int i = 0; i < pack_count; i++)
-        for (Glyph *g = packs[i]->buckets[index]; g; g = g->next)
-            if (g->size == size && !memcmp(g->key, key, bytes)) {
+        for (Glyph *g = packs[i]->buckets[sum % FONT_BUCKETS]; g; g = g->next)
+            if (g->size == size && g->key == sum) {
                 *from = packs[i];
                 return g;
             }
@@ -389,12 +404,10 @@ SDL_GPUTexture *hd_glyph(const unsigned *sheet, GpuVertex vertices[3])
 
 static unsigned sample_row(const Entry *e, int i) { return e->is.h * (i + 1) / (SAMPLES + 1); }
 
-static Uint64 row_sum(const unsigned char *row, unsigned w)
+static int by_size(const void *a, const void *b)
 {
-    Uint64 sum = w, two;
-    for (unsigned x = 0; x + 2 <= w; x += 2)
-        memcpy(&two, row + x * 4, 8), sum = (sum ^ two) * 0x9E3779B97F4A7C15ull, sum ^= sum >> 32;
-    return w & 1 ? (sum ^ number(row + (w - 1) * 4)) * 0x9E3779B97F4A7C15ull : sum;
+    const HdPicture *x = &((const Entry *)a)->is, *y = &((const Entry *)b)->is;
+    return x->w != y->w ? (int)x->w - (int)y->w : (int)x->h - (int)y->h;
 }
 
 static void start_helpers(void)
@@ -421,11 +434,12 @@ static bool read_index(HdPack *p)
     Uint64 fonts, size = SDL_GetIOSize(pack);
     if (SDL_ReadIO(pack, tag, 8) != 8)
         return false;
+    const bool old = tag[7] == '3';
     if (!memcmp(tag, "EVA2HD0", 7) && tag[7] < '3')
         fputs("HD: this pack has an old format. Build it again with hd/pack.py or hd/hud.py\n", stderr);
-    if (memcmp(tag, "EVA2HD03", 8) || !SDL_ReadU32LE(pack, &n) || !SDL_ReadU32LE(pack, &length) ||
+    if (memcmp(tag, old ? "EVA2HD03" : "EVA2HD04", 8) || !SDL_ReadU32LE(pack, &n) || !SDL_ReadU32LE(pack, &length) ||
         !SDL_ReadU32LE(pack, &checksum) || !SDL_ReadU64LE(pack, &fonts) || !n || n > 16384 ||
-        length > n * (ENTRY + 1024u * 4 * SAMPLES))
+        length > n * (OLD_ENTRY + 1024u * 4 * SAMPLES))
         return false;
     p->entries = calloc(n, sizeof(*p->entries));
     static Buffer index;
@@ -437,28 +451,32 @@ static bool read_index(HdPack *p)
     for (unsigned i = 0; i < n; i++) {
         Entry *e = &p->entries[i];
         e->pack = p;
-        if (end - at < ENTRY)
+        if (end - at < (old ? OLD_ENTRY : ENTRY))
             return false;
-        /* at + 12 has the checksum of the reference */
-        e->is = (HdPicture){number(at), number(at + 4), number(at + 8), 0, 255}, e->checksum = number(at + 16);
-        e->packed[0] = number(at + 20), e->packed[1] = number(at + 24);
-        e->offset = number(at + 28) | (Uint64)number(at + 32) << 32;
-        const unsigned char *sample = at + ENTRY;
+        e->is = (HdPicture){number(at), number(at + 4), number(at + 8), 0, 255};
+        const unsigned char *more = at + (old ? 16 : 12), *sample = at + OLD_ENTRY;     /* the old one has a checksum of the reference first */
+        e->checksum = number(more), e->reference = old ? number(more + 4) : 0, more += old ? 8 : 4;
+        e->packed = number(more), e->offset = number(more + 4) | (Uint64)number(more + 8) << 32;
         if (e->is.w < 1 || e->is.h < 1 || e->is.w > 1024 || e->is.h > 1024 || e->is.scale < 2 || e->is.scale > 4 ||
-            e->packed[0] > 128 << 20 || e->packed[1] > 128 << 20 || (Uint64)e->offset != next ||
-            (size_t)(end - sample) < (size_t)e->is.w * 4 * SAMPLES)
+            e->reference > 128 << 20 || e->packed > 128 << 20 || (Uint64)e->offset != next ||
+            (old && (size_t)(end - sample) < (size_t)e->is.w * 4 * SAMPLES))
             return false;
-        next += (Uint64)e->packed[0] + e->packed[1];
-        for (int k = 0; k < SAMPLES; k++, sample += e->is.w * 4) {
-            memcpy(e->sample[k].middle, sample + e->is.w / 2 * 4, e->is.w > 2 ? 8 : 4);
-            e->sample[k].sum = row_sum(sample, e->is.w);
+        e->offset += e->reference;
+        next += (Uint64)e->reference + e->packed;
+        if (old) {
+            for (int k = 0; k < SAMPLES; k++, sample += e->is.w * 4)
+                e->sample[k] = row_sum(sample, e->is.w);
+            at = sample;
+        } else {
+            memcpy(&e->whole, at + 28, 8), memcpy(e->sample, at + 36, sizeof(e->sample));
+            at += ENTRY;
         }
-        at = sample;
     }
     free(index.data), index = (Buffer){0};
     if (at != end || (fonts && fonts != next) || SDL_SeekIO(pack, next, SDL_IO_SEEK_SET) < 0 ||
-        (fonts && !read_fonts(p)) || (Uint64)SDL_TellIO(pack) != size)
+        (fonts && !read_fonts(p, old)) || (Uint64)SDL_TellIO(pack) != size)
         return false;
+    SDL_qsort(p->entries, n, sizeof(*p->entries), by_size);     /* so that hd_find needs few fingerprints */
     p->count = n;
     return true;
 }
@@ -476,7 +494,7 @@ HdPack *hd_open(SDL_IOStream *file, const char *name)
         return p;
     }
     fprintf(stderr, "HD: cannot read %s, using originals\n", name);
-    free(p->font_keys), free(p->letters), free(p->entries);
+    free(p->letters), free(p->entries);
     SDL_CloseIO(file);
     free(p);
     return NULL;
@@ -493,36 +511,45 @@ void hd_packs(HdPack *const *list, int count)
     SDL_UnlockSpinlock(&choosing);
 }
 
-static bool matches(const Entry *e, unsigned width, unsigned height, const unsigned *pixels)
+/* The fingerprints of the texture's top left corner in the size asked for last */
+typedef struct { unsigned w, h; Uint64 sample[SAMPLES], whole; bool complete; } Look;
+
+static bool matches(Entry *e, unsigned width, unsigned height, const unsigned *pixels, Look *at)
 {
     /* TEX0 rounds each dimension up to a power of two. The rest of the page
      * may contain unrelated uploads, so compare every visible row only. */
-    unsigned w = e->is.w, h = e->is.h;
+    const unsigned w = e->is.w, h = e->is.h;
     if (w > width || h > height || w <= width / 2 || h <= height / 2)
         return false;
-    for (int i = 0; i < SAMPLES; i++)
-        if (memcmp(pixels + sample_row(e, i) * width + w / 2, e->sample[i].middle, w > 2 ? 8 : 4))
-            return false;
-    for (int i = 0; i < SAMPLES; i++)
-        if (row_sum((const unsigned char *)(pixels + sample_row(e, i) * width), w) != e->sample[i].sum)
-            return false;
-    static Buffer space;
-    unsigned *reference = (unsigned *)buffer(&space, w * h * 4);
-    bool same = reference && SDL_SeekIO(e->pack->file, e->offset, SDL_IO_SEEK_SET) >= 0 &&
-        read_picture(e->pack->file, e->packed[0], w, h, reference, w);
-    for (unsigned y = 0; same && y < h; y++)
-        same = !memcmp(pixels + y * width, reference + y * w, w * 4);
-    return same;
+    if (at->w != w || at->h != h) {
+        *at = (Look){.w = w, .h = h};
+        for (int i = 0; i < SAMPLES; i++)
+            at->sample[i] = row_sum(pixels + sample_row(e, i) * width, w);
+    }
+    if (memcmp(at->sample, e->sample, sizeof(e->sample)))
+        return false;
+    if (e->reference) {
+        static Buffer space;
+        unsigned *reference = (unsigned *)buffer(&space, w * h * 4);
+        if (reference && SDL_SeekIO(e->pack->file, e->offset - e->reference, SDL_IO_SEEK_SET) >= 0 &&
+            read_picture(e->pack->file, e->reference, w, h, reference, w))
+            e->whole = picture_sum(reference, w, w, h);
+        e->reference = 0;           /* a damaged one stays without */
+    }
+    if (!at->complete)
+        at->whole = picture_sum(pixels, width, w, h), at->complete = true;
+    return at->whole == e->whole;
 }
 
 HdPicture *hd_find(int width, int height, const unsigned *pixels)
 {
+    Look at = {0};
     for (int k = 0; k < pack_count; k++) {
-        const HdPack *p = packs[k];
+        HdPack *p = packs[k];
         Entry *found = NULL;
         int times = 0;
         for (unsigned i = 0; i < p->count; i++)
-            if (matches(&p->entries[i], width, height, pixels))
+            if (matches(&p->entries[i], width, height, pixels, &at))
                 found = &p->entries[i], times++;
         if (times == 1)
             return &found->is;
@@ -539,12 +566,12 @@ SDL_GPUTexture *hd_artwork(HdPicture *picture)
     Entry *e = (Entry *)picture;
     bool first = !e->used;
     e->used = drawn;
-    if (e->page || !e->packed[1])
+    if (e->page || !e->packed)
         return e->page;
     unsigned w = e->is.w * e->is.scale, h = e->is.h * e->is.scale;
     unsigned *to = gpu_texture_begin(w, h);
-    bool good = SDL_SeekIO(e->pack->file, e->offset + e->packed[0], SDL_IO_SEEK_SET) >= 0 &&
-        read_picture(e->pack->file, e->packed[1], w, h, to, w);
+    bool good = SDL_SeekIO(e->pack->file, e->offset, SDL_IO_SEEK_SET) >= 0 &&
+        read_picture(e->pack->file, e->packed, w, h, to, w);
     e->page = gpu_texture_end(good);
     if (good) {
         on_card += bytes(e);
@@ -552,7 +579,7 @@ SDL_GPUTexture *hd_artwork(HdPicture *picture)
         for (unsigned i = 0; i < job.strips; i++)
             e->is.low = SDL_min(e->is.low, job.range[i][0]), e->is.high = SDL_max(e->is.high, job.range[i][1]);
     } else
-        e->packed[1] = 0;           /* do not try again in every frame */
+        e->packed = 0;              /* do not try again in every frame */
     if (first)
         fprintf(stderr, "HD: %s %ux%u at %ux, CRC %08x\n", good ? "matched" : "cannot read", e->is.w, e->is.h, e->is.scale, e->checksum);
     return e->page;

@@ -104,24 +104,34 @@ static unsigned *draw(unsigned w, unsigned h, unsigned seed)
 }
 
 typedef struct { unsigned w, h, scale; unsigned *reference, *art; } Picture;
+static int format;
+
+static void two_words(Uint64 n) { word(n), word(n >> 32); }
 
 static void make(const Picture *pictures, unsigned n)
 {
     unsigned index = 0;
     for (unsigned i = 0; i < n; i++)
-        index += ENTRY + pictures[i].w * 4 * SAMPLES;
+        index += format == 3 ? OLD_ENTRY + pictures[i].w * 4 * SAMPLES : ENTRY;
     length = 0;
-    memcpy(made, "EVA2HD03", 8), length = 8;
+    memcpy(made, format == 3 ? "EVA2HD03" : "EVA2HD04", 8), length = 8;
     word(n), word(index), word(0), word(0), word(0);
     size_t at = length, data = length + index;
     for (unsigned i = 0; i < n; i++) {
         const Picture *p = &pictures[i];
         length = data;
-        unsigned a = pack_picture(p->reference, p->w, p->h), b = pack_picture(p->art, p->w * p->scale, p->h * p->scale);
+        unsigned a = format == 3 ? pack_picture(p->reference, p->w, p->h) : 0, b = pack_picture(p->art, p->w * p->scale, p->h * p->scale);
         size_t end = length;
         length = at;
-        word(p->w), word(p->h), word(p->scale), word(0), word(0), word(a), word(b), word(data), word(0);
-        for (int s = 0; s < SAMPLES; s++)
+        word(p->w), word(p->h), word(p->scale), word(0);
+        if (format == 3)
+            word(0), word(a);
+        word(b), word(data), word(0);
+        if (format == 4)
+            two_words(picture_sum(p->reference, p->w, p->w, p->h));
+        for (int s = 0; s < SAMPLES && format == 4; s++)
+            two_words(row_sum(p->reference + p->h * (s + 1) / (SAMPLES + 1) * p->w, p->w));
+        for (int s = 0; s < SAMPLES && format == 3; s++)
             memcpy(made + length, p->reference + p->h * (s + 1) / (SAMPLES + 1) * p->w, p->w * 4), length += p->w * 4;
         at = length, length = data = end;
     }
@@ -147,7 +157,7 @@ static void reopen(const unsigned char *data, size_t size)
     hd_trim();
 }
 
-int main(int argc, char **argv)
+static void check(void)
 {
     Picture pictures[] = {
         {.w = 1, .h = 1, .scale = 2}, {.w = 5, .h = 3, .scale = 3}, {.w = 54, .h = 66, .scale = 4},
@@ -255,6 +265,12 @@ int main(int argc, char **argv)
     assert(opened > 100 && opened < 400);
     reopen((const unsigned char *)"EVA2HD02", 8);
     assert(!pack && !hd_switch());
+}
+
+int main(int argc, char **argv)
+{
+    for (format = 3; format <= 4; format++)
+        check();
     puts("HD pack passed");
     return 0;
 }

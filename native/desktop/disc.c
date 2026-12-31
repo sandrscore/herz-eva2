@@ -3,6 +3,7 @@
  * number, so a folder gets a directory of its own. Files may have any size,
  * which is what makes replacing them possible. */
 #include "disc.h"
+#include "change.h"
 #include "platform.h"
 #include <SDL3/SDL.h>
 #include <stdio.h>
@@ -16,6 +17,8 @@ typedef struct {
     const Mod *mod;
     const ModFile *file;
     unsigned lsn, size;
+    bool changes;                       /* the mod only has what it changes in the disc's file, which is `path` or this part of the image: */
+    unsigned old_lsn, old_size;
 } File;
 
 static File *files;
@@ -60,17 +63,53 @@ static void add_file(File file)
 
 void disc_replace(const ModList *mods) { replacements = *mods; }
 
-/* The first mod with this file, as "disc/EVENT/F042.HAR" */
-static const ModFile *replaced(const char *name, const Mod **mod)
+static bool read_at(SDL_IOStream *f, Sint64 at, void *out, size_t size)
 {
+    size_t got = SDL_SeekIO(f, at, SDL_IO_SEEK_SET) == at ? SDL_ReadIO(f, out, size) : 0;
+    memset((char *)out + got, 0, size - got);   /* the end of a file's last sector */
+    return got == size;
+}
+
+/* What the first mod with this file, as "disc/EVENT/F042.HAR", has for one of `size` bytes: all of it, or what it changes.
+ * Changes that are not for the disc's file are left out. */
+static bool replaced(const char *name, unsigned size, File *is)
+{
+    char patch[80];
+    SDL_snprintf(patch, sizeof(patch), "%s.patch", name);
     for (int i = 0; i < replacements.count; i++) {
-        const ModFile *file = mod_file(replacements.mod[i], name);
+        const Mod *mod = replacements.mod[i];
+        const ModFile *file = mod_file(mod, name);
         if (file) {
-            *mod = replacements.mod[i];
-            return file;
+            *is = (File){.mod = mod, .file = file, .size = file->size};
+            return true;
         }
+        if (!(file = mod_file(mod, patch)))
+            continue;
+        size_t bytes = 0;
+        unsigned was, now;
+        void *data = mod_read(mod, patch, &bytes);
+        const bool good = change_sizes(data, bytes, &was, &now) && was == size;
+        SDL_free(data);
+        if (good) {
+            *is = (File){.mod = mod, .file = file, .size = now, .changes = true, .old_size = size};
+            return true;
+        }
+        fprintf(stderr, "Mod %s: %s is not for this disc\n", mod->id, patch);
     }
-    return NULL;
+    return false;
+}
+
+/* The disc's file with a mod's changes */
+static SDL_IOStream *open_changed(const File *file)
+{
+    size_t size = file->old_size, bytes = 0;
+    void *old = file->path ? SDL_LoadFile(file->path, &size) : SDL_malloc(size + 1);
+    if (old && !file->path)
+        read_at(image, (Sint64)file->old_lsn * SECTOR, old, size);
+    SDL_IOStream *f = old ? mod_open(file->mod, file->file) : NULL;
+    void *patch = f ? SDL_LoadFile_IO(f, &bytes, true) : NULL, *data = patch ? change_apply(patch, bytes, old, size) : NULL;
+    SDL_free(old), SDL_free(patch);
+    return data ? mod_memory(data, file->size) : NULL;
 }
 
 static SDL_IOStream *open_file(int index)
@@ -86,7 +125,7 @@ static SDL_IOStream *open_file(int index)
     }
     const File *file = &files[index];
     SDL_CloseIO(opened[oldest].f);
-    opened[oldest].f = file->mod ? mod_open(file->mod, file->file) : SDL_IOFromFile(file->path, "rb");
+    opened[oldest].f = file->changes ? open_changed(file) : file->mod ? mod_open(file->mod, file->file) : SDL_IOFromFile(file->path, "rb");
     if (!opened[oldest].f)
         platform_fail(__FILE__, __LINE__, file->mod ? file->file->name : file->path);
     opened[oldest].index = index, opened[oldest].used = ++use;
@@ -139,16 +178,17 @@ static bool open_folder(const char *path)
                 SDL_snprintf(upper, sizeof(upper), "%s;1", names[i]);
                 SDL_strupr(upper);
                 char other[40];
-                const Mod *mod = NULL;
+                File file = {.size = info.size};
                 SDL_snprintf(other, sizeof(other), "disc/%s/%s", dirs[d], names[i]);
-                const ModFile *instead = replaced(other, &mod);
-                if (instead)
-                    SDL_free(full), full = NULL, info.size = instead->size;
+                replaced(other, info.size, &file);
+                if (file.mod && !file.changes)
+                    SDL_free(full), full = NULL;
+                file.path = full, file.lsn = lsn;
                 if (at + SECTOR >= (FIRST_FILE - next) * SECTOR)
                     platform_fail(__FILE__, __LINE__, "disc directory size");
-                put_record(base, &at, upper, strlen(upper), lsn, info.size, false);
-                add_file((File){full, mod, instead, lsn, info.size});
-                lsn += (info.size + SECTOR - 1) / SECTOR;
+                put_record(base, &at, upper, strlen(upper), lsn, file.size, false);
+                add_file(file);
+                lsn += (file.size + SECTOR - 1) / SECTOR;
             }
             unsigned sectors = at / SECTOR + 1;
             le32(self + 10, sectors * SECTOR);
@@ -178,27 +218,31 @@ static void move_files(void)
         room += replacements.mod[i]->file_count;
     Moved *all = malloc(room * sizeof(*all));
     for (int i = 0; i < replacements.count; i++) {
-        const Mod *m = replacements.mod[i], *first;
+        const Mod *m = replacements.mod[i];
         const size_t inside = strlen(m->inside);
         for (int k = 0; k < m->file_count; k++) {
             const ModFile *file = &m->files[k];
             unsigned lsn, size;
-            if (strlen(file->name) < inside || SDL_strncasecmp(file->name + inside, "disc/", 5) || replaced(file->name + inside, &first) != file)
+            File first;
+            if (strlen(file->name) < inside || SDL_strncasecmp(file->name + inside, "disc/", 5))
                 continue;
-            char *name = SDL_strdup(file->name + inside + 5);
+            char *plain = SDL_strdup(file->name + inside), *end = strrchr(plain, '.');
+            if (end && !SDL_strcasecmp(end, ".patch"))
+                *end = 0;
+            char *name = SDL_strdup(plain + 5);
             for (char *p = name; *p; p++)
                 *p = *p == '/' ? '\\' : SDL_toupper(*p);
-            if (strchr(name, '\\') && find(name, &lsn, &size, &all[n])) {
-                all[n].lsn = next, all[n].size = file->size;
-                add_file((File){NULL, m, file, next, file->size});
-                next += (file->size + SECTOR - 1) / SECTOR;
+            if (!strchr(name, '\\') || !find(name, &lsn, &size, &all[n])) {
+                fprintf(stderr, "Mod %s: the disc has no %s\n", m->id, name);
+            } else if (replaced(plain, size, &first) && first.file == file) {
+                all[n].lsn = first.lsn = next, all[n].size = first.size, first.old_lsn = lsn;
+                add_file(first);
+                next += (first.size + SECTOR - 1) / SECTOR;
                 moved_first = n ? SDL_min(moved_first, all[n].sector) : all[n].sector;
                 moved_last = SDL_max(moved_last, all[n].sector);
                 n++;
-            } else {
-                fprintf(stderr, "Mod %s: the disc has no %s\n", m->id, name);
             }
-            SDL_free(name);
+            SDL_free(plain), SDL_free(name);
         }
     }
     moved = all;                                /* disc_read uses it from here on */
@@ -242,13 +286,6 @@ void disc_close(void)
     SDL_free(folder);
     image = NULL, files = NULL, tables = NULL, folder = NULL;
     file_count = file_room = 0;
-}
-
-static bool read_at(SDL_IOStream *f, Sint64 at, void *out, size_t size)
-{
-    size_t got = SDL_SeekIO(f, at, SDL_IO_SEEK_SET) == at ? SDL_ReadIO(f, out, size) : 0;
-    memset((char *)out + got, 0, size - got);   /* the end of a file's last sector */
-    return got == size;
 }
 
 void disc_read(unsigned lsn, unsigned sectors, void *buffer)

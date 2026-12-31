@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
-enum { FORMAT = 1, LARGEST_INFO = 1 << 20, LARGEST_INFLATED = 1 << 30, FOLDERS = 4 };
+enum { FORMAT = 2, LARGEST_INFO = 1 << 20, LARGEST_INFLATED = 1 << 30, FOLDERS = 4 };
 
 Mod *mods[MODS_MOST];
 int mods_count;
@@ -154,6 +154,17 @@ static bool SDLCALL part_close(void *data)
 }
 static void SDLCALL free_memory(void *data) { SDL_free(data); }
 
+SDL_IOStream *mod_memory(void *data, size_t size)
+{
+    if (!size) {                                /* SDL has no empty ones */
+        SDL_free(data);
+        return SDL_IOFromDynamicMem();
+    }
+    SDL_IOStream *f = SDL_IOFromConstMem(data, size);
+    SDL_SetPointerProperty(SDL_GetIOProperties(f), SDL_PROP_IOSTREAM_MEMORY_FREE_FUNC_POINTER, (void *)free_memory);
+    return f;
+}
+
 SDL_IOStream *mod_open(const Mod *m, const ModFile *file)
 {
     if (!m->archive) {
@@ -188,13 +199,7 @@ SDL_IOStream *mod_open(const Mod *m, const ModFile *file)
         goto bad;
     }
     SDL_CloseIO(f);
-    if (!file->size) {                          /* SDL has no empty ones */
-        SDL_free(data);
-        return SDL_IOFromDynamicMem();
-    }
-    f = SDL_IOFromConstMem(data, file->size);
-    SDL_SetPointerProperty(SDL_GetIOProperties(f), SDL_PROP_IOSTREAM_MEMORY_FREE_FUNC_POINTER, (void *)free_memory);
-    return f;
+    return mod_memory(data, file->size);
 bad:
     SDL_CloseIO(f);
     fprintf(stderr, "Mod %s: %s is damaged\n", m->path, file->name);

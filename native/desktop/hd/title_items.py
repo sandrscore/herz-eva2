@@ -102,11 +102,7 @@ def add(folder, path):
     """Copy a pack with the entries it lacks. The others stay as they are, byte by byte."""
     with path.open("rb") as pack:
         head = packfile.HEADER.unpack(pack.read(packfile.HEADER.size))
-        index, pos, there = pack.read(head[2]), 0, set()
-    for _ in range(head[1]):
-        entry = packfile.ENTRY.unpack_from(index, pos)
-        there.add(entry[:4])
-        pos += packfile.ENTRY.size + entry[0] * 4 * packfile.SAMPLES
+        there = {(*e[:3], *e[6:]) for e in packfile.ENTRY.iter_unpack(pack.read(head[2]))}
     for row, art in finished(folder):
         add_one(folder, path, row, art, there)
 
@@ -114,8 +110,8 @@ def add(folder, path):
 def add_one(folder, path, row, art, there):
     from pack import prepare
 
-    (fields, samples, data), report = prepare(folder, row["rgba"], row, art, row["member"])
-    if tuple(fields[:4]) in there:
+    (fields, known, data), report = prepare(folder, row["rgba"], row, art, row["member"])
+    if (*fields[:3], *known) in there:
         return
     temp = path.with_suffix(".tmp")
     with path.open("rb") as old, temp.open("wb") as new:
@@ -123,17 +119,11 @@ def add_one(folder, path, row, art, there):
         index = old.read(length)
         if tag != packfile.TAG or len(index) != length or zlib.crc32(index) != crc:
             raise ValueError("not a pack, or a damaged one")
-        end = path.stat().st_size
-        shift = packfile.ENTRY.size + len(samples)
-        moved, pos = bytearray(), 0
-        for _ in range(count):
-            *entry, at = packfile.ENTRY.unpack_from(index, pos)
-            size = packfile.ENTRY.size + entry[0] * 4 * packfile.SAMPLES
-            moved += packfile.ENTRY.pack(*entry, at + shift) + index[pos + packfile.ENTRY.size : pos + size]
-            pos += size
-        # The new pictures go before the fonts, which are at the end.
-        place = fonts or end
-        moved += packfile.ENTRY.pack(*fields, place + shift) + samples
+        shift = packfile.ENTRY.size
+        moved = b"".join(packfile.ENTRY.pack(*e[:5], e[5] + shift, *e[6:]) for e in packfile.ENTRY.iter_unpack(index))
+        # The new pictures go before the letters, which are at the end.
+        place = fonts or path.stat().st_size
+        moved += packfile.ENTRY.pack(*fields, place + shift, *known)
         new.write(packfile.HEADER.pack(tag, count + 1, len(moved), zlib.crc32(moved), place + shift + len(data) if fonts else 0) + moved)
         left = place - old.tell()
         while left:

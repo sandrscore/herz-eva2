@@ -11,9 +11,9 @@ GAMECC := python3 tools/gamecc.py --cc $(CC) -Wall -Werror $(CFLAGS)
 LINK := -no-pie -Wl,--gc-sections
 SDL_FLAGS = $(shell pkg-config --cflags --libs sdl3)
 
-.PHONY: test check test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd test-gs test-menu-entry test-update test-pointers input-monitor desktop FORCE
+.PHONY: test-disc test check test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd test-gs test-menu-entry test-update test-pointers input-monitor desktop FORCE
 test: check test-pointers
-check: test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd test-gs test-menu-entry test-update
+check: test-disc test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd test-gs test-menu-entry test-update
 
 # The game source is old C. These warnings do not point at pointer problems.
 $(G)/hhdprint.o: WARN := -Wno-unused
@@ -77,6 +77,10 @@ test-mods: native/tests/mods.c native/desktop/mods.c native/desktop/inflate.c
 	python3 native/tests/mods_data.py
 	$(CC) $(HOST_FLAGS) $< native/desktop/inflate.c $(LINK) $(SDL_FLAGS) -lz -o $(OUT)/test-mods-run
 	$(OUT)/test-mods-run 2>$(OUT)/test-mods.log
+
+test-disc: native/tests/disc.c $(addprefix native/desktop/,change.c mods.c inflate.c) test-mods
+	$(CC) $(HOST_FLAGS) $(filter-out test-mods,$^) $(LINK) $(SDL_FLAGS) -lz -o $(OUT)/test-disc-run
+	$(OUT)/test-disc-run 2>$(OUT)/test-disc.log
 
 test-hd: native/tests/hd.c native/desktop/hd.c
 	$(CC) $(HOST_FLAGS) $< $(LINK) $(SDL_FLAGS) -o $(OUT)/test-hd

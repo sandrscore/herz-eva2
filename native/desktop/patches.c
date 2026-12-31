@@ -12,23 +12,28 @@ typedef unsigned int u32;
 typedef struct { u32 text, room, where, zero; } Text;       /* PC addresses. 16 bytes, like the ends on Windows */
 extern const Text __start_texts_data[], __stop_texts_data[];
 
-typedef struct { const char *where, *old, *new; u32 where_size, old_size, new_size; } Entry;
+typedef struct { const char *where, *new; u32 where_size, new_size; Uint64 old; } Entry;       /* old: the mark of the original text */
 
 int desktop_word_wrap;                      /* hhtext.c breaks lines between words */
 static bool ascii_numbers;
 static char *original;                      /* what the texts were, one after the other */
 
-static int compare(const char *a, u32 na, const char *b, u32 nb)
+/* FNV-1a */
+static Uint64 mark(const char *text, u32 size)
 {
-    int d = memcmp(a, b, SDL_min(na, nb));
-    return d ? d : na < nb ? -1 : na > nb;
+    Uint64 sum = 0xCBF29CE484222325ull;
+    while (size--)
+        sum = (sum ^ (u8)*text++) * 0x100000001B3ull;
+    return sum;
 }
 
 static int by_text(const void *a, const void *b)
 {
     const Entry *x = a, *y = b;
-    int d = compare(x->where, x->where_size, y->where, y->where_size);
-    return d ? d : compare(x->old, x->old_size, y->old, y->old_size);
+    int d = memcmp(x->where, y->where, SDL_min(x->where_size, y->where_size));
+    if (d || x->where_size != y->where_size)
+        return d ? d : x->where_size < y->where_size ? -1 : 1;
+    return x->old < y->old ? -1 : x->old > y->old;
 }
 
 /* Every text of the C source with its room, to `original` or back */
@@ -59,8 +64,9 @@ void patches_leave(void)
 static bool replace_texts(const u8 *data, size_t size)
 {
     size_t at = 12;
-    if (size < 12 || memcmp(data, "E2TEXT1", 8))
+    if (size < 12 || (memcmp(data, "E2TEXT2", 8) && memcmp(data, "E2TEXT1", 8)))
         return false;
+    const bool first = data[6] == '1';          /* it has the original itself, not its mark */
     const u32 count = SDL_Swap32LE(*(const u32 *)(data + 8));
     Entry *entries = count <= size / 6 ? SDL_calloc(count + 1, sizeof(*entries)) : NULL;
     for (u32 i = 0; entries && i < count; i++) {
@@ -72,7 +78,11 @@ static bool replace_texts(const u8 *data, size_t size)
             return false;
         }
         const char *p = (const char *)data + at;
-        entries[i] = (Entry){p, p + n[0], p + n[0] + n[1], n[0], n[1], n[2]};
+        entries[i] = (Entry){p, p + n[0] + n[1], n[0], n[2], 0};
+        if (first)
+            entries[i].old = mark(p + n[0], n[1]);
+        else if (n[1] == 8)
+            memcpy(&entries[i].old, p + n[0], 8);
         at += n[0] + n[1] + n[2];
     }
     if (!entries)
@@ -85,7 +95,7 @@ static bool replace_texts(const u8 *data, size_t size)
             continue;
         char *text = (char *)(uintptr_t)t->text;
         const char *where = (const char *)(uintptr_t)t->where;      /* "free/im0238": that file, else all of "free" */
-        Entry key = {where, text, NULL, strlen(where), strlen(text), 0};
+        Entry key = {where, NULL, strlen(where), 0, mark(text, strlen(text))};
         const Entry *e = SDL_bsearch(&key, entries, count, sizeof(key), by_text);
         if (!e) {
             key.where_size = strcspn(where, "/");
@@ -129,21 +139,27 @@ bool patches_data(const Mod *mod, u8 *data, const u8 *unpatched, u32 from, u32 r
     if (!mod_file(mod, "eva2.elf.patch"))
         return true;
     u8 *patch = mod_read(mod, "eva2.elf.patch", &size);
-    bool good = patch && size >= 12 && !memcmp(patch, "E2PATCH1", 8);
+    bool good = patch && size >= 12 && (!memcmp(patch, "E2PATCH2", 8) || !memcmp(patch, "E2PATCH1", 8));
+    const bool first = good && patch[7] == '1';     /* it has the old bytes themselves, not their checksum */
     for (int change = 0; good && change < 2; change++) {        /* only after all of it was looked at */
         size_t at = 12;
         for (u32 left = SDL_Swap32LE(*(u32 *)(patch + 8)); good && left; left--) {
-            u32 to[2];                      /* address and length, then the old and new bytes */
+            u32 to[2];                      /* address and length, then the checksum of the old bytes and the new ones */
             good = at + 8 <= size;
             if (!good)
                 break;
             memcpy(to, patch + at, 8);
             at += 8;
-            good = to[0] >= from && to[1] <= room && to[0] - from <= room - to[1] && at + 2ull * to[1] <= size &&
-                !memcmp(unpatched + (to[0] - from), patch + at, to[1]);
+            const u32 old = first ? to[1] : 4;
+            good = to[0] >= from && to[1] <= room && to[0] - from <= room - to[1] && at + old + (size_t)to[1] <= size;
+            if (good) {
+                const u8 *is = unpatched + (to[0] - from);
+                const u32 checksum = SDL_Swap32LE(SDL_crc32(0, is, to[1]));
+                good = !memcmp(first ? is : (const u8 *)&checksum, patch + at, old);
+            }
             if (good && change)
-                memcpy(data + (to[0] - from), patch + at + to[1], to[1]);
-            at += 2ull * to[1];
+                memcpy(data + (to[0] - from), patch + at + old, to[1]);
+            at += old + (size_t)to[1];
         }
     }
     SDL_free(patch);

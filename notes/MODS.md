@@ -17,6 +17,7 @@ Mods hold data, no code. The game reads that data as trustingly as it reads the 
 ```
 mod.json
 disc/EVENT/F042.HAR     any file of the disc, whole, by its folder and name
+disc/EVENT/F042.HAR.patch   or only what is different in it
 textures.hd             a texture pack
 eva2.elf.patch          changes to the program's data tables
 eva2.strings            texts in the program's code
@@ -27,7 +28,7 @@ Only `mod.json` is needed. Capitals in names do not matter. The files may also b
 
 ```json
 {
-  "format": 1,
+  "format": 2,
   "id": "my-mod",
   "name": "My mod",
   "version": "1.0.0",
@@ -37,6 +38,8 @@ Only `mod.json` is needed. Capitals in names do not matter. The files may also b
 }
 ```
 
+- `format` is 2 since HERZ 0.9.6, which brought the patches for files of the disc and the packs and `eva2.` files without originals. Mods without
+  those can say 1, which older versions read too.
 - `id` stays the same between versions: the player's order and choice go by it. Of two mods with one id the first found is used:
   `--mod`, then beside the program, then the player's folder, each by name.
 - `translation`: the mod is used only while the text language is English.
@@ -44,18 +47,28 @@ Only `mod.json` is needed. Capitals in names do not matter. The files may also b
 
 ## Files of the disc
 
+**Do not share the game's files.** `NAME.patch` has only the new parts and says where the rest is in the player's own file, which the game puts
+together when it opens it. Make your mod with whole files, and let `pack_mod.py --disc` turn them into patches:
+
+```sh
+python3 tools/pack_mod.py path/to/folder --disc path/to/the/files/of/the/disc
+python3 tools/disc_patch.py ORIGINAL NEW            # or one by one
+```
+
+A patch for a file of another size is left out. One for other contents of the same size stops the game when the file is opened.
+
 Files may have any size. A replaced file counts as a whole, so two mods that change different parts of one archive do not add up. What the disc
 does not have is reported on stderr. SLPS_252.99 cannot be replaced, as its code is part of the program.
 
 ## Textures
 
 `native/desktop/hd/README.md` describes how packs are made, `native/desktop/hd/packfile.py` the format. A picture replaces the texture whose pixels are the
-same as its reference. The first pack in the list that has a picture for a texture counts, so a small pack above a large one changes a few pictures.
+same as its original's. The pack has fingerprints of the originals, not the pictures. The first pack in the list that has a picture for a texture counts, so a small pack above a large one changes a few pictures.
 
 ## Program data and texts
 
-`tools/translation/eva2_mod.py` writes the three `eva2.` files from the sources of a mod, see `mods/translation-en/README.md`. A patch has the
-original bytes too. If they are not the game's, the mod does not fit and is left out.
+`tools/translation/eva2_mod.py` writes the three `eva2.` files from the sources of a mod, see `mods/translation-en/README.md`. They have checksums of the
+original bytes and texts. If those of the data tables are not the game's, the mod does not fit and is left out.
 
 ## Trying and packing
 
@@ -72,8 +85,8 @@ it is opened, so `textures.hd` and movies should be stored without compression, 
 
 ## Ours
 
-The English translation and the HD textures are mods like any other. They hold parts of the game's files, so they are not in the repository.
-The source of the translation is in its own, `herz-translation-en`, without any. The tools look for it in `mods/translation-en`:
+The English translation and the HD textures are mods like any other. They have no files of the game, but artwork and texts made from it, so they
+are not in this repository. The source of the translation is in its own, `herz-translation-en`. The tools look for it in `mods/translation-en`:
 
 ```sh
 mkdir -p mods && ln -s ../../herz-translation-en mods/translation-en    # with both repositories side by side

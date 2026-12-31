@@ -1,8 +1,8 @@
 {
-  "format": 1,
+  "format": 2,
   "id": "hd-textures",
   "name": "HD textures",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "sandrscore",
   "description": "All pictures of the game in up to four times their size. F10 switches them on and off."
 }

@@ -39,16 +39,16 @@ class ReviewTests(unittest.TestCase):
             b = a * 4
             entry = packfile.pack_entry(1, 1, 2, a, b)
             with f.open("wb") as out:
-                packfile.write(out, [(1, 1)], [entry])
+                packfile.write(out, 1, [entry])
             good = f.read_bytes()
             report = {"example": {"scale": 2}}
-            (record,) = audit(f, report, {})
+            (record,) = audit(f, report, {}, lambda key, w: a)
             self.assertEqual(record["rgb"], 0)
             damaged = [good[:i] + bytes([good[i] ^ 1]) + good[i + 1 :] for i in (0, 8, 30, len(good) - 1)]
             for bad in (good[:-1], good + b"x", *damaged):
                 f.write_bytes(bad)
                 with self.assertRaises(ValueError):
-                    list(audit(f, report, {}))
+                    list(audit(f, report, {}, lambda key, w: a))
 
     def test_mouth(self):
         image = Image.new("RGBA", (6, 6))

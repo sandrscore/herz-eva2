@@ -558,7 +558,9 @@ line ink {} {}"""
             output = folder / "test.hd"
             compile_pack(folder, [], [(key, file)], output)
             data = output.read_bytes()
-            entry = 3, 3, 3, bytes([2, 3, 4, 128]) * 9, bytes([6, 7, 8, 64]) * 81
+            source = bytes([2, 3, 4, 128]) * 9
+            entry = 3, 3, 3, packfile.marks(source, 3, 3), bytes([6, 7, 8, 64]) * 81
+            self.assertNotIn(source, data)
             self.assertEqual(list(packfile.read(io.BytesIO(data))), [entry])
             with self.assertRaises(ValueError):
                 compile_pack(folder, ["bad"], [], output)
@@ -571,7 +573,23 @@ line ink {} {}"""
             compile_pack(folder, [], [(key, file)], output, glyphs)
             fonts = output.read_bytes()
             self.assertEqual(list(packfile.read(io.BytesIO(fonts))), [entry])
-            self.assertEqual(fonts[packfile.HEADER.size :], data[packfile.HEADER.size :] + glyphs.read_bytes())
+            self.assertEqual(fonts[packfile.HEADER.size :], data[packfile.HEADER.size :] + packfile.pack_letters(glyphs.read_bytes()))
+            self.assertNotIn(payload[1:33], fonts)
+
+    def test_marks(self):
+        """The same sums as in hd.c, one pixel pair after the other"""
+        def total(start, values):
+            for value in values:
+                start = (start ^ value) * 0x9E3779B97F4A7C15 & 0xFFFFFFFFFFFFFFFF
+                start ^= start >> 32
+            return start
+
+        random = np.random.default_rng(2)
+        for w, h in (1, 1), (2, 3), (7, 5), (54, 66):
+            data = random.integers(0, 256, w * h * 4, "uint8").tobytes()
+            rows = [data[y * w * 4 :][: w * 4] for y in range(h)]
+            sums = [total(w, (int.from_bytes(row[x : x + 8], "little") for x in range(0, w * 4, 8))) for row in rows]
+            self.assertEqual(packfile.marks(data, w, h), (total(h, sums), sums[h // 4], sums[h // 2], sums[h * 3 // 4]))
 
     def test_packing(self):
         """Nothing is lost, whatever the size: strips have 64 rows and the last one may be short."""

@@ -4,7 +4,11 @@ import json
 from pathlib import Path
 import shutil
 import struct
+import sys
 import zipfile
+
+sys.path.insert(0, "tools")
+import disc_patch  # noqa: E402
 
 OUT = Path("build/native/test-mods")
 LARGE = b"".join(struct.pack("<I", i * 2654435761 & 0xFFFFFFFF if i % 3 else i) for i in range(50000))
@@ -21,7 +25,39 @@ def archive(name, files, folder="", **options):
             z.writestr(folder + path, data, method)
 
 
+def disc():
+    """For disc.c: a folder like the disc's, and two mods"""
+    old = bytes((i * i >> 7) & 0xFF for i in range(100000))
+    new = bytearray(old[10000:])
+    new[500:507] = b"changed"
+    new[70000:79000] = old[:9000]
+    other = bytes([old[0] ^ 1]) + old[1:]
+    patch = disc_patch.checked(old, new)
+    assert len(patch) < 300
+    (OUT.parent / "test-disc.patch").write_bytes(patch)
+    root, folder = OUT.parent / "test-disc", OUT.parent / "test-disc-mods"
+    for path in root, folder:
+        shutil.rmtree(path, ignore_errors=True)
+    (root / "EVENT").mkdir(parents=True)
+    for name, data in {"A": old, "B": old, "C": old, "D": old, "E": b"whole", "F": other, "Z": b"last"}.items():
+        (root / f"EVENT/{name}.HAR").write_bytes(data)
+    folder.mkdir()
+    with zipfile.ZipFile(folder / "a.zip", "w") as z:
+        z.writestr("mod.json", info("a").replace('"format": 1', '"format": 2'))
+        z.writestr("disc/event/a.har.patch", patch, zipfile.ZIP_DEFLATED)
+        z.writestr("disc/EVENT/B.HAR.patch", patch)
+        z.writestr("disc/EVENT/C.HAR", "all of it")
+        for name in "DEF":
+            z.writestr(f"disc/EVENT/{name}.HAR.patch", patch)
+        z.writestr("disc/EVENT/D.HAR", "all of it")
+        z.writestr("disc/EVENT/NONE.HAR.patch", patch)
+    (folder / "b/disc/EVENT").mkdir(parents=True)
+    (folder / "b/mod.json").write_text(info("b"))
+    (folder / "b/disc/EVENT/C.HAR.patch").write_bytes(patch)
+
+
 def main():
+    disc()
     shutil.rmtree(OUT, ignore_errors=True)
     PLAIN, PACKED = zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED
     (OUT / "folder/disc/EVENT").mkdir(parents=True)

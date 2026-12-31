@@ -104,7 +104,7 @@ def compile_pack(folder, selections, custom, output, glyphs=None, more=()):
 
     # A large picture takes about 100 MB while it is packed.
     with ProcessPoolExecutor(min(8, os.cpu_count() or 1)) as pool, temp.open("wb") as f:
-        packfile.write(f, [entries[key][0]["size"] for key in order], packed(pool), glyphs and glyphs.read_bytes())
+        packfile.write(f, len(order), packed(pool), glyphs and packfile.pack_letters(glyphs.read_bytes()))
     temp.replace(output)
     output.with_suffix(output.suffix + ".json").write_text(json.dumps(report, indent=2) + "\n")
 
