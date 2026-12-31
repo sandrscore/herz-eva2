@@ -11,7 +11,7 @@ Playable in English, in HD and in widescreen.
 <a href="notes/MODS.md">Make a mod</a>
 </p>
 
-![An attack scene: Unit-01 and Sachiel fight at night](docs/attack.jpg)
+![An attack scene: Unit-01 raises its knife against Sachiel](docs/attack.jpg)
 
 > [!IMPORTANT]
 > You need your own copy of the game (SLPS-25299) as a disc image. HERZ does not come with one.
