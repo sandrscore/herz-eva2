@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Releases as GitHub's API lists them, for native/tests/update.c. With --serve FOLDER VERSION it offers the real downloads in a folder."""
+import functools
 import gzip
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -33,6 +34,7 @@ def digest_of(data):
     return "sha256:" + hashlib.sha256(data).hexdigest()
 
 
+@functools.cache             # a zip made a second later is not the same file
 def portable(name):
     """A portable version's archive, as tools/release.py packs it, or with something wrong"""
     files = {"HERZ/README.txt": "new", "HERZ/herz": "a new program", "HERZ/lib/libSDL3.so.0": "a new library",

@@ -255,10 +255,8 @@ CROSS void desktop_notice(int what, int which)
 
 const char *achievements_note(void)
 {
-    const Text ours = {"They belong to HERZ, not to a save. A new game or a deleted file does not take them away.",
-                       "実績はセーブデータではなくＨＥＲＺに記録され、データを消しても残ります。"};
     const Text off = {"Cheats were used in this playthrough. Its achievements are off.", "このデータではチートが使われているため、実績は無効です。"};
-    return cheat_used() ? SAY(off) : SAY(ours);
+    return cheat_used() ? SAY(off) : NULL;
 }
 
 SDL_Surface *(*achievement_picture)(const char *file, const char *member);

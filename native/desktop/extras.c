@@ -625,7 +625,7 @@ static const char *note(const Row *r)
         snprintf(text, sizeof(text), SAY(bag), cheat_bag(v.who));
         return text;
     }
-    return (r->id == WHO || (r->id == EVERYTHING && options.extras)) && cheat_used() ? achievements_note() : NULL;
+    return r->id == WHO || (r->id == EVERYTHING && options.extras) ? achievements_note() : NULL;
 }
 
 /* At whom, at first */

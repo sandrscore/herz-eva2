@@ -1225,7 +1225,7 @@ void settings_draw(float wide)
     ui_window((SDL_FRect){left, HINT, WIDTH, HINT_HIGH});
     if (catching || (lit && chosen != ON_TABS))
         draw_hint();
-    else if (cards())
+    else if (cards() && achievements_note())
         draw_text(left + 13, HINT + 24, WIDTH - 26, achievements_note());
     ui_plain();
 }

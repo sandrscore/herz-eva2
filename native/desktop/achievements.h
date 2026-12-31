@@ -14,7 +14,7 @@ Achievement achievement(int i);
 int achievement_at(int place);              /* on the page: the hidden ones come last */
 int achievements_earned(void);
 void achievements_load(const char *path);   /* and keeps them there from now on. NULL: only until the program ends */
-const char *achievements_note(void);        /* what there is to say of all of them */
+const char *achievements_note(void);        /* if cheats have ended them, or NULL */
 /* Where the cards' pictures come from: a file of the player's disc, and its member if it is an archive. HERZ has none of its own.
  * Without this, or without the file, a hexagon stands in. */
 extern SDL_Surface *(*achievement_picture)(const char *file, const char *member);

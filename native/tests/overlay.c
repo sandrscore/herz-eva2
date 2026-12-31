@@ -688,6 +688,8 @@ static void achievements(void)
     mouse(SDL_BUTTON_LEFT, 320, 440);                  /* none */
     picture("achievements-cheated");
     cheated = false;
+    assert(!achievements_note());
+    picture("achievements-none");
     /* In a wide window, and in the PS2's own resolution */
     for (int low = 0; low < 2; low++) {
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255), SDL_RenderClear(renderer);
