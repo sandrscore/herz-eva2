@@ -1246,6 +1246,15 @@ but there it only has the first two tabs, and the switch is dark and cannot be c
 - **Free camera** (`look_around`): the developers' one with other controls (`desktop_fly` in `input.c`). It starts with the angle and the zoom of the camera that is on. The
   game's people are paused, and the pad reads as untouched. It is no cheat, so F7 or a click on both sticks (`camera_key` in `game.c`) works without the cheats, too.
   Where the player's character is not standing free, that plays the sound of an empty choice bubble (0x3E).
+  While it is on (`desktop_flies`), nothing is left out that it could see. The game's rules are made for its own cameras, and walls, floors and rooms came and went:
+  - The PS2 drops a triangle with a corner too near, behind or far beside the camera. The renderer cuts it instead, as it does beside 4:3, but in the whole picture (`gs_whole`).
+  - The table of rooms and doorways (`fvarea.c`; Misato's flat and one other place have one) knows no tilt and hides walls by the compass. All its pieces are shown.
+    Hiding only what the walls hide was tried and given up: the table's outlines are looser than the walls and some ceilings are listed with the wrong rooms, and it saved little.
+  - The test whether a model is in the picture is too strict near the edges (`out_of_sight` in `hhmodel.c`).
+  Black areas that stay are real: most models have only the sides that the game's cameras see, and the Commander's office is a flat picture.
+  In the flat a picture takes 3.3 ms there, and 2.1 in play (1.7 before, with the gaps). Other places cost the same as before.
+- **Moved textures.** The game sends its textures again to other places in the PS2's memory all the time. `texture_find` in `gs.c` knows one by its content wherever it is. Before,
+  each place counted as a new texture, until the store was full and all of them were decoded again in every picture.
 - **A setting below a list** is the tab's `foot`; the list is two lines shorter then.
 
 ### Achievements (2026-12-30)

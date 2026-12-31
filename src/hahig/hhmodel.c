@@ -1229,6 +1229,19 @@ static int light_is_sky(HHMesh *mh, short (*ver)[4])
 }
 #endif
 
+#ifdef EVA2_DESKTOP
+/* The game's own test is a little too strict near the edges of the picture. Its cameras stand where that does not show, but the
+ * free one can be anywhere. `at`: the middle on the screen, and its distance. */
+static int out_of_sight(const float *at, float radius)
+{
+    const float zoom = func_00112FF8(func_00139138()->camera) * 1.06f, wide = 256.0f + desktop_margin(), high = 224.0f;
+    const float x = (at[0] - 256.0f) * at[3], y = (at[1] - 224.0f) * at[3], tall = zoom * 512.0f / 448.0f;
+
+    return at[3] < -radius || (x < 0.0f ? -x : x) - wide * at[3] > radius * sqrtf(zoom * zoom + wide * wide) ||
+           (y < 0.0f ? -y : y) - high * at[3] > radius * sqrtf(tall * tall + high * high);
+}
+#endif
+
 void HahiGModelDraw(HHModel *self, HHModelWork *md)
 {
     HHMesh *mh;
@@ -1319,6 +1332,12 @@ void HahiGModelDraw(HHModel *self, HHModelWork *md)
         if (w < 0.0f)
             w = -w;
         rad = mh->scale * 32768.0f * r * w * func_00112FF8(func_00139138()->camera) * 1.06f;
+#ifdef EVA2_DESKTOP
+        if (desktop_flies()) {
+            if (out_of_sight(c, mh->scale * 32768.0f * r))
+                return;
+        } else
+#endif
         if (BESIDE_SCREEN(c[0], rad) || c[1] < -rad * 512.0f / 448.0f ||
             rad * 512.0f / 448.0f + 448.0f < c[1] || c[3] < -mh->scale * 32768.0f * r)
             return;

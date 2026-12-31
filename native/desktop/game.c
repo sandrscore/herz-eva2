@@ -1152,6 +1152,7 @@ CROSS int desktop_vblank_wait(void)
     }
     read_events();
     count_period();
+    gs_whole = desktop_flies();
     render_skip(not_drawing || hurry);
     scripted_keys();
     settings_left();

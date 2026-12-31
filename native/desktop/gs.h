@@ -14,6 +14,7 @@ extern bool gs_skip;                    /* take uploads but draw nothing */
 extern bool gs_hud_middle;              /* PLACE_HUD_LEFT and _RIGHT stay in the 4:3 middle */
 extern bool gs_whole_stills;            /* PLACE_FILL cuts nothing */
 extern bool gs_far;                     /* the 3D world comes with corners beyond the PS2's 4096 pixels */
+extern bool gs_whole;                   /* set by the game's thread: also keep what the PS2 drops in its own part of the picture, for the free camera */
 extern bool gs_world;                   /* what comes now is the 3D world, not a flat picture */
 /* For each corner to come from now on: which way it faces and how strongly, as in prim.frag, its fog
  * without the highlight or -1, and its color without the light of gs_lamps (from gpu_lamps). Or NULL. */

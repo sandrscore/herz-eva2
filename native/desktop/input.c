@@ -270,6 +270,7 @@ void desktop_input_event(const SDL_Event *e)
 
 static bool flies(void) { return reads - fly.at < 4; }
 bool desktop_input_flies(void) { return flies(); }
+CROSS int desktop_flies(void) { return flies(); }
 void desktop_input_land(void) { fly.done = true; }
 
 bool desktop_input_camera(const SDL_Event *e)

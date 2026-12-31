@@ -1,6 +1,7 @@
 #ifndef EVA2_DESKTOP_INPUT_H
 #define EVA2_DESKTOP_INPUT_H
 
+#include "platform.h"
 #include <SDL3/SDL.h>
 #include "game/pad.h"
 #include "keep.h"
@@ -32,6 +33,7 @@ void desktop_input_take(bool on);
 void input_keep(Keep *k);
 /* F7, or a click on both sticks: for the free camera. Not while the bar or a page has the sticks. */
 bool desktop_input_camera(const SDL_Event *event);
+CROSS int desktop_flies(void);          /* the same for the game (desktop_place.h) */
 bool desktop_input_flies(void);         /* it is on */
 void desktop_input_land(void);          /* and ends with the next step of the game */
 

@@ -214,7 +214,7 @@ static void show_beside(void)
     int i;
     for (i = 0; i < D_free_01FE9BC8.part_count; i++)
         desktop_show_beside(D_free_01FE9BC8.part[i].object, 0);
-    if (!desktop_margin() || D_free_01FE9BC8.area_count > sizeof(active))
+    if (!desktop_margin() || desktop_flies() || D_free_01FE9BC8.area_count > sizeof(active))
         return;
     for (i = 0; i < D_free_01FE9BC8.area_count; i++)
         active[i] = D_free_01FE9BC8.data[i].active;
@@ -228,6 +228,8 @@ static void show_beside(void)
 }
 #endif
 
+/* The free camera sees all of the map: this test is made for the places of the game's cameras, and looks neither up nor down
+ * nor over walls, so rooms and floors would come and go. */
 void func_free_01F72178(void)
 {
     float quat[4];
@@ -286,6 +288,10 @@ void func_free_01F72178(void)
             current = i;
         }
     }
+#ifdef EVA2_DESKTOP
+    if (desktop_flies())
+        current = -1;
+#endif
     if (current == -1) {
         for (i = 0; i < D_free_01FE9BC8.area_count; i++)
             func_free_01F718C0(i);
@@ -294,6 +300,10 @@ void func_free_01F72178(void)
         struct DemoLink *link = &D_free_01FE9BC8.link[i];
         if (!link->part)
             continue;
+#ifdef EVA2_DESKTOP
+        if (desktop_flies())
+            continue;
+#endif
         switch (link->side) {
         case 0:
             if (view.left > 0 && view.right > 0)

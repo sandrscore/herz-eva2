@@ -32,6 +32,7 @@ enum {
 struct HHObject;
 extern int desktop_place;
 extern int desktop_margin(void);                                /* pixels added on each side */
+extern int desktop_flies(void);                                 /* the free camera is on, which may be anywhere (input.c) */
 extern void desktop_place_object(struct HHObject *obj, int place); /* a sprite or primitive */
 extern void desktop_place_sprite(int no, int place);            /* ezsprite.c */
 extern void desktop_piece_sprite(int no);                       /* adds PLACE_PIECE */

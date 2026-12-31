@@ -108,7 +108,8 @@ static bool changed = true;             /* a register used by drawing */
 static bool card;                       /* the graphics card draws */
 const float *gs_highlight;
 unsigned gs_lamps;
-bool gs_world, gs_hud_middle, gs_whole_stills, gs_far;
+bool gs_world, gs_hud_middle, gs_whole_stills, gs_far, gs_whole;
+static bool whole;                      /* gs_whole for this picture */
 static int gs_place;                    /* desktop_place.h */
 static bool world;                      /* this picture has some of the 3D world */
 static bool from_drawn;                 /* the state's texture is a picture it has drawn */
@@ -299,7 +300,8 @@ static const Texture *texture_find(GsWord tex0, GsWord texa)
     tex0 &= (1ull << 34) - 1;
     newest = 0;
     each_page(l, bp, bw, 0, 0, w - 1, h - 1, newest_page);
-    Texture **slot = &textures[(tex0 ^ tex0 >> 14 ^ hash ^ hash >> 20) & 255];
+    const GsWord page = 0x3FE0, form = tex0 & ~page;   /* the game moves its textures to other pages all the time */
+    Texture **slot = &textures[(form ^ form >> 14 ^ hash ^ hash >> 20) & 255];
     for (Texture *t = *slot; t; t = t->next)
         if (t->tex0 == tex0 && t->texa == texa && t->palette == hash && t->stamp >= newest) {
             t->used = clock_now, t->whole = whole;
@@ -309,8 +311,8 @@ static const Texture *texture_find(GsWord tex0, GsWord texa)
     content = 0;
     each_page(l, bp, bw, 0, 0, w - 1, h - 1, sum_page);
     for (Texture *t = *slot; t; t = t->next)
-        if (t->tex0 == tex0 && t->texa == texa && t->palette == hash && t->content == content) {
-            t->stamp = t->used = clock_now, t->whole = whole;
+        if ((t->tex0 & ~page) == form && t->texa == texa && t->palette == hash && t->content == content) {
+            t->tex0 = tex0, t->stamp = t->used = clock_now, t->whole = whole;
             return t;
         }
     Texture *t = malloc(sizeof(*t));
@@ -1584,7 +1586,7 @@ void gs_card_frame(void)
 {
     gpu_submit(world);
     hd_trim();
-    margin = gpu_margin(), gs_far = margin > 0, world = false;
+    margin = gpu_margin(), whole = gs_whole, gs_far = margin > 0 || whole, world = false;
     textures_trim();
     changed = true;
 }
@@ -1652,7 +1654,7 @@ static bool world_draw(int kind, const Vertex *const v[3], int left, int right)
         return false;
     if (near == count || kind != TRIANGLE)
         return true;
-    if (!solid)         /* effects the PS2 drops still have no place in its part of the picture */
+    if (!solid && !whole)       /* effects the PS2 drops still have no place in its part of the picture */
         return near || (right > 0 && left < 512 * 16);
     if (near && (!s->texture || s->uv))
         return true;
@@ -1667,7 +1669,7 @@ static bool world_draw(int kind, const Vertex *const v[3], int left, int right)
         if (in != next)
             to[n++] = in ? cut_near(a, b) : cut_near(b, a);
     }
-    if (reaches_in(to, n) > 40)
+    if (!whole && reaches_in(to, n) > 40)
         return true;
     for (int i = 0; i < n && s->flat; i++)
         memcpy(to[i].c, v[2]->c, sizeof(to[i].c));
@@ -1699,7 +1701,7 @@ static void queue_shape(int kind, const Vertex *a, const Vertex *b, const Vertex
         card_draw(kind, a, b, c);
         return;
     }
-    if (card && gs_world && margin && world_draw(kind, v, left, right))
+    if (card && gs_world && gs_far && world_draw(kind, v, left, right))
         return;
     /* A triangle between the PS2's pixels can still cover some at a higher resolution. One just outside may have
      * been inside the step before. */
@@ -2142,7 +2144,7 @@ void gs_init(void)
 void gs_keep(Keep *k)
 {
     keep(k, memory, MEMORY);
-    KEEP(k, reg), KEEP(k, clut), KEEP(k, clut_from), KEEP(k, gs_place), KEEP(k, gs_lamps), KEEP(k, world), KEEP(k, margin), KEEP(k, gs_far);
+    KEEP(k, reg), KEEP(k, clut), KEEP(k, clut_from), KEEP(k, gs_place), KEEP(k, gs_lamps), KEEP(k, world), KEEP(k, margin), KEEP(k, gs_far), KEEP(k, whole);
     KEEP(k, now), KEEP(k, corner), KEEP(k, corners), KEEP(k, copy_x), KEEP(k, copy_y), KEEP(k, part), KEEP(k, parts);
     for (int i = 0; i < PAGES; i++)
         written_at[i] = clock_now + 1;
