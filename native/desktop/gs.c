@@ -166,6 +166,20 @@ static void each_page(const Layout *l, u32 bp, u32 bw, int x0, int y0, int x1, i
         }
 }
 
+/* The game sends the same textures again with nearly every picture. With a graphics card hardly anything reads them from
+ * memory, as it goes by their checksums. So an upload that is known by its own checksum only leaves a note here of what
+ * each page should have, until somebody wants to see it. */
+typedef struct { GsWord sum; u8 bytes[8192]; } Page;
+typedef struct Sent { struct Sent *next; GsWord hash; u32 used; int count; Page pages[]; } Sent;
+static const Page *later[PAGES];
+static Sent *sent[256];
+static size_t sent_pages;
+static void bring_page(u32 p)
+{
+    if (later[p])
+        memcpy(memory + p * 8192, later[p]->bytes, 8192), later[p] = NULL;
+}
+
 static bool in_filling, in_drawing, in_held;
 static u32 newest;
 static void check_page(u32 p) { in_filling |= filling->pending[p] != 0, in_drawing |= drawing && drawing->pending[p], in_held |= held_in[p]; }
@@ -208,6 +222,18 @@ static int texture_count;
 static u16 clut[512];
 static u32 clut_from[2];                /* CBP0, CBP1 */
 
+static GsWord sum_of(const void *data, size_t bytes)    /* a multiple of 32 */
+{
+    GsWord a[4] = {1, 2, 3, 4};
+    for (const u8 *at = data, *end = at + bytes; at < end; at += 32)
+        for (int k = 0; k < 4; k++) {
+            GsWord w;
+            memcpy(&w, at + k * 8, 8);
+            a[k] = (a[k] ^ w) * 0x9E3779B97F4A7C15ull, a[k] ^= a[k] >> 32;
+        }
+    return (((a[0] * 31 + a[1]) * 31 + a[2]) * 31 + a[3]) * 0x9E3779B97F4A7C15ull;
+}
+
 /* The game sends its textures again every frame, as they don't all fit. A checksum
  * of each page tells when a texture is back as it was. */
 static GsWord page_sum[PAGES], content;
@@ -215,12 +241,7 @@ static u32 summed_at[PAGES];
 static void sum_page(u32 p)
 {
     if (!summed_at[p] || summed_at[p] < written_at[p]) {
-        GsWord a[4] = {1, 2, 3, 4};
-        const GsWord *w = (const GsWord *)(memory + p * 8192);
-        for (int i = 0; i < 1024; i += 4)
-            for (int k = 0; k < 4; k++)
-                a[k] = (a[k] ^ w[i + k]) * 0x9E3779B97F4A7C15ull, a[k] ^= a[k] >> 32;
-        page_sum[p] = (((a[0] * 31 + a[1]) * 31 + a[2]) * 31 + a[3]) * 0x9E3779B97F4A7C15ull;
+        page_sum[p] = later[p] ? later[p]->sum : sum_of(memory + p * 8192, 8192);
         summed_at[p] = clock_now;
     }
     content = (content ^ page_sum[p]) * 0x9E3779B97F4A7C15ull, content ^= content >> 29;
@@ -257,6 +278,7 @@ static void clut_load(GsWord tex)
     if (known[0] == now[0] && known[1] == now[1] && known_at >= newest)
         return;
     known[0] = now[0], known[1] = now[1], known_at = clock_now;
+    each_page(l, cbp, bw, left, top, left + (second ? 255 : 15), top + (second ? 0 : 15), bring_page);
     for (int i = 0; i < count; i++) {
         int x = left + i, y = top;
         if (!second) {
@@ -337,6 +359,7 @@ static const u32 *texels(const Texture *known)
     if (!t->pixels)
         platform_fail(__FILE__, __LINE__, "out of memory");
     texture_bytes += texture_size(t);
+    each_page(l, bp, bw, 0, 0, w - 1, h - 1, bring_page);
     u32 palette[256];
     for (int i = 0; i < entries; i++) {
         if (cpsm == CT32 || cpsm == CT24) {
@@ -1573,6 +1596,8 @@ void gs_use_card(bool on)
     if (on == card)
         return;
     gs_finish();
+    for (u32 p = 0; p < PAGES; p++)
+        bring_page(p);                  /* drawing without the card works in memory */
     card = on;
 }
 
@@ -1902,6 +1927,8 @@ static void transfer_start(void)
     const Layout *from = layout(spsm), *to = layout(dpsm);
     bool up = bits(pos, 59, 1), left = bits(pos, 60, 1);
     settle(from, sbp, sbw, sx, sy, sx + w - 1, sy + h - 1);
+    each_page(from, sbp, sbw, sx, sy, sx + w - 1, sy + h - 1, bring_page);
+    each_page(to, dbp, dbw, dx, dy, dx + w - 1, dy + h - 1, bring_page);
     for (int i = 0; i < h; i++)
         for (int k = 0; k < w; k++) {
             int y = up ? h - 1 - i : i, x = left ? w - 1 - k : k;
@@ -2013,6 +2040,59 @@ static size_t put_blocks(const Layout *l, u32 psm, u32 bp, u32 bw, int x, int y,
     return pitch * high;
 }
 
+enum { SENT_PAGES = 2048 };             /* 16 MB. A picture needs about 4. */
+
+static void sent_trim(void)
+{
+    for (u32 age = 1 << 14; sent_pages > SENT_PAGES; age /= 4)
+        for (int i = 0; i < 256; i++)
+            for (Sent **slot = &sent[i], *t; (t = *slot);) {
+                if (clock_now - t->used < age) {
+                    slot = &t->next;
+                    continue;
+                }
+                for (u32 p = 0; p < PAGES; p++)
+                    if (later[p] >= t->pages && later[p] < t->pages + t->count)
+                        bring_page(p);
+                *slot = t->next, sent_pages -= t->count;
+                free(t);
+            }
+}
+
+/* An upload of whole pages, all in one piece. True if it was known, and then there is nothing left to do. If it comes for the
+ * second time, `keep` is where to note its pages once memory has them. */
+static bool sent_before(const Layout *l, u32 bp, u32 bw, int x, int y, int w, int h, const void *data, size_t size, Sent **keep)
+{
+    static GsWord seen[4096];
+    const GsWord hash = sum_of(data, size) ^ ((GsWord)w << 32 | (GsWord)h << 16 | (GsWord)l->bits) * 0x9E3779B97F4A7C15ull;
+    const int wide = w >> l->xs, high = h >> l->ys;
+    Sent *t = sent[hash >> 56];
+    while (t && t->hash != hash)
+        t = t->next;
+    if (!t) {
+        if (seen[hash >> 40 & 4095] == hash && (t = malloc(sizeof(*t) + sizeof(Page) * wide * high)))
+            *t = (Sent){.hash = hash, .used = clock_now, .count = wide * high}, *keep = t;
+        seen[hash >> 40 & 4095] = hash;
+        return false;
+    }
+    t->used = clock_now;
+    for (int i = 0; i < t->count; i++)
+        later[(bp / 32 + ((y >> l->ys) + i / wide) * (bw * 64 >> l->xs) + (x >> l->xs) + i % wide) % PAGES] = &t->pages[i];
+    return true;
+}
+
+static void sent_keep(Sent *t, const Layout *l, u32 bp, u32 bw, int x, int y, int w)
+{
+    const int wide = w >> l->xs;
+    for (int i = 0; i < t->count; i++) {
+        memcpy(t->pages[i].bytes, memory + (bp / 32 + ((y >> l->ys) + i / wide) * (bw * 64 >> l->xs) + (x >> l->xs) + i % wide) % PAGES * 8192, 8192);
+        t->pages[i].sum = sum_of(t->pages[i].bytes, 8192);
+    }
+    t->next = sent[t->hash >> 56], sent[t->hash >> 56] = t;
+    sent_pages += t->count;
+    sent_trim();
+}
+
 void gs_image(const void *data, unsigned size)
 {
     GsWord b = reg[0x50], pos = reg[0x51];
@@ -2026,6 +2106,15 @@ void gs_image(const void *data, unsigned size)
     bool nibbles = l->bits == 4 || psm == T4HL || psm == T4HH;
     if (nibbles)
         step = 1;
+    Sent *keep = NULL;
+    if (card && !copy_x && !copy_y && !parts && (psm == CT32 || psm == T8 || psm == T4) && size == (size_t)w * h * l->bits / 8 && !(bp & 31) && size &&
+        !((dx | w) & ((1 << l->xs) - 1)) && !((dy | h) & ((1 << l->ys) - 1)) && dx + w <= (int)bw * 64 && dy + h <= 2048 &&
+        sent_before(l, bp, bw, dx, dy, w, h, in, size, &keep)) {
+        copy_y = h, changed = true;
+        return;
+    }
+    if (copy_y < h && w)
+        each_page(l, bp, bw, dx, dy, dx + w - 1, dy + h - 1, bring_page);
     bool rows = psm == CT32 || psm == Z32 || l->bits == 16 || psm == T8 || psm == T8H || (psm == T4 && !(dx & 1) && !(w & 1));
     changed = true;
     while (copy_y < h) {
@@ -2057,10 +2146,13 @@ void gs_image(const void *data, unsigned size)
                 copy_x = 0, copy_y++;
         }
     }
+    if (keep)
+        sent_keep(keep, l, bp, bw, dx, dy, w);
 }
 
 void gs_read32(unsigned page, unsigned width64, int w, int h, unsigned *out, int stride)
 {
+    each_page(&layouts[CT32], page * 32, width64, 0, 0, w - 1, h - 1, bring_page);
     for (int y = 0; y < h; y++)
         for (int x = 0; x < w; x++)
             out[y * stride + x] = ((u32 *)memory)[place(&layouts[CT32], page * 32, width64, x, y) & MASK / 4] | 0xFF000000;
@@ -2145,6 +2237,8 @@ void gs_init(void)
 /* While no drawing thread is at work. Decoded textures stay: they go by what memory has, all of which counts as new. */
 void gs_keep(Keep *k)
 {
+    for (u32 p = 0; p < PAGES; p++)
+        bring_page(p);
     keep(k, memory, MEMORY);
     KEEP(k, reg), KEEP(k, clut), KEEP(k, clut_from), KEEP(k, gs_place), KEEP(k, gs_lamps), KEEP(k, world), KEEP(k, margin), KEEP(k, gs_far), KEEP(k, whole);
     KEEP(k, now), KEEP(k, corner), KEEP(k, corners), KEEP(k, copy_x), KEEP(k, copy_y), KEEP(k, part), KEEP(k, parts);

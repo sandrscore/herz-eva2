@@ -92,13 +92,13 @@ vec3 shine_from(int i, vec3 here, vec3 n, bool person)
     if (dot(here - front, face) <= 0)
         return vec3(0);
     vec3 nearest = clamp(here, low, high) - here;
-    float fade = 1 - smoothstep(0.45, 1, length(nearest) / glow[i + 3].w);
+    float away = length(nearest), fade = 1 - smoothstep(0.45, 1, away / glow[i + 3].w);
     if (fade <= 0)
         return vec3(0);
-    const int COUNT = 10;
-    float sum = 0, area = max(size.x, size.z) * size.y / (2 * COUNT);
-    for (int k = 0; k < 2 * COUNT; k++) {
-        vec3 part = vec3((k / 2 + 0.5) / COUNT, (k % 2 + 0.5) / 2, (k / 2 + 0.5) / COUNT);
+    int count = away > 1.2 ? 5 : 10;
+    float sum = 0, area = max(size.x, size.z) * size.y / (2 * count);
+    for (int k = 0; k < 2 * count; k++) {
+        vec3 part = vec3((k / 2 + 0.5) / count, (k % 2 + 0.5) / 2, (k / 2 + 0.5) / count);
         vec3 to = mix(low + size * part, front, abs(face)) - here;
         float far = dot(to, to), side = max(dot(n, to) / sqrt(far), 0);
         sum += (person ? mix(side, 0.5, 0.5) : side) * max(-dot(face, to), 0) / (sqrt(far) * (far + 0.15));
@@ -111,7 +111,7 @@ void main()
     ivec2 p = ivec2(gl_FragCoord.xy);
     result = texelFetch(colors, p, 0);
     float z = texelFetch(depths, p, 0).r * 4294967296.0;
-    float mark = texelFetch(marks, p, 0).r * 255;
+    float mark = texelFetch(marks, p, 0).a * 255;
     vec4 h = back * vec4(vec2(p) / view.x - vec2(view.y, 0), z, 1);
     vec3 here = h.xyz / h.w;
     vec3 normal = cross(dFdx(here), dFdy(here));

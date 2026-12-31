@@ -23,6 +23,8 @@ static const Uint32 prim_vert[] = {
 #include "move.vert.inc"
 }, prim_frag[] = {
 #include "prim.frag.inc"
+}, whole_frag[] = {
+#include "whole.frag.inc"
 }, field_vert[] = {
 #include "field.vert.inc"
 }, mix_frag[] = {
@@ -34,8 +36,8 @@ static const Uint32 prim_vert[] = {
 enum { WIDTH = 512, HEIGHT = 512, TARGETS = 8 };
 static SDL_GPUDevice *device;
 static SDL_Mutex *busy;
-static SDL_GPUShader *vertex_shader, *moving_shader, *fragment_shader;
-static SDL_GPUGraphicsPipeline *pipelines[2][4][4][2][2], *field_pipeline, *mix_pipeline;     /* moving, blend, depth test, depth write, color write */
+static SDL_GPUShader *vertex_shader, *moving_shader, *fragment_shader, *whole_shader;
+static SDL_GPUGraphicsPipeline *pipelines[2][4][4][2][2][2], *field_pipeline, *mix_pipeline;  /* moving, blend, depth test, depth write, color write, whole */
 static SDL_GPUSampler *sampler;
 static SDL_GPUTexture *picture, *between, *blank;
 static int scale = 1, margin;               /* these, the picture and the targets' textures belong to `busy` */
@@ -111,7 +113,7 @@ static SDL_GPUTexture *make_target(bool depth, int width, int height, int by)
         make_texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER, width * by, height * by);
 }
 
-static SDL_GPUGraphicsPipeline *pipeline(int set, int blend, int z_test, bool z_write, bool color_write)
+static SDL_GPUGraphicsPipeline *pipeline(int set, int blend, int z_test, bool z_write, bool color_write, bool whole)
 {
     static const SDL_GPUCompareOp tests[4] = {SDL_GPU_COMPAREOP_NEVER, SDL_GPU_COMPAREOP_ALWAYS, SDL_GPU_COMPAREOP_GREATER_OR_EQUAL, SDL_GPU_COMPAREOP_GREATER};
     static const SDL_GPUVertexAttribute attributes[] = {
@@ -127,7 +129,7 @@ static SDL_GPUGraphicsPipeline *pipeline(int set, int blend, int z_test, bool z_
         {9, 1, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4, offsetof(GpuFrom, facing)},
         {10, 1, SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4, offsetof(GpuFrom, color)},
     };
-    SDL_GPUGraphicsPipeline **p = &pipelines[set][blend][z_test][z_write][color_write];
+    SDL_GPUGraphicsPipeline **p = &pipelines[set][blend][z_test][z_write][color_write][whole];
     if (*p)
         return *p;
     /* The shader has already multiplied by the alpha. */
@@ -139,7 +141,7 @@ static SDL_GPUGraphicsPipeline *pipeline(int set, int blend, int z_test, bool z_
         .alpha_blend_op = SDL_GPU_BLENDOP_ADD, .enable_blend = blend != BLEND_NONE, .enable_color_write_mask = true,
         .color_write_mask = color_write ? SDL_GPU_COLORCOMPONENT_R | SDL_GPU_COLORCOMPONENT_G | SDL_GPU_COLORCOMPONENT_B : 0}};
     *p = SDL_CreateGPUGraphicsPipeline(device, &(SDL_GPUGraphicsPipelineCreateInfo){
-        .vertex_shader = set == BETWEEN ? moving_shader : vertex_shader, .fragment_shader = fragment_shader, .primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
+        .vertex_shader = set == BETWEEN ? moving_shader : vertex_shader, .fragment_shader = whole ? whole_shader : fragment_shader, .primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
         .vertex_input_state = {.vertex_buffer_descriptions = (SDL_GPUVertexBufferDescription[]){{.pitch = sizeof(GpuVertex)}, {.slot = 1, .pitch = sizeof(GpuFrom)}},
                                .num_vertex_buffers = 1 + set, .vertex_attributes = attributes, .num_vertex_attributes = set == BETWEEN ? 11 : 7},
         .rasterizer_state = {.enable_depth_clip = true},
@@ -160,6 +162,7 @@ bool gpu_init(void)
     vertex_shader = shader(prim_vert, sizeof(prim_vert), SDL_GPU_SHADERSTAGE_VERTEX, 0, 0, 1);
     moving_shader = shader(move_vert, sizeof(move_vert), SDL_GPU_SHADERSTAGE_VERTEX, 0, 0, 1);
     fragment_shader = shader(prim_frag, sizeof(prim_frag), SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1, 1);
+    whole_shader = shader(whole_frag, sizeof(whole_frag), SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1, 1);
     SDL_GPUShader *all = shader(field_vert, sizeof(field_vert), SDL_GPU_SHADERSTAGE_VERTEX, 0, 0, 0);
     SDL_GPUShader *half = shader(field_frag, sizeof(field_frag), SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0, 1);
     SDL_GPUShader *both = shader(mix_frag, sizeof(mix_frag), SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 0, 1);
@@ -168,7 +171,7 @@ bool gpu_init(void)
         .address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE, .address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE});
     picture = make_target(false, PICTURE_WIDTH, PICTURE_HEIGHT, 1);
     blank = make_texture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL_GPU_TEXTUREUSAGE_SAMPLER, 1, 1);
-    if (vertex_shader && moving_shader && fragment_shader && all && half && sampler && picture && blank)
+    if (vertex_shader && moving_shader && fragment_shader && whole_shader && all && half && sampler && picture && blank)
         field_pipeline = SDL_CreateGPUGraphicsPipeline(device, &(SDL_GPUGraphicsPipelineCreateInfo){
             .vertex_shader = all, .fragment_shader = half, .primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
             .target_info = {.color_target_descriptions = &(SDL_GPUColorTargetDescription){.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM}, .num_color_targets = 1}});
@@ -529,18 +532,21 @@ static void draw(SDL_GPUCommandBuffer *commands, SDL_GPURenderPass *pass, const 
     alpha_range(d, &low, &high);
     if (s.shader.alpha_test == 5 || s.shader.alpha_test == 6) {
         if (low >= reference)
-            failing = false;
+            failing = false, s.shader.alpha_test = 1;
         else if (high < reference)
             first = 1;
     }
     if (first > failing)
         return;
+    /* Mixed in full, nothing is left of what was there. */
+    if (s.shader.blend == BLEND_MIX && (s.shader.fixed_alpha < 0 ? low == 128 && high == 128 : s.shader.fixed_alpha == 128))
+        s.shader.blend = BLEND_NONE;
     s.shader.scale = scale, s.shader.margin = margin, s.shader.even = s.low == s.high;
     SDL_SetGPUScissor(pass, &(SDL_Rect){(s.left + margin) * scale, s.top * scale, (s.right - s.left + 1) * scale, (s.bottom - s.top + 1) * scale});
     SDL_BindGPUFragmentSamplers(pass, 0, &(SDL_GPUTextureSamplerBinding){texture, sampler}, 1);
     for (int i = first; i <= failing; i++) {
         s.shader.failed = i;
-        SDL_BindGPUGraphicsPipeline(pass, pipeline(set, s.shader.blend, s.z_test, s.z_write && !i, s.color_write));
+        SDL_BindGPUGraphicsPipeline(pass, pipeline(set, s.shader.blend, s.z_test, s.z_write && !i, s.color_write, s.shader.alpha_test == 1));
         SDL_PushGPUFragmentUniformData(commands, 0, &s.shader, sizeof(s.shader));
         SDL_DrawGPUPrimitives(pass, d->count, 1, d->first, 0);
     }

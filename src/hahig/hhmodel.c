@@ -1127,7 +1127,7 @@ static void light_model(HHModel *self, HHModelWork *md, int kind, float (*lamp)[
     sceVu0FMATRIX *bone = &md->bonemtx[mh->local * D_00215828];
     HHMeshMat *mats = (HHMeshMat *)(mh->tbl + mh->n6 + mh->texturecount);
     sceVu0FMATRIX whole;
-    int b, i, j, k, count = 0;
+    int b, i, j, k, count = 0, faces = lamp == NULL || kind == LIGHT_GIANT;
 
     if (kind == LIGHT_GIANT && mh->local) {         /* the bones for this picture. Drawing makes them only later. */
         static sceVu0FMATRIX dir;
@@ -1150,7 +1150,10 @@ static void light_model(HHModel *self, HHModelWork *md, int kind, float (*lamp)[
             both[i] = mats[block->mat].b6 >> 7;
             for (k = 0; k < 4; k++)
                 corner[i][k] = facing[i][k] = 0;
-            for (j = 0; j < (mh->local ? 2 : 1); j++) {
+            if (!mh->local)
+                for (k = 0; k < 4; k++)
+                    corner[i][k] = whole[0][k] * p[0] + whole[1][k] * p[1] + whole[2][k] * p[2] + whole[3][k];
+            for (j = 0; j < (mh->local ? 2 : faces); j++) {
                 float weight = mh->local ? uv[i][2 + j] * (1.0f / 4096.0f) : 1.0f;
                 float (*m)[4] = whole;
 
@@ -1161,10 +1164,10 @@ static void light_model(HHModel *self, HHModelWork *md, int kind, float (*lamp)[
                         continue;
                     m = bone[which];
                 }
-                for (k = 0; k < 4; k++) {
+                for (k = 0; k < 4 && mh->local; k++)
                     corner[i][k] += (m[0][k] * p[0] + m[1][k] * p[1] + m[2][k] * p[2] + m[3][k]) * weight;
+                for (k = 0; k < 4 && faces; k++)
                     facing[i][k] += (m[0][k] * nor[i][0] + m[1][k] * nor[i][1] + m[2][k] * nor[i][2]) * weight;
-                }
             }
             if (i < first + 2 || count == 8192)
                 continue;

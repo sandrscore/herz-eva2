@@ -1,16 +1,17 @@
 #version 450
-/* Puts what the floor mirrors and the sunlit air over the picture. */
+/* Puts what the floor mirrors and the sunlit air over the picture, or both together into another one. */
 layout(location = 0) out vec4 result;       /* times alpha */
 layout(set = 2, binding = 0) uniform sampler2D light;
 layout(set = 2, binding = 1) uniform sampler2D depths;
 layout(set = 2, binding = 2) uniform sampler2D mirror;
+layout(set = 2, binding = 3) uniform sampler2D before;
 layout(set = 3, binding = 0) uniform State {
     mat4 back;          /* these are as in mirror.frag */
     mat4 to;
     vec4 view;
     vec4 hard;
     vec4 soft[2];
-    ivec4 part;         /* how many pixels across have one place in the mirror. 1: there is one. */
+    ivec4 part;         /* how many pixels across have one place in the mirror. 1: there is one. Last, 1: with the picture */
     vec4 haze;          /* the colour of sunlit air */
 };
 
@@ -25,7 +26,7 @@ bool is_hard(vec4 here)
     return true;
 }
 
-void main()
+void look_down()
 {
     ivec2 p = ivec2(gl_FragCoord.xy), last = textureSize(depths, 0) - 1;
     result = vec4(haze.rgb * texelFetch(light, p, 0).a, 0);
@@ -45,4 +46,13 @@ void main()
     }
     if (sure > 0.001)
         result += sum / max(sure, 0.25);
+}
+
+void main()
+{
+    look_down();
+    if (part.w != 0) {
+        vec4 there = texelFetch(before, ivec2(gl_FragCoord.xy), 0);
+        result = vec4(result.rgb + there.rgb * (1 - result.a), there.a);
+    }
 }

@@ -11,6 +11,7 @@ layout(set = 3, binding = 0) uniform Room {
     vec4 pane[8], wall[8];     /* z and y bounds, x and inward sign */
     vec4 lamp[2];              /* position, power */
     ivec4 count;               /* openings, columns per opening */
+    vec4 view[5];              /* the planes around what the camera may see soon */
 };
 
 /* The height map includes furniture and people. Follow a segment above it,
@@ -36,6 +37,9 @@ void main()
 {
     ivec2 pixel = ivec2(gl_FragCoord.xy);
     vec3 p = origin.xyz + (vec3(pixel.x, pixel.y / 64, pixel.y % 64) + 0.5) * origin.w;
+    for (int i = 0; i < 5; i++)
+        if (dot(view[i].xyz, p) + view[i].w < -1.7 * origin.w)      /* two cells are mixed on each axis */
+            discard;
     result = vec4(0);
     for (int i = 0; i < count.x; i++) {
         vec2 span = pane[i].yw - pane[i].xz;
@@ -43,8 +47,9 @@ void main()
         if (dx <= 0)
             continue;
         /* Project each patch down the sun ray to the first real surface
-         * in the sun's depth map. Wide openings use more columns. */
-        int cols = count.y;
+         * in the sun's depth map. Wide openings use more columns, and small ones far away one. */
+        vec2 aside = p.zy - clamp(p.zy, pane[i].xz, pane[i].yw);
+        int cols = span.x < 2.5 && dx * dx + dot(aside, aside) > 9 ? 1 : count.y;
         float area = span.x * span.y / (2 * cols);
         for (int j = 0; j < 2 * cols; j++) {
             vec2 zy = pane[i].xz + span * ((vec2(j % cols, j / cols) + 0.5) / vec2(cols, 2));

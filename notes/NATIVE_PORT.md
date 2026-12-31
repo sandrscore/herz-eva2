@@ -994,7 +994,7 @@ the drawing thread with the matching geometry.
   at 20 cm spacing, up to 29 cm in larger rooms. `set_grid` anchors them in world coordinates. `draw_overhead` draws furniture and people
   into the bottom right quarter of the shadow atlas. Unprofiled maps, attacks and
   scenes with more than eight people keep Enhanced lighting.
-- `probes.frag` recomputes a quarter of the grid's slices each step, and all of it in another room, after a pause or
+- `probes.frag` recomputes two of the grid's twelve slices each step, only where the picture can show them (`look_around`), and all of it in another room, after a pause or
   while the power of a lamp changes. Up to three steps without a picture are no pause. It samples the sky through six patches per opening
   or eighteen for the wide storefront.
   For each patch it follows the sun direction into the room using the sun shadow map. The first
@@ -1113,7 +1113,7 @@ What cannot change the picture is no longer worked out:
 - `smooth.frag` leaves places alone that have no grain (`even`).
 - `lit_by` skips surfaces where its result does not count, and the panel those that are painted too bright for it.
 - The offices' ceiling takes 12 and 16 samples instead of 24 and 24. With 8 and 12 differences begin to show.
-- The light samples of Advanced are renewed a quarter at a time (see there).
+- The light samples of Advanced are renewed some at a time (see there).
 
 The lighting's time on the card for one picture, in ms, at 3x (1080p) with 86 pixels of margin, one person in the room:
 
@@ -1132,6 +1132,43 @@ to 4.6 with Advanced, the office's from 10.4 to 7.5, the attack scene's from 4.6
 
 Compared with before in 26 views of 17 rooms at different hours in both modes, and in 328 pictures of a walk, the store and
 the attack scene: at most 0.13 of 255 apart on average, and at most 0.06% of the pixels by more than 4.
+
+### Faster still (2026-12-30)
+
+The whole picture on the card, in ms, on this PC. 3x with 86 pixels of margin unless it says otherwise:
+
+| | Before | Now |
+|---|---|---|
+| Kitchen, Advanced | 3.05 | 2.1 |
+| Kitchen, Advanced, 5x | 7.1 | 4.4 |
+| Kitchen, Advanced, 1x | 1.07 | 0.85 |
+| Office, Advanced | 3.85 | 2.6 |
+| Store, Advanced | 3.55 | 2.5 |
+| Store, Enhanced | 2.55 | 1.57 |
+| Store, Original | 1.35 | 0.9 |
+| Attack scene 20, Enhanced | 3.84 | 2.3 |
+
+- **Light for fewer places.** `light.frag` runs for one place in 2 by 2 pixels or more (`places`). `rough.frag` gives a pixel
+  the light of the four places around it if they lie on the same surface and agree to within 2.5 of 255, and marks it in a
+  depth buffer (`settle`). Only the pixels left over, at edges, run the full shader. The office's papers looked lighter until
+  the weight for painted light was averaged over a small neighbourhood.
+- **The scene.** `whole.frag` is `prim.frag` without the alpha test (both include `prim.glsl`). The card can then check the depth
+  before the shader runs. `gpu.c` uses it when the test cannot fail, and drops blending where the alpha is always 128.
+- **Fewer passes.** Marks and the giants' facing are drawn together, the finished picture is no longer copied where nothing
+  mirrors, and `add.frag` writes it directly otherwise.
+- **Fewer samples** where more made no difference: a ceiling over 1.5 m away, lamps over 1.2 m away, a person's shadow once a
+  ring finds nothing of them, narrow openings over 3 m away. An opening as wide as the office's 6 m window needs all of its columns.
+- **Repeated textures.** Nearly everything the game uploads is what it sent a step before. With the card, `gs_image` knows an upload of
+  whole pages by its checksum and only notes in `later` what the pages should have. `bring_page` writes it once something
+  reads the memory itself. Whatever new code reads or writes `memory` must call it first.
+- **Models for the lighting.** Which way corners face is only worked out for giants and clicks. On the kitchen walk with Advanced the
+  processor needs 24 million cycles for a step instead of 28.
+
+Compared with before in 26 views of the rooms in both modes at 2x and 3x: at most 0.74 of 255 apart on average, in the office,
+where 1.2% of the pixels differ by more than 4. Elsewhere it is under 0.7%. In 83 pictures of attack scenes at most 0.03 apart.
+Every picture of a walk, with interpolation too, and of a fast flight of the free camera was compared for flicker: none.
+Timings only mean something with one program on the card at a time and enough work to keep it at full speed. Not measured
+on a slower PC.
 
 ### Lag in attack scenes (2026-12-28)
 

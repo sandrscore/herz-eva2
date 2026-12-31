@@ -137,9 +137,11 @@ def main():
     def shaders():              # as numbers for gpu.c
         glslc = shutil.which("glslc") or parser.error("glslc is missing (the shaderc package)")
         made = False
-        for src in Path("native/desktop/shaders").glob("*"):
+        folder = Path("native/desktop/shaders")
+        common = max(p.stat().st_mtime for p in folder.glob("*.glsl"))      # what others include
+        for src in (p for p in folder.glob("*") if p.suffix != ".glsl"):
             inc = OUT / f"{src.name}.inc"
-            if not current(inc, src):
+            if not current(inc, src) or inc.stat().st_mtime < common:
                 subprocess.run([glslc, "-O", "-mfmt=num", src, "-o", inc], check=True)
                 made = True
         if made:
