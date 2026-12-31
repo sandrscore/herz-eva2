@@ -24,7 +24,7 @@ typedef struct Mod {
 
 /* The mods that are there, in the player's order. Where two change the same thing the one that comes first counts.
  * A Mod stays in memory for good, as the running game may use one that has been changed or removed since. */
-enum { MODS_MOST = 100 };
+enum { MODS_MOST = 100, MODS_FORMAT = 2 };      /* the newest "format" of mod.json that is understood */
 extern Mod *mods[MODS_MOST];
 extern int mods_count;
 
@@ -39,6 +39,7 @@ void mods_load(const char *path);
 bool mods_save(const char *path);
 /* What the game itself is to use, textures not included */
 ModList mods_for_game(bool translations);
+bool mods_newer(const char *a, const char *b);  /* is version a, as "1.2.3", newer than b? Either may be NULL */
 bool mods_same(const ModList *a, const ModList *b);
 
 const ModFile *mod_file(const Mod *mod, const char *name);     /* capitals do not matter. NULL if it has none */

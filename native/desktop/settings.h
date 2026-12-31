@@ -10,6 +10,8 @@ bool settings_are_open(void);                   /* or another page like it (page
 void settings_event(const SDL_Event *event);    /* every one while it is open, the mouse's in units of ui.h */
 void settings_draw(float view);                 /* between ui_begin and ui_end */
 
+void settings_look_again(void);                 /* the mods may have changed */
+
 extern int settings_japanese;                   /* the language of the menus here, and of the next game */
 extern bool settings_pack;                      /* a mod with textures is in use */
 extern bool settings_waits;                     /* the running game does not use the chosen mods yet */

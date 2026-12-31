@@ -5,6 +5,7 @@
 #include "extras.h"
 #include "input.h"
 #include "keep.h"
+#include "discover.h"
 #include "mods.h"
 #include "options.h"
 #include "overlay.h"
@@ -373,6 +374,66 @@ static void open_extras(int tab)
     key(SDL_SCANCODE_DOWN), times(tab, SDL_SCANCODE_TAB);       /* the first key only shows what is chosen */
 }
 
+/* Mods to get, without the internet */
+Offer offers[DISCOVER_MOST];
+int offers_count;
+static ListState listing;
+static OfferState offered[] = {OFFER_NEW, OFFER_LOADING, OFFER_UPDATE, OFFER_INSTALLED, OFFER_TOO_NEW, OFFER_WAITING, OFFER_NO_ANSWER, OFFER_NO_ROOM, OFFER_WRONG};
+static int looked, got = -1;
+void discover_look(void) { looked++; }
+ListState discover_list(void) { return listing; }
+OfferState discover_offer(int i) { return offered[i]; }
+int discover_percent(void) { return 43; }
+bool discover_choose(int i) { got = i; return offered[i] != OFFER_INSTALLED; }
+
+static void discover_page(void)
+{
+    static const char *const names[] = {"HD textures", "Another mod with quite a long name that has to be cut", "English translation", "Different music", "From the future",
+                                        "Costumes", "Spanish translation", "Large one", "Bad one"};
+    char name[60];
+    open_extras(0), times(2, SDL_SCANCODE_TAB), times(1, SDL_SCANCODE_TAB);
+    assert(mods_count > 5);
+    times(mods_count, SDL_SCANCODE_DOWN);
+    picture("discover-button");
+    listing = LIST_ASKING, key(SDL_SCANCODE_SPACE);
+    assert(looked == 1);
+    picture("discover-asking");
+    listing = LIST_FAILED;
+    picture("discover-failed");
+    key(SDL_SCANCODE_SPACE);
+    assert(looked == 2 && got < 0);
+    for (unsigned i = 0; i < SDL_arraysize(names); i++)
+        offers[i] = (Offer){.id = (char *)names[i], .name = (char *)names[i], .version = (char *)"1.1.0", .author = (char *)"sandrscore", .size = i % 2 ? 13602908 : 2453744781,
+                            .about = (char *)"All pictures of the game in up to four times their size. F10 switches them on and off."};
+    offers_count = SDL_arraysize(names), listing = LIST_THERE;
+    for (int i = 0; i < offers_count; i++, key(SDL_SCANCODE_DOWN)) {
+        snprintf(name, sizeof(name), "discover-%d", i);
+        picture(name);
+        got = -1, key(SDL_SCANCODE_SPACE);
+        assert(got == i);
+    }
+    picture("discover-back");
+    settings_look_again();
+    key(SDL_SCANCODE_SPACE);                    /* back, to the line that led there */
+    key(SDL_SCANCODE_SPACE);
+    assert(looked == 3);
+    got = -1, mouse(SDL_BUTTON_LEFT, 200, 93 + 12 + 26);
+    assert(got == 1);
+    mouse(SDL_BUTTON_RIGHT, 200, 200);          /* one step back only */
+    assert(settings_are_open());
+    draw(20);
+    const bool was = mods[mods_count - 1]->on;
+    key(SDL_SCANCODE_UP), key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_SPACE), offers_count = 1, listing = LIST_THERE;
+    assert(looked == 4 && mods[mods_count - 1]->on == was);
+    settings_japanese = 1, offers_count = SDL_arraysize(names);
+    times(2, SDL_SCANCODE_DOWN);
+    picture("discover-japanese");
+    settings_japanese = 0;
+    key(SDL_SCANCODE_ESCAPE), draw(60);
+    assert(!settings_are_open());               /* Escape leaves the page as everywhere */
+    offers_count = 0;
+}
+
 /* From the title menu, where there are only two tabs and the switch below the mods is dark */
 static void mod_page(void)
 {
@@ -416,7 +477,7 @@ static void mod_page(void)
     pad(SDL_GAMEPAD_BUTTON_EAST);
     assert(mods[bad]->on == was);
     picture("bad-mod");
-    for (int i = bad; i < mods_count; i++)
+    for (int i = bad; i <= mods_count; i++)
         pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN);
     picture("mods-folder");
     pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN), pad(SDL_GAMEPAD_BUTTON_EAST);            /* over the switch to the tabs, and into the list */
@@ -667,7 +728,7 @@ static void extras_mods(void)
     assert(options.extras && !overlay_is_open());
     settings_close();
     open_extras(MODS);
-    times(mods_count, SDL_SCANCODE_DOWN);                       /* the button for the folder is the last in the list */
+    times(mods_count + 1, SDL_SCANCODE_DOWN);                   /* the button for the folder is the last in the list */
     picture("extras-folder");
     mouse(SDL_BUTTON_LEFT, ON + 130, FOOT);                     /* OFF, with the mouse */
     assert(!options.extras);
@@ -817,6 +878,7 @@ int main(int argc, char **argv)
     file();
     clicks();
     mod_page();
+    discover_page();
     extras();
     copies();
     SDL_Quit();

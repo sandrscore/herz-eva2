@@ -3,6 +3,7 @@
 #include "archive.h"
 #include "card.h"
 #include "disc.h"
+#include "discover.h"
 #include "fast.h"
 #include "gpu.h"
 #include "gs.h"
@@ -66,7 +67,7 @@ static char *options_file, *mods_file;      /* NULL in tests: they use the defau
 static u64 next_period, length = 1000000000ull * 1001 / 60000;
 static bool in_step;                        /* the screen shows a whole number of refreshes each period */
 static bool fast, fast_pressed;
-static const char *update_server;           /* for tests of the updater */
+static const char *update_server, *mods_server;     /* for tests of the updater and of the mods to get */
 static bool leaving, restarting;            /* to the desktop, or to the new version */
 static char **arguments;
 static float dark;                          /* 1: nothing is seen */
@@ -83,7 +84,7 @@ static _Noreturn void quit(const char *problem)
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "HERZ", problem, window);
     if (problem)
         fprintf(stderr, "%s\n", problem);
-    const bool ended = update_finish(restarting);
+    const bool got = discover_finish(), updated = update_finish(restarting), ended = got && updated;
     sound_close();
     desktop_input_close();
     gpu_close();
@@ -268,6 +269,7 @@ static void find_mods(void)
 {
     char *own = frames_left < 0 ? place_of("mods") : NULL, *beside = NULL;
     settings_mods_folder = own;
+    discover_start(mods_server, own);
     if (SDL_asprintf(&beside, "%smods", SDL_GetBasePath()) > 0 && !no_mods && (frames_left < 0 || !settings_japanese) && !places_portable())
         mods_look_in(beside);
     SDL_free(beside);
@@ -790,6 +792,14 @@ static void offer_restart(void)
     overlay_ask_restart(), take_input();
 }
 
+/* Textures change at once, the rest with the next game. */
+static void mods_chosen(void)
+{
+    const ModList wanted = wanted_mods();
+    settings_waits = !mods_same(&wanted, &running) && playing();
+    choose_textures();
+}
+
 /* The bar or the settings take an event, whose place is in units of ui.h. False if neither is there. */
 static bool front_event(const SDL_Event *e)
 {
@@ -807,11 +817,8 @@ static bool front_event(const SDL_Event *e)
     else
         return false;
     sync_options();
-    if (settings) {
-        const ModList wanted = wanted_mods();
-        settings_waits = !mods_same(&wanted, &running) && playing();
-        choose_textures();
-    }
+    if (settings)
+        mods_chosen();
     take_input();
     return true;
 }
@@ -999,6 +1006,11 @@ static void read_events(void)
             any_event(&e);
     }
     offer_restart();
+    if (discover_poll()) {                      /* a mod has come */
+        settings_look_again(), mods_chosen();
+        if (mods_file && !settings_are_open())
+            mods_save(mods_file);
+    }
     sync_options();
 }
 
@@ -1382,6 +1394,7 @@ static void usage(void)
           "  --skip-opening start at the title screen\n"
           "  --levels V,S,M voices, sounds and music in percent\n"
           "  --update-server A  ask there for a new version\n"
+          "  --mods-server A    and there for the list of mods\n"
           "  --hidden       no window\n", stderr);
     exit(2);
 }
@@ -1419,6 +1432,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--no-mods")) no_mods = true;
         else if (!strcmp(a, "--exe") && left) exe = argv[++i];
         else if (!strcmp(a, "--update-server") && left) update_server = argv[++i];
+        else if (!strcmp(a, "--mods-server") && left) mods_server = argv[++i];
         else if (!strcmp(a, "--language") && left && (!strcmp(argv[i + 1], "english") || !strcmp(argv[i + 1], "japanese"))) language = argv[++i];
         else if (!strcmp(a, "--saves") && left) saves = argv[++i];
         else if (!strcmp(a, "--frames") && left) frames_left = atoi(argv[++i]), disc_fixed_clock = true;

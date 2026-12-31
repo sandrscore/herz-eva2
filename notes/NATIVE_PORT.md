@@ -575,6 +575,14 @@ as folders and as archives, from the disc's files and from an image.
 the title, a loaded game, the minigame and an ending. `test-disc` has small cases and 20,000 damaged patches; with a folder of game files, one of mods and one of the files that
 should come out it compares those: `test-disc-run GAME MODS FILES`.
 
+**Discover mods (2026-12-30).** `discover.c` gets the list (`index.json` of `sandrscore/herz-mods`, format in its readme) and the archives, on one thread and one after the
+other. An unfinished one stays as `ID-VERSION.zip.part` for 14 days, and `http_get` goes on from its end with a range request. After five tries in a row without a new byte it
+gives up. The parts of an archive are written into one file, whose SHA-256 is checked before it gets its name. The running game may still read the archive that an
+update replaces, so a `.replaced` file beside it has it deleted at the next start. Entries with an unknown format show as "Not usable", broken ones are left out.
+`test-discover` has a server that cuts connections, ignores ranges, sends wrong files and error pages. It also passed as a Windows program under Wine, where a lost
+connection looks like the end of the file and an open file cannot be deleted. Tried in the game with both mods from this PC: got, updated from 1.0.0,
+and used after a restart (textures at once).
+
 ### Keyboard and mouse (2026-12-27)
 
 | Input | Does |

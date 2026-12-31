@@ -11,9 +11,9 @@ GAMECC := python3 tools/gamecc.py --cc $(CC) -Wall -Werror $(CFLAGS)
 LINK := -no-pie -Wl,--gc-sections
 SDL_FLAGS = $(shell pkg-config --cflags --libs sdl3)
 
-.PHONY: test-disc test check test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd test-gs test-menu-entry test-update test-pointers input-monitor desktop FORCE
+.PHONY: test-disc test-discover test check test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd test-gs test-menu-entry test-update test-pointers input-monitor desktop FORCE
 test: check test-pointers
-check: test-disc test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd test-gs test-menu-entry test-update
+check: test-disc test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd test-gs test-menu-entry test-update test-discover
 
 # The game source is old C. These warnings do not point at pointer problems.
 $(G)/hhdprint.o: WARN := -Wno-unused
@@ -57,7 +57,7 @@ test-input: native/tests/input.c $(INPUT)
 	SDL_VIDEODRIVER=dummy $(OUT)/test-input
 
 # Leaves pictures of the bar and the settings in build/native.
-test-overlay: native/tests/overlay.c $(addprefix native/desktop/,overlay.c settings.c extras.c achievements.c command.c ui.c mods.c inflate.c) $(INPUT) test-mods
+test-overlay: native/tests/overlay.c $(addprefix native/desktop/,overlay.c settings.c extras.c achievements.c command.c ui.c mods.c json.c inflate.c) $(INPUT) test-mods
 	$(CC) $(HOST_FLAGS) $(filter-out test-mods,$^) $(LINK) $(SDL_FLAGS) -lm -lz -o $(OUT)/test-overlay
 	SDL_VIDEODRIVER=dummy $(OUT)/test-overlay
 
@@ -73,12 +73,12 @@ test-archive: native/tests/archive.c $(ARCHIVE) $(BASE)
 	$(CC) $(HOST_FLAGS) $^ $(LINK) $(SDL_FLAGS) -lz -o $(OUT)/test-archive
 	$(OUT)/test-archive
 
-test-mods: native/tests/mods.c native/desktop/mods.c native/desktop/inflate.c
+test-mods: native/tests/mods.c native/desktop/mods.c native/desktop/json.c native/desktop/inflate.c
 	python3 native/tests/mods_data.py
-	$(CC) $(HOST_FLAGS) $< native/desktop/inflate.c $(LINK) $(SDL_FLAGS) -lz -o $(OUT)/test-mods-run
+	$(CC) $(HOST_FLAGS) $< native/desktop/json.c native/desktop/inflate.c $(LINK) $(SDL_FLAGS) -lz -o $(OUT)/test-mods-run
 	$(OUT)/test-mods-run 2>$(OUT)/test-mods.log
 
-test-disc: native/tests/disc.c $(addprefix native/desktop/,change.c mods.c inflate.c) test-mods
+test-disc: native/tests/disc.c $(addprefix native/desktop/,change.c mods.c json.c inflate.c) test-mods
 	$(CC) $(HOST_FLAGS) $(filter-out test-mods,$^) $(LINK) $(SDL_FLAGS) -lz -o $(OUT)/test-disc-run
 	$(OUT)/test-disc-run 2>$(OUT)/test-disc.log
 
@@ -95,9 +95,13 @@ test-menu-entry: native/tests/menu_entry.c native/desktop/menu_entry.c
 	$(OUT)/test-menu-entry $(abspath $(OUT))/test-menu
 
 # A server on this PC stands in for GitHub.
-test-update: native/tests/update.c native/desktop/update.c $(addprefix native/desktop/,http.c unpack.c mods.c inflate.c)
+test-update: native/tests/update.c native/desktop/update.c $(addprefix native/desktop/,http.c sha.c unpack.c mods.c json.c inflate.c)
 	$(CC) $(HOST_FLAGS) $< $(filter-out %/update.c,$^) $(LINK) $(SDL_FLAGS) -lz -o $(OUT)/test-update-run
 	python3 native/tests/update_server.py $(OUT)/test-update-run
+
+test-discover: native/tests/discover.c native/desktop/discover.c $(addprefix native/desktop/,http.c sha.c mods.c json.c inflate.c)
+	$(CC) $(HOST_FLAGS) $< $(filter-out %/discover.c,$^) $(LINK) $(SDL_FLAGS) -lz -o $(OUT)/test-discover-run
+	python3 native/tests/discover_server.py $(OUT)/test-discover-run
 
 # Needs the local game image and the split assembly.
 $(OUT)/pointer_data.s: native/tests/pointer_data.py asm/data/cod/data.data.s

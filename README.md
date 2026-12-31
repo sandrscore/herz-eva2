@@ -34,7 +34,8 @@ The portable versions keep saves, settings and mods in their own folder. The oth
 HERZ looks for a new version when it starts and shows it under Options, HERZ. There you can also download it, or switch this off.
 
 Mods are switched on under Extras, which is in the title menu and, while you play, in the bar (Escape, or Select on a controller).
-A button there also opens the folder to put them into, zipped or not. [How to make one](notes/MODS.md).
+"Discover mods" there lists some to download.
+Another button opens the folder to put your own into, zipped or not. [How to make one](notes/MODS.md).
 
 Extras also lists 37 achievements. They belong to HERZ and not to a save, and end for a playthrough in which cheats are used.
 

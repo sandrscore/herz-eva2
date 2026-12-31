@@ -12,6 +12,7 @@ typedef enum {
     PICK,                   /* a choice between two arrows, and then Confirm does something with it */
     ACTION,                 /* Confirm does something. Its name stands on the right */
     TOGGLE,                 /* ON or OFF in a list. `count` is its bit in the value */
+    DISCOVER, OFFER, BACK,  /* the page of mods to get, one of them, and back to the mods that are there */
     LINE,                   /* only to be read, in a list. The name of its choice stands on the right */
 } Kind;
 typedef struct { Text name; int value; } Choice;       /* beside its row it stands in capitals */
@@ -51,7 +52,7 @@ typedef struct {
     bool foot_shut;                         /* the setting below a list is dark and cannot be chosen */
 } Book;
 #define ROWS(r) .rows = r, .count = SDL_arraysize(r)
-#define MODS_TAB {"MODS", "ＭＯＤ"}, NULL, 1, .list = true, .mods = true
+#define MODS_TAB {"MODS", "ＭＯＤ"}, NULL, 2, .list = true, .mods = true
 
 void book_open(const Book *book);
 void book_leave(void);                          /* as when the player goes back */

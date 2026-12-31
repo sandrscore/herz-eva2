@@ -12,6 +12,8 @@ once, everything else when the next game starts: Load, Main menu, or right away 
 
 Mods hold data, no code. The game reads that data as trustingly as it reads the disc, so only use mods from people you trust.
 
+"Discover mods" on the same page lists mods from the internet and gets them, see [Sharing](#sharing).
+
 ## What is in one
 
 ```
@@ -40,8 +42,8 @@ Only `mod.json` is needed. Capitals in names do not matter. The files may also b
 
 - `format` is 2 since HERZ 0.9.6, which brought the patches for files of the disc and the packs and `eva2.` files without originals. Mods without
   those can say 1, which older versions read too.
-- `id` stays the same between versions: the player's order and choice go by it. Of two mods with one id the first found is used:
-  `--mod`, then beside the program, then the player's folder, each by name.
+- `id` stays the same between versions: the player's order and choice go by it. Of two mods with one id the newer version is used,
+  and of two alike the first found: beside the program, then the player's folder, each by name. One named with `--mod` always counts.
 - `translation`: the mod is used only while the text language is English.
 - The menu's letters are Latin ones and the Japanese ones the port itself uses. Others show as `?`.
 
@@ -82,6 +84,18 @@ are used from the next loaded game or the main menu.
 
 Any zip program will do for the archive, with deflate or no compression and without a password. A compressed file is unpacked in memory when
 it is opened, so `textures.hd` and movies should be stored without compression, as `pack_mod.py` does. Archives may be larger than 4 GB.
+
+## Sharing
+
+"Discover mods" shows the list of the repository `sandrscore/herz-mods`. Its readme says how to add a mod: put the archive on the internet, for example into a
+release of a GitHub repository of yours, and propose an entry for the list with a pull request. The archive itself is not in the list, only its address, size and SHA-256.
+
+GitHub takes files of up to 2 GiB. `pack_mod.py --parts` cuts a larger archive into `ID-VERSION.zip.1`, `.2` and so on, which HERZ puts together again. It also prints the
+SHA-256.
+
+HERZ asks for the list when the player opens the page, never before. It gets one archive at a time into the player's mods folder, goes on where it
+stopped, and uses only a file with the right SHA-256. An update takes the place of the archive before, which is deleted at the next start. To
+try a list of your own: `--mods-server http://127.0.0.1:8124/index.json`, for example with `native/tests/discover_server.py --serve FOLDER`.
 
 ## Ours
 

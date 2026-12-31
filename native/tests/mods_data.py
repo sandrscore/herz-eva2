@@ -82,6 +82,8 @@ def main():
     (OUT / "not-a.zip").write_bytes(b"PK nothing of the kind" * 9)
     (OUT / "twin").mkdir()
     (OUT / "twin/mod.json").write_text(info("folder"))
+    for name, version in ("twice-0", "1.9.0"), ("twice-1", "1.10.0"), ("twice-2", "1.2"):
+        archive(f"{name}.zip", [("mod.json", info("twice").replace('"version": "1.0"', f'"version": "{version}"'), PLAIN)])
     (OUT / "notes.txt").write_text("not a mod")
     broken = bytearray((OUT / "archive.zip").read_bytes())
     broken = broken.replace(b'"archive"', b'"brokens"') if b'"archive"' in broken else broken

@@ -1,7 +1,9 @@
 /* The updater (update.h). The internet is only used on a thread of its own. */
 #include "update.h"
 #include "http.h"
+#include "mods.h"
 #include "places.h"
+#include "sha.h"
 #include "unpack.h"
 #include <SDL3/SDL.h>
 #include <stdio.h>
@@ -37,63 +39,6 @@ UpdateState update_state(void) { return (UpdateState)SDL_GetAtomicInt(&state); }
 const char *update_version(void) { return version; }
 int update_percent(void) { return SDL_GetAtomicInt(&percent); }
 bool update_by_hand(void) { return !target; }
-
-/* SHA-256, as in FIPS 180-4 */
-typedef struct { Uint32 h[8]; Uint64 length; Uint8 block[64]; } Sha;
-
-static Uint32 turn(Uint32 x, int n) { return x >> n | x << (32 - n); }
-
-static void sha_block(Sha *s)
-{
-    static const Uint32 k[64] = {
-        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be,
-        0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa,
-        0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85,
-        0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3,
-        0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f,
-        0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2};
-    Uint32 w[64], v[8];
-    for (int i = 0; i < 16; i++)
-        w[i] = (Uint32)s->block[i * 4] << 24 | s->block[i * 4 + 1] << 16 | s->block[i * 4 + 2] << 8 | s->block[i * 4 + 3];
-    for (int i = 16; i < 64; i++)
-        w[i] = w[i - 16] + w[i - 7] + (turn(w[i - 15], 7) ^ turn(w[i - 15], 18) ^ w[i - 15] >> 3) + (turn(w[i - 2], 17) ^ turn(w[i - 2], 19) ^ w[i - 2] >> 10);
-    memcpy(v, s->h, sizeof(v));
-    for (int i = 0; i < 64; i++) {
-        const Uint32 a = v[0], e = v[4];
-        const Uint32 one = v[7] + (turn(e, 6) ^ turn(e, 11) ^ turn(e, 25)) + ((e & v[5]) ^ (~e & v[6])) + k[i] + w[i];
-        const Uint32 two = (turn(a, 2) ^ turn(a, 13) ^ turn(a, 22)) + ((a & v[1]) ^ (a & v[2]) ^ (v[1] & v[2]));
-        memmove(v + 1, v, 7 * sizeof(*v));
-        v[4] += one, v[0] = one + two;
-    }
-    for (int i = 0; i < 8; i++)
-        s->h[i] += v[i];
-}
-
-static void sha_begin(Sha *s)
-{
-    *s = (Sha){{0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19}, 0, {0}};
-}
-
-static void sha_add(Sha *s, const void *data, size_t size)
-{
-    for (const Uint8 *p = data; size--; p++) {
-        s->block[s->length++ % 64] = *p;
-        if (s->length % 64 == 0)
-            sha_block(s);
-    }
-}
-
-static void sha_end(Sha *s, char out[65])
-{
-    const Uint64 bits = s->length * 8;
-    sha_add(s, "\x80", 1);
-    while (s->length % 64 != 56)
-        sha_add(s, "", 1);
-    for (int i = 56; i >= 0; i -= 8)
-        sha_add(s, &(Uint8){(Uint8)(bits >> i)}, 1);
-    for (int i = 0; i < 8; i++)
-        SDL_snprintf(out + i * 8, 9, "%08x", (unsigned)s->h[i]);
-}
 
 /* A text of the answer, without its escapes: none of those used here has any but \/ */
 static const char *text_of(const char *p, char *out, size_t room)
@@ -171,16 +116,6 @@ static bool read_release(const char *p, const char *kind)
     return found || !target;
 }
 
-static bool newer(const char *a, const char *b)
-{
-    int x[3] = {0}, y[3] = {0};
-    SDL_sscanf(a, "%d.%d.%d", &x[0], &x[1], &x[2]), SDL_sscanf(b, "%d.%d.%d", &y[0], &y[1], &y[2]);
-    for (int i = 0; i < 3; i++)
-        if (x[i] != y[i])
-            return x[i] > y[i];
-    return false;
-}
-
 typedef struct { char *data; size_t size; } Answer;
 
 static bool take_answer(void *data, const void *bytes, size_t size)
@@ -197,11 +132,11 @@ static UpdateState check(void)
 {
     Answer a = {SDL_calloc(1, LARGEST_ANSWER + 1), 0};
     UpdateState now = UPDATE_FAILED;
-    const int status = a.data ? http_get(server ? server : NEWEST, take_answer, &a) : 0;
+    const int status = a.data ? http_get(server ? server : NEWEST, 0, take_answer, &a) : 0;
     if (status == 404)                  /* no release at all */
         now = UPDATE_NEWEST;
     else if (status == 200 && read_release(a.data, folder ? portable_kind : other_kind))
-        now = newer(version, HERZ_VERSION) ? UPDATE_FOUND : UPDATE_NEWEST;
+        now = mods_newer(version, HERZ_VERSION) ? UPDATE_FOUND : UPDATE_NEWEST;
     SDL_free(a.data);
     return now;
 }
@@ -290,7 +225,7 @@ static UpdateState download(void)
     }
     sha_begin(&d.sha);
     d.out = part ? SDL_IOFromFile(part, "wb") : NULL;
-    bool good = d.out && http_get(file.address, take_file, &d) == 200;
+    bool good = d.out && http_get(file.address, 0, take_file, &d) == 200;
     if (d.out)
         good = SDL_CloseIO(d.out) && good;
     sha_end(&d.sha, digest);

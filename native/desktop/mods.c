@@ -1,10 +1,11 @@
 /* The player's mods (mods.h): finds them, reads their archives and keeps their order. */
 #include "mods.h"
 #include "inflate.h"
+#include "json.h"
 #include <stdio.h>
 #include <string.h>
 
-enum { FORMAT = 2, LARGEST_INFO = 1 << 20, LARGEST_INFLATED = 1 << 30, FOLDERS = 4 };
+enum { LARGEST_INFO = 1 << 20, LARGEST_INFLATED = 1 << 30, FOLDERS = 4 };
 
 Mod *mods[MODS_MOST];
 int mods_count;
@@ -214,79 +215,6 @@ void *mod_read(const Mod *m, const char *name, size_t *size)
 }
 
 /* mod.json: an object. Only its own texts, numbers and switches matter here, so anything deeper is passed over. */
-static const char *space(const char *p) { while (*p && (Uint8)*p <= ' ') p++; return p; }
-
-static const char *text(const char *p, char *out, size_t room)
-{
-    size_t n = 0;
-    if (*p++ != '"')
-        return NULL;
-    while (*p != '"') {
-        char piece[5] = {*p++};
-        int length = 1;
-        if ((Uint8)piece[0] < ' ' && piece[0] != '\t')  /* also the end of the file */
-            return NULL;
-        if (piece[0] == '\\') {
-            static const char from[] = "\"\\/bfnrt", to[] = "\"\\/   \n  ";
-            const char kind = *p, *at = kind ? strchr(from, kind) : NULL;
-            if (at) {
-                piece[0] = to[at - from], p++;
-            } else if (kind == 'u') {
-                Uint32 code = 0;
-                for (int part = 0; part < 2; part++) {
-                    Uint32 unit = 0;
-                    for (int i = 0; i < 4; i++) {
-                        const char c = p[1 + i];
-                        if (!SDL_isxdigit(c))
-                            return NULL;
-                        unit = unit << 4 | (c <= '9' ? c - '0' : (c | 32) - 'a' + 10);
-                    }
-                    p += 5;
-                    code = part ? 0x10000 + ((code & 0x3FF) << 10) + (unit & 0x3FF) : unit;
-                    if (part || unit < 0xD800 || unit > 0xDBFF || p[0] != '\\' || p[1] != 'u')
-                        break;
-                    p++;
-                }
-                length = (int)(SDL_UCS4ToUTF8(code ? code : ' ', piece) - piece);
-            } else {
-                return NULL;
-            }
-        }
-        if (out && n + length < room)
-            memcpy(out + n, piece, length), n += length;
-        else
-            room = 0;                           /* a letter is not cut in two */
-    }
-    if (out)
-        out[n] = 0;
-    return p + 1;
-}
-
-/* Past a value. NULL if it is none */
-static const char *value(const char *p)
-{
-    int depth = 0;
-    do {
-        p = space(p);
-        if (*p == '"') {
-            if (!(p = text(p, NULL, 0)))
-                return NULL;
-        } else if (*p == '{' || *p == '[') {
-            depth++, p++;
-        } else if (*p == '}' || *p == ']') {
-            depth--, p++;
-        } else if (depth && (*p == ',' || *p == ':')) {
-            p++;
-        } else {
-            const size_t n = strcspn(p, " \t\r\n,:{}[]\"");
-            if (!n)
-                return NULL;
-            p += n;
-        }
-    } while (depth > 0);
-    return depth < 0 ? NULL : p;
-}
-
 static ModProblem read_info(Mod *m)
 {
     size_t size = 0;
@@ -297,19 +225,19 @@ static ModProblem read_info(Mod *m)
     ModProblem problem = MOD_DAMAGED;
     if (!data)
         return problem;
-    const char *p = space(strncmp(data, "\xEF\xBB\xBF", 3) ? data : data + 3);
+    const char *p = json_space(strncmp(data, "\xEF\xBB\xBF", 3) ? data : data + 3);
     if (*p++ != '{')
         goto done;
     int format = 0;
-    for (p = space(p); *p != '}';) {
+    for (p = json_space(p); *p != '}';) {
         const struct { const char *key; char **to; } texts[] = {
             {"id", &m->id}, {"name", &m->name}, {"version", &m->version}, {"author", &m->author}, {"description", &m->about}};
         char key[32], out[1000];
-        if (!(p = text(p, key, sizeof(key))) || *(p = space(p)) != ':')
+        if (!(p = json_text(p, key, sizeof(key))) || *(p = json_space(p)) != ':')
             goto done;
-        p = space(p + 1);
+        p = json_space(p + 1);
         if (*p == '"') {
-            if (!text(p, out, sizeof(out)))
+            if (!json_text(p, out, sizeof(out)))
                 goto done;
             for (unsigned i = 0; i < SDL_arraysize(texts); i++)
                 if (!strcmp(texts[i].key, key) && *out)
@@ -319,15 +247,15 @@ static ModProblem read_info(Mod *m)
         } else if (!strcmp(key, "translation")) {
             m->translation = !strncmp(p, "true", 4);
         }
-        if (!(p = value(p)))
+        if (!(p = json_value(p)))
             goto done;
-        p = space(p);
+        p = json_space(p);
         if (*p == ',')
-            p = space(p + 1);
+            p = json_space(p + 1);
         else if (*p != '}')
             goto done;
     }
-    problem = format > FORMAT ? MOD_NEWER : format < 1 ? MOD_DAMAGED : MOD_FINE;
+    problem = format > MODS_FORMAT ? MOD_NEWER : format < 1 ? MOD_DAMAGED : MOD_FINE;
 done:
     SDL_free(data);
     return problem;
@@ -416,20 +344,36 @@ static void want(int at, const char *id, bool on)
     wanted[at].id = SDL_strdup(id), wanted[at].on = on;
 }
 
+bool mods_newer(const char *a, const char *b)
+{
+    int x[3] = {0}, y[3] = {0};
+    SDL_sscanf(a ? a : "", "%d.%d.%d", &x[0], &x[1], &x[2]), SDL_sscanf(b ? b : "", "%d.%d.%d", &y[0], &y[1], &y[2]);
+    for (int i = 0; i < 3; i++)
+        if (x[i] != y[i])
+            return x[i] > y[i];
+    return false;
+}
+
+static int given;                               /* the first of the list, from mods_add */
+
+/* Of two with one id the newer version counts, or the first one if they are the same. What mods_add names always does. */
 static void found(const char *path, Mod **list, int *count)
 {
     Mod *m = *count < MODS_MOST ? read_mod(path) : NULL;
     if (!m)
         return;
-    const int before = find_id(mods, mods_count, m->id);
-    if (find_id(list, *count, m->id) >= 0) {
+    const int before = find_id(mods, mods_count, m->id), twin = find_id(list, *count, m->id);
+    Mod *other = twin < 0 ? NULL : list[twin];
+    if (other && (twin < given || m->problem || !mods_newer(m->version, other->version))) {
         fprintf(stderr, "Mod %s: another one is called %s too, so it is left out\n", path, m->id);
         free_mod(m);
         return;
     }
+    if (other && (before < 0 || mods[before] != other))
+        free_mod(other);
     if (before >= 0 && unchanged(mods[before], m))
         free_mod(m), m = mods[before];
-    list[(*count)++] = m;
+    list[other ? twin : (*count)++] = m;
 }
 
 static int by_text(const void *a, const void *b) { return strcmp(*(char *const *)a, *(char *const *)b); }
@@ -443,7 +387,8 @@ void mods_scan(void)
 {
     static Mod *list[MODS_MOST];
     int count = 0;
-    for (int i = 0; i < added_count; i++)
+    given = 0;
+    for (int i = 0; i < added_count; i++, given = count)
         found(added[i], list, &count);
     for (int i = 0; i < folder_count; i++) {
         int n = 0;

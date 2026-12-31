@@ -2,6 +2,7 @@
 #include "settings.h"
 #include "achievements.h"
 #include "command.h"
+#include "discover.h"
 #include "input.h"
 #include "mods.h"
 #include "options.h"
@@ -93,6 +94,8 @@ static const Book *book = &settings_book;
 static int tab, tab_first;              /* in the book. The first one that is seen, if they are too many */
 static bool on_tab(int which) { return book == &settings_book && tab == which; }
 static bool on_mods(void) { return book->tabs[tab].mods; }
+static bool discovering;                /* that tab shows the mods to get */
+static bool on_offers(void) { return on_mods() && discovering; }
 static const Row *foot(void) { return book->tabs[tab].foot; }
 
 static const Text press_labels[PAD_PRESSES] = {
@@ -115,7 +118,11 @@ static const Text action_hints[KEY_ACTIONS] = {
     [DO_FAST] = {"Its speed is under Game.", "速さは「ゲーム」で設定できます。"},
 };
 
-static int rows_here(void) { return book->tabs[tab].count + (on_mods() ? mods_count : 0) + !!foot(); }
+/* On the page of mods to get: these or a line that says why there are none, and the way back */
+static int rows_here(void)
+{
+    return (on_offers() ? SDL_max(offers_count, 1) + 1 : book->tabs[tab].count + (on_mods() ? mods_count : 0)) + !!foot();
+}
 static bool is_foot(int row) { return foot() && row == rows_here() - 1; }
 static bool foot_shut(void) { return foot() && book->foot_shut; }      /* it is seen, but cannot be chosen */
 
@@ -127,8 +134,19 @@ static Row row_at(int i)
         return *foot();
     if (book->tabs[tab].cards)
         return (Row){.kind = LINE, .label = achievement(achievement_at(i)).name, .hint = achievement(achievement_at(i)).goal};
+    if (on_offers() && i < offers_count)
+        return (Row){.kind = OFFER, .label = {offers[i].name, offers[i].name}};
+    if (on_offers() && i)
+        return (Row){.kind = BACK, .label = {"Back to your mods", "自分のＭＯＤに戻る"}, .hint = {"Those you have, to switch them on and off.", "ＭＯＤのＯＮ／ＯＦＦを設定できます。"}};
+    if (on_offers() && discover_list() == LIST_FAILED)
+        return (Row){.kind = DISCOVER, .label = {"Try again", "再試行"}, .hint = {"There is no list of mods. Is there a connection to the internet?", "ＭＯＤの一覧がありません。インターネットの接続を確認してください。"}};
+    if (on_offers())
+        return (Row){.kind = DISCOVER, .label = discover_list() == LIST_THERE ? (Text){"No mods yet", "まだありません"} : (Text){"Looking for mods...", "確認中"}, .hint = {"", ""}};
     if (on_mods() && i < mods_count)
         return (Row){.kind = MOD, .label = {mods[i]->name, mods[i]->name}};
+    if (on_mods() && i == mods_count)
+        return (Row){.kind = DISCOVER, .label = {"Discover mods", "ＭＯＤを探す"},
+                     .hint = {"Shows mods you can get, from a list on GitHub.", "ＧｉｔＨｕｂの一覧からＭＯＤをダウンロードできます。"}};
     if (on_mods())
         return (Row){.kind = FOLDER, .label = {"Open the mods folder", "ＭＯＤフォルダーを開く"},
                      .hint = {"Put mods there, as .zip archives or folders. Left and right move a mod in the list. Where two change the same thing, the upper one counts.",
@@ -150,7 +168,7 @@ static bool there(int i)
 enum { WIDTH = 600, TABS_TOP = 60, TABS_LINE = 84, TOP = 98, STEP = 39, PLATE = 190, HIGH = 27, GLIDE = 20, RULE = 250, RULE_WIDTH = 320 };
 enum { LIST_TOP = 93, LIST_STEP = 26, LIST_SHOWN = 8, FOOT_TAKES = 1, FOOT = 294, VALUE = 330, LIST_END = 306, HINT = 335, HINT_HIGH = 86, MOST = 256 };
 enum { COLUMNS = 2, CARDS_TOP = 92, CARDS_SHOWN = 4, CARD_SPACE = 8, CARD_STEP = CARD_HIGH + CARD_SPACE, CARDS_END = 308 };
-_Static_assert(MOST > (int)MODS_MOST + 1, "rows");
+_Static_assert(MOST > (int)MODS_MOST + 2 && MOST > (int)DISCOVER_MOST + 2, "rows");
 enum { ON_TABS = -1 };
 enum { WIPE = 36, WINDOW = 8, ROWS_GO = 16 };           /* display periods, as in the game */
 static bool showing, leaving;
@@ -169,7 +187,7 @@ void settings_open(void) { book_open(&settings_book); }
 void book_open(const Book *which)
 {
     book = which;
-    showing = true, tab = tab_first = 0, chosen = top = rolled = 0, leaving = catching = sliding = holding = turned = false;
+    showing = true, tab = tab_first = 0, chosen = top = rolled = 0, leaving = catching = sliding = holding = turned = discovering = false;
     mods_scan();
     memset(glide, 0, sizeof(glide));
     opened_at = drawn_at = ui_ticks();
@@ -188,7 +206,9 @@ bool settings_are_open(void) { return showing && !(leaving && bars() <= 0); }
 /* This tab's name also tells of a new version. */
 static const char *tab_name(int i)
 {
-    const Text news = {"UPDATE", "更新"};
+    const Text news = {"UPDATE", "更新"}, look = {"DISCOVER MODS", "ＭＯＤを探す"};
+    if (i == tab && on_offers())
+        return SAY(look);
     return book == &settings_book && i == HERZ && (update_state() == UPDATE_FOUND || update_state() == UPDATE_READY) ? SAY(news) : SAY(book->tabs[i].name);
 }
 
@@ -295,11 +315,22 @@ static void scroll(int to) { top = listed() || cards() ? SDL_clamp(to, 0, SDL_ma
 
 static void go_to(int to)
 {
+    discovering = false;
     tab = (to + book->count) % book->count, top = rolled = 0, sliding = holding = false, turned = true, turned_at = ui_ticks();
     memset(glide, 0, sizeof(glide));
     if (chosen != ON_TABS)
         chosen = 0;
     menu_sound(SOUND_MOVE);
+}
+
+/* To the mods to get, and back to the line that led there */
+static void discover(bool there)
+{
+    if (there)
+        discover_look();
+    if (there != discovering)
+        discovering = there, chosen = there ? 0 : mods_count, turned = true, turned_at = ui_ticks();
+    scroll(chosen - list_shown() + 1);
 }
 
 static void move_card(int across, int down);
@@ -444,6 +475,9 @@ static void choose(void)
         menu_sound(mods[chosen]->problem ? SOUND_NO : SOUND_YES);
         mods[chosen]->on ^= !mods[chosen]->problem;
         break;
+    case DISCOVER: menu_sound(on_offers() && discover_list() != LIST_FAILED ? SOUND_NO : SOUND_YES), discover(true); break;
+    case BACK: menu_sound(SOUND_NO), discover(false); break;
+    case OFFER: menu_sound(discover_choose(chosen) ? SOUND_YES : SOUND_NO); break;
     case FOLDER: {
         /* As an address. Letters outside ASCII and the like are written as numbers. */
         char url[4096] = "file://";
@@ -681,7 +715,12 @@ static void act(Command c)
     case COMMAND_BEFORE: go_to(tab - 1); break;
     case COMMAND_AFTER: go_to(tab + 1); break;
     case COMMAND_YES: choose(); break;
-    case COMMAND_NO: case COMMAND_HIDE: leave(); break;
+    case COMMAND_NO: case COMMAND_HIDE:
+        if (on_offers() && c == COMMAND_NO)
+            menu_sound(SOUND_NO), discover(false);
+        else
+            leave();
+        break;
     case COMMAND_CLICK: click(); break;
     case COMMAND_MOVED:
         sliding &= command_dragging(), holding &= command_dragging();
@@ -735,14 +774,23 @@ static void caught(const SDL_Event *e)
         bind(PAD_TRIGGER + e->gaxis.axis);
 }
 
+void settings_look_again(void)
+{
+    char *id = on_mods() && !on_offers() && chosen >= 0 && chosen < mods_count ? SDL_strdup(mods[chosen]->id) : NULL;
+    mods_scan(), holding = false;
+    for (int i = 0; id && i < mods_count; i++)
+        if (!strcmp(mods[i]->id, id))
+            chosen = i;
+    SDL_free(id);
+    chosen = SDL_min(chosen, rows_here() - 1), scroll(top);
+}
+
 void settings_event(const SDL_Event *e)
 {
     if (!showing || leaving)
         return;
-    if (e->type == SDL_EVENT_WINDOW_FOCUS_GAINED) {     /* maybe from the mods folder */
-        mods_scan(), holding = false;
-        chosen = SDL_min(chosen, rows_here() - 1), scroll(top);
-    }
+    if (e->type == SDL_EVENT_WINDOW_FOCUS_GAINED)       /* maybe from the mods folder */
+        settings_look_again();
     if (holding && e->type == SDL_EVENT_MOUSE_BUTTON_UP) {
         holding = false;
         if (!carried)
@@ -830,6 +878,20 @@ static void draw_value(const Row *r, SDL_FRect row, float off)
     }
 }
 
+/* What there is to say of a mod to get, beside its row and in the window below */
+static const char *offer_value(int i)
+{
+    static const Text values[] = {
+        [OFFER_NEW] = {"Get", "入手"}, [OFFER_UPDATE] = {"Update", "更新"}, [OFFER_INSTALLED] = {"Installed", "インストール済み"}, [OFFER_TOO_NEW] = {"Not usable", "使用不可"},
+        [OFFER_WAITING] = {"Waiting", "待機中"}, [OFFER_NO_ANSWER] = {"Try again", "再試行"}, [OFFER_NO_ROOM] = {"Try again", "再試行"}, [OFFER_WRONG] = {"Try again", "再試行"},
+    };
+    static char text[8];
+    if (discover_offer(i) != OFFER_LOADING)
+        return SAY(values[discover_offer(i)]);
+    snprintf(text, sizeof(text), "%d%%", discover_percent());
+    return text;
+}
+
 /* What a key or button row is bound to */
 static const char *bound(const Row *r, int i)
 {
@@ -840,6 +902,8 @@ static const char *bound(const Row *r, int i)
         return SAY(r->choices->name);
     if (r->kind == CHOICE)
         return SAY(r->choices[index_of(r)].name);
+    if (r->kind == OFFER)
+        return offer_value(i);
     if (r->kind == MOD)
         return SAY(mods[i]->problem ? not : mods[i]->on ? on : off);
     const char *name = r->kind == BIND_KEY ? SDL_GetScancodeName(options.key[i]) : r->kind == BIND_PAD ? prompts_name(options.pad[i]) : "";
@@ -877,15 +941,19 @@ static void draw_list(const int *list, int n, bool lit)
         const SDL_FColor c = on ? ui_white : ui_grey;
         if (on)
             ui_red(row);
+        const bool loads = r.kind == OFFER && discover_offer(list[line]) == OFFER_LOADING;
         char name[256];
         const char *value = on && catching ? SAY(wait) : bound(&r, list[line]);
-        const float room = r.kind == FOLDER || r.kind == ACTION ? WIDTH - 26 : r.kind == LINE ? WIDTH - 44 - ui_width(UI_MONO, 17, value) : 440;
+        const float room = r.kind == FOLDER || r.kind == ACTION || r.kind == DISCOVER ? WIDTH - 26  :
+            r.kind == LINE || r.kind == OFFER ? WIDTH - 44 - ui_width(UI_MONO, 17, value) - (loads ? 150 : 0) : 440;
         ui_text(UI_MONO, 17, row.x + 4, row.y + 18, 0, c, fitted(SAY(r.label), 17, room, name, sizeof(name)));
         if (r.kind == CHOICE) {
             ui_text(UI_MONO, 17, row.x + row.w - VALUE / 2, row.y + 18, 0.5f, c, value);
             ui_arrow(row.x + row.w - VALUE + 10, row.y + 12, UI_LEFT), ui_arrow(row.x + row.w - 10, row.y + 12, UI_RIGHT);
             continue;
         }
+        if (loads)
+            ui_meter((SDL_FRect){row.x + row.w - 190, row.y + 6, 130, 12}, MARKS / 2, discover_percent() / 100.0f);
         ui_text(UI_MONO, 17, row.x + row.w - 6, row.y + 18, 1, on && catching ? ui_yellow : c, value);
     }
     draw_more();
@@ -985,6 +1053,38 @@ static void draw_mod(const Mod *m, float x, float y)
         draw_text(x, y + (*line ? 25 : 0), WIDTH - 26, m->about);
 }
 
+static void draw_offer(int i, float x, float y)
+{
+    static const Text states[] = {
+        [OFFER_UPDATE] = {"A new version is there: %s, %s", "新しいバージョンがあります：%s、%s"},
+        [OFFER_TOO_NEW] = {"It needs a newer version of the game.", "新しいバージョンが必要です。"},
+        [OFFER_WAITING] = {"It comes after the other one.", "ほかのダウンロードが終わるのを待っています。"},
+        [OFFER_LOADING] = {"Downloading. You can go on playing. Choose it to stop.", "ダウンロードしています。もう一度選ぶと止まります。"},
+        [OFFER_NO_ANSWER] = {"That did not work. Choose it to go on.", "うまくいきませんでした。選ぶと続きから始めます。"},
+        [OFFER_NO_ROOM] = {"It cannot be saved. Is there room on the disk?", "保存できません。空き容量を確認してください。"},
+        [OFFER_WRONG] = {"It is damaged or not the file it should be.", "壊れているか、正しいファイルではありません。"},
+    };
+    const Text wait = {"From the next loaded game, or the main menu.", "次のロードかタイトル画面から変わります。"};
+    const Offer *o = &offers[i];
+    const OfferState now = discover_offer(i);
+    char size[24], line[256], cut[256];
+    if (o->size >= 1000000000)
+        snprintf(size, sizeof(size), "%.1f GB", o->size / 1e9);
+    else
+        snprintf(size, sizeof(size), "%.1f MB", SDL_max(o->size / 1e6, 0.1));
+    if (now == OFFER_UPDATE)
+        snprintf(line, sizeof(line), SAY(states[now]), o->version, size);
+    else if (now == OFFER_INSTALLED && settings_waits)
+        SDL_strlcpy(line, SAY(wait), sizeof(line));
+    else if (now == OFFER_NEW || now == OFFER_INSTALLED)
+        snprintf(line, sizeof(line), "%s%s%s, %s", o->version, o->author ? ", " : "", o->author ? o->author : "", size);
+    else
+        SDL_strlcpy(line, SAY(states[now]), sizeof(line));
+    draw_text(x, y, WIDTH - 26, fitted(line, 17, WIDTH - 26, cut, sizeof(cut)));
+    if (o->about)
+        draw_text(x, y + 25, WIDTH - 26, o->about);
+}
+
 /* What the chosen line is set to, and what it does */
 static void draw_hint(void)
 {
@@ -1007,6 +1107,10 @@ static void draw_hint(void)
         draw_mod(mods[chosen], x, y);
         return;
     }
+    if (r.kind == OFFER) {
+        draw_offer(chosen, x, y);
+        return;
+    }
     if (r.kind == UPDATE) {
         draw_text(x, y, WIDTH - 26, update_hint());
         return;
@@ -1022,7 +1126,7 @@ static void draw_hint(void)
         choice_name(&r, index_of(&r), false, name);
     else if (r.kind == NUMBER)
         number_name(&r, name);
-    else if (r.kind == ACTION || r.kind == LINE)
+    else if (r.kind == ACTION || r.kind == LINE || r.kind == DISCOVER || r.kind == BACK || r.kind == FOLDER)
         *name = 0;
     else
         SDL_strlcpy(name, bound(&r, chosen), sizeof(name));
@@ -1074,6 +1178,8 @@ void settings_draw(float wide)
     const Uint64 now = ui_ticks();
     const float step = SDL_min(now - drawn_at, 50) * 0.06f;
     drawn_at = now, view = wide;
+    if (on_offers() && chosen >= rows_here())   /* another list has come */
+        chosen = 0, scroll(0);
     if (!leaving && !catching && !overlay_is_open())
         act(command_repeat());
     const float in = SDL_clamp(bars(), 0, 1), age = ui_frames(opened_at), left = left_edge();

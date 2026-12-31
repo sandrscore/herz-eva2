@@ -138,7 +138,18 @@ int main(int argc, char **argv)
     char digest[65];
     sha_begin(&s), sha_add(&s, "abc", 3), sha_end(&s, digest);
     assert(!strcmp(digest, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));
-    assert(newer("0.10.0", "0.9.9") && newer("1.0.0", "0.99.99") && !newer("0.9.0", "0.9.0") && !newer("0.8.9", "0.9.0"));
+    char all[300];
+    for (int i = 0; i < 300; i++)
+        all[i] = i;
+    for (int n = 1; n < 300; n += 7) {          /* in pieces of any size */
+        sha_begin(&s);
+        for (int k = 0; k < 300; k += n)
+            sha_add(&s, all + k, SDL_min(n, 300 - k));
+        sha_end(&s, digest);
+        assert(!strcmp(digest, "7728ae2f2c36e2aaafbe79ca14c87ae2f89e7c88c4390ecbbf82dce88706958d"));
+    }
+    assert(mods_newer("0.10.0", "0.9.9") && mods_newer("1.0.0", "0.99.99") && !mods_newer("0.9.0", "0.9.0") && !mods_newer("0.8.9", "0.9.0"));
+    assert(mods_newer("1.0", NULL) && !mods_newer(NULL, "1.0") && !mods_newer("words", NULL));
 
     assert(look("newer") == UPDATE_FOUND && update_by_hand() && !strcmp(update_version(), "99.0.0"));   /* portable */
     SDL_asprintf(&running, "%s/HERZ.AppImage", argv[2]), SDL_asprintf(&part, "%s.part", running);

@@ -47,7 +47,7 @@ static void order(void)
 {
     const char *path = "build/native/test-mods.txt";
     /* New ones come first and are on. The bad ones are there too. */
-    assert(mods_count == 8 && called("no-info.zip")->problem == MOD_NO_INFO && called("newer")->problem == MOD_NEWER &&
+    assert(mods_count == 9 && called("no-info.zip")->problem == MOD_NO_INFO && called("newer")->problem == MOD_NEWER &&
            called("not-a.zip")->problem == MOD_DAMAGED && called("json")->problem == MOD_DAMAGED);
     ModList all = mods_for_game(true), some = mods_for_game(false);
     assert(all.count == 4 && some.count == 3 && !mods_same(&all, &some));
@@ -65,8 +65,8 @@ static void order(void)
     wanted_count = 0, mods_count = 0;
     assert(SDL_SaveFile(path, "deeper = on\r\ngone = off\nfar = off\nnonsense\n = \n", 48));
     mods_load(path), mods_scan();
-    assert(mods_count == 8 && !strcmp(mods[6]->id, "deeper") && mods[6]->on && !strcmp(mods[7]->id, "far") && !mods[7]->on && mods[0]->on);
-    mods_move(7, -7);
+    assert(mods_count == 9 && !strcmp(mods[7]->id, "deeper") && mods[7]->on && !strcmp(mods[8]->id, "far") && !mods[8]->on && mods[0]->on);
+    mods_move(8, -8);
     assert(mods_save(path));
     char *text = SDL_LoadFile(path, NULL);
     assert(strstr(text, "far = off\n") == text && strstr(text, "deeper = on\ngone = off\n"));
@@ -77,6 +77,8 @@ static void order(void)
     mods_scan();
     assert(called("folder") != before && called("folder")->on == before->on);
     assert(SDL_SaveFile("build/native/test-mods/folder/disc/EVENT/f042.har", "from the folder", 15));
+    /* Of two versions the newer one counts, whatever its name. */
+    assert(!strcmp(called("twice")->version, "1.10.0") && strstr(called("twice")->path, "twice-1.zip"));
     /* --mod */
     Mod *given = mods_add("build/native/test-mods/twin");
     assert(given && mods[0] == given && !strcmp(given->id, "folder") && !mods_add("build/native/no-such-mod"));
