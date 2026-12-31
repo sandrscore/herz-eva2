@@ -219,12 +219,15 @@ float shone_on(vec3 here, vec3 n, float turn, bool person)
     float away = dot(here - panel[0].xyz, out_of);
     if (away <= 0)
         return 0;
-    const ivec2 COUNT = ivec2(away > 1.5 ? 4 : 6);      /* 1% apart from there */
-    float sum = 0, area = length(panel[1].xyz) * length(panel[2].xyz) / (COUNT.x * COUNT.y);
-    for (int i = 0; i < COUNT.x * COUNT.y; i++) {
-        vec3 to = panel[0].xyz + panel[1].xyz * ((i % COUNT.x + 0.5) / COUNT.x) + panel[2].xyz * ((i / COUNT.x + 0.5) / COUNT.y) - here;
-        float far = dot(to, to), side = max(dot(n, to) / sqrt(far), 0);
-        sum += (person ? mix(side, 0.5, 0.7) : side) * max(-dot(out_of, to) / sqrt(far), 0) / (far + 0.2);
+    int count = away > 1.5 ? 4 : 6;         /* 1% apart from there */
+    float sum = 0, area = length(panel[1].xyz) * length(panel[2].xyz) / (count * count);
+    for (int y = 0; y < count; y++) {
+        vec3 row = panel[2].xyz * ((y + 0.5) / count);
+        for (int x = 0; x < count; x++) {
+            vec3 to = panel[0].xyz + panel[1].xyz * ((x + 0.5) / count) + row - here;
+            float far = dot(to, to), side = max(dot(n, to) / sqrt(far), 0);
+            sum += (person ? mix(side, 0.5, 0.7) : side) * max(-dot(out_of, to) / sqrt(far), 0) / (far + 0.2);
+        }
     }
     sum = min(sum * area / 3.1415927, 1);
     return above.w > 0 && sum > 0 ? sum * below(here, n, turn) : sum;

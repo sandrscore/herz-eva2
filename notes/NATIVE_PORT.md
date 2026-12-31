@@ -1170,6 +1170,26 @@ Every picture of a walk, with interpolation too, and of a fast flight of the fre
 Timings only mean something with one program on the card at a time and enough work to keep it at full speed. Not measured
 on a slower PC.
 
+### Lighting buffers and filters (2026-12-30)
+
+- `light_draw` uses `air[0]` and `air[1]` first for the coarse light, then for reflections. Once both axes
+  of the full-size filter have finished, `light[0]` holds the light and Advanced can put the lit scene
+  in `light[1]`. When neither reflections nor sunlit air follow, it exchanges this texture with the
+  caller's target. Both must have the same dimensions, format and usage. Read the target again after the call.
+- Only the full-size pass above 1x needs a depth buffer to mark pixels already lit. Passes that write
+  every pixel skip the initial clear. With no sun the renderer skips the sun map pass. With interpolation
+  the store only splits that pass when gathering probes.
+- At 86 pixels of margin this saves 22.5 MiB at 3x and 46.4 MiB at 5x in either mode, counting texture
+  data before driver overhead. Count all 512 rows of the render target. The savings are one full-size
+  RGBA8 texture, three coarse RGBA8 textures and a coarse D16 buffer. At 1x the full-size D16 goes too.
+- `smooth.frag` reuses the four colours from the grain test and the two neighbouring depths from the
+  slope test. That saves six reads per axis for filtered pixels away from the border. The panel samples
+  run in rows to avoid integer division per sample. Filter weights and sample counts stay the same.
+
+Checked 350 captures on Linux, including the apartment walk at 1x through 3x and 5x, battle, offices,
+the classroom, drink machines, the store and interpolated pictures. 349 matched byte for byte. In one
+interpolated store picture with Enhanced, six pixels went from 6 to 7 in red. Windows built. No timing run.
+
 ### Lag in attack scenes (2026-12-28)
 
 In the first battle the game lost steps after the angel's laser and in the scene with the glowing eye: the card needed 9.0 and

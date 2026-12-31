@@ -18,7 +18,8 @@ bool light_wanted(void);                    /* the picture has a camera */
 bool light_giants(void);                    /* it is an attack scene */
 /* Sizes in pixels. Between two passes. */
 void light_prepare(int width, int height, int scale);
-void light_draw(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *color, SDL_GPUTexture *depth, int width, int height, int scale, int margin);
+/* May exchange the target with an identical texture holding the finished picture. */
+void light_draw(SDL_GPUCommandBuffer *commands, SDL_GPUTexture **target, SDL_GPUTexture *depth, int width, int height, int scale, int margin);
 /* The picture is complete: what follows is about it, no longer about the one before. steady: as motion_steady. */
 void light_next(bool steady);
 void light_between(float part);             /* or about one in between, 0 to 1. On any thread, but one at a time. */

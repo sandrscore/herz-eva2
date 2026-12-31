@@ -609,7 +609,7 @@ static void play(SDL_GPUCommandBuffer *commands, int set, float part)
             draw(commands, pass, d, set);
         if (can_light && d + 1 == draws + world_end && light_wanted()) {
             SDL_EndGPURenderPass(pass), pass = NULL;
-            light_draw(commands, ready(targets, target, set)->texture[set], ready(depths, depth, set)->texture[set], (WIDTH + 2 * margin) * scale, HEIGHT * scale, scale, margin);
+            light_draw(commands, &ready(targets, target, set)->texture[set], ready(depths, depth, set)->texture[set], (WIDTH + 2 * margin) * scale, HEIGHT * scale, scale, margin);
             SDL_PushGPUVertexUniformData(commands, 0, size, set == BETWEEN ? 32 : 16);     /* the lighting has its own */
             pass = pass_begin(commands, &d->state, set);
             for (const Draw *g = draws; glows && g <= d; g++)
