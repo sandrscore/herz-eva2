@@ -18,12 +18,15 @@ Playable in English, in HD and in widescreen.
 
 ## Features
 
-- **The whole game, running natively.** No emulator. It is rebuilt from a complete decompilation, and plays like the original.
-- **A sharper picture.** Widescreen, the resolution of your screen, and smooth motion above 60 Hz.
-- **New lighting.** Sunlight, shadows and bounced light in the rooms, or the original look.
-- **Keyboard and mouse, or a controller.** Every button can be changed, and the prompts on screen match what you use.
-- **Mods.** Find, install and update them inside the game.
-- **Extras.** 40 achievements, a free camera, fast-forward, cheats and Discord status.
+- The full game as a native program, rebuilt from a complete decompilation
+- Widescreen and high resolutions
+- Frame interpolation for screens above 60 Hz
+- Optional new lighting, with sunlight and shadows in the rooms
+- Keyboard and mouse or controller, with rebindable buttons and matching prompts
+- A built-in mod browser
+- 40 achievements
+- Free camera, fast-forward and cheats
+- Discord status
 
 ![The same classroom on the PS2 and in HERZ](docs/compare.jpg)
 <p align="center"><sub>Left: the original picture. Right: HERZ with HD textures and Advanced lighting, as in the other pictures here.</sub></p>
@@ -68,9 +71,9 @@ You can also download them [by hand](https://github.com/sandrscore/herz-mods), o
 |---|---|
 | **Escape**, or **Select** on a controller | The menu bar: Options, Extras, Load |
 | **F7**, or both sticks | Free camera while you walk around |
-| **F8**, **F9**, **F10**, **F11** | Smooth motion, lighting, HD textures, fullscreen |
+| **F8**, **F9**, **F10**, **F11** | Frame interpolation, lighting, HD textures, fullscreen |
 
-Smooth motion and the new lighting are off at first. You can also switch them on under **Options → Graphics**.
+Frame interpolation and the new lighting are off at first. You can also switch them on under **Options → Graphics**.
 
 If the game runs slowly, set **Lighting** back to Original there, or lower the **Resolution**.
 
