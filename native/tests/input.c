@@ -96,6 +96,11 @@ static void keyboard(void)
     assert(p->rel == 0x4000 && p->trig == 0x20);
     frame();
     assert(p->rel == 0x20 && !p->held);
+    desktop_input_back();                       /* Escape on the load screen from the bar */
+    frame();
+    assert(p->trig == 0x40);
+    frame();
+    assert(p->rel == 0x40 && !p->held);
     func_00106330(1);
     key(SDL_SCANCODE_W, true);
     frame();

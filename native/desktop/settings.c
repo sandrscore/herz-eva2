@@ -81,14 +81,14 @@ static const Row herz_rows[] = {
      &settings_in_menu, SWITCH, .only = &settings_menu_entry},
 };
 
-enum { GAME, PICTURE, GRAPHICS, SOUND, CONTROLS, BUTTONS, KEYS, HERZ, MODS, TABS };
+enum { GAME, PICTURE, GRAPHICS, SOUND, CONTROLS, BUTTONS, KEYS, HERZ, TABS };
 static const Tab setting_tabs[TABS] = {
     [GAME] = {{"GAME", "ゲーム"}, ROWS(game_rows)}, [PICTURE] = {{"SCREEN", "画面"}, ROWS(picture_rows)}, [GRAPHICS] = {{"GRAPHICS", "映像"}, ROWS(graphics_rows)},
     [SOUND] = {{"SOUND", "音声"}, ROWS(sound_rows)}, [CONTROLS] = {{"CONTROLS", "操作"}, ROWS(control_rows)},
     [BUTTONS] = {{"BUTTONS", "ボタン"}, NULL, PAD_PRESSES + 1, .list = true}, [KEYS] = {{"KEYS", "キー"}, NULL, KEY_ACTIONS + 1, .list = true},
-    [HERZ] = {{"HERZ", "ＨＥＲＺ"}, ROWS(herz_rows)}, [MODS] = {MODS_TAB},
+    [HERZ] = {{"HERZ", "ＨＥＲＺ"}, ROWS(herz_rows)},
 };
-static Book settings_book = {"オプション", "OPTION", setting_tabs, TABS, 562, NULL, NULL, NULL};
+static const Book settings_book = {"オプション", "OPTION", setting_tabs, TABS, 562, NULL, NULL, NULL, false};
 static const Book *book = &settings_book;
 static int tab, tab_first;              /* in the book. The first one that is seen, if they are too many */
 static bool on_tab(int which) { return book == &settings_book && tab == which; }
@@ -117,6 +117,7 @@ static const Text action_hints[KEY_ACTIONS] = {
 
 static int rows_here(void) { return book->tabs[tab].count + (on_mods() ? mods_count : 0) + !!foot(); }
 static bool is_foot(int row) { return foot() && row == rows_here() - 1; }
+static bool foot_shut(void) { return foot() && book->foot_shut; }      /* it is seen, but cannot be chosen */
 
 static Row row_at(int i)
 {
@@ -163,12 +164,7 @@ static bool turned;                     /* to another tab since it opened */
 static float view = 640, glide[MOST];   /* glide: how far the chosen plate has moved to the right */
 static Uint64 opened_at, left_at, turned_at, drawn_at;
 
-/* The bar's Extras have the mods. Where there is no bar, on the title screen, they are here. */
-void settings_open(void)
-{
-    settings_book.count = overlay_in_game ? MODS : TABS;
-    book_open(&settings_book);
-}
+void settings_open(void) { book_open(&settings_book); }
 
 void book_open(const Book *which)
 {
@@ -313,7 +309,7 @@ static void move(int by)
         move_card(0, by);
         return;
     }
-    int list[MOST], n = shown_rows(list), at = chosen == ON_TABS ? -1 : line_of(chosen);
+    int list[MOST], n = shown_rows(list) - foot_shut(), at = chosen == ON_TABS ? -1 : line_of(chosen);
     at += by;
     if (at < -1)
         at = n - 1;
@@ -556,7 +552,7 @@ static void slide(float x)
 static int pointed_line(float x, float y)
 {
     int list[MOST], n = list_rows(list);
-    if (foot() && inside((SDL_FRect){left_edge(), FOOT - 5, WIDTH, HIGH + 10}, x, y))
+    if (foot() && !foot_shut() && inside((SDL_FRect){left_edge(), FOOT - 5, WIDTH, HIGH + 10}, x, y))
         return n;
     for (int i = 0; cards() && i < n && y >= TABS_LINE && y < CARDS_END; i++)
         if (inside(row_place(i), x, y))
@@ -1114,7 +1110,8 @@ void settings_draw(float wide)
     }
     for (int line = in_list; line < n; line++) {
         const int at = line - in_list;
-        draw_row(list[line], row_place(line), lit && chosen == list[line], turned ? since / (14 + 2 * at) : (since - WIPE / 2) / (24 + 3 * at), step, gone);
+        draw_row(list[line], row_place(line), lit && chosen == list[line], turned ? since / (14 + 2 * at) : (since - WIPE / 2) / (24 + 3 * at), step,
+                 foot_shut() ? gone * 0.5f : gone);
     }
     ui_fade(leaving ? 0 : (age - WIPE) / WINDOW);
     ui_window((SDL_FRect){left, HINT, WIDTH, HINT_HIGH});

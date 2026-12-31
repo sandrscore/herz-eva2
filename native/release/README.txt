@@ -14,9 +14,9 @@ YOUR FILES
   instead.
 
 MODS
-  Put a mod (.zip or folder) into "mods" and switch it on under Options, Mods
-  on the title screen, or under Extras in the bar while you play (Escape, or
-  Select on a controller).
+  Put a mod (.zip or folder) into "mods" and switch it on under Extras. That is
+  in the title menu and, while you play, in the bar (Escape, or Select on a
+  controller).
   If a mod stops the game from starting, start it with --no-mods.
 
 UPDATING

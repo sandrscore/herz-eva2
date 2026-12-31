@@ -1,6 +1,6 @@
 # Mods for the desktop game
 
-A mod is a folder or a `.zip` archive. Put it into a mods folder and switch it on under Options, Mods on the title screen, or under Extras while you play:
+A mod is a folder or a `.zip` archive. Put it into a mods folder and switch it on under Extras, in the title menu or in the bar while you play:
 
 - the player's own: `~/.local/share/herz/mods` on Linux, `%APPDATA%\herz\mods` on Windows
   ("Open the mods folder" shows it)
@@ -64,7 +64,7 @@ build/native/herz/herz --mod path/to/folder         # besides those in the mods 
 python3 tools/pack_mod.py path/to/folder            # writes ID-VERSION.zip
 ```
 
-The game notices changed files when the options or the extras open. Changed on the title screen, it starts again there. Changed while you play, they
+The game notices changed files when the options or the extras open. If you change the mods from the title menu, it starts again there. Changed while you play, they
 are used from the next loaded game or the main menu.
 
 Any zip program will do for the archive, with deflate or no compression and without a password. A compressed file is unpacked in memory when

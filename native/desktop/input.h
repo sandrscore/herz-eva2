@@ -15,6 +15,7 @@ void desktop_input_close(void);
 void desktop_input_mouse(float x, float y);
 /* For tests: hold or let go of a controller's buttons. 0x10000 on is its stick: up, left, down, right. */
 void desktop_input_script(unsigned pressed, bool down);
+void desktop_input_back(void);          /* as if the key for it had been pressed */
 const char *desktop_gamepad_name(int port);
 SDL_Gamepad *desktop_gamepad(int port);         /* NULL if none */
 SDL_Gamepad *desktop_gamepad_used(void);        /* the last one in use */

@@ -294,6 +294,8 @@ void desktop_input_mouse(float x, float y)
         using = USING_MOUSE;
 }
 
+void desktop_input_back(void) { taps |= DO(BACK); }
+
 void desktop_input_script(unsigned pressed, bool down)
 {
     script = down ? script | pressed : script & ~pressed;

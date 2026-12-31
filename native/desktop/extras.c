@@ -288,8 +288,13 @@ static void changed(const Row *r);
 static bool done(const Row *r);
 static const char *note(const Row *r);
 enum { ALWAYS = 2 };                            /* how many tabs are there without `everything` */
-static Book book = {"エクストラ", "EXTRAS", tabs, ALWAYS, 562, changed, done, note};
-static void add_pages(void) { book.count = options.extras ? SDL_arraysize(tabs) : ALWAYS; }
+static Book book = {"エクストラ", "EXTRAS", tabs, ALWAYS, 562, changed, done, note, false};
+/* The title menu has only the first ones, as the others are about the running game. */
+static void add_pages(void)
+{
+    book.count = options.extras && overlay_in_game ? SDL_arraysize(tabs) : ALWAYS;
+    book.foot_shut = !overlay_in_game;
+}
 
 static bool warned;                             /* since a file was loaded or saved */
 void extras_warn_again(void) { warned = false; }
@@ -618,7 +623,8 @@ static const char *note(const Row *r)
     return (r->id == WHO || (r->id == EVERYTHING && options.extras)) && cheat_used() ? achievements_note() : NULL;
 }
 
-void extras_open(void)
+/* At whom, at first */
+static void look_around(void)
 {
     if (!v.who)
         v.who = cheat_player();
@@ -631,9 +637,16 @@ void extras_open(void)
         v.other = v.who % CHEAT_PEOPLE + 1;
     if (v.successor == cheat_player())
         v.successor = cheat_player() % CHEAT_PEOPLE + 1;
+}
+
+void extras_open(void)
+{
+    if (overlay_in_game)
+        look_around();
     developers = options.developers;
     answer = NULL;
-    refresh();
+    if (overlay_in_game)
+        refresh();
     add_pages();
     book_open(&book);
 }

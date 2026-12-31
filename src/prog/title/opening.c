@@ -11,9 +11,13 @@ static int menu_lit;                /* what is chosen is highlighted */
 #endif
 
 #ifdef EVA2_DESKTOP
-#define MENU_ROWS 4                 /* with Quit */
+#define MENU_ROWS 5                 /* with Extras and Quit */
+#define MENU_TOP 168
+#define MENU_STEP 53
 #else
 #define MENU_ROWS 3
+#define MENU_TOP 200
+#define MENU_STEP 60
 #endif
 
 /* Maker logos, the opening movie and the title menu with its ring cursor effect. */
@@ -62,7 +66,7 @@ extern int func_title_01F02708(void);
 #ifdef EVA2_DESKTOP
 extern void desktop_backdrop_open(const char *name);            /* makes it wide enough */
 extern void desktop_backdrop_close(void);
-extern int desktop_quit_item(int sheet, int x, int y, int prio);
+extern int desktop_title_item(int which, int sheet, int x, int y, int prio);
 extern CROSS void desktop_quit(void);                           /* once picture and sound have faded */
 #endif
 
@@ -156,6 +160,9 @@ static __inline__ int title_item(int row)
     case 0: return 0;
     case 1: return 1;
     case 2: return 2;
+#ifdef EVA2_DESKTOP
+    case 3: return 4;               /* Extras: eTitleExtras in title.c */
+#endif
     default: return 3;
     }
 }
@@ -166,6 +173,9 @@ static __inline__ int title_row(int item)
     case 0: return 0;
     case 1: return 1;
     case 2: return 2;
+#ifdef EVA2_DESKTOP
+    case 4: return 3;
+#endif
     default: return -1;
     }
 }
@@ -341,6 +351,7 @@ int func_title_01F00B40(int sel)
     s.item[2] = -1;
 #ifdef EVA2_DESKTOP
     s.item[3] = -1;
+    s.item[4] = -1;
 #endif
     func_title_01F009E0();
 #ifdef EVA2_DESKTOP
@@ -410,7 +421,7 @@ int func_title_01F00B40(int sel)
 #ifdef EVA2_DESKTOP
         menu_lit = 0;
         for (j = 0; j < MENU_ROWS; j++) {
-            if (desktop_hot(HOT_ITEM, 0x20, 0x138, 200 + 60 * j, func_0014B9D8(item[j]), func_0014BA18(item[j]))) {
+            if (desktop_hot(HOT_ITEM, 0x20, 0x138, MENU_TOP + MENU_STEP * j, func_0014B9D8(item[j]), func_0014BA18(item[j]))) {
                 if (cur != j)
                     func_0010FBB0(0x3F);
                 cur = j;
@@ -420,13 +431,13 @@ int func_title_01F00B40(int sel)
         menu_lit = desktop_lit(menu_lit);
 #endif
     }
-    func_title_01F00AA0(0x17E, 200 + 60 * cur);
-    func_0014B5A0(item[cur], 0x140, 208 + 60 * cur);
+    func_title_01F00AA0(0x17E, MENU_TOP + MENU_STEP * cur);
+    func_0014B5A0(item[cur], 0x140, MENU_TOP + 8 + MENU_STEP * cur);
     func_0010FBB0(0x3D);
     hhTaskSleep(10);
-    func_0014B5A0(item[cur], 0x138, 200 + 60 * cur);
+    func_0014B5A0(item[cur], 0x138, MENU_TOP + MENU_STEP * cur);
 #ifdef EVA2_DESKTOP
-    if (cur == 3) {
+    if (cur == 4) {
         desktop_quit();
         while (1)
             hhTaskTrans();
@@ -450,6 +461,8 @@ end:
 #ifdef EVA2_DESKTOP
     if (s.item[3] != -1)
         func_0014BCF8(s.item[3]);
+    if (s.item[4] != -1)
+        func_0014BCF8(s.item[4]);
 #endif
     func_0014B988(s.black);
     func_0014B988(s.parts);
@@ -466,16 +479,17 @@ void func_title_01F01058(TitleSpr *s, int *item)
     int i;
 
     if (func_0017F700())
-        s->item[0] = func_0014BB88(s->parts, 2, 0x138, 200, 0x40);
+        s->item[0] = func_0014BB88(s->parts, 2, 0x138, MENU_TOP, 0x40);
     else
-        s->item[0] = func_0014BB88(s->parts, 5, 0x138, 200, 0x40);
-    s->item[1] = func_0014BB88(s->parts, 3, 0x138, 260, 0x40);
-    s->item[2] = func_0014BB88(s->parts, 4, 0x138, 320, 0x40);
+        s->item[0] = func_0014BB88(s->parts, 5, 0x138, MENU_TOP, 0x40);
+    s->item[1] = func_0014BB88(s->parts, 3, 0x138, MENU_TOP + MENU_STEP, 0x40);
+    s->item[2] = func_0014BB88(s->parts, 4, 0x138, MENU_TOP + MENU_STEP * 2, 0x40);
     item[0] = s->item[0];
     item[1] = s->item[1];
     item[2] = s->item[2];
 #ifdef EVA2_DESKTOP
-    item[3] = s->item[3] = desktop_quit_item(s->parts, 0x138, 380, 0x40);
+    item[3] = s->item[3] = desktop_title_item(0, s->parts, 0x138, MENU_TOP + MENU_STEP * 3, 0x40);
+    item[4] = s->item[4] = desktop_title_item(1, s->parts, 0x138, MENU_TOP + MENU_STEP * 4, 0x40);
 #endif
     for (i = 0; i < MENU_ROWS; i++) {
         func_0014B410(item[i]);

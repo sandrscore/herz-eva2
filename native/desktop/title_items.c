@@ -1,8 +1,8 @@
-/* The title menu's Quit, which the PS2 does not have. Its picture is made by hd/quit_item.py and becomes one of the game's
- * textures, so it fades and moves like the other items, and the HD pack can replace it. */
+/* The title menu's Extras and Quit, which the PS2 does not have. Their pictures are made by hd/title_items.py and become textures
+ * of the game, so they fade and move like the other items, and the HD pack can replace them. */
 #include "common.h"
 #include "hahig/hhobject.h"
-#include "quit_item.inc"
+#include "title_items.inc"
 
 enum { INDEXED = 0x13, ROW = 150, ROW_HEIGHT = 44 };   /* PSMT8. The others are 150 wide, too */
 
@@ -21,8 +21,8 @@ extern int func_00130728(void *tex);                            /* release */
 extern void func_0012FB00(HHObject *self, void *tex);
 extern void func_0012FBB8(HHObject *self, int part);
 
-/* An item like those cut from `sheet` */
-int desktop_quit_item(int sheet, int x, int y, int prio)
+/* An item like those cut from `sheet`: 0 Extras, 1 Quit */
+int desktop_title_item(int which, int sheet, int x, int y, int prio)
 {
     int no = func_0014BB88(sheet, 0, x, y, prio), i;
     unsigned int *colors;
@@ -31,9 +31,9 @@ int desktop_quit_item(int sheet, int x, int y, int prio)
     if (no == -1)
         return -1;
     tex = func_001306D8();
-    func_00130E38(tex, QUIT_WIDTH, QUIT_HEIGHT, INDEXED);
+    func_00130E38(tex, ITEM_WIDTH, ITEM_HEIGHT, INDEXED);
     D_001D8230++;
-    __builtin_memcpy(func_00130ED8(tex), quit_alpha, sizeof(quit_alpha));
+    __builtin_memcpy(func_00130ED8(tex), item_alpha[which], sizeof(item_alpha[which]));
     colors = func_00130EE8(tex);
     for (i = 0; i < 256; i++)       /* white, as clear as the pixel says. The GS wants 8 to 15 and 16 to 23 the other way round. */
         colors[(i & 0xE7) | (i & 8) << 1 | (i & 16) >> 1] = 0xFFFFFF | (unsigned int)(i < 128 ? i : 128) << 24;

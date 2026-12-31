@@ -123,9 +123,9 @@ other than Shinji were opened by setting the character with a debugger. The stor
 seen in English. The store, the maps and the state screen were opened from
 a room with a debugger.
 
-quit_item.py draws the title menu's Quit, which is not on the disc. Without options it writes
-native/desktop/quit_item.inc, the picture in the PS2's resolution that is part of the program. After changing that,
-build the pack again. `quit_item.py --add PACK` puts the sharp one into a pack that does not have it yet.
+title_items.py draws the title menu's Extras and Quit, which are not on the disc. Without options it writes
+native/desktop/title_items.inc, the pictures in the PS2's resolution that are part of the program. After changing that,
+build the pack again. `title_items.py --add PACK` puts the sharp ones into a pack that does not have them yet.
 
 Clear pixels in a pack have the disc's color, not the black that SVG rendering leaves,
 because filtering can mix it into an edge.

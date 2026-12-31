@@ -468,15 +468,18 @@ no use for it. Quit asks first: main menu, desktop or cancel, with the harmless 
 The bar opens only while a scenario is played, not over the logos, the opening movie or the title's menus (`playing` in `game.c`:
 the game's mode is 2 or more).
 
-The title menu has a Quit of its own below Option (`MENU_ROWS` in `opening.c`). It does not ask, as nothing can be lost there.
-`quit_item.c` makes its texture from `quit_item.inc`, which `hd/quit_item.py` draws in the PS2's resolution with the weight and
+Escape or Select also leaves the load screen that the bar leads to (`at_load_screen` in `game.c`): the game gets a press of its own Back, so a
+question is closed first.
+
+The title menu also has Extras and a Quit of its own below Option (`MENU_ROWS` in `opening.c`). Quit does not ask, as nothing can be lost there.
+`title_items.c` makes their textures from `title_items.inc`, which `hd/title_items.py` draws in the PS2's resolution with the weight and
 the measures of the disc's items. The same tool draws the sharp one for the HD pack. A pack without it shows the PS2's.
 
 - **Files.** `overlay.c` is the bar and its questions, `settings.c` the settings, `command.c` turns keys, buttons and the mouse into
   commands for both. `ui.c` draws them in the game's style at the window's resolution, or at the PS2's when the picture has that.
   Its letters are outlines in `ui_font.inc`. After adding Japanese texts with new letters, run
   `build/native/hd/venv/bin/python tools/ui_font.py --noto /usr/share/fonts/noto --cjk /usr/share/fonts/noto-cjk`.
-- **Settings** are pages: Game, Screen, Graphics, Sound, Controls, Buttons, Keys, HERZ, and on the title screen Mods. A new one is a line in a table in `settings.c`.
+- **Settings** are pages: Game, Screen, Graphics, Sound, Controls, Buttons, Keys, HERZ. A new one is a line in a table in `settings.c`.
   Opened from the bar, the game and its sound pause. They also replace the game's own option screen (`func_0017C1A8`), so the title's Option
   leads there too. No setting belongs to a save (the owner's wish): all are in `settings/options.txt` (`options.c`), which can be edited by hand.
   The original keeps four in the save (passage of time, voices, sound output, vibration). `desktop_options_frame` in `option.c` puts the port's
@@ -1215,11 +1218,12 @@ All of them are still in the game. In a copy with the flag set, the free roam me
 
 ### Extras (2026-12-30)
 
-A page like the settings, always in the bar. It begins with the achievements (next section) and the mods. "Cheats / debug" below the mods (`options.extras`, off at first) adds
+A page like the settings, always in the bar and in the title menu. It begins with the achievements (next section) and the mods. "Cheats / debug" below the mods (`options.extras`, off at first) adds
 the other pages: information, cheats, and scenes and battles to look at. Off, it also ends what they keep on, and turning it on begins without any of it, so that only a
 cheat used from then on marks the playthrough. If it is not marked yet, turning it on asks first (`overlay_ask_cheats`), and then not again until a file has been
 loaded or saved (`desktop_file_used`, called in `saveload.c`). Loading a game or beginning a scenario turns off the rules and the clock speed (`desktop_cheats_off`); the switch
-itself and the scenes to skip stay. The title screen has no bar, so there the mods are the last page of the options (`settings_open`).
+itself and the scenes to skip stay. The switch is off at every start of the program and is not in the options file. The title menu leads to the same page (`desktop_extras_run`),
+but there it only has the first two tabs, and the switch is dark and cannot be chosen (`foot_shut`), as all the rest is about a running game.
 
 - **Files.** `pages.h` describes a page with tabs (a `Book`), and `settings.c` draws and works all of them. `extras.c` has the tables of this one, on the PC side.
   `cheats.c` is game code (in `GAME` in `desktop_game.py`) and changes the game with its own functions. A new entry is a row in `extras.c`. New Japanese letters need

@@ -22,7 +22,6 @@ import logo
 import maker
 import menus
 import panels
-import quit_item
 import redraws
 import rooms
 from pack import compile_pack, load_catalog
@@ -243,8 +242,8 @@ def render(folder, glyphs=None):
         if not art:
             print(f"No pictures from {tool.__name__}.py. Run it first to include them.")
         custom += art
-    row, art = quit_item.finished(folder)       # not on the disc
-    write_preview(folder, [*custom, (row["rgba"], art)], glyphs, [row])
+    items = title_items.finished(folder)        # not on the disc
+    write_preview(folder, [*custom, *((row["rgba"], art) for row, art in items)], glyphs, [row for row, _ in items])
 
 
 def write_preview(folder, custom, glyphs, more):

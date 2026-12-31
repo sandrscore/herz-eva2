@@ -259,7 +259,7 @@ static void pages(void)
     picture("keys");
     key(SDL_SCANCODE_ESCAPE);
     assert(closes());
-    settings_menu_entry = true, overlay_in_game = true;         /* in the game the mods are among the extras, and HERZ is the last tab */
+    settings_menu_entry = true, overlay_in_game = true;         /* HERZ is the last tab */
     settings_open();
     pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER), times(2, SDL_SCANCODE_DOWN), key(SDL_SCANCODE_RETURN);
     assert(settings_in_menu);
@@ -301,12 +301,16 @@ static void file(void)
     options = options_default;
     options_load(path);
     assert(!memcmp(&options, &changed, sizeof(options)));
-    const char *bad = "volume = 900\r\nvsync = \nfast-forward speed = 4\r\nkey Circle = X\nkeyboard Confirm = No such key\nkeyboard Back, skip = X\nnonsense\n = \npad L2 = leftx\npad R2 = a";
+    const char *bad = "volume = 900\r\nvsync = \nfast-forward speed = 4\r\nextras = 1\nkey Circle = X\nkeyboard Confirm = No such key\nkeyboard Back, skip = X\nnonsense\n = \npad L2 = leftx\npad R2 = a";
     assert(SDL_SaveFile(path, bad, strlen(bad)));
     options_load(path);
     Options want = options_default;
     want.fast_speed = 4, want.key[DO_BACK] = SDL_SCANCODE_X, want.pad[PRESS_R2] = SDL_GAMEPAD_BUTTON_SOUTH;
     assert(!memcmp(&options, &want, sizeof(options)));
+    options.extras = true;                          /* off again at the next start */
+    assert(options_save(path));
+    options_load(path);
+    assert(!options.extras);
     options_load("build/native/no-such-file.txt");
     assert(!memcmp(&options, &options_default, sizeof(options)));
     SDL_RemovePath(path);
@@ -337,7 +341,7 @@ static void clicks(void)
     assert(closes());
     /* A long page: its arrow is there only if there is more. */
     settings_open();
-    mouse(SDL_BUTTON_LEFT, 457, 72);                /* the Keys tab */
+    mouse(SDL_BUTTON_LEFT, 503, 72);                /* the Keys tab */
     mouse(SDL_BUTTON_LEFT, 601, 85), mouse(SDL_BUTTON_LEFT, 601, 305);
     mouse(SDL_BUTTON_LEFT, 100, 93 + 12);           /* the fifth line, where Run is */
     SDL_Event press = {.key = {.type = SDL_EVENT_KEY_DOWN, .scancode = SDL_SCANCODE_R}};
@@ -362,13 +366,22 @@ static void clicks(void)
 }
 
 /* The list of mods: switched with a click or Confirm, moved by dragging or with left and right */
+/* The extras begin with the achievements and the mods. The setting below the mods brings the other pages. */
+static void open_extras(int tab)
+{
+    extras_open();
+    key(SDL_SCANCODE_DOWN), times(tab, SDL_SCANCODE_TAB);       /* the first key only shows what is chosen */
+}
+
+/* From the title menu, where there are only two tabs and the switch below the mods is dark */
 static void mod_page(void)
 {
-    enum { LINE = 26, FIRST = 93 + 12 };
+    enum { LINE = 26, FIRST = 93 + 12, FOOT = 294 + 12, ON = 20 + 250 + 115 };
     mods_look_in("build/native/test-mods");
-    settings_open();
-    key(SDL_SCANCODE_DOWN), key(SDL_SCANCODE_UP), key(SDL_SCANCODE_LEFT);      /* around to the last tab */
-    key(SDL_SCANCODE_DOWN);
+    options.extras = true;
+    open_extras(0), times(2, SDL_SCANCODE_TAB);
+    picture("title-achievements");
+    key(SDL_SCANCODE_TAB);
     assert(mods_count > 5 && mods[0]->on && !mods[0]->problem);
     Mod *first = mods[0], *second = mods[1];
     key(SDL_SCANCODE_SPACE);
@@ -406,14 +419,16 @@ static void mod_page(void)
     for (int i = bad; i < mods_count; i++)
         pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN);
     picture("mods-folder");
+    pad(SDL_GAMEPAD_BUTTON_DPAD_DOWN), pad(SDL_GAMEPAD_BUTTON_EAST);            /* over the switch to the tabs, and into the list */
+    picture("title-mods");
+    key(SDL_SCANCODE_UP), key(SDL_SCANCODE_UP);                                 /* the other way: the folder and not the switch */
+    mouse(SDL_BUTTON_LEFT, ON + 130, FOOT);
+    picture("title-switch");
+    assert(options.extras && !overlay_is_open() && settings_are_open());
+    options.extras = false;
+    mouse(SDL_BUTTON_LEFT, ON, FOOT);
+    assert(!options.extras && !overlay_is_open());
     settings_close();
-}
-
-/* The extras begin with the achievements and the mods. The setting below the mods brings the other pages. */
-static void open_extras(int tab)
-{
-    extras_open();
-    key(SDL_SCANCODE_DOWN), times(tab, SDL_SCANCODE_TAB);       /* the first key only shows what is chosen */
 }
 
 /* An answer in the window over the page */
@@ -673,7 +688,7 @@ static void extras(void)
 {
     static const char *const names[] = {"info", "character", "feelings", "items", "play", "world", "angels", "rules", "evas", "battle", "events", "scenes"};
     char name[60];
-    options = options_default;
+    options = options_default, overlay_in_game = true;
     overlay_open();
     picture("bar-extras");
     times(2, SDL_SCANCODE_D);

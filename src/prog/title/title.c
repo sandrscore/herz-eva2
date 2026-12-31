@@ -51,7 +51,11 @@ extern void func_title_01F01500(void);
 extern int func_title_01F01528(void);           /* scenario selection */
 extern void func_title_01F03580(int complete);  /* start a scenario */
 
-enum { eTitleStart, eTitleLoad, eTitleOption, eTitleDemo };
+enum { eTitleStart, eTitleLoad, eTitleOption, eTitleDemo
+#ifdef EVA2_DESKTOP
+    , eTitleExtras
+#endif
+};
 
 int func_title_01F00000(void)
 {
@@ -100,6 +104,8 @@ int func_title_01F00000(void)
 #ifdef EVA2_DESKTOP
         if (start == START_MENU)
             sel = eTitleOption;
+        else if (start == START_EXTRAS)
+            sel = eTitleExtras;
         else if (start == START_MOVIE)
             func_00183618("movie/opening.pss");
         else if (start != START_TITLE)
@@ -123,6 +129,10 @@ int func_title_01F00000(void)
                 }
                 if (sel == eTitleOption && func_title_01F00608())
                     func_title_01F002C8();
+#ifdef EVA2_DESKTOP
+                if (sel == eTitleExtras)
+                    desktop_extras_run();
+#endif
                 if (sel == eTitleDemo)
                     break;
                 if (next != 1)

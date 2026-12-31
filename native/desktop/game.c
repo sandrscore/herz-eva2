@@ -692,7 +692,7 @@ static bool lighting_key(const SDL_Event *e)
 /* The bar, the settings and starting over. What the player chose there is done once the picture is dark and the game
  * waits for the next display period, outside of its own stacks (`direct`). */
 
-typedef enum { NOTHING, HOLD_AND_LOAD, HOLD_AND_SHOW, START_OTHER, GO_BACK, HAS_LOADED, START_AT_TITLE, START_AT_MENU } Wish;
+typedef enum { NOTHING, HOLD_AND_LOAD, HOLD_AND_SHOW, START_OTHER, GO_BACK, HAS_LOADED, START_AT_TITLE, START_AT_MENU, START_AT_EXTRAS } Wish;
 static Wish wish;
 static int dark_until;                      /* the picture (render_count) that may be seen again */
 static bool hurry;                          /* a new game on its way to the load screen */
@@ -719,7 +719,9 @@ static void sync_options(void)
     }
 }
 
-CROSS void desktop_settings_open(void) { overlay_close(), settings_open(), take_input(); }
+static bool at_extras;                      /* the title menu has opened the Extras page and not the settings */
+CROSS void desktop_settings_open(void) { overlay_close(), settings_open(), at_extras = false, take_input(); }
+CROSS void desktop_extras_open(void) { overlay_close(), extras_open(), at_extras = true, take_input(); }
 CROSS int desktop_settings_busy(void) { return settings_are_open(); }
 CROSS void desktop_quit(void) { leaving = true; }
 
@@ -743,6 +745,8 @@ void menu_sound(int number)
 /* Whether a scenario is being played: the logos, the opening movie, the title screen and its menus are the first mode. */
 static int mode(void) { return *(int *)(desktop_ram + 0x317BE8); }
 static bool playing(void) { return mode() > 1 || overlay_viewing; }
+/* The load screen from the bar, with the game before it kept */
+static bool at_load_screen(void) { return held.keep && !playing(); }
 
 /* Escape, or whatever is Select on the controller */
 static bool opens_bar(const SDL_Event *e)
@@ -794,8 +798,12 @@ static bool front_event(const SDL_Event *e)
         choose(overlay_event(e));
     else if (settings)
         settings_event(e);
-    else if (opens_bar(e) && playing() && wish == NOTHING && !hurry && !settings_next)
+    else if (!opens_bar(e) || wish != NOTHING || hurry || settings_next)
+        return false;
+    else if (playing())
         overlay_open(), offer_restart();
+    else if (at_load_screen())
+        desktop_input_back();                   /* what opens the bar also leaves what it led to */
     else
         return false;
     sync_options();
@@ -833,7 +841,7 @@ static void settings_left(void)
             fprintf(stderr, "The mods could not be saved: %s\n", SDL_GetError());
         const ModList wanted = wanted_mods();
         if (!mods_same(&wanted, &running) && !playing())
-            wish = START_AT_MENU, dark = 1;         /* the settings have left a black picture */
+            wish = at_extras ? START_AT_EXTRAS : START_AT_MENU, dark = 1;         /* the settings have left a black picture */
     }
     there = now;
 }
@@ -1272,14 +1280,14 @@ static _Noreturn void direct(void)
         case HAS_LOADED:
             drop_held();
             break;
-        case START_AT_TITLE: case START_AT_MENU: case START_OTHER:
+        case START_AT_TITLE: case START_AT_MENU: case START_AT_EXTRAS: case START_OTHER:
             memcpy(held_save, desktop_ram + SAVED_AT, SAVED_SIZE);
             overlay_hide();
             drop_held();
             overlay_viewing = false;
             desktop_movie_close();
             gpu_drop(gpu_take());
-            start_game(wish == START_OTHER ? START_SHOW : wish == START_AT_MENU ? START_MENU : START_TITLE);
+            start_game(wish == START_OTHER ? START_SHOW : wish == START_AT_MENU ? START_MENU : wish == START_AT_EXTRAS ? START_EXTRAS : START_TITLE);
             break;
         case NOTHING: break;
         }

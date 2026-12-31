@@ -423,6 +423,15 @@ int func_0017C1A8(void)
     } while (desktop_settings_busy());
     return 0;                       /* nothing that a loaded save should not replace */
 }
+
+/* Extras in the title menu, in the same way */
+void desktop_extras_run(void)
+{
+    desktop_extras_open();
+    do {
+        hhTaskTrans();
+    } while (desktop_settings_busy());
+}
 #else
 /* The option screen; 1 when the settings were kept. */
 int func_0017C1A8(void)

@@ -48,6 +48,7 @@ typedef struct {
     void (*changed)(const Row *row);        /* its value */
     bool (*done)(const Row *row);           /* Confirm. False: not possible now */
     const char *(*note)(const Row *row);    /* in place of its hint, or NULL */
+    bool foot_shut;                         /* the setting below a list is dark and cannot be chosen */
 } Book;
 #define ROWS(r) .rows = r, .count = SDL_arraysize(r)
 #define MODS_TAB {"MODS", "ＭＯＤ"}, NULL, 1, .list = true, .mods = true
