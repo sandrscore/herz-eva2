@@ -1,6 +1,7 @@
 /* Game side: what the Extras page does (cheats.h). Nearly all of it is in the developers' own debug menus, and done the same way here. */
 #include "cheats.h"
 #include "common.h"
+#include "desktop_notice.h"
 #include "../../src/prog/free/shell.h"
 #include "../../src/prog/free/gmgame.h"
 #include "../../src/prog/free/spim.h"
@@ -178,6 +179,17 @@ static int look_text(Look what, int who, const Mem *m)
 
 int cheat_letter(int at) { return (unsigned char)text[at]; }
 int cheat_roams(void) { return D_00317BE8 == FREE_ROAM && D_free_01F7EE3C; }
+
+int cheat_now(Now what)
+{
+    switch (what) {
+    case NOW_SCENARIO: return func_0015C928();
+    case NOW_SCENE: return notice_in_scene();
+    case NOW_ANGEL: return D_00317BE8 == BATTLE ? notice_opponent() : 0;
+    case NOW_EVA: return D_00317BE8 == BATTLE ? notice_eva() : 0;
+    }
+    return 0;
+}
 
 int cheat_look(Look what, int who, int which)
 {

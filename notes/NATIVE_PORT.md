@@ -1356,6 +1356,17 @@ save or deleting a file takes nothing away.
   with pilots, Misato and Gendo. Gaghiel, Sandalphon, Sahaquiel, Leliel, Arael, Tabris and Jet Alone have no battle map in the original either.
   All 27 scenarios began, each as its own hero and as four others, and a save made after switching loads with the mark.
 
+### Discord status (2026-12-30)
+
+`presence.c` (PC side, a thread of its own) talks to the Discord app on the same PC: `discord-ipc-0` to 9, a named pipe on Windows and a socket in `XDG_RUNTIME_DIR` on Linux, also inside the folders of the
+Flatpak and the Snap. No library of Discord's is used. HERZ itself sends nothing over the internet for it. "Discord status" under Options, HERZ switches it off, and it is on for new players.
+
+- The application belongs to the owner's Discord account. Its number is public. The picture is `native/desktop/icon/herz.png` from GitHub's master branch, loaded by Discord, so that file must stay in its place.
+- `tell_friends` in `game.c` asks the game once a second (`cheat_now`, `cheat_look`), and `describe` makes the two lines. Changes go out at most every 4 seconds, as Discord takes 5 in 20.
+- **Nothing that gives the story away:** scenes and endings are "a story scene". Bardiel, Tabris and the Mass Production Evas are not named. Kaworu's room and Central Dogma are "NERV".
+- `notice_battle` is called at the start of a battle's flow and at its end. `notice_scene_begins` and `notice_scenes_end` say when a scene runs (event types 0, 1, 6, 7 and 8).
+- `test-presence` has a stand-in for the app. Tried with the real app on Linux in a scripted game up to the second free roam, and the pipe with a stand-in under Wine. Not tried on real Windows.
+
 ### Next steps
 
 1. `gs_far` stays on when drawing changes from the graphics card to software during a run, which garbles rooms in widescreen.

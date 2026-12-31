@@ -1637,7 +1637,7 @@ int func_0016FE28(Event *ev0, EvRes *res, int flags)
             func_00155B40(i);
     }
 #ifdef EVA2_DESKTOP
-    notice_scene_begins();
+    notice_scene_begins(ev0->type);
 #endif
     while ((r = func_00170288(&ev, res, &prev, flags, D_0031E710.n)) == 0) {
 #ifdef EVA2_DESKTOP
@@ -1665,6 +1665,9 @@ int func_0016FE28(Event *ev0, EvRes *res, int flags)
         D_0031E710.n++;
     }
 end:
+#ifdef EVA2_DESKTOP
+    notice_scenes_end();
+#endif
     if (D_0031E710.arc != -1)
         func_00114F88(D_0031E710.arc);
     func_001433A8(D_0020DE58);

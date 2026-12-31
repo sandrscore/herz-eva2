@@ -262,9 +262,13 @@ static void pages(void)
     assert(closes());
     settings_menu_entry = true, overlay_in_game = true;         /* HERZ is the last tab */
     settings_open();
-    pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER), times(3, SDL_SCANCODE_DOWN), key(SDL_SCANCODE_RETURN);
+    pad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER), times(4, SDL_SCANCODE_DOWN), key(SDL_SCANCODE_RETURN);
     assert(settings_in_menu);
     picture("herz");
+    key(SDL_SCANCODE_UP), key(SDL_SCANCODE_RETURN);
+    assert(!options.discord);
+    picture("herz-discord");
+    key(SDL_SCANCODE_RETURN);
     key(SDL_SCANCODE_UP), key(SDL_SCANCODE_RETURN);
     assert(!options.notices);
     picture("herz-notices");

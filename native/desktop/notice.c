@@ -23,7 +23,13 @@ extern int func_0015C928(void);                                 /* scenario */
 extern int func_00158B68(int cid, int *ids, int kind, int n);   /* whom somebody likes least or most */
 extern int func_battle_01F44B80(void), func_battle_01F44BA8(void);      /* battles in which the Evas' health does not count */
 
+extern int func_battle_01F449A0(void);                          /* the Angel */
+
+typedef struct { unsigned char x0[2], flag[2]; short units; short x6; int unit[3], pilot[3]; char pad[0x90]; int damage[3]; } Work;     /* the start of BtWork */
+
 static int dead;                                                /* before the scene */
+static int in_scene;
+static const Work *battle;
 
 void notice_deed(int who, int deed)
 {
@@ -68,7 +74,7 @@ void notice_enemy(int uid)
 
 void notice_victory(int uid, void *work)
 {
-    const struct { unsigned char x0[2], flag[2]; short units; short x6; int unit[3], pilot[3]; char pad[0x90]; int damage[3]; } *w = work;
+    const Work *w = work;
     const int player = func_00159D20();
     int i;
 
@@ -88,7 +94,26 @@ void notice_victory(int uid, void *work)
     notice_enemy(uid);
 }
 
-void notice_scene_begins(void) { dead = count_dead(); }
+/* Types 0, 1 and 6 to 8 are scenes of the story. The others are small ones within free roam or a battle. */
+void notice_scene_begins(int type)
+{
+    dead = count_dead();
+    in_scene = type <= 1 || (type >= 6 && type <= 8);
+}
+void notice_scenes_end(void) { in_scene = 0; }
+int notice_in_scene(void) { return in_scene; }
+
+void notice_battle(void *work) { battle = work; }
+int notice_opponent(void) { return battle ? func_battle_01F449A0() : 0; }
+int notice_eva(void)
+{
+    int i;
+
+    for (i = 0; battle && i < battle->units && i < 3; i++)
+        if (battle->pilot[i] == func_00159D20() && func_001680F8(battle->pilot[i]))
+            return battle->unit[i];
+    return 0;
+}
 
 void notice_scene_over(int type, int number, int result, int days)
 {

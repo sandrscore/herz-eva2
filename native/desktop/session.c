@@ -73,7 +73,8 @@ int desktop_read_slot(int slot, void *data, int size)
 
 void desktop_file_used(void) {}
 void desktop_cheats_off(void) {}
-void notice_scene_begins(void) {}
+void notice_scene_begins(int type) { (void)type; }
+void notice_scenes_end(void) {}
 void notice_scene_over(int type, int number, int result, int days) { (void)type, (void)number, (void)result, (void)days; }
 void desktop_loaded_slot(int slot)
 {

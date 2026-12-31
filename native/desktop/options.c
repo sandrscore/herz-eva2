@@ -6,7 +6,7 @@
 #include <string.h>
 
 #define DEFAULTS { \
-    .vsync = 1, .card = 1, .hd = 1, .widescreen = 1, .whole_stills = 1, .volume = 100, .voices = 100, .sounds = 100, .music = 100, .rumble = 1, .notices = 1, .updates = 1, .vibration = 100, .fast_speed = 2, \
+    .vsync = 1, .card = 1, .hd = 1, .widescreen = 1, .whole_stills = 1, .volume = 100, .voices = 100, .sounds = 100, .music = 100, .rumble = 1, .notices = 1, .discord = 1, .updates = 1, .vibration = 100, .fast_speed = 2, \
     .key = {SDL_SCANCODE_W, SDL_SCANCODE_A, SDL_SCANCODE_S, SDL_SCANCODE_D, SDL_SCANCODE_LSHIFT, SDL_SCANCODE_CAPSLOCK, \
             SDL_SCANCODE_SPACE, SDL_SCANCODE_Q, SDL_SCANCODE_TAB, SDL_SCANCODE_M, SDL_SCANCODE_E, SDL_SCANCODE_F}, \
     .pad = {PAD_TRIGGER + SDL_GAMEPAD_AXIS_LEFT_TRIGGER, PAD_TRIGGER + SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, \
@@ -55,6 +55,7 @@ static const struct { const char *name; int *value, min, max; } numbers[] = {
     {"caps lock walks", &options.caps_walks, 0, 1},
     {"skip opening", &options.skip_opening, 0, 1},
     {"achievement pop-ups", &options.notices, 0, 1},
+    {"discord status", &options.discord, 0, 1},
     {"look for updates", &options.updates, 0, 1},
     {"cheats", &options.cheats, 0, 0xFFFF},
     {"developers' menu", &options.developers, 0, 1},

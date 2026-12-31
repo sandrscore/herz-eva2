@@ -9,6 +9,9 @@ void func_battle_01F00828(BtWork *work)
     int n;
     int n2;
 
+#ifdef EVA2_DESKTOP
+    notice_battle(work);
+#endif
     if ((func_battle_01F44AB0() != 0) || (func_battle_01F44AF0() != 0)) {
         func_battle_01F010E8(work);
         return;
@@ -204,6 +207,9 @@ void func_battle_01F00CE8(BtWork *work)
         work->xD8 = 4;
         break;
     }
+#ifdef EVA2_DESKTOP
+    notice_battle(0);
+#endif
     GM_NO_SIBCALL(work);
 }
 

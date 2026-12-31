@@ -11,9 +11,9 @@ GAMECC := python3 tools/gamecc.py --cc $(CC) -Wall -Werror $(CFLAGS)
 LINK := -no-pie -Wl,--gc-sections
 SDL_FLAGS = $(shell pkg-config --cflags --libs sdl3)
 
-.PHONY: test-disc test-discover test check test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd test-gs test-menu-entry test-update test-pointers input-monitor desktop FORCE
+.PHONY: test-disc test-discover test check test-tasks test-money test-input test-overlay test-presence test-session test-card test-archive test-mods test-hd test-gs test-menu-entry test-update test-pointers input-monitor desktop FORCE
 test: check test-pointers
-check: test-disc test-tasks test-money test-input test-overlay test-session test-card test-archive test-mods test-hd test-gs test-menu-entry test-update test-discover
+check: test-disc test-tasks test-money test-input test-overlay test-presence test-session test-card test-archive test-mods test-hd test-gs test-menu-entry test-update test-discover
 
 # The game source is old C. These warnings do not point at pointer problems.
 $(G)/hhdprint.o: WARN := -Wno-unused
@@ -60,6 +60,12 @@ test-input: native/tests/input.c $(INPUT)
 test-overlay: native/tests/overlay.c $(addprefix native/desktop/,overlay.c settings.c extras.c achievements.c command.c ui.c mods.c json.c inflate.c) $(INPUT) test-mods
 	$(CC) $(HOST_FLAGS) $(filter-out test-mods,$^) $(LINK) $(SDL_FLAGS) -lm -lz -o $(OUT)/test-overlay
 	SDL_VIDEODRIVER=dummy $(OUT)/test-overlay
+
+# A stand-in for the Discord app at the other end of the socket.
+test-presence: native/tests/presence.c native/desktop/presence.c
+	mkdir -p $(OUT)
+	$(CC) $(HOST_FLAGS) -Wno-missing-field-initializers $< $(LINK) $(SDL_FLAGS) -o $(OUT)/test-presence
+	$(OUT)/test-presence
 
 test-session: native/tests/session.c $(SESSION)
 	$(CC) $(HOST_FLAGS) $^ $(LINK) $(SDL_FLAGS) -lm -o $(OUT)/test-session

@@ -10,4 +10,10 @@ void extras_cheats_off(void);   /* those that stay on: rules and the clock. Skip
 extern Show extras_show;        /* what the player chose to see, until game.c shows it */
 extern int extras_clock;        /* frames in a minute of the game, or 0 */
 
+/* Names, in the language of the menus, or NULL */
+const char *extras_person(int who);
+const char *extras_scenario(int number);
+const char *extras_place(int room);
+const char *extras_angel(int uid);
+
 #endif

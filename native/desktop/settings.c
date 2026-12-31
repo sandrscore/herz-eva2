@@ -79,6 +79,7 @@ static const Row herz_rows[] = {
     {UPDATE, {"Version", "バージョン"}, .value = NULL},
     {CHOICE, {"Look for updates", "更新の確認"}, {"Asks GitHub for a new version when HERZ starts.", "起動時に新しいバージョンがあるかＧｉｔＨｕｂで確認します。"}, &options.updates, SWITCH},
     {CHOICE, {"Achievement pop-ups", "実績の通知"}, {"A card when you earn one. Without it they count as well.", "獲得したときに表示します。ＯＦＦでも獲得できます。"}, &options.notices, SWITCH},
+    {CHOICE, {"Discord status", "Ｄｉｓｃｏｒｄ連携"}, {"Shows your friends what you are playing.", "このＰＣのＤｉｓｃｏｒｄに、プレイ中の内容を表示します。"}, &options.discord, SWITCH},
     {CHOICE, {"Applications menu", "アプリ一覧"}, {"Puts HERZ into the menu of your desktop.", "デスクトップのアプリ一覧にＨＥＲＺを表示します。"},
      &settings_in_menu, SWITCH, .only = &settings_menu_entry},
 };

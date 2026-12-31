@@ -37,6 +37,9 @@ Mods are switched on under Extras, which is in the title menu and, while you pla
 "Discover mods" there lists some to download.
 Another button opens the folder to put your own into, zipped or not. [How to make one](notes/MODS.md).
 
+If the Discord app is running, your status there shows whom you play, the scenario, and the place or battle you are in. It leaves out what
+would give the story away. Options, HERZ switches it off.
+
 Extras also lists 40 achievements. They belong to HERZ and not to a save, and end for a playthrough in which cheats are used.
 
 While you play, "Cheats / debug" below the mods in Extras adds more pages: information, cheats, scenes and battles. F7, or clicking both sticks, is a free camera while you walk about.

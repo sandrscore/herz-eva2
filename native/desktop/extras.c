@@ -327,6 +327,11 @@ static const char *name_of(const Choice *list, int count, int value, const char 
 }
 static const char *person(int who) { return name_of(people, SDL_arraysize(people), who, ""); }
 
+const char *extras_person(int who) { return name_of(people, SDL_arraysize(people), who, NULL); }
+const char *extras_scenario(int number) { return name_of(scenarios, SDL_arraysize(scenarios), number, NULL); }
+const char *extras_place(int room) { return name_of(rooms, SDL_arraysize(rooms), room, NULL); }
+const char *extras_angel(int uid) { return name_of(story_angels, SDL_arraysize(story_angels), uid, NULL); }
+
 static const char *place(int map)
 {
     static const Choice more[] = {

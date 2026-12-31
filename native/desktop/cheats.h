@@ -62,6 +62,12 @@ enum { PLACE_AWAY = 0, PLACE_HOSPITAL = -1, PLACE_GONE = -2, LOOK_NEEDS = 5, LOO
 CROSS int cheat_look(Look what, int who, int which);            /* of a text: its length, and cheat_letter has its bytes, in Shift-JIS */
 CROSS int cheat_letter(int at);
 CROSS int cheat_roams(void);                    /* free roam is running */
+typedef enum {
+    NOW_SCENARIO,
+    NOW_SCENE,                  /* 1: a scene of the story is running */
+    NOW_ANGEL, NOW_EVA,         /* in a battle: whom it is against, and the player's Eva. 0 if there is none */
+} Now;
+CROSS int cheat_now(Now what);                  /* not before a scenario has begun */
 
 /* What stays on, asked for in every step of the game */
 enum {                                          /* the game's own bits */

@@ -19,6 +19,7 @@
 #include "menu_entry.h"
 #include "places.h"
 #include "platform.h"
+#include "presence.h"
 #include "pointer.h"
 #include "prompts.h"
 #include "render.h"
@@ -84,7 +85,7 @@ static _Noreturn void quit(const char *problem)
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "HERZ", problem, window);
     if (problem)
         fprintf(stderr, "%s\n", problem);
-    const bool got = discover_finish(), updated = update_finish(restarting), ended = got && updated;
+    const bool got = discover_finish(), updated = update_finish(restarting), told = presence_finish(), ended = got && updated && told;
     sound_close();
     desktop_input_close();
     gpu_close();
@@ -992,6 +993,26 @@ static void fast_forward(void)
         sound_pace(fast ? SOUND_FAST : SOUND_NORMAL), next_period = SDL_GetTicksNS();
 }
 
+/* For Discord, once a second. While another game waits behind the load screen, what was said last stays. */
+static void tell_friends(void)
+{
+    static u64 next;
+    if (frames_left >= 0 || !options_file || SDL_GetTicks() < next || (at_load_screen() && options.discord))
+        return;
+    next = SDL_GetTicks() + 1000;
+    Presence now = {.at = AT_TITLE};
+    if (overlay_viewing) {
+        now.at = AT_EXTRAS;
+    } else if (playing()) {
+        const bool roams = cheat_roams();
+        now.at = mode() == 3 ? AT_BATTLE : mode() == 5 ? AT_MINIGAME : mode() == 4 || cheat_now(NOW_SCENE) ? AT_SCENE : AT_FREE_ROAM;
+        now.player = cheat_player(), now.scenario = cheat_now(NOW_SCENARIO);
+        now.angel = cheat_now(NOW_ANGEL), now.eva = cheat_now(NOW_EVA);
+        now.place = roams ? cheat_look(LOOK_PLACE, now.player, 0) : 0;
+    }
+    presence_tell(&now, !options.discord);
+}
+
 static void read_events(void)
 {
     SDL_Event e;
@@ -1012,6 +1033,7 @@ static void read_events(void)
             mods_save(mods_file);
     }
     sync_options();
+    tell_friends();
 }
 
 /* The pictures from the last step of the game to this one, until next_period: as many as the screen can show and the card
